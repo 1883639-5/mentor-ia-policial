@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Onboarding: diagnóstico</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="min-height: 800px; box-sizing: border-box; padding: 28px 40px; display: flex; flex-direction: column; gap: 22px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.gold}}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"></path><path d="M9 12l2 2 4-4"></path></svg>
+      <span style="font: 800 16px 'Plus Jakarta Sans', sans-serif">PF Mentor OS</span>
+    </div>
+    <ol aria-label="Etapas" style="display: flex; gap: 8px; margin: 0; padding: 0; list-style: none">
+      <sc-for list="{{etapas}}" as="e" hint-placeholder-count="3">
+        <li aria-current="{{e.atual}}" style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{e.borda}}; background: {{e.bg}}; color: {{e.tx}}; font-size: 13px; font-weight: 600">
+          <span style="font: 700 12px 'JetBrains Mono', monospace">{{e.n}}</span>{{e.nome}}
+        </li>
+      </sc-for>
+    </ol>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font: 800 28px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Onde você está em cada disciplina?</h1>
+    <p style="margin: 0; font-size: 14px; color: {{t.mu}}">Seja honesto: o Inspetor Coruja confere com as suas baterias e rebaixa o nível se for falso domínio.</p>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <section style="flex: 3 1 560px; display: flex; flex-direction: column; padding: 8px 18px 12px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 10px 0; font-size: 12px; color: {{t.mu}}">
+        <span><b style="font-family: 'JetBrains Mono', monospace; color: {{t.tx}}">1</b> Nunca vi</span>
+        <span><b style="font-family: 'JetBrains Mono', monospace; color: {{t.tx}}">2</b> Teoria incompleta</span>
+        <span><b style="font-family: 'JetBrains Mono', monospace; color: {{t.tx}}">3</b> Sem confiança</span>
+        <span><b style="font-family: 'JetBrains Mono', monospace; color: {{t.tx}}">4</b> Aparar arestas</span>
+      </div>
+      <sc-for list="{{disciplinas}}" as="d" hint-placeholder-count="10">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid {{t.bd}}">
+          <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 500">{{d.nome}}</span>
+          <span style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 64px">Bloco {{d.bloco}}</span>
+          <div role="radiogroup" aria-label="{{d.rotulo}}" style="display: flex; gap: 4px">
+            <sc-for list="{{d.niveis}}" as="n" hint-placeholder-count="4">
+              <button type="button" role="radio" aria-checked="{{n.on}}" aria-label="{{n.aria}}" onClick="{{n.pick}}" style="width: 36px; height: 32px; border-radius: 6px; border: 1px solid {{n.borda}}; background: {{n.bg}}; color: {{n.tx}}; font: 700 13px 'JetBrains Mono', monospace; cursor: pointer">{{n.v}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+      <h2 style="margin: 0; font: 700 16px 'Plus Jakarta Sans', sans-serif">Tempo disponível por dia</h2>
+      <sc-for list="{{dias}}" as="d" hint-placeholder-count="7">
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+          <span style="flex: 1">{{d.nome}}</span>
+          <input type="number" min="0" step="15" value="{{d.min}}" onChange="{{d.set}}" style="width: 80px; height: 32px; box-sizing: border-box; text-align: right; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 700 14px 'JetBrains Mono', monospace">
+          <span style="font-size: 12px; color: {{t.mu}}; width: 24px">min</span>
+        </label>
+      </sc-for>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 1px solid {{t.bd}}">
+        <span style="font-size: 13px; color: {{t.mu}}">Total na semana</span>
+        <span style="font: 700 22px 'JetBrains Mono', monospace; color: {{t.goldTx}}">{{total}}</span>
+      </div>
+      <p style="margin: 0; font-size: 12px; line-height: 1.45; color: {{t.mu}}">15 min por dia ficam reservados para a Arena. O resto vira blocos de 60 min.</p>
+    </section>
+  </div>
+
+  <footer style="display: flex; justify-content: space-between; gap: 12px">
+    <button type="button" style="height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">Voltar</button>
+    <button type="button" style="height: 44px; padding: 0 22px; border: 0; border-radius: 8px; background: {{t.gold}}; color: #0B0E14; font: 700 14px Inter, sans-serif; cursor: pointer">Continuar: régua e revisão</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', okTx: '#34D399' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', okTx: '#047857' }
+};
+const DISC = [['Português', 'I', 3], ['Direito Administrativo', 'I', 3], ['Direito Constitucional', 'I', 4], ['Direito Penal e Processual Penal', 'I', 2], ['Legislação Especial', 'I', 1], ['Direitos Humanos', 'I', 2], ['Raciocínio Lógico', 'I', 2], ['Estatística', 'I', 1], ['Informática', 'II', 2], ['Contabilidade', 'III', 1]];
+const NOMES = ['Nunca vi', 'Teoria incompleta', 'Sem confiança', 'Aparar arestas'];
+const DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { niv: DISC.map((d) => d[2]), min: [150, 150, 150, 150, 150, 270, 180] }; }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const { niv, min } = this.state;
+    const disciplinas = DISC.map((d, i) => ({
+      nome: d[0], bloco: d[1], rotulo: 'Nível em ' + d[0],
+      niveis: [1, 2, 3, 4].map((v) => {
+        const on = niv[i] === v;
+        return { v, on: on ? 'true' : 'false', aria: v + ': ' + NOMES[v - 1], bg: on ? t.gold : 'transparent', tx: on ? '#0B0E14' : t.tx, borda: on ? t.gold : t.bd,
+          pick: () => this.setState({ niv: niv.map((x, j) => (j === i ? v : x)) }) };
+      })
+    }));
+    const dias = DIAS.map((nome, i) => ({ nome, min: min[i], set: (e) => this.setState({ min: min.map((x, j) => (j === i ? Math.max(0, parseInt(e.target.value, 10) || 0) : x)) }) }));
+    const soma = min.reduce((a, b) => a + b, 0);
+    const total = Math.floor(soma / 60) + 'h' + String(soma % 60).padStart(2, '0');
+    const etapas = [['1', 'Pastas', 'feito'], ['2', 'Diagnóstico', 'atual'], ['3', 'Régua e revisão', 'depois']].map(([n, nome, s]) => ({
+      n: s === 'feito' ? '✓' : n, nome, atual: s === 'atual' ? 'step' : 'false',
+      bg: s === 'atual' ? t.goldBg : 'transparent', tx: s === 'atual' ? t.goldTx : s === 'feito' ? t.okTx : t.mu, borda: s === 'atual' ? t.gold : t.bd
+    }));
+    return { t, tema, disciplinas, dias, total, etapas };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lançar simulado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}.placar{border-collapse:separate;border-spacing:0;overflow:clip}.placar tbody tr:last-child td,.placar tbody tr:last-child th{border-bottom:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 880px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="simulados" hint-size="232px,880px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 36px; display: flex; flex-direction: column; gap: 16px; max-width: 1100px">
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">SIMULADOS · NOVO LANÇAMENTO</span>
+        <h1 style="margin: 0; font: 800 28px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Lançar placar do simulado</h1>
+      </div>
+      <button type="button" style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: {{t.gold}}; color: #0B0E14; font: 700 15px Inter, sans-serif; cursor: pointer">Salvar simulado <kbd style="font: 500 11px 'JetBrains Mono', monospace; opacity: 0.75">Ctrl Enter</kbd></button>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <label style="grid-column: span 2; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{t.mu}}">Título
+        <input type="text" value="Simulado 4 · Agente PF pós-edital" style="height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 500 14px Inter, sans-serif">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{t.mu}}">Data
+        <input type="text" value="13/12/2026" style="height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 500 14px 'JetBrains Mono', monospace">
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{t.mu}}">Duração (min, opcional)
+        <input type="text" value="262" style="height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 500 14px 'JetBrains Mono', monospace">
+      </label>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{blocos}}" as="b" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid {{b.borda}}; border-radius: 10px; background: {{t.sf}}">
+          <span style="font-size: 12px; color: {{t.mu}}">{{b.nome}}</span>
+          <div style="display: flex; align-items: baseline; gap: 6px">
+            <span style="font: 700 28px 'JetBrains Mono', monospace; letter-spacing: -1px; color: {{b.cor}}">{{b.L}}</span>
+            <span style="font: 500 13px 'JetBrains Mono', monospace; color: {{t.mu}}">/ {{b.max}}</span>
+          </div>
+          <span style="font-size: 12px; color: {{b.notaCor}}">{{b.nota}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="overflow-x: auto; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+      <table class="placar" style="width: 100%; min-width: 720px; font-size: 13px">
+        <thead>
+          <tr>
+            <th scope="col" style="width: 30%; text-align: left; padding: 10px 14px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.mu}}">Disciplina</th>
+            <th scope="col" style="width: 8%; text-align: center; padding: 10px 6px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.mu}}">Bloco</th>
+            <th scope="col" style="width: 11%; text-align: center; padding: 10px 6px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.okTx}}">Certas</th>
+            <th scope="col" style="width: 11%; text-align: center; padding: 10px 6px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.alTx}}">Erradas</th>
+            <th scope="col" style="width: 11%; text-align: center; padding: 10px 6px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.mu}}">Em branco</th>
+            <th scope="col" style="width: 8%; text-align: right; padding: 10px 6px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.mu}}">Itens</th>
+            <th scope="col" style="width: 9%; text-align: right; padding: 10px 6px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.mu}}">Líquida</th>
+            <th scope="col" style="width: 12%; text-align: right; padding: 10px 14px; border-bottom: 1px solid {{t.bd}}; font-weight: 600; color: {{t.mu}}">Aprov. líq.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{linhas}}" as="r" hint-placeholder-count="10">
+            <tr>
+              <th scope="row" style="text-align: left; padding: 5px 14px; border-bottom: 1px solid {{t.bd}}; font-weight: 500">{{r.nome}}</th>
+              <td style="text-align: center; padding: 5px 6px; border-bottom: 1px solid {{t.bd}}; font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}">{{r.bloco}}</td>
+              <td style="text-align: center; padding: 5px 6px; border-bottom: 1px solid {{t.bd}}"><input type="number" min="0" aria-label="{{r.lc}}" value="{{r.C}}" onChange="{{r.setC}}" style="width: 56px; height: 28px; box-sizing: border-box; text-align: center; border-radius: 5px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 700 13px 'JetBrains Mono', monospace"></td>
+              <td style="text-align: center; padding: 5px 6px; border-bottom: 1px solid {{t.bd}}"><input type="number" min="0" aria-label="{{r.le}}" value="{{r.E}}" onChange="{{r.setE}}" style="width: 56px; height: 28px; box-sizing: border-box; text-align: center; border-radius: 5px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 700 13px 'JetBrains Mono', monospace"></td>
+              <td style="text-align: center; padding: 5px 6px; border-bottom: 1px solid {{t.bd}}"><input type="number" min="0" aria-label="{{r.lb}}" value="{{r.B}}" onChange="{{r.setB}}" style="width: 56px; height: 28px; box-sizing: border-box; text-align: center; border-radius: 5px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 700 13px 'JetBrains Mono', monospace"></td>
+              <td style="text-align: right; padding: 5px 6px; border-bottom: 1px solid {{t.bd}}; font: 500 13px 'JetBrains Mono', monospace; color: {{t.mu}}">{{r.N}}</td>
+              <td style="text-align: right; padding: 5px 6px; border-bottom: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace">{{r.L}}</td>
+              <td style="text-align: right; padding: 5px 14px; border-bottom: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace; color: {{r.cor}}">{{r.AL}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" style="text-align: left; padding: 10px 14px; border-top: 1px solid {{t.bd}}; font-weight: 700">Total</th>
+            <td style="padding: 10px 6px; border-top: 1px solid {{t.bd}}"><br></td>
+            <td style="text-align: center; padding: 10px 6px; border-top: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace; color: {{t.okTx}}">{{tot.C}}</td>
+            <td style="text-align: center; padding: 10px 6px; border-top: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace; color: {{t.alTx}}">{{tot.E}}</td>
+            <td style="text-align: center; padding: 10px 6px; border-top: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace">{{tot.B}}</td>
+            <td style="text-align: right; padding: 10px 6px; border-top: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace">{{tot.N}}</td>
+            <td style="text-align: right; padding: 10px 6px; border-top: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace; color: {{t.goldTx}}">{{tot.L}}</td>
+            <td style="text-align: right; padding: 10px 14px; border-top: 1px solid {{t.bd}}; font: 700 13px 'JetBrains Mono', monospace">{{tot.AL}}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p style="margin: 0; font-size: 12px; color: {{t.mu}}">Itens anulados: não lance. Os reforços das disciplinas abaixo da régua (60%) entram na semana seguinte.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":880}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', alTx: '#FB7185', okTx: '#34D399' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', alTx: '#BE123C', okTx: '#047857' }
+};
+const DISC = [
+  ['Português', 'I', 10, 3, 2], ['Direito Administrativo', 'I', 5, 2, 1], ['Direito Constitucional', 'I', 5, 1, 2],
+  ['Direito Penal e Processual Penal', 'I', 4, 2, 2], ['Legislação Especial', 'I', 3, 1, 1], ['Direitos Humanos', 'I', 2, 1, 1],
+  ['Raciocínio Lógico', 'I', 4, 1, 1], ['Estatística', 'I', 5, 1, 0], ['Informática', 'II', 18, 10, 8], ['Contabilidade', 'III', 10, 6, 8]
+];
+const MAX = { I: 60, II: 36, III: 24 };
+const fmt = (x) => (Math.round(x * 1000) / 10).toString().replace('.', ',') + '%';
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { v: DISC.map((d) => [d[2], d[3], d[4]]) }; }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const v = this.state.v;
+    const setter = (i, j) => (e) => {
+      const n = Math.max(0, parseInt(e.target.value, 10) || 0);
+      this.setState({ v: v.map((row, a) => (a === i ? row.map((x, b) => (b === j ? n : x)) : row)) });
+    };
+    const linhas = DISC.map((d, i) => {
+      const [C, E, B] = v[i]; const N = C + E + B;
+      const al = N ? (C - E) / N : 0;
+      return { nome: d[0], bloco: d[1], C, E, B, N, L: C - E, AL: N ? fmt(al) : '—', cor: !N ? t.mu : al < 0.6 ? t.alTx : t.okTx,
+        lc: 'Certas em ' + d[0], le: 'Erradas em ' + d[0], lb: 'Em branco em ' + d[0], setC: setter(i, 0), setE: setter(i, 1), setB: setter(i, 2) };
+    });
+    const soma = (f) => linhas.filter(f).reduce((a, r) => ({ C: a.C + r.C, E: a.E + r.E, B: a.B + r.B, N: a.N + r.N }), { C: 0, E: 0, B: 0, N: 0 });
+    const blocos = ['I', 'II', 'III'].map((id) => {
+      const s = soma((r) => r.bloco === id); const over = s.N > MAX[id];
+      return { nome: 'Bloco ' + id, L: s.C - s.E, max: MAX[id], cor: t.tx, borda: over ? t.alTx : t.bd,
+        nota: over ? `${s.N} itens: passa de ${MAX[id]}` : `${s.N} itens · ${s.N ? fmt((s.C - s.E) / s.N) : '—'}`, notaCor: over ? t.alTx : t.mu };
+    });
+    const tt = soma(() => true);
+    blocos.push({ nome: 'Total', L: tt.C - tt.E, max: 120, cor: t.goldTx, borda: t.bd, nota: `${tt.N} itens · ${tt.N ? fmt((tt.C - tt.E) / tt.N) : '—'}`, notaCor: t.mu });
+    return { t, tema, linhas, blocos, tot: { ...tt, L: tt.C - tt.E, AL: tt.N ? fmt((tt.C - tt.E) / tt.N) : '—' } };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+// Datas de calendário no fuso de São Paulo, sequência (6.13), nota projetada (6.12) e progresso da semana.
+
+export const FUSO = 'America/Sao_Paulo'
+export const MIN_DIA_ESTUDADO = 30
+
+const formatador = new Map<string, Intl.DateTimeFormat>()
+
+/** Instante (ISO ou Date) → 'AAAA-MM-DD' no fuso informado. */
+export function diaDeEstudo(instante: string | Date, fuso = FUSO): string {
+  let f = formatador.get(fuso)
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-CA', { timeZone: fuso, year: 'numeric', month: '2-digit', day: '2-digit' })
+    formatador.set(fuso, f)
+  }
+  return f.format(typeof instante === 'string' ? new Date(instante) : instante)
+}
+
+const paraUTC = (data: string): number => Date.UTC(+data.slice(0, 4), +data.slice(5, 7) - 1, +data.slice(8, 10))
+
+export function somarDias(data: string, n: number): string {
+  return new Date(paraUTC(data) + n * 86_400_000).toISOString().slice(0, 10)
+}
+
+/** 0 = segunda … 6 = domingo */
+export function diaDaSemana(data: string): number {
+  return (new Date(paraUTC(data)).getUTCDay() + 6) % 7
+}
+
+export function inicioDaSemana(data: string): string {
+  return somarDias(data, -diaDaSemana(data))
+}
+
+/** Dias consecutivos com ≥ 30 min até hoje. Hoje ainda abaixo do mínimo não quebra a sequência. */
+export function sequenciaDeEstudo(minutosPorDia: Record<string, number>, hoje: string, minimo = MIN_DIA_ESTUDADO): number {
+  let dia = (minutosPorDia[hoje] ?? 0) >= minimo ? hoje : somarDias(hoje, -1)
+  let n = 0
+  while ((minutosPorDia[dia] ?? 0) >= minimo) {
+    n++
+    dia = somarDias(dia, -1)
+  }
+  return n
+}
+
+export type EntradaProjecao = { id: string; itens: number; liquida: number; N: number }
+export type Projecao = {
+  porBloco: { id: string; itens: number; AL: number | null; projetada: number | null }[]
+  total: number
+  completa: boolean
+}
+
+/** Projetada = Σ AL(bloco) · itens(bloco), com AL = Σ(C − E) / Σ N da janela. */
+export function notaProjetada(blocos: EntradaProjecao[]): Projecao {
+  const porBloco = blocos.map((b) => {
+    const AL = b.N > 0 ? b.liquida / b.N : null
+    return { id: b.id, itens: b.itens, AL, projetada: AL === null ? null : AL * b.itens }
+  })
+  return {
+    porBloco,
+    total: porBloco.reduce((a, b) => a + (b.projetada ?? 0), 0),
+    completa: porBloco.every((b) => b.projetada !== null)
+  }
+}
+
+/** Fração da semana cumprida: minutos estudados / soma da disponibilidade. */
+export function progressoSemana(minutosEstudados: number, disponibilidade: number[]): number | null {
+  const total = disponibilidade.reduce((a, b) => a + b, 0)
+  return total > 0 ? minutosEstudados / total : null
+}

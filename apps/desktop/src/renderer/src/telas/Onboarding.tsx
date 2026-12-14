@@ -1,0 +1,245 @@
+// SPEC 4.1 — onboarding em 3 etapas: pastas, diagnóstico (níveis e tempo) e régua.
+import { FolderOpen, ShieldCheck } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { pf } from '../api'
+import { Botao, Cartao, cx, lerInteiro } from '../componentes/ui'
+import { useEstado } from '../estado'
+import { formatarPct, horas } from '../formato'
+
+const NIVEIS = ['Nunca vi', 'Teoria incompleta', 'Sem confiança', 'Aparar arestas']
+export const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
+
+export function SeletorNivel({ nome, valor, onChange }: { nome: string; valor: number | null; onChange(n: number): void }) {
+  return (
+    <div role="radiogroup" aria-label={`Nível em ${nome}`} className="flex gap-1">
+      {[1, 2, 3, 4].map((v) => {
+        const on = valor === v
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={`${v}: ${NIVEIS[v - 1]}`}
+            title={NIVEIS[v - 1]}
+            onClick={() => onChange(v)}
+            className={cx('num h-8 w-9 cursor-pointer rounded-md border text-[13px] font-bold', on ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-bg')}
+          >
+            {v}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function LegendaNiveis() {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 py-2.5 text-xs text-mu">
+      {NIVEIS.map((n, i) => (
+        <span key={n}>
+          <b className="num text-tx">{i + 1}</b> {n}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function CampoPasta({ rotulo, ajuda, valor, onChange }: { rotulo: string; ajuda: string; valor: string; onChange(v: string): void }) {
+  const { avisar } = useEstado()
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-sm font-semibold">{rotulo}</span>
+      <div className="flex items-center gap-2">
+        <span className={cx('num flex h-10 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-bg px-3 text-[13px]', !valor && 'text-mu')}>{valor || 'Nenhuma pasta escolhida'}</span>
+        <Botao
+          onClick={async () => {
+            try {
+              const p = await pf('escolherPasta', rotulo)
+              if (p) onChange(p)
+            } catch (e) {
+              avisar('erro', (e as Error).message)
+            }
+          }}
+        >
+          <FolderOpen size={14} aria-hidden /> Escolher
+        </Botao>
+      </div>
+      <span className="text-xs text-mu">{ajuda}</span>
+    </div>
+  )
+}
+
+export function Onboarding() {
+  const { disciplinas, avisar, recarregar } = useEstado()
+  const [etapa, setEtapa] = useState(0)
+  const [pastaMateriais, setPastaMateriais] = useState('')
+  const [pastaBackup, setPastaBackup] = useState('')
+  const [niveis, setNiveis] = useState<Record<string, number>>({})
+  const [minutos, setMinutos] = useState([150, 150, 150, 150, 150, 270, 180])
+  const [regua, setRegua] = useState(60)
+  const [salvando, setSalvando] = useState(false)
+
+  useEffect(() => {
+    void pf('disponibilidadeLer').then((m) => m.some(Boolean) && setMinutos(m)).catch(() => undefined)
+  }, [])
+
+  const soma = minutos.reduce((a, b) => a + b, 0)
+  const faltamNiveis = disciplinas.filter((d) => !niveis[d.id]).length
+  const etapas = ['Pastas', 'Diagnóstico', 'Régua e revisão']
+  const podeAvancar = etapa === 0 ? !!pastaBackup : etapa === 1 ? faltamNiveis === 0 && soma > 0 : true
+
+  const concluir = async () => {
+    setSalvando(true)
+    try {
+      await pf('onboardingConcluir', { pastaMateriais, pastaBackup, regua: regua / 100, niveis, disponibilidade: minutos })
+      await recarregar()
+    } catch (e) {
+      avisar('erro', (e as Error).message)
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <div className="flex h-full flex-col overflow-y-auto bg-bg text-tx">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-[22px] px-10 py-7">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck size={28} strokeWidth={1.8} className="text-gold" aria-hidden />
+            <span className="font-titulo text-base font-extrabold">PF Mentor OS</span>
+          </div>
+          <ol aria-label="Etapas" className="m-0 flex list-none gap-2 p-0">
+            {etapas.map((nome, i) => {
+              const atual = i === etapa
+              const feito = i < etapa
+              return (
+                <li
+                  key={nome}
+                  aria-current={atual ? 'step' : undefined}
+                  className={cx('flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold', atual ? 'border-gold bg-gold-bg text-gold-tx' : feito ? 'border-bd text-ok-tx' : 'border-bd text-mu')}
+                >
+                  <span className="num text-xs font-bold">{feito ? '✓' : i + 1}</span>
+                  {nome}
+                </li>
+              )
+            })}
+          </ol>
+        </header>
+
+        {etapa === 0 && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Onde ficam os seus arquivos?</h1>
+              <p className="m-0 text-sm text-mu">O app não guarda caminho fixo: você escolhe as pastas e pode trocá-las depois em Configurações.</p>
+            </div>
+            <Cartao className="flex max-w-[760px] flex-col gap-6 p-6">
+              <CampoPasta rotulo="Pasta de materiais" ajuda="Onde estão os PDFs do curso. É usada para abrir o material do bloco; a busca nos materiais vem depois." valor={pastaMateriais} onChange={setPastaMateriais} />
+              <CampoPasta rotulo="Pasta de backup (obrigatória)" ajuda="Uma cópia do banco é feita por dia e as 14 mais recentes ficam guardadas. Uma pasta sincronizada com a nuvem é a melhor escolha." valor={pastaBackup} onChange={setPastaBackup} />
+            </Cartao>
+          </>
+        )}
+
+        {etapa === 1 && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Onde você está em cada disciplina?</h1>
+              <p className="m-0 text-sm text-mu">Seja honesto: o Inspetor Coruja confere com as suas baterias e rebaixa o nível se for falso domínio.</p>
+            </div>
+            <div className="flex flex-wrap items-start gap-5">
+              <Cartao className="flex flex-[3_1_560px] flex-col px-[18px] pt-2 pb-3">
+                <LegendaNiveis />
+                {disciplinas.map((d) => (
+                  <div key={d.id} className="flex items-center gap-3 border-t border-bd py-1.5">
+                    <span className="min-w-0 flex-1 text-sm font-medium">{d.nome}</span>
+                    <span className="num w-16 text-[11px] font-medium text-mu">Bloco {d.bloco}</span>
+                    <SeletorNivel nome={d.nome} valor={niveis[d.id] ?? null} onChange={(n) => setNiveis((x) => ({ ...x, [d.id]: n }))} />
+                  </div>
+                ))}
+              </Cartao>
+              <Cartao className="flex flex-[2_1_300px] flex-col gap-2.5 p-[18px]">
+                <h2 className="m-0 font-titulo text-base font-bold">Tempo disponível por dia</h2>
+                {DIAS_SEMANA.map((nome, i) => (
+                  <label key={nome} className="flex items-center gap-2.5 text-sm">
+                    <span className="flex-1">{nome}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={1440}
+                      step={15}
+                      value={minutos[i]}
+                      onChange={(e) => setMinutos((m) => m.map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x)))}
+                      className="num h-8 w-20 rounded-md border border-bd bg-bg px-2 text-right text-sm font-bold text-tx"
+                    />
+                    <span className="w-6 text-xs text-mu">min</span>
+                  </label>
+                ))}
+                <div className="flex items-baseline justify-between border-t border-bd pt-2.5">
+                  <span className="text-[13px] text-mu">Total na semana</span>
+                  <span className="num text-[22px] font-bold text-gold-tx">{horas(soma)}</span>
+                </div>
+                <p className="m-0 text-xs leading-[1.45] text-mu">15 min por dia ficam reservados para a Arena. O resto vira blocos de 60 min.</p>
+              </Cartao>
+            </div>
+          </>
+        )}
+
+        {etapa === 2 && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Qual é a sua régua?</h1>
+              <p className="m-0 text-sm text-mu">É o aproveitamento líquido mínimo que você aceita numa bateria. Abaixo dela, o motor da mentoria cria um reforço.</p>
+            </div>
+            <div className="flex flex-wrap items-start gap-5">
+              <Cartao className="flex flex-[1_1_360px] flex-col gap-4 p-6">
+                <label htmlFor="regua" className="text-sm font-semibold">
+                  Régua de aproveitamento líquido
+                </label>
+                <div className="flex items-center gap-4">
+                  <input id="regua" type="range" min={40} max={85} step={5} value={regua} onChange={(e) => setRegua(+e.target.value)} className="flex-1 accent-gold" />
+                  <span className="num w-20 text-right text-[28px] font-bold text-gold-tx">{regua}%</span>
+                </div>
+                <p className="m-0 text-xs text-mu">Padrão: 60%. Exemplo: 14 certas, 4 erradas e 2 em branco em 20 dão 50% líquido.</p>
+              </Cartao>
+              <Cartao className="flex flex-[1_1_360px] flex-col gap-2 p-6 text-sm">
+                <h2 className="m-0 mb-1 font-titulo text-base font-bold">Resumo</h2>
+                <p className="m-0">
+                  <span className="text-mu">Materiais:</span> {pastaMateriais || 'não escolhida'}
+                </p>
+                <p className="m-0">
+                  <span className="text-mu">Backup:</span> {pastaBackup}
+                </p>
+                <p className="m-0">
+                  <span className="text-mu">Semana:</span> {horas(soma)} de estudo
+                </p>
+                <p className="m-0">
+                  <span className="text-mu">Régua:</span> {formatarPct(regua / 100)}
+                </p>
+              </Cartao>
+            </div>
+          </>
+        )}
+
+        <div className="flex-1" />
+        <footer className="flex items-center justify-between gap-3">
+          <Botao tamanho="lg" disabled={etapa === 0} onClick={() => setEtapa((e) => e - 1)}>
+            Voltar
+          </Botao>
+          <div className="flex items-center gap-4">
+            {!podeAvancar && (
+              <span className="text-[13px] text-mu">{etapa === 0 ? 'Escolha a pasta de backup para continuar.' : faltamNiveis ? `Falta o nível de ${faltamNiveis} ${faltamNiveis === 1 ? 'disciplina' : 'disciplinas'}.` : 'Informe ao menos um dia com tempo.'}</span>
+            )}
+            {etapa < 2 ? (
+              <Botao variante="primario" tamanho="lg" disabled={!podeAvancar} onClick={() => setEtapa((e) => e + 1)}>
+                Continuar: {etapas[etapa + 1]!.toLowerCase()}
+              </Botao>
+            ) : (
+              <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void concluir()}>
+                Começar a estudar
+              </Botao>
+            )}
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}

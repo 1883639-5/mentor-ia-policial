@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Registrar bateria</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="bateria" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 36px; display: flex; flex-direction: column; gap: 20px; max-width: 1100px">
+    <header style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">BATERIA · 14 DEZ · 09:10</span>
+      <h1 style="margin: 0; font: 800 28px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Registrar bateria</h1>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start">
+      <section style="grid-column: span 3; display: flex; flex-direction: column; gap: 18px; padding: 20px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{t.mu}}">Disciplina
+            <select style="height: 38px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 500 14px Inter, sans-serif"><option>Contabilidade</option><option>Informática</option><option>Português</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{t.mu}}">Tópico (opcional)
+            <select style="height: 38px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 500 14px Inter, sans-serif"><option>Equação fundamental do patrimônio</option><option>Escrituração</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{t.mu}}">Duração (min)
+            <input type="number" value="45" style="height: 38px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 700 14px 'JetBrains Mono', monospace">
+          </label>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{campos}}" as="f" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 8px; border: 1px solid {{t.bd}}; background: {{t.bg}}">
+              <label for="{{f.id}}" style="font-size: 12px; font-weight: 600; color: {{f.cor}}">{{f.rotulo}}</label>
+              <div style="display: flex; align-items: center; gap: 6px">
+                <button type="button" aria-label="{{f.menos}}" onClick="{{f.dec}}" style="width: 32px; height: 44px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 700 18px Inter, sans-serif; cursor: pointer">−</button>
+                <input id="{{f.id}}" type="number" min="0" value="{{f.valor}}" onChange="{{f.set}}" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; text-align: center; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 700 22px 'JetBrains Mono', monospace">
+                <button type="button" aria-label="{{f.mais}}" onClick="{{f.inc}}" style="width: 32px; height: 44px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 700 18px Inter, sans-serif; cursor: pointer">+</button>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 20px">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: {{t.mu}}">Revisei o conteúdo antes?</span>
+            <div role="group" aria-label="Revisei antes" style="display: flex; border: 1px solid {{t.bd}}; border-radius: 6px; overflow: hidden">
+              <sc-for list="{{revisou}}" as="o" hint-placeholder-count="2">
+                <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 34px; padding: 0 14px; border: 0; background: {{o.bg}}; color: {{o.tx}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{o.rotulo}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: {{t.mu}}">Quando vi o gabarito?</span>
+            <div role="group" aria-label="Quando vi o gabarito" style="display: flex; border: 1px solid {{t.bd}}; border-radius: 6px; overflow: hidden">
+              <sc-for list="{{gabarito}}" as="o" hint-placeholder-count="3">
+                <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 34px; padding: 0 14px; border: 0; background: {{o.bg}}; color: {{o.tx}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{o.rotulo}}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">Por que você errou?</h2>
+            <span style="font: 700 12px 'JetBrains Mono', monospace; color: {{validCor}}">{{validTexto}}</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{causas}}" as="k" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 6px; border: 1px solid {{t.bd}}">
+                <span style="flex: 1; font-size: 13px">{{k.nome}}</span>
+                <button type="button" aria-label="{{k.menos}}" onClick="{{k.dec}}" style="width: 28px; height: 28px; border-radius: 5px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; cursor: pointer">−</button>
+                <span style="width: 22px; text-align: center; font: 700 14px 'JetBrains Mono', monospace">{{k.n}}</span>
+                <button type="button" aria-label="{{k.mais}}" onClick="{{k.inc}}" style="width: 28px; height: 28px; border-radius: 5px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; cursor: pointer">+</button>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <aside aria-label="Calculadora Cebraspe" style="grid-column: span 2; display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">Calculadora Cebraspe</h2>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; color: {{t.mu}}">Nota líquida (C − E)</span>
+          <span style="font: 700 56px 'JetBrains Mono', monospace; letter-spacing: -2px; line-height: 1.05; color: {{t.goldTx}}">{{L}}</span>
+          <span style="font: 500 13px 'JetBrains Mono', monospace; color: {{t.mu}}">de {{N}} itens</span>
+        </div>
+        <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: {{t.bd}}">
+          <div style="width: {{wC}}; background: {{t.ok}}"></div>
+          <div style="width: {{wE}}; background: {{t.al}}"></div>
+          <div style="width: {{wB}}; background: {{t.mu}}"></div>
+        </div>
+        <div style="display: flex; gap: 14px; font-size: 12px; color: {{t.mu}}"><span>Certas {{C}}</span><span>Erradas {{E}}</span><span>Em branco {{B}}</span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{metricas}}" as="m" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 8px; background: {{t.bg}}; border: 1px solid {{t.bd}}">
+              <span style="font-size: 11px; color: {{t.mu}}">{{m.rotulo}}</span>
+              <span style="font: 700 18px 'JetBrains Mono', monospace">{{m.valor}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 8px; background: {{classeBg}}">
+          <span style="font: 700 13px Inter, sans-serif; color: {{classeTx}}">{{classe}}</span>
+          <span style="font-size: 13px; line-height: 1.45">{{classeMsg}}</span>
+        </div>
+        <button type="button" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 44px; border: 0; border-radius: 8px; background: {{t.gold}}; color: #0B0E14; font: 700 15px Inter, sans-serif; cursor: pointer">Salvar bateria <kbd style="font: 500 11px 'JetBrains Mono', monospace; opacity: 0.75">Ctrl Enter</kbd></button>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fedTx: '#7AB4FF', fedBg: '#14213D', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', ok: '#10B981', okTx: '#34D399', okBg: '#0E2A22' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fedTx: '#1E3A8A', fedBg: '#E8EEFB', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', ok: '#047857', okTx: '#047857', okBg: '#E7F7F0' }
+};
+const CAUSAS = ['Desconhecimento', 'Esquecimento', 'Confusão conceitual', 'Interpretação', 'Falta de atenção', 'Falta de tempo'];
+const pct = (x) => (Math.round(x * 1000) / 10).toString().replace('.', ',') + '%';
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { C: 14, E: 4, B: 2, revisou: 'Não', gab: 'Ao final', causas: [1, 1, 1, 0, 1, 0] }; }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const s = this.state;
+    const { C, E, B } = s;
+    const N = C + E + B;
+    const set = (k, v) => this.setState({ [k]: Math.max(0, Number.isFinite(v) ? v : 0) });
+    const campos = [['C', 'Certas', t.okTx], ['E', 'Erradas', t.alTx], ['B', 'Em branco', t.mu]].map(([k, rotulo, cor]) => ({
+      id: 'campo-' + k, rotulo, cor, valor: s[k],
+      menos: 'Diminuir ' + rotulo.toLowerCase(), mais: 'Aumentar ' + rotulo.toLowerCase(),
+      dec: () => set(k, s[k] - 1), inc: () => set(k, s[k] + 1), set: (e) => set(k, parseInt(e.target.value, 10))
+    }));
+    const seg = (opcoes, chave) => opcoes.map((r) => {
+      const on = s[chave] === r;
+      return { rotulo: r, on: on ? 'true' : 'false', bg: on ? t.goldBg : 'transparent', tx: on ? t.goldTx : t.tx, pick: () => this.setState({ [chave]: r }) };
+    });
+    const causas = CAUSAS.map((nome, i) => ({
+      nome, n: s.causas[i], menos: 'Diminuir ' + nome, mais: 'Aumentar ' + nome,
+      dec: () => this.setState({ causas: s.causas.map((v, j) => (j === i ? Math.max(0, v - 1) : v)) }),
+      inc: () => this.setState({ causas: s.causas.map((v, j) => (j === i ? v + 1 : v)) })
+    }));
+    const soma = s.causas.reduce((a, b) => a + b, 0);
+    const validTexto = soma === E ? `${soma} de ${E} classificados` : soma < E ? `faltam ${E - soma} de ${E}` : `${soma - E} a mais que as erradas`;
+    const IA = N ? (C + E) / N : 0;
+    const TA = C + E ? C / (C + E) : 0;
+    let classe = 'Equilibrado', classeMsg = 'Você responde o que sabe e arrisca pouco. Mantenha.', classeBg = t.okBg, classeTx = t.okTx;
+    if (N && IA >= 0.8 && TA < 0.65) { classe = 'Agressivo demais'; classeMsg = `Seus ${E} erros anularam ${E} acertos. Deixe em branco o que não domina.`; classeBg = t.alBg; classeTx = t.alTx; }
+    else if (N && IA < 0.7 && TA >= 0.85) { classe = 'Conservador demais'; classeMsg = 'Você acerta muito do que responde e deixou pontos na mesa. Arrisque mais.'; classeBg = t.goldBg; classeTx = t.goldTx; }
+    return {
+      t, tema, C, E, B, N, L: C - E, campos, causas,
+      revisou: seg(['Sim', 'Não'], 'revisou'), gabarito: seg(['Após cada questão', 'Ao final', 'Não consultei'], 'gab'),
+      validTexto, validCor: soma === E ? t.okTx : t.alTx,
+      wC: N ? pct(C / N).replace(',', '.') : '0%', wE: N ? pct(E / N).replace(',', '.') : '0%', wB: N ? pct(B / N).replace(',', '.') : '0%',
+      metricas: [
+        { rotulo: 'Aproveit. líquido', valor: N ? pct((C - E) / N) : '—' },
+        { rotulo: 'Acerto respondidas', valor: C + E ? pct(TA) : '—' },
+        { rotulo: 'Agressividade', valor: N ? IA.toFixed(2).replace('.', ',') : '—' }
+      ],
+      classe, classeMsg, classeBg, classeTx
+    };
+  }
+}
+</script>
+</body>
+</html>

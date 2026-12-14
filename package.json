@@ -1,0 +1,12 @@
+{
+  "name": "pf-mentor-os",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "dev": "pnpm --filter @pf/desktop dev",
+    "build": "pnpm --filter @pf/desktop build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "dist": "pnpm --filter @pf/desktop dist"
+  }
+}

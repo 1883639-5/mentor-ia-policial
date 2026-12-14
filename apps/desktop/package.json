@@ -1,0 +1,46 @@
+{
+  "name": "@pf/desktop",
+  "productName": "PF Mentor OS",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Mentor diário para o concurso de Agente da Polícia Federal",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dist": "electron-vite build && electron-builder --win --config electron-builder.yml",
+    "spike:extracao": "node scripts/spike-extracao.mjs",
+    "fumaca": "electron-vite build && node scripts/fumaca.mjs"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/plus-jakarta-sans": "5.3.1",
+    "@pf/core-engine": "workspace:*",
+    "@pf/database": "workspace:*",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "cmdk": "1.1.1",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "lucide-react": "1.91.0",
+    "mammoth": "1.13.1",
+    "motion": "15.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "unpdf": "3.1.0",
+    "vite": "8.4.3"
+  }
+}

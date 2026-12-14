@@ -1,0 +1,382 @@
+// Repositórios da Fase 1: configurações, onboarding, bateria (4.3), simulado (4.7/6.8) e Briefing básico (6.12/6.13).
+import { asc, desc, eq, sql } from 'drizzle-orm'
+import {
+  calcularBateria,
+  calcularSimulado,
+  validarCausas,
+  diaDeEstudo,
+  inicioDaSemana,
+  somarDias,
+  sequenciaDeEstudo,
+  notaProjetada,
+  progressoSemana,
+  type Causa,
+  type LinhaPlacar,
+  type ResultadoBateria,
+  type ResultadoSimulado
+} from '@pf/core-engine'
+import type { Banco } from './conexao'
+import { uuidv7 } from './ids'
+import { CONFIG_PADRAO, type Config } from './seed'
+import { availability, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
+
+// ---------- configurações ----------
+
+export async function lerConfig(b: Banco): Promise<Config> {
+  const linhas = await b.orm.select().from(settings)
+  const cfg: Record<string, unknown> = { ...CONFIG_PADRAO }
+  for (const l of linhas) cfg[l.key] = JSON.parse(l.valueJson)
+  return cfg as Config
+}
+
+export async function salvarConfig(b: Banco, parcial: Partial<Config>): Promise<Config> {
+  await b.transacao(async () => {
+    for (const [key, valor] of Object.entries(parcial)) {
+      if (!(key in CONFIG_PADRAO)) throw new Error(`Configuração desconhecida: ${key}`)
+      await b.orm
+        .insert(settings)
+        .values({ key, valueJson: JSON.stringify(valor) })
+        .onConflictDoUpdate({ target: settings.key, set: { valueJson: JSON.stringify(valor) } })
+    }
+  })
+  return lerConfig(b)
+}
+
+// ---------- edital e onboarding ----------
+
+export type Disciplina = { id: string; nome: string; bloco: string; ordem: number; itensEstimados: number; nivelDeclarado: number | null; nivelEfetivo: number | null }
+export type Bloco = { id: string; itens: number; minimoLiquido: number | null }
+
+export async function listarBlocos(b: Banco): Promise<Bloco[]> {
+  return b.orm.select().from(blocks).orderBy(asc(blocks.id))
+}
+
+export async function listarDisciplinas(b: Banco): Promise<Disciplina[]> {
+  return b.orm
+    .select({
+      id: disciplines.id,
+      nome: disciplines.nome,
+      bloco: disciplines.blockId,
+      ordem: disciplines.ordem,
+      itensEstimados: disciplines.itensEstimados,
+      nivelDeclarado: disciplines.nivelDeclarado,
+      nivelEfetivo: disciplines.nivelEfetivo
+    })
+    .from(disciplines)
+    .orderBy(asc(disciplines.ordem))
+}
+
+/** Onboarding: o nível declarado também vira o efetivo até o Falso Domínio (Fase 3) mudar. */
+export async function salvarNiveis(b: Banco, niveis: Record<string, number>): Promise<void> {
+  await b.transacao(async () => {
+    for (const [id, nivel] of Object.entries(niveis)) {
+      if (!Number.isInteger(nivel) || nivel < 1 || nivel > 4) throw new Error('O nível deve ser de 1 a 4.')
+      await b.orm.update(disciplines).set({ nivelDeclarado: nivel, nivelEfetivo: nivel }).where(eq(disciplines.id, id))
+    }
+  })
+}
+
+/** Minutos por dia, de segunda (0) a domingo (6). */
+export async function lerDisponibilidade(b: Banco): Promise<number[]> {
+  const linhas = await b.orm.select().from(availability).orderBy(asc(availability.weekday))
+  const r = [0, 0, 0, 0, 0, 0, 0]
+  for (const l of linhas) r[l.weekday] = l.minutos
+  return r
+}
+
+export async function salvarDisponibilidade(b: Banco, minutos: number[]): Promise<void> {
+  if (minutos.length !== 7 || minutos.some((m) => !Number.isInteger(m) || m < 0 || m > 24 * 60)) throw new Error('Informe os minutos dos 7 dias (0 a 1440).')
+  await b.transacao(async () => {
+    for (const [weekday, m] of minutos.entries()) {
+      await b.orm.insert(availability).values({ weekday, minutos: m }).onConflictDoUpdate({ target: availability.weekday, set: { minutos: m } })
+    }
+  })
+}
+
+// ---------- sessões e baterias ----------
+
+export type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
+export type EntradaBateria = {
+  disciplinaId: string
+  topicoId?: string | null
+  certas: number
+  erradas: number
+  brancos: number
+  revisouAntes: boolean
+  gabarito: Gabarito
+  causas: Partial<Record<Causa, number>>
+  duracaoMin: number
+  /** Instante UTC de início; sem ele, usa agora − duração. */
+  iniciadaEm?: string
+  source?: 'cronometro' | 'manual'
+}
+
+function validarDuracao(min: number): void {
+  if (!Number.isInteger(min) || min < 0 || min > 24 * 60) throw new Error('A duração deve ser um número inteiro de minutos (0 a 1440).')
+}
+
+async function inserirCausas(b: Banco, sessionId: string, causas: Partial<Record<Causa, number>>): Promise<void> {
+  for (const [cause, count] of Object.entries(causas)) {
+    if (!count) continue
+    if (!Number.isInteger(count) || count < 0) throw new Error('As causas devem ser números inteiros.')
+    await b.orm.insert(sessionErrorCauses).values({ sessionId, cause: cause as Causa, count })
+  }
+}
+
+export async function registrarBateria(b: Banco, e: EntradaBateria, agora: string): Promise<{ id: string; resultado: ResultadoBateria }> {
+  const resultado = calcularBateria({ certas: e.certas, erradas: e.erradas, brancos: e.brancos })
+  const v = validarCausas(e.erradas, e.causas)
+  if (!v.ok) throw new Error(`Classifique as ${e.erradas} erradas: a soma das causas está em ${v.soma}.`)
+  validarDuracao(e.duracaoMin)
+  const iniciadaEm = e.iniciadaEm ?? new Date(Date.parse(agora) - e.duracaoMin * 60_000).toISOString()
+  const id = uuidv7(Date.parse(agora))
+  await b.transacao(async () => {
+    await b.orm.insert(studySessions).values({
+      id,
+      source: e.source ?? 'manual',
+      disciplineId: e.disciplinaId,
+      topicId: e.topicoId ?? null,
+      startedAt: iniciadaEm,
+      diaEstudo: diaDeEstudo(iniciadaEm),
+      durationMin: e.duracaoMin,
+      correct: e.certas,
+      wrong: e.erradas,
+      blank: e.brancos,
+      reviewedBefore: e.revisouAntes,
+      gabaritoTiming: e.gabarito,
+      createdAt: agora
+    })
+    await inserirCausas(b, id, e.causas)
+  })
+  return { id, resultado }
+}
+
+/** Tempo de estudo sem placar (ex.: bloco de Teoria no cronômetro). */
+export async function registrarTempo(b: Banco, e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string }, agora: string): Promise<{ id: string }> {
+  validarDuracao(e.duracaoMin)
+  if (e.duracaoMin === 0) throw new Error('Sessão sem tempo: nada a registrar.')
+  const id = uuidv7(Date.parse(agora))
+  await b.orm.insert(studySessions).values({
+    id,
+    source: 'cronometro',
+    disciplineId: e.disciplinaId,
+    topicId: e.topicoId ?? null,
+    startedAt: e.iniciadaEm,
+    diaEstudo: diaDeEstudo(e.iniciadaEm),
+    durationMin: e.duracaoMin,
+    createdAt: agora
+  })
+  return { id }
+}
+
+export async function excluirSessao(b: Banco, id: string): Promise<void> {
+  await b.orm.delete(studySessions).where(eq(studySessions.id, id))
+}
+
+export async function ultimaDisciplina(b: Banco): Promise<string | null> {
+  const r = await b.orm.select({ id: studySessions.disciplineId }).from(studySessions).where(sql`${studySessions.source} <> 'simulado'`).orderBy(desc(studySessions.createdAt)).limit(1)
+  return r[0]?.id ?? null
+}
+
+export type SessaoListada = {
+  id: string
+  source: string
+  disciplina: string
+  disciplinaId: string
+  iniciadaEm: string
+  duracaoMin: number
+  certas: number | null
+  erradas: number | null
+  brancos: number | null
+  simuladoId: string | null
+  simuladoTitulo: string | null
+}
+
+export async function listarSessoesDoDia(b: Banco, dia: string): Promise<SessaoListada[]> {
+  return b.orm
+    .select({
+      id: studySessions.id,
+      source: studySessions.source,
+      disciplina: disciplines.nome,
+      disciplinaId: studySessions.disciplineId,
+      iniciadaEm: studySessions.startedAt,
+      duracaoMin: studySessions.durationMin,
+      certas: studySessions.correct,
+      erradas: studySessions.wrong,
+      brancos: studySessions.blank,
+      simuladoId: studySessions.simuladoId,
+      simuladoTitulo: simulados.titulo
+    })
+    .from(studySessions)
+    .innerJoin(disciplines, eq(disciplines.id, studySessions.disciplineId))
+    .leftJoin(simulados, eq(simulados.id, studySessions.simuladoId))
+    .where(eq(studySessions.diaEstudo, dia))
+    .orderBy(asc(studySessions.startedAt))
+}
+
+// ---------- simulados ----------
+
+export type EntradaSimulado = {
+  titulo: string
+  data: string
+  duracaoMin?: number | null
+  arquivo?: string | null
+  linhas: { disciplinaId: string; certas: number; erradas: number; brancos: number; causas?: Partial<Record<Causa, number>> }[]
+}
+
+/** Divide a duração do simulado entre as disciplinas, proporcional ao N (maiores restos). */
+function dividirDuracao(total: number, pesos: number[]): number[] {
+  const soma = pesos.reduce((a, p) => a + p, 0)
+  if (!soma) return pesos.map(() => 0)
+  const brutos = pesos.map((p) => (total * p) / soma)
+  const base = brutos.map(Math.floor)
+  let resto = total - base.reduce((a, x) => a + x, 0)
+  const ordem = brutos.map((x, i) => [x - Math.floor(x), i] as const).sort((a, c) => c[0] - a[0])
+  for (const [, i] of ordem) {
+    if (resto <= 0) break
+    base[i]!++
+    resto--
+  }
+  return base
+}
+
+export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string): Promise<{ id: string; resultado: ResultadoSimulado }> {
+  const titulo = e.titulo.trim()
+  if (!titulo) throw new Error('Dê um título ao simulado.')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.data)) throw new Error('Data inválida.')
+  if (e.duracaoMin != null) validarDuracao(e.duracaoMin)
+
+  const discs = new Map((await listarDisciplinas(b)).map((d) => [d.id, d]))
+  const linhas: LinhaPlacar[] = e.linhas.map((l) => {
+    const d = discs.get(l.disciplinaId)
+    if (!d) throw new Error(`Disciplina desconhecida: ${l.disciplinaId}`)
+    return { disciplinaId: l.disciplinaId, bloco: d.bloco, certas: l.certas, erradas: l.erradas, brancos: l.brancos }
+  })
+  const cfg = await lerConfig(b)
+  const resultado = calcularSimulado(linhas, await listarBlocos(b), cfg.itensProva)
+  if (resultado.erros.length) throw new Error(resultado.erros.join(' '))
+  for (const l of e.linhas) {
+    if (l.causas && Object.values(l.causas).some(Boolean)) {
+      const v = validarCausas(l.erradas, l.causas)
+      if (!v.ok) throw new Error(`${discs.get(l.disciplinaId)!.nome}: a soma das causas (${v.soma}) difere das erradas (${l.erradas}).`)
+    }
+  }
+
+  const id = uuidv7(Date.parse(agora))
+  // O simulado conta no dia informado; o horário nominal é meio-dia em São Paulo.
+  const iniciadoEm = `${e.data}T15:00:00.000Z`
+  const validas = e.linhas.filter((l) => l.certas + l.erradas + l.brancos > 0)
+  const duracoes = dividirDuracao(e.duracaoMin ?? 0, validas.map((l) => l.certas + l.erradas + l.brancos))
+  await b.transacao(async () => {
+    await b.orm.insert(simulados).values({ id, titulo, data: e.data, durationMin: e.duracaoMin ?? null, filePath: e.arquivo ?? null, createdAt: agora })
+    for (const [i, l] of validas.entries()) {
+      const sid = uuidv7(Date.parse(agora))
+      await b.orm.insert(studySessions).values({
+        id: sid,
+        source: 'simulado',
+        disciplineId: l.disciplinaId,
+        simuladoId: id,
+        startedAt: iniciadoEm,
+        diaEstudo: e.data,
+        durationMin: duracoes[i]!,
+        correct: l.certas,
+        wrong: l.erradas,
+        blank: l.brancos,
+        reviewedBefore: false,
+        createdAt: agora
+      })
+      if (l.causas) await inserirCausas(b, sid, l.causas)
+    }
+  })
+  return { id, resultado }
+}
+
+export type SimuladoListado = { id: string; titulo: string; data: string; duracaoMin: number | null; N: number; L: number }
+
+export async function listarSimulados(b: Banco): Promise<SimuladoListado[]> {
+  return b.orm
+    .select({
+      id: simulados.id,
+      titulo: simulados.titulo,
+      data: simulados.data,
+      duracaoMin: simulados.durationMin,
+      N: sql<number>`coalesce(sum(${studySessions.correct} + ${studySessions.wrong} + ${studySessions.blank}), 0)`,
+      L: sql<number>`coalesce(sum(${studySessions.correct} - ${studySessions.wrong}), 0)`
+    })
+    .from(simulados)
+    .leftJoin(studySessions, eq(studySessions.simuladoId, simulados.id))
+    .groupBy(simulados.id)
+    .orderBy(desc(simulados.data), desc(simulados.createdAt))
+}
+
+export async function excluirSimulado(b: Banco, id: string): Promise<void> {
+  await b.transacao(async () => {
+    await b.orm.delete(studySessions).where(eq(studySessions.simuladoId, id))
+    await b.orm.delete(simulados).where(eq(simulados.id, id))
+  })
+}
+
+// ---------- Briefing básico ----------
+
+export type ResumoBriefing = {
+  hoje: string
+  minutosHoje: number
+  sequencia: number
+  minutosSemana: number
+  metaSemanaMin: number
+  progressoSemana: number | null
+  projecao: { total: number; completa: boolean; itensProva: number; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }
+  sessoesHoje: SessaoListada[]
+}
+
+type Agg = { bloco: string; liquida: number; n: number }
+
+export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
+  const hoje = diaDeEstudo(agora)
+  const segunda = inicioDaSemana(hoje)
+
+  const porDia = b.raw.prepare('select dia_estudo as dia, sum(duration_min) as min from study_sessions where dia_estudo <= ? group by dia_estudo').all(hoje) as { dia: string; min: number }[]
+  const minutos: Record<string, number> = Object.fromEntries(porDia.map((r) => [r.dia, r.min]))
+  const minutosSemana = porDia.filter((r) => r.dia >= segunda).reduce((a, r) => a + r.min, 0)
+  const disp = await lerDisponibilidade(b)
+
+  // 6.12: janela de 28 dias; bloco sem dados usa a última janela de 28 dias que tem dados ("dado antigo").
+  const agregar = (de: string, ate: string, bloco?: string): Agg[] =>
+    b.raw
+      .prepare(
+        `select d.block_id as bloco, sum(s.correct - s.wrong) as liquida, sum(s.correct + s.wrong + s.blank) as n
+         from study_sessions s join disciplines d on d.id = s.discipline_id
+         where s.correct is not null and s.dia_estudo between ? and ? ${bloco ? 'and d.block_id = ?' : ''}
+         group by d.block_id`
+      )
+      .all(...(bloco ? [de, ate, bloco] : [de, ate])) as Agg[]
+
+  const recentes = new Map(agregar(somarDias(hoje, -27), hoje).map((a) => [a.bloco, a]))
+  const listaBlocos = await listarBlocos(b)
+  const antigos = new Set<string>()
+  for (const bl of listaBlocos) {
+    if (recentes.has(bl.id)) continue
+    const ultimo = b.raw
+      .prepare('select max(s.dia_estudo) as dia from study_sessions s join disciplines d on d.id = s.discipline_id where s.correct is not null and d.block_id = ?')
+      .get(bl.id) as { dia: string | null }
+    if (!ultimo.dia) continue
+    const a = agregar(somarDias(ultimo.dia, -27), ultimo.dia, bl.id)[0]
+    if (a) {
+      recentes.set(bl.id, a)
+      antigos.add(bl.id)
+    }
+  }
+  const p = notaProjetada(listaBlocos.map((bl) => ({ id: bl.id, itens: bl.itens, liquida: recentes.get(bl.id)?.liquida ?? 0, N: recentes.get(bl.id)?.n ?? 0 })))
+  const cfg = await lerConfig(b)
+
+  return {
+    hoje,
+    minutosHoje: minutos[hoje] ?? 0,
+    sequencia: sequenciaDeEstudo(minutos, hoje),
+    minutosSemana,
+    metaSemanaMin: disp.reduce((a, m) => a + m, 0),
+    progressoSemana: progressoSemana(minutosSemana, disp),
+    projecao: { total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) })) },
+    sessoesHoje: await listarSessoesDoDia(b, hoje)
+  }
+}

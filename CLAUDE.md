@@ -1,0 +1,26 @@
+# PF Mentor OS — regras para quem programa
+
+App desktop pessoal (Electron) de mentoria para o concurso de Agente da PF. **Leia `SPEC.md` antes de qualquer tarefa** e cite a seção que está implementando. Decisões técnicas e medições estão em `docs/decisoes.md`.
+
+## Estrutura
+- `packages/core-engine`: regras de negócio puras (Seção 6 do SPEC). Sem I/O: nada de `fs`, `electron`, banco ou `Date.now()`; o "agora" e o fuso chegam por parâmetro.
+- `packages/database`: esquema Drizzle (`src/schema.ts`), migrações em `migrations/` (geradas com `pnpm --filter @pf/database migracao:gerar`), migrador próprio, seed e repositórios. Conexão: `node:sqlite` + driver `drizzle-orm/sqlite-proxy`.
+- `apps/desktop`: Electron. `src/main` (janela, IPC, backup), `src/preload` (ponte tipada), `src/renderer` (React + Tailwind v4).
+- `data/edital-pf-agente.json`: edital como dado. Não invente tópicos: o seed vem do edital oficial revisado pelo usuário.
+
+## Regras
+- Cada regra da Seção 6 é escrita **teste primeiro**. Os exemplos `EX-xx` do SPEC são testes com o mesmo nome no `describe`/`it`.
+- Instantes em UTC (ISO 8601); "dia de estudo" e datas de calendário em `America/Sao_Paulo`.
+- Nenhum caminho fixo no código: tudo vem da tabela `settings`.
+- Interface em português do Brasil. Números com vírgula decimal (`54,6`).
+- Cores só pelos tokens de tema (`apps/desktop/src/renderer/src/estilos.css`); os dois temas (claro e escuro) precisam funcionar em toda tela nova. Contraste mínimo 4,5:1.
+- Antes de codificar as telas de uma fase, a prévia de design da fase (SPEC 12.2) precisa estar aprovada. Prévias em `docs/design/previas/`.
+- Electron: `contextIsolation`, `sandbox`, sem `nodeIntegration`; o renderer só fala com o main pelos canais de `src/shared/canais.ts`.
+
+## Comandos
+- `pnpm install` — se o binário do Electron não vier, `node node_modules/electron/install.js`.
+- `pnpm test` — testes de todos os pacotes.
+- `pnpm typecheck`
+- `pnpm dev` — app em modo desenvolvimento.
+- `pnpm dist` — instalador em `apps/desktop/release/`.
+- `pnpm --filter @pf/desktop fumaca` — teste de fumaça com Playwright (abre o app, captura as telas nos dois temas).

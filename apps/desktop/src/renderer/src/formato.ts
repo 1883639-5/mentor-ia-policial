@@ -1,0 +1,55 @@
+export { formatarNumero, formatarPct } from '@pf/core-engine'
+
+/** 95 → "1h35"; 40 → "40 min"; 0 → "0 min" */
+export function horas(min: number): string {
+  if (min < 60) return `${min} min`
+  return `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`
+}
+
+const DIAS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
+const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+
+/** Partes da data/hora em São Paulo. */
+export function partesSP(d: Date): { ano: number; mes: number; dia: number; semana: number; hora: string } {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const p = Object.fromEntries(f.formatToParts(d).map((x) => [x.type, x.value]))
+  const semana = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday!)
+  return { ano: +p.year!, mes: +p.month!, dia: +p.day!, semana, hora: `${p.hour}:${p.minute}` }
+}
+
+/** "SEGUNDA · 14 DEZ 2026 · 07:42" */
+export function cabecalhoData(d: Date): string {
+  const p = partesSP(d)
+  return `${DIAS[p.semana]} · ${p.dia} ${MESES[p.mes - 1]} ${p.ano} · ${p.hora}`
+}
+
+/** "14 DEZ · 09:10" */
+export function dataCurta(d: Date): string {
+  const p = partesSP(d)
+  return `${p.dia} ${MESES[p.mes - 1]} · ${p.hora}`
+}
+
+/** "2026-12-13" → "13/12/2026" */
+export function dataBR(iso: string): string {
+  const [a, m, d] = iso.split('-')
+  return `${d}/${m}/${a}`
+}
+
+export function horaSP(instante: string): string {
+  return partesSP(new Date(instante)).hora
+}
+
+/** mm:ss ou h:mm:ss */
+export function relogio(seg: number): string {
+  const s = Math.max(0, Math.floor(seg))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const r = String(s % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${String(m).padStart(2, '0')}:${r}`
+}
+
+/** Data de hoje (São Paulo) em AAAA-MM-DD. */
+export function hojeISO(d = new Date()): string {
+  const p = partesSP(d)
+  return `${p.ano}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`
+}

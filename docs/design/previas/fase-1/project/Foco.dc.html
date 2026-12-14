@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cronômetro de foco</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="foco" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 36px; display: flex; flex-wrap: wrap; gap: 24px; max-width: 1100px">
+    <section aria-label="Bloco em andamento" style="flex: 3 1 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 32px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+        <span style="font: 600 11px Inter, sans-serif; padding: 3px 10px; border-radius: 999px; background: {{t.fedBg}}; color: {{t.fedTx}}">Teoria · bloco 2 de 5</span>
+        <h1 style="margin: 0; font: 800 26px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.4px">Segurança da informação e backup</h1>
+        <span style="font-size: 14px; color: {{t.mu}}">Informática · 30% da prova</span>
+      </div>
+
+      <div style="position: relative; width: 300px; height: 300px">
+        <svg width="300" height="300" viewBox="0 0 300 300" role="img" aria-label="Faltam 17 minutos e 42 segundos de 60 minutos">
+          <circle cx="150" cy="150" r="136" fill="none" stroke="{{t.bd}}" stroke-width="10"></circle>
+          <circle cx="150" cy="150" r="136" fill="none" stroke="{{t.gold}}" stroke-width="10" stroke-linecap="round" stroke-dasharray="854.5" stroke-dashoffset="252" transform="rotate(-90 150 150)"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+          <span style="font: 700 64px 'JetBrains Mono', monospace; letter-spacing: -2px">42:18</span>
+          <span style="font: 500 13px 'JetBrains Mono', monospace; color: {{t.mu}}">de 60:00 · faltam 17:42</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px">
+        <button type="button" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"></path></svg>Pausar <kbd style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}">Espaço</kbd>
+        </button>
+        <button type="button" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border: 0; border-radius: 8px; background: {{t.gold}}; color: #0B0E14; font: 700 14px Inter, sans-serif; cursor: pointer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Concluir bloco
+        </button>
+      </div>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{t.mu}}"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: {{t.gold}}"> Ao concluir, abrir o registro de bateria</label>
+    </section>
+
+    <aside style="flex: 2 1 280px; display: flex; flex-direction: column; gap: 16px">
+      <section style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">Material do bloco</h2>
+        <div style="display: flex; align-items: center; gap: 10px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.mu}}" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">seguranca-da-informacao-e-backup-.pdf</span>
+            <span style="font-size: 12px; color: {{t.mu}}">INFORMÁTICA / PDF - INFO · 150 páginas</span>
+          </div>
+        </div>
+        <button type="button" style="height: 36px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 13px Inter, sans-serif; cursor: pointer">Abrir PDF</button>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 4px; padding: 18px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <h2 style="margin: 0 0 8px; font: 700 15px 'Plus Jakarta Sans', sans-serif">Sessão de hoje</h2>
+        <sc-for list="{{agenda}}" as="a" hint-placeholder-count="5">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid {{t.bd}}">
+            <span style="font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 44px">{{a.hora}}</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 13px; font-weight: 600; color: {{a.cor}}">{{a.titulo}}</span>
+              <span style="font-size: 12px; color: {{t.mu}}">{{a.sub}}</span>
+            </div>
+            <span style="font: 700 11px Inter, sans-serif; color: {{a.estadoCor}}">{{a.estado}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', fedTx: '#7AB4FF', fedBg: '#14213D', okTx: '#34D399' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', fedTx: '#1E3A8A', fedBg: '#E8EEFB', okTx: '#047857' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const agenda = [
+      { hora: '07:15', titulo: 'Reforço Intenso · Contabilidade', sub: 'Equação patrimonial · 30 min', estado: 'Feito', estadoCor: t.okTx, cor: t.mu },
+      { hora: '07:50', titulo: 'Questões · Contabilidade', sub: 'Equação fundamental do patrimônio · 60 min', estado: 'Feito', estadoCor: t.okTx, cor: t.mu },
+      { hora: '09:00', titulo: 'Teoria · Informática', sub: 'Segurança da informação · 60 min', estado: 'Agora', estadoCor: t.goldTx, cor: t.tx },
+      { hora: '10:10', titulo: 'Mapeamento · Dir. Administrativo', sub: 'Atos administrativos · 60 min', estado: 'Próximo', estadoCor: t.mu, cor: t.tx },
+      { hora: '19:30', titulo: 'Arena', sub: '37 cards · 12 min', estado: 'Noite', estadoCor: t.mu, cor: t.tx }
+    ];
+    return { t, tema, agenda };
+  }
+}
+</script>
+</body>
+</html>

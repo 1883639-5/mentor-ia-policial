@@ -1,0 +1,73 @@
+import { MotionConfig } from 'motion/react'
+import { useEffect } from 'react'
+import { Avisos } from './componentes/avisos'
+import { BarraLateral } from './componentes/navegacao'
+import { Paleta } from './componentes/paleta'
+import { ProvedorEstado, useEstado } from './estado'
+import { Bateria } from './telas/Bateria'
+import { Briefing } from './telas/Briefing'
+import { Configuracoes } from './telas/Configuracoes'
+import { Edital } from './telas/Edital'
+import { Foco } from './telas/Foco'
+import { Onboarding } from './telas/Onboarding'
+import { Simulados } from './telas/Simulados'
+
+function Atalhos() {
+  const { navegar, alternarTema, setPaletaAberta, paletaAberta } = useEstado()
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.altKey) return
+      const k = e.key.toLowerCase()
+      let feito = true
+      if (k === 'k' && !e.shiftKey) setPaletaAberta(!paletaAberta)
+      else if (k === 'l' && e.shiftKey) alternarTema()
+      else if (e.shiftKey) feito = false
+      else if (k === '1') navegar('briefing')
+      else if (k === '2') navegar('foco')
+      else if (k === 'b') navegar('bateria')
+      else if (k === 's') navegar('simulados')
+      else feito = false
+      if (feito) {
+        e.preventDefault()
+        if (k !== 'k') setPaletaAberta(false)
+      }
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  }, [navegar, alternarTema, setPaletaAberta, paletaAberta])
+  return null
+}
+
+function Conteudo() {
+  const { config, tela } = useEstado()
+  if (!config) return <div className="h-full bg-bg" aria-busy="true" />
+  if (!config.onboardingConcluido) return <Onboarding />
+  return (
+    <div className="flex h-full bg-bg text-tx">
+      <Atalhos />
+      <BarraLateral />
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-[1100px] flex-col gap-5 px-9 py-8">
+          {tela === 'briefing' && <Briefing />}
+          {tela === 'foco' && <Foco />}
+          {tela === 'bateria' && <Bateria />}
+          {tela === 'simulados' && <Simulados />}
+          {tela === 'edital' && <Edital />}
+          {tela === 'config' && <Configuracoes />}
+        </div>
+      </main>
+      <Paleta />
+    </div>
+  )
+}
+
+export function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <ProvedorEstado>
+        <Conteudo />
+        <Avisos />
+      </ProvedorEstado>
+    </MotionConfig>
+  )
+}

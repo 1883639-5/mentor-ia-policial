@@ -1,0 +1,158 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Config, Disciplina, ResumoBriefing } from '../../shared/canais'
+import { pf } from './api'
+
+export type Tela = 'briefing' | 'foco' | 'bateria' | 'simulados' | 'edital' | 'config'
+
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' }
+
+export type Cronometro = {
+  disciplinaId: string
+  alvoMin: number
+  /** ms (Date.now) em que o trecho atual começou a correr; null = pausado ou parado */
+  correndoDesde: number | null
+  acumuladoMs: number
+  /** instante UTC do primeiro início; null = ainda não começou */
+  iniciadaEm: string | null
+  arquivo: string | null
+  abrirBateria: boolean
+}
+
+export type Aviso = { id: number; tipo: 'ok' | 'erro'; texto: string }
+
+type Estado = {
+  config: Config | null
+  disciplinas: Disciplina[]
+  resumo: ResumoBriefing | null
+  tela: Tela
+  navegar(t: Tela): void
+  salvarConfig(p: Partial<Config>): Promise<void>
+  recarregar(): Promise<void>
+  alternarTema(): void
+  avisos: Aviso[]
+  avisar(tipo: Aviso['tipo'], texto: string): void
+  preBateria: PreBateria | null
+  setPreBateria(p: PreBateria | null): void
+  crono: Cronometro
+  setCrono(f: (c: Cronometro) => Cronometro): void
+  paletaAberta: boolean
+  setPaletaAberta(v: boolean): void
+}
+
+const Ctx = createContext<Estado | null>(null)
+
+const CRONO_VAZIO: Cronometro = { disciplinaId: '', alvoMin: 60, correndoDesde: null, acumuladoMs: 0, iniciadaEm: null, arquivo: null, abrirBateria: true }
+const CHAVE_CRONO = 'pf.cronometro'
+
+function lerCrono(): Cronometro {
+  try {
+    const s = localStorage.getItem(CHAVE_CRONO)
+    return s ? { ...CRONO_VAZIO, ...(JSON.parse(s) as Partial<Cronometro>) } : CRONO_VAZIO
+  } catch {
+    return CRONO_VAZIO
+  }
+}
+
+export function ProvedorEstado({ children }: { children: ReactNode }) {
+  const [config, setConfig] = useState<Config | null>(null)
+  const [disciplinas, setDisciplinas] = useState<Disciplina[]>([])
+  const [resumo, setResumo] = useState<ResumoBriefing | null>(null)
+  const [tela, setTela] = useState<Tela>('briefing')
+  const [avisos, setAvisos] = useState<Aviso[]>([])
+  const [preBateria, setPreBateria] = useState<PreBateria | null>(null)
+  const [crono, setCronoState] = useState<Cronometro>(lerCrono)
+  const [paletaAberta, setPaletaAberta] = useState(false)
+  const idAviso = useRef(0)
+
+  const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
+    const id = ++idAviso.current
+    setAvisos((a) => [...a, { id, tipo, texto }])
+    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tipo === 'erro' ? 7000 : 4000)
+  }, [])
+
+  const recarregar = useCallback(async () => {
+    try {
+      const [c, e, r] = await Promise.all([pf('configLer'), pf('editalLer'), pf('briefing')])
+      setConfig(c)
+      setDisciplinas(e.disciplinas)
+      setResumo(r)
+    } catch (err) {
+      avisar('erro', (err as Error).message)
+    }
+  }, [avisar])
+
+  useEffect(() => {
+    void recarregar()
+  }, [recarregar])
+
+  // O resumo muda com a hora (dia de estudo, sequência): atualiza a cada minuto.
+  useEffect(() => {
+    const t = setInterval(() => void pf('briefing').then(setResumo).catch(() => undefined), 60_000)
+    return () => clearInterval(t)
+  }, [])
+
+  const tema = config?.tema ?? 'escuro'
+  useEffect(() => {
+    document.documentElement.dataset.tema = tema
+    window.pf.temaMudou(tema)
+  }, [tema])
+
+  const salvarConfig = useCallback(
+    async (p: Partial<Config>) => {
+      try {
+        setConfig(await pf('configSalvar', p))
+      } catch (err) {
+        avisar('erro', (err as Error).message)
+      }
+    },
+    [avisar]
+  )
+
+  const alternarTema = useCallback(() => {
+    void salvarConfig({ tema: tema === 'escuro' ? 'claro' : 'escuro' })
+  }, [salvarConfig, tema])
+
+  const setCrono = useCallback((f: (c: Cronometro) => Cronometro) => {
+    setCronoState((c) => {
+      const n = f(c)
+      localStorage.setItem(CHAVE_CRONO, JSON.stringify(n))
+      return n
+    })
+  }, [])
+
+  const valor = useMemo<Estado>(
+    () => ({
+      config,
+      disciplinas,
+      resumo,
+      tela,
+      navegar: setTela,
+      salvarConfig,
+      recarregar,
+      alternarTema,
+      avisos,
+      avisar,
+      preBateria,
+      setPreBateria,
+      crono,
+      setCrono,
+      paletaAberta,
+      setPaletaAberta
+    }),
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta]
+  )
+  return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
+}
+
+export function useEstado(): Estado {
+  const v = useContext(Ctx)
+  if (!v) throw new Error('useEstado fora do ProvedorEstado')
+  return v
+}
+
+export const CRONOMETRO_VAZIO = CRONO_VAZIO
+
+/** Milissegundos decorridos no cronômetro em `agora`. */
+export function decorridoMs(c: Cronometro, agora: number): number {
+  return c.acumuladoMs + (c.correndoDesde ? agora - c.correndoDesde : 0)
+}

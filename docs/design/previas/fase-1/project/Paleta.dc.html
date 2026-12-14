@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Paleta de comandos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position: relative; min-height: 800px; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Main" tema="{{tema}}" hint-size="100%,800px"></dc-import>
+  <div style="position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding-top: 110px; background: {{t.veu}}">
+    <div role="dialog" aria-label="Paleta de comandos" style="width: 640px; max-width: 92%; display: flex; flex-direction: column; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}; color: {{t.tx}}; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); overflow: hidden">
+      <label style="display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 16px; border-bottom: 1px solid {{t.bd}}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.mu}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"></path><path d="M21 21l-4.3-4.3"></path></svg>
+        <input type="text" placeholder="Digite um comando ou busque…" aria-label="Buscar comando" style="flex: 1; border: 0; outline: none; background: transparent; color: {{t.tx}}; font: 500 16px Inter, sans-serif">
+        <kbd style="font: 500 11px 'JetBrains Mono', monospace; padding: 2px 6px; border: 1px solid {{t.bd}}; border-radius: 4px; color: {{t.mu}}">Esc</kbd>
+      </label>
+      <div style="display: flex; flex-direction: column; padding: 8px">
+        <sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+          <span style="padding: 10px 10px 4px; font: 600 11px Inter, sans-serif; letter-spacing: 1px; color: {{t.mu}}">{{g.nome}}</span>
+          <sc-for list="{{g.itens}}" as="i" hint-placeholder-count="2">
+            <div style="display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: 6px; background: {{i.bg}}; color: {{i.tx}}">
+              <span style="flex: 1; font-size: 14px; font-weight: 500">{{i.nome}}</span>
+              <span style="font-size: 12px; color: {{t.mu}}">{{i.dica}}</span>
+              <kbd style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}">{{i.atalho}}</kbd>
+            </div>
+          </sc-for>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid {{t.bd}}; font-size: 12px; color: {{t.mu}}">
+        <span>↑ ↓ navegar</span><span>Enter executar</span><span>Ctrl K abrir de qualquer tela</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', goldTx: '#E2C25A', goldBg: '#2A2413', veu: 'rgba(5, 7, 11, 0.72)' },
+  claro: { sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', goldTx: '#6E5200', goldBg: '#FBF3DC', veu: 'rgba(15, 23, 42, 0.45)' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const item = (nome, dica, atalho, sel) => ({ nome, dica, atalho, bg: sel ? t.goldBg : 'transparent', tx: sel ? t.goldTx : t.tx });
+    const grupos = [
+      { nome: 'AÇÕES', itens: [item('Registrar bateria', 'abre o formulário', 'Ctrl B', true), item('Lançar placar de simulado', 'por disciplina', 'Ctrl S', false), item('Iniciar cronômetro', 'próximo bloco do dia', 'Ctrl 2', false)] },
+      { nome: 'IR PARA', itens: [item('Briefing', 'ordem do dia', 'Ctrl 1', false), item('Configurações', 'pastas, régua, backup', '', false)] },
+      { nome: 'APARÊNCIA', itens: [item('Alternar tema claro/escuro', tema === 'escuro' ? 'agora: escuro' : 'agora: claro', 'Ctrl Shift L', false)] }
+    ];
+    return { t, tema, grupos };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-14T19:30:00Z" },
+  "title": "PF Mentor OS — Prévia Fase 1",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 800, "title": "Briefing Matinal · escuro", "expand": "fill" },
+    "Bateria.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 800, "title": "Registrar bateria · escuro", "expand": "fill", "is_interactive": true },
+    "Simulado.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 880, "title": "Lançar simulado · escuro", "expand": "fill", "is_interactive": true },
+    "Foco.dc.html": { "x": 4080, "y": 0, "w": 1280, "h": 800, "title": "Cronômetro de foco · escuro", "expand": "fill" },
+    "Onboarding.dc.html": { "x": 5440, "y": 0, "w": 1280, "h": 800, "title": "Onboarding · escuro", "expand": "fill", "is_interactive": true },
+    "Paleta.dc.html": { "x": 6800, "y": 0, "w": 1280, "h": 800, "title": "Paleta Ctrl+K · escuro", "expand": "fill" },
+    "MainClaro.dc.html": { "x": 0, "y": 1220, "w": 1280, "h": 800, "title": "Briefing Matinal · claro", "expand": "fill" },
+    "BateriaClaro.dc.html": { "x": 1360, "y": 1220, "w": 1280, "h": 800, "title": "Registrar bateria · claro", "expand": "fill", "is_interactive": true },
+    "SimuladoClaro.dc.html": { "x": 2720, "y": 1220, "w": 1280, "h": 880, "title": "Lançar simulado · claro", "expand": "fill", "is_interactive": true },
+    "FocoClaro.dc.html": { "x": 4080, "y": 1220, "w": 1280, "h": 800, "title": "Cronômetro de foco · claro", "expand": "fill" },
+    "OnboardingClaro.dc.html": { "x": 5440, "y": 1220, "w": 1280, "h": 800, "title": "Onboarding · claro", "expand": "fill", "is_interactive": true },
+    "PaletaClaro.dc.html": { "x": 6800, "y": 1220, "w": 1280, "h": 800, "title": "Paleta Ctrl+K · claro", "expand": "fill" },
+    "Sidebar.dc.html": { "x": 0, "y": 2440, "w": 240, "h": 800, "title": "Componente: barra lateral" }
+  },
+  "order": [
+    "Main.dc.html", "Bateria.dc.html", "Simulado.dc.html", "Foco.dc.html", "Onboarding.dc.html", "Paleta.dc.html",
+    "MainClaro.dc.html", "BateriaClaro.dc.html", "SimuladoClaro.dc.html", "FocoClaro.dc.html", "OnboardingClaro.dc.html", "PaletaClaro.dc.html",
+    "Sidebar.dc.html"
+  ],
+  "notes": {
+    "tituloEscuro": { "x": 0, "y": -300, "text": "Tema escuro — Operação Noturna", "kind": "title1", "maxW": 8080 },
+    "tituloClaro": { "x": 0, "y": 920, "text": "Tema claro — Dossiê Oficial", "kind": "title1", "maxW": 8080 },
+    "tituloComp": { "x": 0, "y": 2140, "text": "Componentes", "kind": "title1", "maxW": 1600 },
+    "notaFase": { "x": 400, "y": 2440, "text": "Fase 1: os blocos do dia e os reforços do Briefing só passam a ser preenchidos pelo motor da Fase 2. Nesta fase o Briefing já mostra cards da Arena (vazio até a Fase 3), a sequência, o tempo de hoje e a nota líquida.\n\nTelas com botão Play funcionam: a Calculadora Cebraspe, o placar do simulado e os níveis do onboarding recalculam enquanto você digita.", "w": 520, "fill": "teal" }
+  },
+  "designSystems": []
+}

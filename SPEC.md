@@ -1,0 +1,704 @@
+# PF Mentor OS — Especificação v2
+
+> **Fonte única de verdade do projeto.** Substitui o PDF "PF Mentor OS — Especificação Técnica para Claude Code" (v1).
+> Toda regra de negócio está na Seção 6 com fórmula e exemplo numérico. Cada exemplo tem um código `EX-xx`
+> e **vira um teste automatizado** no `packages/core-engine`. Se o código e este documento divergirem, o documento manda
+> até ser atualizado.
+
+Data desta versão: 2026-12-14.
+
+---
+
+## 0. O que mudou em relação à v1
+
+| # | v1 | v2 | Motivo |
+|---|----|----|--------|
+| 1 | "IA 100% via MCP no Claude Code (Haiku)" fazendo relatórios e alertas automáticos | IA **manual**: você abre o Claude Code numa pasta de mentoria e pede o relatório. Todos os alertas são calculados pelo app, sem IA | Um servidor MCP só funciona quando alguém está usando o Claude Code; o app não consegue chamar a IA sozinho |
+| 2 | `better-sqlite3` acessado pelo app e pelo servidor MCP | SQLite pelo **`node:sqlite`** (embutido no Node/Electron), e o servidor MCP **fala com a API HTTP local do app**, nunca com o banco | Módulo nativo compilado para o Electron não carrega no Node comum; e o MCP gravando direto no banco ignoraria as regras |
+| 3 | Regras "determinísticas" sem fórmula | Seção 6: fórmula, parâmetros e exemplos para cada regra | Sem fórmula, quem programa inventa a regra |
+| 4 | 5 skills criadas antes da Fase 1, otimizadas para Haiku | Separação entre **skills de desenvolvimento** (no repositório, criadas quando a fase precisar) e **comandos de mentoria** (numa pasta própria, usados pelo Haiku) | São públicos diferentes: um modelo programa, o outro mentora |
+| 5 | Escritório via WebSocket `ws://127.0.0.1:47822` | Escritório **lê um arquivo de status** (`coruja-status.json`), igual ao Fábio lê o app financeiro | Segue o padrão que o Escritório já usa; funciona mesmo com o PF Mentor fechado |
+| 6 | Estudei como "registro principal" via extensão | **Só o PF Mentor** (cronômetro e registro rápido próprios). O Estudei deixa de ser usado; sem extensão nem integração (decisão de 2026-12-14) | O Estudei não exporta CSV; você não estuda pelo celular, então não há perda |
+| 7 | Anki bidirecional | Anki **só exportação**, opcional, última fase | Dois agendadores no mesmo card geram conflito |
+| 8 | `chokidar` vigiando o Drive continuamente | Varredura ao abrir o app, a cada 30 min e pelo botão "Reindexar" | Monitoramento em disco virtual do Google Drive é instável |
+| 9 | GSAP + Motion | Só **Motion** | Duas bibliotecas de animação para o mesmo fim |
+| 10 | "Edital: 120 itens" | 120 é o número de **questões** da prova. O edital é uma árvore de disciplinas e tópicos, versionada e editável | Confusão entre questões e tópicos |
+| 11 | Haiku gerando flashcards jurídicos | Cards gerados pela IA nascem como **rascunho** com a fonte citada, e o comando de geração usa **Sonnet** | Erro de fundamento legal em card é caro |
+| 12 | Sem testes, backup, empacotamento | Seções 11 e 12 | Lacunas de engenharia |
+| 13 | Modo Simulado com cronômetro de 4h30, cartão-resposta e gabarito | **Lançamento do placar** do simulado por disciplina (C, E, B). O simulado é feito e corrigido no PDF, fora do app | Decisão de 2026-12-14: gabaritos não entram no sistema |
+| 14 | Design definido só por texto | Cada fase começa com uma **prévia visual** das telas, nos temas claro e escuro, aprovada antes do código (12.2) | Decisão de 2026-12-14 |
+
+---
+
+## 1. Produto
+
+App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o concurso de **Agente da Polícia Federal (Cebraspe)**. Ele:
+
+1. monta a **meta semanal** a partir do edital, do seu nível em cada disciplina e das suas horas disponíveis;
+2. registra **baterias de questões** e **simulados** com a nota líquida Cebraspe e as 6 causas de erro;
+3. gera **reforços com prazo de validade** quando o desempenho fica abaixo da régua;
+4. detecta **falso domínio**, ativa o **Modo Atraso** e impede estudar um tópico antes do pré-requisito (**trava didática**);
+5. tem uma **Arena de flashcards** com FSRS;
+6. indexa os materiais em `<pasta de materiais>` para busca e para a IA;
+7. aparece no **Escritório de Agentes** como o personagem **Inspetor Coruja**;
+8. permite pedir ao Claude Code (Haiku) os **5 relatórios** da mentoria.
+
+**Fora do escopo:** uso por outras pessoas, sincronização em nuvem, app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
+
+### 1.1 Glossário
+
+| Termo | Significado |
+|---|---|
+| Bateria | Conjunto de questões resolvidas de uma vez, de uma disciplina (e opcionalmente de um tópico) |
+| C, E, B, N | Certas, Erradas, Em branco, Total (N = C + E + B) |
+| L | Nota líquida Cebraspe: L = C − E |
+| AL | Aproveitamento líquido: AL = L / N, em % |
+| Régua | AL mínimo esperado. Padrão 60% (configurável) |
+| Bloco | Uma das 3 partes da prova (I, II, III), com nº de itens próprio |
+| Peso (w) | Fração das questões da prova que pertence a uma disciplina (soma de todos os w = 1) |
+| Nível (ℓ) | 1 = nunca vi · 2 = teoria incompleta · 3 = sem confiança · 4 = aparar arestas |
+| Nível efetivo | Nível que o sistema usa. Começa igual ao declarado; pode ser rebaixado pelo Detector de Falso Domínio |
+| Atividade | Bloco de 60 min do núcleo do edital (Teoria, Revisão, Mapeamento, Lei Seca, Questões, Teste) |
+| Reforço | Tarefa curta (15–30 min) com prazo, criada por desempenho abaixo da régua |
+| Aprofundamento | Tarefa opcional de 30 min, usada para preencher sobras |
+| Dia de estudo | Data no fuso `America/Sao_Paulo` |
+
+---
+
+## 2. Arquitetura
+
+```
+┌──────────────────────── PF Mentor OS (Electron) ─────────────────────────┐
+│ Renderer (React)  ⇄ IPC (contextBridge) ⇄  Main process                  │
+│                                            ├─ core-engine (regras, TS)   │
+│                                            ├─ database (node:sqlite+FTS5)│
+│                                            ├─ indexador do Drive         │
+│                                            ├─ API HTTP 127.0.0.1:47821   │◄── pf-mentor-mcp (stdio) ◄── Claude Code (Haiku)
+│                                            ├─ escritor do status Coruja ─┼──► %APPDATA%\pf-mentor-os\coruja-status.json
+│                                            └─ backup diário              │                     │
+└──────────────────────────────────────────────────────────────────────────┘                     ▼
+                                                                       Escritório de Agentes (lê a cada 60 s)
+```
+
+| Camada | Tecnologia | Responsabilidade |
+|---|---|---|
+| App desktop | Electron (versão estável atual) + electron-vite + React 19 + TypeScript | Interface, IPC seguro, notificações nativas, bandeja |
+| Regras | `packages/core-engine` (TypeScript puro, **sem I/O**) | Todas as fórmulas da Seção 6. 100% coberto por testes |
+| Banco | SQLite via `node:sqlite` + FTS5 | Dados do app e índice de materiais. Arquivo único em `%APPDATA%\pf-mentor-os\pf-mentor.db`, modo WAL |
+| Acesso a dados | Drizzle ORM 0.45 pelo driver `drizzle-orm/sqlite-proxy` executando no `node:sqlite` (decidido na Fase 0; ver `docs/decisoes.md`) | Esquema, migrações (`drizzle-kit generate`), consultas |
+| Indexador | `unpdf` para PDF, `mammoth` para `.docx` (validados na Fase 0 com os 258 arquivos reais) | Extrai texto por página e grava no FTS5 |
+| API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
+| IA | `pf-mentor-mcp` (stdio) + Claude Code, usado manualmente na pasta de mentoria | Relatórios, Bizus, rascunhos de flashcards |
+| Escritório | Arquivo `coruja-status.json` lido pelo Escritório | Inspetor Coruja |
+
+**Por que `node:sqlite`:** é o mesmo que o Escritório de Agentes já usa (em `financas.js`); não precisa recompilar módulo nativo para o Electron.
+
+### 2.1 Pastas e arquivos do usuário
+
+| O quê | Onde (padrão; tudo configurável em Configurações) |
+|---|---|
+| Banco | `%APPDATA%\pf-mentor-os\pf-mentor.db` |
+| Token da API local | `%APPDATA%\pf-mentor-os\api-token` (gerado no primeiro uso, 32 bytes hex) |
+| Status do Coruja | `%APPDATA%\pf-mentor-os\coruja-status.json` |
+| Logs | `%APPDATA%\pf-mentor-os\logs\` (rotação de 7 dias) |
+| Materiais | `<pasta de materiais>` |
+| Backups | `<pasta de backup>\` (fora da pasta de materiais) |
+| Pasta de mentoria (Claude Code) | `C:\Users\<você>\PF Mentoria\` (instalada pelo app; Seção 9.3) |
+
+Nenhum caminho é fixo no código: todos vêm da tabela `settings`.
+
+---
+
+## 3. Estrutura do repositório
+
+Raiz do repositório: `<raiz do repositório>\`.
+
+```
+PF Mentor/
+├── SPEC.md                         # este documento
+├── CLAUDE.md                       # regras para o Claude Code que PROGRAMA o app (Seção 10)
+├── .claude/skills/                 # skills de desenvolvimento, criadas quando a fase precisar
+├── docs/
+│   ├── v1/                         # PDF original (histórico)
+│   └── design/referencias/         # prints dos templates Tallo/Tendra e afins
+├── apps/
+│   └── desktop/                    # Electron: main, preload, renderer, api-local, indexador
+├── packages/
+│   ├── core-engine/                # regras puras + testes (EX-xx)
+│   ├── database/                   # esquema, migrações, repositórios, seed
+│   └── mcp-server/                 # pf-mentor-mcp (stdio) → API HTTP local
+├── mentoria-template/              # CLAUDE.md da mentoria, comandos e .mcp.json (Seção 9.3)
+└── data/
+    └── edital-pf-agente.json       # árvore do edital (Seção 5)
+```
+
+Gerenciador: **pnpm workspaces**. Node LTS atual. Testes: **Vitest**.
+
+---
+
+## 4. Funcionalidades por módulo
+
+### 4.1 Onboarding
+- Nível declarado (1–4) por disciplina.
+- Minutos disponíveis por dia da semana (seg–dom). As horas semanais **são a soma** desses minutos.
+- Pasta de materiais e pasta de backup.
+- Régua (padrão 60%).
+
+### 4.2 Briefing Matinal (tela inicial)
+Mostra só três coisas, todas calculadas sem IA (regra em 6.11):
+1. até 3 blocos obrigatórios de hoje;
+2. quantos flashcards vencem hoje na Arena;
+3. reforços que expiram em menos de 48 h.
+
+Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
+
+### 4.3 Cronômetro e registro de bateria
+- Cronômetro de foco (inicia a partir de um bloco da meta ou avulso).
+- Ao fechar uma bateria: disciplina, tópico (opcional), C, E, B, "revisei antes?" (sim/não), "quando vi o gabarito?" (após cada questão / ao final / não consultei) e **classificação das E erradas** nas 6 causas: Desconhecimento, Esquecimento, Confusão Conceitual, Interpretação, Falta de Atenção, Falta de Tempo. Validação: a soma das causas = E.
+- Meta de usabilidade: registrar uma bateria em até 15 segundos (atalhos de teclado, último tópico pré-selecionado).
+- Mostra na hora a Calculadora Cebraspe (6.1).
+
+### 4.4 Meta semanal e calendário
+- Gerada toda segunda-feira (ou sob demanda) pela regra 6.4.
+- Grade de 7 dias com arrastar e soltar (`@dnd-kit/core`), bandeja lateral com itens não alocados.
+- Trava didática (6.5) ao soltar.
+- Modo Atraso (6.6) ativado automaticamente.
+
+### 4.5 Reforços
+Criados pela regra 6.2, com contagem regressiva, alerta carmesim abaixo de 24 h e infração ao expirar.
+
+### 4.6 Arena de flashcards
+Regra 6.9. Revisão diária de 10–15 min, modo Certo/Errado Cebraspe, virada 3D (Motion). Fila "Rascunhos" para validar os cards criados pela IA.
+
+### 4.7 Lançamento de simulado
+Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor só o **placar por disciplina**: uma linha por disciplina com C, E e B (umas 10 linhas), mais título, data e, se quiser, o arquivo do simulado e as causas dos erros. O app mostra na hora a nota líquida por bloco e no total. Sem gabarito e sem cartão-resposta. Regra 6.8.
+
+### 4.8 Bizu e rastreamento do edital
+- Bizu: texto em Markdown ligado a um bloco/tópico (escrito por você ou pela IA via MCP).
+- Árvore do edital com % concluído por tópico e disciplina (6.10).
+
+### 4.9 Painéis
+Desempenho (AL por disciplina e bloco ao longo do tempo), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
+
+### 4.10 Relatórios de IA
+Os 5 relatórios (Seção 9.4), gerados no Claude Code e gravados no app pela ferramenta `save_report`. O app lista e exibe; não gera.
+
+---
+
+## 5. Edital (`data/edital-pf-agente.json`)
+
+O edital é **dado, não código**: ao sair um novo edital, edita-se o JSON e cria-se uma nova versão. O seed da Fase 1 é feito a partir do PDF do edital que estiver na pasta de materiais, transcrito e **revisado por você**. O Claude Code não deve inventar tópicos.
+
+Distribuição usada como padrão (da v1; **confirmar no próximo edital**): Bloco I = 60 itens (Português, Direito, RLM, Estatística), Bloco II = 36 itens (Informática), Bloco III = 24 itens (Contabilidade). Total 120.
+
+```json
+{
+  "versao": "agente-pf-2021",
+  "itensProva": 120,
+  "duracaoMin": 270,
+  "blocos": [
+    { "id": "I",   "itens": 60, "minimoLiquido": null },
+    { "id": "II",  "itens": 36, "minimoLiquido": null },
+    { "id": "III", "itens": 24, "minimoLiquido": null }
+  ],
+  "disciplinas": [
+    { "id": "informatica", "nome": "Informática", "bloco": "II", "itensEstimados": 36 },
+    { "id": "contabilidade", "nome": "Contabilidade", "bloco": "III", "itensEstimados": 24 }
+  ],
+  "topicos": [
+    { "id": "cont-escrituracao", "disciplina": "contabilidade", "ordem": 3, "titulo": "Escrituração", "preRequisitos": [], "leiSeca": false },
+    { "id": "cont-dre", "disciplina": "contabilidade", "ordem": 7, "titulo": "DRE", "preRequisitos": ["cont-escrituracao"], "leiSeca": false },
+    { "id": "inf-redes", "disciplina": "informatica", "ordem": 2, "titulo": "Redes de computadores", "preRequisitos": [], "leiSeca": false },
+    { "id": "inf-seguranca", "disciplina": "informatica", "ordem": 5, "titulo": "Segurança da informação", "preRequisitos": ["inf-redes"], "leiSeca": false }
+  ]
+}
+```
+
+- **Peso da disciplina:** `w = itensEstimados / itensProva` (ex.: Informática 36/120 = 0,30).
+- Para disciplinas do Bloco I, `itensEstimados` é sua estimativa (a soma do bloco deve dar 60). O app valida: Σ itensEstimados = itensProva.
+- `minimoLiquido`: nota mínima por bloco, se o edital exigir. `null` = desconhecido.
+- O grafo de pré-requisitos deve ser **acíclico** (validado no seed; ciclo = erro).
+
+---
+
+## 6. Regras de negócio (fórmulas e exemplos)
+
+Parâmetros configuráveis ficam em `settings` com os padrões abaixo:
+
+| Parâmetro | Padrão |
+|---|---|
+| `regua` | 60% |
+| `reguaFalsoDominio` | 70% |
+| `nMinBateria` | 10 questões |
+| `nMinSimuladoDisciplina` | 8 questões |
+| `arenaMinDia` | 15 min |
+| `fatorNivel` | ℓ1 = 1,5 · ℓ2 = 1,25 · ℓ3 = 1,0 · ℓ4 = 0,6 |
+| `pesoAlto` | w ≥ 0,20 |
+
+### 6.1 Calculadora Cebraspe
+
+```
+L  = C − E                      nota líquida
+AL = (C − E) / N                aproveitamento líquido
+TA = C / (C + E)                taxa de acerto nas respondidas
+IA = (C + E) / N                índice de agressividade (taxa de resposta)
+Rendimento por item respondido = 2·TA − 1
+```
+
+Classificação:
+- **Agressivo demais**: IA ≥ 0,80 **e** TA < 0,65. Mensagem: "Seus E erros anularam E acertos."
+- **Conservador demais**: IA < 0,70 **e** TA ≥ 0,85. Mensagem: "Você deixou pontos na mesa: acerta muito do que responde."
+- **Equilibrado**: qualquer outro caso.
+
+Racional: no Cebraspe, responder só compensa em média quando a chance de acerto passa de 50% (cada erro anula um acerto).
+
+| Ex. | N | C | E | B | L | AL | TA | IA | Classificação |
+|---|---|---|---|---|---|---|---|---|---|
+| **EX-01** | 20 | 14 | 4 | 2 | 10 | 50,0% | 77,8% | 0,90 | Equilibrado |
+| **EX-02** | 20 | 10 | 8 | 2 | 2 | 10,0% | 55,6% | 0,90 | Agressivo demais ("8 erros anularam 8 acertos") |
+| **EX-03** | 20 | 9 | 1 | 10 | 8 | 40,0% | 90,0% | 0,50 | Conservador demais |
+
+Casos de borda: N = 0 → bateria inválida (não grava). C + E = 0 → TA indefinido; classificação "Conservador demais" se N ≥ `nMinBateria`.
+
+### 6.2 Reforços
+
+**Gatilho:** ao gravar uma bateria com N ≥ `nMinBateria` e `AL < regua`.
+
+```
+gap = regua − AL               (em pontos percentuais)
+nível base:  gap ≤ 15 → Leve  |  15 < gap ≤ 30 → Médio  |  gap > 30 → Intenso
+promoção:    se w(disciplina) ≥ pesoAlto, sobe um nível (Leve→Médio, Médio→Intenso; Intenso fica)
+```
+
+| Nível | Duração | Prazo (a partir da criação) | Conteúdo |
+|---|---|---|---|
+| Leve | 15 min | 96 h | Reler o Bizu do tópico + 10 questões |
+| Médio | 20 min | 72 h | Reler o Bizu + mapear os erros da bateria + 15 questões |
+| Intenso | 30 min | 48 h | Reler o trecho do material (link para o arquivo) + 20 questões |
+
+- **Alerta carmesim** quando faltam menos de 24 h.
+- **Expiração:** ao passar de `expires_at` sem conclusão → status `expirado`, grava um alerta do tipo `infracao` e o tópico entra como **Indispensável** na próxima meta.
+- **Um reforço aberto por tópico** (ou por disciplina, se a bateria não tiver tópico). Novo gatilho num tópico com reforço aberto: fica o **maior nível**; `expires_at = min(atual, novo)`; duração = a do maior nível.
+
+Exemplos (régua 60%; pesos: Português 0,15, Contabilidade 0,20, Informática 0,30):
+
+- **EX-04** Português, N=20, C=13, E=3, B=4 → AL = 10/20 = 50% → gap 10 → **Leve**; w = 0,15 < 0,20, sem promoção → 15 min, prazo 96 h. Criado em 14/12 10:00 → expira em 18/12 10:00 → fica carmesim a partir de 17/12 10:00.
+- **EX-05** Contabilidade, N=20, C=9, E=5, B=6 → AL = 4/20 = 20% → gap 40 → **Intenso**; promoção não se aplica (já é o máximo) → 30 min, 48 h.
+- **EX-06** Informática, N=15, C=9, E=3, B=3 → AL = 6/15 = 40% → gap 20 → Médio → w = 0,30 ≥ 0,20 → **Intenso** → 30 min, 48 h.
+- **EX-07** Tópico com Médio aberto que expira em 50 h. (a) Nova bateria gera Leve (96 h) → continua Médio, expira em 50 h. (b) Nova bateria gera Intenso (48 h) → vira Intenso, 30 min, expira em 48 h.
+- **EX-07b** Bateria com N = 8 e AL = 0% → **nenhum** reforço (abaixo de `nMinBateria`).
+
+### 6.3 Detector de Falso Domínio
+
+**Gatilho** (avaliado a cada bateria gravada): para a disciplina d com **nível declarado** 3 ou 4, pegue as **duas baterias válidas mais recentes** de d (N ≥ `nMinBateria`). Se **ambas** tiverem `revisei antes = não` **e** AL < `reguaFalsoDominio`:
+
+1. `nivelEfetivo(d) = max(1, nivelEfetivo(d) − 1)`;
+2. registra em `level_changes` (de, para, motivo, ids das baterias);
+3. cria uma atividade **Mapeamento** (60 min) de d no primeiro dia com espaço da semana atual, prioridade Indispensável;
+4. cria um **Reforço Intenso** (30 min, 48 h) em d;
+5. grava um alerta `falso_dominio` (o Coruja passa para `alert_reinforcement`).
+
+Não dispara de novo para as mesmas duas baterias.
+
+**Recuperação:** se `nivelEfetivo < nivelDeclarado` e as **três** baterias válidas mais recentes de d tiverem AL ≥ `reguaFalsoDominio`, então `nivelEfetivo += 1` (até o declarado).
+
+- **EX-08** Direito Constitucional, declarado 4, efetivo 4. Bateria 1: N=20, C=13, E=4 → AL 45%, sem revisão. Bateria 2: N=15, C=11, E=2 → AL 60%, sem revisão. Ambas < 70% → efetivo **3**, + Mapeamento 60 min + Reforço Intenso.
+- **EX-09** Mesmo caso, mas a bateria 2 teve `revisei antes = sim` → **não** dispara.
+- **EX-10** Efetivo 3, declarado 4. Últimas três baterias com AL 72%, 80%, 70% → efetivo volta para **4**.
+
+### 6.4 Geração da Meta Semanal
+
+Semana = segunda a domingo. Entradas: minutos por dia (`disp[dia]`), disciplinas com w e ℓ efetivo, reforços abertos, tópicos e grafo.
+
+**Passo 1 — capacidade por dia**
+```
+cap[dia]   = disp[dia] − arenaMinDia
+blocos[dia] = floor(cap[dia] / 60)
+sobra[dia]  = cap[dia] − 60 · blocos[dia]
+```
+
+**Passo 2 — reforços primeiro.** Em ordem de `expires_at`: coloca no primeiro dia (até o dia em que expira) com `sobra ≥ duração`. Se nenhum dia tiver sobra, retira um bloco do primeiro dia possível (`blocos −= 1; sobra += 60`) e coloca ali.
+
+**Passo 3 — aprofundamentos.** Cada dia com `sobra ≥ 30` depois do passo 2 ganha 1 aprofundamento opcional de 30 min.
+
+**Passo 4 — distribuir os blocos entre disciplinas** (método do maior resto):
+```
+n      = Σ blocos[dia]
+s(d)   = w(d) · fatorNivel(ℓ(d))
+q(d)   = n · s(d) / Σ s
+n(d)   = floor(q(d)), e os blocos que sobram vão para os maiores restos (q − floor(q))
+```
+Empate de resto: maior w primeiro; persistindo, ordem alfabética do id.
+
+**Passo 5 — escolher o tipo de cada bloco** (dentro de cada disciplina, nesta ordem de prioridade):
+1. tópico com reforço expirado (infração) → **Questões** daquele tópico;
+2. no máximo 1 **Revisão** por disciplina por semana: tópico cuja Teoria foi concluída há ≥ 7 dias e ainda sem revisão (ou com revisão há ≥ 30 dias);
+3. tópico já com Teoria/Mapeamento concluídos e sem bateria válida → **Questões**;
+4. próximo tópico **liberado** (todos os pré-requisitos com Teoria ou Mapeamento concluídos, ou agendados antes nesta mesma semana), pela `ordem` do edital → **Teoria** se ℓ ≤ 2; **Mapeamento** se ℓ ≥ 3; **Lei Seca** no lugar de Teoria se `leiSeca = true` e ℓ ≥ 2;
+5. a partir da 3ª semana de uso, o último bloco da semana da disciplina com mais blocos vira **Teste** (bateria mista de 30+ itens).
+
+**Passo 6 — alocar nos dias.** Percorre os blocos intercalando disciplinas (a de maior n(d) primeiro) e coloca cada um no primeiro dia com bloco livre, respeitando: máximo 2 blocos da mesma disciplina por dia; Teoria/Mapeamento de um tópico antes das Questões dele; pré-requisito antes do dependente (6.5). O que não couber fica na bandeja lateral.
+
+- **EX-11** Disponibilidade: seg–sex 150 min, sáb 270, dom 180 (total 1200 min = 20 h). Reforços abertos: Intenso 30 min (expira terça) e Leve 15 min (expira quinta). Disciplinas (exemplo simplificado com 4): Informática w 0,30 ℓ2; Contabilidade w 0,20 ℓ1; Português w 0,15 ℓ3; Direito w 0,35 ℓ3.
+  - Passo 1: seg–sex cap 135 → 2 blocos, sobra 15; sáb cap 255 → 4 blocos, sobra 15; dom cap 165 → 2 blocos, sobra 45.
+  - Passo 2: Intenso (30) não cabe em sobra até terça → segunda perde 1 bloco (seg: 1 bloco, sobra 75) → Intenso na segunda (sobra 45). Leve (15) → segunda (sobra 30).
+  - Passo 3: aprofundamento na segunda (sobra 30) e no domingo (sobra 45).
+  - Passo 4: n = 1+2+2+2+2+4+2 = **15**. s: Inf 0,375; Cont 0,300; Port 0,150; Dir 0,350; Σ = 1,175. q: Inf 4,787; Cont 3,830; Port 1,915; Dir 4,468. Pisos 4+3+1+4 = 12; os 3 restantes vão para os maiores restos (Port 0,915; Cont 0,830; Inf 0,787) → **Inf 5, Cont 4, Port 2, Dir 4**.
+  - Conferência da segunda: 15 (Arena) + 60 (bloco) + 30 (Intenso) + 15 (Leve) + 30 (aprofundamento) = 150 ✓.
+
+### 6.5 Trava didática
+
+Mover (ou criar) um item do tópico t para o dia D, posição p, é **permitido** se, para todo pré-requisito r de t:
+- r tem Teoria ou Mapeamento **concluído**; **ou**
+- existe um item de Teoria/Mapeamento de r agendado **antes** de (D, p).
+
+E, simetricamente, mover um item de Teoria/Mapeamento de r para depois de um item já agendado de um dependente de r é **bloqueado**.
+
+Ao bloquear: o card volta à posição de origem com animação de "rejeição" e a mensagem: "Trava didática: *DRE* exige *Escrituração* antes. Escrituração está na quarta."
+
+- **EX-13** Escrituração (Teoria) na quarta; DRE depende de Escrituração. Arrastar DRE (Teoria) para a terça → **bloqueado**. Para a quinta → permitido. Arrastar Escrituração para a sexta, com DRE na quinta → **bloqueado**. Escrituração já concluída na semana anterior → DRE pode ir para qualquer dia.
+
+### 6.6 Modo Atraso
+
+**Ativação** (avaliada ao abrir o app e a cada conclusão/adiamento):
+```
+pendente   = Σ duração dos itens não concluídos da semana (vencidos + de hoje em diante)
+capacidade = Σ (disp[dia] − arenaMinDia) de hoje até domingo − minutos já estudados hoje
+Ativa se pendente > capacidade.   Desativa quando pendente ≤ capacidade.
+```
+
+**Classificação:**
+1. **Indispensável forçado:** todos os reforços; Teoria/Mapeamento de tópicos que são pré-requisito de outro item pendente da semana; itens marcados como infração.
+2. **Dispensável forçado:** aprofundamentos.
+3. Os demais, ordenados por `P = w · fatorNivel(ℓ) · k(tipo)`, com k: Teoria 1,0 · Questões 1,0 · Mapeamento 0,9 · Lei Seca 0,9 · Revisão 0,7 · Teste 0,6.
+4. Percorre em ordem, somando duração a partir do que os forçados já usaram: soma ≤ capacidade → **Indispensável**; soma ≤ 1,3 × capacidade → **Desejável**; resto → **Dispensável**.
+
+Dispensáveis ficam ocultos e voltam como candidatos na próxima meta. Desempate de P: menor `scheduled_date` primeiro.
+
+- **EX-14** Quinta-feira, capacidade restante 300 min. Pendentes (360 min, então o modo ativa): Reforço Intenso Contabilidade 30; Teoria Redes 60 (pré-requisito de Segurança, pendente); Teoria Direito 60 (P = 0,35·1,0·1,0 = 0,350); Questões Contabilidade 60 (0,20·1,5·1,0 = 0,300); Revisão Direito 60 (0,35·1,0·0,7 = 0,245); Questões Português 60 (0,15·1,0·1,0 = 0,150); Aprofundamento 30.
+  - Forçados: Reforço + Redes = 90 → Indispensável.
+  - Teoria Dir → 150 ≤ 300 → I. Questões Cont → 210 → I. Revisão Dir → 270 → I. Questões Port → 330 ≤ 390 → **Desejável**. Aprofundamento → **Dispensável**.
+
+### 6.7 Prioridade do Briefing e alertas de tempo
+
+- Reforço "expirando": faltam < 24 h (carmesim). No Briefing aparecem os que faltam < 48 h.
+- Notificação nativa do Windows: às 8h (Briefing) e quando um reforço entra nas últimas 24 h (uma vez por reforço).
+
+### 6.8 Simulado
+
+- **Entrada:** título, data, duração em minutos (opcional), arquivo do simulado (opcional) e, para cada disciplina do edital, C, E e B. As causas dos erros são opcionais no simulado (se preenchidas, valem as regras de 4.3).
+- **Itens anulados:** você simplesmente não os lança (o N da disciplina fica menor).
+- **Validação:** Σ N das disciplinas de um bloco ≤ itens do bloco; Σ N total ≤ `itensProva`. Disciplina com C + E + B = 0 é ignorada.
+- **Cálculo:** por disciplina, por bloco e no total: C, E, B, L, AL (fórmulas de 6.1).
+- **Gravação:** um `simulados` + uma `study_sessions` por disciplina (`source = simulado`, `simulado_id` preenchido, `revisei antes = não`).
+- **Depois de gravar:** cada disciplina com N ≥ `nMinSimuladoDisciplina` passa pelas regras 6.2 e 6.3 como se fosse uma bateria. Os reforços entram na semana seguinte (prazo contado a partir da segunda-feira).
+
+- **EX-19** Placar lançado (uma linha por disciplina do edital): Português 10 C / 3 E / 2 B; Direito Administrativo 5 / 2 / 1; Direito Constitucional 5 / 1 / 2; Direito Penal e Processual Penal 4 / 2 / 2; Legislação Especial 3 / 1 / 1; Direitos Humanos 2 / 1 / 1; Raciocínio Lógico 4 / 1 / 1; Estatística 5 / 1 / 0; Informática 18 / 10 / 8; Contabilidade 10 / 6 / 8.
+  - Bloco I (as 8 primeiras): C 38, E 12, B 10, N 60 → L **26**, AL 43,3%.
+  - Bloco II (Informática): N 36 → L **8**, AL 22,2%.
+  - Bloco III (Contabilidade): N 24 → L **4**, AL 16,7%.
+  - Total: L = **38** de 120.
+  - Reforços (régua 60%, Fase 2): cada disciplina com AL < 60% passa por 6.2. Exemplos: Informática AL 22,2% → gap 37,8 → Intenso; Contabilidade AL 16,7% → gap 43,3 → Intenso; Raciocínio Lógico AL 50% → gap 10 → Leve (w = 0,05, sem promoção).
+- **EX-19b** Dois itens de Direito Administrativo anulados: você lança 5 / 1 / 0 (N = 6 em vez de 8) → Bloco I com N 58; a validação aceita (58 ≤ 60).
+
+### 6.9 Arena (FSRS)
+
+- Biblioteca `ts-fsrs`, parâmetros padrão, `request_retention = 0,90`, `maximum_interval = 180` dias, fuzz ligado.
+- Limites diários: 20 cards novos; sessão encerra ao atingir `arenaMinDia` (pode continuar se quiser).
+- Fluxo Cebraspe: mostra a afirmativa → você responde **C** ou **E** → o app compara com o gabarito:
+  - errou → nota **Again (1)** automaticamente e mostra pegadinha + fundamento;
+  - acertou → você escolhe **Com dúvida** (Hard, 2), **Certeza** (Good, 3) ou **Fácil** (Easy, 4).
+- **Dois tipos de card:**
+  - `cebraspe` — afirmativa + gabarito C/E + pegadinha + fundamento (fluxo acima);
+  - `pergunta_resposta` — frente e verso; você revela a resposta e escolhe Errei (1) / Com dúvida (2) / Certeza (3) / Fácil (4).
+- **Importação:** CSV de duas colunas `pergunta,resposta` (formato dos arquivos em `A - EXTRA\Flashcards\`) vira cards `pergunta_resposta` já `ativos`, com a disciplina pela pasta. O baralho `.apkg` existente fica para a ponte com o Anki (Fase 6).
+- Status do card: `rascunho` (criado pela IA, fora da fila) → `ativo` (validado por você) → `suspenso` / `exportado_anki`.
+- Cards da IA precisam de `fonte` (documento + página ou trecho). Sem fonte, o app recusa.
+- Testes da Arena comparam o `due` calculado com um snapshot do `ts-fsrs` (o intervalo exato é do algoritmo, não desta especificação).
+
+### 6.10 Rastreamento do edital
+
+```
+concl(tópico) = 40% se Teoria ou Mapeamento concluído
+              + 40% se há ≥ 1 bateria válida no tópico
+              + 20% se há Revisão concluída
+concl(disciplina) = média simples de concl(tópico)
+```
+- **EX-15** Disciplina com 5 tópicos: 100%, 80%, 40%, 0%, 0% → **44%**.
+
+### 6.11 Briefing Matinal
+
+1. Itens de hoje ordenados: reforços por `expires_at`; depois Indispensáveis por P (6.6); depois o resto por P. Mostra os 3 primeiros que não são aprofundamento.
+2. Cards da Arena com `due ≤ fim do dia de hoje`.
+3. Reforços com menos de 48 h.
+
+### 6.12 Nota projetada e Benchmark
+
+```
+AL4s(bloco) = Σ(C − E) / Σ N das baterias e simulados do bloco nos últimos 28 dias
+Projetada   = Σ_blocos AL4s(bloco) · itens(bloco)
+```
+Bloco sem dados nos 28 dias → usa a última janela com dados e mostra "dado antigo".
+Notas de corte de referência são cadastradas por você (tabela `cut_scores`); o app não as inventa.
+Se o bloco tiver `minimoLiquido` e a projeção do bloco ficar abaixo → alerta.
+
+- **EX-17** AL4s: Bloco I 55%, Bloco II 40%, Bloco III 30% → 0,55·60 + 0,40·36 + 0,30·24 = 33 + 14,4 + 7,2 = **54,6** líquidos de 120.
+
+**Índice de Prontidão** (usado no relatório "Pronto para Pós-Edital"):
+```
+cobertura  = fração dos tópicos com concl ≥ 80%
+desempenho = min(1, Projetada / corte de referência)
+constância = dias com estudo nas últimas 8 semanas / 56
+Prontidão  = 0,4 · cobertura + 0,4 · desempenho + 0,2 · constância
+```
+- **EX-18** cobertura 0,55; Projetada 54,6 e corte de referência 70 → desempenho 0,78; constância 40/56 = 0,714 → 0,22 + 0,312 + 0,143 = **0,675 (67%)**.
+
+### 6.13 Jornada e sequência
+
+- Dia conta como estudado se a soma das sessões do dia ≥ 30 min (Arena incluída).
+- Sequência (streak) = dias estudados consecutivos até hoje (hoje ainda não estudado não quebra a sequência até 23:59).
+- Heatmap: valor = minutos do dia.
+- **EX-16** Minutos: 10/12 = 45, 11/12 = 0, 12/12 = 35, 13/12 = 60, 14/12 (hoje, 10:00) = 0 → sequência **2** (12 e 13).
+
+### 6.14 Indexação de materiais
+
+- Varre a pasta de materiais ao abrir o app, a cada 30 min e pelo botão "Reindexar". Ignora a pasta de backup.
+- Roda fora da thread da interface (utility process do Electron), com progresso na tela. Medida na Fase 0: primeira indexação completa de 258 arquivos / 17.110 páginas em 213 s, índice de 64 MB; buscas em 7–21 ms.
+- **Cabeçalhos e rodapés:** antes de fatiar, descarta a linha que se repete em mais de 50% das páginas do documento (ex.: `gran.com.br`, `6 de 6`).
+- **Caderno de Erros (`.docx`):** além de indexar, separa cada erro em um registro (`error_notebook_entries`) quebrando nas linhas que começam com o padrão `NNN. (BANCA/ÓRGÃO/CARGO/ANO)` (ex.: `004. (QUADRIX/CRO-DF/CONTADOR/2023)`). Cada registro guarda número, banca, órgão, cargo, ano e enunciado, e pode virar rascunho de flashcard com um clique (ou pelo `/forjar-cards`).
+- Reprocessa só se mudar `mtime` ou tamanho; confirma pelo SHA-256.
+- PDF: extrai por página. Página com menos de 50 caracteres em média → documento marcado `sem_texto` (OCR fora do escopo).
+- `.docx`: `mammoth` → texto com títulos.
+- `.gdoc` (atalho do Google Docs): não tem conteúdo; marcado `pendente_export` com a instrução "Abra no Google Docs → Arquivo → Fazer download → .docx, e salve na mesma pasta". (Exportação automática pela API do Google fica para depois; o Escritório já tem login Google em `google.js` que pode ser reaproveitado.)
+- Recomendação para o Google Drive para computador: marcar a pasta `<pasta de materiais>` como **disponível off-line**.
+- Fatias: ~3.000 caracteres, sobreposição de 300, quebrando em título/parágrafo; cada fatia guarda documento, página inicial/final e título.
+- FTS5 com `tokenize = "unicode61 remove_diacritics 2"`; ordenação por `bm25`; retorno com `snippet()`.
+- Disciplina do documento: mapa pasta → disciplina em `settings` (ex.: `...\PF\Informática\*` → `informatica`).
+- Busca para a IA devolve **no máximo 5 fatias** (≈ 15 mil caracteres).
+
+---
+
+## 7. Modelo de dados
+
+Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
+
+| Tabela | Colunas principais |
+|---|---|
+| `settings` | `key` PK, `value_json` |
+| `edital_versions` | `id`, `versao`, `importado_em`, `ativo` |
+| `blocks` | `id` (I/II/III), `itens`, `minimo_liquido` |
+| `disciplines` | `id`, `block_id`, `nome`, `itens_estimados`, `nivel_declarado` (1–4), `nivel_efetivo` (1–4) |
+| `topics` | `id`, `discipline_id`, `ordem`, `titulo`, `lei_seca`, `concl_pct` (cache) |
+| `topic_prereqs` | `topic_id`, `prereq_id` (PK composta) |
+| `availability` | `weekday` (0=seg … 6=dom), `minutos` |
+| `weekly_metas` | `id`, `week_start`, `gerada_em`, `modo_atraso` |
+| `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md`, `is_favorite`, `tags_json`, `origem_session_id` |
+| `study_sessions` | `id`, `source` (cronometro/manual/simulado), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
+| `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
+| `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `created_at` (o placar fica em `study_sessions`) |
+| `level_changes` | `id`, `discipline_id`, `de`, `para`, `motivo`, `sessions_json`, `created_at` |
+| `alerts` | `id`, `tipo` (reforco_expirando/infracao/falso_dominio/modo_atraso/bloco_abaixo_minimo), `ref_id`, `texto`, `created_at`, `ack_at` |
+| `arena_cards` | `id`, `tipo` (cebraspe/pergunta_resposta), `discipline_id`, `topic_id`, `frente` (afirmativa ou pergunta), `verso` (resposta; nulo no tipo cebraspe), `gabarito` (C/E; nulo no tipo pergunta_resposta), `pegadinha`, `fundamento`, `fonte_chunk_id`, `fonte_texto`, `status`, `criado_por` (ia/manual/importado), `fsrs_json`, `due_at`, `anki_note_id` |
+| `error_notebook_entries` | `id`, `document_id`, `numero`, `banca`, `orgao`, `cargo`, `ano`, `enunciado`, `discipline_id`, `card_id` (se já virou card) |
+| `arena_reviews` | `id`, `card_id`, `reviewed_at`, `resposta` (C/E), `rating` (1–4), `elapsed_ms` |
+| `reports` | `id`, `tipo` (como_estou/o_que_mudou/trajetoria/por_que_erro/pos_edital), `periodo_ini`, `periodo_fim`, `modelo`, `corpo_md`, `metricas_json`, `created_at` |
+| `cut_scores` | `id`, `ano`, `cargo`, `nota_liquida`, `obs` |
+| `drive_documents` | `id`, `path` (único), `tipo` (pdf/docx/gdoc), `sha256`, `mtime`, `tamanho`, `discipline_id`, `status` (ok/sem_texto/erro/pendente_export), `paginas`, `indexado_em` |
+| `drive_chunks` | `id`, `document_id`, `pagina_ini`, `pagina_fim`, `titulo`, `texto` |
+| `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
+
+Validações no banco: `correct + wrong + blank > 0`; Σ `session_error_causes.count` = `wrong`; `nivel_*` entre 1 e 4.
+
+---
+
+## 8. Design system
+
+Mantido da v1, com ajustes.
+
+| Token | Escuro (Operação Noturna) | Claro (Dossiê Oficial) | Uso |
+|---|---|---|---|
+| `--bg-canvas` | `#0B0E14` | `#F6F7F9` | Fundo da janela |
+| `--bg-surface` | `#131822` / borda `#222B3C` | `#FFFFFF` / borda `#E2E8F0` | Cards, timeline, painéis |
+| `--accent-gold` | `#D4AF37` | `#A67C00` | Ação principal, foco, meta batida |
+| `--accent-federal` | `#2563EB` | `#1E3A8A` | Progresso do edital, links, Teoria |
+| `--accent-alert` | `#E11D48` | `#BE123C` | Reforço expirando, Modo Atraso |
+| `--accent-success` | `#10B981` | `#047857` | Acima da régua, sequência ativa |
+
+- **Contraste:** todo par texto/fundo deve passar WCAG AA (4,5:1 para texto normal; 3:1 para texto grande e ícones). Pares medidos que **não** passam para texto normal: dourado claro `#A67C00` sobre `#F6F7F9` (3,56:1), azul federal `#2563EB` sobre `#131822` (3,44:1) e carmesim `#E11D48` sobre `#131822` (3,78:1). Usá-los como fundo de botão/selo com texto de contraste, em ícones, ou como texto só em tamanho ≥ 18,66 px negrito; para texto pequeno no escuro, clarear o tom (ex.: azul `#60A5FA`, carmesim `#FB7185`). Verificar todos os pares na Fase 1.
+- Cor nunca é o único sinal: reforço expirando também tem ícone e texto ("expira em 14 h").
+- **Stack visual:** Tailwind CSS v4, shadcn/ui (blocos compatíveis de Origin UI e Magic UI são permitidos), `cmdk` (paleta `Ctrl+K`), **Motion** (todas as animações), `@dnd-kit/core`, Apache ECharts, Lucide.
+- **Fontes empacotadas localmente** (`@fontsource`), para funcionar off-line: Plus Jakarta Sans (títulos), Inter (texto), JetBrains Mono (cronômetro, códigos e notas).
+- **Referência Tallo/Tendra:** o Claude Code não conhece esses templates pelo nome. Colocar prints em `docs/design/referencias/` antes da Fase 1. Princípios: bordas de 1 px, alta densidade limpa, bandeja lateral arrastável para a timeline, sem efeitos de vidro ou gradientes genéricos.
+- Respeitar `prefers-reduced-motion` (a virada 3D vira troca simples).
+
+---
+
+## 9. IA, MCP e Escritório
+
+### 9.1 Princípio
+A IA **escreve**; o app **decide**. Nada que mude nível, crie reforço ou altere a meta depende da IA. A IA lê métricas, busca trechos, escreve Bizus, relatórios e **rascunhos** de flashcards.
+
+### 9.2 API HTTP local (`127.0.0.1:47821`)
+- Escuta só em `127.0.0.1`. Recusa requisição cujo `Host` não seja `127.0.0.1:47821` ou `localhost:47821` (proteção contra DNS rebinding, como no `server.js` do Escritório).
+- Exige `Authorization: Bearer <token>` lido de `%APPDATA%\pf-mentor-os\api-token`.
+- Sem CORS.
+- Toda escrita passa pelo `core-engine` (mesmas validações da interface).
+- Se o app estiver fechado, o MCP responde: "Abra o PF Mentor OS para eu acessar seus dados."
+
+### 9.3 Pasta de mentoria (onde você conversa com o Coruja)
+O app tem o botão **Configurações → Instalar mentoria**, que copia `mentoria-template/` para `C:\Users\<você>\PF Mentoria\` e preenche os caminhos absolutos. Fica **fora do repositório** para que o `CLAUDE.md` de desenvolvimento não seja carregado (o Claude Code lê os `CLAUDE.md` das pastas acima).
+
+```
+PF Mentoria/
+├── CLAUDE.md                 # persona do Inspetor Coruja, regras de tom, como usar as ferramentas
+├── .mcp.json                 # pf-mentor-mcp (node <caminho>/packages/mcp-server/dist/index.js)
+└── .claude/
+    ├── settings.json         # "model": "haiku"
+    └── commands/
+        ├── como-estou.md
+        ├── o-que-mudou.md
+        ├── minha-trajetoria.md
+        ├── por-que-eu-erro.md
+        ├── pronto-pos-edital.md
+        ├── bizu.md           # /bizu <tópico>
+        └── forjar-cards.md   # frontmatter "model: sonnet"
+```
+
+Uso: abrir o Claude Code nessa pasta e digitar, por exemplo, `/como-estou`.
+
+### 9.4 Os 5 relatórios
+
+Cada comando: chama `get_report_inputs(tipo)` → escreve em português, sem inventar números (só os recebidos) → chama `save_report`. Tom do Coruja: direto, analítico, sem elogio vazio, sempre termina com ações.
+
+| Comando | Período | Entradas (`get_report_inputs`) | Formato |
+|---|---|---|---|
+| `/como-estou` | últimos 7 dias | minutos estudados × meta, % da meta concluída, AL por disciplina, reforços abertos/expirados, sequência | SITUAÇÃO · PONTOS CRÍTICOS · 3 AÇÕES (≤ 200 palavras) |
+| `/o-que-mudou` | 7 dias × 7 dias anteriores | Δ AL por disciplina, Δ minutos, mudanças de nível, causas de erro que mais cresceram | MELHOROU · PIOROU · POR QUÊ · AJUSTE (≤ 220) |
+| `/minha-trajetoria` | desde o início | série semanal de AL por bloco, nota projetada por semana, % do edital, sequência máxima | LINHA DO TEMPO · TENDÊNCIA · PROJEÇÃO (≤ 250) |
+| `/por-que-eu-erro` | 28 dias | 6 causas × disciplina, `gabarito_timing`, efeito de `revisei antes`, IA e TA médios | DIAGNÓSTICO · CAUSA DOMINANTE · CONTRAMEDIDAS (≤ 250) |
+| `/pronto-pos-edital` | atual | Índice de Prontidão e componentes, cobertura por disciplina, projeção × corte, blocos abaixo do mínimo | VEREDITO · LACUNAS · PLANO DE 30 DIAS (≤ 300) |
+
+### 9.5 Ferramentas do `pf-mentor-mcp`
+
+| Ferramenta | Faz | Escreve? |
+|---|---|---|
+| `get_student_snapshot` | Horas da semana, sequência, AL por disciplina, níveis, alertas ativos | não |
+| `get_edital_tree(disciplina?)` | Tópicos, pré-requisitos e % de conclusão | não |
+| `get_current_meta` | Itens da semana com status e prioridade | não |
+| `get_error_patterns(semanas=4)` | 6 causas por disciplina e casos de falso domínio | não |
+| `get_report_inputs(tipo)` | Pacote de métricas do relatório (9.4) | não |
+| `search_materials(consulta, disciplina?, limite≤5)` | Fatias do índice FTS5 com documento e página | não |
+| `save_bizu(meta_item_id \| topic_id, markdown)` | Grava o Bizu | sim |
+| `create_card_drafts(cards[])` | Cria cards com status `rascunho`; exige `fonte_chunk_id` | sim |
+| `save_report(tipo, markdown)` | Grava o relatório | sim |
+| `set_coruja_fala(texto)` | Define a frase do Coruja no status do Escritório (expira em 24 h) | sim |
+
+Não existem ferramentas para criar reforços, mudar níveis ou reescrever a meta: isso é do `core-engine`.
+
+### 9.6 Inspetor Coruja no Escritório de Agentes
+
+O Escritório (`<pasta do Escritório de Agentes>`) ganha o agente **Coruja**, seguindo o mesmo padrão do Fábio:
+- novo módulo `coruja.js` no servidor do Escritório, lendo `%APPDATA%\pf-mentor-os\coruja-status.json` (só leitura, sem tocar no PF Mentor);
+- nova entrada em `ELENCO` (`js/personagens.js`) e uma mesa no escritório;
+- atualização a cada 60 s (`setInterval`, como `atualizarFabio`);
+- balão com botões **Ciente** (guardado no `cache/` do Escritório, uma vez por dia por alerta) e **Abrir PF Mentor**;
+- opcional: quando uma sessão do Claude Code tiver `cwd` na pasta `PF Mentoria`, o Escritório mostra o Coruja como o agente que está trabalhando.
+
+O PF Mentor grava o arquivo ao abrir, a cada mudança relevante (bateria, reforço, meta, alerta) e a cada 15 min enquanto estiver aberto. Escrita atômica (grava em `.tmp` e renomeia).
+
+**Contrato (`schemaVersion: 1`):**
+```json
+{
+  "schemaVersion": 1,
+  "geradoEm": "2026-12-14T17:30:00Z",
+  "diaDeEstudo": "2026-12-14",
+  "evento": { "estado": "alert_reinforcement", "em": "2026-12-14T17:29:40Z" },
+  "fala": { "texto": "Reforço Intenso de Contabilidade expira em 14h. Prioridade máxima.", "origem": "regra", "expiraEm": "2026-12-15T17:30:00Z" },
+  "metricas": { "notaProjetada": 54.6, "sequenciaDias": 12, "minutosHoje": 95, "metaSemanaPct": 42, "cardsDevidos": 37 },
+  "reforcos": [ { "id": "01J…", "disciplina": "Contabilidade", "nivel": "intenso", "expiraEm": "2026-12-15T07:30:00Z" } ],
+  "alertas": [ { "id": "01J…", "tipo": "falso_dominio", "texto": "Direito Constitucional rebaixado para nível 3.", "criadoEm": "2026-12-14T15:02:00Z" } ],
+  "modoAtraso": false
+}
+```
+O Escritório recalcula "expira em X h" a partir de `expiraEm`, então o aviso continua certo mesmo com o PF Mentor fechado.
+
+**Estados e animações:**
+
+| `evento.estado` | Quando o PF Mentor grava | No Escritório |
+|---|---|---|
+| `auditing_metrics` | Bateria ou simulado registrado | Analisa gráficos nos monitores |
+| `scanning_drive` | Documento novo indexado | Folheia dossiês |
+| `building_meta` | Meta semanal gerada ou Modo Atraso ativado | Organiza a prancheta |
+| `alert_reinforcement` | Reforço < 24 h, infração ou falso domínio | Luz carmesim na mesa, levanta a mão |
+| `forging_cards` | Rascunhos de cards criados | Carimba fichas |
+| `briefing_mode` | Primeira abertura do dia | Postura de comando, entrega a ordem do dia |
+
+Regra de exibição: `evento` vale por 2 min; depois o Coruja volta ao estado de repouso, **exceto** se houver alertas não "cientes" ou reforço com < 24 h, quando fica em `alert_reinforcement`.
+
+### 9.7 Futuro: IA automática (Fase 6)
+Botão "Gerar agora" e agendamento semanal no PF Mentor, rodando `claude -p --model haiku --output-format json --mcp-config <...>` como o `claude.js` do Escritório já faz. Fica para depois porque a v2 começa manual.
+
+---
+
+## 10. `CLAUDE.md` do repositório (conteúdo mínimo, criado na Fase 1)
+
+- Ler `SPEC.md` antes de qualquer tarefa; citar a seção que está implementando.
+- `packages/core-engine` não importa nada de I/O (sem `fs`, `electron`, banco, data atual: o "agora" é parâmetro).
+- Cada regra da Seção 6 é escrita **teste primeiro**; os exemplos `EX-xx` são testes com o mesmo nome.
+- Datas: instantes em UTC; dia de estudo em `America/Sao_Paulo`.
+- Nenhum caminho fixo no código; tudo via `settings`.
+- Interface em português do Brasil.
+- Comandos: `pnpm dev`, `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm dist`.
+
+Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as seções do SPEC (sem copiar o conteúdo). Sugestões: `pf-regras` (Fase 2: como adicionar uma regra com teste) e `pf-ui` (Fase 1: tokens, componentes e referências visuais).
+
+---
+
+## 11. Qualidade, segurança e operação
+
+- **Testes:** Vitest no `core-engine` (todos os `EX-xx` + casos de borda) e nos repositórios (banco em memória). Teste de fumaça do Electron (abre, migra, mostra o Briefing) com Playwright.
+- **Migrações:** numeradas, executadas ao abrir; backup automático antes de migrar.
+- **Backup:** ao abrir, se o último tiver mais de 24 h: `VACUUM INTO` em `<pasta de backup>\pf-mentor-AAAA-MM-DD.db`; mantém os 14 mais recentes. Botão "Restaurar backup".
+- **Electron:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` no renderer; IPC com canais nomeados e validação dos dados (zod).
+- **Empacotamento:** `electron-builder`, instalador NSIS, atalho no menu Iniciar, ícone próprio, "iniciar com o Windows" opcional.
+- **Logs:** arquivo diário com rotação de 7 dias; nunca registrar conteúdo de material nem o token.
+- **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
+
+---
+
+## 12. Roadmap
+
+| Fase | Entrega | Pronto quando |
+|---|---|---|
+| **0 — Testes de viabilidade** ✅ concluída em 2026-12-14 | Esqueleto electron-vite + React; `node:sqlite` no processo main; FTS5 disponível; Drizzle com `node:sqlite` (sim/não); extrair 1 PDF do Gran e 1 Caderno de Erros `.docx` reais; gerar um `.exe` | Relatório curto com as decisões registrado em `docs/decisoes.md` |
+| **1 — MVP útil** ✅ implementada em 2026-12-14 (edital provisório; ver `docs/decisoes.md`) | Monorepo, `CLAUDE.md`, temas claro/escuro, barra lateral recolhível, `Ctrl+K`, seed do edital revisado, onboarding, cronômetro, registro de bateria com 6 causas + Calculadora (6.1), lançamento de simulado (4.7, sem os reforços), Briefing básico, backup | Você consegue registrar o estudo do dia e um simulado e ver a nota líquida; `EX-01…03` passando |
+| **2 — Motor da mentoria** | Meta semanal (6.4), calendário com trava (6.5), reforços (6.2, inclusive os gerados por simulado), Modo Atraso (6.6), alertas e notificações, status do Coruja | `EX-04…07`, `EX-11`, `EX-13`, `EX-14`, `EX-19` passando; uma semana real planejada pelo app |
+| **3 — Arena e Falso Domínio** | Arena FSRS (6.9) com importação dos CSVs, Falso Domínio (6.3), Bizu, rastreamento do edital (6.10) | `EX-08…10`, `EX-15` passando; seus CSVs de flashcards importados |
+| **4 — Painéis e materiais** | Desempenho, Padrão de Erros, Benchmark (6.12), Jornada (6.13), Favoritas; indexador (6.14) com Caderno de Erros | `EX-16…18` passando; busca encontra trechos nos seus PDFs |
+| **5 — IA e Escritório** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4), Coruja no Escritório (9.6) | `/como-estou` gera e grava um relatório; o Coruja aparece no Escritório e avisa um reforço |
+| **6 — Opcionais** | Exportação para o Anki, IA automática (9.7), exportação de `.gdoc` pela API do Google | Cada item tem seu próprio critério, definido ao iniciar |
+
+O agente Coruja no Escritório depende só do arquivo de status; pode ser antecipado para o fim da Fase 2 se você quiser vê-lo cedo.
+
+### 12.1 Estudei
+Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.
+
+### 12.2 Prévia de design em cada fase
+Antes de escrever o código das telas de uma fase:
+1. montar uma **prévia visual** de todas as telas novas da fase, com dados de exemplo realistas, **nos temas claro e escuro**, lado a lado ou com alternância;
+2. publicar a prévia para você ver e comentar;
+3. só começar o código depois da sua aprovação; ajustes pedidos voltam para a prévia primeiro.
+
+As prévias ficam guardadas em `docs/design/previas/fase-N.html`.
+
+---
+
+## 13. Prompt inicial para o Claude Code
+
+A Fase 0 está concluída (ver `docs/decisoes.md`). Para cada fase seguinte:
+
+```
+Leia SPEC.md e docs/decisoes.md. Para a Fase N: primeiro monte a prévia de design (12.2) nos temas
+claro e escuro e pare para eu aprovar. Depois da aprovação, implemente a fase escrevendo os testes
+EX-xx antes do código, e pare para eu revisar no fim.
+```

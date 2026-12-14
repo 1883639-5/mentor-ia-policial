@@ -1,0 +1,11 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import { CANAIS, type ApiPf } from '../shared/canais'
+
+const chamar =
+  (canal: string) =>
+  (...args: unknown[]) =>
+    ipcRenderer.invoke(canal, ...args)
+
+const api = Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, chamar(canal)])) as unknown as ApiPf
+
+contextBridge.exposeInMainWorld('pf', { ...api, temaMudou: (tema: string) => ipcRenderer.send('tema:mudou', tema) })

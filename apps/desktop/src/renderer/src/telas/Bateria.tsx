@@ -1,0 +1,281 @@
+// SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1).
+import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, type Causa } from '@pf/core-engine'
+import { useEffect, useState } from 'react'
+import { pf } from '../api'
+import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
+import { CRONOMETRO_VAZIO, useEstado } from '../estado'
+import { dataCurta, formatarPct, horaSP } from '../formato'
+
+type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
+const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
+
+function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: string; cor: string; valor: number; onChange(n: number): void }) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-bd bg-bg p-3">
+      <label htmlFor={id} className={cx('text-xs font-semibold', cor)}>
+        {rotulo}
+      </label>
+      <div className="flex items-center gap-1.5">
+        <button type="button" aria-label={`Diminuir ${rotulo.toLowerCase()}`} onClick={() => onChange(Math.max(0, valor - 1))} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf">
+          −
+        </button>
+        <input
+          id={id}
+          type="number"
+          min={0}
+          inputMode="numeric"
+          value={valor}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => onChange(lerInteiro(e.target.value))}
+          className="num h-11 min-w-0 flex-1 rounded-md border border-bd bg-sf text-center text-[22px] font-bold text-tx"
+        />
+        <button type="button" aria-label={`Aumentar ${rotulo.toLowerCase()}`} onClick={() => onChange(valor + 1)} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf">
+          +
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Bateria() {
+  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo } = useEstado()
+  const [disciplinaId, setDisciplinaId] = useState(preBateria?.disciplinaId ?? '')
+  const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
+  const [C, setC] = useState(0)
+  const [E, setE] = useState(0)
+  const [B, setB] = useState(0)
+  const [revisou, setRevisou] = useState<'sim' | 'nao'>('nao')
+  const [gabarito, setGabarito] = useState<Gabarito>('ao_final')
+  const [causas, setCausas] = useState(ZERO_CAUSAS)
+  const [salvando, setSalvando] = useState(false)
+
+  // Último assunto pré-selecionado (meta de 15 s por registro).
+  useEffect(() => {
+    if (disciplinaId) return
+    void pf('ultimaDisciplina').then((id) => setDisciplinaId(id ?? disciplinas[0]?.id ?? ''))
+  }, [disciplinaId, disciplinas])
+
+  useEffect(() => {
+    document.getElementById('campo-C')?.focus()
+  }, [])
+
+  const N = C + E + B
+  const r = N > 0 ? calcularBateria({ certas: C, erradas: E, brancos: B }) : null
+  const soma = Object.values(causas).reduce((a, b) => a + b, 0)
+  const causasOk = soma === E
+  const textoCausas = E === 0 ? 'nenhuma errada' : causasOk ? `${soma} de ${E} classificadas` : soma < E ? `faltam ${E - soma} de ${E}` : `${soma - E} a mais que as erradas`
+  const pode = N > 0 && causasOk && !!disciplinaId && !salvando
+
+  const salvar = async () => {
+    if (!pode) {
+      if (N === 0) avisar('erro', 'Informe certas, erradas ou em branco.')
+      else if (!causasOk) avisar('erro', `Classifique as ${E} erradas nas causas (agora: ${soma}).`)
+      return
+    }
+    setSalvando(true)
+    try {
+      const res = await pf('bateriaRegistrar', {
+        disciplinaId,
+        certas: C,
+        erradas: E,
+        brancos: B,
+        revisouAntes: revisou === 'sim',
+        gabarito,
+        causas,
+        duracaoMin: duracao,
+        ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: 'cronometro' as const } : { source: 'manual' as const })
+      })
+      const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
+      avisar('ok', `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
+      if (preBateria) {
+        setPreBateria(null)
+        setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
+      }
+      setC(0)
+      setE(0)
+      setB(0)
+      setCausas(ZERO_CAUSAS())
+      await recarregar()
+      document.getElementById('campo-C')?.focus()
+    } catch (e) {
+      avisar('erro', (e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault()
+        void salvar()
+      }
+    }
+    window.addEventListener('keydown', f)
+    return () => window.removeEventListener('keydown', f)
+  })
+
+  const pct = (x: number) => `${N ? (x / N) * 100 : 0}%`
+  const corClasse = r?.classificacao === 'agressivo' ? 'bg-al-bg text-al-tx' : r?.classificacao === 'conservador' ? 'bg-gold-bg text-gold-tx' : 'bg-ok-bg text-ok-tx'
+  const baterias = (resumo?.sessoesHoje ?? []).filter((s) => s.certas !== null && s.source !== 'simulado')
+
+  return (
+    <>
+      <Titulo sobre={`BATERIA · ${dataCurta(new Date())}${preBateria ? ' · DO CRONÔMETRO' : ''}`}>Registrar bateria</Titulo>
+
+      <div className="grid grid-cols-5 items-start gap-4">
+        <Cartao className="col-span-3 flex flex-col gap-[18px] p-5">
+          <div className="grid grid-cols-3 gap-3">
+            <label className="flex flex-col gap-1.5 text-xs text-mu">
+              Disciplina
+              <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'font-medium')}>
+                {disciplinas.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs text-mu">
+              Tópico (opcional)
+              <select disabled className={cx(campoBase, 'font-medium disabled:opacity-60')} title="Os tópicos entram com o edital oficial">
+                <option>Sem tópicos ainda</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs text-mu">
+              Duração (min)
+              <input type="number" min={0} value={duracao} onFocus={(e) => e.target.select()} onChange={(e) => setDuracao(Math.min(1440, lerInteiro(e.target.value)))} className={cx(campoBase, 'num font-bold')} />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <Contador id="campo-C" rotulo="Certas" cor="text-ok-tx" valor={C} onChange={setC} />
+            <Contador id="campo-E" rotulo="Erradas" cor="text-al-tx" valor={E} onChange={setE} />
+            <Contador id="campo-B" rotulo="Em branco" cor="text-mu" valor={B} onChange={setB} />
+          </div>
+
+          <div className="flex flex-wrap gap-5">
+            <Segmentado
+              rotulo="Revisei o conteúdo antes?"
+              valor={revisou}
+              onChange={setRevisou}
+              opcoes={[
+                { v: 'sim', r: 'Sim' },
+                { v: 'nao', r: 'Não' }
+              ]}
+            />
+            <Segmentado
+              rotulo="Quando vi o gabarito?"
+              valor={gabarito}
+              onChange={setGabarito}
+              opcoes={[
+                { v: 'apos_cada', r: 'Após cada questão' },
+                { v: 'ao_final', r: 'Ao final' },
+                { v: 'nao_consultou', r: 'Não consultei' }
+              ]}
+            />
+          </div>
+
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-baseline justify-between">
+              <h2 className="m-0 font-titulo text-[15px] font-bold">Por que você errou?</h2>
+              <span aria-live="polite" className={cx('num text-xs font-bold', causasOk ? 'text-ok-tx' : 'text-al-tx')}>
+                {textoCausas}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {CAUSAS.map((c) => (
+                <div key={c} className="flex items-center gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
+                  <span className="flex-1 text-[13px]">{NOMES_CAUSAS[c]}</span>
+                  <button type="button" aria-label={`Diminuir ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: Math.max(0, x[c] - 1) }))} className="h-7 w-7 cursor-pointer rounded-[5px] border border-bd bg-transparent text-tx hover:bg-bg">
+                    −
+                  </button>
+                  <span className="num w-[22px] text-center text-sm font-bold" aria-label={`${NOMES_CAUSAS[c]}: ${causas[c]}`}>
+                    {causas[c]}
+                  </span>
+                  <button type="button" aria-label={`Aumentar ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: x[c] + 1 }))} className="h-7 w-7 cursor-pointer rounded-[5px] border border-bd bg-transparent text-tx hover:bg-bg">
+                    +
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Cartao>
+
+        <Cartao aria-label="Calculadora Cebraspe" className="col-span-2 flex flex-col gap-4 p-5">
+          <h2 className="m-0 font-titulo text-[15px] font-bold">Calculadora Cebraspe</h2>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs text-mu">Nota líquida (C − E)</span>
+            <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-gold-tx">{C - E}</span>
+            <span className="num text-[13px] font-medium text-mu">de {N} itens</span>
+          </div>
+          <div className="flex h-2.5 overflow-hidden rounded-[5px] bg-bd" aria-hidden>
+            <div className="bg-ok" style={{ width: pct(C) }} />
+            <div className="bg-al" style={{ width: pct(E) }} />
+            <div className="bg-mu" style={{ width: pct(B) }} />
+          </div>
+          <div className="flex gap-3.5 text-xs text-mu">
+            <span>Certas {C}</span>
+            <span>Erradas {E}</span>
+            <span>Em branco {B}</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ['Aproveit. líquido', r ? formatarPct(r.AL) : '—'],
+              ['Acerto respondidas', r ? formatarPct(r.TA) : '—'],
+              ['Agressividade', r ? r.IA.toFixed(2).replace('.', ',') : '—']
+            ].map(([rot, v]) => (
+              <div key={rot} className="flex flex-col gap-1 rounded-lg border border-bd bg-bg p-2.5">
+                <span className="text-[11px] text-mu">{rot}</span>
+                <span className="num text-lg font-bold">{v}</span>
+              </div>
+            ))}
+          </div>
+          {r?.classificacao ? (
+            <div className={cx('flex flex-col gap-1.5 rounded-lg px-3.5 py-3', corClasse.split(' ')[0])}>
+              <span className={cx('text-[13px] font-bold', corClasse.split(' ')[1])}>{NOMES_CLASSIFICACAO[r.classificacao]}</span>
+              <span className="text-[13px] leading-[1.45] text-tx">{r.mensagem}</span>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-bd px-3.5 py-3 text-[13px] text-mu">{N === 0 ? 'Lance o placar para ver a análise.' : r?.mensagem}</div>
+          )}
+          <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
+            Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
+          </Botao>
+        </Cartao>
+      </div>
+
+      {baterias.length > 0 && (
+        <Cartao className="flex flex-col p-5 pb-2">
+          <h2 className="m-0 mb-2 font-titulo text-[15px] font-bold">Baterias de hoje</h2>
+          {baterias.map((s) => (
+            <div key={s.id} className="flex items-center gap-3 border-t border-bd py-2.5 text-sm">
+              <span className="num w-12 text-xs text-mu">{horaSP(s.iniciadaEm)}</span>
+              <span className="flex-1 font-medium">{s.disciplina}</span>
+              <span className="num text-[13px] text-mu">
+                {s.certas} C · {s.erradas} E · {s.brancos} B
+              </span>
+              <span className="num w-16 text-right font-bold">L {(s.certas ?? 0) - (s.erradas ?? 0)}</span>
+              <Botao
+                variante="fantasma"
+                tamanho="sm"
+                aria-label={`Excluir bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}`}
+                onClick={async () => {
+                  if (!window.confirm(`Excluir a bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}?`)) return
+                  try {
+                    await pf('sessaoExcluir', s.id)
+                    await recarregar()
+                  } catch (e) {
+                    avisar('erro', (e as Error).message)
+                  }
+                }}
+              >
+                Excluir
+              </Botao>
+            </div>
+          ))}
+        </Cartao>
+      )}
+    </>
+  )
+}

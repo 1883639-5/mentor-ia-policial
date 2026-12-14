@@ -1,0 +1,88 @@
+import { Command } from 'cmdk'
+import { Search } from 'lucide-react'
+import { useEffect } from 'react'
+import { useEstado, type Tela } from '../estado'
+import { Kbd } from './ui'
+
+type Item = { id: string; nome: string; dica: string; atalho?: string; acao(): void }
+
+/** Paleta Ctrl+K (SPEC 8: cmdk). */
+export function Paleta() {
+  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config } = useEstado()
+  const ir = (t: Tela) => () => navegar(t)
+  const escuro = (config?.tema ?? 'escuro') === 'escuro'
+
+  const grupos: { nome: string; itens: Item[] }[] = [
+    {
+      nome: 'Ações',
+      itens: [
+        { id: 'bateria', nome: 'Registrar bateria', dica: 'abre o formulário', atalho: 'Ctrl B', acao: ir('bateria') },
+        { id: 'simulado', nome: 'Lançar placar de simulado', dica: 'por disciplina', atalho: 'Ctrl S', acao: ir('simulados') },
+        { id: 'foco', nome: 'Iniciar cronômetro', dica: 'bloco de foco', atalho: 'Ctrl 2', acao: ir('foco') }
+      ]
+    },
+    {
+      nome: 'Ir para',
+      itens: [
+        { id: 'briefing', nome: 'Briefing', dica: 'ordem do dia', atalho: 'Ctrl 1', acao: ir('briefing') },
+        { id: 'edital', nome: 'Edital', dica: 'blocos, disciplinas e níveis', acao: ir('edital') },
+        { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') }
+      ]
+    },
+    {
+      nome: 'Aparência',
+      itens: [{ id: 'tema', nome: 'Alternar tema claro/escuro', dica: escuro ? 'agora: escuro' : 'agora: claro', atalho: 'Ctrl Shift L', acao: alternarTema }]
+    }
+  ]
+
+  useEffect(() => {
+    if (!paletaAberta) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setPaletaAberta(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [paletaAberta, setPaletaAberta])
+
+  if (!paletaAberta) return null
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Paleta de comandos" className="fixed inset-0 z-50 flex items-start justify-center bg-veu pt-[110px]" onMouseDown={(e) => e.target === e.currentTarget && setPaletaAberta(false)}>
+      <Command label="Paleta de comandos" loop className="flex w-[640px] max-w-[92%] flex-col overflow-hidden rounded-xl border border-bd bg-sf text-tx shadow-sombra">
+        <div className="flex h-[54px] items-center gap-2.5 border-b border-bd px-4">
+          <Search size={18} className="text-mu" aria-hidden />
+          <Command.Input autoFocus placeholder="Digite um comando ou busque…" className="flex-1 border-0 bg-transparent text-base font-medium text-tx outline-none placeholder:text-mu focus-visible:outline-none" />
+          <Kbd>Esc</Kbd>
+        </div>
+        <Command.List className="max-h-[420px] overflow-y-auto p-2">
+          <Command.Empty className="px-2.5 py-6 text-center text-sm text-mu">Nenhum comando encontrado.</Command.Empty>
+          {grupos.map((g) => (
+            <Command.Group
+              key={g.nome}
+              heading={g.nome.toUpperCase()}
+              className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[1px] [&_[cmdk-group-heading]]:text-mu"
+            >
+              {g.itens.map((i) => (
+                <Command.Item
+                  key={i.id}
+                  value={`${i.nome} ${i.dica}`}
+                  onSelect={() => {
+                    setPaletaAberta(false)
+                    i.acao()
+                  }}
+                  className="flex h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 text-tx data-[selected=true]:bg-gold-bg data-[selected=true]:text-gold-tx"
+                >
+                  <span className="flex-1 text-sm font-medium">{i.nome}</span>
+                  <span className="text-xs text-mu">{i.dica}</span>
+                  {i.atalho && <kbd className="num text-[11px] font-medium text-mu">{i.atalho}</kbd>}
+                </Command.Item>
+              ))}
+            </Command.Group>
+          ))}
+        </Command.List>
+        <div className="flex gap-4 border-t border-bd px-4 py-2.5 text-xs text-mu">
+          <span>↑ ↓ navegar</span>
+          <span>Enter executar</span>
+          <span>Ctrl K abrir de qualquer tela</span>
+        </div>
+      </Command>
+    </div>
+  )
+}
