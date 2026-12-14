@@ -25,6 +25,7 @@ export function Paleta() {
       nome: 'Ir para',
       itens: [
         { id: 'briefing', nome: 'Briefing', dica: 'ordem do dia', atalho: 'Ctrl 1', acao: ir('briefing') },
+        { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'edital', nome: 'Edital', dica: 'blocos, disciplinas e níveis', acao: ir('edital') },
         { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') }
       ]

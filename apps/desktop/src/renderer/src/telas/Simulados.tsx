@@ -2,8 +2,9 @@
 import { calcularSimulado } from '@pf/core-engine'
 import { FolderOpen, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { Bloco, SimuladoListado } from '../../../shared/canais'
+import type { Bloco, ReforcoCriado, SimuladoListado } from '../../../shared/canais'
 import { pf } from '../api'
+import { AvisoReforcosSimulado } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Titulo, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, formatarPct, hojeISO } from '../formato'
@@ -22,6 +23,7 @@ export function Simulados() {
   const [arquivo, setArquivo] = useState<string | null>(null)
   const [placar, setPlacar] = useState<Record<string, Placar>>({})
   const [salvando, setSalvando] = useState(false)
+  const [reforcos, setReforcos] = useState<ReforcoCriado[] | null>(null)
 
   const carregar = async () => {
     const [e, l] = await Promise.all([pf('editalLer'), pf('simuladoListar')])
@@ -60,6 +62,7 @@ export function Simulados() {
         linhas: linhas.map(({ d, p }) => ({ disciplinaId: d.id, certas: p.C, erradas: p.E, brancos: p.B }))
       })
       avisar('ok', `${titulo.trim()} salvo: nota líquida ${r.resultado.total.L} de ${r.resultado.total.itens}.`)
+      setReforcos(r.reforcos)
       setTitulo('')
       setDuracao('')
       setArquivo(null)
@@ -100,6 +103,8 @@ export function Simulados() {
       >
         Lançar placar do simulado
       </Titulo>
+
+      {reforcos && <AvisoReforcosSimulado lista={reforcos} onFechar={() => setReforcos(null)} />}
 
       <div className="grid grid-cols-4 gap-3">
         <label className="col-span-2 flex flex-col gap-1.5 text-xs text-mu">

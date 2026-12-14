@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
-export type Tela = 'briefing' | 'foco' | 'bateria' | 'simulados' | 'edital' | 'config'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'bateria' | 'simulados' | 'edital' | 'config'
 
 export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' }
 
@@ -37,6 +37,8 @@ type Estado = {
   setCrono(f: (c: Cronometro) => Cronometro): void
   paletaAberta: boolean
   setPaletaAberta(v: boolean): void
+  /** Sobe a cada mudança do motor (prazo, meta, alerta): telas que leem a semana recarregam. */
+  versaoMotor: number
 }
 
 const Ctx = createContext<Estado | null>(null)
@@ -62,6 +64,7 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
   const [preBateria, setPreBateria] = useState<PreBateria | null>(null)
   const [crono, setCronoState] = useState<Cronometro>(lerCrono)
   const [paletaAberta, setPaletaAberta] = useState(false)
+  const [versaoMotor, setVersaoMotor] = useState(0)
   const idAviso = useRef(0)
 
   const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
@@ -84,6 +87,15 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
   useEffect(() => {
     void recarregar()
   }, [recarregar])
+
+  useEffect(
+    () =>
+      window.pf.aoMudarMotor(() => {
+        setVersaoMotor((v) => v + 1)
+        void pf('briefing').then(setResumo).catch(() => undefined)
+      }),
+    []
+  )
 
   // O resumo muda com a hora (dia de estudo, sequência): atualiza a cada minuto.
   useEffect(() => {
@@ -137,9 +149,10 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       crono,
       setCrono,
       paletaAberta,
-      setPaletaAberta
+      setPaletaAberta,
+      versaoMotor
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, versaoMotor]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

@@ -8,4 +8,12 @@ const chamar =
 
 const api = Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, chamar(canal)])) as unknown as ApiPf
 
-contextBridge.exposeInMainWorld('pf', { ...api, temaMudou: (tema: string) => ipcRenderer.send('tema:mudou', tema) })
+contextBridge.exposeInMainWorld('pf', {
+  ...api,
+  temaMudou: (tema: string) => ipcRenderer.send('tema:mudou', tema),
+  aoMudarMotor: (fn: () => void) => {
+    const ouvinte = (): void => fn()
+    ipcRenderer.on('motor:mudou', ouvinte)
+    return () => ipcRenderer.removeListener('motor:mudou', ouvinte)
+  }
+})

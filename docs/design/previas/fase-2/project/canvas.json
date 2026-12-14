@@ -1,0 +1,30 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-14T21:00:00Z" },
+  "title": "PF Mentor OS — Prévia Fase 2",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 800, "title": "Meta da semana · trava didática · escuro", "expand": "fill" },
+    "Briefing.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 800, "title": "Briefing com o motor · escuro", "expand": "fill" },
+    "Atraso.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 800, "title": "Modo Atraso · escuro", "expand": "fill" },
+    "Reforco.dc.html": { "x": 4080, "y": 0, "w": 1280, "h": 800, "title": "Reforço gerado e notificações · escuro", "expand": "fill" },
+    "MainClaro.dc.html": { "x": 0, "y": 1220, "w": 1280, "h": 800, "title": "Meta da semana · trava didática · claro", "expand": "fill" },
+    "BriefingClaro.dc.html": { "x": 1360, "y": 1220, "w": 1280, "h": 800, "title": "Briefing com o motor · claro", "expand": "fill" },
+    "AtrasoClaro.dc.html": { "x": 2720, "y": 1220, "w": 1280, "h": 800, "title": "Modo Atraso · claro", "expand": "fill" },
+    "ReforcoClaro.dc.html": { "x": 4080, "y": 1220, "w": 1280, "h": 800, "title": "Reforço gerado e notificações · claro", "expand": "fill" },
+    "Sidebar.dc.html": { "x": 0, "y": 2440, "w": 240, "h": 800, "title": "Componente: barra lateral com Semana" }
+  },
+  "order": [
+    "Main.dc.html", "Briefing.dc.html", "Atraso.dc.html", "Reforco.dc.html",
+    "MainClaro.dc.html", "BriefingClaro.dc.html", "AtrasoClaro.dc.html", "ReforcoClaro.dc.html",
+    "Sidebar.dc.html"
+  ],
+  "notes": {
+    "tituloEscuro": { "x": 0, "y": -300, "text": "Fase 2 · Tema escuro — Operação Noturna", "kind": "title1", "maxW": 5360 },
+    "tituloClaro": { "x": 0, "y": 920, "text": "Fase 2 · Tema claro — Dossiê Oficial", "kind": "title1", "maxW": 5360 },
+    "tituloComp": { "x": 0, "y": 2140, "text": "Componentes", "kind": "title1", "maxW": 1600 },
+    "notaFase": { "x": 400, "y": 2440, "w": 560, "fill": "teal", "text": "Fase 2 — motor da mentoria.\n\nSemana: a meta é gerada sozinha na segunda (ou no primeiro dia em que você abre o app). Arraste um bloco para outro dia; se ele depende de um tópico que ainda não foi estudado, a trava didática recusa e diz por quê. Reforço não pode ser adiado: ele tem prazo.\n\nOs nomes de tópico (Escrituração, DRE…) são ilustração: o edital ainda está sem tópicos, então por enquanto os blocos mostram só a disciplina e o tipo.\n\nModo Atraso liga quando o que falta na semana passa da capacidade até domingo, e separa o que é Indispensável.\n\nNotificações do Windows: às 8h (se o app não estiver na frente) e quando um reforço entra nas últimas 24 h, uma vez por reforço." }
+  },
+  "designSystems": []
+}

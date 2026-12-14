@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Avisos } from './componentes/avisos'
 import { BarraLateral } from './componentes/navegacao'
 import { Paleta } from './componentes/paleta'
+import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
 import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
@@ -10,6 +11,7 @@ import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
 import { Foco } from './telas/Foco'
 import { Onboarding } from './telas/Onboarding'
+import { Semana } from './telas/Semana'
 import { Simulados } from './telas/Simulados'
 
 function Atalhos() {
@@ -24,6 +26,7 @@ function Atalhos() {
       else if (e.shiftKey) feito = false
       else if (k === '1') navegar('briefing')
       else if (k === '2') navegar('foco')
+      else if (k === '3') navegar('semana')
       else if (k === 'b') navegar('bateria')
       else if (k === 's') navegar('simulados')
       else feito = false
@@ -47,8 +50,9 @@ function Conteudo() {
       <Atalhos />
       <BarraLateral />
       <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-[1100px] flex-col gap-5 px-9 py-8">
+        <div className={cx('mx-auto flex flex-col gap-5 py-8', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
           {tela === 'briefing' && <Briefing />}
+          {tela === 'semana' && <Semana />}
           {tela === 'foco' && <Foco />}
           {tela === 'bateria' && <Bateria />}
           {tela === 'simulados' && <Simulados />}

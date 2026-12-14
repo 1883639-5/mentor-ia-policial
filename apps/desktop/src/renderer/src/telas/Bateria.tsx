@@ -1,7 +1,9 @@
 // SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1).
 import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, type Causa } from '@pf/core-engine'
 import { useEffect, useState } from 'react'
+import type { ReforcoCriado } from '../../../shared/canais'
 import { pf } from '../api'
+import { AvisoReforco } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
 import { dataCurta, formatarPct, horaSP } from '../formato'
@@ -48,6 +50,7 @@ export function Bateria() {
   const [gabarito, setGabarito] = useState<Gabarito>('ao_final')
   const [causas, setCausas] = useState(ZERO_CAUSAS)
   const [salvando, setSalvando] = useState(false)
+  const [reforco, setReforco] = useState<ReforcoCriado | null>(null)
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
@@ -87,6 +90,7 @@ export function Bateria() {
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       avisar('ok', `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
+      setReforco(res.reforco)
       if (preBateria) {
         setPreBateria(null)
         setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
@@ -122,6 +126,7 @@ export function Bateria() {
   return (
     <>
       <Titulo sobre={`BATERIA · ${dataCurta(new Date())}${preBateria ? ' · DO CRONÔMETRO' : ''}`}>Registrar bateria</Titulo>
+      {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
 
       <div className="grid grid-cols-5 items-start gap-4">
         <Cartao className="col-span-3 flex flex-col gap-[18px] p-5">

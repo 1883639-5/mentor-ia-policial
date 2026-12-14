@@ -22,7 +22,17 @@ export const CONFIG_PADRAO = {
   barraRecolhida: false,
   onboardingConcluido: false,
   ultimoBackupEm: '' as string,
-  backupsMantidos: 14
+  backupsMantidos: 14,
+  // SPEC 6 — parâmetros das regras
+  reguaFalsoDominio: 0.7,
+  nMinBateria: 10,
+  nMinSimuladoDisciplina: 8,
+  arenaMinDia: 15,
+  pesoAlto: 0.2,
+  /** dia (AAAA-MM-DD) em que o onboarding foi concluído; conta as semanas de uso */
+  inicioUso: '',
+  /** dia da última notificação do Briefing das 8h */
+  ultimaNotificacaoBriefing: ''
 }
 export type Config = typeof CONFIG_PADRAO
 

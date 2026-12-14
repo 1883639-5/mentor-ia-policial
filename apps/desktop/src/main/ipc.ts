@@ -2,6 +2,17 @@
 import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import {
+  adiarDispensaveis,
+  adiarItem,
+  briefingDoMotor,
+  concluirItem,
+  gerarMetaSemanal,
+  lerSemana,
+  listarAlertas,
+  marcarCiente,
+  moverItem,
+  reforcoDaBateria,
+  reforcosDoSimuladoGravado,
   excluirSessao,
   excluirSimulado,
   lancarSimulado,
@@ -19,8 +30,10 @@ import {
   ultimaDisciplina,
   type Banco
 } from '@pf/database'
+import { diaDeEstudo } from '@pf/core-engine'
 import { CANAIS } from '../shared/canais'
 import { backupDiario } from './backup'
+import type { Motor } from './motor'
 
 const inteiro = z.number().int().min(0).max(10_000)
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -88,7 +101,7 @@ function lidar(canal: string, fn: (e: IpcMainInvokeEvent, ...args: unknown[]) =>
   })
 }
 
-export function registrarIpc(b: Banco): void {
+export function registrarIpc(b: Banco, motor: Motor): void {
   const agora = (): string => new Date().toISOString()
 
   lidar(CANAIS.configLer, () => lerConfig(b))
@@ -98,21 +111,67 @@ export function registrarIpc(b: Banco): void {
     const d = esquemas.onboarding.parse(p)
     await salvarNiveis(b, d.niveis)
     await salvarDisponibilidade(b, d.disponibilidade)
-    await salvarConfig(b, { pastaMateriais: d.pastaMateriais, pastaBackup: d.pastaBackup, regua: d.regua, onboardingConcluido: true })
+    await salvarConfig(b, { pastaMateriais: d.pastaMateriais, pastaBackup: d.pastaBackup, regua: d.regua, onboardingConcluido: true, inicioUso: diaDeEstudo(agora()) })
     await backupDiario(b, agora())
+    await motor.mudou('building_meta')
     return lerConfig(b)
   })
   lidar(CANAIS.disponibilidadeLer, () => lerDisponibilidade(b))
-  lidar(CANAIS.disponibilidadeSalvar, (_e, m) => salvarDisponibilidade(b, esquemas.minutos.parse(m)))
+  lidar(CANAIS.disponibilidadeSalvar, async (_e, m) => {
+    await salvarDisponibilidade(b, esquemas.minutos.parse(m))
+    await motor.mudou()
+  })
   lidar(CANAIS.niveisSalvar, (_e, n) => salvarNiveis(b, esquemas.niveis.parse(n)))
-  lidar(CANAIS.bateriaRegistrar, (_e, p) => registrarBateria(b, esquemas.bateria.parse(p), agora()))
+  lidar(CANAIS.bateriaRegistrar, async (_e, p) => {
+    const t = agora()
+    const s = await registrarBateria(b, esquemas.bateria.parse(p), t)
+    const reforco = await reforcoDaBateria(b, s.id, t)
+    await motor.mudou(reforco ? 'alert_reinforcement' : 'auditing_metrics')
+    return { ...s, reforco }
+  })
   lidar(CANAIS.tempoRegistrar, (_e, p) => registrarTempo(b, esquemas.tempo.parse(p), agora()))
   lidar(CANAIS.sessaoExcluir, (_e, id) => excluirSessao(b, esquemas.id.parse(id)))
   lidar(CANAIS.ultimaDisciplina, () => ultimaDisciplina(b))
-  lidar(CANAIS.simuladoLancar, (_e, p) => lancarSimulado(b, esquemas.simulado.parse(p), agora()))
+  lidar(CANAIS.simuladoLancar, async (_e, p) => {
+    const t = agora()
+    const s = await lancarSimulado(b, esquemas.simulado.parse(p), t)
+    const reforcos = await reforcosDoSimuladoGravado(b, s.id, t)
+    await motor.mudou('auditing_metrics')
+    return { ...s, reforcos }
+  })
   lidar(CANAIS.simuladoListar, () => listarSimulados(b))
   lidar(CANAIS.simuladoExcluir, (_e, id) => excluirSimulado(b, esquemas.id.parse(id)))
   lidar(CANAIS.briefing, () => resumoBriefing(b, agora()))
+  lidar(CANAIS.semanaLer, () => lerSemana(b, agora()))
+  lidar(CANAIS.metaRegerar, async () => {
+    await gerarMetaSemanal(b, agora(), true)
+    await motor.mudou('building_meta')
+    return lerSemana(b, agora())
+  })
+  lidar(CANAIS.itemMover, async (_e, id, data, ordem) => {
+    const r = await moverItem(b, esquemas.id.parse(id), dia.nullable().parse(data), z.number().int().min(0).max(999).parse(ordem), agora())
+    if (r.ok) await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.itemConcluir, async (_e, id, feito) => {
+    await concluirItem(b, esquemas.id.parse(id), agora(), z.boolean().parse(feito))
+    await motor.mudou()
+  })
+  lidar(CANAIS.itemAdiar, async (_e, id) => {
+    await adiarItem(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.dispensaveisAdiar, async () => {
+    const n = await adiarDispensaveis(b, agora())
+    await motor.mudou()
+    return n
+  })
+  lidar(CANAIS.briefingMotor, () => briefingDoMotor(b, agora()))
+  lidar(CANAIS.alertasListar, () => listarAlertas(b))
+  lidar(CANAIS.alertaCiente, async (_e, id) => {
+    await marcarCiente(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
   lidar(CANAIS.backupAgora, async () => {
     const r = await backupDiario(b, agora(), true)
     if (!r) throw new Error('Configure a pasta de backup em Configurações.')

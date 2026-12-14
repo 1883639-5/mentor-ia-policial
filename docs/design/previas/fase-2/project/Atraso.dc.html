@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Modo Atraso</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="semana" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">SÁBADO · 19 DEZ 2026 · 08:10</span>
+        <h1 style="margin: 0; font: 800 28px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Meta da semana</h1>
+      </div>
+      <div role="group" aria-label="Visão" style="display: flex; padding: 3px; gap: 2px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <button type="button" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: {{t.mu}}; font: 600 13px Inter, sans-serif; cursor: pointer">Calendário</button>
+        <button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 13px Inter, sans-serif; cursor: pointer">Prioridades</button>
+      </div>
+    </header>
+
+    <section aria-label="Modo Atraso" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid {{t.gold}}; border-radius: 10px; background: {{t.goldBg}}">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{t.goldTx}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M9 2h6"></path></svg>
+      <div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 4px">
+        <strong style="font: 700 15px 'Plus Jakarta Sans', sans-serif; color: {{t.goldTx}}">Modo Atraso ligado</strong>
+        <span style="font-size: 14px; line-height: 1.45">Faltam <strong>10h45</strong> desta semana e você tem <strong>7h00</strong> até domingo. Faça primeiro os Indispensáveis.</span>
+      </div>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">Mandar dispensáveis para a bandeja</button>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start">
+      <sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+        <section style="display: flex; flex-direction: column; padding: 14px 14px 4px; border: 1px solid {{g.borda}}; border-radius: 10px; background: {{t.sf}}">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif; color: {{g.cor}}">{{g.nome}}</h2>
+            <span style="font: 700 13px 'JetBrains Mono', monospace">{{g.total}}</span>
+          </div>
+          <span style="font-size: 12px; line-height: 1.4; color: {{t.mu}}; padding: 4px 0 8px">{{g.regra}}</span>
+          <sc-for list="{{g.itens}}" as="i" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid {{t.bd}}">
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                  <span style="font: 600 10px Inter, sans-serif; padding: 1px 6px; border-radius: 999px; background: {{i.chipBg}}; color: {{i.chipTx}}">{{i.tipo}}</span>
+                  <span style="font-size: 13px; font-weight: 600">{{i.disc}}</span>
+                </div>
+                <span style="font-size: 12px; color: {{i.corDet}}">{{i.det}}</span>
+              </div>
+              <span style="font: 700 12px 'JetBrains Mono', monospace; color: {{t.mu}}">{{i.min}}</span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-for>
+    </div>
+
+    <p style="margin: 0; font-size: 12px; line-height: 1.5; color: {{t.mu}}; max-width: 860px">Capacidade = o que você marcou de disponibilidade de hoje até domingo, menos 15 min de Arena por dia e o que já estudou hoje. A ordem segue a prioridade: peso da disciplina na prova × o seu nível × o tipo de bloco. Quando a semana volta a caber, o Modo Atraso desliga sozinho.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fedTx: '#7AB4FF', fedBg: '#14213D', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', okTx: '#34D399', okBg: '#0E2A22', neBg: '#1C2433' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fedTx: '#1E3A8A', fedBg: '#E8EEFB', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', okTx: '#047857', okBg: '#E7F7F0', neBg: '#EEF1F5' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const chips = { 'Teoria': [t.fedBg, t.fedTx], 'Questões': [t.okBg, t.okTx], 'Mapeamento': [t.goldBg, t.goldTx], 'Teste': [t.neBg, t.tx], 'Reforço': [t.al, '#FFFFFF'], 'Aprofundamento': [t.neBg, t.mu] };
+    const it = (tipo, disc, det, min, atrasado) => ({ tipo, disc, det, min, chipBg: chips[tipo][0], chipTx: chips[tipo][1], corDet: atrasado ? t.alTx : t.mu });
+    const grupos = [
+      { nome: 'Indispensável', total: '6h45', cor: t.goldTx, borda: t.gold, regra: 'Reforços, pré-requisitos e o que cabe na capacidade.', itens: [
+        it('Reforço', 'Informática', 'Intenso · expira hoje 22:00', '30', true),
+        it('Reforço', 'Português', 'Leve · expira amanhã 10:00', '15', false),
+        it('Teoria', 'Contabilidade', 'Escrituração · antes de DRE · atrasado de qua', '60', true),
+        it('Teoria', 'Contabilidade', 'DRE · atrasado de qui', '60', true),
+        it('Questões', 'Informática', 'Redes · atrasado de qui', '60', true),
+        it('Teoria', 'Informática', 'Segurança da informação · hoje', '60', false),
+        it('Questões', 'Contabilidade', 'Escrituração · hoje', '60', false),
+        it('Questões', 'Direito Penal', 'Teoria do crime · atrasado de ter', '60', true)
+      ] },
+      { nome: 'Desejável', total: '2h00', cor: t.fedTx, borda: t.bd, regra: 'Cabe se você render 30% a mais.', itens: [
+        it('Teste', 'Informática', 'Blocos da semana · domingo', '60', false),
+        it('Mapeamento', 'Português', 'Concordância · atrasado de qua', '60', true)
+      ] },
+      { nome: 'Dispensável', total: '2h00', cor: t.mu, borda: t.bd, regra: 'Pode ir para a próxima semana sem culpa.', itens: [
+        it('Questões', 'Estatística', 'Medidas de posição · domingo', '60', false),
+        it('Aprofundamento', 'Você escolhe', 'segunda', '30', false),
+        it('Aprofundamento', 'Você escolhe', 'domingo', '30', false)
+      ] }
+    ];
+    return { t, tema, grupos };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,7 +1,10 @@
-// SPEC 4.2 / 6.11 — Briefing básico da Fase 1. Blocos do dia, Arena e reforços chegam com o motor (Fases 2 e 3).
-import { Play } from 'lucide-react'
-import { useEffect } from 'react'
-import type { ResumoBriefing } from '../../../shared/canais'
+// SPEC 4.2 / 6.11 — Briefing: blocos do dia, reforços e alertas vêm do motor (Fase 2). A Arena chega na Fase 3.
+import { REGRAS_REFORCO, estadoReforco, textoPrazo } from '@pf/core-engine'
+import { Check, Play } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import type { Briefing2, ResumoBriefing } from '../../../shared/canais'
+import { pf } from '../api'
+import { chipItem, rotuloItem } from '../itens'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { cabecalhoData, formatarNumero, formatarPct, horas } from '../formato'
@@ -18,8 +21,16 @@ function Coruja() {
   )
 }
 
-/** Recado sem IA, por regras simples sobre o dia. */
-function recado(r: ResumoBriefing): string {
+/** Recado sem IA, por regras (mesma ordem do coruja-status.json, SPEC 9.6). */
+function recado(r: ResumoBriefing, m: Briefing2 | null, agora: string): { texto: string; alerta: boolean } {
+  const urgente = m?.reforcosProximos.find((x) => x.expiresAt && estadoReforco(x.expiresAt, agora).expirando)
+  if (urgente) return { alerta: true, texto: `Reforço ${REGRAS_REFORCO[urgente.nivelReforco ?? 'leve'].nome} de ${urgente.disciplina} ${textoPrazo(urgente.expiresAt!, agora)}. Prioridade máxima.` }
+  if (m?.alertas[0]) return { alerta: true, texto: m.alertas[0].texto }
+  if (m?.modoAtraso) return { alerta: false, texto: 'Modo Atraso ligado: a semana passou da capacidade. Faça primeiro os itens Indispensáveis.' }
+  return { alerta: false, texto: recadoDoDia(r) }
+}
+
+function recadoDoDia(r: ResumoBriefing): string {
   if (r.minutosHoje === 0) {
     if (r.sequencia > 0) return `Sua sequência é de ${r.sequencia} ${r.sequencia === 1 ? 'dia' : 'dias'}. Estude 30 minutos hoje para mantê-la.`
     return 'Nenhum estudo registrado hoje. Comece com um bloco de foco e registre a bateria ao final.'
@@ -31,17 +42,35 @@ function recado(r: ResumoBriefing): string {
 }
 
 export function Briefing() {
-  const { resumo, navegar, crono } = useEstado()
+  const { resumo, navegar, crono, setCrono, versaoMotor, avisar, recarregar } = useEstado()
+  const [motor, setMotor] = useState<Briefing2 | null>(null)
+  const lerMotor = useCallback(() => pf('briefingMotor').then(setMotor).catch((e: Error) => avisar('erro', e.message)), [avisar])
+  useEffect(() => void lerMotor(), [lerMotor, versaoMotor])
+  const agora = new Date().toISOString()
+
+  /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia. */
+  const iniciar = useCallback(() => {
+    const primeiro = motor?.blocosHoje.find((b) => b.disciplinaId)
+    if (primeiro?.disciplinaId && !crono.iniciadaEm) setCrono((c) => ({ ...c, disciplinaId: primeiro.disciplinaId! }))
+    navegar('foco')
+  }, [motor, crono.iniciadaEm, setCrono, navegar])
+
+  const concluir = (id: string) =>
+    void pf('itemConcluir', id, true)
+      .then(() => Promise.all([lerMotor(), recarregar()]))
+      .catch((e: Error) => avisar('erro', e.message))
+  const ciente = (id: string) => void pf('alertaCiente', id).then(lerMotor).catch((e: Error) => avisar('erro', e.message))
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && !e.ctrlKey && (e.target as HTMLElement).tagName === 'BODY') navegar('foco')
+      if (e.key === 'Enter' && !e.ctrlKey && (e.target as HTMLElement).tagName === 'BODY') iniciar()
     }
     window.addEventListener('keydown', f)
     return () => window.removeEventListener('keydown', f)
-  }, [navegar])
+  }, [iniciar])
 
   if (!resumo) return null
+  const fala = recado(resumo, motor, agora)
   const p = resumo.projecao
   const nRegistros = registrosDoDia(resumo.sessoesHoje).length
   const blocosSemDado = p.porBloco.filter((b) => b.AL === null).length
@@ -81,49 +110,114 @@ export function Briefing() {
           <span className="num text-xs font-medium tracking-[1.5px] text-mu">{cabecalhoData(new Date())}</span>
           <h1 className="m-0 font-titulo text-[32px] font-extrabold tracking-[-0.6px]">Ordem do dia</h1>
         </div>
-        <Botao variante="primario" tamanho="lg" onClick={() => navegar('foco')}>
+        <Botao variante="primario" tamanho="lg" onClick={iniciar}>
           <Play size={16} fill="currentColor" aria-hidden />
           {crono.iniciadaEm ? 'Voltar ao bloco' : 'Iniciar missão'}
           <Kbd className="border-0 text-sobre-gold opacity-75">Enter</Kbd>
         </Botao>
       </header>
 
-      <Cartao aria-label="Recado do Inspetor Coruja" className="flex items-center gap-3.5 px-[18px] py-3.5">
-        <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-gold-bg text-gold-tx">
+      <section aria-label="Recado do Inspetor Coruja" className={cx('flex items-center gap-3.5 rounded-[10px] border px-[18px] py-3.5', fala.alerta ? 'border-al bg-al-bg' : 'border-bd bg-sf')}>
+        <div className={cx('flex h-10 w-10 flex-none items-center justify-center rounded-full', fala.alerta ? 'bg-al text-sobre-al' : 'bg-gold-bg text-gold-tx')}>
           <Coruja />
         </div>
         <p className="m-0 text-sm leading-normal">
-          <strong className="text-gold-tx">Inspetor Coruja:</strong> {recado(resumo)}
+          <strong className={fala.alerta ? 'text-al-tx' : 'text-gold-tx'}>Inspetor Coruja:</strong> {fala.texto}
         </p>
-      </Cartao>
+      </section>
 
       <div className="grid grid-cols-3 gap-4">
-        <Cartao className="col-span-2 flex flex-col gap-1 px-[18px] pt-[18px] pb-2">
-          <div className="mb-2 flex items-baseline justify-between">
-            <h2 className="m-0 font-titulo text-base font-bold">Blocos obrigatórios</h2>
-            <span className="num text-xs font-medium text-mu">meta semanal: em breve</span>
+        <Cartao className="col-span-2 flex flex-col px-[18px] pt-[18px] pb-1.5">
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h2 className="m-0 font-titulo text-base font-bold">Blocos de hoje</h2>
+            <button type="button" onClick={() => navegar('semana')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-fed-tx underline-offset-2 hover:underline">
+              Ver a semana
+            </button>
           </div>
-          <div className="flex flex-col items-start gap-3 border-t border-bd py-5">
-            <p className="m-0 max-w-[520px] text-sm leading-normal text-mu">
-              Os blocos do dia serão escolhidos pela meta semanal, que chega com o motor da mentoria. Até lá, escolha a disciplina no cronômetro e registre a bateria ao concluir.
-            </p>
-            <div className="flex gap-2">
-              <Botao onClick={() => navegar('foco')}>Abrir cronômetro</Botao>
-              <Botao variante="fantasma" onClick={() => navegar('bateria')}>
-                Registrar bateria
-              </Botao>
+          {motor && motor.blocosHoje.length === 0 && (
+            <div className="flex flex-col items-start gap-3 border-t border-bd py-5">
+              <p className="m-0 max-w-[520px] text-sm leading-normal text-mu">
+                {motor.metaGerada ? 'Nada pendente para hoje. Use o tempo livre num aprofundamento ou adiante um bloco da semana.' : 'A meta desta semana ainda não foi gerada.'}
+              </p>
+              <Botao onClick={() => navegar('semana')}>Abrir a semana</Botao>
             </div>
-          </div>
+          )}
+          {motor?.blocosHoje.map((b, k) => {
+            const reforco = b.kind === 'reinforcement'
+            const nota = reforco && b.expiresAt ? textoPrazo(b.expiresAt, agora) : b.topico ? b.disciplina : null
+            return (
+              <div key={b.id} className="flex items-center gap-3.5 border-t border-bd py-[11px]">
+                <span className="num w-[22px] text-[13px] font-bold text-mu">{k + 1}º</span>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', chipItem(b))}>{rotuloItem(b)}</span>
+                    {nota && <span className={cx('text-[13px]', reforco && b.expiresAt && estadoReforco(b.expiresAt, agora).expirando ? 'text-al-tx' : 'text-mu')}>{nota}</span>}
+                  </div>
+                  <span className="text-[15px] font-semibold">{b.topico ?? b.disciplina}</span>
+                </div>
+                <span className="num text-sm font-bold">{b.duracaoMin} min</span>
+                <button
+                  type="button"
+                  aria-label={`Marcar como feito: ${rotuloItem(b)}, ${b.disciplina}`}
+                  onClick={() => concluir(b.id)}
+                  className="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-md border border-bd bg-transparent text-mu hover:bg-bg hover:text-ok-tx"
+                >
+                  <Check size={16} strokeWidth={2.2} aria-hidden />
+                </button>
+              </div>
+            )
+          })}
+          {motor && motor.totalHoje > motor.blocosHoje.filter((b) => b.kind !== 'deepening').length && (
+            <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">
+              E mais {motor.totalHoje - motor.blocosHoje.length} na semana de hoje. Veja todos em Semana.
+            </p>
+          )}
+          {motor?.aprofundamentoHoje && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">Hoje também: 30 min de aprofundamento opcional, você escolhe a disciplina.</p>}
         </Cartao>
 
         <div className="flex flex-col gap-4">
           <Cartao className="flex flex-col gap-2.5 p-[18px]">
-            <h2 className="m-0 font-titulo text-base font-bold">Arena</h2>
-            <p className="m-0 text-sm text-mu">Os flashcards e a revisão do dia chegam com a Arena.</p>
-          </Cartao>
-          <Cartao className="flex flex-col gap-2.5 p-[18px]">
             <h2 className="m-0 font-titulo text-base font-bold">Reforços a vencer</h2>
-            <p className="m-0 text-sm text-mu">Os reforços são criados pelo motor da mentoria a partir das suas baterias abaixo da régua.</p>
+            {motor && motor.reforcosProximos.length === 0 && <p className="m-0 text-sm text-mu">Nenhum reforço vence nas próximas 48 h.</p>}
+            {motor?.reforcosProximos.map((r) => {
+              const e = estadoReforco(r.expiresAt!, agora)
+              const janela = REGRAS_REFORCO[r.nivelReforco ?? 'leve'].horas * 3_600_000
+              const resta = Math.max(0, Math.min(1, (Date.parse(r.expiresAt!) - Date.parse(agora)) / janela))
+              return (
+                <div key={r.id} className={cx('flex flex-col gap-1.5 rounded-lg border px-3 py-2.5', e.expirando ? 'border-al bg-al-bg' : 'border-bd')}>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-sm font-semibold">{r.disciplina}</span>
+                    <span className={cx('num text-xs font-bold', e.expirando ? 'text-al-tx' : 'text-mu')}>{textoPrazo(r.expiresAt!, agora).replace('expira em ', '')}</span>
+                  </div>
+                  <span className="text-[13px] text-mu">
+                    {REGRAS_REFORCO[r.nivelReforco ?? 'leve'].nome} · {r.duracaoMin} min{r.topico ? ` · ${r.topico}` : ''}
+                  </span>
+                  <div className="h-1 rounded-sm bg-bd" aria-hidden>
+                    <div className={cx('h-1 rounded-sm', e.expirando ? 'bg-al' : 'bg-mu')} style={{ width: `${resta * 100}%` }} />
+                  </div>
+                </div>
+              )
+            })}
+          </Cartao>
+
+          <Cartao className="flex flex-col gap-2.5 p-[18px]">
+            <div className="flex items-baseline justify-between">
+              <h2 className="m-0 font-titulo text-base font-bold">Alertas</h2>
+              {motor && motor.alertas.length > 0 && (
+                <span className="num text-xs font-bold text-al-tx">
+                  {motor.alertas.length} {motor.alertas.length === 1 ? 'novo' : 'novos'}
+                </span>
+              )}
+            </div>
+            {motor && motor.alertas.length === 0 && <p className="m-0 text-sm text-mu">Nenhum alerta. Siga a ordem do dia.</p>}
+            {motor?.alertas.slice(0, 3).map((a) => (
+              <div key={a.id} className="flex flex-col gap-2 border-t border-bd pt-2.5 first-of-type:border-t-0 first-of-type:pt-0">
+                <p className="m-0 text-[13px] leading-[1.45]">{a.texto}</p>
+                <Botao tamanho="sm" className="self-start" onClick={() => ciente(a.id)}>
+                  Ciente
+                </Botao>
+              </div>
+            ))}
           </Cartao>
         </div>
       </div>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Reforço gerado e notificações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="bateria" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-content: start">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">DEPOIS DE SALVAR UMA BATERIA</span>
+        <h1 style="margin: 0; font: 800 26px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Bateria salva</h1>
+      </div>
+
+      <section style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <span style="font-size: 13px; color: {{t.mu}}">Direito Administrativo · 20 itens · 10 certas, 3 erradas, 7 em branco</span>
+        <div style="display: flex; gap: 28px; flex-wrap: wrap">
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{t.mu}}">Nota líquida</span><span style="font: 700 30px 'JetBrains Mono', monospace">7</span></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{t.mu}}">Aproveitamento líquido</span><span style="font: 700 30px 'JetBrains Mono', monospace; color: {{t.alTx}}">35,0%</span></div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{t.mu}}">Régua</span><span style="font: 700 30px 'JetBrains Mono', monospace; color: {{t.mu}}">60%</span></div>
+        </div>
+      </section>
+
+      <section aria-label="Reforço gerado" style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid {{t.al}}; border-radius: 10px; background: {{t.alBg}}">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+          <span style="font: 600 11px Inter, sans-serif; padding: 2px 8px; border-radius: 999px; background: {{t.al}}; color: #FFFFFF">Reforço Médio</span>
+          <strong style="font: 700 16px 'Plus Jakarta Sans', sans-serif">Direito Administrativo · 20 min</strong>
+        </div>
+        <p style="margin: 0; font-size: 14px; line-height: 1.5">25 pontos abaixo da régua. Prazo de 72 h: <strong style="color: {{t.alTx}}">até quinta, 17 de dezembro, 10:00</strong>. Já entrou na sua semana, hoje.</p>
+        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: {{t.mu}}">Se outra bateria baixa do mesmo tópico vier antes, os dois se juntam: fica o nível mais alto e o prazo mais curto.</p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 6px; background: {{t.gold}}; color: #0B0E14; font: 700 14px Inter, sans-serif; text-decoration: none">Ver na semana</a>
+          <button type="button" style="height: 38px; padding: 0 14px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">Nova bateria</button>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">Notificações do Windows</h2>
+        <sc-for list="{{notificacoes}}" as="n" hint-placeholder-count="2">
+          <div style="display: flex; gap: 12px; padding: 12px; border-radius: 8px; border: 1px solid {{t.bd}}; background: {{t.bg}}; box-shadow: {{t.sombra}}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.gold}}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"></path><path d="M9 12l2 2 4-4"></path></svg>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 11px; color: {{t.mu}}">PF Mentor OS · {{n.quando}}</span>
+              <strong style="font-size: 14px">{{n.titulo}}</strong>
+              <span style="font-size: 13px; line-height: 1.4; color: {{t.mu}}">{{n.texto}}</span>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">DEPOIS DE LANÇAR UM SIMULADO</span>
+        <h2 style="margin: 0; font: 800 26px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Reforços para a próxima semana</h2>
+      </div>
+      <section style="display: flex; flex-direction: column; padding: 16px 18px 6px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <p style="margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: {{t.mu}}">Simulado PF 03 · nota líquida 38 de 120. O prazo de cada reforço conta a partir de segunda, 21 de dezembro, 00:00. Eles esperam na bandeja até a meta da próxima semana.</p>
+        <sc-for list="{{simulado}}" as="s" hint-placeholder-count="6">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid {{t.bd}}">
+            <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{s.disc}}</span>
+            <span style="font: 700 12px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 56px; text-align: right">{{s.al}}</span>
+            <span style="font: 600 11px Inter, sans-serif; padding: 2px 8px; border-radius: 999px; width: 58px; text-align: center; background: {{s.bg}}; color: {{s.tx}}">{{s.nivel}}</span>
+            <span style="font: 700 12px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 72px; text-align: right">{{s.prazo}}</span>
+          </div>
+        </sc-for>
+        <p style="margin: 0; padding: 10px 0; border-top: 1px solid {{t.bd}}; font-size: 12px; line-height: 1.5; color: {{t.mu}}">Legislação Especial, Direitos Humanos, Raciocínio Lógico e Estatística tiveram menos de 8 itens: sem reforço, o placar é curto demais para decidir.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', neBg: '#1C2433', sombra: '0 8px 24px rgb(0 0 0 / 0.35)' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', neBg: '#EEF1F5', sombra: '0 8px 24px rgb(15 23 42 / 0.10)' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const cor = { Intenso: [t.al, '#FFFFFF'], 'Médio': [t.alBg, t.alTx], Leve: [t.neBg, t.tx] };
+    const prazo = { Intenso: 'qua 23 0h', 'Médio': 'qui 24 0h', Leve: 'sex 25 0h' };
+    const simulado = [
+      ['Contabilidade', '16,7%', 'Intenso'], ['Informática', '22,2%', 'Intenso'], ['Direito Penal', '25,0%', 'Intenso'],
+      ['Direito Administrativo', '37,5%', 'Médio'], ['Português', '46,7%', 'Leve'], ['Direito Constitucional', '50,0%', 'Leve']
+    ].map(([disc, al, nivel]) => ({ disc, al, nivel, bg: cor[nivel][0], tx: cor[nivel][1], prazo: prazo[nivel] }));
+    const notificacoes = [
+      { quando: 'hoje, 08:00', titulo: 'Briefing do dia', texto: 'Seus blocos de hoje estão prontos. Abra o PF Mentor OS.' },
+      { quando: 'hoje, 20:15', titulo: 'Reforço nas últimas 24 h', texto: 'Reforço Intenso de Contabilidade expira em 23 h.' }
+    ];
+    return { t, tema, simulado, notificacoes };
+  }
+}
+</script>
+</body>
+</html>

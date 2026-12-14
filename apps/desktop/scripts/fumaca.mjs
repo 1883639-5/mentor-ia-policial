@@ -1,16 +1,17 @@
 // Teste de fumaça (SPEC 11): abre o app numa pasta de dados temporária, faz o onboarding,
 // registra uma bateria e um simulado pela interface e captura cada tela nos dois temas.
-// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1)
+// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1 e fase-2)
 import { _electron as electron } from '@playwright/test'
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const raiz = resolve(import.meta.dirname, '..')
-const saida = resolve(raiz, '../../docs/design/capturas/fase-1')
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2') }
+let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
-mkdirSync(saida, { recursive: true })
+for (const d of Object.values(saidas)) mkdirSync(d, { recursive: true })
 
 const falhas = []
 const verificar = (ok, msg) => {
@@ -103,6 +104,64 @@ try {
   await page.getByText(/nota líquida 38 de 120/).waitFor()
   verificar(true, 'simulado EX-19 salvo com L = 38')
 
+  // ---------- Fase 2 ----------
+  saida = saidas[2]
+  await page.getByRole('heading', { name: 'Reforços para a próxima semana' }).waitFor()
+  const avisoSim = page.getByRole('status', { name: 'Reforços do simulado' })
+  verificar((await avisoSim.getByText('Informática', { exact: true }).count()) === 1 && (await avisoSim.getByText('Raciocínio Lógico').count()) === 0, 'EX-19: reforços do simulado sem Raciocínio Lógico')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await capturar('01-simulado-reforcos')
+
+  // Bateria abaixo da régua gera reforço (6.2)
+  await page.keyboard.press('Control+b')
+  await page.getByRole('heading', { name: 'Registrar bateria' }).waitFor()
+  await page.getByLabel('Disciplina').selectOption({ label: 'Contabilidade' })
+  await page.getByLabel('Certas', { exact: true }).fill('9')
+  await page.getByLabel('Erradas', { exact: true }).fill('5')
+  await page.getByLabel('Em branco', { exact: true }).fill('6')
+  for (let k = 0; k < 5; k++) await page.getByRole('button', { name: 'Aumentar Desconhecimento' }).click()
+  await page.keyboard.press('Control+Enter')
+  await page.getByRole('status', { name: 'Reforço gerado' }).waitFor()
+  verificar((await page.getByText('Reforço Intenso').count()) >= 1, 'bateria de Contabilidade com AL 20% gera Reforço Intenso')
+  await capturar('02-bateria-reforco')
+
+  // Semana (6.4) e mover pelo menu (6.5)
+  await page.keyboard.press('Control+3')
+  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.waitForTimeout(300)
+  const hojeSem = await page.evaluate(() => window.pf.semanaLer())
+  const reforcoHoje = hojeSem.valor.itens.some((i) => i.kind === 'reinforcement' && i.disciplinaId === 'contabilidade' && i.data === hojeSem.valor.hoje)
+  verificar(reforcoHoje, 'reforço de Contabilidade (fundido com o do simulado) agendado para hoje')
+  await capturar('03-semana')
+  const domingo = hojeSem.valor.dias[6].data
+  const movivel = hojeSem.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data !== domingo)
+  if (movivel) {
+    const nome = `Ações: ${({ teoria: 'Teoria', questoes: 'Questões', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca', revisao: 'Revisão', teste: 'Teste' })[movivel.activityType]}, ${movivel.disciplina}`
+    await page.getByRole('button', { name: nome, exact: true }).first().click()
+    await page.getByRole('menuitem', { name: 'Mover para domingo' }).click()
+    await page.waitForTimeout(400)
+    const depois = await page.evaluate(() => window.pf.semanaLer())
+    verificar(depois.valor.itens.some((i) => i.disciplinaId === movivel.disciplinaId && i.activityType === movivel.activityType && i.data === domingo), 'bloco movido para domingo pelo menu')
+  } else verificar(false, 'havia um bloco pendente para mover')
+
+  // Modo Atraso (6.6): menos disponibilidade do que a semana pede
+  await page.evaluate(() => window.pf.disponibilidadeSalvar([30, 30, 30, 30, 30, 30, 30]))
+  await page.getByRole('region', { name: 'Modo Atraso' }).waitFor({ timeout: 5000 })
+  verificar(true, 'Modo Atraso liga quando a capacidade cai')
+  await page.getByRole('button', { name: 'Prioridades' }).click()
+  await page.getByRole('heading', { name: 'Indispensável' }).waitFor()
+  await capturar('04-modo-atraso')
+  await page.getByRole('button', { name: 'Calendário' }).click()
+
+  // Briefing com o motor
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Blocos de hoje' }).waitFor()
+  await page.waitForTimeout(300)
+  verificar((await page.getByRole('button', { name: /^Marcar como feito: Reforço Intenso, Contabilidade/ }).count()) === 1, 'Briefing: reforço de Contabilidade entre os blocos de hoje')
+  await capturar('05-briefing')
+  await page.evaluate((d) => window.pf.disponibilidadeSalvar(d), [150, 150, 150, 150, 150, 270, 180])
+  saida = saidas[1]
+
   // Cronômetro
   await page.keyboard.press('Control+2')
   await page.getByRole('button', { name: /Iniciar/ }).waitFor()
@@ -136,6 +195,13 @@ try {
   await page.waitForTimeout(200)
   const cfg = await page.evaluate(() => window.pf.configLer())
   verificar(cfg.ok && cfg.valor.tema === 'claro', 'Ctrl Shift L troca e grava o tema')
+
+  // Fase 2: meta da semana gerada, reforços do simulado, status do Coruja
+  const sem = await page.evaluate(() => window.pf.semanaLer())
+  verificar(sem.ok && sem.valor.metaId !== null && sem.valor.itens.length > 0, `meta da semana gerada (${sem.ok ? sem.valor.itens.length : 0} itens)`)
+  verificar(sem.ok && sem.valor.bandeja.some((i) => i.kind === 'reinforcement'), 'reforços do simulado na bandeja')
+  const coruja = JSON.parse(readFileSync(join(dados, 'coruja-status.json'), 'utf8'))
+  verificar(coruja.schemaVersion === 1 && typeof coruja.fala.texto === 'string', `coruja-status.json gravado: "${coruja.fala.texto}"`)
 
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)
 } catch (e) {

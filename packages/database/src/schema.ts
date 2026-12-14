@@ -110,3 +110,68 @@ export const sessionErrorCauses = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.sessionId, t.cause] }), check('count_pos', sql`${t.count} > 0`)]
 )
+
+// ---------- Fase 2: meta semanal, reforços e alertas (SPEC 6.2, 6.4–6.7) ----------
+
+export const weeklyMetas = sqliteTable('weekly_metas', {
+  id: text('id').primaryKey(),
+  weekStart: text('week_start').notNull().unique(),
+  geradaEm: text('gerada_em').notNull(),
+  modoAtraso: integer('modo_atraso', { mode: 'boolean' }).notNull().default(false)
+})
+
+export const KINDS = ['activity', 'reinforcement', 'deepening'] as const
+export const ACTIVITY_TYPES = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos'] as const
+export const REINFORCEMENT_LEVELS = ['leve', 'medio', 'intenso'] as const
+export const PRIORITY_DELAY = ['indispensavel', 'desejavel', 'dispensavel'] as const
+export const ITEM_STATUS = ['pendente', 'concluido', 'adiado', 'expirado'] as const
+
+/** Itens da meta. Reforço é um item com kind = reinforcement; pode existir sem meta (meta_id nulo) até a próxima geração. */
+export const metaItems = sqliteTable(
+  'meta_items',
+  {
+    id: text('id').primaryKey(),
+    metaId: text('meta_id').references(() => weeklyMetas.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: KINDS }).notNull(),
+    activityType: text('activity_type', { enum: ACTIVITY_TYPES }),
+    reinforcementLevel: text('reinforcement_level', { enum: REINFORCEMENT_LEVELS }),
+    disciplineId: text('discipline_id').references(() => disciplines.id),
+    topicId: text('topic_id').references(() => topics.id),
+    durationMin: integer('duration_min').notNull(),
+    scheduledDate: text('scheduled_date'),
+    dayOrder: integer('day_order').notNull().default(0),
+    priorityDelay: text('priority_delay', { enum: PRIORITY_DELAY }),
+    status: text('status', { enum: ITEM_STATUS }).notNull().default('pendente'),
+    createdAt: text('created_at').notNull(),
+    expiresAt: text('expires_at'),
+    completedAt: text('completed_at'),
+    materialPath: text('material_path'),
+    bizuMd: text('bizu_md'),
+    isFavorite: integer('is_favorite', { mode: 'boolean' }).notNull().default(false),
+    tagsJson: text('tags_json'),
+    origemSessionId: text('origem_session_id').references(() => studySessions.id, { onDelete: 'set null' }),
+    infracao: integer('infracao', { mode: 'boolean' }).notNull().default(false)
+  },
+  (t) => [
+    index('meta_items_meta').on(t.metaId),
+    index('meta_items_data').on(t.scheduledDate),
+    check('reforco_tem_nivel', sql`(${t.kind} = 'reinforcement') = (${t.reinforcementLevel} is not null)`),
+    check('atividade_tem_tipo', sql`(${t.kind} = 'activity') = (${t.activityType} is not null)`),
+    check('duracao_item_pos', sql`${t.durationMin} > 0`)
+  ]
+)
+
+export const ALERT_TYPES = ['reforco_expirando', 'infracao', 'falso_dominio', 'modo_atraso', 'bloco_abaixo_minimo'] as const
+
+export const alerts = sqliteTable(
+  'alerts',
+  {
+    id: text('id').primaryKey(),
+    tipo: text('tipo', { enum: ALERT_TYPES }).notNull(),
+    refId: text('ref_id'),
+    texto: text('texto').notNull(),
+    createdAt: text('created_at').notNull(),
+    ackAt: text('ack_at')
+  },
+  (t) => [index('alerts_ref').on(t.tipo, t.refId)]
+)

@@ -127,3 +127,55 @@ Monorepo com `core-engine` (regras puras), `database` (esquema, migrações, see
 
 ### 6. Teste de fumaça
 `pnpm --filter @pf/desktop fumaca` gera o app e abre o Electron com Playwright numa pasta de dados temporária (`--dados=<pasta>`). Ele faz o onboarding, registra o EX-01 e o simulado EX-19 pela interface, confere a nota líquida, o backup, o atalho de tema e a ausência de erros no console. As capturas das 11 telas nos dois temas ficam em `docs/design/capturas/fase-1/`.
+
+## Fase 2 — motor da mentoria (2026-12-14)
+
+### Resultado em uma linha
+As regras de 6.2 e 6.4 a 6.7, mais o status do Coruja (9.6), estão prontas e testadas no `core-engine` e no banco, e já rodam no app real: a meta da semana é gerada e o `coruja-status.json` é gravado. As telas seguem a prévia aprovada em `docs/design/previas/fase-2/`: Semana (calendário, bandeja e Prioridades), Briefing com o motor e o aviso de reforço na Bateria e nos Simulados. Falta o último critério de pronto: uma semana real planejada pelo app, que depende do seu uso.
+
+### 1. Regras: escolhas onde o SPEC deixava margem
+- **Sem tópicos no edital** (o caso de hoje): os blocos de cada disciplina alternam estudo e Questões. O estudo é Teoria se ℓ ≤ 2 e Mapeamento se ℓ ≥ 3. Sem tópicos, a trava didática nunca bloqueia.
+- **Tipo do bloco com tópicos:** Lei seca ganha de Teoria/Mapeamento quando o tópico é de lei seca e ℓ ≥ 2. Um tópico só é escolhido se os pré-requisitos estão concluídos ou agendados na mesma semana. Isso vale também entre disciplinas: a alocação adia o bloco até o pré-requisito ter dia.
+- **Teste:** a partir da 3ª semana de uso, o último bloco da disciplina com mais blocos vira Teste (um por semana).
+- **Reforço sem folga:** se nenhum dia até o prazo tem sobra para o reforço, ele toma um bloco do primeiro dia possível. Ele nunca vai para a bandeja enquanto houver um bloco a tomar.
+- **Reforços:**
+  - Os reforços do simulado ficam sem meta, aparecendo na bandeja, até a geração da semana seguinte, porque o prazo deles conta da segunda 00:00.
+  - Apagar a bateria ou o simulado apaga o reforço pendente que ela gerou.
+  - Reforço não pode ser adiado.
+- **Modo Atraso:**
+  - Sempre Indispensáveis: os reforços, a teoria que é pré-requisito de outro item pendente e as questões de infração.
+  - O aprofundamento é sempre Dispensável.
+  - O resto entra pela prioridade P até a capacidade (Indispensável) e até 1,3 × a capacidade (Desejável).
+  - O modo é reavaliado a cada mudança e a cada 15 min.
+- **Briefing:**
+  - O dia aparece nesta ordem: reforços pelo prazo, depois os Indispensáveis por P, depois o resto por P.
+  - O Briefing mostra no máximo 3 itens e não inclui o aprofundamento.
+  - O reforço aparece no Briefing quando faltam ≤ 48 h.
+
+### 2. Banco
+- Tabelas novas: `weekly_metas`, `meta_items` (reforço é um item com `kind = reinforcement` e `meta_id` opcional) e `alerts`. A migração `0001` só cria tabelas, então os dados existentes não mudam.
+- **Regerar a semana** apaga só os blocos e aprofundamentos pendentes. Ficam os concluídos e os reforços.
+- **Parâmetros em `settings`:** `nMinBateria`, `nMinSimuladoDisciplina`, `arenaMinDia`, `pesoAlto`, `reguaFalsoDominio` e `inicioUso`. `inicioUso` é gravado ao concluir o onboarding e conta as semanas de uso.
+
+### 3. Processo principal
+- O motor roda ao abrir o app e a cada 15 min, e também depois de cada bateria, simulado, movimento, conclusão ou "ciente". A cada vez ele:
+  - gera a meta, se a semana mudou;
+  - vence os reforços expirados (infração);
+  - cria o alerta das últimas 24 h, uma vez por reforço;
+  - grava `coruja-status.json` de forma atômica (`.tmp` + `rename`);
+  - avisa a janela pelo evento `motor:mudou`.
+- **Notificações do Windows:**
+  - Briefing às 8h, uma vez por dia e só se o app não estiver em primeiro plano.
+  - Reforço nas últimas 24 h.
+  - Infração.
+
+### 4. Correção no SPEC
+O EX-19 dizia que Raciocínio Lógico gerava reforço Leve. Isso estava errado: lá o N é 6, abaixo de `nMinSimuladoDisciplina` = 8. A linha agora lista os seis reforços certos e as quatro disciplinas sem reforço.
+
+### 5. Telas
+- **Semana (Ctrl 3):** mudar o dia arrastando (drag and drop nativo do HTML, sem `@dnd-kit`) ou pelo menu "…" de cada cartão, que também serve para quem usa o teclado. A trava recusa com um aviso e a mensagem da regra. Marcar como feito e desfazer ficam no cartão.
+- **Prioridades:** mostra a classificação do Modo Atraso. O botão "Mandar dispensáveis para a bandeja" adia de uma vez todos os Dispensáveis, menos os reforços.
+- **Fusão de reforços:** se uma bateria baixa se junta a um reforço que estava sem dia (por exemplo, o do simulado) ou agendado depois do novo prazo, o reforço passa para hoje.
+- **Tokens novos:** `--sobre-al` (texto branco sobre o carmesim; 4,7:1 no escuro, 6,2:1 no claro) e `--neutro-bg` (chip de Revisão e de Teste).
+- **Concluir um bloco é manual** (o ✓ no Briefing ou na Semana). Registrar uma bateria ainda não marca o bloco do dia como feito.
+- **Teste de fumaça:** agora passa também pelos reforços do simulado, pela bateria que gera reforço, por mover um bloco pelo menu, pelo Modo Atraso e pelo Briefing. As capturas da Fase 2 ficam em `docs/design/capturas/fase-2/`.

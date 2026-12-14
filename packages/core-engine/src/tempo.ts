@@ -21,6 +21,22 @@ export function somarDias(data: string, n: number): string {
   return new Date(paraUTC(data) + n * 86_400_000).toISOString().slice(0, 10)
 }
 
+/** Deslocamento do fuso em minutos no instante (ex.: São Paulo = −180). */
+function deslocamentoMin(ms: number, fuso: string): number {
+  const nome = new Intl.DateTimeFormat('en-US', { timeZone: fuso, timeZoneName: 'longOffset' }).formatToParts(new Date(ms)).find((p) => p.type === 'timeZoneName')!.value
+  const m = /GMT([+-])(\d{2}):?(\d{2})?/.exec(nome)
+  if (!m) return 0
+  return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0))
+}
+
+/** 'AAAA-MM-DD' → instante UTC (ISO) da meia-noite desse dia no fuso. */
+export function inicioDoDiaUTC(data: string, fuso = FUSO): string {
+  const meiaNoiteUTC = paraUTC(data)
+  let ms = meiaNoiteUTC - deslocamentoMin(meiaNoiteUTC, fuso) * 60_000
+  ms = meiaNoiteUTC - deslocamentoMin(ms, fuso) * 60_000
+  return new Date(ms).toISOString()
+}
+
 /** 0 = segunda … 6 = domingo */
 export function diaDaSemana(data: string): number {
   return (new Date(paraUTC(data)).getUTCDay() + 6) % 7

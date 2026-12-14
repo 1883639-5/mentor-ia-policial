@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Meta da semana</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="semana" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; position: relative">
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">SEMANA 14–20 DEZ · GERADA SEG 07:30</span>
+        <h1 style="margin: 0; font: 800 28px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.5px">Meta da semana</h1>
+      </div>
+      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+        <div style="display: flex; flex-direction: column; gap: 5px; min-width: 180px">
+          <span style="font-size: 12px; color: {{t.mu}}">0h00 de 17h30 feitas · 0%</span>
+          <div style="height: 4px; border-radius: 2px; background: {{t.bd}}"><div style="height: 4px; width: 2%; border-radius: 2px; background: {{t.gold}}"></div></div>
+        </div>
+        <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">Regerar semana</button>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+      <sc-for list="{{legenda}}" as="l" hint-placeholder-count="8">
+        <span style="font: 600 11px Inter, sans-serif; padding: 2px 8px; border-radius: 999px; background: {{l.bg}}; color: {{l.tx}}; border: 1px {{l.estilo}} {{l.borda}}">{{l.nome}}</span>
+      </sc-for>
+      <span style="font-size: 12px; color: {{t.mu}}; margin-left: 6px">Arraste para mudar o dia. Bloco = 60 min.</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{dias}}" as="d" hint-placeholder-count="7">
+          <section aria-label="{{d.nomeLongo}}" style="display: flex; flex-direction: column; gap: 6px; min-height: 300px; padding: 8px 6px; border-radius: 10px; border: {{d.borda}}; background: {{d.fundo}}">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 4px">
+              <span style="font: 700 11px 'JetBrains Mono', monospace; letter-spacing: 1px; color: {{d.corSigla}}">{{d.sigla}}</span>
+              <span style="font: 700 18px 'JetBrains Mono', monospace">{{d.num}}</span>
+            </div>
+            <span style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}">{{d.carga}}</span>
+            <div style="height: 3px; border-radius: 2px; background: {{t.bd}}"><div style="height: 3px; border-radius: 2px; width: {{d.pct}}; background: {{t.mu}}"></div></div>
+            <sc-for list="{{d.itens}}" as="i" hint-placeholder-count="2">
+              <div style="display: flex; flex-direction: column; gap: 3px; padding: 7px 6px; border-radius: 7px; border: 1px {{i.estilo}} {{i.borda}}; background: {{i.fundo}}; opacity: {{i.opac}}">
+                <span style="align-self: flex-start; font: 600 10px Inter, sans-serif; padding: 1px 6px; border-radius: 999px; background: {{i.chipBg}}; color: {{i.chipTx}}">{{i.tipo}}</span>
+                <span style="font-size: 12px; font-weight: 600; line-height: 1.3; color: {{i.cor}}">{{i.disc}}</span>
+                <span style="font-size: 11px; line-height: 1.35; color: {{i.corDet}}">{{i.det}}</span>
+              </div>
+            </sc-for>
+          </section>
+        </sc-for>
+      </div>
+
+      <aside aria-label="Bandeja" style="display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 12px; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+        <div style="width: 180px; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">Bandeja · 3</h2>
+          <span style="font-size: 12px; line-height: 1.4; color: {{t.mu}}">Não coube na semana ou você adiou. Arraste para um dia.</span>
+        </div>
+        <sc-for list="{{bandeja}}" as="i" hint-placeholder-count="3">
+          <div style="width: 200px; display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 7px; border: 1px solid {{i.borda}}; background: {{i.fundo}}">
+            <span style="align-self: flex-start; font: 600 10px Inter, sans-serif; padding: 1px 6px; border-radius: 999px; background: {{i.chipBg}}; color: {{i.chipTx}}">{{i.tipo}}</span>
+            <span style="font-size: 12px; font-weight: 600">{{i.disc}}</span>
+            <span style="font-size: 11px; line-height: 1.35; color: {{i.corDet}}">{{i.det}}</span>
+          </div>
+        </sc-for>
+      </aside>
+    </div>
+
+    <div role="alert" style="position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: {{mostraTrava}}; align-items: center; gap: 12px; max-width: 640px; padding: 12px 16px; border-radius: 10px; border: 1px solid {{t.al}}; background: {{t.alBg}}; box-shadow: {{t.sombra}}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.alTx}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45"><strong style="color: {{t.alTx}}">Trava didática:</strong> DRE exige Escrituração antes. Escrituração está na quarta.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"trava":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fedTx: '#7AB4FF', fedBg: '#14213D', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', okTx: '#34D399', okBg: '#0E2A22', neBg: '#1C2433', sombra: '0 24px 60px rgb(0 0 0 / 0.45)' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fedTx: '#1E3A8A', fedBg: '#E8EEFB', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', okTx: '#047857', okBg: '#E7F7F0', neBg: '#EEF1F5', sombra: '0 24px 60px rgb(15 23 42 / 0.18)' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const trava = this.props.trava ?? true;
+    const chips = {
+      'Teoria': [t.fedBg, t.fedTx], 'Questões': [t.okBg, t.okTx], 'Mapeamento': [t.goldBg, t.goldTx], 'Lei seca': [t.goldBg, t.goldTx],
+      'Revisão': [t.neBg, t.tx], 'Teste': [t.neBg, t.tx], 'Reforço': [t.al, '#FFFFFF'], 'Aprofundamento': ['transparent', t.mu]
+    };
+    const item = (tipo, disc, det, extra) => {
+      const [chipBg, chipTx] = chips[tipo];
+      const reforco = tipo === 'Reforço', aprof = tipo === 'Aprofundamento';
+      return Object.assign({ tipo, disc, det, chipBg, chipTx, cor: t.tx, corDet: reforco ? t.alTx : t.mu, opac: 1,
+        fundo: reforco ? t.alBg : aprof ? 'transparent' : t.sf, borda: reforco ? t.al : t.bd, estilo: aprof ? 'dashed' : 'solid' }, extra || {});
+    };
+    const dias = [
+      ['SEG', 14, '2h15 de 2h15', '100%', [item('Reforço', 'Contabilidade', 'Intenso · 30 min · expira em 14 h'), item('Reforço', 'Português', 'Leve · 15 min · expira em 1 d 20 h'), item('Questões', 'Contabilidade', 'Equação patrimonial'), item('Aprofundamento', 'Você escolhe', '30 min opcionais')]],
+      ['TER', 15, '2h00 de 2h15', '89%', [item('Teoria', 'Informática', 'Redes de computadores'), item('Questões', 'Direito Penal', 'Teoria do crime')]],
+      ['QUA', 16, '2h00 de 2h15', '89%', [item('Teoria', 'Contabilidade', 'Escrituração'), item('Mapeamento', 'Português', 'Concordância')]],
+      ['QUI', 17, '2h00 de 2h15', '89%', [item('Teoria', 'Contabilidade', 'DRE'), item('Questões', 'Informática', 'Redes de computadores')]],
+      ['SEX', 18, '2h00 de 2h15', '89%', [item('Mapeamento', 'Direito Administrativo', 'Atos administrativos'), item('Questões', 'Informática', 'Segurança da informação')]],
+      ['SÁB', 19, '4h00 de 4h15', '94%', [item('Teoria', 'Informática', 'Segurança da informação'), item('Revisão', 'Direito Constitucional', 'Direitos fundamentais'), item('Lei seca', 'Legislação Especial', 'Lei de Drogas'), item('Questões', 'Contabilidade', 'Escrituração')]],
+      ['DOM', 20, '2h30 de 2h45', '91%', [item('Teste', 'Informática', 'Blocos da semana'), item('Questões', 'Estatística', 'Medidas de posição'), item('Aprofundamento', 'Você escolhe', '30 min opcionais')]]
+    ];
+    const NOMES = { SEG: 'Segunda', TER: 'Terça', QUA: 'Quarta', QUI: 'Quinta', SEX: 'Sexta', 'SÁB': 'Sábado', DOM: 'Domingo' };
+    const diasV = dias.map(([sigla, num, carga, pct, itens], i) => {
+      const hoje = i === 0, alvo = trava && i === 1;
+      if (alvo) itens = [item('Teoria', 'Contabilidade', 'DRE · solte aqui?', { estilo: 'dashed', borda: t.al, fundo: t.alBg, opac: 0.92 })].concat(itens);
+      if (trava && i === 3) itens = itens.map((x, k) => k === 0 ? Object.assign({}, x, { estilo: 'dashed', opac: 0.55 }) : x);
+      return { sigla, num, carga, pct, itens, nomeLongo: NOMES[sigla] + ', ' + num + ' de dezembro',
+        corSigla: hoje ? t.goldTx : t.mu, fundo: alvo ? t.alBg : t.bg,
+        borda: alvo ? '2px dashed ' + t.al : hoje ? '2px solid ' + t.gold : '1px solid ' + t.bd };
+    });
+    const bandeja = [
+      item('Reforço', 'Informática', 'Intenso · do simulado · prazo conta de seg 21'),
+      item('Reforço', 'Direito Penal', 'Intenso · do simulado · prazo conta de seg 21'),
+      Object.assign(item('Questões', 'Português', 'Adiado por você na sexta passada'), { borda: t.bd })
+    ];
+    const legenda = ['Teoria', 'Questões', 'Mapeamento', 'Lei seca', 'Revisão', 'Teste', 'Reforço', 'Aprofundamento'].map((nome) => ({
+      nome, bg: chips[nome][0], tx: chips[nome][1], estilo: nome === 'Aprofundamento' ? 'dashed' : 'solid', borda: nome === 'Aprofundamento' ? t.mu : 'transparent' }));
+    return { t, tema, dias: diasV, bandeja, legenda, mostraTrava: trava ? 'flex' : 'none' };
+  }
+}
+</script>
+</body>
+</html>

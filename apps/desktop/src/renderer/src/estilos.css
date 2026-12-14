@@ -32,6 +32,8 @@
   --ok-tx: #34d399;
   --ok-bg: #0e2a22;
   --sobre-gold: #0b0e14;
+  --sobre-al: #ffffff;
+  --neutro-bg: #1c2433;
   --veu: rgb(5 7 11 / 0.72);
   --sombra: 0 24px 60px rgb(0 0 0 / 0.45);
 }
@@ -56,6 +58,8 @@
   --ok-tx: #047857;
   --ok-bg: #e7f7f0;
   --sobre-gold: #0b0e14;
+  --sobre-al: #ffffff;
+  --neutro-bg: #eef1f5;
   --veu: rgb(15 23 42 / 0.45);
   --sombra: 0 24px 60px rgb(15 23 42 / 0.18);
 }
@@ -79,6 +83,8 @@
   --color-ok-tx: var(--ok-tx);
   --color-ok-bg: var(--ok-bg);
   --color-sobre-gold: var(--sobre-gold);
+  --color-sobre-al: var(--sobre-al);
+  --color-neutro-bg: var(--neutro-bg);
   --color-veu: var(--veu);
   --shadow-sombra: var(--sombra);
   --font-sans: 'Inter', system-ui, sans-serif;

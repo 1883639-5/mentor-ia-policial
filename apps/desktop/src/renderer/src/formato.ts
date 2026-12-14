@@ -53,3 +53,18 @@ export function hojeISO(d = new Date()): string {
   const p = partesSP(d)
   return `${p.ano}-${String(p.mes).padStart(2, '0')}-${String(p.dia).padStart(2, '0')}`
 }
+
+/** "quinta-feira, 17 de dezembro às 10:00" (São Paulo) */
+export function prazoBR(instante: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(instante))
+}
+
+/** "qua, 23/12 às 00:00" (São Paulo) */
+export function prazoCurtoBR(instante: string): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      .formatToParts(new Date(instante))
+      .map((x) => [x.type, x.value])
+  )
+  return `${p.weekday!.replace('.', '')}, ${p.day}/${p.month} às ${p.hour}:${p.minute}`
+}

@@ -169,8 +169,12 @@ export async function registrarTempo(b: Banco, e: { disciplinaId: string; topico
   return { id }
 }
 
+/** Apagar a bateria apaga também o reforço pendente que ela gerou. */
 export async function excluirSessao(b: Banco, id: string): Promise<void> {
-  await b.orm.delete(studySessions).where(eq(studySessions.id, id))
+  await b.transacao(async () => {
+    b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
+    await b.orm.delete(studySessions).where(eq(studySessions.id, id))
+  })
 }
 
 export async function ultimaDisciplina(b: Banco): Promise<string | null> {
@@ -311,6 +315,9 @@ export async function listarSimulados(b: Banco): Promise<SimuladoListado[]> {
 
 export async function excluirSimulado(b: Banco, id: string): Promise<void> {
   await b.transacao(async () => {
+    b.raw
+      .prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id in (select id from study_sessions where simulado_id = ?)")
+      .run(id)
     await b.orm.delete(studySessions).where(eq(studySessions.simuladoId, id))
     await b.orm.delete(simulados).where(eq(simulados.id, id))
   })

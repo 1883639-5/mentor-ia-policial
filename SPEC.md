@@ -398,7 +398,7 @@ Dispensáveis ficam ocultos e voltam como candidatos na próxima meta. Desempate
   - Bloco II (Informática): N 36 → L **8**, AL 22,2%.
   - Bloco III (Contabilidade): N 24 → L **4**, AL 16,7%.
   - Total: L = **38** de 120.
-  - Reforços (régua 60%, Fase 2): cada disciplina com AL < 60% passa por 6.2. Exemplos: Informática AL 22,2% → gap 37,8 → Intenso; Contabilidade AL 16,7% → gap 43,3 → Intenso; Raciocínio Lógico AL 50% → gap 10 → Leve (w = 0,05, sem promoção).
+  - Reforços (régua 60%, só disciplinas com N ≥ `nMinSimuladoDisciplina` = 8): Português AL 46,7% → Leve; Direito Administrativo 37,5% → Médio; Direito Constitucional 50% → Leve; Direito Penal 25% → Intenso; Informática 22,2% → gap 37,8 → Intenso; Contabilidade 16,7% → gap 43,3 → Intenso. Legislação Especial, Direitos Humanos, Raciocínio Lógico e Estatística têm N < 8: **sem** reforço.
 - **EX-19b** Dois itens de Direito Administrativo anulados: você lança 5 / 1 / 0 (N = 6 em vez de 8) → Bloco I com N 58; a validação aceita (58 ≤ 60).
 
 ### 6.9 Arena (FSRS)
@@ -672,7 +672,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 |---|---|---|
 | **0 — Testes de viabilidade** ✅ concluída em 2026-12-14 | Esqueleto electron-vite + React; `node:sqlite` no processo main; FTS5 disponível; Drizzle com `node:sqlite` (sim/não); extrair 1 PDF do Gran e 1 Caderno de Erros `.docx` reais; gerar um `.exe` | Relatório curto com as decisões registrado em `docs/decisoes.md` |
 | **1 — MVP útil** ✅ implementada em 2026-12-14 (edital provisório; ver `docs/decisoes.md`) | Monorepo, `CLAUDE.md`, temas claro/escuro, barra lateral recolhível, `Ctrl+K`, seed do edital revisado, onboarding, cronômetro, registro de bateria com 6 causas + Calculadora (6.1), lançamento de simulado (4.7, sem os reforços), Briefing básico, backup | Você consegue registrar o estudo do dia e um simulado e ver a nota líquida; `EX-01…03` passando |
-| **2 — Motor da mentoria** | Meta semanal (6.4), calendário com trava (6.5), reforços (6.2, inclusive os gerados por simulado), Modo Atraso (6.6), alertas e notificações, status do Coruja | `EX-04…07`, `EX-11`, `EX-13`, `EX-14`, `EX-19` passando; uma semana real planejada pelo app |
+| **2 — Motor da mentoria** ✅ implementada em 2026-12-14 (falta a semana real; ver `docs/decisoes.md`) | Meta semanal (6.4), calendário com trava (6.5), reforços (6.2, inclusive os gerados por simulado), Modo Atraso (6.6), alertas e notificações, status do Coruja | `EX-04…07`, `EX-11`, `EX-13`, `EX-14`, `EX-19` passando; uma semana real planejada pelo app |
 | **3 — Arena e Falso Domínio** | Arena FSRS (6.9) com importação dos CSVs, Falso Domínio (6.3), Bizu, rastreamento do edital (6.10) | `EX-08…10`, `EX-15` passando; seus CSVs de flashcards importados |
 | **4 — Painéis e materiais** | Desempenho, Padrão de Erros, Benchmark (6.12), Jornada (6.13), Favoritas; indexador (6.14) com Caderno de Erros | `EX-16…18` passando; busca encontra trechos nos seus PDFs |
 | **5 — IA e Escritório** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4), Coruja no Escritório (9.6) | `/como-estou` gera e grava um relatório; o Coruja aparece no Escritório e avisa um reforço |

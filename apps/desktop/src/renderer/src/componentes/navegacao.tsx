@@ -1,10 +1,11 @@
-import { ClipboardCheck, FileText, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, FileText, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { cx, Kbd } from './ui'
 
 export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideIcon }[] = [
   { id: 'briefing', nome: 'Briefing', atalho: 'Ctrl 1', icone: Sunrise },
+  { id: 'semana', nome: 'Semana', atalho: 'Ctrl 3', icone: CalendarDays },
   { id: 'foco', nome: 'Cronômetro', atalho: 'Ctrl 2', icone: Timer },
   { id: 'bateria', nome: 'Registrar bateria', atalho: 'Ctrl B', icone: ClipboardCheck },
   { id: 'simulados', nome: 'Simulados', atalho: 'Ctrl S', icone: FileText },

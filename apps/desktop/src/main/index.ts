@@ -6,6 +6,7 @@ import edital from '../../../../data/edital-pf-agente.json'
 import { registrarIpc } from './ipc'
 import { backupDiario, copiaAntesDeMigrar } from './backup'
 import { iniciarLog, registrar } from './log'
+import { iniciarMotor } from './motor'
 
 // Dados em %APPDATA%\pf-mentor-os (SPEC 2.1). --dados=<pasta> usa outra pasta (teste de fumaça).
 const argDados = process.argv.find((a) => a.startsWith('--dados='))
@@ -68,7 +69,8 @@ app.whenReady().then(async () => {
     return
   }
 
-  registrarIpc(b)
+  const motor = iniciarMotor(b, pastaDados)
+  registrarIpc(b, motor)
   ipcMain.on('tema:mudou', (_e, tema: unknown) => {
     if (tema === 'escuro' || tema === 'claro') nativeTheme.themeSource = tema === 'escuro' ? 'dark' : 'light'
   })
@@ -86,7 +88,10 @@ app.whenReady().then(async () => {
       j.focus()
     }
   })
-  app.on('before-quit', () => b.fechar())
+  app.on('before-quit', () => {
+    motor.parar()
+    b.fechar()
+  })
 })
 
 app.on('window-all-closed', () => app.quit())
