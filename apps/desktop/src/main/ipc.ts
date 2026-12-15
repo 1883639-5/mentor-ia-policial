@@ -4,10 +4,20 @@ import { z } from 'zod'
 import {
   adiarDispensaveis,
   adiarItem,
+  ajustarCiclo,
   briefingDoMotor,
+  criarPlanejamento,
+  definirIncidencia,
+  desfazerRegistroBloco,
+  detalheDoBloco,
+  editarItem,
+  excluirItem,
+  lerPlanejamento,
+  lerSemanaCompleta,
+  previaPlanejamento,
+  registrarBloco,
   concluirItem,
   gerarMetaSemanal,
-  lerSemana,
   listarAlertas,
   marcarCiente,
   moverItem,
@@ -103,8 +113,40 @@ const esquemas = {
     causas,
     duracaoMin: z.number().int().min(0).max(1440),
     iniciadaEm: instante.optional(),
-    source: z.enum(['cronometro', 'manual']).optional()
+    source: z.enum(['cronometro', 'manual']).optional(),
+    metaItemId: z.string().min(1).nullable().optional()
   }),
+  planejamento: z
+    .object({
+      modo: z.enum(['cronograma', 'ciclo']),
+      conteudo: z.enum(['mentor', 'livre']),
+      disciplinas: z.array(z.string().min(1)).min(1).max(40),
+      voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)).optional()
+    })
+    .strict(),
+  voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)),
+  bloco: z
+    .object({
+      itemId: z.string().min(1),
+      minutos: z.number().int().min(1).max(1440),
+      terminou: z.boolean(),
+      iniciadaEm: instante.optional(),
+      source: z.enum(['cronometro', 'manual']).optional(),
+      disciplinaId: z.string().min(1).optional(),
+      topicoId: z.string().min(1).nullable().optional(),
+      tipo: z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre']).optional()
+    })
+    .strict(),
+  alteracaoItem: z
+    .object({
+      duracaoMin: z.number().int().min(1).max(1440),
+      topicoId: z.string().min(1).nullable(),
+      tipo: z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre']),
+      materialPath: z.string().max(1000).nullable()
+    })
+    .partial()
+    .strict(),
+  incidencia: z.enum(['alta', 'media', 'baixa']).nullable(),
   tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional() }),
   simulado: z.object({
     titulo: z.string().max(200),
@@ -199,11 +241,20 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void
   lidar(CANAIS.niveisSalvar, (_e, n) => salvarNiveis(b, esquemas.niveis.parse(n)))
   lidar(CANAIS.bateriaRegistrar, async (_e, p) => {
     const t = agora()
-    const s = await registrarBateria(b, esquemas.bateria.parse(p), t)
+    const { metaItemId, ...entrada } = esquemas.bateria.parse(p)
+    const s = await registrarBateria(b, entrada, t)
+    let blocoErro: string | undefined
+    if (metaItemId) {
+      try {
+        await registrarBloco(b, { itemId: metaItemId, minutos: Math.max(1, entrada.duracaoMin), terminou: true, sessaoId: s.id }, t)
+      } catch (e) {
+        blocoErro = e instanceof Error ? e.message : String(e)
+      }
+    }
     const reforco = await reforcoDaBateria(b, s.id, t)
     const falsoDominio = await falsoDominioDaBateria(b, s.id, t)
     await motor.mudou(reforco || falsoDominio?.tipo === 'rebaixar' ? 'alert_reinforcement' : 'auditing_metrics')
-    return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio }
+    return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio, blocoErro }
   })
   lidar(CANAIS.tempoRegistrar, (_e, p) => registrarTempo(b, esquemas.tempo.parse(p), agora()))
   lidar(CANAIS.sessaoExcluir, (_e, id) => excluirSessao(b, esquemas.id.parse(id)))
@@ -218,11 +269,11 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void
   lidar(CANAIS.simuladoListar, () => listarSimulados(b))
   lidar(CANAIS.simuladoExcluir, (_e, id) => excluirSimulado(b, esquemas.id.parse(id)))
   lidar(CANAIS.briefing, () => resumoBriefing(b, agora()))
-  lidar(CANAIS.semanaLer, () => lerSemana(b, agora()))
+  lidar(CANAIS.semanaLer, () => lerSemanaCompleta(b, agora()))
   lidar(CANAIS.metaRegerar, async () => {
     await gerarMetaSemanal(b, agora(), true)
     await motor.mudou('building_meta')
-    return lerSemana(b, agora())
+    return lerSemanaCompleta(b, agora())
   })
   lidar(CANAIS.itemMover, async (_e, id, data, ordem) => {
     const r = await moverItem(b, esquemas.id.parse(id), dia.nullable().parse(data), z.number().int().min(0).max(999).parse(ordem), agora())
@@ -232,6 +283,40 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void
   lidar(CANAIS.itemConcluir, async (_e, id, feito) => {
     await concluirItem(b, esquemas.id.parse(id), agora(), z.boolean().parse(feito))
     await motor.mudou()
+  })
+  lidar(CANAIS.planejamentoLer, () => lerPlanejamento(b, agora()))
+  lidar(CANAIS.planejamentoPrevia, (_e, e) => previaPlanejamento(b, esquemas.planejamento.parse(e), agora()))
+  lidar(CANAIS.planejamentoCriar, async (_e, e) => {
+    const r = await criarPlanejamento(b, esquemas.planejamento.parse(e), agora())
+    await motor.mudou('building_meta')
+    return r
+  })
+  lidar(CANAIS.cicloAjustar, async (_e, v) => {
+    await ajustarCiclo(b, esquemas.voltaMin.parse(v), agora())
+    await motor.mudou('building_meta')
+  })
+  lidar(CANAIS.blocoRegistrar, async (_e, e) => {
+    const r = await registrarBloco(b, esquemas.bloco.parse(e), agora())
+    await motor.mudou('auditing_metrics')
+    return r
+  })
+  lidar(CANAIS.blocoDesfazer, async (_e, id) => {
+    await desfazerRegistroBloco(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.blocoDetalhe, (_e, id) => detalheDoBloco(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.itemEditar, async (_e, id, alt) => {
+    const r = await editarItem(b, esquemas.id.parse(id), esquemas.alteracaoItem.parse(alt), agora())
+    if (r.ok) await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.itemExcluir, async (_e, id) => {
+    await excluirItem(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.incidenciaDefinir, async (_e, id, nivel) => {
+    await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
+    await motor.mudou('building_meta')
   })
   lidar(CANAIS.itemAdiar, async (_e, id) => {
     await adiarItem(b, esquemas.id.parse(id), agora())

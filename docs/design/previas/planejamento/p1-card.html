@@ -1,0 +1,57 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+</head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<style>
+body{grid-template-columns:210px minmax(0,1fr) 372px}
+.grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:1}
+.dia{display:flex;flex-direction:column;gap:6px}
+.cab{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:0 2px 6px;border-bottom:1px solid var(--bd)}
+.cab span{font:500 10.5px 'JetBrains Mono';color:var(--mu)}
+.hoje .cab{color:var(--gold-tx);border-color:var(--gold)}
+.bl{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:7px;display:flex;flex-direction:column;gap:3px}
+.bl b{font-size:12px;line-height:1.25}.bl .num{font-size:10.5px;color:var(--mu)}
+.bl.ref{border-color:var(--al);background:var(--al-bg)}.bl.feito{opacity:.6}
+.bl.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.painel{background:var(--sf);border-left:1px solid var(--bd);padding:20px;display:flex;flex-direction:column;gap:13px;overflow:hidden}
+.porque{display:flex;flex-direction:column;gap:4px;font-size:12.5px;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:10px 12px}
+.porque b{font-size:12px}
+.tempo{display:flex;gap:6px;align-items:center}
+.tempo .campo{border:1px solid var(--bd);background:var(--bg);border-radius:8px;padding:6px 10px;font:700 22px 'JetBrains Mono';width:86px}
+.tempo span.a{border:1px solid var(--bd);border-radius:6px;padding:5px 8px;font:600 12px 'JetBrains Mono'}
+.tempo span.a.on{border-color:var(--gold);color:var(--gold-tx);background:var(--gold-bg)}
+.op{border:1px solid var(--bd);border-radius:8px;padding:9px 11px;display:flex;gap:9px;font-size:12.5px}
+.op i{width:15px;height:15px;border-radius:50%;border:2px solid var(--mu);flex:none;margin-top:2px}
+.op.on{border-color:var(--gold);background:var(--gold-bg)}.op.on i{border:5px solid var(--gold)}
+.op b{display:block;font-size:13px}
+.linha{border-top:1px solid var(--bd);padding-top:11px;display:flex;flex-direction:column;gap:6px}
+</style>
+<main class="main">
+<div class="row" style="justify-content:space-between"><div><div class="sobre">SEMANA 14 – 20 DEZ · CRONOGRAMA · MENTOR ESCOLHE</div><h1>Semana</h1></div>
+<div class="row"><span class="chip c-gold">4 matérias ativas</span><span class="btn">Novo planejamento</span></div></div>
+<section class="grade">
+<div class="dia"><div class="cab">Seg 14<span>3h15</span></div><div class="bl feito"><span class="chip c-teo" style="align-self:start">Teoria</span><b>Português · Concordância</b><span class="num">60 de 60 ✓</span></div><div class="bl feito"><span class="chip c-que" style="align-self:start">Questões</span><b>Informática · Redes</b><span class="num">55 de 60 ✓</span></div></div>
+<div class="dia hoje"><div class="cab">Ter 15 · hoje<span>1h00</span></div><div class="bl feito"><span class="chip c-teo" style="align-self:start">Mapeamento</span><b>D. Const. · Art. 5º</b><span class="num">60 de 60 ✓</span></div><div class="bl sel"><span class="chip c-teo" style="align-self:start">Teoria</span><b>Contabilidade · Escrituração</b><span class="num">60 min</span></div><div class="bl ref"><span class="chip c-ref" style="align-self:start">Reforço médio</span><b>RLM · até qui 17h</b><span class="num">30 min</span></div></div>
+<div class="dia"><div class="cab">Qua 16<span>2h00</span></div><div class="bl"><span class="chip c-que" style="align-self:start">Questões</span><b>Português · Concordância</b><span class="num">60 min</span></div><div class="bl"><span class="chip c-teo" style="align-self:start">Teoria</span><b>Informática · Segurança</b><span class="num">60 min</span></div></div>
+<div class="dia"><div class="cab">Qui 17<span>2h00</span></div><div class="bl"><span class="chip c-que" style="align-self:start">Questões</span><b>Contabilidade · Escrituração</b><span class="num">60 min</span></div><div class="bl"><span class="chip c-teo" style="align-self:start">Revisão</span><b>D. Const. · Art. 5º</b><span class="num">60 min</span></div></div>
+<div class="dia"><div class="cab">Sex 18<span>2h00</span></div><div class="bl"><span class="chip c-teo" style="align-self:start">Teoria</span><b>Português · Regência</b><span class="num">60 min</span></div><div class="bl"><span class="chip c-que" style="align-self:start">Questões</span><b>Informática · Segurança</b><span class="num">60 min</span></div></div>
+<div class="dia"><div class="cab">Sáb 19<span>4h00</span></div><div class="bl"><span class="chip c-teo" style="align-self:start">Teoria</span><b>Contabilidade · DRE</b><span class="num">60 min</span></div><div class="bl"><span class="chip c-que" style="align-self:start">Questões</span><b>D. Const. · Direitos sociais</b><span class="num">90 min</span></div></div>
+<div class="dia"><div class="cab">Dom 20<span>2h00</span></div><div class="bl"><span class="chip c-teo" style="align-self:start">Revisão</span><b>Português · Concordância</b><span class="num">60 min</span></div><div class="bl"><span class="chip c-que" style="align-self:start">Questões</span><b>Informática · Redes</b><span class="num">60 min</span></div></div>
+</section>
+<div class="cartao row" style="padding:10px 14px;justify-content:space-between"><span class="sobre">BANDEJA · 1 ITEM</span><span class="mu" style="font-size:12.5px">Arraste para um dia ou abra para registrar</span></div>
+</main>
+<aside class="painel">
+<div class="row" style="justify-content:space-between"><span class="sobre">TER 15 · BLOCO 2 DE 3</span><span class="btn sm">✕ Esc</span></div>
+<h2>Contabilidade · Escrituração</h2>
+<div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip c-teo">Teoria · 60 min</span><span class="chip c-gold">Mais cobrado</span><span class="chip c-que">Abre DRE (sáb)</span></div>
+<div class="porque"><b>Por que este bloco</b><span class="mu">Incidência alta nos dossiês · ainda não visto · é pré-requisito de DRE.</span></div>
+<span class="sobre">REGISTRAR ESTUDO</span>
+<div class="tempo"><span class="campo">45</span><span class="mu" style="font-size:12px">min de 60</span><span class="a">15</span><span class="a">30</span><span class="a on">45</span><span class="a">60</span></div>
+<div class="op"><i></i><div><b>Terminei o conteúdo</b><span class="mu">Escrituração conta como vista no edital.</span></div></div>
+<div class="op on"><i></i><div><b>Parei no meio</b><span class="mu">Os 15 min que faltaram viram um card na bandeja.</span></div></div>
+<div class="row"><span class="btn pri" style="flex:1;justify-content:center">Registrar 45 min</span><span class="btn">Abrir no cronômetro</span></div>
+<div class="linha"><span class="sobre">BIZU</span><span style="font-size:12.5px">Partidas dobradas: todo débito tem crédito de mesmo valor.</span></div>
+<div class="linha"><div class="row" style="justify-content:space-between;font-size:12.5px"><span class="mu">Material</span><span class="fed" style="color:var(--fed-tx)">Aula 03 · Escrituração.pdf</span></div><div class="row" style="justify-content:space-between;font-size:12.5px"><span class="mu">Última bateria do tópico</span><span>nenhuma</span></div></div>
+<div class="row" style="gap:6px;margin-top:auto"><span class="btn sm">Editar</span><span class="btn sm">Mover</span><span class="btn sm">☆ Favoritar</span><span class="btn sm" style="color:var(--al-tx);margin-left:auto">Excluir</span></div>
+</aside>
+</body></html>

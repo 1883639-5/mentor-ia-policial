@@ -476,6 +476,41 @@ Prontidão  = 0,4 · cobertura + 0,4 · desempenho + 0,2 · constância
 - Disciplina do documento: mapa pasta → disciplina em `settings` (ex.: `...\PF\Informática\*` → `informatica`).
 - Busca para a IA devolve **no máximo 5 fatias** (≈ 15 mil caracteres).
 
+### 6.15 Card aberto e registro do bloco
+
+Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tópico, tipo, previsto, "Por que este bloco" (incidência e fonte, tópico novo, prazo do reforço, pré-requisito), Bizu, material, última bateria do tópico, favoritar, editar, mover e excluir.
+
+- **Registrar estudo** no painel: minutos (atalhos 15/30/45/60 e o que falta) e, se foi em outro momento, a data de início. Teoria, Mapeamento, Lei Seca, Revisão e Estudo livre geram uma sessão de tempo ligada ao card (`study_sessions.meta_item_id`). **Questões** e **Teste** abrem o registro de bateria preenchido; salvar a bateria conclui o card (`metaItemId`). "Registrar só o tempo" também existe.
+- **Terminei o conteúdo**: card concluído com o tempo real; Teoria e Mapeamento contam como visto (6.10); sem sobra, mesmo com menos tempo que o previsto.
+- **Parei no meio**: card concluído com o tempo real e `parcial = 1` (o tópico **não** conta como visto). Se `previsto − feito ≥ sobraMinima` (15 min, em `settings`), nasce na bandeja um card de **continuação** (`origem_item_id`) com a diferença, do mesmo tipo e tópico. No Ciclo a sobra continua como a próxima sessão da matéria.
+- **Reforço não se divide**: registro parcial acumula `concluido_min`, mantém `duration_min` e o mesmo `expires_at`; o card segue pendente com o que falta.
+- **Desfazer registro**: apaga as sessões do card e a sobra (se ainda intacta) e volta o card a pendente.
+- **Editar** (duração, tipo, tópico, material) passa pela trava didática (6.5); **excluir** vale só para card do Mentor que não seja reforço, não esteja concluído e não tenha sessão.
+- EX-20: Teoria 60, registra 45 e "Parei no meio" → concluído com 45 e sobra de 15 na bandeja. EX-21: registra 50 → sem sobra (10 < 15). EX-22: Reforço intenso (30 min) registra 20 → pendente com 10 min e o mesmo prazo.
+
+### 6.16 Planejamento
+
+- Uma linha ativa em `planejamentos`: modo (`cronograma` ou `ciclo`), conteúdo (`mentor` ou `livre`), disciplinas ativas, ajustes da volta, volta atual e início. Sem linha, vale o comportamento anterior (cronograma, todas as matérias, ordem do edital).
+- **Matérias**: o usuário marca as que entram. "Começar com N" sugere as N de maior `s(d) = w(d) · fatorNivel(ℓ(d))`, desempate pelo peso e depois pelo id. As demais ficam em espera: saem da meta e do ciclo e mantêm histórico, nível e reforços.
+- **Criar** um planejamento tira os cards pendentes do Mentor da semana e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
+- EX-23: com 4 de N matérias, são as 4 de maior s(d), e os blocos do 6.4 se distribuem só entre elas.
+
+### 6.17 Modo Ciclo
+
+- **Volta**: `V = Σ máx(0, disponibilidade − Arena)` dos 7 dias. Cada matéria recebe `arredondar_para_30(V · s / Σ s)`, mínimo 30 min, com ajuste manual por matéria (`voltaMin`).
+- A volta vira **sessões de até 60 min intercaladas**: a matéria de maior saldo relativo vai primeiro; empate pela ordem de s(d). Cada sessão é uma linha de `meta_items` com `volta` preenchida, sem `meta_id` e sem data enquanto pendente; a ordem é `day_order`.
+- **Registrar** abate a sessão clicada e, se o tempo passar dela, as próximas da mesma matéria; "Terminei" fecha a sessão mesmo curta; "Parei no meio" deixa o saldo. Ao concluir, o card ganha a data do dia de estudo. Fechadas todas as sessões, `volta_atual` sobe e a volta seguinte é gerada.
+- **Semana em Ciclo**: faixa com o progresso por matéria e a próxima sessão, sequência da volta, **sugestão de hoje** (sessões na ordem até encher a capacidade do dia, depois dos reforços) e **projeção** tracejada nos dias futuros, recalculada a cada registro. A meta da semana só leva reforços; futuros não se arrastam (`moverItem` recusa itens do ciclo).
+- Simplificações desta versão: o Ciclo não cria sessões de revisão espaçada próprias (o reforço e a Arena cobrem), e **Ajustar ciclo** refaz as sessões pendentes da volta descontando o que já foi estudado.
+- EX-24: V = 1200 min, s = 0,375 / 0,300 / 0,150 / 0,350 → 390 / 300 / 150 / 360. EX-25: sequência Inf · Cont · Inf · Port; registrar Inf 60 → próxima Cont; Cont 45 "Parei" → próxima Cont com 15; Port 60 fora da ordem fecha a de Port e a próxima segue Cont.
+
+### 6.18 Conteúdo: Livre ou Mentor
+
+- **Livre**: blocos do tipo `livre` ("Estudo livre") com disciplina e tempo, sem tópico e sem Teste. Ao registrar, o usuário informa o tipo (teoria, mapeamento, lei seca, questões, revisão) e o tópico, opcional.
+- **Mentor**: o próximo tópico segue esta prioridade: 1) **mais cobrado** (incidência alta > média > baixa; sem dado conta como média); 2) **necessário** = ainda não visto antes dos já vistos; 3) **introdutório**: se o tópico está travado por pré-requisito, o pré-requisito entra logo antes; 4) **reforço**: revisão e questões de tópicos já vistos por último, com o último bloco da matéria reservado a elas. Reforço com prazo e tópico em infração continuam na frente. No Ciclo, cada tópico novo vira Teoria e depois Questões; questões de tópicos vistos sem bateria vêm primeiro; tópico com continuação pendente não é repetido.
+- **Incidência**: `topics.incidencia` e `incidencia_fonte` vêm dos dossiês (ex.: "Dossiê Contabilidade, p. 4: macroassunto"); `topics.incidencia_usuario` prevalece e pode ser limpo para voltar ao dossiê. Disciplinas sem dossiê (Constitucional, Administrativo, Penal) ficam sem dado e contam como média.
+- EX-26: Escrituração (alta, não visto), DRE (alta, exige Escrituração), Balanço (média) → Escrituração, DRE, Balanço.
+
 ---
 
 ## 7. Modelo de dados
@@ -675,6 +710,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **2 — Motor da mentoria** ✅ implementada em 2026-12-14 (falta a semana real; ver `docs/decisoes.md`) | Meta semanal (6.4), calendário com trava (6.5), reforços (6.2, inclusive os gerados por simulado), Modo Atraso (6.6), alertas e notificações, status do Coruja | `EX-04…07`, `EX-11`, `EX-13`, `EX-14`, `EX-19` passando; uma semana real planejada pelo app |
 | **3 — Arena e Falso Domínio** ✅ implementada em 2026-12-15 (edital 2025 transcrito, com as questões por disciplina da prova de 2025; falta importar os seus CSVs no app; ver `docs/decisoes.md`) | Arena FSRS (6.9) com importação dos CSVs, Falso Domínio (6.3), Bizu, rastreamento do edital (6.10) | `EX-08…10`, `EX-15` passando; seus CSVs de flashcards importados |
 | **4 — Painéis e materiais** | Desempenho, Padrão de Erros, Benchmark (6.12), Jornada (6.13), Favoritas; indexador (6.14) com Caderno de Erros | `EX-16…18` passando; busca encontra trechos nos seus PDFs. **Feita em 2026-12-15** (falta medir nos 258 PDFs reais no primeiro uso) |
+| **4b — Planejamento** | Card aberto com registro do tempo real (6.15), planejamento por matérias (6.16), Ciclo (6.17), conteúdo Livre ou Mentor com incidência dos dossiês (6.18) | `EX-20…26` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
 | **5 — IA e Escritório** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4), Coruja no Escritório (9.6) | `/como-estou` gera e grava um relatório; o Coruja aparece no Escritório e avisa um reforço |
 | **6 — Opcionais** | Exportação para o Anki, IA automática (9.7), exportação de `.gdoc` pela API do Google | Cada item tem seu próprio critério, definido ao iniciar |
 

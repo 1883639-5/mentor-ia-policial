@@ -8,7 +8,7 @@ type Item = { id: string; nome: string; dica: string; atalho?: string; acao(): v
 
 /** Paleta Ctrl+K (SPEC 8: cmdk). */
 export function Paleta() {
-  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config } = useEstado()
+  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config, setPlanejamentoAberto } = useEstado()
   const ir = (t: Tela) => () => navegar(t)
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
 
@@ -19,6 +19,7 @@ export function Paleta() {
         { id: 'bateria', nome: 'Registrar bateria', dica: 'abre o formulário', atalho: 'Ctrl B', acao: ir('bateria') },
         { id: 'simulado', nome: 'Lançar placar de simulado', dica: 'por disciplina', atalho: 'Ctrl S', acao: ir('simulados') },
         { id: 'foco', nome: 'Iniciar cronômetro', dica: 'bloco de foco', atalho: 'Ctrl 2', acao: ir('foco') },
+        { id: 'planejamento', nome: 'Novo planejamento', dica: 'ciclo ou cronograma, matérias e conteúdo', acao: () => (setPlanejamentoAberto(true), navegar('semana')) },
         { id: 'arena', nome: 'Revisar flashcards', dica: 'Arena do dia', atalho: 'Ctrl 4', acao: ir('arena') }
       ]
     },

@@ -32,6 +32,10 @@ export const disciplines = sqliteTable(
   ]
 )
 
+export const INCIDENCIAS = ['alta', 'media', 'baixa'] as const
+export const MODOS_PLANO = ['cronograma', 'ciclo'] as const
+export const CONTEUDOS_PLANO = ['mentor', 'livre'] as const
+
 export const topics = sqliteTable('topics', {
   id: text('id').primaryKey(),
   disciplineId: text('discipline_id').notNull().references(() => disciplines.id),
@@ -40,7 +44,12 @@ export const topics = sqliteTable('topics', {
   leiSeca: integer('lei_seca', { mode: 'boolean' }).notNull().default(false),
   conclPct: real('concl_pct').notNull().default(0),
   /** Bizu do tópico (SPEC 4.8), em Markdown */
-  bizuMd: text('bizu_md')
+  bizuMd: text('bizu_md'),
+  /** SPEC 6.18: incidência na prova, extraída dos dossiês (vem do edital) */
+  incidencia: text('incidencia', { enum: INCIDENCIAS }),
+  incidenciaFonte: text('incidencia_fonte'),
+  /** ajuste do usuário; prevalece sobre `incidencia` */
+  incidenciaUsuario: text('incidencia_usuario', { enum: INCIDENCIAS })
 })
 
 export const topicPrereqs = sqliteTable(
@@ -126,7 +135,7 @@ export const weeklyMetas = sqliteTable('weekly_metas', {
 })
 
 export const KINDS = ['activity', 'reinforcement', 'deepening'] as const
-export const ACTIVITY_TYPES = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos'] as const
+export const ACTIVITY_TYPES = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre'] as const
 export const REINFORCEMENT_LEVELS = ['leve', 'medio', 'intenso'] as const
 export const PRIORITY_DELAY = ['indispensavel', 'desejavel', 'dispensavel'] as const
 export const ITEM_STATUS = ['pendente', 'concluido', 'adiado', 'expirado'] as const
@@ -155,7 +164,15 @@ export const metaItems = sqliteTable(
     isFavorite: integer('is_favorite', { mode: 'boolean' }).notNull().default(false),
     tagsJson: text('tags_json'),
     origemSessionId: text('origem_session_id').references(() => studySessions.id, { onDelete: 'set null' }),
-    infracao: integer('infracao', { mode: 'boolean' }).notNull().default(false)
+    infracao: integer('infracao', { mode: 'boolean' }).notNull().default(false),
+    /** SPEC 6.15: card de continuação nasce da sobra de outro card */
+    origemItemId: text('origem_item_id'),
+    /** minutos já estudados neste card (registro parcial) */
+    concluidoMin: integer('concluido_min'),
+    /** concluído com "parei no meio": o tópico ainda não conta como visto (6.15) */
+    parcial: integer('parcial', { mode: 'boolean' }).notNull().default(false),
+    /** SPEC 6.17: número da volta do ciclo a que a sessão pertence (null fora do ciclo) */
+    volta: integer('volta')
   },
   (t) => [
     index('meta_items_meta').on(t.metaId),
@@ -315,3 +332,18 @@ export const errorNotebookEntries = sqliteTable(
   },
   (t) => [index('error_notebook_documento').on(t.documentId)]
 )
+
+/** SPEC 6.16: o planejamento ativo (modo, matérias, conteúdo). Só um com ativo = true. */
+export const planejamentos = sqliteTable('planejamentos', {
+  id: text('id').primaryKey(),
+  modo: text('modo', { enum: MODOS_PLANO }).notNull(),
+  conteudo: text('conteudo', { enum: CONTEUDOS_PLANO }).notNull(),
+  /** ids das disciplinas ativas (as outras ficam em espera) */
+  disciplinasJson: text('disciplinas_json').notNull(),
+  /** ajustes manuais da volta do ciclo: { disciplinaId: minutos } */
+  voltaMinJson: text('volta_min_json'),
+  voltaAtual: integer('volta_atual').notNull().default(1),
+  inicio: text('inicio').notNull(),
+  ativo: integer('ativo', { mode: 'boolean' }).notNull().default(true),
+  criadoEm: text('criado_em').notNull()
+})

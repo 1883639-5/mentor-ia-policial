@@ -22,6 +22,8 @@ export function chipItem(i: Pick<ItemSemana, 'kind' | 'activityType'>): string {
       return 'bg-fed-bg text-fed-tx'
     case 'questoes':
       return 'bg-ok-bg text-ok-tx'
+    case 'livre':
+      return 'bg-neutro-bg text-tx'
     case 'mapeamento':
     case 'lei_seca':
       return 'bg-gold-bg text-gold-tx'
@@ -41,8 +43,11 @@ export function detalheItem(i: ItemSemana, agora: string, hoje: string): string 
   } else {
     if (i.topico) partes.push(i.topico)
     if (i.infracao) partes.push('infração')
+    if (i.continuacao) partes.push('continuação')
+    if (i.volta !== null && i.status === 'pendente') partes.push(`volta ${i.volta}`)
   }
-  if (i.status === 'concluido') partes.push('feito')
+  if (i.status === 'pendente' && (i.concluidoMin ?? 0) > 0) partes.push(`restam ${i.duracaoMin - (i.concluidoMin ?? 0)} min`)
+  if (i.status === 'concluido') partes.push(i.parcial ? `parei · ${i.concluidoMin ?? i.duracaoMin} min` : 'feito')
   else if (i.data && i.data < hoje) partes.push(`atrasado de ${DIAS_CURTOS[diaDaSemana(i.data)]}`)
   return partes.join(' · ')
 }

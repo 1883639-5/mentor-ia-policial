@@ -33,6 +33,7 @@ import { uuidv7 } from './ids'
 import { lerConfig, lerDisponibilidade, listarDisciplinas, resumoBriefing } from './repositorios'
 import { alerts, metaItems, weeklyMetas } from './schema'
 import { resumoArena } from './arena'
+import { planejamentoAtivo } from './plano'
 
 const ESTUDO = ['teoria', 'mapeamento', 'lei_seca']
 /** 95 → "1h35"; 40 → "40 min" */
@@ -155,11 +156,15 @@ export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, ag
 
 // ---------- meta semanal ----------
 
-async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMeta[]> {
-  const ts = b.raw.prepare('select id, discipline_id as d, ordem, lei_seca as ls from topics').all() as { id: string; d: string; ordem: number; ls: number }[]
+export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMeta[]> {
+  const ts = b.raw.prepare('select id, discipline_id as d, ordem, lei_seca as ls, coalesce(incidencia_usuario, incidencia) as inc from topics').all() as { id: string; d: string; ordem: number; ls: number; inc: 'alta' | 'media' | 'baixa' | null }[]
   if (ts.length === 0) return []
   const prereqs = b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]
-  const feitos = b.raw.prepare("select topic_id as t, activity_type as tipo, max(completed_at) as em from meta_items where status = 'concluido' and topic_id is not null and kind = 'activity' group by topic_id, activity_type").all() as { t: string; tipo: string; em: string }[]
+  const feitos = b.raw.prepare("select topic_id as t, activity_type as tipo, max(completed_at) as em from meta_items where status = 'concluido' and parcial = 0 and topic_id is not null and kind = 'activity' group by topic_id, activity_type").all() as { t: string; tipo: string; em: string }[]
+  // 6.15: tópico com continuação pendente não ganha outro bloco de estudo
+  const emAndamento = new Set(
+    (b.raw.prepare("select distinct topic_id as t from meta_items where status = 'pendente' and origem_item_id is not null and topic_id is not null and activity_type in ('teoria','mapeamento','lei_seca')").all() as { t: string }[]).map((x) => x.t)
+  )
   const comBateria = new Set(
     (b.raw.prepare('select distinct topic_id as t from study_sessions where topic_id is not null and correct is not null and correct + wrong + blank >= ?').all(p.nMinBateria) as { t: string }[]).map((x) => x.t)
   )
@@ -187,7 +192,9 @@ async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMeta[]> {
     teoriaConcluidaEm: ultimo(t.id, ESTUDO),
     revisaoEm: ultimo(t.id, ['revisao']),
     temBateria: comBateria.has(t.id),
-    infracao: infracoes.has(t.id)
+    infracao: infracoes.has(t.id),
+    incidencia: t.inc,
+    emAndamento: emAndamento.has(t.id)
   }))
 }
 
@@ -200,27 +207,30 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
 
   const p = await parametrosDe(b)
   const cfg = await lerConfig(b)
-  const disciplinas = await disciplinasComPeso(b)
+  const plano = await planejamentoAtivo(b)
+  const ativas = plano ? new Set(plano.disciplinas) : null
+  // 6.16: só as matérias ativas entram na meta; no Ciclo (6.17) a meta só aloca reforços
+  const disciplinas = plano?.modo === 'ciclo' ? [] : (await disciplinasComPeso(b)).filter((d) => !ativas || ativas.has(d.id))
   const topicos = await topicosParaMeta(b, p)
   const reforcos = (await b.orm.select().from(metaItems).where(and(eq(metaItems.kind, 'reinforcement'), eq(metaItems.status, 'pendente')))).map((r) => ({
     id: r.id,
     disciplinaId: r.disciplineId!,
     topicoId: r.topicId,
     nivel: r.reinforcementLevel!,
-    duracaoMin: r.durationMin,
+    duracaoMin: Math.max(1, r.durationMin - (r.concluidoMin ?? 0)),
     expiresAt: r.expiresAt!
   }))
   const inicioUso = cfg.inicioUso || hoje
   const semanasDeUso = Math.floor((Date.parse(`${semana}T00:00:00Z`) - Date.parse(`${inicioDaSemana(inicioUso)}T00:00:00Z`)) / (7 * 86_400_000)) + 1
   const infracoes = new Set(topicos.filter((t) => t.infracao).map((t) => t.id))
 
-  const m = gerarMeta({ semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso }, p)
+  const m = gerarMeta({ semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo }, p)
 
   const id = existente?.id ?? uuidv7(Date.parse(agora))
   await b.transacao(async () => {
     if (existente) {
       await b.orm.update(weeklyMetas).set({ geradaEm: agora }).where(eq(weeklyMetas.id, id))
-      await b.orm.delete(metaItems).where(and(eq(metaItems.metaId, id), eq(metaItems.status, 'pendente'), inArray(metaItems.kind, ['activity', 'deepening']), isNull(metaItems.origemSessionId)))
+      await b.orm.delete(metaItems).where(and(eq(metaItems.metaId, id), eq(metaItems.status, 'pendente'), inArray(metaItems.kind, ['activity', 'deepening']), isNull(metaItems.origemSessionId), isNull(metaItems.origemItemId)))
     } else {
       await b.orm.insert(weeklyMetas).values({ id, weekStart: semana, geradaEm: agora })
     }
@@ -269,6 +279,14 @@ export type ItemSemana = {
   infracao: boolean
   materialPath: string | null
   favorita: boolean
+  /** minutos já estudados no card (registro parcial ou concluído) */
+  concluidoMin: number | null
+  /** concluído com "parei no meio": o tópico ainda não conta como visto */
+  parcial: boolean
+  /** card de continuação de outro bloco */
+  continuacao: boolean
+  /** volta do ciclo (null fora do ciclo) */
+  volta: number | null
 }
 
 export type Semana = {
@@ -288,12 +306,19 @@ const SELECT_ITENS = `
   select m.id, m.kind, m.activity_type as activityType, m.reinforcement_level as nivelReforco, m.discipline_id as disciplinaId,
          d.nome as disciplina, d.block_id as bloco, m.topic_id as topicoId, t.titulo as topico, m.duration_min as duracaoMin,
          m.scheduled_date as data, m.day_order as ordem, m.status, m.priority_delay as prioridade, m.expires_at as expiresAt,
-         m.infracao, m.material_path as materialPath, m.is_favorite as favorita
+         m.infracao, m.material_path as materialPath, m.is_favorite as favorita,
+         m.concluido_min as concluidoMin, m.parcial, m.origem_item_id is not null as continuacao, m.volta
   from meta_items m
   left join disciplines d on d.id = m.discipline_id
   left join topics t on t.id = m.topic_id`
 
-const normalizar = (x: Record<string, unknown>): ItemSemana => ({ ...(x as unknown as ItemSemana), infracao: !!x.infracao, favorita: !!x.favorita })
+const normalizar = (x: Record<string, unknown>): ItemSemana => ({ ...(x as unknown as ItemSemana), infracao: !!x.infracao, favorita: !!x.favorita, parcial: !!x.parcial, continuacao: !!x.continuacao })
+
+/** Um card (da semana, da bandeja ou de uma volta do ciclo) com os nomes da disciplina e do tópico. */
+export function lerItemSemana(b: Banco, id: string): ItemSemana | null {
+  const r = b.raw.prepare(`${SELECT_ITENS} where m.id = ?`).get(id) as Record<string, unknown> | undefined
+  return r ? normalizar(r) : null
+}
 
 export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
   const hoje = diaDeEstudo(agora)
@@ -301,7 +326,10 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
   const meta = await metaDaSemana(b, semana)
   const disp = await lerDisponibilidade(b)
   const p = await parametrosDe(b)
-  const itens = meta ? (b.raw.prepare(`${SELECT_ITENS} where m.meta_id = ? order by m.scheduled_date, m.day_order`).all(meta.id) as Record<string, unknown>[]).map(normalizar) : []
+  const daMeta = meta ? (b.raw.prepare(`${SELECT_ITENS} where m.meta_id = ? order by m.scheduled_date, m.day_order`).all(meta.id) as Record<string, unknown>[]).map(normalizar) : []
+  // 6.17: sessões do Ciclo já feitas aparecem no dia em que foram estudadas
+  const doCiclo = (b.raw.prepare(`${SELECT_ITENS} where m.volta is not null and m.status = 'concluido' and m.scheduled_date between ? and ? order by m.scheduled_date, m.day_order`).all(semana, somarDias(semana, 6)) as Record<string, unknown>[]).map(normalizar)
+  const itens = [...daMeta, ...doCiclo]
   // Reforços abertos sem meta (ex.: do simulado, para a próxima semana) aparecem na bandeja.
   const soltos = (b.raw.prepare(`${SELECT_ITENS} where m.meta_id is null and m.kind = 'reinforcement' and m.status = 'pendente' order by m.expires_at`).all() as Record<string, unknown>[]).map(normalizar)
   const agendados = itens.filter((i) => i.data)
@@ -312,18 +340,28 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
       data,
       disponivel: Math.max(0, d - p.arenaMinDia),
       agendado: doDia.reduce((a, x) => a + x.duracaoMin, 0),
-      concluido: doDia.filter((x) => x.status === 'concluido').reduce((a, x) => a + x.duracaoMin, 0)
+      concluido: doDia.filter((x) => x.status === 'concluido').reduce((a, x) => a + (x.concluidoMin ?? x.duracaoMin), 0)
     }
   })
   const minutosHoje = (b.raw.prepare(`select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'`).get(hoje) as { m: number }).m
-  const pendenteMin = agendados.filter((x) => x.status === 'pendente').reduce((a, x) => a + x.duracaoMin, 0)
+  const pendenteMin = agendados.filter((x) => x.status === 'pendente').reduce((a, x) => a + x.duracaoMin - (x.concluidoMin ?? 0), 0)
   const capacidadeMin = capacidadeRestante(disp, diaDaSemana(hoje), minutosHoje, p)
   return { semanaInicio: semana, hoje, metaId: meta?.id ?? null, modoAtraso: meta?.modoAtraso ?? false, pendenteMin, capacidadeMin, dias, itens: agendados, bandeja: [...itens.filter((i) => !i.data), ...soltos] }
 }
 
 // ---------- mover (6.5), concluir, adiar ----------
 
+/** Pré-requisitos, tópicos já estudados e nomes: o contexto da trava didática (6.5). */
+export function contextoTrava(b: Banco): { prereqs: Record<string, string[]>; concluidos: string[]; nomes: Record<string, string> } {
+  const nomes: Record<string, string> = Object.fromEntries((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
+  const prereqs: Record<string, string[]> = {}
+  for (const r of b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]) (prereqs[r.t] ??= []).push(r.r)
+  const concluidos = (b.raw.prepare(`select distinct topic_id as t from meta_items where status = 'concluido' and parcial = 0 and activity_type in ('teoria','mapeamento','lei_seca') and topic_id is not null`).all() as { t: string }[]).map((x) => x.t)
+  return { prereqs, concluidos, nomes }
+}
+
 export async function moverItem(b: Banco, id: string, data: string | null, ordem: number, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+  if ((b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
   const semana = await lerSemana(b, agora)
   const todos = [...semana.itens, ...semana.bandeja]
   const item = todos.find((x) => x.id === id)
@@ -331,15 +369,12 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
   if (data !== null && (data < semana.semanaInicio || data > somarDias(semana.semanaInicio, 6))) throw new Error('A data precisa estar nesta semana.')
 
   if (data !== null) {
-    const nomes: Record<string, string> = Object.fromEntries((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
-    const prereqs: Record<string, string[]> = {}
-    for (const r of b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]) (prereqs[r.t] ??= []).push(r.r)
-    const concluidos = (b.raw.prepare(`select distinct topic_id as t from meta_items where status = 'concluido' and activity_type in ('teoria','mapeamento','lei_seca') and topic_id is not null`).all() as { t: string }[]).map((x) => x.t)
+    const ctx = contextoTrava(b)
     // Ordem fracionária: o item entra antes de quem hoje ocupa a posição `ordem` no dia.
     const r = verificarTrava(
       { id, topicoId: item.topicoId, activityType: item.activityType, data, ordem: ordem - 0.5 },
       semana.itens.filter((x) => x.status !== 'adiado').map((x) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })),
-      { prereqs, concluidos, nomes }
+      ctx
     )
     if (!r.ok) return r
   }

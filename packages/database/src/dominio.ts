@@ -129,6 +129,11 @@ export type TopicoEdital = {
   revisao: boolean
   prereqs: string[]
   temBizu: boolean
+  /** SPEC 6.18: incidência efetiva (ajuste do usuário, senão dossiê) */
+  incidencia: 'alta' | 'media' | 'baixa' | null
+  incidenciaDossie: 'alta' | 'media' | 'baixa' | null
+  incidenciaUsuario: 'alta' | 'media' | 'baixa' | null
+  incidenciaFonte: string | null
 }
 export type DisciplinaEdital = {
   id: string
@@ -147,7 +152,10 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
     DisciplinaEdital,
     'pct' | 'topicos'
   >[]
-  const ts = b.raw.prepare('select id, discipline_id as d, ordem, titulo, lei_seca as ls, concl_pct as cache, bizu_md as bizu from topics order by ordem').all() as {
+  const ts = b.raw.prepare('select id, discipline_id as d, ordem, titulo, lei_seca as ls, concl_pct as cache, bizu_md as bizu, incidencia as inc, incidencia_usuario as incU, incidencia_fonte as fonte from topics order by ordem').all() as {
+    inc: 'alta' | 'media' | 'baixa' | null
+    incU: 'alta' | 'media' | 'baixa' | null
+    fonte: string | null
     id: string
     d: string
     ordem: number
@@ -156,7 +164,7 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
     cache: number
     bizu: string | null
   }[]
-  const feitos = b.raw.prepare("select distinct topic_id as t, activity_type as tipo from meta_items where status = 'concluido' and kind = 'activity' and topic_id is not null").all() as {
+  const feitos = b.raw.prepare("select distinct topic_id as t, activity_type as tipo from meta_items where status = 'concluido' and parcial = 0 and kind = 'activity' and topic_id is not null").all() as {
     t: string
     tipo: string
   }[]
@@ -177,7 +185,7 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
         const prog = { estudo: estudo.has(t.id), bateria: bateria.has(t.id), revisao: revisao.has(t.id) }
         const pct = conclusaoTopico(prog)
         if (Math.abs(pct - t.cache) > 1e-9) atualizar.run(pct, t.id)
-        return { id: t.id, titulo: t.titulo, ordem: t.ordem, leiSeca: !!t.ls, pct, ...prog, prereqs: prereqs.filter((x) => x.t === t.id).map((x) => x.r), temBizu: !!t.bizu?.trim() }
+        return { id: t.id, titulo: t.titulo, ordem: t.ordem, leiSeca: !!t.ls, pct, ...prog, prereqs: prereqs.filter((x) => x.t === t.id).map((x) => x.r), temBizu: !!t.bizu?.trim(), incidencia: t.incU ?? t.inc, incidenciaDossie: t.inc, incidenciaUsuario: t.incU, incidenciaFonte: t.fonte }
       })
     return { ...d, pct: conclusaoDisciplina(topicos.map((t) => t.pct)), topicos }
   })

@@ -2,9 +2,17 @@
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDeEstudo, somarDias, FUSO } from './tempo'
+import { ordenarTopicosMentor, tipoEstudo } from './planejamento'
 
 export const BLOCO_MIN = 60
 export const APROFUNDAMENTO_MIN = 30
+
+/** Incidência do tópico na prova (dossiês); sem dado conta como média. */
+export type Incidencia = 'alta' | 'media' | 'baixa'
+/** SPEC 6.18: quem escolhe o assunto. Sem valor = ordem do edital (comportamento anterior). */
+export type ConteudoPlano = 'mentor' | 'livre'
+/** SPEC 6.16: Cronograma (datas e horários) ou Ciclo (sequência, sem blocos datados). */
+export type ModoPlano = 'cronograma' | 'ciclo'
 
 export type DisciplinaMeta = { id: string; w: number; nivel: number }
 export type ReforcoMeta = { id: string; disciplinaId: string; topicoId: string | null; nivel: NivelReforco; duracaoMin: number; expiresAt: string }
@@ -19,6 +27,9 @@ export type TopicoMeta = {
   revisaoEm: string | null
   temBateria: boolean
   infracao: boolean
+  incidencia?: Incidencia | null
+  /** há um card de continuação pendente deste tópico (6.15): não agendar outro bloco de estudo */
+  emAndamento?: boolean
 }
 
 export type EntradaMeta = {
@@ -32,6 +43,9 @@ export type EntradaMeta = {
   reforcos: ReforcoMeta[]
   topicos: TopicoMeta[]
   semanasDeUso: number
+  conteudo?: ConteudoPlano
+  /** no Ciclo a meta só aloca reforços: os blocos vêm da volta (6.17) */
+  modo?: ModoPlano
   fuso?: string
 }
 
@@ -79,13 +93,19 @@ export function distribuirBlocos(n: number, disciplinas: DisciplinaMeta[], p: Pa
   return r
 }
 
-type Bloco = { disciplinaId: string; activityType: TipoAtividade; topicoId: string | null }
+type Bloco = { disciplinaId: string; activityType: TipoAtividade | null; topicoId: string | null }
 
 /** Passo 5: escolhe o tipo (e o tópico) de cada bloco de uma disciplina. */
-function escolherTipos(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], concluidos: Set<string>, agendados: Set<string>, semanaInicio: string, p: Parametros): Bloco[] {
+function escolherTipos(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], concluidos: Set<string>, agendados: Set<string>, semanaInicio: string, p: Parametros, conteudo?: ConteudoPlano): Bloco[] {
   const out: Bloco[] = []
-  const add = (activityType: TipoAtividade, topicoId: string | null) => out.length < nd && out.push({ disciplinaId: d.id, activityType, topicoId })
-  const ts = topicos.filter((t) => t.disciplinaId === d.id).sort((a, b) => a.ordem - b.ordem)
+  const add = (activityType: TipoAtividade | null, topicoId: string | null) => out.length < nd && out.push({ disciplinaId: d.id, activityType, topicoId })
+  if (conteudo === 'livre') {
+    // Livre: só disciplina e tempo; o tópico e o tipo são escolhidos ao registrar.
+    for (let i = 0; i < nd; i++) add('livre', null)
+    return out
+  }
+  const doEdital = topicos.filter((t) => t.disciplinaId === d.id).sort((a, b) => a.ordem - b.ordem)
+  const ts = conteudo === 'mentor' ? ordenarTopicosMentor(doEdital) : doEdital
 
   if (ts.length === 0) {
     // Sem tópicos no edital: alterna estudo (Teoria se ℓ ≤ 2, Mapeamento se ℓ ≥ 3) e Questões.
@@ -99,21 +119,36 @@ function escolherTipos(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], con
   for (const t of ts) if (t.infracao && !questoes.has(t.id)) add('questoes', t.id), questoes.add(t.id)
   // 2. no máximo uma Revisão por semana
   const rev = ts.find((t) => t.teoriaConcluidaEm && diasEntre(t.teoriaConcluidaEm, semanaInicio) >= 7 && (!t.revisaoEm || diasEntre(t.revisaoEm, semanaInicio) >= 30))
-  if (rev) add('revisao', rev.id)
   // 3. Teoria concluída e sem bateria válida → Questões
-  for (const t of ts) if (t.teoriaConcluidaEm && !t.temBateria && !questoes.has(t.id)) add('questoes', t.id), questoes.add(t.id)
-  // 4. próximo tópico liberado, pela ordem do edital (recomeça após cada inclusão para liberar dependentes)
-  let progresso = true
-  while (out.length < nd && progresso) {
-    progresso = false
-    for (const t of ts) {
-      if (t.teoriaConcluidaEm || agendados.has(t.id)) continue
-      if (!t.prereqs.every((r) => concluidos.has(r) || agendados.has(r))) continue
-      add(t.leiSeca && d.nivel >= 2 ? 'lei_seca' : d.nivel >= 3 ? 'mapeamento' : 'teoria', t.id)
-      agendados.add(t.id)
-      progresso = true
-      break
+  const semBateria = ts.filter((t) => t.teoriaConcluidaEm && !t.temBateria && !questoes.has(t.id))
+  // 4. próximo tópico liberado (recomeça após cada inclusão para liberar dependentes)
+  const estudar = (limite: number) => {
+    let progresso = true
+    while (out.length < limite && progresso) {
+      progresso = false
+      for (const t of ts) {
+        if (t.teoriaConcluidaEm || agendados.has(t.id) || t.emAndamento) continue
+        if (!t.prereqs.every((r) => concluidos.has(r) || agendados.has(r))) continue
+        add(tipoEstudo(t.leiSeca, d.nivel), t.id)
+        agendados.add(t.id)
+        progresso = true
+        break
+      }
     }
+  }
+  const reforcar = () => {
+    if (rev) add('revisao', rev.id)
+    for (const t of semBateria) if (!questoes.has(t.id)) add('questoes', t.id), questoes.add(t.id)
+  }
+  if (conteudo === 'mentor') {
+    // Mentor: estudo por prioridade; revisões e questões de reforço por último, com a última vaga reservada a elas
+    const reserva = (rev || semBateria.length > 0) && nd - out.length >= 2 ? 1 : 0
+    estudar(nd - reserva)
+    reforcar()
+    estudar(nd)
+  } else {
+    reforcar()
+    estudar(nd)
   }
   // Sem mais tópicos para estudar: o resto vira Questões da disciplina.
   while (out.length < nd) add('questoes', null)
@@ -121,6 +156,7 @@ function escolherTipos(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], con
 }
 
 const ESTUDO: TipoAtividade[] = ['teoria', 'mapeamento', 'lei_seca']
+const ehEstudo = (t: TipoAtividade | null): boolean => t !== null && ESTUDO.includes(t)
 
 export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Meta {
   const fuso = e.fuso ?? FUSO
@@ -162,7 +198,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   // Passo 3 — aprofundamentos opcionais
   const aprofundamentos: ItemMeta[][] = dias.map(() => [])
   dias.forEach((d, i) => {
-    if (d.sobra >= APROFUNDAMENTO_MIN) {
+    if (e.modo !== 'ciclo' && d.sobra >= APROFUNDAMENTO_MIN) {
       d.sobra -= APROFUNDAMENTO_MIN
       aprofundamentos[i]!.push({ chave: chave('a'), kind: 'deepening', activityType: null, disciplinaId: '', topicoId: null, duracaoMin: APROFUNDAMENTO_MIN, data: d.data, ordem: 0 })
     }
@@ -176,9 +212,9 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   const concluidos = new Set(e.topicos.filter((t) => t.teoriaConcluidaEm).map((t) => t.id))
   const agendados = new Set<string>()
   const filas = new Map<string, Bloco[]>()
-  for (const d of e.disciplinas) filas.set(d.id, escolherTipos(d, porDisciplina[d.id] ?? 0, e.topicos, concluidos, agendados, e.semanaInicio, p))
+  for (const d of e.disciplinas) filas.set(d.id, escolherTipos(d, porDisciplina[d.id] ?? 0, e.topicos, concluidos, agendados, e.semanaInicio, p, e.conteudo))
   const ordemDisc = [...e.disciplinas].sort((a, b) => (porDisciplina[b.id] ?? 0) - (porDisciplina[a.id] ?? 0) || b.w - a.w || a.id.localeCompare(b.id))
-  if (e.semanasDeUso >= 3 && ordemDisc[0] && (porDisciplina[ordemDisc[0].id] ?? 0) > 0) {
+  if (e.conteudo !== 'livre' && e.semanasDeUso >= 3 && ordemDisc[0] && (porDisciplina[ordemDisc[0].id] ?? 0) > 0) {
     const fila = filas.get(ordemDisc[0].id)!
     fila[fila.length - 1] = { disciplinaId: ordemDisc[0].id, activityType: 'teste', topicoId: null }
   }
@@ -194,7 +230,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
     if (!algum) break
   }
   const prereqs = new Map(e.topicos.map((t) => [t.id, t.prereqs]))
-  const estudoNaSemana = new Set(sequencia.filter((b) => b.topicoId && ESTUDO.includes(b.activityType)).map((b) => b.topicoId!))
+  const estudoNaSemana = new Set(sequencia.filter((b) => b.topicoId && ehEstudo(b.activityType)).map((b) => b.topicoId!))
   const diaDoEstudo = new Map<string, number>()
   const livres = dias.map((d) => d.blocos)
   const contagem = dias.map(() => new Map<string, number>())
@@ -202,10 +238,10 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   /** Menor dia possível para o bloco, ou null se ainda depende de algo não alocado. */
   const diaMinimo = (b: Bloco): number | null => {
     if (!b.topicoId) return 0
-    const deps = ESTUDO.includes(b.activityType) ? (prereqs.get(b.topicoId) ?? []) : [b.topicoId, ...(prereqs.get(b.topicoId) ?? [])]
+    const deps = ehEstudo(b.activityType) ? (prereqs.get(b.topicoId) ?? []) : [b.topicoId, ...(prereqs.get(b.topicoId) ?? [])]
     let min = 0
     for (const r of deps) {
-      if (!estudoNaSemana.has(r) || (r === b.topicoId && ESTUDO.includes(b.activityType))) continue
+      if (!estudoNaSemana.has(r) || (r === b.topicoId && ehEstudo(b.activityType))) continue
       const dia = diaDoEstudo.get(r)
       if (dia === undefined) return null
       min = Math.max(min, dia)
@@ -220,7 +256,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
       livres[i]!--
       contagem[i]!.set(b.disciplinaId, (contagem[i]!.get(b.disciplinaId) ?? 0) + 1)
       porDia[i]!.push({ chave: chave('b'), kind: 'activity', activityType: b.activityType, disciplinaId: b.disciplinaId, topicoId: b.topicoId, duracaoMin: BLOCO_MIN, data: dias[i]!.data, ordem: 0 })
-      if (b.topicoId && ESTUDO.includes(b.activityType)) diaDoEstudo.set(b.topicoId, i)
+      if (b.topicoId && ehEstudo(b.activityType)) diaDoEstudo.set(b.topicoId, i)
       return true
     }
     return false

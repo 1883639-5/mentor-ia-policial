@@ -9,7 +9,7 @@ export type Edital = {
   duracaoMin: number
   blocos: { id: string; itens: number; minimoLiquido: number | null }[]
   disciplinas: { id: string; nome: string; bloco: string; itensEstimados: number; pasta?: string }[]
-  topicos: { id: string; disciplina: string; numero?: string; titulo: string; leiSeca?: boolean }[]
+  topicos: { id: string; disciplina: string; numero?: string; titulo: string; leiSeca?: boolean; incidencia?: 'alta' | 'media' | 'baixa'; incidenciaFonte?: string }[]
 }
 
 export const CONFIG_PADRAO = {
@@ -29,6 +29,8 @@ export const CONFIG_PADRAO = {
   nMinSimuladoDisciplina: 8,
   arenaMinDia: 15,
   pesoAlto: 0.2,
+  /** SPEC 6.15: sobra mínima (min) para o registro parcial gerar um card de continuação */
+  sobraMinima: 15,
   /** dia (AAAA-MM-DD) em que o onboarding foi concluído; conta as semanas de uso */
   inicioUso: '',
   /** dia da última notificação do Briefing das 8h */
@@ -55,8 +57,8 @@ export async function aplicarSeed(b: Banco, edital: Edital): Promise<void> {
     for (const [ordem, t] of edital.topicos.entries()) {
       await b.orm
         .insert(topics)
-        .values({ id: t.id, disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false })
-        .onConflictDoUpdate({ target: topics.id, set: { disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false } })
+        .values({ id: t.id, disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null })
+        .onConflictDoUpdate({ target: topics.id, set: { disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null } })
     }
     // Tópicos que saíram do edital: os blocos pendentes perdem o tópico; o tópico some se nada mais o usa
     // (bateria, bloco feito ou card ficam com o tópico antigo, para não perder histórico).

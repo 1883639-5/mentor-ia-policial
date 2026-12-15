@@ -41,7 +41,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -488,6 +488,90 @@ try {
   verificar(sem.ok && sem.valor.bandeja.some((i) => i.kind === 'reinforcement'), 'reforços do simulado na bandeja')
   const coruja = JSON.parse(readFileSync(join(dados, 'coruja-status.json'), 'utf8'))
   verificar(coruja.schemaVersion === 1 && typeof coruja.fala.texto === 'string', `coruja-status.json gravado: "${coruja.fala.texto}"`)
+
+  // ───────── Planejamento (SPEC 6.15–6.18): card aberto, assistente, Ciclo e incidência no Edital ─────────
+  await page.keyboard.press('Control+Shift+L') // volta ao tema escuro (o teste acima deixou o claro)
+  await page.waitForFunction(() => document.documentElement.dataset.tema === 'escuro')
+  saida = saidas[6]
+
+  // Card aberto: registra 30 min de um bloco de estudo ("parei no meio") e a sobra vira card
+  await page.keyboard.press('Control+3')
+  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.waitForTimeout(300)
+  const antes = (await page.evaluate(() => window.pf.semanaLer())).valor
+  const estudo = antes.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data && ['teoria', 'mapeamento', 'lei_seca'].includes(i.activityType) && i.duracaoMin >= 45)
+  verificar(!!estudo, 'havia um bloco de estudo pendente para abrir')
+  if (estudo) {
+    const rotulos = { teoria: 'Teoria', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca' }
+    await page.getByRole('button', { name: `Abrir card: ${rotulos[estudo.activityType]}, ${estudo.disciplina}`, exact: true }).first().click()
+    const painel = page.locator('aside[aria-label^="Card:"]')
+    await painel.waitFor()
+    verificar((await painel.getByText('Por que este bloco').count()) === 1, 'painel do card mostra "Por que este bloco"')
+    await capturar('01-card-aberto')
+    await painel.getByRole('spinbutton', { name: 'Minutos estudados' }).fill('30')
+    await painel.getByRole('radio', { name: /Parei no meio/ }).click()
+    await capturar('02-card-parei-no-meio')
+    await painel.getByRole('button', { name: /^Registrar 30 min/ }).click()
+    await page.getByText(/30 min registrados\./).waitFor()
+    const depois = (await page.evaluate(() => window.pf.semanaLer())).valor
+    const feito = depois.itens.find((i) => i.id === estudo.id)
+    verificar(feito?.status === 'concluido' && feito.concluidoMin === 30 && feito.parcial === true, 'card concluído com 30 min reais e marcado como "parei no meio"')
+    verificar(depois.bandeja.some((i) => i.continuacao && i.duracaoMin === estudo.duracaoMin - 30), `a sobra de ${estudo.duracaoMin - 30} min virou card de continuação na bandeja`)
+    await page.keyboard.press('Escape')
+  }
+
+  // Assistente: Ciclo com 4 matérias, conteúdo do Mentor
+  await page.getByRole('button', { name: 'Novo planejamento' }).click()
+  const assistente = page.getByRole('dialog', { name: 'Novo planejamento' })
+  await assistente.waitFor()
+  await capturar('03-assistente-modo', false)
+  await assistente.getByRole('button', { name: 'Continuar' }).click()
+  await assistente.getByText('Começar com').waitFor()
+  await capturar('04-assistente-materias', false)
+  verificar((await assistente.locator('input[type="checkbox"]:checked').count()) === 4, 'assistente sugere 4 matérias de partida')
+  await assistente.getByRole('button', { name: 'Continuar' }).click()
+  await capturar('05-assistente-conteudo', false)
+  await assistente.getByRole('button', { name: 'Continuar' }).click()
+  await assistente.getByRole('table', { name: 'Minutos por matéria' }).waitFor()
+  await capturar('06-assistente-resumo', false)
+  await assistente.getByRole('button', { name: 'Criar planejamento' }).click()
+  await page.getByText(/Ciclo criado/).waitFor()
+  await page.waitForTimeout(400)
+  const cic = (await page.evaluate(() => window.pf.semanaLer())).valor
+  verificar(cic.planejamento?.modo === 'ciclo' && cic.ciclo?.resumo.length === 4, 'Ciclo criado com 4 matérias na volta 1')
+  verificar(cic.ciclo?.sequencia.length > 0 && cic.ciclo.sequencia.every((x) => x.minutos <= 60), 'sequência da volta em sessões de até 60 min')
+  await capturar('07-semana-ciclo')
+
+  // Registrar a sugestão de hoje no Ciclo
+  // Hoje pode estar cheio (reforço + estudo já registrado): então a primeira projeção também serve.
+  const sugestao = page.getByRole('button', { name: /^(Sugestão de hoje|Projeção):/ }).first()
+  if ((await sugestao.count()) > 0) {
+    await sugestao.click()
+    const painelCiclo = page.locator('aside[aria-label^="Card:"]')
+    await painelCiclo.waitFor()
+    await painelCiclo.getByRole('spinbutton', { name: 'Minutos estudados' }).fill('20')
+    await painelCiclo.getByRole('button', { name: /^Registrar 20 min/ }).click()
+    await page.getByText(/20 min registrados\./).waitFor()
+    const ap = (await page.evaluate(() => window.pf.semanaLer())).valor
+    verificar(ap.ciclo.resumo.reduce((a, r) => a + r.feitoMin, 0) >= 20, 'registro de 20 min entra na volta do ciclo')
+    await capturar('08-ciclo-registrado')
+  } else verificar(false, 'havia uma sessão do Ciclo para registrar')
+
+  // Edital: incidência por tópico, com ajuste do usuário
+  await page.getByRole('button', { name: 'Edital' }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  await page.getByRole('button', { name: /Contabilidade/ }).first().click()
+  await page.getByRole('button', { name: 'Mais cobrados' }).click()
+  const grupo = page.getByRole('group', { name: /^Incidência de / }).first()
+  await grupo.waitFor()
+  await grupo.scrollIntoViewIfNeeded()
+  await capturar('09-edital-incidencia')
+  const nomeTopico = (await grupo.getAttribute('aria-label')).replace('Incidência de ', '')
+  await grupo.getByRole('button', { name: 'Baixa' }).click()
+  await page.getByText(/Incidência de .* ajustada para baixa/).waitFor()
+  const ed = (await page.evaluate(() => window.pf.editalProgresso())).valor
+  const t = ed.flatMap((d) => d.topicos).find((x) => x.titulo === nomeTopico)
+  verificar(t?.incidencia === 'baixa' && t.incidenciaUsuario === 'baixa' && t.incidenciaDossie === 'alta', 'ajuste do usuário prevalece sobre o dossiê (e o dossiê continua guardado)')
 
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)
 } catch (e) {

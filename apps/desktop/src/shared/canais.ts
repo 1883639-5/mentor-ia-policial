@@ -39,9 +39,20 @@ import type {
   FiltroHistorico,
   ItemHistorico,
   PreviaEdicao,
-  ResultadoEdicao
+  ResultadoEdicao,
+  AlteracaoItem,
+  CicloVisao,
+  DetalheBloco,
+  EntradaBloco,
+  EntradaPlanejamento,
+  Planejamento,
+  PlanejamentoLido,
+  PreviaPlanejamento,
+  ResultadoBloco,
+  SemanaCompleta,
+  SessaoVisao
 } from '@pf/database'
-import type { ResultadoBateria, ResultadoSimulado, ResumoHistorico } from '@pf/core-engine'
+import type { Incidencia, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -108,7 +119,18 @@ export const CANAIS = {
   // Histórico de estudos
   historicoListar: 'historico:listar',
   sessaoEditar: 'sessao:editar',
-  sessaoPrever: 'sessao:prever'
+  sessaoPrever: 'sessao:prever',
+  // Planejamento (SPEC 6.15 a 6.18)
+  planejamentoLer: 'planejamento:ler',
+  planejamentoPrevia: 'planejamento:previa',
+  planejamentoCriar: 'planejamento:criar',
+  cicloAjustar: 'ciclo:ajustar',
+  blocoRegistrar: 'bloco:registrar',
+  blocoDesfazer: 'bloco:desfazer',
+  blocoDetalhe: 'bloco:detalhe',
+  itemEditar: 'item:editar',
+  itemExcluir: 'item:excluir',
+  incidenciaDefinir: 'edital:incidencia'
 } as const
 
 export type Onboarding = {
@@ -130,7 +152,8 @@ export type ApiPf = {
   disponibilidadeLer(): Promise<Resposta<number[]>>
   disponibilidadeSalvar(minutos: number[]): Promise<Resposta<null>>
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
-  bateriaRegistrar(e: EntradaBateria): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null }>>
+  /** Com `metaItemId`, a bateria também conclui o card do calendário (Questões e Teste). */
+  bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null }): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
   tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual' }): Promise<Resposta<{ id: string }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>
@@ -142,8 +165,8 @@ export type ApiPf = {
   escolherPasta(titulo: string): Promise<Resposta<string | null>>
   escolherArquivo(titulo: string): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<null>>
-  semanaLer(): Promise<Resposta<Semana>>
-  metaRegerar(): Promise<Resposta<Semana>>
+  semanaLer(): Promise<Resposta<SemanaCompleta>>
+  metaRegerar(): Promise<Resposta<SemanaCompleta>>
   /** data null devolve o item para a bandeja. Recusa com a mensagem da trava didática. */
   itemMover(id: string, data: string | null, ordem: number): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
   itemConcluir(id: string, concluido: boolean): Promise<Resposta<null>>
@@ -187,6 +210,18 @@ export type ApiPf = {
   /** Edita bateria ou tempo; devolve o que foi desfeito e o que foi gerado de novo. */
   sessaoEditar(id: string, alt: AlteracaoSessao): Promise<Resposta<ResultadoEdicao>>
   sessaoPrever(id: string, alt: AlteracaoSessao): Promise<Resposta<PreviaEdicao>>
+  planejamentoLer(): Promise<Resposta<PlanejamentoLido>>
+  planejamentoPrevia(e: EntradaPlanejamento): Promise<Resposta<PreviaPlanejamento>>
+  planejamentoCriar(e: EntradaPlanejamento): Promise<Resposta<Planejamento>>
+  /** Minutos por matéria na volta do ciclo; refaz as sessões pendentes. */
+  cicloAjustar(voltaMin: Record<string, number>): Promise<Resposta<null>>
+  blocoRegistrar(e: EntradaBloco): Promise<Resposta<ResultadoBloco>>
+  blocoDesfazer(itemId: string): Promise<Resposta<null>>
+  blocoDetalhe(itemId: string): Promise<Resposta<DetalheBloco>>
+  itemEditar(id: string, alt: AlteracaoItem): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
+  itemExcluir(id: string): Promise<Resposta<null>>
+  /** null volta a valer a incidência do dossiê. */
+  incidenciaDefinir(topicoId: string, nivel: Incidencia | null): Promise<Resposta<null>>
   /** Progresso da indexação dos materiais (utility process). Devolve a função que cancela. */
   aoMudarMateriais(fn: (e: EstadoIndexador) => void): () => void
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
@@ -233,4 +268,17 @@ export type {
   PreviaEdicao,
   ResultadoEdicao,
   ResumoHistorico,
+  AlteracaoItem,
+  CicloVisao,
+  DetalheBloco,
+  EntradaBloco,
+  EntradaPlanejamento,
+  Incidencia,
+  Planejamento,
+  PlanejamentoLido,
+  PreviaPlanejamento,
+  ResultadoBloco,
+  SemanaCompleta,
+  SessaoVisao,
+  TipoAtividade,
   Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }

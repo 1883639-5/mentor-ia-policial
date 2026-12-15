@@ -1,0 +1,33 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+body{position:relative}
+.fundo{position:absolute;inset:0;background:rgb(5 7 11/.72)}[data-tema=claro] .fundo{background:rgb(15 23 42/.45)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:780px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgb(0 0 0/.35)}
+.passos{display:flex;gap:6px}.passos span{flex:1;font-size:12px;font-weight:600;color:var(--mu);border-top:3px solid var(--bd);padding-top:7px}
+.passos span.ok{border-color:var(--ok);color:var(--ok-tx)}.passos span.on{border-color:var(--gold);color:var(--gold-tx)}
+.opc{border:1px solid var(--bd);border-radius:10px;padding:14px 16px;display:flex;gap:12px}
+.opc.on{border-color:var(--gold);background:var(--gold-bg)}
+.opc i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mu);flex:none;margin-top:2px}.opc.on i{border:6px solid var(--gold)}
+.opc b{font-size:14.5px}.opc p{font-size:12.5px;color:var(--mu);margin-top:3px;line-height:1.5}
+.pe{display:flex;justify-content:space-between;align-items:center}
+.fake{opacity:.35;pointer-events:none}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<main class="main fake"><div class="sobre">SEMANA 14 – 20 DEZ</div><h1>Semana</h1><div class="cartao" style="flex:1"></div></main><div class="fundo"></div>
+<style>.vt{display:grid;grid-template-columns:1fr 120px 150px;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--bd);font-size:13px}
+.vt:first-child{border-top:0;background:var(--bg);font-size:11px;font-weight:600;color:var(--mu)}
+.in{border:1px solid var(--bd);border-radius:6px;padding:4px 8px;background:var(--bg);font:600 13px 'JetBrains Mono';width:86px}</style>
+<div class="modal" role="dialog"><div class="pe"><h2>Novo planejamento</h2><span class="btn sm">✕</span></div>
+<div class="passos"><span class="ok">1 · Ciclo ✓</span><span class="ok">2 · 4 matérias ✓</span><span class="ok">3 · Mentor ✓</span><span class="on">4 · Resumo</span></div>
+<div class="pe"><span style="font-size:13px">Uma volta do ciclo <span class="mu">≈ uma semana da sua disponibilidade (18h15 sem a Arena; arredondado em meias horas)</span></span><span class="btn sm">Recalcular</span></div>
+<div style="border:1px solid var(--bd);border-radius:10px;overflow:hidden">
+<div class="vt"><span>MATÉRIA</span><span>POR VOLTA</span><span>SESSÕES DE ATÉ 60 MIN</span></div>
+<div class="vt"><b>Informática</b><span class="in">8h30</span><span class="mu">9 sessões</span></div>
+<div class="vt"><b>Contabilidade</b><span class="in">7h00</span><span class="mu">7 sessões</span></div>
+<div class="vt"><b>Português</b><span class="in">2h00</span><span class="mu">2 sessões</span></div>
+<div class="vt"><b>D. Constitucional</b><span class="in">1h00</span><span class="mu">1 sessão</span></div>
+<div class="vt" style="background:var(--bg)"><b>Total</b><span class="num"><b>18h30</b></span><span class="mu">19 sessões, intercaladas</span></div></div>
+<div class="cartao" style="padding:10px 14px;font-size:12.5px;background:var(--bg);line-height:1.6"><b>Começa por:</b> <span class="mu">Informática · Segurança → Contabilidade · Escrituração → Informática · Redes → Português · Regência…</span><br><b>Ao criar:</b> <span class="mu">os 24 blocos pendentes do cronograma atual saem; 3 reforços com prazo e tudo que você já registrou ficam.</span></div>
+<div class="pe"><span class="mu" style="font-size:12px">Ctrl Enter cria · Esc fecha</span><div class="row"><span class="btn">Voltar</span><span class="btn pri">Criar planejamento</span></div></div></div>
+</body></html>

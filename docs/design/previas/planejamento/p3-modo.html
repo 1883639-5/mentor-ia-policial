@@ -1,0 +1,25 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+body{position:relative}
+.fundo{position:absolute;inset:0;background:rgb(5 7 11/.72)}[data-tema=claro] .fundo{background:rgb(15 23 42/.45)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:780px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgb(0 0 0/.35)}
+.passos{display:flex;gap:6px}.passos span{flex:1;font-size:12px;font-weight:600;color:var(--mu);border-top:3px solid var(--bd);padding-top:7px}
+.passos span.ok{border-color:var(--ok);color:var(--ok-tx)}.passos span.on{border-color:var(--gold);color:var(--gold-tx)}
+.opc{border:1px solid var(--bd);border-radius:10px;padding:14px 16px;display:flex;gap:12px}
+.opc.on{border-color:var(--gold);background:var(--gold-bg)}
+.opc i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mu);flex:none;margin-top:2px}.opc.on i{border:6px solid var(--gold)}
+.opc b{font-size:14.5px}.opc p{font-size:12.5px;color:var(--mu);margin-top:3px;line-height:1.5}
+.pe{display:flex;justify-content:space-between;align-items:center}
+.fake{opacity:.35;pointer-events:none}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<main class="main fake"><div class="sobre">SEMANA 14 – 20 DEZ</div><h1>Semana</h1><div class="cartao" style="flex:1"></div></main><div class="fundo"></div>
+<div class="modal" role="dialog"><div class="pe"><h2>Novo planejamento</h2><span class="btn sm">✕</span></div>
+<div class="passos"><span class="on">1 · Modo</span><span>2 · Matérias</span><span>3 · Conteúdo</span><span>4 · Resumo</span></div>
+<span class="mu" style="font-size:13px">Como você quer organizar o estudo a partir de agora?</span>
+<div class="opc on"><i></i><div><b>Ciclo de estudos</b><p>Você roda as matérias em sequência, sem data marcada. O Mentor calcula quanto tempo cada uma recebe por volta, e o dia que você estudar menos só empurra a sequência. Bom quando a rotina varia.</p></div></div>
+<div class="opc"><i></i><div><b>Cronograma</b><p>O Mentor distribui os blocos nos dias da semana conforme sua disponibilidade (como hoje). Bom quando a rotina é fixa. Atrasos ativam o Modo Atraso.</p></div></div>
+<div class="cartao" style="padding:10px 14px;font-size:12.5px;background:var(--bg)"><b>Nos dois modos:</b> <span class="mu">reforços com prazo, trava didática e Falso Domínio continuam valendo. Registros, níveis e o histórico não mudam.</span></div>
+<div class="pe"><span class="mu" style="font-size:12px">Planejamento atual: Cronograma · 11 matérias · desde 14/12</span><div class="row"><span class="btn">Cancelar</span><span class="btn pri">Continuar</span></div></div></div>
+</body></html>

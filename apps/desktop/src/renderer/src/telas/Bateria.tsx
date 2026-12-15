@@ -40,7 +40,7 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
 }
 
 export function Bateria() {
-  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo } = useEstado()
+  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar } = useEstado()
   const [disciplinaId, setDisciplinaId] = useState(preBateria?.disciplinaId ?? '')
   const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
   const [agoraCampo] = useState(() => paraCampo(new Date().toISOString()))
@@ -69,7 +69,7 @@ export function Bateria() {
 
   // Tópicos da disciplina escolhida (vazio até o edital oficial ser transcrito).
   useEffect(() => {
-    setTopicoId('')
+    setTopicoId(preBateria && preBateria.disciplinaId === disciplinaId ? (preBateria.topicoId ?? '') : '')
     void pf('editalProgresso')
       .then((e) => setTopicos(e.find((d) => d.id === disciplinaId)?.topicos ?? []))
       .catch(() => setTopicos([]))
@@ -100,15 +100,18 @@ export function Bateria() {
         gabarito,
         causas,
         duracaoMin: duracao,
-        ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: 'cronometro' as const } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) })
+        ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: preBateria.source } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) }),
+        ...(preBateria?.metaItemId ? { metaItemId: preBateria.metaItemId } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       avisar('ok', `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
       setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)
       setFalso(res.falsoDominio)
+      if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
       if (preBateria) {
         setPreBateria(null)
-        setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
+        if (preBateria.source === 'cronometro') setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
+        if (preBateria.metaItemId && !res.blocoErro) navegar('semana')
       }
       setC(0)
       setE(0)
@@ -140,7 +143,7 @@ export function Bateria() {
 
   return (
     <>
-      <Titulo sobre={`BATERIA · ${dataCurta(new Date())}${preBateria ? ' · DO CRONÔMETRO' : ''}`}>Registrar bateria</Titulo>
+      <Titulo sobre={`BATERIA · ${dataCurta(new Date())}${preBateria ? (preBateria.metaItemId ? ' · DO CALENDÁRIO' : ' · DO CRONÔMETRO') : ''}`}>Registrar bateria</Titulo>
       {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
       {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
 

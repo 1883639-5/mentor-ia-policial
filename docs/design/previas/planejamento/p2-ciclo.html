@@ -1,0 +1,45 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+</head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<style>
+.faixa{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.mat{padding:11px 13px;display:flex;flex-direction:column;gap:6px}
+.mat.prox{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.bar{height:6px;border-radius:3px;background:var(--neutro);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.mat.prox .bar i{background:var(--gold)}
+.grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:1}
+.dia{display:flex;flex-direction:column;gap:6px}
+.cab{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:0 2px 6px;border-bottom:1px solid var(--bd)}
+.cab span{font:500 10.5px 'JetBrains Mono';color:var(--mu)}
+.hoje .cab{color:var(--gold-tx);border-color:var(--gold)}
+.bl{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:7px;display:flex;flex-direction:column;gap:3px}
+.bl b{font-size:12px;line-height:1.25}.bl .num{font-size:10.5px;color:var(--mu)}
+.bl.feito{opacity:.6}.bl.proj{background:transparent;border-style:dashed}.bl.proj b{color:var(--mu)}
+.bl.sug{border-color:var(--gold)}.bl.ref{border-color:var(--al);background:var(--al-bg)}
+.legenda{display:flex;gap:16px;font-size:12px;color:var(--mu)}
+.legenda i{display:inline-block;width:18px;height:10px;border-radius:3px;border:1px solid var(--bd);margin-right:6px;vertical-align:-1px}
+</style>
+<main class="main">
+<div class="row" style="justify-content:space-between"><div><div class="sobre">SEMANA 14 – 20 DEZ · CICLO · VOLTA 2 · MENTOR ESCOLHE</div><h1>Semana</h1></div>
+<div class="row"><span class="seg"><span>Cronograma</span><span class="on">Ciclo</span></span><span class="btn">Ajustar ciclo</span><span class="btn">Novo planejamento</span></div></div>
+<section class="faixa">
+<div class="cartao mat"><div class="row" style="justify-content:space-between"><b>Informática</b><span class="num mu" style="font-size:11.5px">0h55 de 8h30</span></div><div class="bar"><i style="width:11%"></i></div><span class="mu" style="font-size:12px">Saldo 7h35</span></div>
+<div class="cartao mat prox"><div class="row" style="justify-content:space-between"><b>Contabilidade</b><span class="num mu" style="font-size:11.5px">0h00 de 7h00</span></div><div class="bar"><i style="width:0%"></i></div><span class="gd" style="font-size:12px;font-weight:600">Próxima sessão · Escrituração</span></div>
+<div class="cartao mat"><div class="row" style="justify-content:space-between"><b>Português</b><span class="num mu" style="font-size:11.5px">1h00 de 2h00</span></div><div class="bar"><i style="width:50%"></i></div><span class="mu" style="font-size:12px">Saldo 1h00</span></div>
+<div class="cartao mat"><div class="row" style="justify-content:space-between"><b>D. Constitucional</b><span class="num mu" style="font-size:11.5px">1h00 de 1h00</span></div><div class="bar"><i style="width:100%"></i></div><span class="ok" style="font-size:12px">Fechada nesta volta</span></div>
+</section>
+<section class="cartao" style="padding:9px 14px;display:flex;gap:8px;align-items:center;font-size:12.5px;flex-wrap:wrap"><span class="sobre" style="margin-right:4px">SEQUÊNCIA DA VOLTA 2</span><span class="ok">Inf ✓</span>·<span class="ok">Port ✓</span>·<span class="ok">D.Const ✓</span>·<span class="chip c-gold">Cont ▶</span>·<span class="mu">Inf · Cont · Inf · Port · Cont · Inf · Cont · Inf · Cont · Inf · Cont · Inf · Cont · Inf</span><span class="mu" style="margin-left:auto">19 sessões · 18h30</span>
+</section>
+<section class="grade">
+<div class="dia"><div class="cab">Seg 14<span>3h15</span></div><div class="bl feito"><b>Português · Concordância</b><span class="num">Teoria · 60 ✓</span></div><div class="bl feito"><b>Informática · Redes</b><span class="num">Questões · 55 ✓</span></div><div class="bl feito ref"><b>Reforço · RLM</b><span class="num">30 ✓</span></div></div>
+<div class="dia hoje"><div class="cab">Ter 15 · hoje<span>2h00 livres</span></div><div class="bl feito"><b>D. Const. · Art. 5º</b><span class="num">Mapeamento · 60 ✓</span></div><div class="bl sug"><span class="chip c-gold" style="align-self:start">Sugestão de hoje</span><b>Contabilidade · Escrituração</b><span class="num">Teoria · 60</span></div><div class="bl sug"><b>Informática · Segurança</b><span class="num">Teoria · 60</span></div></div>
+<div class="dia"><div class="cab">Qua 16<span>projeção</span></div><div class="bl proj"><b>Informática · Segurança</b><span class="num">Teoria · 60</span></div><div class="bl proj"><b>Contabilidade · DRE</b><span class="num">Teoria · 60</span></div></div>
+<div class="dia"><div class="cab">Qui 17<span>projeção</span></div><div class="bl proj"><b>Informática · Segurança</b><span class="num">Questões · 60</span></div><div class="bl proj"><b>Contabilidade · DRE</b><span class="num">Questões · 60</span></div></div>
+<div class="dia"><div class="cab">Sex 18<span>projeção</span></div><div class="bl proj"><b>Informática · Nuvem</b><span class="num">Teoria · 60</span></div><div class="bl proj"><b>Português · Regência</b><span class="num">Teoria · 60</span></div></div>
+<div class="dia"><div class="cab">Sáb 19<span>projeção</span></div><div class="bl proj"><b>Informática · Linux</b><span class="num">Teoria · 60</span></div><div class="bl proj"><b>Contabilidade · Balanço</b><span class="num">Teoria · 60</span></div><div class="bl proj"><b>Informática · Linux</b><span class="num">Questões · 60</span></div></div>
+<div class="dia"><div class="cab">Dom 20<span>projeção</span></div><div class="bl proj"><b>Contabilidade · Balanço</b><span class="num">Questões · 60</span></div><div class="bl proj"><b>Português · Regência</b><span class="num">Teoria · 60</span></div></div>
+</section>
+<div class="legenda"><span><i style="opacity:.6;background:var(--sf)"></i>feito</span><span><i style="border-color:var(--gold)"></i>sugestão de hoje: clique para registrar</span><span><i style="border-style:dashed"></i>projeção: muda a cada registro</span><span>No ciclo a ordem manda: os dias futuros não se arrastam.</span></div>
+</main>
+</body></html>

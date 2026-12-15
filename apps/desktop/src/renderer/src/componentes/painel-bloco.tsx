@@ -1,0 +1,527 @@
+// SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
+import { textoPrazo, type TipoAtividade } from '@pf/core-engine'
+import { Check, ExternalLink, Lightbulb, Pencil, Star, Timer, Trash2, Undo2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
+import { pf } from '../api'
+import { useEstado } from '../estado'
+import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
+import { chipItem, DIAS_CURTOS, DIAS_LONGOS, rotuloItem } from '../itens'
+import { somarDias } from '@pf/core-engine'
+import { EditorBizu } from './bizu'
+import { Markdown } from './markdown'
+import { Modal } from './modal'
+import { Botao, campoBase, cx, lerInteiro } from './ui'
+
+const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
+  { v: 'teoria', r: 'Teoria' },
+  { v: 'mapeamento', r: 'Mapeamento' },
+  { v: 'lei_seca', r: 'Lei Seca' },
+  { v: 'questoes', r: 'Questões' },
+  { v: 'revisao', r: 'Revisão' },
+  { v: 'teste', r: 'Teste' }
+]
+
+type Props = {
+  itemId: string
+  semanaInicio: string
+  hoje: string
+  agora: string
+  onFechar(): void
+  /** recarrega a semana depois de qualquer mudança */
+  onMudou(): void
+  mover(id: string, data: string | null, ordem: number): void
+}
+
+function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; onFechar(): void; onSalvo(): void }) {
+  const { avisar } = useEstado()
+  const i = d.item
+  const [duracao, setDuracao] = useState(i.duracaoMin)
+  const [tipo, setTipo] = useState<TipoAtividade>(i.activityType ?? 'teoria')
+  const [topicoId, setTopicoId] = useState(i.topicoId ?? '')
+  const [erro, setErro] = useState<string | null>(null)
+  const atividade = i.kind === 'activity'
+  const salvar = () => {
+    setErro(null)
+    void pf('itemEditar', i.id, {
+      duracaoMin: duracao,
+      ...(atividade ? { tipo, topicoId: topicoId || null } : {})
+    })
+      .then((r) => (r.ok ? (avisar('ok', 'Card atualizado.'), onSalvo()) : setErro(r.mensagem)))
+      .catch((e: Error) => setErro(e.message))
+  }
+  const rotulo = 'flex flex-col gap-1.5 text-[13px] text-mu'
+  return (
+    <Modal titulo="Editar card" onFechar={onFechar} largura={520}>
+      <div onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), salvar())} className="flex flex-col gap-3.5">
+        <label className={rotulo}>
+          Duração (min)
+          <input type="number" min={1} max={1440} value={duracao} onChange={(e) => setDuracao(lerInteiro(e.target.value))} className={cx(campoBase, 'num w-28')} />
+        </label>
+        {atividade && (
+          <>
+            <label className={rotulo}>
+              Tipo
+              <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoAtividade)} className={campoBase}>
+                {i.activityType === 'livre' && <option value="livre">Estudo livre</option>}
+                {TIPOS_EDICAO.map((t) => (
+                  <option key={t.v} value={t.v}>
+                    {t.r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={rotulo}>
+              Tópico
+              <select value={topicoId} onChange={(e) => setTopicoId(e.target.value)} className={campoBase}>
+                <option value="">Sem tópico (escolho na hora)</option>
+                {topicos.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.titulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        {erro && (
+          <p role="alert" className="m-0 rounded-md border border-al bg-al-bg px-3 py-2 text-[13px] text-al-tx">
+            {erro}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Botao onClick={onFechar}>Cancelar</Botao>
+          <Botao variante="primario" onClick={salvar} disabled={duracao < 1}>
+            Salvar
+          </Botao>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMudou, mover }: Props) {
+  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono } = useEstado()
+  const [d, setD] = useState<DetalheBloco | null>(null)
+  const [bizu, setBizu] = useState<{ md: string; doTopico: boolean } | null>(null)
+  const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
+  const [minutos, setMinutos] = useState(60)
+  const [fim, setFim] = useState<'terminei' | 'parei'>('parei')
+  const [quando, setQuando] = useState<string | null>(null)
+  const [soTempo, setSoTempo] = useState(false)
+  const [escolhaDisc, setEscolhaDisc] = useState('')
+  const [escolhaTopico, setEscolhaTopico] = useState('')
+  const [escolhaTipo, setEscolhaTipo] = useState<TipoAtividade>('teoria')
+  const [editando, setEditando] = useState(false)
+  const [editandoBizu, setEditandoBizu] = useState(false)
+  const [excluir, setExcluir] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+  const [versao, setVersao] = useState(0)
+  const campoAgora = useMemo(() => paraCampo(new Date().toISOString()), [])
+
+  const ler = useCallback(
+    () =>
+      pf('blocoDetalhe', itemId)
+        .then(setD)
+        .catch((e: Error) => avisar('erro', e.message)),
+    [itemId, avisar]
+  )
+  useEffect(() => {
+    setD(null)
+    setExcluir(false)
+    setSoTempo(false)
+    setQuando(null)
+  }, [itemId])
+  useEffect(() => void ler(), [ler, versao])
+  useEffect(() => {
+    pf('bizuDoItem', itemId)
+      .then(setBizu)
+      .catch(() => setBizu(null))
+  }, [itemId, versao])
+
+  const item = d?.item
+  const disciplinaId = item?.disciplinaId ?? escolhaDisc
+  useEffect(() => {
+    if (!disciplinaId) return setTopicos([])
+    void pf('editalProgresso')
+      .then((ds) => setTopicos(ds.find((x) => x.id === disciplinaId)?.topicos ?? []))
+      .catch(() => setTopicos([]))
+  }, [disciplinaId])
+  useEffect(() => {
+    if (!item) return
+    const falta = item.duracaoMin - (item.status === 'pendente' ? (item.concluidoMin ?? 0) : 0)
+    setMinutos(Math.max(1, falta))
+    setFim(item.kind === 'reinforcement' ? 'parei' : item.volta !== null ? 'terminei' : 'terminei')
+  }, [item?.id, item?.duracaoMin, item?.concluidoMin, item?.status]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !editando && !editandoBizu && onFechar()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onFechar, editando, editandoBizu])
+
+  if (!d || !item) return <aside className="sticky top-4 w-[360px] flex-none rounded-[10px] border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
+
+  const pendente = item.status === 'pendente' || item.status === 'adiado'
+  const reforco = item.kind === 'reinforcement'
+  const aprofundamento = item.kind === 'deepening'
+  const livre = item.activityType === 'livre'
+  const bateria = item.activityType === 'questoes' || item.activityType === 'teste'
+  const feitoAntes = pendente ? (item.concluidoMin ?? 0) : 0
+  const falta = Math.max(0, item.duracaoMin - feitoAntes)
+  const dia = item.data ? `${DIAS_CURTOS[(new Date(`${item.data}T12:00:00Z`).getUTCDay() + 6) % 7]!.toUpperCase()} ${Number(item.data.slice(8))}` : 'BANDEJA'
+  const titulo = aprofundamento ? 'Aprofundamento: você escolhe' : `${item.disciplina ?? ''}${item.topico ? ` · ${item.topico}` : ''}`
+  const emCiclo = item.volta !== null
+  const mostraTempo = pendente && (!bateria || soTempo)
+  const incidencia = d.incidencia
+  const motivos = [...d.motivos, ...(reforco && item.expiresAt ? [textoPrazo(item.expiresAt, agora)] : [])]
+  const rapidos = [...new Set([15, 30, 45, 60, falta].filter((x) => x > 0 && x <= 1440))].sort((a, b) => a - b)
+  const precisaDisciplina = aprofundamento && !escolhaDisc
+
+  const atualizar = () => {
+    setVersao((v) => v + 1)
+    onMudou()
+  }
+
+  const registrar = () => {
+    if (salvando || minutos < 1 || precisaDisciplina) return
+    setSalvando(true)
+    void pf('blocoRegistrar', {
+      itemId,
+      minutos,
+      terminou: reforco ? false : fim === 'terminei',
+      ...(quando ? { iniciadaEm: deCampo(quando) } : {}),
+      ...(aprofundamento ? { disciplinaId: escolhaDisc } : {}),
+      ...(livre || aprofundamento ? { topicoId: escolhaTopico || null } : {}),
+      ...(livre ? { tipo: escolhaTipo } : {})
+    })
+      .then((r) => {
+        const partes = [`${horas(minutos)} registrados.`]
+        if (r.sobraMin > 0) partes.push(`Os ${r.sobraMin} min que faltaram viraram um card na bandeja.`)
+        if (!r.concluido && r.pendenteMin > 0) partes.push(`Faltam ${r.pendenteMin} min.`)
+        avisar('ok', partes.join(' '))
+        atualizar()
+        void recarregar()
+      })
+      .catch((e: Error) => avisar('erro', e.message))
+      .finally(() => setSalvando(false))
+  }
+
+  const lancarBateria = () => {
+    setPreBateria({ disciplinaId: disciplinaId, duracaoMin: Math.max(1, falta), iniciadaEm: new Date(Date.now() - Math.max(1, falta) * 60_000).toISOString(), source: 'manual', topicoId: item.topicoId, metaItemId: item.id })
+    navegar('bateria')
+  }
+
+  const abrirNoCronometro = () => {
+    setCrono((c) => ({ ...c, disciplinaId, alvoMin: Math.max(1, falta) }))
+    navegar('foco')
+  }
+
+  const desfazer = () =>
+    void pf('blocoDesfazer', itemId)
+      .then(() => (avisar('ok', 'Registro desfeito. O card voltou a pendente.'), atualizar(), recarregar()))
+      .catch((e: Error) => avisar('erro', e.message))
+
+  const apagar = () => {
+    if (!excluir) return setExcluir(true)
+    void pf('itemExcluir', itemId)
+      .then(() => (avisar('ok', 'Card excluído.'), onMudou(), onFechar()))
+      .catch((e: Error) => avisar('erro', e.message))
+  }
+
+  const secao = 'flex flex-col gap-2 border-t border-bd pt-3'
+  const sobre = 'num text-[11px] font-medium tracking-[1.5px] text-mu'
+
+  return (
+    <aside aria-label={`Card: ${titulo}`} className="an-tela sticky top-4 flex max-h-[calc(100vh-48px)] w-[360px] flex-none flex-col gap-3 overflow-y-auto rounded-[10px] border border-bd bg-sf p-4">
+      <div className="flex items-start justify-between gap-2">
+        <span className={sobre}>
+          {dia}
+          {emCiclo ? ` · VOLTA ${item.volta}` : ''}
+          {item.continuacao ? ' · CONTINUAÇÃO' : ''}
+        </span>
+        <button type="button" onClick={onFechar} className="flex h-7 cursor-pointer items-center gap-1 rounded-md border border-bd bg-transparent px-2 text-xs text-mu hover:text-tx">
+          <X size={13} aria-hidden /> Esc
+        </button>
+      </div>
+      <h2 className="m-0 font-titulo text-[19px] leading-tight font-bold">{titulo}</h2>
+      <div className="flex flex-wrap gap-1.5">
+        <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', chipItem(item))}>
+          {rotuloItem(item)} · {item.duracaoMin} min
+        </span>
+        {incidencia?.nivel === 'alta' && <span className="rounded-full bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx">Mais cobrado</span>}
+        {incidencia && incidencia.nivel !== 'alta' && <span className="rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold text-tx">Incidência {incidencia.nivel === 'media' ? 'média' : 'baixa'}</span>}
+        {item.status === 'concluido' && <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
+      </div>
+
+      <div className="flex flex-col gap-1 rounded-lg border border-bd bg-bg px-3 py-2.5">
+        <strong className="text-[13px]">Por que este bloco</strong>
+        <span className="text-[13px] leading-snug text-mu">{motivos.join(' · ') || '—'}</span>
+        {incidencia && <span className="text-[11px] text-mu">{incidencia.origem === 'usuario' ? 'Incidência ajustada por você.' : incidencia.fonte ? `Fonte: ${incidencia.fonte}.` : ''}</span>}
+      </div>
+
+      {/* ---------- registrar ---------- */}
+      {pendente && (
+        <section aria-label="Registrar estudo" className="flex flex-col gap-2.5">
+          <span className={sobre}>REGISTRAR ESTUDO</span>
+          {feitoAntes > 0 && (
+            <span className="text-xs text-mu">
+              Já registrado: {horas(feitoAntes)} · faltam {horas(falta)}.
+            </span>
+          )}
+          {aprofundamento && (
+            <label className="flex flex-col gap-1 text-xs text-mu">
+              Disciplina estudada
+              <select value={escolhaDisc} onChange={(e) => (setEscolhaDisc(e.target.value), setEscolhaTopico(''))} className={campoBase}>
+                <option value="">Escolha…</option>
+                {disciplinas.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {livre && (
+            <div className="flex gap-2">
+              <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-mu">
+                O que foi
+                <select value={escolhaTipo} onChange={(e) => setEscolhaTipo(e.target.value as TipoAtividade)} className={campoBase}>
+                  <option value="teoria">Teoria</option>
+                  <option value="mapeamento">Mapeamento</option>
+                  <option value="lei_seca">Lei Seca</option>
+                  <option value="questoes">Questões</option>
+                  <option value="revisao">Revisão</option>
+                </select>
+              </label>
+            </div>
+          )}
+          {(livre || aprofundamento) && (
+            <label className="flex flex-col gap-1 text-xs text-mu">
+              Tópico (opcional)
+              <select value={escolhaTopico} onChange={(e) => setEscolhaTopico(e.target.value)} className={campoBase}>
+                <option value="">Sem tópico</option>
+                {topicos.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.titulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {bateria && !soTempo && (
+            <>
+              <p className="m-0 text-[13px] leading-snug text-mu">Questões contam no placar: lance a bateria e este card é concluído junto.</p>
+              <Botao variante="primario" onClick={lancarBateria}>
+                Lançar bateria deste card
+              </Botao>
+              <button type="button" onClick={() => setSoTempo(true)} className="cursor-pointer self-start border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
+                Registrar só o tempo
+              </button>
+            </>
+          )}
+
+          {mostraTempo && (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={1440}
+                  aria-label="Minutos estudados"
+                  value={minutos || ''}
+                  onChange={(e) => setMinutos(lerInteiro(e.target.value))}
+                  onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), registrar())}
+                  className={cx(campoBase, 'num h-11 w-[84px] text-xl font-bold')}
+                />
+                <span className="text-xs text-mu">min de {falta}</span>
+                <span className="flex flex-wrap gap-1">
+                  {rapidos.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={minutos === r}
+                      onClick={() => setMinutos(r)}
+                      className={cx('num h-7 min-w-[34px] cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold-bg text-gold-tx' : 'border-bd bg-transparent text-tx hover:bg-bg')}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </span>
+              </div>
+              {!reforco && (
+                <div role="radiogroup" aria-label="Como terminou" className="flex flex-col gap-1.5">
+                  {(
+                    [
+                      { v: 'terminei', t: 'Terminei o conteúdo', s: item.topicoId ? 'O tópico conta como visto no edital.' : 'Fecha o card, mesmo com menos tempo.' },
+                      { v: 'parei', t: 'Parei no meio', s: emCiclo ? 'O que faltou continua como a próxima sessão.' : 'O que faltou vira um card na bandeja (se passar de 15 min).' }
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.v}
+                      type="button"
+                      role="radio"
+                      aria-checked={fim === o.v}
+                      onClick={() => setFim(o.v)}
+                      className={cx('flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left', fim === o.v ? 'border-gold bg-gold-bg' : 'border-bd bg-transparent hover:bg-bg')}
+                    >
+                      <span className="flex items-center gap-2 text-[13px] font-semibold text-tx">
+                        <span className={cx('flex h-3.5 w-3.5 items-center justify-center rounded-full border-2', fim === o.v ? 'border-gold' : 'border-mu')}>
+                          {fim === o.v && <span className="h-1.5 w-1.5 rounded-full bg-gold" />}
+                        </span>
+                        {o.t}
+                      </span>
+                      <span className="pl-[22px] text-xs leading-snug text-mu">{o.s}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {reforco && <p className="m-0 text-xs leading-snug text-mu">Reforço não se divide: o que faltar continua pendente, com o mesmo prazo.</p>}
+              {quando === null ? (
+                <button type="button" onClick={() => setQuando(campoAgora)} className="cursor-pointer self-start border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
+                  Estudei em outro momento (tablet, ontem…)
+                </button>
+              ) : (
+                <label className="flex flex-col gap-1 text-xs text-mu">
+                  Quando estudei (início)
+                  <input type="datetime-local" max={campoAgora} value={quando} onChange={(e) => setQuando(e.target.value)} className={cx(campoBase, 'num')} />
+                </label>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Botao variante="primario" onClick={registrar} disabled={salvando || minutos < 1 || precisaDisciplina} className="w-full whitespace-nowrap">
+                  <Check size={15} aria-hidden /> Registrar {minutos || 0} min
+                </Botao>
+                {!aprofundamento && (
+                  <Botao onClick={abrirNoCronometro} className="w-full">
+                    <Timer size={15} aria-hidden /> Cronômetro
+                  </Botao>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* ---------- já registrado ---------- */}
+      {!pendente && d.registradoMin > 0 && (
+        <section aria-label="Registro" className={secao}>
+          <span className={sobre}>REGISTRADO</span>
+          <span className="text-[13px]">
+            <strong className="num">{horas(d.registradoMin)}</strong> de {horas(item.duracaoMin)} previstos{item.parcial ? ' · parei no meio' : ''}.
+          </span>
+        </section>
+      )}
+      {d.sessoes.length > 0 && (
+        <div className="flex flex-col gap-1">
+          {d.sessoes.map((s) => (
+            <span key={s.id} className="num text-xs text-mu">
+              {dataCurta(new Date(s.quando))} · {horas(s.minutos)}
+            </span>
+          ))}
+          {d.podeDesfazer && (
+            <button type="button" onClick={desfazer} className="mt-0.5 flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
+              <Undo2 size={12} aria-hidden /> Desfazer registro
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ---------- Bizu, material, histórico ---------- */}
+      {!aprofundamento && (
+        <section aria-label="Bizu" className={secao}>
+          <div className="flex items-center justify-between">
+            <span className={sobre}>BIZU</span>
+            <button type="button" onClick={() => setEditandoBizu(true)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
+              <Lightbulb size={12} aria-hidden /> {bizu?.md.trim() ? 'Editar' : 'Escrever'}
+            </button>
+          </div>
+          {bizu?.md.trim() ? <Markdown texto={bizu.md} /> : <span className="text-[13px] text-mu">Sem Bizu ainda.</span>}
+        </section>
+      )}
+      <div className="flex flex-col gap-1.5 border-t border-bd pt-3 text-[13px]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-mu">Material</span>
+          {item.materialPath ? (
+            <button type="button" onClick={() => void pf('abrirArquivo', item.materialPath!).catch((e: Error) => avisar('erro', e.message))} className="flex min-w-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-fed-tx underline">
+              <span className="truncate">{item.materialPath.split(/[\\/]/).at(-1)}</span>
+              <ExternalLink size={12} className="flex-none" aria-hidden />
+            </button>
+          ) : (
+            <span className="text-mu">nenhum vinculado</span>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-mu">Última bateria do tópico</span>
+          <span className="num">{d.ultimaBateria ? `${d.ultimaBateria.N} itens · ${formatarPct(d.ultimaBateria.AL)}` : 'nenhuma'}</span>
+        </div>
+      </div>
+
+      {/* ---------- ações ---------- */}
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-bd pt-3">
+        {pendente && (
+          <Botao tamanho="sm" onClick={() => setEditando(true)}>
+            <Pencil size={13} aria-hidden /> Editar
+          </Botao>
+        )}
+        {!aprofundamento && (
+          <Botao tamanho="sm" onClick={() => void pf('favoritaMarcar', item.id, !item.favorita).then(atualizar).catch((e: Error) => avisar('erro', e.message))}>
+            <Star size={13} fill={item.favorita ? 'currentColor' : 'none'} aria-hidden /> {item.favorita ? 'Favorito' : 'Favoritar'}
+          </Botao>
+        )}
+        {pendente && !reforco && !emCiclo && (
+          <Botao tamanho="sm" variante="perigo" onClick={apagar} className="ml-auto">
+            <Trash2 size={13} aria-hidden /> {excluir ? 'Confirmar exclusão' : 'Excluir'}
+          </Botao>
+        )}
+      </div>
+      {pendente && !emCiclo && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-mu">Mover para</span>
+          <div className="grid grid-cols-7 gap-1">
+            {DIAS_CURTOS.map((x, k) => {
+              const data = somarDias(semanaInicio, k)
+              return (
+                <button
+                  key={x}
+                  type="button"
+                  disabled={data === item.data || data < hoje}
+                  aria-label={`Mover para ${DIAS_LONGOS[k]}`}
+                  onClick={() => (mover(item.id, data, 99), setVersao((v) => v + 1))}
+                  className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-bg disabled:cursor-default disabled:opacity-40"
+                >
+                  {x}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {editando && (
+        <EditarCard
+          d={d}
+          topicos={topicos}
+          onFechar={() => setEditando(false)}
+          onSalvo={() => {
+            setEditando(false)
+            atualizar()
+          }}
+        />
+      )}
+      {editandoBizu && (
+        <Modal titulo={`Bizu · ${item.topico ?? item.disciplina ?? ''}`} onFechar={() => setEditandoBizu(false)}>
+          <EditorBizu
+            alvo={{ metaItemId: item.id }}
+            onSalvo={() => {
+              setEditandoBizu(false)
+              setVersao((v) => v + 1)
+            }}
+          />
+        </Modal>
+      )}
+    </aside>
+  )
+}
+
+export type { DisciplinaEdital }

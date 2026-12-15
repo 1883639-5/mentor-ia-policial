@@ -20,7 +20,7 @@ export const PARAMETROS_PADRAO: Parametros = {
   fatorNivel: { 1: 1.5, 2: 1.25, 3: 1.0, 4: 0.6 }
 }
 
-export const TIPOS_ATIVIDADE = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos'] as const
+export const TIPOS_ATIVIDADE = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre'] as const
 export type TipoAtividade = (typeof TIPOS_ATIVIDADE)[number]
 
 export const NOMES_ATIVIDADE: Record<TipoAtividade, string> = {
@@ -30,11 +30,12 @@ export const NOMES_ATIVIDADE: Record<TipoAtividade, string> = {
   lei_seca: 'Lei Seca',
   questoes: 'Questões',
   teste: 'Teste',
-  sos: 'SOS'
+  sos: 'SOS',
+  livre: 'Estudo livre'
 }
 
 /** SPEC 6.6: k(tipo) na prioridade P = w · fatorNivel(ℓ) · k */
-export const K_TIPO: Record<TipoAtividade, number> = { teoria: 1, questoes: 1, mapeamento: 0.9, lei_seca: 0.9, revisao: 0.7, teste: 0.6, sos: 1 }
+export const K_TIPO: Record<TipoAtividade, number> = { teoria: 1, questoes: 1, mapeamento: 0.9, lei_seca: 0.9, revisao: 0.7, teste: 0.6, sos: 1, livre: 1 }
 
 export type KindItem = 'activity' | 'reinforcement' | 'deepening'
 

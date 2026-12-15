@@ -3,10 +3,13 @@ import { diaDaSemana, somarDias } from '@pf/core-engine'
 import { useBrilho } from '../componentes/animacao'
 import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import type { ItemSemana, Semana as DadosSemana } from '../../../shared/canais'
+import type { ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
 import { EditorBizu } from '../componentes/bizu'
 import { Modal } from '../componentes/modal'
+import { AjustarCiclo, CartaoSessao, FaixaCiclo } from '../componentes/ciclo-semana'
+import { NovoPlanejamento } from '../componentes/novo-planejamento'
+import { PainelBloco } from '../componentes/painel-bloco'
 import { Botao, Cartao, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
@@ -20,6 +23,7 @@ const LEGENDA: Pick<ItemSemana, 'kind' | 'activityType'>[] = [
   { kind: 'activity', activityType: 'lei_seca' },
   { kind: 'activity', activityType: 'revisao' },
   { kind: 'activity', activityType: 'teste' },
+  { kind: 'activity', activityType: 'livre' },
   { kind: 'reinforcement', activityType: null },
   { kind: 'deepening', activityType: null }
 ]
@@ -35,9 +39,10 @@ type Acoes = {
   mover(id: string, data: string | null, ordem: number): void
   concluir(id: string, feito: boolean): void
   favoritar(id: string, favorita: boolean): void
+  abrir(id: string): void
 }
 
-function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: { i: ItemSemana; s: DadosSemana; agora: string; acoes: Acoes; indice: number; arrastando: string | null; setArrastando(id: string | null): void }) {
+function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, aberto }: { i: ItemSemana; s: DadosSemana; agora: string; acoes: Acoes; indice: number; arrastando: string | null; setArrastando(id: string | null): void; aberto: boolean }) {
   const [menu, setMenu] = useState(false)
   const [bizu, setBizu] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
@@ -68,7 +73,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
   }
 
   return (
-    <div ref={caixa} className="relative" onDragOver={(e) => i.data && e.preventDefault()} onDrop={soltarAqui}>
+    <div ref={caixa} className="relative min-w-0" onDragOver={(e) => i.data && e.preventDefault()} onDrop={soltarAqui}>
       <div
         draggable={!feito}
         onDragStart={(e) => {
@@ -78,15 +83,16 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
         }}
         onDragEnd={() => setArrastando(null)}
         className={cx(
-          'flex flex-col gap-[3px] rounded-[7px] border px-1.5 py-[7px]',
+          'flex min-w-0 flex-col gap-[3px] rounded-[7px] border px-1.5 py-[7px]',
           reforco ? 'border-al bg-al-bg' : i.kind === 'deepening' ? 'border-dashed border-bd bg-transparent' : 'border-bd bg-sf',
           !feito && 'cursor-grab',
           brilha && 'an-brilho',
-          arrastando === i.id && 'opacity-50'
+          arrastando === i.id && 'opacity-50',
+          aberto && 'border-gold ring-1 ring-gold'
         )}
       >
         <div className="flex items-start justify-between gap-1">
-          <span className={cx('rounded-full px-1.5 py-px text-[10px] font-semibold', chipItem(i))}>{rotuloItem(i, true)}</span>
+          <span className={cx('rounded-full px-1.5 py-px text-[10px] font-semibold whitespace-nowrap', chipItem(i))}>{rotuloItem(i, true)}</span>
           {feito ? (
             <Check size={14} strokeWidth={2.4} className="text-ok-tx" aria-label="feito" />
           ) : (
@@ -101,8 +107,10 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
             </button>
           )}
         </div>
-        <span className={cx('text-xs leading-tight font-semibold', feito && 'text-mu')}>{titulo}</span>
-        <span className={cx('text-[11px] leading-snug', reforco || atrasado(i, s.hoje) ? 'text-al-tx' : 'text-mu')}>{detalheItem(i, agora, s.hoje)}</span>
+        <button type="button" aria-label={`Abrir card: ${nome}`} aria-pressed={aberto} onClick={() => acoes.abrir(i.id)} className="flex min-w-0 cursor-pointer flex-col gap-[3px] border-0 bg-transparent p-0 text-left break-words text-tx">
+          <span className={cx('text-xs leading-tight font-semibold', feito && 'text-mu')}>{titulo}</span>
+          <span className={cx('text-[11px] leading-snug', reforco || atrasado(i, s.hoje) ? 'text-al-tx' : 'text-mu')}>{detalheItem(i, agora, s.hoje)}</span>
+        </button>
         {feito && (
           <button type="button" onClick={() => acoes.concluir(i.id, false)} className="flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-[11px] text-mu underline hover:text-tx">
             <RotateCcw size={11} aria-hidden /> desfazer
@@ -213,17 +221,25 @@ function Prioridades({ s, agora }: { s: DadosSemana; agora: string }) {
 }
 
 export function Semana() {
-  const { versaoMotor, avisar, recarregar } = useEstado()
+  const { versaoMotor, avisar, recarregar, planejamentoAberto, setPlanejamentoAberto } = useEstado()
   const [s, setS] = useState<DadosSemana | null>(null)
   const [visao, setVisao] = useState<'calendario' | 'prioridades'>('calendario')
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [alvo, setAlvo] = useState<string | null>(null)
   const [trava, setTrava] = useState<string | null>(null)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [novo, setNovo] = useState(false)
+  const [ajustando, setAjustando] = useState(false)
   const [confirmarRegerar, setConfirmarRegerar] = useState(false)
   const agora = new Date().toISOString()
 
   const ler = useCallback(() => pf('semanaLer').then(setS).catch((e: Error) => avisar('erro', e.message)), [avisar])
   useEffect(() => void ler(), [ler, versaoMotor])
+  useEffect(() => {
+    if (!planejamentoAberto) return
+    setPlanejamentoAberto(false)
+    setNovo(true)
+  }, [planejamentoAberto, setPlanejamentoAberto])
   useEffect(() => {
     if (!trava) return
     const t = setTimeout(() => setTrava(null), 7000)
@@ -248,6 +264,7 @@ export function Semana() {
         .then(() => Promise.all([ler(), recarregar()]))
         .catch((e: Error) => avisar('erro', e.message))
     },
+    abrir: (id) => setAberto((a) => (a === id ? null : id)),
     favoritar: (id, favorita) => {
       void pf('favoritaMarcar', id, favorita)
         .then(() => (avisar('ok', favorita ? 'Bloco favoritado. Veja em Painéis › Favoritas.' : 'Bloco saiu dos favoritos.'), ler()))
@@ -269,6 +286,7 @@ export function Semana() {
       .catch((e: Error) => avisar('erro', e.message))
 
   if (!s) return null
+  const ciclo = s.ciclo
   const contaveis = s.itens.filter((i) => i.kind !== 'deepening')
   const total = contaveis.reduce((a, i) => a + i.duracaoMin, 0)
   const feitos = contaveis.filter((i) => i.status === 'concluido').reduce((a, i) => a + i.duracaoMin, 0)
@@ -289,7 +307,11 @@ export function Semana() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <span className="num text-xs font-medium tracking-[1.5px] text-mu">SEMANA {intervalo(s.semanaInicio)}</span>
+          <span className="num text-xs font-medium tracking-[1.5px] text-mu">
+            SEMANA {intervalo(s.semanaInicio)}
+            {ciclo && ` · CICLO · VOLTA ${ciclo.volta}`}
+            {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'LIVRE' : 'MENTOR ESCOLHE'}`}
+          </span>
           <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Meta da semana</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3.5">
@@ -314,6 +336,7 @@ export function Semana() {
               </button>
             ))}
           </div>
+          <Botao onClick={() => setNovo(true)}>Novo planejamento</Botao>
           <Botao onClick={regerar} variante={confirmarRegerar ? 'perigo' : 'secundario'}>
             {confirmarRegerar ? 'Confirmar: refazer pendentes' : 'Regerar semana'}
           </Botao>
@@ -338,17 +361,20 @@ export function Semana() {
       {visao === 'prioridades' ? (
         <Prioridades s={s} agora={agora} />
       ) : (
-        <>
+        <div className="flex items-start gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {ciclo && <FaixaCiclo c={ciclo} onAjustar={() => setAjustando(true)} />}
           <div className="flex flex-wrap items-center gap-1.5">
             {LEGENDA.map((l) => (
               <span key={`${l.kind}-${l.activityType}`} className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', chipItem(l))}>
                 {rotuloItem({ ...l, nivelReforco: null }, true)}
               </span>
             ))}
-            <span className="ml-1.5 text-xs text-mu">Arraste para mudar o dia. Bloco = 60 min.</span>
+            <span className="ml-1.5 text-xs text-mu">{ciclo ? 'No ciclo a ordem manda: os dias futuros não se arrastam. Clique num card para registrar.' : 'Arraste para mudar o dia. Bloco = 60 min.'}</span>
           </div>
 
-          <div className="grid grid-cols-7 gap-2">
+          <div className="overflow-x-auto">
+          <div className={cx('grid grid-cols-7 gap-2', aberto && 'min-w-[720px]')}>
             {s.dias.map((d, k) => {
               const doDia = s.itens.filter((i) => i.data === d.data).sort((a, b) => a.ordem - b.ordem)
               const hoje = d.data === s.hoje
@@ -375,14 +401,19 @@ export function Semana() {
                   <div className="mx-0.5 h-[3px] rounded-sm bg-bd" aria-hidden>
                     <div className={cx('h-[3px] rounded-sm', d.agendado > d.disponivel ? 'bg-al' : 'bg-mu')} style={{ width: `${d.disponivel ? Math.min(100, (d.agendado / d.disponivel) * 100) : 0}%` }} />
                   </div>
+                  {ciclo && hoje && ciclo.hoje.length > 0 && <span className="px-0.5 text-[10px] font-semibold text-gold-tx">Sugestão de hoje</span>}
+                  {ciclo && d.data > s.hoje && <span className="px-0.5 text-[10px] font-semibold text-mu">projeção</span>}
                   {doDia.map((i, idx) => (
-                    <CartaoItem key={i.id} i={i} s={s} agora={agora} acoes={acoes} indice={idx} arrastando={arrastando} setArrastando={setArrastando} />
+                    <CartaoItem key={i.id} i={i} s={s} agora={agora} acoes={acoes} indice={idx} arrastando={arrastando} setArrastando={setArrastando} aberto={aberto === i.id} />
                   ))}
+                  {ciclo && hoje && ciclo.hoje.map((x, k) => <CartaoSessao key={`h${k}`} s={x} hoje aberto={aberto === x.itemId} onAbrir={acoes.abrir} />)}
+                  {ciclo && d.data > s.hoje && (ciclo.futuro.find((f) => f.data === d.data)?.sessoes ?? []).map((x, k) => <CartaoSessao key={`f${k}`} s={x} hoje={false} aberto={aberto === x.itemId} onAbrir={acoes.abrir} />)}
                 </section>
               )
             })}
           </div>
 
+          </div>
           <section
             aria-label="Bandeja"
             onDragOver={sobre('bandeja')}
@@ -396,12 +427,27 @@ export function Semana() {
             </div>
             {s.bandeja.map((i, idx) => (
               <div key={i.id} className="w-[200px]">
-                <CartaoItem i={i} s={s} agora={agora} acoes={acoes} indice={idx} arrastando={arrastando} setArrastando={setArrastando} />
+                <CartaoItem i={i} s={s} agora={agora} acoes={acoes} indice={idx} arrastando={arrastando} setArrastando={setArrastando} aberto={aberto === i.id} />
               </div>
             ))}
           </section>
-        </>
+        </div>
+        {aberto && (
+          <PainelBloco
+            itemId={aberto}
+            semanaInicio={s.semanaInicio}
+            hoje={s.hoje}
+            agora={agora}
+            onFechar={() => setAberto(null)}
+            onMudou={() => void ler()}
+            mover={acoes.mover}
+          />
+        )}
+        </div>
       )}
+
+      {novo && <NovoPlanejamento onFechar={() => setNovo(false)} onCriado={() => (setNovo(false), setAberto(null), void ler())} />}
+      {ajustando && ciclo && <AjustarCiclo c={ciclo} onFechar={() => setAjustando(false)} onSalvo={() => (setAjustando(false), void ler())} />}
 
       {s.metaId === null && (
         <Cartao className="flex items-center justify-between gap-4 p-5">

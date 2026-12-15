@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 
 /** Diálogo modal com foco inicial, Esc e clique fora. */
-export function Modal({ titulo, onFechar, children }: { titulo: string; onFechar(): void; children: ReactNode }) {
+export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: string; onFechar(): void; children: ReactNode; largura?: number }) {
   const caixa = useRef<HTMLDivElement>(null)
   const fechar = useRef(onFechar)
   fechar.current = onFechar
@@ -25,7 +25,7 @@ export function Modal({ titulo, onFechar, children }: { titulo: string; onFechar
   }, [])
   return (
     <div className="an-veu fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-veu p-10" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
-      <div ref={caixa} role="dialog" aria-modal="true" aria-label={titulo} className="an-caixa flex w-[640px] max-w-full flex-col gap-3.5 rounded-xl border border-bd bg-sf p-5 shadow-sombra">
+      <div ref={caixa} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: largura }} className="an-caixa flex max-w-full flex-col gap-3.5 rounded-xl border border-bd bg-sf p-5 shadow-sombra">
         <div className="flex items-center justify-between gap-3">
           <h2 className="m-0 font-titulo text-[17px] font-bold">{titulo}</h2>
           <button type="button" aria-label="Fechar" onClick={onFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">

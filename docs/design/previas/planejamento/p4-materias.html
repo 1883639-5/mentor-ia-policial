@@ -1,0 +1,40 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+body{position:relative}
+.fundo{position:absolute;inset:0;background:rgb(5 7 11/.72)}[data-tema=claro] .fundo{background:rgb(15 23 42/.45)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:780px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgb(0 0 0/.35)}
+.passos{display:flex;gap:6px}.passos span{flex:1;font-size:12px;font-weight:600;color:var(--mu);border-top:3px solid var(--bd);padding-top:7px}
+.passos span.ok{border-color:var(--ok);color:var(--ok-tx)}.passos span.on{border-color:var(--gold);color:var(--gold-tx)}
+.opc{border:1px solid var(--bd);border-radius:10px;padding:14px 16px;display:flex;gap:12px}
+.opc.on{border-color:var(--gold);background:var(--gold-bg)}
+.opc i{width:18px;height:18px;border-radius:50%;border:2px solid var(--mu);flex:none;margin-top:2px}.opc.on i{border:6px solid var(--gold)}
+.opc b{font-size:14.5px}.opc p{font-size:12.5px;color:var(--mu);margin-top:3px;line-height:1.5}
+.pe{display:flex;justify-content:space-between;align-items:center}
+.fake{opacity:.35;pointer-events:none}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<main class="main fake"><div class="sobre">SEMANA 14 – 20 DEZ</div><h1>Semana</h1><div class="cartao" style="flex:1"></div></main><div class="fundo"></div>
+<style>.lista{display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.li{display:grid;grid-template-columns:28px 1fr 70px 70px 150px 110px;gap:10px;align-items:center;padding:7px 12px;border-top:1px solid var(--bd);font-size:13px}
+.li:first-child{border-top:0;background:var(--bg);font-size:11px;font-weight:600;color:var(--mu);letter-spacing:.5px}
+.ck{width:16px;height:16px;border:2px solid var(--mu);border-radius:4px}.ck.on{background:var(--gold);border-color:var(--gold)}
+.sb{height:6px;border-radius:3px;background:var(--neutro)}.sb i{display:block;height:100%;border-radius:3px;background:var(--fed)}</style>
+<div class="modal" role="dialog" style="width:860px"><div class="pe"><h2>Novo planejamento</h2><span class="btn sm">✕</span></div>
+<div class="passos"><span class="ok">1 · Ciclo ✓</span><span class="on">2 · Matérias</span><span>3 · Conteúdo</span><span>4 · Resumo</span></div>
+<div class="pe"><span style="font-size:13px">Quais matérias entram? <span class="mu">As outras ficam em espera, com histórico e nível guardados.</span></span><div class="row"><span class="mu" style="font-size:12.5px">Começar com</span><span class="btn sm num">4</span><span class="btn sm">Sugerir</span></div></div>
+<div class="lista">
+<div class="li"><span></span><span>MATÉRIA</span><span>ITENS</span><span>NÍVEL</span><span>PRIORIDADE (PESO × NÍVEL)</span><span></span></div>
+<div class="li"><span class="ck on"></span><b>Informática</b><span class="num">36</span><span>2</span><span class="sb"><i style="width:100%"></i></span><span class="chip c-gold" style="justify-self:start">Sugestão</span></div>
+<div class="li"><span class="ck on"></span><b>Contabilidade</b><span class="num">24</span><span>1</span><span class="sb"><i style="width:80%"></i></span><span class="chip c-gold" style="justify-self:start">Sugestão</span></div>
+<div class="li"><span class="ck"></span><span>D. Penal e Processual Penal</span><span class="num">10</span><span>2</span><span class="sb"><i style="width:28%"></i></span><span class="chip c-gold" style="justify-self:start">Sugestão</span></div>
+<div class="li"><span class="ck"></span><span>Estatística</span><span class="num">8</span><span>1</span><span class="sb"><i style="width:27%"></i></span><span class="chip c-gold" style="justify-self:start">Sugestão</span></div>
+<div class="li"><span class="ck on"></span><b>Português</b><span class="num">10</span><span>3</span><span class="sb"><i style="width:22%"></i></span><span class="mu" style="font-size:12px">sua escolha</span></div>
+<div class="li"><span class="ck"></span><span>Legislação Especial</span><span class="num">8</span><span>2</span><span class="sb"><i style="width:22%"></i></span><span></span></div>
+<div class="li"><span class="ck"></span><span>Raciocínio Lógico</span><span class="num">8</span><span>2</span><span class="sb"><i style="width:22%"></i></span><span></span></div>
+<div class="li"><span class="ck"></span><span>Direitos Humanos</span><span class="num">6</span><span>2</span><span class="sb"><i style="width:17%"></i></span><span></span></div>
+<div class="li"><span class="ck"></span><span>D. Administrativo</span><span class="num">5</span><span>2</span><span class="sb"><i style="width:14%"></i></span><span></span></div>
+<div class="li"><span class="ck on"></span><b>D. Constitucional</b><span class="num">5</span><span>3</span><span class="sb"><i style="width:11%"></i></span><span class="mu" style="font-size:12px">sua escolha</span></div>
+</div>
+<div class="pe"><span class="mu" style="font-size:12.5px"><b style="color:var(--tx)">4 matérias</b> · 75 dos 120 itens da prova · 2 fora da sugestão</span><div class="row"><span class="btn">Voltar</span><span class="btn pri">Continuar</span></div></div></div>
+</body></html>

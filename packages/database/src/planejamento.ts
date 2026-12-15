@@ -1,0 +1,613 @@
+// SPEC 6.15 a 6.18 — card aberto, planejamento (Ciclo ou Cronograma) e conteúdo escolhido pelo Mentor.
+import { eq } from 'drizzle-orm'
+import {
+  calcularVolta,
+  diaDeEstudo,
+  distribuirBlocos,
+  fluxoDeSessoes,
+  inicioDaSemana,
+  motivosDoBloco,
+  montarSequenciaVolta,
+  prioridadeDisciplina,
+  projetarCiclo,
+  registrarNoCiclo,
+  registrarParcial,
+  somarDias,
+  verificarTrava,
+  BLOCO_MIN,
+  type ConteudoPlano,
+  type Incidencia,
+  type ModoPlano,
+  type SessaoCiclo,
+  type TipoAtividade
+} from '@pf/core-engine'
+import type { Banco } from './conexao'
+import { uuidv7 } from './ids'
+import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, metaDaSemana, parametrosDe, topicosParaMeta, type ItemSemana, type Semana } from './motor'
+import { planejamentoAtivo, type Planejamento } from './plano'
+import { lerConfig, lerDisponibilidade, validarDuracao, validarNaoFuturo } from './repositorios'
+import { metaItems, planejamentos, studySessions } from './schema'
+
+
+const ESTUDO: string[] = ['teoria', 'mapeamento', 'lei_seca']
+
+type Linha = {
+  id: string
+  meta_id: string | null
+  kind: 'activity' | 'reinforcement' | 'deepening'
+  activity_type: TipoAtividade | null
+  discipline_id: string | null
+  topic_id: string | null
+  duration_min: number
+  scheduled_date: string | null
+  day_order: number
+  status: 'pendente' | 'concluido' | 'adiado' | 'expirado'
+  concluido_min: number | null
+  parcial: number
+  origem_item_id: string | null
+  volta: number | null
+  infracao: number
+  completed_at: string | null
+}
+
+const exigirLinha = (b: Banco, id: string): Linha => {
+  const l = b.raw.prepare('select * from meta_items where id = ?').get(id) as Linha | undefined
+  if (!l) throw new Error('Card não encontrado.')
+  return l
+}
+
+// ───────────────────────── 6.18 Incidência ─────────────────────────
+
+/** Ajuste do usuário para a incidência de um tópico; null volta a valer a do dossiê. */
+export async function definirIncidencia(b: Banco, topicoId: string, nivel: Incidencia | null): Promise<void> {
+  const r = b.raw.prepare('update topics set incidencia_usuario = ? where id = ?').run(nivel, topicoId)
+  if (!r.changes) throw new Error('Tópico não encontrado.')
+}
+
+// ───────────────────────── 6.16 Planejamento ─────────────────────────
+
+export type DisciplinaPlano = { id: string; nome: string; itens: number; nivel: number; w: number; s: number; ativa: boolean }
+export type PlanejamentoLido = { ativo: Planejamento | null; disciplinas: DisciplinaPlano[]; padrao: { modo: ModoPlano; conteudo: ConteudoPlano } }
+
+export async function lerPlanejamento(b: Banco, _agora: string): Promise<PlanejamentoLido> {
+  const ativo = await planejamentoAtivo(b)
+  const p = await parametrosDe(b)
+  const ds = await disciplinasComPeso(b)
+  const itens = new Map((b.raw.prepare('select id, itens_estimados as n from disciplines').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
+  return {
+    ativo,
+    padrao: { modo: 'cronograma', conteudo: 'mentor' },
+    disciplinas: ds
+      .map((d) => ({ id: d.id, nome: d.nome, itens: itens.get(d.id) ?? 0, nivel: d.nivel, w: d.w, s: prioridadeDisciplina(d, p), ativa: !ativo || ativo.disciplinas.includes(d.id) }))
+      .sort((x, y) => y.s - x.s || y.w - x.w || x.id.localeCompare(y.id))
+  }
+}
+
+export type EntradaPlanejamento = { modo: ModoPlano; conteudo: ConteudoPlano; disciplinas: string[]; voltaMin?: Record<string, number> }
+
+async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
+  if (e.disciplinas.length === 0) throw new Error('Escolha ao menos uma matéria para o planejamento.')
+  const conhecidas = new Set((await disciplinasComPeso(b)).map((d) => d.id))
+  const desconhecida = e.disciplinas.find((d) => !conhecidas.has(d))
+  if (desconhecida) throw new Error(`Matéria desconhecida: ${desconhecida}.`)
+  for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
+    if (!e.disciplinas.includes(d) || !Number.isInteger(m) || m < 30 || m > 24 * 60 * 7) throw new Error('Ajuste da volta inválido: use minutos inteiros (30 ou mais) das matérias escolhidas.')
+  }
+}
+
+/** Minutos por semana para estudo: Σ (disponibilidade − Arena) dos 7 dias (6.17: V). */
+async function totalSemanalMin(b: Banco): Promise<number> {
+  const p = await parametrosDe(b)
+  return (await lerDisponibilidade(b)).reduce((a, d) => a + Math.max(0, d - p.arenaMinDia), 0)
+}
+
+type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: TipoAtividade; topicoId: string | null }
+
+/**
+ * Sessões que faltam da volta do ciclo, na ordem da sequência. `feitoPorDisciplina` desconta o que já foi estudado na
+ * volta, para ajustar o ciclo sem perder o progresso.
+ */
+async function montarVolta(
+  b: Banco,
+  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number> },
+  feitoPorDisciplina: Record<string, number> = {}
+): Promise<{ volta: { id: string; s: number; minutos: number }[]; sessoes: SessaoNova[] }> {
+  const p = await parametrosDe(b)
+  const ativas = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
+  const volta = calcularVolta(
+    ativas.map((d) => ({ id: d.id, s: prioridadeDisciplina(d, p) })),
+    await totalSemanalMin(b),
+    e.voltaMin
+  )
+  const restante = volta.map((v) => ({ id: v.id, minutos: Math.max(0, v.minutos - (feitoPorDisciplina[v.id] ?? 0)) })).filter((v) => v.minutos > 0)
+  const sequencia = montarSequenciaVolta(restante)
+  const topicos = await topicosParaMeta(b, p)
+  const fluxos = new Map<string, ReturnType<typeof fluxoDeSessoes>>()
+  for (const d of ativas) {
+    const n = sequencia.filter((s) => s.disciplinaId === d.id).length
+    fluxos.set(
+      d.id,
+      fluxoDeSessoes(
+        topicos.filter((t) => t.disciplinaId === d.id),
+        d.nivel,
+        e.conteudo,
+        n
+      )
+    )
+  }
+  const usados = new Map<string, number>()
+  const sessoes = sequencia.map((s) => {
+    const i = usados.get(s.disciplinaId) ?? 0
+    usados.set(s.disciplinaId, i + 1)
+    const f = fluxos.get(s.disciplinaId)![i]!
+    return { disciplinaId: s.disciplinaId, previstoMin: s.previstoMin, activityType: f.activityType, topicoId: f.topicoId }
+  })
+  return { volta, sessoes }
+}
+
+export type PreviaPlanejamento = {
+  modo: ModoPlano
+  /** minutos por semana para estudo (disponibilidade − Arena) */
+  totalSemanalMin: number
+  arenaSemanalMin: number
+  /** Ciclo: minutos de cada matéria por volta */
+  volta: { id: string; nome: string; s: number; minutos: number; sessoes: number }[]
+  /** Ciclo: as primeiras sessões, na ordem */
+  primeirasSessoes: { disciplina: string; topico: string | null; tipo: TipoAtividade; minutos: number }[]
+  /** Cronograma: blocos de 60 min por matéria nesta semana */
+  blocosPorDisciplina: { id: string; nome: string; blocos: number }[]
+  /** cards pendentes do Mentor que saem ao criar */
+  cardsQueSaem: number
+  reforcosQueFicam: number
+}
+
+export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<PreviaPlanejamento> {
+  await validarEntrada(b, e)
+  const p = await parametrosDe(b)
+  const ds = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
+  const nomes = new Map(ds.map((d) => [d.id, d.nome]))
+  const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
+  const meta = await metaDaSemana(b, inicioDaSemana(diaDeEstudo(agora)))
+  const cardsQueSaem = (
+    b.raw
+      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and origem_item_id is null and (volta is not null ${meta ? 'or meta_id = ?' : ''})`)
+      .get(...(meta ? [meta.id] : [])) as { n: number }
+  ).n
+  const reforcosQueFicam = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
+  const total = await totalSemanalMin(b)
+  const base = { modo: e.modo, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
+  if (e.modo === 'ciclo') {
+    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {} })
+    return {
+      ...base,
+      volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / BLOCO_MIN) })),
+      primeirasSessoes: v.sessoes.slice(0, 6).map((s) => ({ disciplina: nomes.get(s.disciplinaId) ?? s.disciplinaId, topico: s.topicoId ? (titulos.get(s.topicoId) ?? null) : null, tipo: s.activityType, minutos: s.previstoMin })),
+      blocosPorDisciplina: []
+    }
+  }
+  const nBlocos = (await lerDisponibilidade(b)).reduce((a, d) => a + Math.floor(Math.max(0, d - p.arenaMinDia) / BLOCO_MIN), 0)
+  const blocos = distribuirBlocos(nBlocos, ds, p)
+  return { ...base, volta: [], primeirasSessoes: [], blocosPorDisciplina: ds.map((d) => ({ id: d.id, nome: d.nome, blocos: blocos[d.id] ?? 0 })).sort((x, y) => y.blocos - x.blocos) }
+}
+
+/** Grava as sessões que faltam da volta atual (6.17). Devolve quantas criou. */
+async function gerarVolta(b: Banco, agora: string, feito: Record<string, number> = {}): Promise<number> {
+  const plano = await planejamentoAtivo(b)
+  if (!plano || plano.modo !== 'ciclo') return 0
+  const { sessoes } = await montarVolta(b, plano, feito)
+  const inicio = ((b.raw.prepare('select max(day_order) as m from meta_items where volta = ?').get(plano.voltaAtual) as { m: number | null }).m ?? -1) + 1
+  await b.transacao(async () => {
+    for (const [i, s] of sessoes.entries()) {
+      await b.orm.insert(metaItems).values({
+        id: uuidv7(Date.parse(agora) + i),
+        metaId: null,
+        kind: 'activity',
+        activityType: s.activityType,
+        disciplineId: s.disciplinaId,
+        topicId: s.topicoId,
+        durationMin: s.previstoMin,
+        scheduledDate: null,
+        dayOrder: inicio + i,
+        createdAt: agora,
+        volta: plano.voltaAtual
+      })
+    }
+  })
+  return sessoes.length
+}
+
+/** Fechou todas as sessões da volta: começa a seguinte (6.17). Sem nenhuma sessão ainda, só gera a atual. */
+async function avancarSeFechada(b: Banco, agora: string): Promise<boolean> {
+  const plano = await planejamentoAtivo(b)
+  if (!plano || plano.modo !== 'ciclo') return false
+  const pend = (b.raw.prepare("select count(*) as n from meta_items where volta is not null and status = 'pendente'").get() as { n: number }).n
+  if (pend > 0) return false
+  const tem = (b.raw.prepare('select count(*) as n from meta_items where volta = ?').get(plano.voltaAtual) as { n: number }).n
+  if (tem > 0) b.raw.prepare('update planejamentos set volta_atual = volta_atual + 1 where id = ?').run(plano.id)
+  await gerarVolta(b, agora)
+  return tem > 0
+}
+
+export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<Planejamento> {
+  await validarEntrada(b, e)
+  const id = uuidv7(Date.parse(agora))
+  await b.transacao(async () => {
+    await b.orm.update(planejamentos).set({ ativo: false }).where(eq(planejamentos.ativo, true))
+    await b.orm.insert(planejamentos).values({
+      id,
+      modo: e.modo,
+      conteudo: e.conteudo,
+      disciplinasJson: JSON.stringify(e.disciplinas),
+      voltaMinJson: e.voltaMin && Object.keys(e.voltaMin).length ? JSON.stringify(e.voltaMin) : null,
+      voltaAtual: 1,
+      inicio: diaDeEstudo(agora),
+      ativo: true,
+      criadoEm: agora
+    })
+    // As sessões pendentes de um ciclo anterior saem; o que já foi estudado fica.
+    b.raw.prepare("delete from meta_items where volta is not null and status = 'pendente'").run()
+  })
+  await gerarMetaSemanal(b, agora, true)
+  await gerarVolta(b, agora)
+  return (await planejamentoAtivo(b))!
+}
+
+/** Ajusta os minutos de cada matéria na volta e refaz as sessões pendentes, descontando o que já foi estudado. */
+export async function ajustarCiclo(b: Banco, voltaMin: Record<string, number>, agora: string): Promise<void> {
+  const plano = await planejamentoAtivo(b)
+  if (!plano || plano.modo !== 'ciclo') throw new Error('O ajuste vale só para o planejamento em Ciclo.')
+  await validarEntrada(b, { modo: 'ciclo', conteudo: plano.conteudo, disciplinas: plano.disciplinas, voltaMin })
+  const feito: Record<string, number> = {}
+  for (const l of b.raw.prepare('select discipline_id as d, coalesce(sum(concluido_min), 0) as m from meta_items where volta = ? group by discipline_id').all(plano.voltaAtual) as { d: string; m: number }[]) feito[l.d] = l.m
+  b.raw.prepare('update planejamentos set volta_min_json = ? where id = ?').run(JSON.stringify(voltaMin), plano.id)
+  b.raw.prepare("delete from meta_items where volta = ? and status = 'pendente'").run(plano.voltaAtual)
+  await gerarVolta(b, agora, feito)
+  await avancarSeFechada(b, agora)
+}
+
+// ───────────────────────── 6.15 Registro do bloco ─────────────────────────
+
+export type EntradaBloco = {
+  itemId: string
+  minutos: number
+  /** "Terminei o conteúdo" (true) ou "Parei no meio" (false) */
+  terminou: boolean
+  iniciadaEm?: string
+  source?: 'cronometro' | 'manual'
+  /** sessão já gravada (ex.: bateria): em vez de criar outra, só liga ao card */
+  sessaoId?: string
+  /** aprofundamento e blocos livres: o que foi realmente estudado */
+  disciplinaId?: string
+  topicoId?: string | null
+  tipo?: TipoAtividade
+}
+
+export type ResultadoBloco = { sessaoId: string; concluido: boolean; sobraId: string | null; sobraMin: number; pendenteMin: number; contaComoVisto: boolean; voltaFechada: boolean }
+
+export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): Promise<ResultadoBloco> {
+  const item = exigirLinha(b, e.itemId)
+  if (item.status !== 'pendente' && item.status !== 'adiado') throw new Error('Este card já foi concluído.')
+  validarDuracao(e.minutos)
+  if (e.minutos <= 0) throw new Error('O tempo estudado precisa ser maior que zero.')
+  const sessaoExistente = e.sessaoId ? (b.raw.prepare('select started_at as q, discipline_id as d from study_sessions where id = ?').get(e.sessaoId) as { q: string; d: string } | undefined) : undefined
+  if (e.sessaoId && !sessaoExistente) throw new Error('Sessão não encontrada.')
+  const iniciadaEm = sessaoExistente?.q ?? e.iniciadaEm ?? new Date(Date.parse(agora) - e.minutos * 60_000).toISOString()
+  if (!sessaoExistente) validarNaoFuturo(iniciadaEm, agora)
+  const disciplinaId = item.discipline_id ?? e.disciplinaId ?? sessaoExistente?.d
+  if (!disciplinaId) throw new Error('Escolha a disciplina estudada.')
+  const topicoId = e.topicoId !== undefined ? e.topicoId : item.topic_id
+  const tipo = item.kind === 'activity' ? (e.tipo ?? item.activity_type) : null
+  const fim = new Date(Math.min(Date.parse(agora), Date.parse(iniciadaEm) + e.minutos * 60_000)).toISOString()
+  const diaFim = diaDeEstudo(fim)
+  const cfg = await lerConfig(b)
+  const novoId = (n: number) => uuidv7(Date.parse(agora) + n)
+
+  const gravarSessao = async (itemId: string, minutos: number, n: number): Promise<string> => {
+    const id = novoId(n)
+    await b.orm.insert(studySessions).values({
+      id,
+      source: e.source ?? 'manual',
+      disciplineId: disciplinaId,
+      topicId: topicoId ?? null,
+      metaItemId: itemId,
+      startedAt: iniciadaEm,
+      diaEstudo: diaDeEstudo(iniciadaEm),
+      durationMin: minutos,
+      createdAt: agora
+    })
+    return id
+  }
+
+  let sessaoId = e.sessaoId ?? ''
+  let resultado: Omit<ResultadoBloco, 'sessaoId' | 'voltaFechada'> = { concluido: false, sobraId: null, sobraMin: 0, pendenteMin: 0, contaComoVisto: false }
+  await b.transacao(async () => {
+    // O que o estudo real mudou no card (blocos livres e aprofundamentos).
+    const ajustes: Partial<typeof metaItems.$inferInsert> = {}
+    if (item.kind === 'activity' && e.tipo) ajustes.activityType = e.tipo
+    if (e.topicoId !== undefined) ajustes.topicId = e.topicoId
+    if (!item.discipline_id && e.disciplinaId) ajustes.disciplineId = e.disciplinaId
+
+    if (item.volta !== null && item.kind === 'activity') {
+      // 6.17: o tempo abate a sessão clicada e transborda para as seguintes da mesma matéria
+      const todas = b.raw.prepare('select id, discipline_id, duration_min, concluido_min, status, day_order from meta_items where volta = ? order by day_order').all(item.volta) as {
+        id: string
+        discipline_id: string
+        duration_min: number
+        concluido_min: number | null
+        status: string
+        day_order: number
+      }[]
+      const lista: (SessaoCiclo & { id: string })[] = todas
+        .filter((x) => x.day_order >= item.day_order)
+        .map((x) => ({ id: x.id, disciplinaId: x.discipline_id, previstoMin: x.duration_min, feitoMin: x.concluido_min ?? 0, concluida: x.status === 'concluido' }))
+      const r = registrarNoCiclo(lista, item.discipline_id!, e.minutos, e.terminou)
+      let n = 0
+      let concluidoClicado = false
+      for (const [i, nova] of r.sessoes.entries()) {
+        const antes = lista[i]!
+        const delta = nova.feitoMin - antes.feitoMin
+        if (delta === 0 && nova.concluida === antes.concluida) continue
+        const ehClicado = nova.id === item.id
+        if (ehClicado) concluidoClicado = nova.concluida
+        if (delta > 0 && ehClicado && e.sessaoId) b.raw.prepare('update study_sessions set meta_item_id = ? where id = ?').run(item.id, e.sessaoId)
+        else if (delta > 0 && !e.sessaoId) {
+          const id = await gravarSessao(nova.id, delta, n++)
+          if (ehClicado) sessaoId = id
+        }
+        await b.orm
+          .update(metaItems)
+          .set({
+            concluidoMin: nova.feitoMin,
+            ...(ehClicado ? ajustes : {}),
+            ...(nova.concluida ? { status: 'concluido' as const, completedAt: fim, scheduledDate: diaFim, parcial: false } : {})
+          })
+          .where(eq(metaItems.id, nova.id))
+      }
+      resultado = { concluido: concluidoClicado, sobraId: null, sobraMin: 0, pendenteMin: 0, contaComoVisto: concluidoClicado && !!tipo && ESTUDO.includes(tipo) }
+      return
+    }
+
+    const r = registrarParcial({ kind: item.kind, previstoMin: item.duration_min - (item.concluido_min ?? 0), feitoMin: e.minutos, terminou: e.terminou, sobraMinima: cfg.sobraMinima })
+    if (e.sessaoId) b.raw.prepare('update study_sessions set meta_item_id = ? where id = ?').run(item.id, e.sessaoId)
+    else sessaoId = await gravarSessao(item.id, e.minutos, 0)
+    const sobraMin = item.kind === 'activity' ? r.sobraMin : 0
+    await b.orm
+      .update(metaItems)
+      .set({
+        concluidoMin: (item.concluido_min ?? 0) + e.minutos,
+        ...ajustes,
+        ...(r.concluido ? { status: 'concluido' as const, completedAt: fim, scheduledDate: item.scheduled_date ?? diaFim, parcial: item.kind === 'activity' && !e.terminou && !r.contaComoVisto } : {})
+      })
+      .where(eq(metaItems.id, item.id))
+    let sobraId: string | null = null
+    if (sobraMin > 0) {
+      sobraId = novoId(1)
+      await b.orm.insert(metaItems).values({
+        id: sobraId,
+        metaId: item.meta_id,
+        kind: 'activity',
+        activityType: tipo,
+        disciplineId: disciplinaId,
+        topicId: topicoId ?? null,
+        durationMin: sobraMin,
+        scheduledDate: null,
+        dayOrder: 0,
+        createdAt: agora,
+        origemItemId: item.id
+      })
+    }
+    resultado = { concluido: r.concluido, sobraId, sobraMin, pendenteMin: r.pendenteMin, contaComoVisto: r.contaComoVisto }
+  })
+  const voltaFechada = item.volta !== null ? await avancarSeFechada(b, agora) : false
+  await avaliarModoAtraso(b, agora)
+  return { sessaoId, ...resultado, voltaFechada }
+}
+
+/** Desfaz o registro de um card: apaga as sessões e a sobra e devolve o card a pendente. */
+export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: string): Promise<void> {
+  const item = exigirLinha(b, itemId)
+  const sessoes = b.raw.prepare('select id, correct from study_sessions where meta_item_id = ?').all(itemId) as { id: string; correct: number | null }[]
+  if (sessoes.length === 0 && !item.concluido_min) throw new Error('Este card não tem registro para desfazer.')
+  if (sessoes.some((s) => s.correct !== null)) throw new Error('Este registro veio de uma bateria: exclua a bateria no Histórico.')
+  const sobras = b.raw.prepare('select id, status, scheduled_date as data, concluido_min as feito from meta_items where origem_item_id = ?').all(itemId) as { id: string; status: string; data: string | null; feito: number | null }[]
+  if (sobras.some((s) => s.status !== 'pendente' || s.data !== null || (s.feito ?? 0) > 0)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
+  await b.transacao(async () => {
+    for (const s of sobras) b.raw.prepare('delete from meta_items where id = ?').run(s.id)
+    for (const s of sessoes) b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
+    await b.orm
+      .update(metaItems)
+      .set({ status: 'pendente', completedAt: null, concluidoMin: null, parcial: false, ...(item.volta !== null ? { scheduledDate: null } : {}) })
+      .where(eq(metaItems.id, itemId))
+  })
+  await avaliarModoAtraso(b, agora)
+}
+
+export type DetalheBloco = {
+  id: string
+  item: ItemSemana
+  motivos: string[]
+  incidencia: { nivel: Incidencia; origem: 'dossie' | 'usuario'; fonte: string | null } | null
+  registradoMin: number
+  sessoes: { id: string; quando: string; minutos: number }[]
+  podeDesfazer: boolean
+  ultimaBateria: { em: string; N: number; AL: number } | null
+}
+
+const VISTO = "status = 'concluido' and parcial = 0 and activity_type in ('teoria','mapeamento','lei_seca')"
+
+export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): Promise<DetalheBloco> {
+  const item = exigirLinha(b, itemId)
+  const sessoes = b.raw.prepare('select id, started_at as quando, duration_min as minutos, correct from study_sessions where meta_item_id = ? order by started_at').all(itemId) as { id: string; quando: string; minutos: number; correct: number | null }[]
+  const t = item.topic_id
+    ? (b.raw.prepare('select incidencia as d, incidencia_usuario as u, incidencia_fonte as fonte from topics where id = ?').get(item.topic_id) as { d: Incidencia | null; u: Incidencia | null; fonte: string | null } | undefined)
+    : undefined
+  const nivel = t ? (t.u ?? t.d) : null
+  const visto = item.topic_id ? !!b.raw.prepare(`select 1 from meta_items where topic_id = ? and ${VISTO} limit 1`).get(item.topic_id) : false
+  const abre = item.topic_id
+    ? (
+        b.raw
+          .prepare(`select distinct t.titulo from topic_prereqs p join topics t on t.id = p.topic_id where p.prereq_id = ? and not exists (select 1 from meta_items m where m.topic_id = t.id and m.${VISTO.replaceAll(' and ', ' and m.')})`)
+          .all(item.topic_id) as { titulo: string }[]
+      ).map((x) => x.titulo)
+    : []
+  const sobras = b.raw.prepare('select status, scheduled_date as data, concluido_min as feito from meta_items where origem_item_id = ?').all(itemId) as { status: string; data: string | null; feito: number | null }[]
+  const bat = item.topic_id
+    ? (b.raw.prepare('select started_at as em, correct as c, wrong as e, blank as bl from study_sessions where topic_id = ? and correct is not null order by started_at desc limit 1').get(item.topic_id) as { em: string; c: number; e: number; bl: number } | undefined)
+    : undefined
+  const N = bat ? bat.c + bat.e + bat.bl : 0
+  return {
+    id: itemId,
+    item: lerItemSemana(b, itemId)!,
+    motivos: motivosDoBloco({ kind: item.kind, activityType: item.activity_type, incidencia: nivel, visto, infracao: !!item.infracao, abre, continuacao: item.origem_item_id !== null }),
+    incidencia: nivel ? { nivel, origem: t?.u ? 'usuario' : 'dossie', fonte: t?.u ? null : (t?.fonte ?? null) } : null,
+    registradoMin: item.concluido_min ?? 0,
+    sessoes: sessoes.map((s) => ({ id: s.id, quando: s.quando, minutos: s.minutos })),
+    podeDesfazer: sessoes.length > 0 && sessoes.every((s) => s.correct === null) && sobras.every((s) => s.status === 'pendente' && s.data === null && !(s.feito ?? 0)),
+    ultimaBateria: bat && N > 0 ? { em: bat.em, N, AL: (bat.c - bat.e) / N } : null
+  }
+}
+
+export type AlteracaoItem = { duracaoMin?: number; topicoId?: string | null; tipo?: TipoAtividade; materialPath?: string | null }
+
+/** Edita um card pendente. Mudar tópico ou tipo de um card agendado passa pela trava didática (6.5). */
+export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+  const item = exigirLinha(b, id)
+  if (item.status === 'concluido') throw new Error('Card concluído não pode ser editado: desfaça o registro antes.')
+  if (alt.duracaoMin !== undefined && (!Number.isInteger(alt.duracaoMin) || alt.duracaoMin < 1 || alt.duracaoMin > 24 * 60)) throw new Error('A duração deve ser um número inteiro de minutos (1 a 1440).')
+  if (item.kind === 'reinforcement' && (alt.tipo !== undefined || alt.topicoId !== undefined)) throw new Error('Reforço não muda de tópico nem de tipo: ele nasceu de uma bateria.')
+  if (alt.tipo !== undefined && item.kind !== 'activity') throw new Error('Só blocos de atividade têm tipo.')
+  if (alt.topicoId) {
+    const t = b.raw.prepare('select discipline_id as d from topics where id = ?').get(alt.topicoId) as { d: string } | undefined
+    if (!t) throw new Error('Tópico não encontrado.')
+    if (item.discipline_id && t.d !== item.discipline_id) throw new Error('O tópico precisa ser da mesma disciplina do card.')
+  }
+  const topicoNovo = alt.topicoId !== undefined ? alt.topicoId : item.topic_id
+  const tipoNovo = alt.tipo ?? item.activity_type
+  if (item.scheduled_date && (alt.topicoId !== undefined || alt.tipo !== undefined)) {
+    const semana = await lerSemana(b, agora)
+    const r = verificarTrava(
+      { id, topicoId: topicoNovo, activityType: tipoNovo, data: item.scheduled_date, ordem: item.day_order },
+      semana.itens.filter((x) => x.status !== 'adiado' && x.data).map((x) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })),
+      contextoTrava(b)
+    )
+    if (!r.ok) return r
+  }
+  await b.orm
+    .update(metaItems)
+    .set({
+      ...(alt.duracaoMin !== undefined ? { durationMin: alt.duracaoMin } : {}),
+      ...(alt.topicoId !== undefined ? { topicId: alt.topicoId } : {}),
+      ...(alt.tipo !== undefined ? { activityType: alt.tipo } : {}),
+      ...(alt.materialPath !== undefined ? { materialPath: alt.materialPath } : {})
+    })
+    .where(eq(metaItems.id, id))
+  await avaliarModoAtraso(b, agora)
+  return { ok: true }
+}
+
+/** Exclui um card criado pelo Mentor. Reforço não: ele tem prazo. */
+export async function excluirItem(b: Banco, id: string, agora: string): Promise<void> {
+  const item = exigirLinha(b, id)
+  if (item.kind === 'reinforcement') throw new Error('Reforço não pode ser excluído: ele tem prazo.')
+  if (item.status === 'concluido') throw new Error('Card concluído não pode ser excluído: desfaça o registro antes.')
+  if ((b.raw.prepare('select count(*) as n from study_sessions where meta_item_id = ?').get(id) as { n: number }).n > 0) throw new Error('Este card tem estudo registrado: desfaça o registro antes de excluir.')
+  b.raw.prepare('delete from meta_items where id = ?').run(id)
+  if (item.volta !== null) await avancarSeFechada(b, agora)
+  await avaliarModoAtraso(b, agora)
+}
+
+// ───────────────────────── 6.17 Leitura do Ciclo ─────────────────────────
+
+export type SessaoVisao = { itemId: string | null; disciplinaId: string; disciplina: string; topicoId: string | null; topico: string | null; tipo: TipoAtividade | null; minutos: number; voltaNova: boolean }
+
+export type CicloVisao = {
+  volta: number
+  resumo: { disciplinaId: string; disciplina: string; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
+  sequencia: { itemId: string; disciplinaId: string; minutos: number; status: 'feita' | 'proxima' | 'pendente' }[]
+  hoje: SessaoVisao[]
+  futuro: { data: string; sessoes: SessaoVisao[] }[]
+}
+
+export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | null> {
+  let plano = await planejamentoAtivo(b)
+  if (!plano || plano.modo !== 'ciclo') return null
+  await avancarSeFechada(b, agora)
+  plano = (await planejamentoAtivo(b))!
+  const hoje = diaDeEstudo(agora)
+  const semana = inicioDaSemana(hoje)
+  const p = await parametrosDe(b)
+  const ds = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
+  const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
+  const linhas = b.raw.prepare('select * from meta_items where volta = ? order by day_order').all(plano.voltaAtual) as Linha[]
+  const pendentes = linhas.filter((l) => l.status === 'pendente')
+  const proxima = pendentes[0]
+
+  const ordem = [...new Set(linhas.map((l) => l.discipline_id!))].sort((x, y) => {
+    const dx = ds.get(x)
+    const dy = ds.get(y)
+    return (dy ? prioridadeDisciplina(dy, p) : 0) - (dx ? prioridadeDisciplina(dx, p) : 0) || x.localeCompare(y)
+  })
+  const resumo = ordem.map((d) => {
+    const dele = linhas.filter((l) => l.discipline_id === d)
+    const abertas = dele.filter((l) => l.status === 'pendente')
+    return {
+      disciplinaId: d,
+      disciplina: ds.get(d)?.nome ?? d,
+      previstoMin: dele.reduce((a, l) => a + l.duration_min, 0),
+      feitoMin: dele.reduce((a, l) => a + (l.concluido_min ?? 0), 0),
+      status: (abertas.length === 0 ? 'fechada' : proxima?.discipline_id === d ? 'proxima' : 'aberta') as 'fechada' | 'proxima' | 'aberta',
+      proximoTopico: abertas[0]?.topic_id ? (titulos.get(abertas[0].topic_id) ?? null) : null
+    }
+  })
+  const sequencia = linhas.map((l) => ({
+    itemId: l.id,
+    disciplinaId: l.discipline_id!,
+    minutos: l.duration_min,
+    status: (l.status === 'concluido' ? 'feita' : l.id === proxima?.id ? 'proxima' : 'pendente') as 'feita' | 'proxima' | 'pendente'
+  }))
+
+  // Capacidade líquida de cada dia, de hoje até domingo: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
+  const disp = await lerDisponibilidade(b)
+  const minutosHoje = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'").get(hoje) as { m: number }).m
+  const reforcosPorDia = new Map(
+    (
+      b.raw
+        .prepare("select scheduled_date as d, coalesce(sum(duration_min - coalesce(concluido_min, 0)), 0) as m from meta_items where kind = 'reinforcement' and status = 'pendente' and scheduled_date is not null group by scheduled_date")
+        .all() as { d: string; m: number }[]
+    ).map((r) => [r.d, r.m])
+  )
+  const iHoje = Math.round((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${semana}T00:00:00Z`)) / 86_400_000)
+  const datas = disp.map((_, i) => somarDias(semana, i)).slice(iHoje)
+  const caps = datas.map((d, k) => Math.max(0, disp[iHoje + k]! - p.arenaMinDia - (reforcosPorDia.get(d) ?? 0) - (k === 0 ? minutosHoje : 0)))
+
+  const seguinte = (await montarVolta(b, plano)).sessoes.map((s) => ({ disciplinaId: s.disciplinaId, previstoMin: s.previstoMin, feitoMin: 0, concluida: false }))
+  const lista: SessaoCiclo[] = pendentes.map((l) => ({ disciplinaId: l.discipline_id!, previstoMin: l.duration_min, feitoMin: l.concluido_min ?? 0, concluida: false }))
+  const proj = projetarCiclo(lista, caps, seguinte)
+  const paraVisao = (s: { disciplinaId: string; minutos: number; voltaNova: boolean; indice: number | null }): SessaoVisao => {
+    const l = s.indice !== null ? pendentes[s.indice] : undefined
+    return {
+      itemId: l?.id ?? null,
+      disciplinaId: s.disciplinaId,
+      disciplina: ds.get(s.disciplinaId)?.nome ?? s.disciplinaId,
+      topicoId: l?.topic_id ?? null,
+      topico: l?.topic_id ? (titulos.get(l.topic_id) ?? null) : null,
+      tipo: l?.activity_type ?? null,
+      minutos: s.minutos,
+      voltaNova: s.voltaNova
+    }
+  }
+  return { volta: plano.voltaAtual, resumo, sequencia, hoje: proj[0]!.map(paraVisao), futuro: datas.slice(1).map((data, k) => ({ data, sessoes: proj[k + 1]!.map(paraVisao) })) }
+}
+
+export type SemanaCompleta = Semana & {
+  planejamento: { id: string; modo: ModoPlano; conteudo: ConteudoPlano; disciplinas: string[]; voltaAtual: number; inicio: string } | null
+  ciclo: CicloVisao | null
+}
+
+/** A semana com o planejamento ativo e, no modo Ciclo, a volta, a sugestão de hoje e a projeção. */
+export async function lerSemanaCompleta(b: Banco, agora: string): Promise<SemanaCompleta> {
+  const plano = await planejamentoAtivo(b)
+  const ciclo = await lerCiclo(b, agora)
+  const semana = await lerSemana(b, agora)
+  return { ...semana, planejamento: plano ? { id: plano.id, modo: plano.modo, conteudo: plano.conteudo, disciplinas: plano.disciplinas, voltaAtual: plano.voltaAtual, inicio: plano.inicio } : null, ciclo }
+}

@@ -1,7 +1,7 @@
 // SPEC 5 — edital como dado: blocos, disciplinas e níveis. Tópicos entram quando o edital oficial for transcrito.
 import { ChevronDown, ChevronRight, Lightbulb } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { Bloco, DisciplinaEdital, TopicoEdital } from '../../../shared/canais'
+import type { Bloco, DisciplinaEdital, Incidencia, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { EditorBizu } from '../componentes/bizu'
 import { Cartao, Titulo, cx } from '../componentes/ui'
@@ -19,13 +19,55 @@ function Marca({ on, nome }: { on: boolean; nome: string }) {
   )
 }
 
+const NOMES_INC: Record<Incidencia, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' }
+type Filtro = 'todos' | 'cobrados' | 'naoVistos'
+
+/** Incidência: o que os dossiês mostram, com o ajuste do usuário por cima (SPEC 6.18). */
+function origemIncidencia(t: TopicoEdital): string {
+  if (t.incidenciaUsuario) return `Você${t.incidenciaDossie ? ` · era ${NOMES_INC[t.incidenciaDossie].toLowerCase()}` : ''}`
+  if (!t.incidenciaDossie) return 'sem dado do dossiê'
+  return (t.incidenciaFonte ?? 'Dossiê').split(':')[0]!
+}
+
+function SeletorIncidencia({ t, onMudar }: { t: TopicoEdital; onMudar(n: Incidencia | null): void }) {
+  return (
+    <div role="group" aria-label={`Incidência de ${t.titulo}`} className="flex overflow-hidden rounded-md border border-bd text-[11.5px] font-semibold">
+      {(['alta', 'media', 'baixa'] as const).map((n) => {
+        const on = t.incidencia === n
+        return (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={on}
+            title={on && t.incidenciaUsuario ? 'Clique para voltar ao valor do dossiê' : `Marcar como ${NOMES_INC[n].toLowerCase()}`}
+            onClick={() => onMudar(on && t.incidenciaUsuario ? null : n)}
+            className={cx('h-[26px] min-w-[44px] cursor-pointer border-0 px-1.5', on ? (n === 'alta' ? 'bg-gold-bg text-gold-tx' : 'bg-neutro-bg text-tx') : 'bg-transparent text-mu hover:text-tx')}
+          >
+            {NOMES_INC[n]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function Conclusao() {
   const { versaoMotor, avisar } = useEstado()
   const [lista, setLista] = useState<DisciplinaEdital[]>([])
   const [abertas, setAbertas] = useState<Set<string>>(new Set())
   const [bizu, setBizu] = useState<{ topico: TopicoEdital; disciplina: string } | null>(null)
+  const [filtro, setFiltro] = useState<Filtro>('todos')
   const ler = useCallback(() => pf('editalProgresso').then(setLista).catch((e: Error) => avisar('erro', e.message)), [avisar])
   useEffect(() => void ler(), [ler, versaoMotor])
+
+  const todos = lista.flatMap((d) => d.topicos)
+  const conta = (n: Incidencia) => todos.filter((t) => t.incidencia === n).length
+  const ajustados = todos.filter((t) => t.incidenciaUsuario).length
+  const visivel = (t: TopicoEdital) => (filtro === 'cobrados' ? t.incidencia === 'alta' : filtro === 'naoVistos' ? !t.estudo : true)
+  const mudarIncidencia = (t: TopicoEdital, n: Incidencia | null) =>
+    void pf('incidenciaDefinir', t.id, n)
+      .then(() => (avisar('ok', n ? `Incidência de “${t.titulo}” ajustada para ${NOMES_INC[n].toLowerCase()}. O Mentor passa a usar a sua.` : 'Voltou ao valor do dossiê.'), ler()))
+      .catch((e: Error) => avisar('erro', e.message))
 
   const alternar = (id: string) =>
     setAbertas((a) => {
@@ -36,7 +78,30 @@ function Conclusao() {
     })
 
   return (
-    <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(300px,1fr)] items-start gap-4">
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Filtro de tópicos" className="flex gap-0.5 rounded-lg border border-bd bg-sf p-[3px]">
+          {(
+            [
+              { v: 'todos', r: 'Todos' },
+              { v: 'cobrados', r: 'Mais cobrados' },
+              { v: 'naoVistos', r: 'Não vistos' }
+            ] as const
+          ).map((o) => (
+            <button key={o.v} type="button" aria-pressed={filtro === o.v} onClick={() => setFiltro(o.v)} className={cx('h-8 cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold', filtro === o.v ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}>
+              {o.r}
+            </button>
+          ))}
+        </div>
+        <div className="num flex flex-wrap gap-x-4 gap-y-1 text-xs text-mu">
+          <span><strong className="text-gold-tx">ALTA</strong> {conta('alta')} tópicos</span>
+          <span><strong className="text-tx">MÉDIA</strong> {conta('media')}</span>
+          <span><strong className="text-tx">BAIXA</strong> {conta('baixa')}</span>
+          <span><strong className="text-tx">AJUSTADOS POR VOCÊ</strong> {ajustados}</span>
+        </div>
+      </div>
+      <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">Clique em Alta, Média ou Baixa para corrigir: o seu ajuste prevalece sobre o dossiê e muda a ordem que o Mentor usa. Tópicos sem dado do dossiê entram como média.</p>
+    <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] items-start gap-4">
       <Cartao className="flex flex-col overflow-hidden">
         {lista.map((d) => {
           const aberta = abertas.has(d.id)
@@ -67,9 +132,14 @@ function Conclusao() {
               {aberta && (
                 <div className="flex flex-col px-4 pt-1 pb-3 pl-10">
                   {d.topicos.length === 0 && <p className="m-0 py-2 text-[13px] text-mu">Os tópicos entram quando o edital oficial for transcrito e revisado.</p>}
-                  {d.topicos.map((t) => (
-                    <div key={t.id} className={cx('flex items-center gap-2.5 rounded-md px-2.5 py-2', bizu?.topico.id === t.id && 'bg-gold-bg')}>
-                      <span className="min-w-0 flex-1 text-sm">{t.titulo}</span>
+                  {d.topicos.filter(visivel).length === 0 && d.topicos.length > 0 && <p className="m-0 py-2 text-[13px] text-mu">Nenhum tópico neste filtro.</p>}
+                  {d.topicos.filter(visivel).map((t) => (
+                    <div key={t.id} className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-md px-2.5 py-2', bizu?.topico.id === t.id && 'bg-gold-bg')}>
+                      <span className="flex min-w-[240px] flex-1 flex-col">
+                        <span className="text-sm">{t.titulo}</span>
+                        <span className="text-[11px] text-mu">{origemIncidencia(t)}</span>
+                      </span>
+                      <SeletorIncidencia t={t} onMudar={(n) => mudarIncidencia(t, n)} />
                       <span className="flex gap-1">
                         <Marca on={t.estudo} nome="Estudo" />
                         <Marca on={t.bateria} nome="Bateria" />
@@ -106,6 +176,7 @@ function Conclusao() {
           <p className="m-0 text-sm leading-normal text-mu">Abra uma disciplina e toque na lâmpada de um tópico para escrever o Bizu: a regra, a pegadinha ou a ordem que você quer lembrar.</p>
         )}
       </Cartao>
+    </div>
     </div>
   )
 }

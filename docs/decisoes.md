@@ -280,3 +280,16 @@ Para o que é estudado fora do computador (tablet, papel, aula) e lançado depoi
 - **Tempo** — botão "Registrar estudo manual" no Histórico e "Lançar estudo manual" no Cronômetro: disciplina, tópico opcional, data e hora de início, duração (atalhos de 30 min a 2 h). Grava como sessão de tempo com origem `manual`, no dia de estudo correto (São Paulo).
 - **Bateria** — a tela Registrar bateria ganhou "Quando estudei (início)"; sem mexer nele vale "agora". O reforço e o Falso Domínio seguem as regras de sempre, ordenados pela data informada.
 - **Data no futuro** — recusada (folga de 5 min para diferença de relógio); o campo de data também limita ao momento atual.
+
+## Planejamento, Ciclo e card aberto (2026-12-15)
+Prévia aprovada em `docs/design/previas/planejamento/`; capturas em `docs/design/capturas/planejamento/`. Regras em SPEC 6.15–6.18; plano completo em `docs/plano-planejamento.md`.
+
+- **Incidência dos dossiês** — 126 dos 195 tópicos têm incidência (100 alta, 21 média, 5 baixa), mapeada dos 7 dossiês em PDF (Informática, Contabilidade, Português, RLM, Estatística, Direitos Humanos, Legislação Especial) com a página de origem. Constitucional, Administrativo e Penal não têm dossiê: 69 tópicos sem dado, que contam como média. O ajuste do usuário (`incidencia_usuario`) prevalece e é editado na tela Edital.
+- **Tipo `livre`** — bloco de estudo sem tópico. É um novo tipo de atividade porque a restrição `atividade_tem_tipo` do banco exige tipo para toda atividade.
+- **Migração 0005** — `planejamentos`; `meta_items` ganha `origem_item_id`, `concluido_min`, `parcial` e `volta`; `topics` ganha `incidencia`, `incidencia_fonte` e `incidencia_usuario`.
+- **Sessão do Ciclo = `meta_items`** com `volta` preenchida e sem `meta_id`; assim cartão, painel, registro e histórico usam o mesmo caminho do cronograma.
+- **Questões pelo calendário** — o registro de bateria recebe `metaItemId` e conclui o card; se a conclusão falhar, a bateria fica salva e a interface avisa.
+- **Ciclo estourando uma sessão** — o tempo que passa da sessão clicada cria uma `study_session` por card afetado.
+- **Reforço leve/médio/intenso** — 15, 20 e 30 min.
+- **Verificação** — core-engine 203 e database 136 testes; fumaça com 59 verificações cobre card aberto, "parei no meio", assistente de 4 passos, Ciclo, registro no Ciclo e incidência no Edital, nos dois temas.
+- **Fora desta entrega** — o redesenho visual (Impeccable) segue pausado; `apps/desktop/PRODUCT.md` e `.impeccable/` ficaram da primeira rodada.

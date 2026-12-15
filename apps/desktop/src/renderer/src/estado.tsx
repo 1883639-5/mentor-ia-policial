@@ -4,7 +4,8 @@ import { pf } from './api'
 
 export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config'
 
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' }
+/** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null }
 
 export type Cronometro = {
   disciplinaId: string
@@ -37,6 +38,9 @@ type Estado = {
   setCrono(f: (c: Cronometro) => Cronometro): void
   paletaAberta: boolean
   setPaletaAberta(v: boolean): void
+  /** Pedido para abrir o assistente "Novo planejamento" na Semana (paleta, Configurações). */
+  planejamentoAberto: boolean
+  setPlanejamentoAberto(v: boolean): void
   /** Sobe a cada mudança do motor (prazo, meta, alerta): telas que leem a semana recarregam. */
   versaoMotor: number
 }
@@ -64,6 +68,7 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
   const [preBateria, setPreBateria] = useState<PreBateria | null>(null)
   const [crono, setCronoState] = useState<Cronometro>(lerCrono)
   const [paletaAberta, setPaletaAberta] = useState(false)
+  const [planejamentoAberto, setPlanejamentoAberto] = useState(false)
   const [versaoMotor, setVersaoMotor] = useState(0)
   const idAviso = useRef(0)
 
@@ -150,9 +155,11 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       setCrono,
       paletaAberta,
       setPaletaAberta,
+      planejamentoAberto,
+      setPlanejamentoAberto,
       versaoMotor
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, versaoMotor]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
