@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painéis: Desempenho</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="paineis" hint-size="232px,860px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">PAINÉIS · ÚLTIMAS 8 SEMANAS</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Desempenho</h1>
+      </div>
+      <nav aria-label="Painéis" style="display: flex; flex-wrap: wrap; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Benchmark</a>
+        <a href="Desempenho.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif; text-decoration: none">Desempenho</a>
+        <a href="Erros.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Padrão de Erros</a>
+        <a href="Jornada.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Jornada</a>
+        <a href="Favoritas.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Favoritas</a>
+      </nav>
+    </header>
+
+    <section aria-labelledby="h-blocos" style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <h2 id="h-blocos" style="margin: 0; font: 700 15px Inter, sans-serif">Acerto líquido por semana, por bloco</h2>
+        <span style="font-size: 13px; color: {{t.mu}}">semana fechada de segunda a domingo</span>
+      </div>
+      <svg viewBox="0 0 880 230" width="100%" role="img" aria-label="Acerto líquido semanal: Bloco I de 38% a 55%, Bloco II de 22% a 40%, Bloco III de 18% a 30%" style="display: block; max-height: 260px">
+        <g font-family="JetBrains Mono, monospace" font-size="11" fill="{{t.mu}}">
+          <line x1="50" y1="8" x2="750" y2="8" stroke="{{t.bd}}"></line><text x="40" y="12" text-anchor="end">80%</text>
+          <line x1="50" y1="56" x2="750" y2="56" stroke="{{t.bd}}"></line><text x="40" y="60" text-anchor="end">60%</text>
+          <line x1="50" y1="104" x2="750" y2="104" stroke="{{t.bd}}"></line><text x="40" y="108" text-anchor="end">40%</text>
+          <line x1="50" y1="152" x2="750" y2="152" stroke="{{t.bd}}"></line><text x="40" y="156" text-anchor="end">20%</text>
+          <line x1="50" y1="200" x2="750" y2="200" stroke="{{t.bd}}"></line><text x="40" y="204" text-anchor="end">0</text>
+          <text x="50" y="222" text-anchor="middle">20/10</text><text x="250" y="222" text-anchor="middle">03/11</text><text x="450" y="222" text-anchor="middle">17/11</text><text x="650" y="222" text-anchor="middle">01/12</text><text x="750" y="222" text-anchor="middle">08/12</text>
+        </g>
+        <polyline points="50,108.8 150,99.2 250,92 350,87.2 450,80 550,75.2 650,72.8 750,68" fill="none" stroke="{{t.gold}}" stroke-width="3" stroke-linejoin="round"></polyline>
+        <polyline points="50,147.2 150,140 250,128 350,125.6 450,116 550,113.6 650,108.8 750,104" fill="none" stroke="{{t.fed}}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 5"></polyline>
+        <polyline points="50,156.8 150,152 250,147.2 350,140 450,132.8 550,128 650,128 750,128" fill="none" stroke="{{t.ok}}" stroke-width="3" stroke-linejoin="round" stroke-dasharray="2 5" stroke-linecap="round"></polyline>
+        <circle cx="750" cy="68" r="5" fill="{{t.gold}}"></circle>
+        <circle cx="750" cy="104" r="5" fill="{{t.fed}}"></circle>
+        <circle cx="750" cy="128" r="5" fill="{{t.ok}}"></circle>
+        <g font-family="Inter, sans-serif" font-size="13" font-weight="600" fill="{{t.tx}}">
+          <text x="762" y="72">Bloco I · 55%</text>
+          <text x="762" y="108">Bloco II · 40%</text>
+          <text x="762" y="132">Bloco III · 30%</text>
+        </g>
+      </svg>
+    </section>
+
+    <section aria-labelledby="h-disc" style="display: flex; flex-direction: column; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}; overflow: hidden">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px 10px">
+        <h2 id="h-disc" style="margin: 0; font: 700 15px Inter, sans-serif">Por disciplina · últimos 28 dias</h2>
+        <span style="font-size: 13px; color: {{t.mu}}">variação contra os 28 dias anteriores</span>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+          <thead>
+            <tr style="text-align: left; color: {{t.mu}}; font-size: 12px; letter-spacing: 0.5px">
+              <th scope="col" style="padding: 8px 20px; font-weight: 600; border-bottom: 1px solid {{t.bd}}">DISCIPLINA</th>
+              <th scope="col" style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid {{t.bd}}; width: 40%">ACERTO LÍQUIDO</th>
+              <th scope="col" style="padding: 8px 12px; font-weight: 600; border-bottom: 1px solid {{t.bd}}; text-align: right">VARIAÇÃO</th>
+              <th scope="col" style="padding: 8px 20px; font-weight: 600; border-bottom: 1px solid {{t.bd}}; text-align: right">QUESTÕES</th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{disciplinas}}" as="d" hint-placeholder-count="10">
+              <tr>
+                <td style="padding: 7px 20px; border-bottom: 1px solid {{t.bd}}">{{d.nome}} <span style="color: {{t.mu}}; font-size: 12px">· Bloco {{d.bloco}}</span></td>
+                <td style="padding: 7px 12px; border-bottom: 1px solid {{t.bd}}">
+                  <div style="display: flex; align-items: center; gap: 10px">
+                    <div style="flex: 1; height: 8px; border-radius: 4px; background: {{t.neutro}}"><div style="height: 8px; border-radius: 4px; width: {{d.al}}; background: {{d.cor}}"></div></div>
+                    <b style="width: 40px; text-align: right; font-family: 'JetBrains Mono', monospace">{{d.al}}</b>
+                  </div>
+                </td>
+                <td style="padding: 7px 12px; border-bottom: 1px solid {{t.bd}}; text-align: right; font-family: 'JetBrains Mono', monospace; color: {{d.corVar}}">{{d.var}}</td>
+                <td style="padding: 7px 20px; border-bottom: 1px solid {{t.bd}}; text-align: right; font-family: 'JetBrains Mono', monospace; color: {{t.mu}}">{{d.n}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":920}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fed: '#2563EB', fedTx: '#7AB4FF', fedBg: '#14213D', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', ok: '#10B981', okTx: '#34D399', okBg: '#0E2A22', neutro: '#1C2433' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fed: '#1E3A8A', fedTx: '#1E3A8A', fedBg: '#E8EEFB', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', ok: '#047857', okTx: '#047857', okBg: '#E7F7F0', neutro: '#EEF1F5' }
+};
+const DADOS = [
+  ['Português', 'I', 62, 5, 180], ['Direito Administrativo', 'I', 58, 3, 90], ['Direito Constitucional', 'I', 70, 8, 60],
+  ['Direito Penal e Processual', 'I', 48, -4, 120], ['Legislação Especial', 'I', 52, 2, 80], ['Direitos Humanos', 'I', 60, null, 30],
+  ['Raciocínio Lógico', 'I', 41, 6, 100], ['Estatística', 'I', 30, 1, 60], ['Informática', 'II', 40, 4, 240], ['Contabilidade', 'III', 30, 0, 150]
+];
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const disciplinas = DADOS.map(([nome, bloco, al, v, n]) => ({
+      nome, bloco, al: al + '%', n,
+      cor: al < 50 ? t.al : t.ok,
+      var: v === null ? 'sem base' : v > 0 ? '+' + v + ' p.p.' : v < 0 ? '−' + Math.abs(v) + ' p.p.' : '0',
+      corVar: v === null ? t.mu : v > 0 ? t.okTx : v < 0 ? t.alTx : t.mu
+    }));
+    return { tema, t, disciplinas };
+  }
+}
+</script>
+</body>
+</html>

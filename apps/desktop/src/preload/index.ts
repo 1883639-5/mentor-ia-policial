@@ -11,6 +11,11 @@ const api = Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [no
 contextBridge.exposeInMainWorld('pf', {
   ...api,
   temaMudou: (tema: string) => ipcRenderer.send('tema:mudou', tema),
+  aoMudarMateriais: (fn: (e: unknown) => void) => {
+    const ouvinte = (_ev: unknown, estado: unknown): void => fn(estado)
+    ipcRenderer.on('materiais:estado', ouvinte)
+    return () => ipcRenderer.removeListener('materiais:estado', ouvinte)
+  },
   aoMudarMotor: (fn: () => void) => {
     const ouvinte = (): void => fn()
     ipcRenderer.on('motor:mudou', ouvinte)

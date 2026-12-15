@@ -11,7 +11,9 @@ import { Briefing } from './telas/Briefing'
 import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
 import { Foco } from './telas/Foco'
+import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
+import { Paineis } from './telas/Paineis'
 import { Semana } from './telas/Semana'
 import { Simulados } from './telas/Simulados'
 
@@ -29,6 +31,8 @@ function Atalhos() {
       else if (k === '2') navegar('foco')
       else if (k === '3') navegar('semana')
       else if (k === '4') navegar('arena')
+      else if (k === '5') navegar('paineis')
+      else if (k === '6') navegar('materiais')
       else if (k === 'b') navegar('bateria')
       else if (k === 's') navegar('simulados')
       else feito = false
@@ -57,6 +61,8 @@ function Conteudo() {
           {tela === 'semana' && <Semana />}
           {tela === 'foco' && <Foco />}
           {tela === 'arena' && <Arena />}
+          {tela === 'paineis' && <Paineis />}
+          {tela === 'materiais' && <Materiais />}
           {tela === 'bateria' && <Bateria />}
           {tela === 'simulados' && <Simulados />}
           {tela === 'edital' && <Edital />}

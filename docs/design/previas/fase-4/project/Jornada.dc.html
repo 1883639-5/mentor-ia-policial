@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painéis: Jornada</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="paineis" hint-size="232px,860px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">PAINÉIS · ÚLTIMOS 12 MESES</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Jornada</h1>
+      </div>
+      <nav aria-label="Painéis" style="display: flex; flex-wrap: wrap; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Benchmark</a>
+        <a href="Desempenho.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Desempenho</a>
+        <a href="Erros.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Padrão de Erros</a>
+        <a href="Jornada.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif; text-decoration: none">Jornada</a>
+        <a href="Favoritas.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Favoritas</a>
+      </nav>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{numeros}}" as="x" hint-placeholder-count="4">
+        <section style="display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <span style="font: 500 11px 'JetBrains Mono', monospace; letter-spacing: 1.2px; color: {{t.mu}}">{{x.rotulo}}</span>
+          <b style="font: 700 28px 'JetBrains Mono', monospace; letter-spacing: -1px; color: {{x.cor}}">{{x.valor}}</b>
+          <span style="font-size: 13px; color: {{t.mu}}">{{x.texto}}</span>
+        </section>
+      </sc-for>
+    </div>
+
+    <section aria-labelledby="h-mapa" style="display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+        <h2 id="h-mapa" style="margin: 0; font: 700 15px Inter, sans-serif">Minutos estudados por dia</h2>
+        <span style="font-size: 13px; color: {{t.mu}}">sessões, baterias, simulados e Arena</span>
+      </div>
+      <div style="overflow-x: auto">
+        <div role="img" aria-label="Mapa de calor do ano: 248 dias estudados de 366" style="display: flex; flex-direction: column; gap: 6px; width: max-content">
+          <div style="display: flex; gap: 3px; padding-left: 34px; font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}">
+            <sc-for list="{{meses}}" as="m" hint-placeholder-count="12">
+              <span style="width: {{m.largura}}">{{m.nome}}</span>
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 3px">
+            <div style="display: flex; flex-direction: column; gap: 3px; width: 31px; font: 500 10px 'JetBrains Mono', monospace; color: {{t.mu}}">
+              <span style="height: 13px; line-height: 13px">seg</span><span style="height: 13px"></span><span style="height: 13px; line-height: 13px">qua</span><span style="height: 13px"></span><span style="height: 13px; line-height: 13px">sex</span><span style="height: 13px"></span><span style="height: 13px; line-height: 13px">dom</span>
+            </div>
+            <sc-for list="{{semanas}}" as="s" hint-placeholder-count="53">
+              <div style="display: flex; flex-direction: column; gap: 3px">
+                <sc-for list="{{s.dias}}" as="d" hint-placeholder-count="7">
+                  <span style="width: 13px; height: 13px; border-radius: 3px; box-sizing: border-box; background: {{d.cor}}; border: {{d.borda}}"></span>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: {{t.mu}}">
+        <span>Dia estudado = 30 min ou mais. Hoje ainda não quebra a sequência até 23h59.</span>
+        <span style="display: inline-flex; align-items: center; gap: 4px">
+          menos
+          <sc-for list="{{legenda}}" as="l" hint-placeholder-count="5">
+            <span title="{{l.texto}}" style="width: 13px; height: 13px; border-radius: 3px; background: {{l.cor}}"></span>
+          </sc-for>
+          mais · 0, até 29, 30–89, 90–179, 180+ min
+        </span>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":860}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', alTx: '#FB7185', okTx: '#34D399', neutro: '#1C2433', escala: ['#1C2433', '#3A3220', '#6B5A22', '#A88A2C', '#E2C25A'], hoje: '#E6E8EC' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', alTx: '#BE123C', okTx: '#047857', neutro: '#EEF1F5', escala: ['#EEF1F5', '#F6E7BC', '#E2C25A', '#A67C00', '#5C4400'], hoje: '#0F172A' }
+};
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    let semente = 7;
+    const sorte = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+    const semanas = [];
+    for (let s = 0; s < 53; s++) {
+      const dias = [];
+      for (let d = 0; d < 7; d++) {
+        const fim = s === 52 && d > 1;
+        const ultimo = s === 52 && d === 1;
+        const r = sorte();
+        const nivel = fim ? -1 : s < 3 ? 0 : r < 0.18 ? 0 : r < 0.28 ? 1 : r < 0.55 ? 2 : r < 0.85 ? 3 : 4;
+        dias.push({ cor: nivel < 0 ? 'transparent' : t.escala[nivel], borda: ultimo ? '2px solid ' + t.hoje : '0' });
+      }
+      semanas.push({ dias });
+    }
+    const meses = MESES.map((nome, i) => ({ nome, largura: (i === 11 ? 4 : i % 3 === 1 ? 4 : 4.4) * 16 - 3 + 'px' }));
+    return {
+      tema, t, semanas, meses,
+      legenda: t.escala.map((cor, i) => ({ cor, texto: ['0 min', 'até 29 min', '30–89 min', '90–179 min', '180 min ou mais'][i] })),
+      numeros: [
+        { rotulo: 'SEQUÊNCIA ATUAL', valor: '12 dias', cor: t.goldTx, texto: 'hoje: 0 de 30 min' },
+        { rotulo: 'MAIOR SEQUÊNCIA', valor: '21 dias', cor: t.tx, texto: 'de 02/09 a 22/09' },
+        { rotulo: 'DIAS ESTUDADOS', valor: '248', cor: t.tx, texto: 'de 366 nos últimos 12 meses' },
+        { rotulo: 'HORAS NO ANO', valor: '512 h', cor: t.tx, texto: 'média de 2h04 por dia estudado' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

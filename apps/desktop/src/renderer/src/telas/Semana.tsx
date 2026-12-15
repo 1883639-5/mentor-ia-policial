@@ -1,6 +1,6 @@
 // SPEC 6.4 (meta semanal), 6.5 (trava ao mover) e 6.6 (Modo Atraso). Prévia da Fase 2 aprovada.
 import { diaDaSemana, somarDias } from '@pf/core-engine'
-import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { ItemSemana, Semana as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
@@ -33,6 +33,7 @@ function intervalo(inicio: string): string {
 type Acoes = {
   mover(id: string, data: string | null, ordem: number): void
   concluir(id: string, feito: boolean): void
+  favoritar(id: string, favorita: boolean): void
 }
 
 function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: { i: ItemSemana; s: DadosSemana; agora: string; acoes: Acoes; indice: number; arrastando: string | null; setArrastando(id: string | null): void }) {
@@ -120,6 +121,11 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
           {i.kind !== 'deepening' && (
             <button role="menuitem" type="button" onClick={() => (setMenu(false), setBizu(true))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
               <Lightbulb size={14} aria-hidden /> Bizu
+            </button>
+          )}
+          {i.kind !== 'deepening' && (
+            <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.favoritar(i.id, !i.favorita))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+              <Star size={14} fill={i.favorita ? 'currentColor' : 'none'} aria-hidden /> {i.favorita ? 'Tirar dos favoritos' : 'Favoritar'}
             </button>
           )}
           <span className="px-2 pt-1 text-[11px] text-mu">Mover para</span>
@@ -237,6 +243,11 @@ export function Semana() {
     concluir: (id, feito) => {
       void pf('itemConcluir', id, feito)
         .then(() => Promise.all([ler(), recarregar()]))
+        .catch((e: Error) => avisar('erro', e.message))
+    },
+    favoritar: (id, favorita) => {
+      void pf('favoritaMarcar', id, favorita)
+        .then(() => (avisar('ok', favorita ? 'Bloco favoritado. Veja em Painéis › Favoritas.' : 'Bloco saiu dos favoritos.'), ler()))
         .catch((e: Error) => avisar('erro', e.message))
     }
   }

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painéis: Benchmark e Prontidão</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="paineis" hint-size="232px,860px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">PAINÉIS · ÚLTIMOS 28 DIAS</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Benchmark</h1>
+      </div>
+      <nav aria-label="Painéis" style="display: flex; flex-wrap: wrap; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <a href="Main.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif; text-decoration: none">Benchmark</a>
+        <a href="Desempenho.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Desempenho</a>
+        <a href="Erros.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Padrão de Erros</a>
+        <a href="Jornada.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Jornada</a>
+        <a href="Favoritas.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Favoritas</a>
+      </nav>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); gap: 18px; align-items: stretch">
+      <section aria-labelledby="h-proj" style="display: flex; flex-direction: column; gap: 18px; padding: 22px 24px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+        <h2 id="h-proj" style="margin: 0; font: 700 15px Inter, sans-serif">Nota projetada</h2>
+        <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+          <span style="font: 700 56px 'JetBrains Mono', monospace; letter-spacing: -2px; color: {{t.goldTx}}">54,6</span>
+          <span style="font-size: 15px; color: {{t.mu}}">líquidos de 120</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div role="img" aria-label="Nota projetada 54,6 contra corte de referência 70,0" style="position: relative; height: 14px; border-radius: 7px; background: {{t.neutro}}">
+            <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 45.5%; border-radius: 7px; background: {{t.gold}}"></div>
+            <div style="position: absolute; left: 58.3%; top: -5px; bottom: -5px; width: 3px; border-radius: 2px; background: {{t.tx}}"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: {{t.mu}}">
+            <span>0</span>
+            <span>Corte de referência <b style="color: {{t.tx}}; font-family: 'JetBrains Mono', monospace">70,0</b> · faltam <b style="color: {{t.alTx}}; font-family: 'JetBrains Mono', monospace">15,4</b></span>
+            <span>120</span>
+          </div>
+        </div>
+        <div style="overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px">
+            <thead>
+              <tr style="text-align: left; color: {{t.mu}}; font-size: 12px; letter-spacing: 0.5px">
+                <th scope="col" style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid {{t.bd}}">BLOCO</th>
+                <th scope="col" style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid {{t.bd}}; text-align: right">ACERTO LÍQUIDO</th>
+                <th scope="col" style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid {{t.bd}}; text-align: right">ITENS</th>
+                <th scope="col" style="padding: 8px 0; font-weight: 600; border-bottom: 1px solid {{t.bd}}; text-align: right">PROJEÇÃO</th>
+              </tr>
+            </thead>
+            <tbody style="font-family: 'JetBrains Mono', monospace">
+              <tr><td style="padding: 10px 0; font-family: Inter, sans-serif; border-bottom: 1px solid {{t.bd}}">I · Gerais e Direitos</td><td style="text-align: right; border-bottom: 1px solid {{t.bd}}">55%</td><td style="text-align: right; border-bottom: 1px solid {{t.bd}}">60</td><td style="text-align: right; font-weight: 700; border-bottom: 1px solid {{t.bd}}">33,0</td></tr>
+              <tr><td style="padding: 10px 0; font-family: Inter, sans-serif; border-bottom: 1px solid {{t.bd}}">II · Informática</td><td style="text-align: right; border-bottom: 1px solid {{t.bd}}">40%</td><td style="text-align: right; border-bottom: 1px solid {{t.bd}}">36</td><td style="text-align: right; font-weight: 700; border-bottom: 1px solid {{t.bd}}">14,4</td></tr>
+              <tr><td style="padding: 10px 0; font-family: Inter, sans-serif">III · Contabilidade <span style="margin-left: 6px; padding: 2px 7px; border-radius: 4px; background: {{t.neutro}}; color: {{t.mu}}; font-size: 11px; font-weight: 600">dado antigo · 6 semanas</span></td><td style="text-align: right">30%</td><td style="text-align: right">24</td><td style="text-align: right; font-weight: 700">7,2</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.5; color: {{t.mu}}">Acerto líquido = (certas − erradas) ÷ itens, somando baterias e simulados do bloco nos últimos 28 dias. Bloco sem dados no período usa a última janela com dados.</p>
+      </section>
+
+      <section aria-labelledby="h-pront" style="display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+        <h2 id="h-pront" style="margin: 0; font: 700 15px Inter, sans-serif">Prontidão</h2>
+        <div style="display: flex; align-items: center; gap: 18px">
+          <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Prontidão 67%">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="{{t.neutro}}" stroke-width="12"></circle>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="{{t.ok}}" stroke-width="12" stroke-linecap="round" stroke-dasharray="210.5 314.2" transform="rotate(-90 60 60)"></circle>
+            <text x="60" y="68" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="26" font-weight="700" fill="{{t.tx}}">67%</text>
+          </svg>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: {{t.mu}}">Mistura cobertura do edital, desempenho contra o corte e constância. Entra no relatório "Pronto para Pós-Edital".</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <sc-for list="{{componentes}}" as="c" hint-placeholder-count="3">
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px">
+                <span>{{c.nome}} <span style="color: {{t.mu}}; font-size: 12px">· peso {{c.peso}}</span></span>
+                <b style="font-family: 'JetBrains Mono', monospace">{{c.valor}}</b>
+              </div>
+              <div style="height: 6px; border-radius: 3px; background: {{t.neutro}}"><div style="height: 6px; border-radius: 3px; width: {{c.pct}}; background: {{t.fed}}"></div></div>
+              <span style="font-size: 12px; color: {{t.mu}}">{{c.detalhe}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="h-corte" style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 20px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+      <div style="flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 4px">
+        <h2 id="h-corte" style="margin: 0; font: 700 15px Inter, sans-serif">Notas de corte de referência</h2>
+        <span style="font-size: 13px; color: {{t.mu}}">Você cadastra a partir do resultado oficial; a de maior ano é a usada no Benchmark.</span>
+      </div>
+      <span style="display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 6px; background: {{t.neutro}}; font-size: 13px">2021 · Agente · <b style="font-family: 'JetBrains Mono', monospace">70,0</b></span>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 600 14px Inter, sans-serif">Cadastrar nota de corte</button>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":860}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fed: '#2563EB', fedTx: '#7AB4FF', fedBg: '#14213D', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', ok: '#10B981', okTx: '#34D399', okBg: '#0E2A22', neutro: '#1C2433' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fed: '#1E3A8A', fedTx: '#1E3A8A', fedBg: '#E8EEFB', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', ok: '#047857', okTx: '#047857', okBg: '#E7F7F0', neutro: '#EEF1F5' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    return {
+      tema,
+      t: TEMAS[tema] ?? TEMAS.escuro,
+      componentes: [
+        { nome: 'Cobertura do edital', peso: '0,4', valor: '55%', pct: '55%', detalhe: '107 de 195 tópicos com 80% ou mais' },
+        { nome: 'Desempenho', peso: '0,4', valor: '78%', pct: '78%', detalhe: 'nota projetada 54,6 ÷ corte 70,0' },
+        { nome: 'Constância', peso: '0,2', valor: '71%', pct: '71%', detalhe: '40 de 56 dias estudados nas últimas 8 semanas' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

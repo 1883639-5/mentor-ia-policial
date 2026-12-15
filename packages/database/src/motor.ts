@@ -268,6 +268,7 @@ export type ItemSemana = {
   expiresAt: string | null
   infracao: boolean
   materialPath: string | null
+  favorita: boolean
 }
 
 export type Semana = {
@@ -287,12 +288,12 @@ const SELECT_ITENS = `
   select m.id, m.kind, m.activity_type as activityType, m.reinforcement_level as nivelReforco, m.discipline_id as disciplinaId,
          d.nome as disciplina, d.block_id as bloco, m.topic_id as topicoId, t.titulo as topico, m.duration_min as duracaoMin,
          m.scheduled_date as data, m.day_order as ordem, m.status, m.priority_delay as prioridade, m.expires_at as expiresAt,
-         m.infracao, m.material_path as materialPath
+         m.infracao, m.material_path as materialPath, m.is_favorite as favorita
   from meta_items m
   left join disciplines d on d.id = m.discipline_id
   left join topics t on t.id = m.topic_id`
 
-const normalizar = (x: Record<string, unknown>): ItemSemana => ({ ...(x as unknown as ItemSemana), infracao: !!x.infracao })
+const normalizar = (x: Record<string, unknown>): ItemSemana => ({ ...(x as unknown as ItemSemana), infracao: !!x.infracao, favorita: !!x.favorita })
 
 export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
   const hoje = diaDeEstudo(agora)

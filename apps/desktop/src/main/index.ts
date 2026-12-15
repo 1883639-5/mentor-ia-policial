@@ -6,6 +6,7 @@ import edital from '../../../../data/edital-pf-agente.json'
 import { registrarIpc } from './ipc'
 import { backupDiario, copiaAntesDeMigrar } from './backup'
 import { iniciarLog, registrar } from './log'
+import { criarIndexador } from './indexador'
 import { iniciarMotor } from './motor'
 
 // Dados em %APPDATA%\pf-mentor-os (SPEC 2.1). --dados=<pasta> usa outra pasta (teste de fumaça).
@@ -70,7 +71,8 @@ app.whenReady().then(async () => {
   }
 
   const motor = iniciarMotor(b, pastaDados)
-  registrarIpc(b, motor)
+  const indexador = criarIndexador(b, pastaDados, () => undefined)
+  registrarIpc(b, motor, indexador)
   ipcMain.on('tema:mudou', (_e, tema: unknown) => {
     if (tema === 'escuro' || tema === 'claro') nativeTheme.themeSource = tema === 'escuro' ? 'dark' : 'light'
   })
@@ -78,6 +80,9 @@ app.whenReady().then(async () => {
   const cfg = await lerConfig(b)
   nativeTheme.themeSource = cfg.tema === 'escuro' ? 'dark' : 'light'
   criarJanela(cfg.tema)
+
+  // varredura dos materiais ao abrir (SPEC 6.14); só se a pasta estiver configurada e fora do teste de fumaça
+  if (!argDados) void indexador.iniciar().catch((e) => registrar('erro', `indexação: ${(e as Error).message}`))
 
   backupDiario(b, new Date().toISOString()).catch((e) => registrar('erro', `backup falhou: ${(e as Error).message}`))
 
@@ -90,6 +95,7 @@ app.whenReady().then(async () => {
   })
   app.on('before-quit', () => {
     motor.parar()
+    indexador.parar()
     b.fechar()
   })
 })

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painéis: Favoritas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="paineis" hint-size="232px,860px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">PAINÉIS · 6 BLOCOS MARCADOS</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Favoritas</h1>
+      </div>
+      <nav aria-label="Painéis" style="display: flex; flex-wrap: wrap; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Benchmark</a>
+        <a href="Desempenho.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Desempenho</a>
+        <a href="Erros.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Padrão de Erros</a>
+        <a href="Jornada.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Jornada</a>
+        <a href="Favoritas.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif; text-decoration: none">Favoritas</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span style="font-size: 13px; color: {{t.mu}}; margin-right: 4px">Etiquetas</span>
+      <sc-for list="{{etiquetas}}" as="e" hint-placeholder-count="6">
+        <button type="button" aria-pressed="{{e.ativa}}" onClick="{{e.escolher}}" style="height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid {{e.borda}}; background: {{e.fundo}}; color: {{e.cor}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{e.nome}} <span style="font-family: 'JetBrains Mono', monospace; font-weight: 500">{{e.n}}</span></button>
+      </sc-for>
+      <span style="flex: 1"></span>
+      <span style="font-size: 13px; color: {{t.mu}}">Marque com a estrela no menu … do bloco, na Semana</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px">
+      <sc-for list="{{itens}}" as="i" hint-placeholder-count="6">
+        <article style="display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span style="padding: 3px 8px; border-radius: 4px; background: {{i.chipFundo}}; color: {{i.chipCor}}; font: 600 12px Inter, sans-serif">{{i.tipo}}</span>
+            <span style="font-size: 13px; color: {{t.mu}}">{{i.disciplina}}</span>
+            <span style="flex: 1"></span>
+            <button type="button" aria-label="Tirar dos favoritos" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: {{t.goldTx}}; cursor: pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"></path></svg>
+            </button>
+          </div>
+          <h2 style="margin: 0; font: 700 16px 'Plus Jakarta Sans', sans-serif; line-height: 1.35">{{i.topico}}</h2>
+          <p style="margin: 0; padding: 10px 12px; border-radius: 8px; background: {{t.bg}}; font-size: 13px; line-height: 1.5; color: {{t.tx}}">{{i.bizu}}</p>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+            <sc-for list="{{i.tags}}" as="g" hint-placeholder-count="2">
+              <span style="padding: 2px 8px; border-radius: 10px; border: 1px solid {{t.bd}}; font-size: 12px; color: {{t.mu}}">#{{g}}</span>
+            </sc-for>
+            <span style="flex: 1"></span>
+            <span style="font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}">{{i.data}}</span>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":860}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fedTx: '#7AB4FF', fedBg: '#14213D', okTx: '#34D399', okBg: '#0E2A22', neutro: '#1C2433' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fedTx: '#1E3A8A', fedBg: '#E8EEFB', okTx: '#047857', okBg: '#E7F7F0', neutro: '#EEF1F5' }
+};
+const ITENS = [
+  ['Lei seca', 'Legislação Especial', 'Lei de Drogas: tráfico privilegiado (art. 33, § 4º)', 'Redução de 1/6 a 2/3: primário, bons antecedentes, não se dedica a atividade criminosa nem integra organização.', ['vespera', 'pegadinha'], '12/12'],
+  ['Teoria', 'Informática', 'SQL: WHERE × HAVING', 'WHERE filtra linhas antes do GROUP BY; HAVING filtra grupos depois. Agregação direta só no HAVING.', ['vespera'], '10/12'],
+  ['Questões', 'Direito Penal e Processual', 'Prazos do inquérito policial', 'Justiça Federal: 15 dias preso (+15) e 30 dias solto. Regra do CPP: 10 preso e 30 solto.', ['vespera', 'decoreba'], '09/12'],
+  ['Mapeamento', 'Direito Constitucional', 'Art. 144, § 1º: atribuições da PF', 'Quatro incisos: infrações federais, tráfico e contrabando, polícia marítima, aeroportuária e de fronteiras, polícia judiciária da União.', ['decoreba'], '05/12'],
+  ['Teoria', 'Contabilidade', 'Depreciação × amortização × exaustão', 'Imobilizado tangível deprecia; intangível amortiza; recursos naturais exaurem.', ['pegadinha'], '03/12'],
+  ['Questões', 'Estatística', 'Erro tipo I × tipo II', 'Tipo I: rejeitar H0 verdadeira (α). Tipo II: não rejeitar H0 falsa (β).', ['vespera'], '28/11']
+];
+const TAGS = [['todas', 6], ['vespera', 4], ['pegadinha', 2], ['decoreba', 2]];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tag: 'todas' }; }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const tag = this.state.tag;
+    const chip = { 'Lei seca': [t.goldBg, t.goldTx], Mapeamento: [t.goldBg, t.goldTx], Teoria: [t.fedBg, t.fedTx], Questões: [t.okBg, t.okTx] };
+    return {
+      tema, t,
+      etiquetas: TAGS.map(([nome, n]) => ({
+        nome: nome === 'todas' ? 'Todas' : '#' + nome, n,
+        ativa: tag === nome ? 'true' : 'false',
+        fundo: tag === nome ? t.goldBg : t.sf, cor: tag === nome ? t.goldTx : t.tx, borda: tag === nome ? t.gold : t.bd,
+        escolher: () => this.setState({ tag: nome })
+      })),
+      itens: ITENS.filter((x) => tag === 'todas' || x[4].includes(tag)).map(([tipo, disciplina, topico, bizu, tags, data]) => ({
+        tipo, disciplina, topico, bizu, tags, data, chipFundo: chip[tipo][0], chipCor: chip[tipo][1]
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

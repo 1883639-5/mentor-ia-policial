@@ -251,3 +251,67 @@ export const arenaReviews = sqliteTable(
   },
   (t) => [index('arena_reviews_dia').on(t.diaEstudo), check('rating_1_4', sql`${t.rating} between 1 and 4`), check('elapsed_pos', sql`${t.elapsedMs} >= 0`)]
 )
+
+// ---------- Fase 4: notas de corte, materiais indexados e Caderno de Erros (SPEC 6.12, 6.14) ----------
+
+export const cutScores = sqliteTable('cut_scores', {
+  id: text('id').primaryKey(),
+  ano: integer('ano').notNull(),
+  cargo: text('cargo').notNull(),
+  /** nota líquida de corte (C − E), cadastrada pelo usuário; o app não inventa */
+  notaLiquida: real('nota_liquida').notNull(),
+  obs: text('obs'),
+  createdAt: text('created_at').notNull()
+})
+
+export const DOC_TIPOS = ['pdf', 'docx', 'gdoc'] as const
+export const DOC_STATUS = ['ok', 'sem_texto', 'erro', 'pendente_export'] as const
+
+export const driveDocuments = sqliteTable(
+  'drive_documents',
+  {
+    id: text('id').primaryKey(),
+    /** caminho relativo à pasta de materiais, com barras normais */
+    path: text('path').notNull().unique(),
+    tipo: text('tipo', { enum: DOC_TIPOS }).notNull(),
+    sha256: text('sha256'),
+    mtimeMs: integer('mtime_ms').notNull(),
+    tamanho: integer('tamanho').notNull(),
+    disciplineId: text('discipline_id').references(() => disciplines.id),
+    status: text('status', { enum: DOC_STATUS }).notNull(),
+    paginas: integer('paginas'),
+    erro: text('erro'),
+    indexadoEm: text('indexado_em').notNull()
+  },
+  (t) => [index('drive_documents_disciplina').on(t.disciplineId)]
+)
+
+export const driveChunks = sqliteTable(
+  'drive_chunks',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    documentId: text('document_id').notNull().references(() => driveDocuments.id, { onDelete: 'cascade' }),
+    paginaIni: integer('pagina_ini').notNull(),
+    paginaFim: integer('pagina_fim').notNull(),
+    titulo: text('titulo'),
+    texto: text('texto').notNull()
+  },
+  (t) => [index('drive_chunks_documento').on(t.documentId)]
+)
+
+export const errorNotebookEntries = sqliteTable(
+  'error_notebook_entries',
+  {
+    id: text('id').primaryKey(),
+    documentId: text('document_id').notNull().references(() => driveDocuments.id, { onDelete: 'cascade' }),
+    numero: integer('numero').notNull(),
+    banca: text('banca').notNull(),
+    orgao: text('orgao').notNull(),
+    cargo: text('cargo').notNull(),
+    ano: integer('ano').notNull(),
+    enunciado: text('enunciado').notNull(),
+    disciplineId: text('discipline_id').references(() => disciplines.id),
+    cardId: text('card_id').references(() => arenaCards.id, { onDelete: 'set null' })
+  },
+  (t) => [index('error_notebook_documento').on(t.documentId)]
+)

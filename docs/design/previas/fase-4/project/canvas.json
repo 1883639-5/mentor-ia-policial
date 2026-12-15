@@ -1,0 +1,168 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-15T12:00:00Z"
+  },
+  "title": "PF Mentor OS — Prévia Fase 4",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Benchmark e Prontidão · escuro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Desempenho.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 920,
+      "title": "Painéis · Desempenho · escuro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Erros.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Padrão de Erros · escuro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Jornada.dc.html": {
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Jornada · escuro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Favoritas.dc.html": {
+      "x": 5440,
+      "y": 0,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Favoritas · escuro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Materiais.dc.html": {
+      "x": 6800,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Materiais · busca e Caderno de Erros · escuro",
+      "expand": "fill"
+    },
+    "MainClaro.dc.html": {
+      "x": 0,
+      "y": 1280,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Benchmark e Prontidão · claro",
+      "expand": "fill"
+    },
+    "DesempenhoClaro.dc.html": {
+      "x": 1360,
+      "y": 1280,
+      "w": 1280,
+      "h": 920,
+      "title": "Painéis · Desempenho · claro",
+      "expand": "fill"
+    },
+    "ErrosClaro.dc.html": {
+      "x": 2720,
+      "y": 1280,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Padrão de Erros · claro",
+      "expand": "fill"
+    },
+    "JornadaClaro.dc.html": {
+      "x": 4080,
+      "y": 1280,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Jornada · claro",
+      "expand": "fill"
+    },
+    "FavoritasClaro.dc.html": {
+      "x": 5440,
+      "y": 1280,
+      "w": 1280,
+      "h": 860,
+      "title": "Painéis · Favoritas · claro",
+      "expand": "fill"
+    },
+    "MateriaisClaro.dc.html": {
+      "x": 6800,
+      "y": 1280,
+      "w": 1280,
+      "h": 900,
+      "title": "Materiais · busca e Caderno de Erros · claro",
+      "expand": "fill"
+    },
+    "Sidebar.dc.html": {
+      "x": 0,
+      "y": 2560,
+      "w": 240,
+      "h": 860,
+      "title": "Componente: barra lateral com Painéis e Materiais"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Desempenho.dc.html",
+    "Erros.dc.html",
+    "Jornada.dc.html",
+    "Favoritas.dc.html",
+    "Materiais.dc.html",
+    "MainClaro.dc.html",
+    "DesempenhoClaro.dc.html",
+    "ErrosClaro.dc.html",
+    "JornadaClaro.dc.html",
+    "FavoritasClaro.dc.html",
+    "MateriaisClaro.dc.html",
+    "Sidebar.dc.html"
+  ],
+  "notes": {
+    "tituloEscuro": {
+      "x": 0,
+      "y": -300,
+      "text": "Fase 4 · Tema escuro — Operação Noturna",
+      "kind": "title1",
+      "maxW": 8080
+    },
+    "tituloClaro": {
+      "x": 0,
+      "y": 980,
+      "text": "Fase 4 · Tema claro — Dossiê Oficial",
+      "kind": "title1",
+      "maxW": 8080
+    },
+    "tituloComp": {
+      "x": 0,
+      "y": 2260,
+      "text": "Componentes e regras",
+      "kind": "title1",
+      "maxW": 2000
+    },
+    "notaFase": {
+      "x": 400,
+      "y": 2560,
+      "w": 640,
+      "fill": "teal",
+      "text": "Fase 4 — Painéis e materiais (SPEC 4.9, 6.12, 6.13, 6.14).\n\nPainéis (Ctrl 5), em abas:\n• Benchmark: nota projetada = acerto líquido de cada bloco nos últimos 28 dias × itens do bloco (EX-17: 54,6). A nota de corte de referência é você quem cadastra; o app não inventa. Prontidão = 40% cobertura do edital + 40% desempenho + 20% constância (EX-18: 67%).\n• Desempenho: acerto líquido por semana, por bloco e por disciplina.\n• Padrão de Erros: as 6 causas × disciplina, com a causa que mais pesa.\n• Jornada: mapa do ano (minutos por dia) e sequência de dias com 30 min ou mais (EX-16).\n• Favoritas: blocos da semana marcados com estrela, com etiquetas, para a revisão de véspera.\n\nMateriais (Ctrl 6): busca nos seus PDFs e .docx do Drive, com o trecho e a página; o Caderno de Erros vira uma lista de questões que viram rascunho de card com um clique. A indexação roda em segundo plano ao abrir o app e a cada 30 min.\n\nOs números das telas são exemplos (os do SPEC); a nota de corte de 70,0 é só ilustração."
+    }
+  },
+  "designSystems": []
+}

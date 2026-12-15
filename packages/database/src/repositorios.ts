@@ -357,16 +357,8 @@ export type ResumoBriefing = {
 
 type Agg = { bloco: string; liquida: number; n: number }
 
-export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
-  const hoje = diaDeEstudo(agora)
-  const segunda = inicioDaSemana(hoje)
-
-  const porDia = b.raw.prepare('select dia_estudo as dia, sum(duration_min) as min from study_sessions where dia_estudo <= ? group by dia_estudo').all(hoje) as { dia: string; min: number }[]
-  const minutos: Record<string, number> = Object.fromEntries(porDia.map((r) => [r.dia, r.min]))
-  const minutosSemana = porDia.filter((r) => r.dia >= segunda).reduce((a, r) => a + r.min, 0)
-  const disp = await lerDisponibilidade(b)
-
-  // 6.12: janela de 28 dias; bloco sem dados usa a última janela de 28 dias que tem dados ("dado antigo").
+/** 6.12: janela de 28 dias; bloco sem dados usa a última janela de 28 dias que tem dados ("dado antigo"). */
+export async function projecaoRecente(b: Banco, hoje: string): Promise<{ total: number; completa: boolean; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }> {
   const agregar = (de: string, ate: string, bloco?: string): Agg[] =>
     b.raw
       .prepare(
@@ -393,6 +385,19 @@ export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBri
     }
   }
   const p = notaProjetada(listaBlocos.map((bl) => ({ id: bl.id, itens: bl.itens, liquida: recentes.get(bl.id)?.liquida ?? 0, N: recentes.get(bl.id)?.n ?? 0 })))
+  return { total: p.total, completa: p.completa, porBloco: p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) })) }
+}
+
+export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
+  const hoje = diaDeEstudo(agora)
+  const segunda = inicioDaSemana(hoje)
+
+  const porDia = b.raw.prepare('select dia_estudo as dia, sum(duration_min) as min from study_sessions where dia_estudo <= ? group by dia_estudo').all(hoje) as { dia: string; min: number }[]
+  const minutos: Record<string, number> = Object.fromEntries(porDia.map((r) => [r.dia, r.min]))
+  const minutosSemana = porDia.filter((r) => r.dia >= segunda).reduce((a, r) => a + r.min, 0)
+  const disp = await lerDisponibilidade(b)
+
+  const p = await projecaoRecente(b, hoje)
   const cfg = await lerConfig(b)
 
   return {
@@ -402,7 +407,7 @@ export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBri
     minutosSemana,
     metaSemanaMin: disp.reduce((a, m) => a + m, 0),
     progressoSemana: progressoSemana(minutosSemana, disp),
-    projecao: { total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) })) },
+    projecao: { total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco },
     sessoesHoje: await listarSessoesDoDia(b, hoje)
   }
 }

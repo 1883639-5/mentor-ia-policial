@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painéis: Padrão de Erros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 860px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="paineis" hint-size="232px,860px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">PAINÉIS · 303 ERROS NOS ÚLTIMOS 28 DIAS</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Padrão de Erros</h1>
+      </div>
+      <nav aria-label="Painéis" style="display: flex; flex-wrap: wrap; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Benchmark</a>
+        <a href="Desempenho.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Desempenho</a>
+        <a href="Erros.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif; text-decoration: none">Padrão de Erros</a>
+        <a href="Jornada.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Jornada</a>
+        <a href="Favoritas.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Favoritas</a>
+      </nav>
+    </header>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+      <sc-for list="{{destaques}}" as="x" hint-placeholder-count="3">
+        <section style="display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <span style="font: 500 11px 'JetBrains Mono', monospace; letter-spacing: 1.2px; color: {{t.mu}}">{{x.rotulo}}</span>
+          <b style="font: 700 18px 'Plus Jakarta Sans', sans-serif">{{x.titulo}}</b>
+          <span style="font-size: 13px; line-height: 1.5; color: {{t.mu}}">{{x.texto}}</span>
+        </section>
+      </sc-for>
+    </div>
+
+    <section aria-labelledby="h-mapa" style="display: flex; flex-direction: column; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}; overflow: hidden">
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px 20px 10px">
+        <h2 id="h-mapa" style="margin: 0; font: 700 15px Inter, sans-serif">Causas × disciplina</h2>
+        <span style="font-size: 13px; color: {{t.mu}}">número de erros; quanto mais forte a cor, mais erros</span>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 3px; font-size: 13px; padding: 0 17px 14px">
+          <thead>
+            <tr style="color: {{t.mu}}; font-size: 12px">
+              <th scope="col" style="text-align: left; font-weight: 600; padding: 6px 4px">Disciplina</th>
+              <sc-for list="{{causas}}" as="c" hint-placeholder-count="6">
+                <th scope="col" style="font-weight: 600; padding: 6px 4px; text-align: center">{{c}}</th>
+              </sc-for>
+              <th scope="col" style="font-weight: 600; padding: 6px 4px; text-align: right">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{linhas}}" as="l" hint-placeholder-count="10">
+              <tr>
+                <th scope="row" style="text-align: left; font-weight: 500; padding: 6px 4px; white-space: nowrap">{{l.nome}}</th>
+                <sc-for list="{{l.celulas}}" as="k" hint-placeholder-count="6">
+                  <td style="height: 30px; text-align: center; border-radius: 4px; background: {{k.fundo}}; font-family: 'JetBrains Mono', monospace; font-weight: {{k.peso}}">{{k.n}}</td>
+                </sc-for>
+                <td style="text-align: right; padding: 0 4px; font-family: 'JetBrains Mono', monospace; color: {{t.mu}}">{{l.total}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":860}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', fed: '#2563EB', fedTx: '#7AB4FF', fedBg: '#14213D', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', ok: '#10B981', okTx: '#34D399', okBg: '#0E2A22', neutro: '#1C2433', calor: '225,29,72' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', fed: '#1E3A8A', fedTx: '#1E3A8A', fedBg: '#E8EEFB', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', ok: '#047857', okTx: '#047857', okBg: '#E7F7F0', neutro: '#EEF1F5', calor: '190,18,60' }
+};
+const CAUSAS = ['Desconhecimento', 'Esquecimento', 'Confusão conceitual', 'Interpretação', 'Falta de atenção', 'Falta de tempo'];
+const LINHAS = [
+  ['Português', [3, 2, 4, 14, 6, 1]], ['Direito Administrativo', [4, 8, 6, 2, 3, 0]], ['Direito Constitucional', [2, 5, 3, 1, 2, 0]],
+  ['Direito Penal e Processual', [6, 9, 14, 3, 4, 1]], ['Legislação Especial', [5, 11, 4, 1, 2, 0]], ['Direitos Humanos', [3, 2, 1, 1, 1, 0]],
+  ['Raciocínio Lógico', [5, 3, 6, 4, 9, 6]], ['Estatística', [12, 4, 7, 3, 4, 8]], ['Informática', [18, 9, 12, 4, 5, 2]], ['Contabilidade', [14, 6, 10, 3, 6, 9]]
+];
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const max = Math.max(...LINHAS.flatMap((l) => l[1]));
+    const linhas = LINHAS.map(([nome, ns]) => ({
+      nome,
+      total: ns.reduce((a, b) => a + b, 0),
+      celulas: ns.map((n) => ({ n: n || '·', peso: n >= 10 ? 700 : 500, fundo: n ? 'rgba(' + t.calor + ',' + (0.08 + 0.47 * (n / max)).toFixed(2) + ')' : t.neutro }))
+    }));
+    return {
+      tema, t, causas: CAUSAS, linhas,
+      destaques: [
+        { rotulo: 'CAUSA QUE MAIS PESA', titulo: 'Desconhecimento · 24%', texto: 'Conteúdo que você ainda não viu. Puxa Teoria antes de Questões em Informática, Contabilidade e Estatística.' },
+        { rotulo: 'MAIOR CONCENTRAÇÃO', titulo: 'Interpretação em Português', texto: '14 de 30 erros de Português vêm da leitura do enunciado, não da gramática.' },
+        { rotulo: 'SUBIU NA QUINZENA', titulo: 'Falta de tempo', texto: 'De 9 para 18 erros, de uma quinzena para a outra. Aparece nas baterias longas de Contabilidade e RLM.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -24,7 +24,17 @@ import type {
   ResultadoImportacao,
   TopicoEdital,
   ResultadoResposta,
-  ResumoArena
+  ResumoArena,
+  DocumentoIndexado,
+  EntradaCaderno,
+  EstadoIndice,
+  Favorita,
+  NotaCorte,
+  PainelBenchmark,
+  PainelDesempenho,
+  PainelErros,
+  PainelJornada,
+  ResultadoBusca
 } from '@pf/database'
 import type { ResultadoBateria, ResultadoSimulado } from '@pf/core-engine'
 
@@ -73,7 +83,23 @@ export const CANAIS = {
   mudancasNivel: 'edital:mudancas-nivel',
   bizuDoItem: 'bizu:item',
   bizuLer: 'bizu:ler',
-  bizuSalvar: 'bizu:salvar'
+  bizuSalvar: 'bizu:salvar',
+  // Fase 4 — painéis e materiais
+  painelBenchmark: 'paineis:benchmark',
+  painelDesempenho: 'paineis:desempenho',
+  painelErros: 'paineis:erros',
+  painelJornada: 'paineis:jornada',
+  notasCorteListar: 'corte:listar',
+  notaCorteSalvar: 'corte:salvar',
+  notaCorteExcluir: 'corte:excluir',
+  favoritasListar: 'favoritas:listar',
+  favoritaMarcar: 'favoritas:marcar',
+  favoritaEtiquetas: 'favoritas:etiquetas',
+  materiaisBuscar: 'materiais:buscar',
+  materiaisEstado: 'materiais:estado-ler',
+  materiaisReindexar: 'materiais:reindexar',
+  cadernoListar: 'caderno:listar',
+  cadernoRascunho: 'caderno:rascunho'
 } as const
 
 export type Onboarding = {
@@ -133,10 +159,34 @@ export type ApiPf = {
   bizuDoItem(metaItemId: string): Promise<Resposta<{ md: string; doTopico: boolean }>>
   bizuLer(alvo: AlvoBizu): Promise<Resposta<string>>
   bizuSalvar(alvo: AlvoBizu, markdown: string): Promise<Resposta<null>>
+  painelBenchmark(): Promise<Resposta<PainelBenchmark>>
+  painelDesempenho(): Promise<Resposta<PainelDesempenho>>
+  painelErros(): Promise<Resposta<PainelErros>>
+  painelJornada(): Promise<Resposta<PainelJornada>>
+  notasCorteListar(): Promise<Resposta<NotaCorte[]>>
+  notaCorteSalvar(e: { ano: number; cargo: string; notaLiquida: number; obs?: string | null }): Promise<Resposta<{ id: string }>>
+  notaCorteExcluir(id: string): Promise<Resposta<null>>
+  favoritasListar(etiqueta?: string): Promise<Resposta<Favorita[]>>
+  favoritaMarcar(metaItemId: string, favorita: boolean): Promise<Resposta<null>>
+  favoritaEtiquetas(metaItemId: string, etiquetas: string[]): Promise<Resposta<string[]>>
+  materiaisBuscar(texto: string, disciplinaId?: string): Promise<Resposta<{ resultados: ResultadoBusca[]; total: number; documentos: number; ms: number }>>
+  materiaisEstado(): Promise<Resposta<{ indice: EstadoIndice; indexador: EstadoIndexador }>>
+  materiaisReindexar(): Promise<Resposta<EstadoIndexador>>
+  cadernoListar(disciplinaId?: string): Promise<Resposta<EntradaCaderno[]>>
+  cadernoRascunho(entradaId: string): Promise<Resposta<{ cardId: string }>>
+  /** Progresso da indexação dos materiais (utility process). Devolve a função que cancela. */
+  aoMudarMateriais(fn: (e: EstadoIndexador) => void): () => void
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
   aoMudarMotor(fn: () => void): () => void
   /** Ajusta a moldura nativa da janela ao tema. */
   temaMudou(tema: 'escuro' | 'claro'): void
+}
+
+export type EstadoIndexador = {
+  rodando: boolean
+  progresso: { fase: 'varrendo' | 'indexando' | 'pronto'; feitos: number; total: number; atual?: string } | null
+  ultimoResumo: { documentos: number; novos: number; atualizados: number; removidos: number; semTexto: number; erros: number; pendentesExport: number; ms: number } | null
+  erro: string | null
 }
 
 export type AlvoBizu = { topicoId: string } | { metaItemId: string }
@@ -154,4 +204,14 @@ export type {
   ResultadoResposta,
   ResumoArena,
   TopicoEdital,
+  DocumentoIndexado,
+  EntradaCaderno,
+  EstadoIndice,
+  Favorita,
+  NotaCorte,
+  PainelBenchmark,
+  PainelDesempenho,
+  PainelErros,
+  PainelJornada,
+  ResultadoBusca,
   Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }

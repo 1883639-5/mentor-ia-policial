@@ -42,12 +42,27 @@ import {
   responderCard,
   resumoArena,
   salvarBizu,
+  buscarMateriais,
+  criarRascunhoDoCaderno,
+  definirEtiquetas,
+  estadoDoIndice,
+  excluirNotaCorte,
+  listarCaderno,
+  listarFavoritas,
+  listarNotasCorte,
+  marcarFavorita,
+  painelBenchmark,
+  painelDesempenho,
+  painelErros,
+  painelJornada,
+  salvarNotaCorte,
   type Banco
 } from '@pf/database'
 import { diaDeEstudo } from '@pf/core-engine'
 import { CANAIS } from '../shared/canais'
 import { backupDiario } from './backup'
 import { importarFlashcards, pastaDosFlashcards } from './flashcards'
+import type { Indexador } from './indexador'
 import type { Motor } from './motor'
 
 const inteiro = z.number().int().min(0).max(10_000)
@@ -120,7 +135,10 @@ const esquemas = {
   }),
   filtroCards: z.object({ status: z.enum(['rascunho', 'ativo', 'suspenso', 'exportado_anki']).optional(), disciplinaId: z.string().optional(), busca: z.string().max(200).optional() }),
   alvoBizu: z.union([z.object({ topicoId: z.string().min(1) }).strict(), z.object({ metaItemId: z.string().min(1) }).strict()]),
-  markdown: z.string().max(50_000)
+  markdown: z.string().max(50_000),
+  notaCorte: z.object({ ano: z.number().int(), cargo: z.string().min(1).max(100), notaLiquida: z.number(), obs: z.string().max(500).nullable().optional() }).strict(),
+  etiquetas: z.array(z.string().max(40)).max(20),
+  busca: z.string().max(200)
 }
 
 function mensagem(e: unknown): string {
@@ -139,7 +157,7 @@ function lidar(canal: string, fn: (e: IpcMainInvokeEvent, ...args: unknown[]) =>
   })
 }
 
-export function registrarIpc(b: Banco, motor: Motor): void {
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void {
   const agora = (): string => new Date().toISOString()
 
   lidar(CANAIS.configLer, () => lerConfig(b))
@@ -232,6 +250,21 @@ export function registrarIpc(b: Banco, motor: Motor): void {
   lidar(CANAIS.bizuDoItem, (_e, id) => bizuDoItem(b, esquemas.id.parse(id)))
   lidar(CANAIS.bizuLer, (_e, alvo) => lerBizu(b, esquemas.alvoBizu.parse(alvo)))
   lidar(CANAIS.bizuSalvar, (_e, alvo, md) => salvarBizu(b, esquemas.alvoBizu.parse(alvo), esquemas.markdown.parse(md)))
+  lidar(CANAIS.painelBenchmark, () => painelBenchmark(b, agora()))
+  lidar(CANAIS.painelDesempenho, () => painelDesempenho(b, agora()))
+  lidar(CANAIS.painelErros, () => painelErros(b, agora()))
+  lidar(CANAIS.painelJornada, () => painelJornada(b, agora()))
+  lidar(CANAIS.notasCorteListar, () => listarNotasCorte(b))
+  lidar(CANAIS.notaCorteSalvar, (_e, p) => salvarNotaCorte(b, esquemas.notaCorte.parse(p), agora()))
+  lidar(CANAIS.notaCorteExcluir, (_e, id) => excluirNotaCorte(b, esquemas.id.parse(id)))
+  lidar(CANAIS.favoritasListar, (_e, t) => listarFavoritas(b, t === undefined ? undefined : z.string().max(40).parse(t)))
+  lidar(CANAIS.favoritaMarcar, (_e, id, v) => marcarFavorita(b, esquemas.id.parse(id), z.boolean().parse(v)))
+  lidar(CANAIS.favoritaEtiquetas, (_e, id, ets) => definirEtiquetas(b, esquemas.id.parse(id), esquemas.etiquetas.parse(ets)))
+  lidar(CANAIS.materiaisBuscar, (_e, t, d) => buscarMateriais(b, esquemas.busca.parse(t), { disciplinaId: d === undefined ? undefined : esquemas.id.parse(d) }))
+  lidar(CANAIS.materiaisEstado, async () => ({ indice: await estadoDoIndice(b), indexador: indexador.estado() }))
+  lidar(CANAIS.materiaisReindexar, () => indexador.iniciar())
+  lidar(CANAIS.cadernoListar, (_e, d) => listarCaderno(b, { disciplinaId: d === undefined ? undefined : esquemas.id.parse(d) }))
+  lidar(CANAIS.cadernoRascunho, (_e, id) => criarRascunhoDoCaderno(b, esquemas.id.parse(id), agora()))
   lidar(CANAIS.backupAgora, async () => {
     const r = await backupDiario(b, agora(), true)
     if (!r) throw new Error('Configure a pasta de backup em Configurações.')

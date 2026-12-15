@@ -1,13 +1,47 @@
 // Teste de fumaça (SPEC 11): abre o app numa pasta de dados temporária, faz o onboarding,
 // registra uma bateria e um simulado pela interface e captura cada tela nos dois temas.
-// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1, fase-2 e fase-3)
+// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1 a fase-4)
 import { _electron as electron } from '@playwright/test'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 
+const JSZip = createRequire(import.meta.url)('jszip')
+
+/** PDF mínimo: um título e uma linha de corpo por página (Helvetica, WinAnsi). */
+function pdfMinimo(paginas) {
+  const objs = []
+  const esc = (s) => s.replace(/[\\()]/g, (m) => '\\' + m)
+  objs[1] = '<< /Type /Catalog /Pages 2 0 R >>'
+  objs[2] = `<< /Type /Pages /Kids [${paginas.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${paginas.length} >>`
+  objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'
+  paginas.forEach(([titulo, corpo], i) => {
+    const fluxo = `BT /F1 16 Tf 50 740 Td (${esc(titulo)}) Tj ET BT /F1 11 Tf 50 710 Td (${esc(corpo)}) Tj ET`
+    objs[4 + i * 2] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`
+    objs[5 + i * 2] = `<< /Length ${Buffer.byteLength(fluxo, 'latin1')} >>\nstream\n${fluxo}\nendstream`
+  })
+  let out = '%PDF-1.4\n'
+  const pos = []
+  for (let n = 1; n < objs.length; n++) {
+    pos[n] = Buffer.byteLength(out, 'latin1')
+    out += `${n} 0 obj\n${objs[n]}\nendobj\n`
+  }
+  const xref = Buffer.byteLength(out, 'latin1')
+  out += `xref\n0 ${objs.length}\n0000000000 65535 f \n${pos.slice(1).map((p) => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
+}
+
+async function docxMinimo(paragrafos) {
+  const z = new JSZip()
+  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+  z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+  z.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragrafos.map((p) => `<w:p><w:r><w:t xml:space="preserve">${p}</w:t></w:r></w:p>`).join('')}</w:body></w:document>`)
+  return z.generateAsync({ type: 'nodebuffer' })
+}
+
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -264,6 +298,73 @@ try {
     const lido = await page.evaluate((id) => window.pf.bizuDoItem(id), alvo.id)
     verificar(lido.ok && lido.valor.md.includes('Receita'), 'Bizu salvo no bloco da semana')
   } else verificar(false, 'havia um bloco pendente para o Bizu')
+  // ---------- Fase 4 ----------
+  saida = saidas[4]
+  const pastaMat = join(dados, 'materiais')
+  mkdirSync(join(pastaMat, 'D. PENAL e PROCESSUAL PENAL'), { recursive: true })
+  mkdirSync(join(pastaMat, 'CONTABILIDADE', 'CADERNOS DE ERROS'), { recursive: true })
+  mkdirSync(join(pastaMat, 'BACKUP - MENTOR'), { recursive: true })
+  const pagina = (t, corpo) => [t, corpo + ' Este trecho de aula existe para o teste de fumaca ter texto de verdade em cada pagina.']
+  writeFileSync(
+    join(pastaMat, 'D. PENAL e PROCESSUAL PENAL', 'Lavagem de dinheiro.pdf'),
+    pdfMinimo([pagina('LAVAGEM DE DINHEIRO', 'A Lei 9.613 define a lavagem de dinheiro em tres fases: colocacao, ocultacao e integracao.'), pagina('SUJEITOS OBRIGADOS', 'Os sujeitos obrigados comunicam operacoes suspeitas ao COAF.'), pagina('PENAS', 'A pena e de reclusao de tres a dez anos e multa.')])
+  )
+  writeFileSync(join(pastaMat, 'BACKUP - MENTOR', 'ignorado.pdf'), pdfMinimo([pagina('NAO ENTRA', 'lavagem'), pagina('A', 'b'), pagina('C', 'd')]))
+  writeFileSync(join(pastaMat, 'CONTABILIDADE', 'Atalho.gdoc'), '{}')
+  writeFileSync(
+    join(pastaMat, 'CONTABILIDADE', 'CADERNOS DE ERROS', 'Conceitos Básicos.docx'),
+    await docxMinimo(['004. (QUADRIX/CRO-DF/CONTADOR/2023)', '', 'O patrimonio liquido e a diferenca entre o ativo e o passivo exigivel.', '', '006.(CESPE/FUB/CONTADOR/2022)', '', 'A depreciacao nao e fonte de recursos do caixa.'])
+  )
+  await page.evaluate(([p, bk]) => window.pf.configSalvar({ pastaMateriais: p, pastaBackup: bk }), [pastaMat, join(pastaMat, 'BACKUP - MENTOR')])
+
+  await page.keyboard.press('Control+6')
+  await page.getByRole('heading', { name: 'Materiais', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Reindexar' }).click()
+  let ind = null
+  for (let k = 0; k < 120; k++) {
+    await page.waitForTimeout(500)
+    const e = await page.evaluate(() => window.pf.materiaisEstado())
+    ind = e.valor
+    if (e.ok && !e.valor.indexador.rodando && e.valor.indice.documentos > 0) break
+  }
+  verificar(ind && ind.indice.documentos === 3, `indexação: 3 documentos (PDF, Caderno e gdoc), sem a pasta de backup (veio ${ind?.indice.documentos})`)
+  verificar(ind && ind.indice.pendentesExport.length === 1, 'indexação: .gdoc fica em "Precisam de você"')
+  await page.getByRole('searchbox').fill('lavagem de dinh')
+  await page.locator('mark').first().waitFor()
+  verificar((await page.locator('mark').count()) >= 1, 'busca acha o trecho nos PDFs e marca o termo')
+  verificar((await page.getByText('ignorado.pdf').count()) === 0, 'a pasta de backup não entra na busca')
+  verificar((await page.getByText('Precisam de você').count()) === 1, 'tela lista o que precisa de ação')
+  await capturar('01-materiais-busca')
+
+  await page.getByRole('button', { name: 'Caderno de Erros', exact: true }).click()
+  await page.getByText('nº 4').waitFor()
+  verificar((await page.getByRole('button', { name: 'Virar rascunho' }).count()) === 2, 'Caderno: duas questões, cada uma com "Virar rascunho"')
+  await capturar('02-caderno-de-erros')
+  await page.getByRole('button', { name: 'Virar rascunho' }).first().click()
+  await page.getByText('já virou card').waitFor()
+  const rasc = await page.evaluate(() => window.pf.cardsListar({ status: 'rascunho' }))
+  verificar(rasc.ok && rasc.valor.some((x) => (x.fonteTexto ?? '').includes('Conceitos Básicos.docx')), 'Caderno: rascunho do card criado com a fonte')
+
+  // Favoritas e Painéis
+  const sem4 = await page.evaluate(() => window.pf.semanaLer())
+  const fav = sem4.valor.itens.find((i) => i.kind === 'activity' && i.topicoId)
+  if (fav) {
+    await page.evaluate((id) => window.pf.favoritaMarcar(id, true), fav.id)
+    await page.evaluate((id) => window.pf.favoritaEtiquetas(id, ['vespera', '#pegadinha']), fav.id)
+  }
+  await page.evaluate(() => window.pf.notaCorteSalvar({ ano: 2021, cargo: 'Agente', notaLiquida: 70 }))
+  await page.keyboard.press('Control+5')
+  await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
+  await page.waitForTimeout(400)
+  verificar((await page.getByText('Corte de referência').count()) >= 1, 'Benchmark mostra o corte de referência cadastrado')
+  await capturar('03-paineis-benchmark')
+  for (const [aba, arq] of [['Desempenho', '04-paineis-desempenho'], ['Padrão de Erros', '05-paineis-erros'], ['Jornada', '06-paineis-jornada'], ['Favoritas', '07-paineis-favoritas']]) {
+    await page.getByRole('navigation', { name: 'Painéis' }).getByRole('button', { name: aba, exact: true }).click()
+    await page.getByRole('heading', { name: aba, exact: true }).waitFor()
+    await page.waitForTimeout(300)
+    await capturar(arq)
+  }
+  verificar(!fav || (await page.getByText('#vespera').count()) >= 1, 'Favoritas mostra o bloco e as etiquetas')
   saida = saidas[1]
 
   // Cronômetro

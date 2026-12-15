@@ -231,3 +231,35 @@ Migração `0002`: tabelas `level_changes`, `arena_cards` e `arena_reviews`, e a
 - **Regra do SPEC 9.7:** card da IA sem fonte (documento e página) é recusado, e **entra sempre como rascunho**. Só vai para a fila da Arena depois que o usuário valida na aba Rascunhos (há "Validar os N" para validar a lista toda depois de conferir).
 - Card inválido vira erro com o número dele e os outros seguem; tópico que não existe no edital vira aviso e o card fica sem tópico; reimportar não duplica (chave da frente normalizada).
 - **Piloto:** `Flashcards/IA/informatica-piloto.json`, 43 cards (38 Certo/Errado, 5 pergunta/resposta; 19 Certos e 19 Errados) escritos **só a partir do Dossiê Estratégico de Informática** (bancos de dados, segurança, mineração de dados, redes de Python/R, Linux, nuvem, teoria da informação). Cada card cita a página do dossiê. **O dossiê é resumo e não um material do curso**: conferir os cards com os PDFs de aula antes de validar. Redes (TCP/UDP, DNS, DHCP, e-mail, IPv6) ficou de fora do piloto para o lote seguinte.
+
+## Fase 4 — Painéis e materiais (2026-12-15)
+
+### Resultado em uma linha
+Os painéis (4.9: Benchmark, Desempenho, Padrão de Erros, Jornada e Favoritas), a Prontidão (6.12), a Jornada (6.13) e a indexação dos materiais com busca e Caderno de Erros (6.14) estão prontos e testados (EX-16, EX-17 e EX-18 passam); as telas seguem a prévia aprovada em `docs/design/previas/fase-4/`. A medição da busca nos seus 258 PDFs reais fica para o primeiro uso: o teste de fumaça usa PDFs e .docx gerados.
+
+### 1. Regras (core-engine, sem I/O)
+- **Prontidão (6.12):** `0,4 × cobertura + 0,4 × desempenho + 0,2 × constância`. Cobertura = tópicos com conclusão ≥ 80% ÷ tópicos do edital. Desempenho = nota projetada ÷ nota de corte (máx. 1). Constância = dias estudados nas últimas 8 semanas ÷ 56. **Sem nota de corte cadastrada ou sem projeção completa, a prontidão total é vazia ("—")**: o app não inventa a nota de corte; você cadastra do resultado oficial e a de maior ano vale.
+- **Jornada (6.13):** dia estudado = 30 min ou mais (sessões, baterias, simulados e Arena); maior sequência (empate fica com a mais recente); calor do dia em cinco faixas (0 / <30 / <90 / <180 / 180+); série semanal e variação em pontos percentuais.
+- **Padrão de Erros:** causa principal, maior concentração (maior fatia de uma causa dentro de uma disciplina, com pelo menos 5 erros) e a causa que mais subiu contra os 28 dias anteriores.
+- **Indexação (6.14):** `removerRepetidas` tira cabeçalho e rodapé (linha em mais de 50% das páginas, só a partir de 4 páginas); `paginasSemTexto` detecta PDF só de imagem; `fatiar` corta em fatias de ~3.000 caracteres com 300 de sobreposição e título; `consultaFts` monta a consulta (termos entre aspas, prefixo na última palavra); `separarCaderno` lê o cabeçalho real `004. (QUADRIX/CRO-DF/CONTADOR/2023)`, com ou sem espaço depois do ponto.
+
+### 2. Banco
+- Migração `0003`: `cut_scores`, `drive_documents`, `drive_chunks`, `error_notebook_entries`. Migração `0004` (escrita à mão): tabela virtual FTS5 `drive_chunks_fts` (`unicode61 remove_diacritics 2`, conteúdo externo) e gatilhos de inserção e exclusão. Não há gatilho de atualização: o indexador apaga e reinsere as fatias do documento.
+- Favoritas e etiquetas usam as colunas `meta_items.is_favorite` e `tags_json` que já existiam; o item da Semana agora traz `favorita`.
+
+### 3. Indexador (processo separado)
+- Roda num `utilityProcess` (`indexador-worker`, segunda entrada do build do main) com a própria conexão ao banco, para a interface não travar. Extração: `unpdf` por página para PDF e `mammoth` para .docx (o documento inteiro conta como uma "página").
+- **Quando roda:** ao abrir o app, a cada 30 min e pelo botão "Reindexar" (com barra de progresso). No teste de fumaça (`--dados=`) não roda sozinho.
+- **O que pula:** a pasta de backup configurada, `~$*`, `desktop.ini` e arquivos ocultos. Arquivo com mesmo tamanho e data não é relido; se só a data mudou, o SHA-256 confirma antes de reprocessar. Arquivo apagado sai do índice e da busca. Documento com erro é tentado de novo na próxima varredura.
+- **O que precisa de você** (aparece na tela, nada é adivinhado): `.gdoc` (exportar como .docx ou .pdf), PDF só de imagem (fazer OCR) e arquivos com erro de leitura.
+- A disciplina de cada documento vem da primeira pasta do caminho (`disciplines.pasta`).
+
+### 4. Caderno de Erros
+- Vale para `.docx` cujo caminho contém "Caderno de Erros". Cada questão numerada vira uma linha (banca, órgão, cargo, ano e o texto da correção).
+- **Virar rascunho** cria um card `pergunta_resposta` em rascunho: a frente é genérica ("Revise o erro nº N… Escreva aqui a pergunta") e o verso é o texto do erro, com a fonte "Caderno de Erros, arquivo, nº N". O texto do caderno é correção, não uma pergunta de Certo ou Errado, então a pergunta você escreve ao validar. Reindexar preserva o vínculo com o card.
+
+### 5. Telas
+- **Painéis (Ctrl 5)** com as abas Benchmark (nota projetada, corte de referência, Prontidão e cadastro de notas de corte), Desempenho (linhas semanais por bloco e tabela por disciplina), Padrão de Erros (mapa de calor causas × disciplina), Jornada (calor de 12 meses) e Favoritas (etiquetas). Gráficos em SVG puro, só com tokens de tema.
+- **Materiais (Ctrl 6):** busca com trecho marcado, filtro por disciplina, "Abrir arquivo", caixa "Precisam de você" e o Caderno de Erros.
+- **Semana:** o menu do bloco ganhou "Favoritar".
+- **Teste de fumaça:** gera uma pasta de materiais (PDF, .docx de Caderno, .gdoc e pasta de backup), reindexa pela interface, busca, vira rascunho, favorita, cadastra um corte e captura as sete telas nos dois temas em `docs/design/capturas/fase-4/`.
