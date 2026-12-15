@@ -183,3 +183,37 @@ describe('4.10 preverEdicao ("O que muda ao salvar")', () => {
     expect(reforcosPendentes()).toHaveLength(1) // nada mudou
   })
 })
+
+describe('Registro manual de estudo (tablet → computador)', () => {
+  it('grava tempo de um dia passado com tópico, origem manual e o dia de estudo certo', async () => {
+    const { id } = await registrarTempo(b, { disciplinaId: PT, topicoId: null, duracaoMin: 90, iniciadaEm: mais(-30), source: 'manual' }, AGORA)
+    const origem = b.raw.prepare('select source as s, dia_estudo as d from study_sessions where id = ?').get(id) as { s: string; d: string }
+    expect(origem).toEqual({ s: 'manual', d: '2026-12-13' })
+    const h = await listarHistorico(b, { de: '2026-12-13', ate: '2026-12-13' })
+    expect(h.itens).toHaveLength(1)
+    expect(h.itens[0]).toMatchObject({ tipo: 'tempo', duracaoMin: 90, dia: '2026-12-13' })
+    expect(h.resumo.minutos).toBe(90)
+  })
+
+  it('sem origem informada continua sendo cronômetro', async () => {
+    const { id } = await registrarTempo(b, { disciplinaId: PT, duracaoMin: 25, iniciadaEm: mais(-1) }, AGORA)
+    expect((b.raw.prepare('select source as s from study_sessions where id = ?').get(id) as { s: string }).s).toBe('cronometro')
+  })
+
+  it('recusa estudo com data no futuro', async () => {
+    await expect(registrarTempo(b, { disciplinaId: PT, duracaoMin: 30, iniciadaEm: mais(2), source: 'manual' }, AGORA)).rejects.toThrow('futuro')
+    await expect(
+      registrarBateria(b, { disciplinaId: PT, certas: 8, erradas: 2, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 2 }, duracaoMin: 20, iniciadaEm: mais(2), source: 'manual' }, AGORA)
+    ).rejects.toThrow('futuro')
+  })
+
+  it('aceita uma pequena diferença de relógio (até 5 min à frente)', async () => {
+    await expect(registrarTempo(b, { disciplinaId: PT, duracaoMin: 30, iniciadaEm: new Date(Date.parse(AGORA) + 4 * 60_000).toISOString(), source: 'manual' }, AGORA)).resolves.toBeTruthy()
+  })
+
+  it('bateria lançada depois, com data passada, entra no dia certo do Histórico', async () => {
+    const r = await registrarBateria(b, { disciplinaId: PT, certas: 14, erradas: 4, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 4 }, duracaoMin: 40, iniciadaEm: mais(-27), source: 'manual' }, AGORA)
+    const h = await listarHistorico(b, { de: '2026-12-13', ate: '2026-12-13', tipo: 'bateria' })
+    expect(h.itens.map((i) => i.id)).toEqual([r.id])
+  })
+})

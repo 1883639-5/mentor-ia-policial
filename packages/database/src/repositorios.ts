@@ -111,6 +111,11 @@ export type EntradaBateria = {
   source?: 'cronometro' | 'manual'
 }
 
+/** Estudo lançado depois pode ter qualquer data passada, mas não futura (folga de 5 min para relógios diferentes). */
+export function validarNaoFuturo(iniciadaEm: string, agora: string): void {
+  if (Date.parse(iniciadaEm) > Date.parse(agora) + 5 * 60_000) throw new Error('A data do estudo não pode ser no futuro.')
+}
+
 export function validarDuracao(min: number): void {
   if (!Number.isInteger(min) || min < 0 || min > 24 * 60) throw new Error('A duração deve ser um número inteiro de minutos (0 a 1440).')
 }
@@ -129,6 +134,7 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
   if (!v.ok) throw new Error(`Classifique as ${e.erradas} erradas: a soma das causas está em ${v.soma}.`)
   validarDuracao(e.duracaoMin)
   const iniciadaEm = e.iniciadaEm ?? new Date(Date.parse(agora) - e.duracaoMin * 60_000).toISOString()
+  validarNaoFuturo(iniciadaEm, agora)
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
     await b.orm.insert(studySessions).values({
@@ -152,13 +158,18 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
 }
 
 /** Tempo de estudo sem placar (ex.: bloco de Teoria no cronômetro). */
-export async function registrarTempo(b: Banco, e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string }, agora: string): Promise<{ id: string }> {
+export async function registrarTempo(
+  b: Banco,
+  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual' },
+  agora: string
+): Promise<{ id: string }> {
   validarDuracao(e.duracaoMin)
   if (e.duracaoMin === 0) throw new Error('Sessão sem tempo: nada a registrar.')
+  validarNaoFuturo(e.iniciadaEm, agora)
   const id = uuidv7(Date.parse(agora))
   await b.orm.insert(studySessions).values({
     id,
-    source: 'cronometro',
+    source: e.source ?? 'cronometro',
     disciplineId: e.disciplinaId,
     topicId: e.topicoId ?? null,
     startedAt: e.iniciadaEm,

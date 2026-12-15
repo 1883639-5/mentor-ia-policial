@@ -105,7 +105,7 @@ const esquemas = {
     iniciadaEm: instante.optional(),
     source: z.enum(['cronometro', 'manual']).optional()
   }),
-  tempo: z.object({ disciplinaId: z.string().min(1), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante }),
+  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional() }),
   simulado: z.object({
     titulo: z.string().max(200),
     data: dia,

@@ -2,6 +2,7 @@
 import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
+import { EstudoManual } from '../componentes/estudo-manual'
 import { Botao, Cartao, Kbd, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, decorridoMs, useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
@@ -13,6 +14,7 @@ const CIRC = 2 * Math.PI * RAIO
 export function Foco() {
   const { crono, setCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
   const [agora, setAgora] = useState(Date.now())
+  const [manual, setManual] = useState(false)
   const correndo = crono.correndoDesde !== null
   const comecou = crono.iniciadaEm !== null
 
@@ -197,7 +199,12 @@ export function Foco() {
         </Cartao>
 
         <Cartao className="flex flex-col gap-1 p-[18px]">
-          <h2 className="m-0 mb-2 font-titulo text-[15px] font-bold">Sessão de hoje</h2>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="m-0 font-titulo text-[15px] font-bold">Sessão de hoje</h2>
+            <Botao tamanho="sm" onClick={() => setManual(true)}>
+              Lançar estudo manual
+            </Botao>
+          </div>
           {sessoes.length === 0 && <p className="m-0 border-t border-bd py-3 text-[13px] text-mu">Nada registrado hoje ainda.</p>}
           {sessoes.map((s) => (
             <div key={s.id} className="flex items-center gap-3 border-t border-bd py-2.5">
@@ -213,6 +220,7 @@ export function Foco() {
           ))}
         </Cartao>
       </aside>
+      {manual && <EstudoManual onFechar={() => setManual(false)} onSalvo={() => setManual(false)} />}
     </div>
   )
 }

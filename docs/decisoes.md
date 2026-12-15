@@ -274,3 +274,9 @@ Prévia aprovada em `docs/design/previas/historico-animacoes/`; capturas em `doc
 - **Exclusão** — confirmação na própria linha, avisando que o reforço e o Falso Domínio da bateria saem junto.
 - **Animações** — tempos nomeados em `estilos.css` (classes `an-*`): rápido 120 ms (hover, saída), base 180–220 ms (troca de tela, lista com atraso de 35 ms até 8 itens, modal), ênfase 600–700 ms (nota projetada contando, barras, anel, linhas e mapa de calor), mola 320 ms (avisos), brilho de 500 ms ao concluir bloco e ao acertar na Arena. `prefers-reduced-motion` desliga tudo.
 - **Verificação** — core-engine 141 e database 85 testes; fumaça cobre filtros, edição, exclusão e o reforço que sai.
+
+## Registro manual de estudo (2026-12-15)
+Para o que é estudado fora do computador (tablet, papel, aula) e lançado depois.
+- **Tempo** — botão "Registrar estudo manual" no Histórico e "Lançar estudo manual" no Cronômetro: disciplina, tópico opcional, data e hora de início, duração (atalhos de 30 min a 2 h). Grava como sessão de tempo com origem `manual`, no dia de estudo correto (São Paulo).
+- **Bateria** — a tela Registrar bateria ganhou "Quando estudei (início)"; sem mexer nele vale "agora". O reforço e o Falso Domínio seguem as regras de sempre, ordenados pela data informada.
+- **Data no futuro** — recusada (folga de 5 min para diferença de relógio); o campo de data também limita ao momento atual.

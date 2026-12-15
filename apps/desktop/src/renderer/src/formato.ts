@@ -1,3 +1,5 @@
+import { inicioDoDiaUTC } from '@pf/core-engine'
+
 export { formatarNumero, formatarPct } from '@pf/core-engine'
 
 /** 95 → "1h35"; 40 → "40 min"; 0 → "0 min" */
@@ -67,4 +69,17 @@ export function prazoCurtoBR(instante: string): string {
       .map((x) => [x.type, x.value])
   )
   return `${p.weekday!.replace('.', '')}, ${p.day}/${p.month} às ${p.hour}:${p.minute}`
+}
+
+/** UTC (ISO) → "AAAA-MM-DDTHH:mm" no horário de São Paulo, para o campo datetime-local. */
+export function paraCampo(instante: string): string {
+  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instante))
+  return `${dia}T${horaSP(instante)}`
+}
+
+/** "AAAA-MM-DDTHH:mm" (São Paulo) → UTC (ISO). */
+export function deCampo(v: string): string {
+  const [d, h] = v.split('T')
+  const [hh, mm] = (h ?? '00:00').split(':').map(Number)
+  return new Date(Date.parse(inicioDoDiaUTC(d!)) + ((hh ?? 0) * 60 + (mm ?? 0)) * 60_000).toISOString()
 }

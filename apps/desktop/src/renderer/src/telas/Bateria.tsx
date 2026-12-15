@@ -6,7 +6,7 @@ import { pf } from '../api'
 import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
-import { dataCurta, formatarPct, horaSP } from '../formato'
+import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
@@ -43,6 +43,8 @@ export function Bateria() {
   const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo } = useEstado()
   const [disciplinaId, setDisciplinaId] = useState(preBateria?.disciplinaId ?? '')
   const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
+  const [agoraCampo] = useState(() => paraCampo(new Date().toISOString()))
+  const [quando, setQuando] = useState<string | null>(null) // null = "agora"; preenchido quando o estudo foi em outro momento
   const [C, setC] = useState(0)
   const [E, setE] = useState(0)
   const [B, setB] = useState(0)
@@ -98,7 +100,7 @@ export function Bateria() {
         gabarito,
         causas,
         duracaoMin: duracao,
-        ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: 'cronometro' as const } : { source: 'manual' as const })
+        ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: 'cronometro' as const } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) })
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       avisar('ok', `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
@@ -171,6 +173,13 @@ export function Bateria() {
               <input type="number" min={0} value={duracao} onFocus={(e) => e.target.select()} onChange={(e) => setDuracao(Math.min(1440, lerInteiro(e.target.value)))} className={cx(campoBase, 'num font-bold')} />
             </label>
           </div>
+
+          {!preBateria && (
+            <label className="flex flex-col gap-1.5 text-xs text-mu">
+              Quando estudei (início) — mude se fez em outro momento, como no tablet
+              <input type="datetime-local" value={quando ?? agoraCampo} max={agoraCampo} onChange={(e) => setQuando(e.target.value && e.target.value !== agoraCampo ? e.target.value : null)} className={cx(campoBase, 'num w-[240px]')} />
+            </label>
+          )}
 
           <div className="grid grid-cols-3 gap-3">
             <Contador id="campo-C" rotulo="Certas" cor="text-ok-tx" valor={C} onChange={setC} />

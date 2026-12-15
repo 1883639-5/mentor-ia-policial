@@ -131,7 +131,7 @@ export type ApiPf = {
   disponibilidadeSalvar(minutos: number[]): Promise<Resposta<null>>
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
   bateriaRegistrar(e: EntradaBateria): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null }>>
-  tempoRegistrar(e: { disciplinaId: string; duracaoMin: number; iniciadaEm: string }): Promise<Resposta<{ id: string }>>
+  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual' }): Promise<Resposta<{ id: string }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>
   simuladoLancar(e: EntradaSimulado): Promise<Resposta<{ id: string; resultado: ResultadoSimulado; reforcos: ReforcoCriado[] }>>

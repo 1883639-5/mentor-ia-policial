@@ -424,6 +424,28 @@ try {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir', exact: true }).click()
   await page.getByRole('button', { name: /^Editar bateria de Raciocínio Lógico/ }).waitFor({ state: 'detached' })
   verificar(true, 'excluir a bateria pela lista a tira do Histórico')
+
+  // Estudo manual (tablet → computador): lançado depois, com data de ontem
+  const ontem = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(Date.now() - 86_400_000))
+  await page.getByRole('button', { name: 'Registrar estudo manual' }).click()
+  await page.getByRole('dialog', { name: 'Registrar estudo manual' }).waitFor()
+  await page.locator('input[type="datetime-local"]').fill(`${ontem}T20:00`)
+  await page.getByRole('button', { name: '1h30', exact: true }).click()
+  await capturar('04-estudo-manual', false)
+  await page.keyboard.press('Control+Enter')
+  await page.getByText('Estudo de 1h30 lançado.').waitFor()
+  const man = await page.evaluate((d) => window.pf.historicoListar({ de: d, ate: d, tipo: 'tempo' }), ontem)
+  verificar(man.ok && man.valor.itens.length === 1 && man.valor.itens[0].duracaoMin === 90 && man.valor.itens[0].dia === ontem, 'estudo manual lançado com a data de ontem aparece no Histórico')
+
+  // Bateria lançada depois: o campo de data grava o dia informado
+  await page.keyboard.press('Control+B')
+  await page.getByRole('heading', { name: 'Registrar bateria' }).waitFor()
+  await page.locator('input[type="datetime-local"]').fill(`${ontem}T21:00`)
+  await page.locator('#campo-C').fill('10')
+  await page.getByRole('button', { name: /^Salvar bateria/ }).click()
+  await page.getByText(/Bateria de .* salva/).waitFor()
+  const bat = await page.evaluate((d) => window.pf.historicoListar({ de: d, ate: d, tipo: 'bateria' }), ontem)
+  verificar(bat.ok && bat.valor.itens.length === 1 && bat.valor.itens[0].dia === ontem, 'bateria lançada depois grava o dia informado')
   saida = saidas[1]
 
   // Cronômetro

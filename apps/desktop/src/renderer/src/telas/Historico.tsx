@@ -5,7 +5,6 @@ import {
   deslocarPeriodo,
   diaDaSemana,
   formatarPct,
-  inicioDoDiaUTC,
   periodoDoHistorico,
   validarCausas,
   type Causa,
@@ -15,10 +14,11 @@ import { ClipboardCheck, FileText, Timer, Trash2, type LucideIcon } from 'lucide
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DisciplinaEdital, ItemHistorico, PreviaEdicao, ResultadoEdicao, ResumoHistorico } from '../../../shared/canais'
 import { pf } from '../api'
+import { EstudoManual } from '../componentes/estudo-manual'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { dataBR, hojeISO, horaSP, horas } from '../formato'
+import { dataBR, deCampo, hojeISO, horaSP, horas, paraCampo } from '../formato'
 
 type TipoLinha = 'tudo' | 'bateria' | 'tempo' | 'simulado'
 const PERIODOS: { v: TipoPeriodo; r: string }[] = [
@@ -69,6 +69,7 @@ export function Historico() {
   const [dados, setDados] = useState<{ itens: ItemHistorico[]; resumo: ResumoHistorico } | null>(null)
   const [editando, setEditando] = useState<ItemHistorico | null>(null)
   const [excluindo, setExcluindo] = useState<string | null>(null)
+  const [manual, setManual] = useState(false)
 
   const periodo = useMemo(() => periodoDoHistorico(tipoPeriodo, referencia, tipoPeriodo === 'intervalo' ? intervalo : undefined), [tipoPeriodo, referencia, intervalo])
 
@@ -129,9 +130,14 @@ export function Historico() {
       <Titulo
         sobre={`HISTÓRICO · ${periodo.rotulo.toUpperCase()}`}
         acao={
-          <Botao onClick={exportar} disabled={!dados?.itens.length}>
-            Exportar CSV
-          </Botao>
+          <div className="flex gap-2">
+            <Botao onClick={exportar} disabled={!dados?.itens.length}>
+              Exportar CSV
+            </Botao>
+            <Botao variante="primario" onClick={() => setManual(true)}>
+              Registrar estudo manual
+            </Botao>
+          </div>
         }
       >
         Histórico
@@ -206,6 +212,8 @@ export function Historico() {
         </section>
       ))}
 
+      {manual && <EstudoManual onFechar={() => setManual(false)} onSalvo={() => (setManual(false), carregar())} />}
+
       {editando && (
         <EditarSessao
           item={editando}
@@ -276,18 +284,6 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
 }
 
 // ---------- edição ----------
-
-/** UTC (ISO) → "AAAA-MM-DDTHH:mm" no horário de São Paulo, para o campo datetime-local. */
-const paraCampo = (instante: string): string => {
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instante))
-  return `${p}T${horaSP(instante)}`
-}
-/** "AAAA-MM-DDTHH:mm" (São Paulo) → UTC (ISO). */
-const deCampo = (v: string): string => {
-  const [d, h] = v.split('T')
-  const [hh, mm] = (h ?? '00:00').split(':').map(Number)
-  return new Date(Date.parse(inicioDoDiaUTC(d!)) + ((hh ?? 0) * 60 + (mm ?? 0)) * 60_000).toISOString()
-}
 
 const ZERO = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
 
