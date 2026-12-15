@@ -137,7 +137,7 @@ export function Edital() {
       </p>
       <Conclusao />
       <h2 className="m-0 mt-2 font-titulo text-lg font-bold">Blocos e níveis</h2>
-      <p className="m-0 max-w-[760px] text-sm text-mu">Versão provisória: os blocos e as disciplinas seguem as pastas do curso, e os itens estimados por disciplina ainda precisam ser conferidos.</p>
+      <p className="m-0 max-w-[760px] text-sm text-mu">Tópicos do edital de Agente de 2025. As questões por disciplina são as da prova de 2025, aproximadas pelos dossiês estratégicos de cada disciplina.</p>
       {blocos.map((b) => {
         const ds = disciplinas.filter((d) => d.bloco === b.id)
         return (

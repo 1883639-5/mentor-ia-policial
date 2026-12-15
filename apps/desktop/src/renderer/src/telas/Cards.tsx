@@ -105,6 +105,13 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
 
   const mudou = () => void Promise.all([ler(), aoMudar()])
 
+  const validarTodos = () => {
+    if (!cards?.length || !window.confirm(`Validar ${cards.length} cards? Eles entram na fila de revisão da Arena.`)) return
+    void Promise.all(cards.map((c) => pf('cardStatus', c.id, 'ativo')))
+      .then(() => (avisar('ok', `${cards.length} cards validados.`), mudou()))
+      .catch((e: Error) => avisar('erro', e.message))
+  }
+
   const importar = () => {
     setImportando(true)
     void pf('flashcardsImportar')
@@ -156,6 +163,14 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
           </select>
           <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoBase, 'h-8 w-[150px] text-[13px]')} />
         </div>
+        {status === 'rascunho' && !!cards?.length && (
+          <div className="flex items-center justify-between gap-3 border-b border-bd bg-bg px-3.5 py-2.5">
+            <span className="text-[13px] text-mu">Confira a fonte e o gabarito de cada card (menu … → Editar) antes de validar.</span>
+            <Botao tamanho="sm" onClick={validarTodos}>
+              Validar os {cards.length}
+            </Botao>
+          </div>
+        )}
         {cards?.length === 0 && (
           <p className="m-0 px-3.5 py-5 text-sm text-mu">
             {status === 'rascunho' ? 'Nenhum rascunho. Os cards criados pela IA (Fase 5) ficam aqui até você validar.' : 'Nenhum card aqui.'}
@@ -166,6 +181,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
             <span className={cx('num w-[34px] flex-none rounded-full py-0.5 text-center text-[11px] font-bold', c.tipo === 'cebraspe' ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>
               {c.tipo === 'cebraspe' ? 'C/E' : 'P/R'}
             </span>
+            {c.status === 'rascunho' && c.gabarito && <span className="num w-[18px] flex-none text-center text-xs font-bold text-gold-tx" title={`Gabarito: ${c.gabarito === 'C' ? 'Certo' : 'Errado'}`}>{c.gabarito}</span>}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-sm font-semibold" title={c.frente}>
                 {c.frente}
@@ -194,18 +210,25 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
           <span className={cx('num text-[11px] break-all text-mu', !pasta && 'font-sans text-[13px]')}>{pasta ?? 'Escolha a pasta de materiais em Configurações.'}</span>
           {importacao && (
             <div role="status" aria-label="Resultado da importação" className="flex flex-col gap-2">
-              {importacao.length === 0 && <span className="border-t border-bd pt-2 text-[13px] text-mu">Nenhum arquivo .csv na pasta.</span>}
+              {importacao.length === 0 && <span className="border-t border-bd pt-2 text-[13px] text-mu">Nenhum arquivo .csv ou .json na pasta.</span>}
               {importacao.map((r) => (
                 <div key={r.arquivo} className="flex flex-col gap-0.5 border-t border-bd pt-2">
                   <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                    {r.disciplinaId && <Check size={13} strokeWidth={2.4} className="flex-none text-ok-tx" aria-hidden />}
+                    {r.disciplinaId && !r.erros?.length && <Check size={13} strokeWidth={2.4} className="flex-none text-ok-tx" aria-hidden />}
                     {r.arquivo}
                   </span>
                   <span className="text-xs text-mu">
                     {r.disciplinaId
-                      ? [`${r.novos} novos`, r.repetidos ? `${r.repetidos} repetidos pulados` : '', r.ignoradas.length ? `linhas ignoradas: ${r.ignoradas.join(', ')}` : '', nomeDisc(r.disciplinaId)].filter(Boolean).join(' · ')
-                      : 'sem disciplina: coloque o arquivo numa pasta com o nome da disciplina'}
+                      ? [`${r.novos} novos${r.arquivo.toLowerCase().endsWith('.json') ? ' (rascunhos)' : ''}`, r.repetidos ? `${r.repetidos} repetidos pulados` : '', r.ignoradas.length ? `linhas ignoradas: ${r.ignoradas.join(', ')}` : '', nomeDisc(r.disciplinaId)].filter(Boolean).join(' · ')
+                      : r.erros?.length
+                        ? ''
+                        : 'sem disciplina: coloque o arquivo numa pasta com o nome da disciplina'}
                   </span>
+                  {[...(r.erros ?? []), ...(r.avisos ?? [])].map((m) => (
+                    <span key={m} className="text-xs leading-snug text-al-tx">
+                      {m}
+                    </span>
+                  ))}
                 </div>
               ))}
             </div>

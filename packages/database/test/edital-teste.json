@@ -1,0 +1,96 @@
+{
+  "versao": "teste",
+  "observacao": "Edital fixo dos testes do motor (sem tópicos, pesos provisórios de 2026-12-14). Não muda quando o edital real muda.",
+  "itensProva": 120,
+  "duracaoMin": 270,
+  "blocos": [
+    {
+      "id": "I",
+      "itens": 60,
+      "minimoLiquido": null
+    },
+    {
+      "id": "II",
+      "itens": 36,
+      "minimoLiquido": null
+    },
+    {
+      "id": "III",
+      "itens": 24,
+      "minimoLiquido": null
+    }
+  ],
+  "disciplinas": [
+    {
+      "id": "portugues",
+      "nome": "Português",
+      "bloco": "I",
+      "itensEstimados": 12,
+      "pasta": "PORTUGUES"
+    },
+    {
+      "id": "direito-administrativo",
+      "nome": "Direito Administrativo",
+      "bloco": "I",
+      "itensEstimados": 8,
+      "pasta": "D. ADMINISTRATIVO"
+    },
+    {
+      "id": "direito-constitucional",
+      "nome": "Direito Constitucional",
+      "bloco": "I",
+      "itensEstimados": 8,
+      "pasta": "D. CONSTITUCIONAL"
+    },
+    {
+      "id": "direito-penal",
+      "nome": "Direito Penal e Processual Penal",
+      "bloco": "I",
+      "itensEstimados": 10,
+      "pasta": "D. PENAL e PROCESSUAL PENAL"
+    },
+    {
+      "id": "legislacao-especial",
+      "nome": "Legislação Especial",
+      "bloco": "I",
+      "itensEstimados": 6,
+      "pasta": "LEGISLAÇÃO ESPECIAL"
+    },
+    {
+      "id": "direitos-humanos",
+      "nome": "Direitos Humanos",
+      "bloco": "I",
+      "itensEstimados": 4,
+      "pasta": "DIREITOS HUMANOS"
+    },
+    {
+      "id": "rlm",
+      "nome": "Raciocínio Lógico",
+      "bloco": "I",
+      "itensEstimados": 6,
+      "pasta": "RLM"
+    },
+    {
+      "id": "estatistica",
+      "nome": "Estatística",
+      "bloco": "I",
+      "itensEstimados": 6,
+      "pasta": "ESTATÍSTICA"
+    },
+    {
+      "id": "informatica",
+      "nome": "Informática",
+      "bloco": "II",
+      "itensEstimados": 36,
+      "pasta": "INFORMÁTICA"
+    },
+    {
+      "id": "contabilidade",
+      "nome": "Contabilidade",
+      "bloco": "III",
+      "itensEstimados": 24,
+      "pasta": "CONTABILIDADE"
+    }
+  ],
+  "topicos": []
+}

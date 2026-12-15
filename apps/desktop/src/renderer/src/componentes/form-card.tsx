@@ -93,6 +93,11 @@ export function FormCard({ card, onSalvo }: { card?: Card; onSalvo(): void }) {
           <textarea rows={3} value={verso} onChange={(e) => setVerso(e.target.value)} className={cx(campoBase, 'h-auto resize-y py-2 leading-normal')} />
         </label>
       )}
+      {card?.fonteTexto && (
+        <p className="m-0 rounded-md border border-bd bg-bg px-3 py-2 text-[13px] text-mu">
+          Fonte: <span className="text-tx">{card.fonteTexto}</span>
+        </p>
+      )}
       <Botao variante="primario" type="submit">
         {card ? 'Salvar alterações' : 'Salvar card'}
       </Botao>

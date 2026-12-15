@@ -150,3 +150,54 @@ export async function previsaoCartao(fsrsJson: string, agora: string): Promise<R
   const [a, b, c, d] = await Promise.all(([1, 2, 3, 4] as const).map((n) => revisarCartao(fsrsJson, n, agora)))
   return { 1: a!.dueAt, 2: b!.dueAt, 3: c!.dueAt, 4: d!.dueAt }
 }
+
+// ---------- cards da IA em arquivo JSON ----------
+
+/** Id do tópico no edital: disciplina + número do edital sem pontuação ("9.4 e 21.1" → "informatica-9-4-e-21-1"). */
+export const idDoTopico = (disciplina: string, numero: string) => `${disciplina}-${numero.toLowerCase().replace(/[^0-9a-z]+/g, '-').replace(/^-|-$/g, '')}`
+
+export type CardIA = NovoCard & { frente: string; pegadinha: string | null; fundamento: string | null; topico: string | null }
+
+/**
+ * Arquivo: { disciplina, fonte?, cards: [{ tipo, frente, verso?, gabarito?, pegadinha?, fundamento?, topico?, pagina?, fonte? }] }.
+ * Todo card da IA precisa de fonte (SPEC 9.7): a do arquivo mais a página, ou a do próprio card.
+ * Card inválido vira um erro com o número dele; os outros seguem.
+ */
+export function lerCardsIA(texto: string): { disciplinaId: string; cards: CardIA[]; erros: string[] } {
+  let j: unknown
+  try {
+    j = JSON.parse(texto.replace(/^﻿/, ''))
+  } catch {
+    throw new Error('O arquivo não é um JSON válido.')
+  }
+  const raiz = (j ?? {}) as Record<string, unknown>
+  if (typeof raiz.disciplina !== 'string' || !raiz.disciplina.trim()) throw new Error('Informe a disciplina no arquivo ("disciplina": "id-da-disciplina").')
+  if (!Array.isArray(raiz.cards)) throw new Error('O arquivo precisa ter a lista "cards".')
+  const fonteArquivo = typeof raiz.fonte === 'string' ? raiz.fonte.trim() : ''
+  const texto1 = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
+  const cards: CardIA[] = []
+  const erros: string[] = []
+  raiz.cards.forEach((x, i) => {
+    const c = (x ?? {}) as Record<string, unknown>
+    const falha = (m: string) => erros.push(`Card ${i + 1}: ${m}`)
+    if (c.tipo !== 'cebraspe' && c.tipo !== 'pergunta_resposta') return falha('tipo desconhecido (use "cebraspe" ou "pergunta_resposta").')
+    const fonteCard = texto1(c.fonte)
+    const pagina = typeof c.pagina === 'number' || typeof c.pagina === 'string' ? String(c.pagina).trim() : ''
+    const fonteTexto = fonteCard ?? (fonteArquivo ? `${fonteArquivo}${pagina ? `, p. ${pagina}` : ''}` : null)
+    const card: CardIA = {
+      tipo: c.tipo,
+      frente: texto1(c.frente) ?? '',
+      verso: texto1(c.verso),
+      gabarito: c.gabarito === 'C' || c.gabarito === 'E' ? c.gabarito : null,
+      pegadinha: texto1(c.pegadinha),
+      fundamento: texto1(c.fundamento),
+      topico: texto1(c.topico),
+      criadoPor: 'ia',
+      fonteTexto
+    }
+    const v = validarCard(card)
+    if (!v.ok) return falha(v.erro)
+    cards.push(card)
+  })
+  return { disciplinaId: raiz.disciplina.trim(), cards, erros }
+}

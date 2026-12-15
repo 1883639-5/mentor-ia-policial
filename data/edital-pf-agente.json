@@ -1,24 +1,1306 @@
 {
-  "versao": "provisorio-2026-12-14",
-  "observacao": "Provisório até o edital oficial ser transcrito e revisado (SPEC 5). Disciplinas = pastas de materiais. Os itens estimados do Bloco I são uma divisão provisória dos 60 itens e precisam ser confirmados pelo usuário. Sem tópicos por enquanto.",
+  "versao": "agente-pf-2025-verticalizado",
+  "observacao": "Tópicos do edital de Agente da PF 2025 (Cebraspe), transcritos do edital verticalizado da Focus Concursos. Cada subitem virou um tópico; o título traz o item pai quando o subitem sozinho fica vago. Itens repetidos na lista de Informática (ex.: 1 e 18.1) viraram um tópico só; o campo numero guarda os números do edital. Questões por disciplina: as da prova de 2025, segundo os dossiês estratégicos (aproximadas): Bloco I com Português 10, D. Administrativo 5, D. Constitucional 5, D. Penal e Processual Penal 10, Legislação Especial 8, Direitos Humanos 6, Estatística 8 e Raciocínio Lógico 8; Informática 36; Contabilidade 24.",
   "itensProva": 120,
   "duracaoMin": 270,
   "blocos": [
-    { "id": "I", "itens": 60, "minimoLiquido": null },
-    { "id": "II", "itens": 36, "minimoLiquido": null },
-    { "id": "III", "itens": 24, "minimoLiquido": null }
+    {
+      "id": "I",
+      "itens": 60,
+      "minimoLiquido": null
+    },
+    {
+      "id": "II",
+      "itens": 36,
+      "minimoLiquido": null
+    },
+    {
+      "id": "III",
+      "itens": 24,
+      "minimoLiquido": null
+    }
   ],
   "disciplinas": [
-    { "id": "portugues", "nome": "Português", "bloco": "I", "itensEstimados": 12, "pasta": "PORTUGUES" },
-    { "id": "direito-administrativo", "nome": "Direito Administrativo", "bloco": "I", "itensEstimados": 8, "pasta": "D. ADMINISTRATIVO" },
-    { "id": "direito-constitucional", "nome": "Direito Constitucional", "bloco": "I", "itensEstimados": 8, "pasta": "D. CONSTITUCIONAL" },
-    { "id": "direito-penal", "nome": "Direito Penal e Processual Penal", "bloco": "I", "itensEstimados": 10, "pasta": "D. PENAL e PROCESSUAL PENAL" },
-    { "id": "legislacao-especial", "nome": "Legislação Especial", "bloco": "I", "itensEstimados": 6, "pasta": "LEGISLAÇÃO ESPECIAL" },
-    { "id": "direitos-humanos", "nome": "Direitos Humanos", "bloco": "I", "itensEstimados": 4, "pasta": "DIREITOS HUMANOS" },
-    { "id": "rlm", "nome": "Raciocínio Lógico", "bloco": "I", "itensEstimados": 6, "pasta": "RLM" },
-    { "id": "estatistica", "nome": "Estatística", "bloco": "I", "itensEstimados": 6, "pasta": "ESTATÍSTICA" },
-    { "id": "informatica", "nome": "Informática", "bloco": "II", "itensEstimados": 36, "pasta": "INFORMÁTICA" },
-    { "id": "contabilidade", "nome": "Contabilidade", "bloco": "III", "itensEstimados": 24, "pasta": "CONTABILIDADE" }
+    {
+      "id": "portugues",
+      "nome": "Português",
+      "bloco": "I",
+      "itensEstimados": 10,
+      "pasta": "PORTUGUES"
+    },
+    {
+      "id": "direito-administrativo",
+      "nome": "Direito Administrativo",
+      "bloco": "I",
+      "itensEstimados": 5,
+      "pasta": "D. ADMINISTRATIVO"
+    },
+    {
+      "id": "direito-constitucional",
+      "nome": "Direito Constitucional",
+      "bloco": "I",
+      "itensEstimados": 5,
+      "pasta": "D. CONSTITUCIONAL"
+    },
+    {
+      "id": "direito-penal",
+      "nome": "Direito Penal e Processual Penal",
+      "bloco": "I",
+      "itensEstimados": 10,
+      "pasta": "D. PENAL e PROCESSUAL PENAL"
+    },
+    {
+      "id": "legislacao-especial",
+      "nome": "Legislação Especial",
+      "bloco": "I",
+      "itensEstimados": 8,
+      "pasta": "LEGISLAÇÃO ESPECIAL"
+    },
+    {
+      "id": "direitos-humanos",
+      "nome": "Direitos Humanos",
+      "bloco": "I",
+      "itensEstimados": 6,
+      "pasta": "DIREITOS HUMANOS"
+    },
+    {
+      "id": "rlm",
+      "nome": "Raciocínio Lógico",
+      "bloco": "I",
+      "itensEstimados": 8,
+      "pasta": "RLM"
+    },
+    {
+      "id": "estatistica",
+      "nome": "Estatística",
+      "bloco": "I",
+      "itensEstimados": 8,
+      "pasta": "ESTATÍSTICA"
+    },
+    {
+      "id": "informatica",
+      "nome": "Informática",
+      "bloco": "II",
+      "itensEstimados": 36,
+      "pasta": "INFORMÁTICA"
+    },
+    {
+      "id": "contabilidade",
+      "nome": "Contabilidade",
+      "bloco": "III",
+      "itensEstimados": 24,
+      "pasta": "CONTABILIDADE"
+    }
   ],
-  "topicos": []
+  "topicos": [
+    {
+      "id": "portugues-1",
+      "disciplina": "portugues",
+      "numero": "1",
+      "titulo": "Compreensão e interpretação de textos de gêneros variados"
+    },
+    {
+      "id": "portugues-2",
+      "disciplina": "portugues",
+      "numero": "2",
+      "titulo": "Reconhecimento de tipos e gêneros textuais"
+    },
+    {
+      "id": "portugues-3",
+      "disciplina": "portugues",
+      "numero": "3",
+      "titulo": "Domínio da ortografia oficial"
+    },
+    {
+      "id": "portugues-4-1",
+      "disciplina": "portugues",
+      "numero": "4.1",
+      "titulo": "Coesão textual: emprego de elementos de referenciação, substituição e repetição, de conectores e de outros elementos de sequenciação textual"
+    },
+    {
+      "id": "portugues-4-2",
+      "disciplina": "portugues",
+      "numero": "4.2",
+      "titulo": "Coesão textual: emprego de tempos e modos verbais"
+    },
+    {
+      "id": "portugues-5-1",
+      "disciplina": "portugues",
+      "numero": "5.1",
+      "titulo": "Emprego das classes de palavras"
+    },
+    {
+      "id": "portugues-5-2",
+      "disciplina": "portugues",
+      "numero": "5.2",
+      "titulo": "Relações de coordenação entre orações e entre termos da oração"
+    },
+    {
+      "id": "portugues-5-3",
+      "disciplina": "portugues",
+      "numero": "5.3",
+      "titulo": "Relações de subordinação entre orações e entre termos da oração"
+    },
+    {
+      "id": "portugues-5-4",
+      "disciplina": "portugues",
+      "numero": "5.4",
+      "titulo": "Emprego dos sinais de pontuação"
+    },
+    {
+      "id": "portugues-5-5",
+      "disciplina": "portugues",
+      "numero": "5.5",
+      "titulo": "Concordância verbal e nominal"
+    },
+    {
+      "id": "portugues-5-6",
+      "disciplina": "portugues",
+      "numero": "5.6",
+      "titulo": "Regência verbal e nominal"
+    },
+    {
+      "id": "portugues-5-7",
+      "disciplina": "portugues",
+      "numero": "5.7",
+      "titulo": "Emprego do sinal indicativo de crase"
+    },
+    {
+      "id": "portugues-5-8",
+      "disciplina": "portugues",
+      "numero": "5.8",
+      "titulo": "Colocação dos pronomes átonos"
+    },
+    {
+      "id": "portugues-6-1",
+      "disciplina": "portugues",
+      "numero": "6.1",
+      "titulo": "Reescrita: significação das palavras"
+    },
+    {
+      "id": "portugues-6-2",
+      "disciplina": "portugues",
+      "numero": "6.2",
+      "titulo": "Reescrita: substituição de palavras ou de trechos de texto"
+    },
+    {
+      "id": "portugues-6-3",
+      "disciplina": "portugues",
+      "numero": "6.3",
+      "titulo": "Reescrita: reorganização da estrutura de orações e de períodos do texto"
+    },
+    {
+      "id": "portugues-6-4",
+      "disciplina": "portugues",
+      "numero": "6.4",
+      "titulo": "Reescrita de textos de diferentes gêneros e níveis de formalidade"
+    },
+    {
+      "id": "portugues-7-1",
+      "disciplina": "portugues",
+      "numero": "7.1",
+      "titulo": "Correspondência oficial: aspectos gerais da redação oficial"
+    },
+    {
+      "id": "portugues-7-2",
+      "disciplina": "portugues",
+      "numero": "7.2",
+      "titulo": "Correspondência oficial: finalidade dos expedientes oficiais"
+    },
+    {
+      "id": "portugues-7-3",
+      "disciplina": "portugues",
+      "numero": "7.3",
+      "titulo": "Correspondência oficial: adequação da linguagem ao tipo de documento"
+    },
+    {
+      "id": "portugues-7-4",
+      "disciplina": "portugues",
+      "numero": "7.4",
+      "titulo": "Correspondência oficial: adequação do formato do texto ao gênero"
+    },
+    {
+      "id": "direito-administrativo-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "1.1",
+      "titulo": "Centralização, descentralização, concentração e desconcentração"
+    },
+    {
+      "id": "direito-administrativo-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "1.2",
+      "titulo": "Administração direta e indireta"
+    },
+    {
+      "id": "direito-administrativo-1-3",
+      "disciplina": "direito-administrativo",
+      "numero": "1.3",
+      "titulo": "Autarquias, fundações, empresas públicas e sociedades de economia mista"
+    },
+    {
+      "id": "direito-administrativo-2-1",
+      "disciplina": "direito-administrativo",
+      "numero": "2.1",
+      "titulo": "Ato administrativo: conceito, requisitos, atributos, classificação e espécies"
+    },
+    {
+      "id": "direito-administrativo-3-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "3.1.1",
+      "titulo": "Lei nº 8.112/1990 e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-3-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "3.1.2",
+      "titulo": "Agentes públicos: disposições constitucionais aplicáveis",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-3-2-1",
+      "disciplina": "direito-administrativo",
+      "numero": "3.2.1",
+      "titulo": "Agentes públicos: conceito"
+    },
+    {
+      "id": "direito-administrativo-3-2-2",
+      "disciplina": "direito-administrativo",
+      "numero": "3.2.2",
+      "titulo": "Agentes públicos: espécies"
+    },
+    {
+      "id": "direito-administrativo-3-2-3",
+      "disciplina": "direito-administrativo",
+      "numero": "3.2.3",
+      "titulo": "Cargo, emprego e função pública"
+    },
+    {
+      "id": "direito-administrativo-4-1",
+      "disciplina": "direito-administrativo",
+      "numero": "4.1",
+      "titulo": "Poderes administrativos: hierárquico, disciplinar, regulamentar e de polícia"
+    },
+    {
+      "id": "direito-administrativo-4-2",
+      "disciplina": "direito-administrativo",
+      "numero": "4.2",
+      "titulo": "Uso e abuso do poder"
+    },
+    {
+      "id": "direito-administrativo-5-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.1",
+      "titulo": "Licitação: princípios"
+    },
+    {
+      "id": "direito-administrativo-5-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.2",
+      "titulo": "Licitação: contratação direta (dispensa e inexigibilidade)"
+    },
+    {
+      "id": "direito-administrativo-5-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3",
+      "titulo": "Licitação: modalidades"
+    },
+    {
+      "id": "direito-administrativo-5-4",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4",
+      "titulo": "Licitação: tipos"
+    },
+    {
+      "id": "direito-administrativo-5-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5",
+      "titulo": "Licitação: procedimento"
+    },
+    {
+      "id": "direito-administrativo-6-1",
+      "disciplina": "direito-administrativo",
+      "numero": "6.1",
+      "titulo": "Controle exercido pela Administração Pública"
+    },
+    {
+      "id": "direito-administrativo-6-2",
+      "disciplina": "direito-administrativo",
+      "numero": "6.2",
+      "titulo": "Controle judicial"
+    },
+    {
+      "id": "direito-administrativo-6-3",
+      "disciplina": "direito-administrativo",
+      "numero": "6.3",
+      "titulo": "Controle legislativo"
+    },
+    {
+      "id": "direito-administrativo-7-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "7.1.1",
+      "titulo": "Responsabilidade civil por ato comissivo do Estado"
+    },
+    {
+      "id": "direito-administrativo-7-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "7.1.2",
+      "titulo": "Responsabilidade civil por omissão do Estado"
+    },
+    {
+      "id": "direito-administrativo-7-2",
+      "disciplina": "direito-administrativo",
+      "numero": "7.2",
+      "titulo": "Requisitos para a demonstração da responsabilidade do Estado"
+    },
+    {
+      "id": "direito-administrativo-7-3",
+      "disciplina": "direito-administrativo",
+      "numero": "7.3",
+      "titulo": "Causas excludentes e atenuantes da responsabilidade do Estado"
+    },
+    {
+      "id": "direito-administrativo-8-1",
+      "disciplina": "direito-administrativo",
+      "numero": "8.1",
+      "titulo": "Regime jurídico-administrativo: conceito"
+    },
+    {
+      "id": "direito-administrativo-8-2",
+      "disciplina": "direito-administrativo",
+      "numero": "8.2",
+      "titulo": "Princípios expressos e implícitos da Administração Pública"
+    },
+    {
+      "id": "direito-constitucional-1",
+      "disciplina": "direito-constitucional",
+      "numero": "1",
+      "titulo": "Direitos e garantias fundamentais: direitos e deveres individuais e coletivos; direito à vida, à liberdade, à igualdade, à segurança e à propriedade",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-constitucional-1-1",
+      "disciplina": "direito-constitucional",
+      "numero": "1.1",
+      "titulo": "Direitos sociais; nacionalidade; cidadania e direitos políticos; partidos políticos; garantias constitucionais individuais; garantias dos direitos coletivos, sociais e políticos",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-constitucional-2",
+      "disciplina": "direito-constitucional",
+      "numero": "2",
+      "titulo": "Poder Executivo: forma e sistema de governo; chefia de Estado e chefia de governo",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-constitucional-3",
+      "disciplina": "direito-constitucional",
+      "numero": "3",
+      "titulo": "Defesa do Estado e das instituições democráticas: segurança pública; organização da segurança pública",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-constitucional-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4",
+      "titulo": "Ordem social: base e objetivos da ordem social; seguridade social; meio ambiente; família, criança, adolescente, idoso, indígenas",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1",
+      "disciplina": "direito-penal",
+      "numero": "1",
+      "titulo": "Princípios básicos"
+    },
+    {
+      "id": "direito-penal-2-1",
+      "disciplina": "direito-penal",
+      "numero": "2.1",
+      "titulo": "A lei penal no tempo e no espaço"
+    },
+    {
+      "id": "direito-penal-2-2",
+      "disciplina": "direito-penal",
+      "numero": "2.2",
+      "titulo": "Tempo e lugar do crime"
+    },
+    {
+      "id": "direito-penal-2-3",
+      "disciplina": "direito-penal",
+      "numero": "2.3",
+      "titulo": "Territorialidade e extraterritorialidade da lei penal"
+    },
+    {
+      "id": "direito-penal-3",
+      "disciplina": "direito-penal",
+      "numero": "3",
+      "titulo": "O fato típico e seus elementos"
+    },
+    {
+      "id": "direito-penal-3-1",
+      "disciplina": "direito-penal",
+      "numero": "3.1",
+      "titulo": "Crime consumado e tentado"
+    },
+    {
+      "id": "direito-penal-3-2",
+      "disciplina": "direito-penal",
+      "numero": "3.2",
+      "titulo": "Ilicitude e causas de exclusão"
+    },
+    {
+      "id": "direito-penal-3-3",
+      "disciplina": "direito-penal",
+      "numero": "3.3",
+      "titulo": "Excesso punível"
+    },
+    {
+      "id": "direito-penal-4",
+      "disciplina": "direito-penal",
+      "numero": "4",
+      "titulo": "Crimes contra a pessoa",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-5",
+      "disciplina": "direito-penal",
+      "numero": "5",
+      "titulo": "Crimes contra o patrimônio",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-6",
+      "disciplina": "direito-penal",
+      "numero": "6",
+      "titulo": "Crimes contra a fé pública",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7",
+      "disciplina": "direito-penal",
+      "numero": "7",
+      "titulo": "Crimes contra a Administração Pública",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-8-1",
+      "disciplina": "direito-penal",
+      "numero": "8.1",
+      "titulo": "Inquérito policial: histórico, natureza, conceito, finalidade, características, fundamento, titularidade, grau de cognição, valor probatório, formas de instauração, notitia criminis, delatio criminis, procedimentos investigativos, indiciamento, garantias do investigado; conclusão"
+    },
+    {
+      "id": "direito-penal-9-1",
+      "disciplina": "direito-penal",
+      "numero": "9.1",
+      "titulo": "Prova: preservação de local de crime"
+    },
+    {
+      "id": "direito-penal-9-2",
+      "disciplina": "direito-penal",
+      "numero": "9.2",
+      "titulo": "Prova: requisitos e ônus da prova"
+    },
+    {
+      "id": "direito-penal-9-3",
+      "disciplina": "direito-penal",
+      "numero": "9.3",
+      "titulo": "Prova: nulidade da prova"
+    },
+    {
+      "id": "direito-penal-9-4",
+      "disciplina": "direito-penal",
+      "numero": "9.4",
+      "titulo": "Prova: documentos de prova"
+    },
+    {
+      "id": "direito-penal-9-5",
+      "disciplina": "direito-penal",
+      "numero": "9.5",
+      "titulo": "Prova: reconhecimento de pessoas e coisas"
+    },
+    {
+      "id": "direito-penal-9-6",
+      "disciplina": "direito-penal",
+      "numero": "9.6",
+      "titulo": "Prova: acareação"
+    },
+    {
+      "id": "direito-penal-9-7",
+      "disciplina": "direito-penal",
+      "numero": "9.7",
+      "titulo": "Prova: indícios"
+    },
+    {
+      "id": "direito-penal-9-8",
+      "disciplina": "direito-penal",
+      "numero": "9.8",
+      "titulo": "Prova: busca e apreensão"
+    },
+    {
+      "id": "direito-penal-10-1",
+      "disciplina": "direito-penal",
+      "numero": "10.1",
+      "titulo": "Restrição de liberdade: prisão em flagrante"
+    },
+    {
+      "id": "direitos-humanos-1",
+      "disciplina": "direitos-humanos",
+      "numero": "1",
+      "titulo": "Direitos humanos na Constituição Federal de 1988",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-2",
+      "disciplina": "direitos-humanos",
+      "numero": "2",
+      "titulo": "Sistema internacional de proteção dos direitos humanos"
+    },
+    {
+      "id": "direitos-humanos-3",
+      "disciplina": "direitos-humanos",
+      "numero": "3",
+      "titulo": "Convenção para a Prevenção e Punição ao Crime de Genocídio",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-4",
+      "disciplina": "direitos-humanos",
+      "numero": "4",
+      "titulo": "Convenção Relativa ao Estatuto dos Refugiados e Protocolo sobre o Estatuto dos Refugiados",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-5",
+      "disciplina": "direitos-humanos",
+      "numero": "5",
+      "titulo": "Convenção sobre a Eliminação de Todas as Formas de Discriminação Racial",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-6",
+      "disciplina": "direitos-humanos",
+      "numero": "6",
+      "titulo": "Convenção sobre a Eliminação de Todas as Formas de Discriminação contra a Mulher",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-7",
+      "disciplina": "direitos-humanos",
+      "numero": "7",
+      "titulo": "Convenção contra a Tortura e Outros Tratamentos ou Penas Cruéis, Desumanos ou Degradantes",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-8",
+      "disciplina": "direitos-humanos",
+      "numero": "8",
+      "titulo": "Convenção Internacional para a Proteção de Todas as Pessoas contra o Desaparecimento Forçado",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-9",
+      "disciplina": "direitos-humanos",
+      "numero": "9",
+      "titulo": "Regras mínimas da ONU para o tratamento de pessoas presas",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-10",
+      "disciplina": "direitos-humanos",
+      "numero": "10",
+      "titulo": "Princípios Básicos sobre o Uso da Força e Armas de Fogo (8º Congresso das Nações Unidas, Havana, 1990)",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-11",
+      "disciplina": "direitos-humanos",
+      "numero": "11",
+      "titulo": "Lei nº 13.060/2014 (uso dos instrumentos de menor potencial ofensivo pelos agentes de segurança pública)",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-12",
+      "disciplina": "direitos-humanos",
+      "numero": "12",
+      "titulo": "Decreto nº 12.341/2024 (regulamenta a Lei nº 13.060/2014: uso da força e dos instrumentos de menor potencial ofensivo)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-1",
+      "disciplina": "legislacao-especial",
+      "numero": "1",
+      "titulo": "Lei nº 14.967/2024 (Estatuto da Segurança Privada e da Segurança das Instituições Financeiras)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-2",
+      "disciplina": "legislacao-especial",
+      "numero": "2",
+      "titulo": "Lei nº 10.357/2001 (normas de controle e fiscalização de produtos químicos)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-3",
+      "disciplina": "legislacao-especial",
+      "numero": "3",
+      "titulo": "Lei nº 13.445/2017 (Lei de Migração)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-4",
+      "disciplina": "legislacao-especial",
+      "numero": "4",
+      "titulo": "Lei nº 11.343/2006 e suas alterações (Lei de Drogas: aspectos penais e processuais penais)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-5",
+      "disciplina": "legislacao-especial",
+      "numero": "5",
+      "titulo": "Lei nº 13.444/2017 (Identificação Civil Nacional)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-6",
+      "disciplina": "legislacao-especial",
+      "numero": "6",
+      "titulo": "Lei nº 9.455/1997 e suas alterações (tortura: aspectos penais e processuais penais)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-7",
+      "disciplina": "legislacao-especial",
+      "numero": "7",
+      "titulo": "Lei nº 8.069/1990 e suas alterações (ECA: aspectos penais e processuais penais)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-8",
+      "disciplina": "legislacao-especial",
+      "numero": "8",
+      "titulo": "Lei nº 10.826/2003 e suas alterações (Estatuto do Desarmamento: aspectos penais e processuais penais)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-9",
+      "disciplina": "legislacao-especial",
+      "numero": "9",
+      "titulo": "Lei nº 9.605/1998 e suas alterações (crimes ambientais: aspectos penais e processuais penais)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-10",
+      "disciplina": "legislacao-especial",
+      "numero": "10",
+      "titulo": "Lei nº 10.446/2002 e suas alterações (infrações de repercussão interestadual ou internacional)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-s-n-1",
+      "disciplina": "legislacao-especial",
+      "numero": "s/n 1",
+      "titulo": "Lei nº 14.534/2023 (adota o CPF como número de identificação)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-s-n-2",
+      "disciplina": "legislacao-especial",
+      "numero": "s/n 2",
+      "titulo": "Lei nº 7.116/1983 (Carteira de Identidade) e Decreto nº 10.977/2022 (regulamenta a Lei nº 7.116/1983)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-s-n-3",
+      "disciplina": "legislacao-especial",
+      "numero": "s/n 3",
+      "titulo": "Decreto nº 11.797/2023 (Serviço de identificação do cidadão)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-s-n-4",
+      "disciplina": "legislacao-especial",
+      "numero": "s/n 4",
+      "titulo": "Lei nº 9.545/1997 (número único de registro de identidade civil)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-s-n-5",
+      "disciplina": "legislacao-especial",
+      "numero": "s/n 5",
+      "titulo": "Decreto nº 11.491/2023 (Convenção sobre o Crime Cibernético)",
+      "leiSeca": true
+    },
+    {
+      "id": "rlm-1",
+      "disciplina": "rlm",
+      "numero": "1",
+      "titulo": "Estruturas lógicas"
+    },
+    {
+      "id": "rlm-2",
+      "disciplina": "rlm",
+      "numero": "2",
+      "titulo": "Lógica de argumentação: analogias, inferências, deduções e conclusões"
+    },
+    {
+      "id": "rlm-3-1",
+      "disciplina": "rlm",
+      "numero": "3.1",
+      "titulo": "Lógica proposicional: proposições simples e compostas"
+    },
+    {
+      "id": "rlm-3-2",
+      "disciplina": "rlm",
+      "numero": "3.2",
+      "titulo": "Lógica proposicional: tabelas verdade"
+    },
+    {
+      "id": "rlm-3-3",
+      "disciplina": "rlm",
+      "numero": "3.3",
+      "titulo": "Lógica proposicional: equivalências"
+    },
+    {
+      "id": "rlm-3-4",
+      "disciplina": "rlm",
+      "numero": "3.4",
+      "titulo": "Lógica proposicional: leis de Morgan"
+    },
+    {
+      "id": "rlm-3-5",
+      "disciplina": "rlm",
+      "numero": "3.5",
+      "titulo": "Lógica proposicional: diagramas lógicos"
+    },
+    {
+      "id": "rlm-4",
+      "disciplina": "rlm",
+      "numero": "4",
+      "titulo": "Lógica de primeira ordem"
+    },
+    {
+      "id": "rlm-5",
+      "disciplina": "rlm",
+      "numero": "5",
+      "titulo": "Princípios de contagem e probabilidade"
+    },
+    {
+      "id": "rlm-6",
+      "disciplina": "rlm",
+      "numero": "6",
+      "titulo": "Operações com conjuntos"
+    },
+    {
+      "id": "rlm-7",
+      "disciplina": "rlm",
+      "numero": "7",
+      "titulo": "Raciocínio lógico envolvendo problemas aritméticos, geométricos e matriciais"
+    },
+    {
+      "id": "estatistica-1",
+      "disciplina": "estatistica",
+      "numero": "1",
+      "titulo": "Estatística descritiva e análise exploratória de dados: gráficos, diagramas, tabelas, medidas descritivas (posição, dispersão, assimetria e curtose)"
+    },
+    {
+      "id": "estatistica-2-1",
+      "disciplina": "estatistica",
+      "numero": "2.1",
+      "titulo": "Probabilidade: definições básicas e axiomas"
+    },
+    {
+      "id": "estatistica-2-2",
+      "disciplina": "estatistica",
+      "numero": "2.2",
+      "titulo": "Probabilidade condicional e independência"
+    },
+    {
+      "id": "estatistica-2-3",
+      "disciplina": "estatistica",
+      "numero": "2.3",
+      "titulo": "Variáveis aleatórias discretas e contínuas"
+    },
+    {
+      "id": "estatistica-2-4",
+      "disciplina": "estatistica",
+      "numero": "2.4",
+      "titulo": "Distribuição de probabilidades"
+    },
+    {
+      "id": "estatistica-2-5",
+      "disciplina": "estatistica",
+      "numero": "2.5",
+      "titulo": "Função de probabilidade"
+    },
+    {
+      "id": "estatistica-2-6",
+      "disciplina": "estatistica",
+      "numero": "2.6",
+      "titulo": "Função densidade de probabilidade"
+    },
+    {
+      "id": "estatistica-2-7",
+      "disciplina": "estatistica",
+      "numero": "2.7",
+      "titulo": "Esperança e momentos"
+    },
+    {
+      "id": "estatistica-2-8",
+      "disciplina": "estatistica",
+      "numero": "2.8",
+      "titulo": "Distribuições especiais"
+    },
+    {
+      "id": "estatistica-2-9",
+      "disciplina": "estatistica",
+      "numero": "2.9",
+      "titulo": "Distribuições condicionais e independência"
+    },
+    {
+      "id": "estatistica-2-10",
+      "disciplina": "estatistica",
+      "numero": "2.10",
+      "titulo": "Transformação de variáveis"
+    },
+    {
+      "id": "estatistica-2-11",
+      "disciplina": "estatistica",
+      "numero": "2.11",
+      "titulo": "Leis dos grandes números"
+    },
+    {
+      "id": "estatistica-2-12",
+      "disciplina": "estatistica",
+      "numero": "2.12",
+      "titulo": "Teorema central do limite"
+    },
+    {
+      "id": "estatistica-2-13",
+      "disciplina": "estatistica",
+      "numero": "2.13",
+      "titulo": "Amostras aleatórias"
+    },
+    {
+      "id": "estatistica-2-14",
+      "disciplina": "estatistica",
+      "numero": "2.14",
+      "titulo": "Distribuições amostrais"
+    },
+    {
+      "id": "estatistica-3-1",
+      "disciplina": "estatistica",
+      "numero": "3.1",
+      "titulo": "Estimação pontual: métodos de estimação, propriedades dos estimadores, suficiência"
+    },
+    {
+      "id": "estatistica-3-2",
+      "disciplina": "estatistica",
+      "numero": "3.2",
+      "titulo": "Estimação intervalar: intervalos de confiança, intervalos de credibilidade"
+    },
+    {
+      "id": "estatistica-3-3",
+      "disciplina": "estatistica",
+      "numero": "3.3",
+      "titulo": "Testes de hipóteses: hipóteses simples e compostas, níveis de significância e potência de um teste, teste t de Student, teste qui-quadrado"
+    },
+    {
+      "id": "estatistica-4-1",
+      "disciplina": "estatistica",
+      "numero": "4.1",
+      "titulo": "Regressão linear: critérios de mínimos quadrados e de máxima verossimilhança"
+    },
+    {
+      "id": "estatistica-4-2",
+      "disciplina": "estatistica",
+      "numero": "4.2",
+      "titulo": "Modelos de regressão linear"
+    },
+    {
+      "id": "estatistica-4-3",
+      "disciplina": "estatistica",
+      "numero": "4.3",
+      "titulo": "Regressão linear: inferência sobre os parâmetros do modelo"
+    },
+    {
+      "id": "estatistica-4-4",
+      "disciplina": "estatistica",
+      "numero": "4.4",
+      "titulo": "Análise de variância"
+    },
+    {
+      "id": "estatistica-4-5",
+      "disciplina": "estatistica",
+      "numero": "4.5",
+      "titulo": "Análise de resíduos"
+    },
+    {
+      "id": "estatistica-5",
+      "disciplina": "estatistica",
+      "numero": "5",
+      "titulo": "Técnicas de amostragem: amostragem aleatória simples, estratificada, sistemática e por conglomerados"
+    },
+    {
+      "id": "estatistica-5-1",
+      "disciplina": "estatistica",
+      "numero": "5.1",
+      "titulo": "Tamanho amostral"
+    },
+    {
+      "id": "informatica-1-e-18-1",
+      "disciplina": "informatica",
+      "numero": "1 e 18.1",
+      "titulo": "Conceito de internet e intranet"
+    },
+    {
+      "id": "informatica-2-1",
+      "disciplina": "informatica",
+      "numero": "2.1",
+      "titulo": "Ferramentas e aplicativos comerciais de navegação, de correio eletrônico, de grupos de discussão, de busca, de pesquisa e de redes sociais"
+    },
+    {
+      "id": "informatica-2-2-e-17-1",
+      "disciplina": "informatica",
+      "numero": "2.2 e 17.1",
+      "titulo": "Noções de sistema operacional (ambiente Linux e Windows)"
+    },
+    {
+      "id": "informatica-2-3",
+      "disciplina": "informatica",
+      "numero": "2.3",
+      "titulo": "Acesso à distância a computadores, transferência de informação e arquivos, aplicativos de áudio, vídeo e multimídia"
+    },
+    {
+      "id": "informatica-17-2",
+      "disciplina": "informatica",
+      "numero": "17.2",
+      "titulo": "Noções de acesso remoto a computadores, transferência de arquivos, comunicação multimídia e colaboração online (Microsoft Teams)"
+    },
+    {
+      "id": "informatica-2-4",
+      "disciplina": "informatica",
+      "numero": "2.4",
+      "titulo": "Edição de textos, planilhas e apresentações (ambientes Microsoft Office e BrOffice)"
+    },
+    {
+      "id": "informatica-3",
+      "disciplina": "informatica",
+      "numero": "3",
+      "titulo": "Redes de computadores"
+    },
+    {
+      "id": "informatica-3-1",
+      "disciplina": "informatica",
+      "numero": "3.1",
+      "titulo": "Formação de endereços IPv4 e IPv6"
+    },
+    {
+      "id": "informatica-4-1-e-20-1",
+      "disciplina": "informatica",
+      "numero": "4.1 e 20.1",
+      "titulo": "Ameaças digitais e malwares: noções de vírus, worms, trojans, ransomware, spyware, rootkits, botnets e outras pragas virtuais"
+    },
+    {
+      "id": "informatica-4-2-e-20-2",
+      "disciplina": "informatica",
+      "numero": "4.2 e 20.2",
+      "titulo": "Ferramentas e técnicas de segurança: uso de antivírus, firewall, anti-spyware e autenticação multifator (MFA)"
+    },
+    {
+      "id": "informatica-20-3",
+      "disciplina": "informatica",
+      "numero": "20.3",
+      "titulo": "Noções de criptografia e proteção de dados: hash criptográfico (MD5, SHA-1, SHA-256), assinaturas digitais"
+    },
+    {
+      "id": "informatica-20-4",
+      "disciplina": "informatica",
+      "numero": "20.4",
+      "titulo": "Noções de controle de acesso e autenticação"
+    },
+    {
+      "id": "informatica-5",
+      "disciplina": "informatica",
+      "numero": "5",
+      "titulo": "Computação na nuvem (cloud computing)"
+    },
+    {
+      "id": "informatica-19-1",
+      "disciplina": "informatica",
+      "numero": "19.1",
+      "titulo": "Computação em nuvem: definição e características das nuvens privadas e públicas"
+    },
+    {
+      "id": "informatica-19-2",
+      "disciplina": "informatica",
+      "numero": "19.2",
+      "titulo": "Modelos de serviço em nuvem: IaaS, PaaS e SaaS"
+    },
+    {
+      "id": "informatica-6",
+      "disciplina": "informatica",
+      "numero": "6",
+      "titulo": "Fundamentos da Teoria Geral de Sistemas"
+    },
+    {
+      "id": "informatica-7-1",
+      "disciplina": "informatica",
+      "numero": "7.1",
+      "titulo": "Sistemas de informação: fases e etapas"
+    },
+    {
+      "id": "informatica-8-1",
+      "disciplina": "informatica",
+      "numero": "8.1",
+      "titulo": "Teoria da informação: conceitos de informação, dados, representação de dados, de conhecimentos, segurança e inteligência"
+    },
+    {
+      "id": "informatica-9-1",
+      "disciplina": "informatica",
+      "numero": "9.1",
+      "titulo": "Banco de dados: base de dados, documentação e prototipação"
+    },
+    {
+      "id": "informatica-9-2-e-21-3",
+      "disciplina": "informatica",
+      "numero": "9.2 e 21.3",
+      "titulo": "Modelagem conceitual: abstração, modelo entidade-relacionamento (entidades, atributos e relacionamentos), análise funcional e administração de dados"
+    },
+    {
+      "id": "informatica-9-3-e-21-4",
+      "disciplina": "informatica",
+      "numero": "9.3 e 21.4",
+      "titulo": "Dados estruturados e não estruturados"
+    },
+    {
+      "id": "informatica-9-4-e-21-1",
+      "disciplina": "informatica",
+      "numero": "9.4 e 21.1",
+      "titulo": "Banco de dados relacionais: conceitos básicos e características"
+    },
+    {
+      "id": "informatica-9-5",
+      "disciplina": "informatica",
+      "numero": "9.5",
+      "titulo": "Chaves e relacionamentos"
+    },
+    {
+      "id": "informatica-21-2",
+      "disciplina": "informatica",
+      "numero": "21.2",
+      "titulo": "Noções de linguagem SQL"
+    },
+    {
+      "id": "informatica-21-5",
+      "disciplina": "informatica",
+      "numero": "21.5",
+      "titulo": "Conceito de Data Warehouse, Data Mart, Data Lake, Data Mesh"
+    },
+    {
+      "id": "informatica-9-6-e-22-1",
+      "disciplina": "informatica",
+      "numero": "9.6 e 22.1",
+      "titulo": "Mineração de dados: conceituação e características"
+    },
+    {
+      "id": "informatica-9-7-16-1-e-22-3",
+      "disciplina": "informatica",
+      "numero": "9.7, 16.1 e 22.3",
+      "titulo": "Noções de aprendizado de máquina (machine learning) e inteligência artificial"
+    },
+    {
+      "id": "informatica-16-2",
+      "disciplina": "informatica",
+      "numero": "16.2",
+      "titulo": "Inteligência artificial: principais ferramentas de mercado (Copilot, ChatGPT, Meta)"
+    },
+    {
+      "id": "informatica-9-8-e-22-4",
+      "disciplina": "informatica",
+      "numero": "9.8 e 22.4",
+      "titulo": "Noções de big data: conceito, premissas e aplicação"
+    },
+    {
+      "id": "informatica-22-2",
+      "disciplina": "informatica",
+      "numero": "22.2",
+      "titulo": "Noções de Business Intelligence: ferramentas e aplicabilidade"
+    },
+    {
+      "id": "informatica-10-1",
+      "disciplina": "informatica",
+      "numero": "10.1",
+      "titulo": "Introdução a redes (computação/telecomunicações)"
+    },
+    {
+      "id": "informatica-10-2",
+      "disciplina": "informatica",
+      "numero": "10.2",
+      "titulo": "Camada física, de enlace de dados e subcamada de acesso ao meio"
+    },
+    {
+      "id": "informatica-10-3",
+      "disciplina": "informatica",
+      "numero": "10.3",
+      "titulo": "Noções básicas de transmissão de dados: tipos de enlace, códigos, modos e meios de transmissão"
+    },
+    {
+      "id": "informatica-18-2",
+      "disciplina": "informatica",
+      "numero": "18.2",
+      "titulo": "Noções de arquitetura e princípios de funcionamento das redes"
+    },
+    {
+      "id": "informatica-11-e-18-3",
+      "disciplina": "informatica",
+      "numero": "11 e 18.3",
+      "titulo": "Redes de computadores: locais (LAN), metropolitanas (MAN) e de longa distância (WAN)"
+    },
+    {
+      "id": "informatica-11-1-e-18-4",
+      "disciplina": "informatica",
+      "numero": "11.1 e 18.4",
+      "titulo": "Terminologia e aplicações, topologias, modelos de arquitetura (OSI/ISO e TCP/IP): camadas, funções e protocolos"
+    },
+    {
+      "id": "informatica-18-5",
+      "disciplina": "informatica",
+      "numero": "18.5",
+      "titulo": "Protocolos de comunicação: Ethernet, IP (IPv4 e IPv6), TCP, UDP, DNS, DHCP e SNMP"
+    },
+    {
+      "id": "informatica-11-2",
+      "disciplina": "informatica",
+      "numero": "11.2",
+      "titulo": "Interconexão de redes, nível de transporte"
+    },
+    {
+      "id": "informatica-18-6",
+      "disciplina": "informatica",
+      "numero": "18.6",
+      "titulo": "Protocolos e mecanismos de segurança: VPN, SSL/TLS"
+    },
+    {
+      "id": "informatica-18-7",
+      "disciplina": "informatica",
+      "numero": "18.7",
+      "titulo": "Redes sem fio: padrões IEEE 802.11, WPA/WPA2, segurança e boas práticas"
+    },
+    {
+      "id": "informatica-12-e-23-1",
+      "disciplina": "informatica",
+      "numero": "12 e 23.1",
+      "titulo": "Noções de programação Python e R"
+    },
+    {
+      "id": "informatica-23-2",
+      "disciplina": "informatica",
+      "numero": "23.2",
+      "titulo": "Conceito de API (application programming interface)"
+    },
+    {
+      "id": "informatica-23-3",
+      "disciplina": "informatica",
+      "numero": "23.3",
+      "titulo": "ETL/ELT (extract, transform, load)"
+    },
+    {
+      "id": "informatica-13-e-21-6",
+      "disciplina": "informatica",
+      "numero": "13 e 21.6",
+      "titulo": "Metadados de arquivos"
+    },
+    {
+      "id": "informatica-14",
+      "disciplina": "informatica",
+      "numero": "14",
+      "titulo": "Formatos de arquivos de intercâmbio entre sistemas biométricos: NIST, XML, JSON"
+    },
+    {
+      "id": "informatica-15",
+      "disciplina": "informatica",
+      "numero": "15",
+      "titulo": "Testes de acurácia do NIST.gov"
+    },
+    {
+      "id": "informatica-15-1",
+      "disciplina": "informatica",
+      "numero": "15.1",
+      "titulo": "Conceitos de falso positivo e falso negativo (FPIR e FNIR)"
+    },
+    {
+      "id": "contabilidade-1",
+      "disciplina": "contabilidade",
+      "numero": "1",
+      "titulo": "Conceitos, objetivos e finalidades da contabilidade"
+    },
+    {
+      "id": "contabilidade-2",
+      "disciplina": "contabilidade",
+      "numero": "2",
+      "titulo": "Patrimônio: componentes, equação fundamental do patrimônio, situação líquida, representação gráfica"
+    },
+    {
+      "id": "contabilidade-3",
+      "disciplina": "contabilidade",
+      "numero": "3",
+      "titulo": "Atos e fatos administrativos: conceitos, fatos permutativos, modificativos e mistos"
+    },
+    {
+      "id": "contabilidade-4",
+      "disciplina": "contabilidade",
+      "numero": "4",
+      "titulo": "Contas: conceitos, contas de débitos, contas de créditos e saldos"
+    },
+    {
+      "id": "contabilidade-5",
+      "disciplina": "contabilidade",
+      "numero": "5",
+      "titulo": "Plano de contas: conceitos, elenco de contas, função e funcionamento das contas"
+    },
+    {
+      "id": "contabilidade-6",
+      "disciplina": "contabilidade",
+      "numero": "6",
+      "titulo": "Escrituração: conceitos, lançamentos contábeis, elementos essenciais, fórmulas de lançamentos, livros de escrituração, métodos e processos, regime de competência e regime de caixa"
+    },
+    {
+      "id": "contabilidade-7",
+      "disciplina": "contabilidade",
+      "numero": "7",
+      "titulo": "Contabilização de operações contábeis diversas: juros, descontos, tributos, aluguéis, variação monetária/cambial, folha de pagamento, compras, vendas e provisões, depreciações e baixa de bens"
+    },
+    {
+      "id": "contabilidade-8",
+      "disciplina": "contabilidade",
+      "numero": "8",
+      "titulo": "Balancete de verificação: conceitos, modelos e técnicas de elaboração"
+    },
+    {
+      "id": "contabilidade-9",
+      "disciplina": "contabilidade",
+      "numero": "9",
+      "titulo": "Balanço patrimonial: conceitos, objetivo, composição"
+    },
+    {
+      "id": "contabilidade-10",
+      "disciplina": "contabilidade",
+      "numero": "10",
+      "titulo": "Demonstração de resultado de exercício: conceito, objetivo, composição"
+    },
+    {
+      "id": "contabilidade-11",
+      "disciplina": "contabilidade",
+      "numero": "11",
+      "titulo": "Lei nº 6.404/1976 e suas alterações, legislação complementar e pronunciamentos do Comitê de Pronunciamentos Contábeis (CPC)",
+      "leiSeca": true
+    },
+    {
+      "id": "contabilidade-12",
+      "disciplina": "contabilidade",
+      "numero": "12",
+      "titulo": "Norma Brasileira de Contabilidade NBC TSP Estrutura Conceitual, de 23 de setembro de 2016",
+      "leiSeca": true
+    }
+  ]
 }

@@ -167,6 +167,12 @@ try {
   const pastaCsv = join(dados, 'flashcards')
   mkdirSync(join(pastaCsv, 'INFORMÁTICA'), { recursive: true })
   writeFileSync(join(pastaCsv, 'INFORMÁTICA', 'Redes e Internet I.csv'), 'pergunta,resposta\n"O que é um endereço IP?","Identificador lógico de um host na rede."\n"Qual a porta padrão do HTTPS?","443."\n', 'utf8')
+  mkdirSync(join(pastaCsv, 'IA'), { recursive: true })
+  writeFileSync(
+    join(pastaCsv, 'IA', 'piloto.json'),
+    JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê de Informática', cards: [{ tipo: 'cebraspe', frente: 'O UDP é orientado à conexão e garante a entrega.', gabarito: 'E', pagina: 3, topico: '99.9' }] }),
+    'utf8'
+  )
   await page.evaluate((p) => window.pf.configSalvar({ pastaFlashcards: p }), pastaCsv)
   const card = await page.evaluate(() =>
     window.pf.cardCriar({
@@ -187,6 +193,8 @@ try {
   await page.getByRole('button', { name: 'Importar', exact: true }).click()
   await page.getByRole('status', { name: 'Resultado da importação' }).waitFor()
   verificar((await page.getByText('2 novos').count()) === 1, 'importação: 2 cards novos de Informática')
+  verificar((await page.getByText('1 novos (rascunhos)').count()) === 1, 'importação: card da IA entra como rascunho')
+  verificar((await page.getByText('o tópico "99.9" não existe').count()) === 1, 'importação: tópico desconhecido vira aviso')
   await page.getByRole('button', { name: 'Importar', exact: true }).click()
   await page.waitForTimeout(400)
   verificar((await page.getByText('2 repetidos pulados').count()) === 1, 'importar de novo não duplica')

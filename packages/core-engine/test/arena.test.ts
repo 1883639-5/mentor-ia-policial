@@ -9,7 +9,9 @@ import {
   disciplinaDaPasta,
   chaveDoCard,
   validarCard,
-  previsaoCartao
+  previsaoCartao,
+  lerCardsIA,
+  idDoTopico
 } from '../src/index'
 
 const AGORA = '2026-12-14T13:00:00.000Z' // segunda, 10:00 em São Paulo
@@ -140,5 +142,38 @@ describe('6.9 Arena: quando o card volta em cada nota', () => {
     const c = await novoCartao('card-prev', AGORA)
     const p = await previsaoCartao(c.fsrsJson, AGORA)
     for (const nota of [1, 2, 3, 4] as const) expect(p[nota]).toBe((await revisarCartao(c.fsrsJson, nota, AGORA)).dueAt)
+  })
+})
+
+describe('6.9 cards da IA em arquivo JSON', () => {
+  const arquivo = (cards: unknown[], extra: object = {}) => JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê de Informática', cards, ...extra })
+  const ce = { tipo: 'cebraspe', frente: 'A chave estrangeira não aceita valor nulo.', gabarito: 'E', pegadinha: 'Quem não aceita nulo é a chave primária.', fundamento: 'Integridade referencial.', pagina: 2, topico: '9.4 e 21.1' }
+
+  it('lê os cards e monta a fonte com documento e página', () => {
+    const r = lerCardsIA(arquivo([ce, { tipo: 'pergunta_resposta', frente: 'O que é DORA?', verso: 'Discover, Offer, Request, Acknowledge.', pagina: 3 }]))
+    expect(r.disciplinaId).toBe('informatica')
+    expect(r.erros).toEqual([])
+    expect(r.cards).toHaveLength(2)
+    expect(r.cards[0]).toMatchObject({ tipo: 'cebraspe', gabarito: 'E', criadoPor: 'ia', fonteTexto: 'Dossiê de Informática, p. 2', topico: '9.4 e 21.1' })
+    expect(r.cards[1]).toMatchObject({ tipo: 'pergunta_resposta', verso: 'Discover, Offer, Request, Acknowledge.', fonteTexto: 'Dossiê de Informática, p. 3' })
+  })
+  it('card sem fonte, sem gabarito ou de tipo desconhecido vira erro com o número do card; os outros seguem', () => {
+    const sem = { ...ce, frente: 'Outra afirmativa.' }
+    const r = lerCardsIA(JSON.stringify({ disciplina: 'informatica', cards: [sem, { ...ce, gabarito: undefined }, { ...ce, tipo: 'lacuna' }, { ...ce, fonte: 'Dossiê, p. 5' }] }))
+    expect(r.cards).toHaveLength(1)
+    expect(r.erros).toHaveLength(3)
+    expect(r.erros[0]).toMatch(/^Card 1: .*fonte/)
+    expect(r.erros[1]).toMatch(/^Card 2: .*gabarito/i)
+    expect(r.erros[2]).toMatch(/^Card 3: .*tipo/i)
+  })
+  it('JSON inválido ou sem disciplina é recusado inteiro', () => {
+    expect(() => lerCardsIA('{ não é json')).toThrow(/JSON/)
+    expect(() => lerCardsIA(JSON.stringify({ cards: [] }))).toThrow(/disciplina/)
+    expect(() => lerCardsIA(JSON.stringify({ disciplina: 'informatica' }))).toThrow(/cards/)
+  })
+  it('o id do tópico é a disciplina mais o número do edital sem pontuação', () => {
+    expect(idDoTopico('informatica', '9.4 e 21.1')).toBe('informatica-9-4-e-21-1')
+    expect(idDoTopico('direito-penal', '8.1')).toBe('direito-penal-8-1')
+    expect(idDoTopico('legislacao-especial', 's/n 3')).toBe('legislacao-especial-s-n-3')
   })
 })

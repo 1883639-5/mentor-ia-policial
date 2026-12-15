@@ -4,6 +4,8 @@ import {
   chaveDoCard,
   diaDeEstudo,
   filaDoDia,
+  idDoTopico,
+  lerCardsIA,
   lerCsvFlashcards,
   novoCartao,
   previsaoCartao,
@@ -265,7 +267,7 @@ function atualizarSessaoArena(b: Banco, disciplinaId: string, dia: string, agora
 
 // ---------- importação (6.9) ----------
 
-export type ResultadoImportacao = { arquivo: string; disciplinaId: string | null; novos: number; repetidos: number; ignoradas: number[] }
+export type ResultadoImportacao = { arquivo: string; disciplinaId: string | null; novos: number; repetidos: number; ignoradas: number[]; erros?: string[]; avisos?: string[] }
 
 /** Importa um CSV `pergunta,resposta` como cards pergunta_resposta ativos. Cards repetidos (mesma frente na disciplina) são pulados. */
 export async function importarCsv(b: Banco, e: { arquivo: string; disciplinaId: string | null; texto: string }, agora: string): Promise<ResultadoImportacao> {
@@ -310,3 +312,56 @@ export async function importarCsv(b: Banco, e: { arquivo: string; disciplinaId: 
   return { arquivo: e.arquivo, disciplinaId: e.disciplinaId, novos, repetidos, ignoradas }
 }
 
+
+/** Importa um arquivo de cards da IA (JSON). Entram como rascunho, com fonte; nada vai para a fila antes de você validar. */
+export async function importarCardsIA(b: Banco, e: { arquivo: string; texto: string }, agora: string): Promise<ResultadoImportacao & { erros: string[]; avisos: string[] }> {
+  const lido = lerCardsIA(e.texto)
+  const disciplinaId = lido.disciplinaId
+  if (!b.raw.prepare('select 1 from disciplines where id = ?').get(disciplinaId)) throw new Error(`A disciplina "${disciplinaId}" não existe no edital.`)
+  const existentes = new Set((b.raw.prepare('select chave from arena_cards where discipline_id = ?').all(disciplinaId) as { chave: string }[]).map((x) => x.chave))
+  const topicos = new Set((b.raw.prepare('select id from topics where discipline_id = ?').all(disciplinaId) as { id: string }[]).map((x) => x.id))
+  const ultimo = (b.raw.prepare('select max(id) as id from arena_cards').get() as { id: string | null }).id
+  const base = Math.max(Date.parse(agora), ultimo ? parseInt(ultimo.replace(/-/g, '').slice(0, 12), 16) + 1 : 0)
+  const avisos: string[] = []
+  const preparados: (typeof arenaCards.$inferInsert)[] = []
+  let repetidos = 0
+  for (const [i, c] of lido.cards.entries()) {
+    const chave = chaveDoCard(c.frente)
+    if (existentes.has(chave)) {
+      repetidos++
+      continue
+    }
+    existentes.add(chave)
+    let topicId: string | null = null
+    if (c.topico) {
+      const id = idDoTopico(disciplinaId, c.topico)
+      if (topicos.has(id)) topicId = id
+      else avisos.push(`Card ${i + 1}: o tópico "${c.topico}" não existe no edital; o card ficou sem tópico.`)
+    }
+    const id = uuidv7(base + preparados.length)
+    const estado = await novoCartao(id, agora)
+    preparados.push({
+      id,
+      tipo: c.tipo,
+      disciplineId: disciplinaId,
+      topicId,
+      frente: c.frente,
+      verso: c.tipo === 'pergunta_resposta' ? c.verso! : null,
+      gabarito: c.tipo === 'cebraspe' ? c.gabarito! : null,
+      pegadinha: c.pegadinha,
+      fundamento: c.fundamento,
+      fonteTexto: c.fonteTexto,
+      status: 'rascunho',
+      criadoPor: 'ia',
+      origem: e.arquivo,
+      chave,
+      fsrsJson: estado.fsrsJson,
+      dueAt: estado.dueAt,
+      createdAt: agora
+    })
+  }
+  await b.transacao(async () => {
+    for (const p of preparados) await b.orm.insert(arenaCards).values(p)
+  })
+  return { arquivo: e.arquivo, disciplinaId, novos: preparados.length, repetidos, ignoradas: [], erros: lido.erros, avisos }
+}

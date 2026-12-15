@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import edital from '../../../data/edital-pf-agente.json'
+import edital from './edital-teste.json'
 import {
   abrirBanco,
   adiarDispensaveis,

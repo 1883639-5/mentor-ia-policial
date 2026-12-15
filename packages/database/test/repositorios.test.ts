@@ -8,9 +8,13 @@ import {
   aplicarSeed,
   excluirSimulado,
   fazerBackup,
+  importarCardsIA,
+  listarCards,
+  gerarMetaSemanal,
   lancarSimulado,
   lerConfig,
   lerDisponibilidade,
+  lerSemana,
   listarDisciplinas,
   listarSimulados,
   migracoesPendentes,
@@ -26,6 +30,7 @@ import {
   type Banco,
   type Edital
 } from '../src/index'
+import { idDoTopico } from '@pf/core-engine'
 
 let b: Banco
 beforeEach(async () => {
@@ -55,6 +60,41 @@ describe('migrações e seed', () => {
     await salvarNiveis(b, { portugues: 3 })
     await aplicarSeed(b, edital as Edital)
     expect((await listarDisciplinas(b))[0]!.nivelEfetivo).toBe(3)
+  })
+  it('o edital real tem tópicos com id único, em disciplinas que existem, e o seed grava todos', async () => {
+    const e = edital as Edital
+    const disc = new Set(e.disciplinas.map((d) => d.id))
+    expect(e.topicos.length).toBeGreaterThan(0)
+    expect(new Set(e.topicos.map((t) => t.id)).size).toBe(e.topicos.length)
+    for (const t of e.topicos) expect(disc.has(t.disciplina), t.id).toBe(true)
+    const n = (b.raw.prepare('select count(*) as n from topics').get() as { n: number }).n
+    expect(n).toBe(e.topicos.length)
+  })
+  it('com o edital real, a semana sai com tópicos e sem disciplina de peso zero', async () => {
+    await salvarNiveis(b, Object.fromEntries((edital as Edital).disciplinas.map((d) => [d.id, 2])))
+    await salvarDisponibilidade(b, [150, 150, 150, 150, 150, 270, 180])
+    await salvarConfig(b, { onboardingConcluido: true, inicioUso: '2026-12-14' })
+    await gerarMetaSemanal(b, AGORA)
+    const s = await lerSemana(b, AGORA)
+    const blocos = [...s.itens, ...s.bandeja].filter((i) => i.kind === 'activity')
+    expect(blocos.length).toBeGreaterThan(0)
+    expect(blocos.every((i) => i.topicoId !== null)).toBe(true)
+    const pesoZero = (edital as Edital).disciplinas.filter((d) => d.itensEstimados === 0).map((d) => d.id)
+    expect(blocos.some((i) => pesoZero.includes(i.disciplinaId!))).toBe(false)
+  })
+  it('o seed tira os tópicos que saíram do edital, menos os que já têm registro', async () => {
+    const e = edital as Edital
+    const comSessao = e.topicos[0]!
+    await registrarBateria(
+      b,
+      { disciplinaId: comSessao.disciplina, topicoId: comSessao.id, certas: 5, erradas: 0, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 0, esquecimento: 0, confusao_conceitual: 0, interpretacao: 0, falta_atencao: 0, falta_tempo: 0 }, duracaoMin: 10, source: 'manual' },
+      AGORA
+    )
+    await aplicarSeed(b, { ...e, topicos: e.topicos.slice(2) })
+    const ids = (b.raw.prepare('select id from topics').all() as { id: string }[]).map((x) => x.id)
+    expect(ids).toContain(comSessao.id)
+    expect(ids).not.toContain(e.topicos[1]!.id)
+    expect(ids.length).toBe(e.topicos.length - 1)
   })
   it('itens estimados de cada bloco somam os itens do bloco', () => {
     const e = edital as Edital
@@ -184,5 +224,37 @@ describe('11 backup', () => {
     const r2 = fazerBackup(b.raw, pasta, '2026-12-14')
     expect(r2.arquivo.endsWith('pf-mentor-2026-12-14-2.db')).toBe(true)
     expect(readdirSync(pasta)).toContain('outro-arquivo.txt')
+  })
+})
+
+describe('cards da IA em arquivo (6.9)', () => {
+  const e = edital as Edital
+  const arquivo = (cards: object[], extra: object = {}) => JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê de Informática', cards, ...extra })
+  const c1 = { tipo: 'cebraspe', frente: 'A chave estrangeira não aceita nulo.', gabarito: 'E', pegadinha: 'Só a primária.', pagina: 2, topico: '9.4 e 21.1' }
+  const c2 = { tipo: 'pergunta_resposta', frente: 'O que é DORA?', verso: 'Discover, Offer, Request, Acknowledge.', pagina: 3, topico: '99.9' }
+
+  it('entram como rascunho, com fonte e tópico do edital; tópico desconhecido vira aviso e o card fica sem tópico', async () => {
+    const r = await importarCardsIA(b, { arquivo: 'IA/info.json', texto: arquivo([c1, c2]) }, AGORA)
+    expect(r).toMatchObject({ disciplinaId: 'informatica', novos: 2, repetidos: 0, erros: [] })
+    expect(r.avisos).toEqual(['Card 2: o tópico "99.9" não existe no edital; o card ficou sem tópico.'])
+    const lista = await listarCards(b, { status: 'rascunho' })
+    expect(lista).toHaveLength(2)
+    expect(lista[0]).toMatchObject({ criadoPor: 'ia', status: 'rascunho', fonteTexto: 'Dossiê de Informática, p. 2', topicoId: 'informatica-9-4-e-21-1', gabarito: 'E', origem: 'IA/info.json' })
+    expect(lista[1]!.topicoId).toBeNull()
+    expect(await listarCards(b, { status: 'ativo' })).toHaveLength(0)
+  })
+  it('importar de novo não duplica, e erros de um card não barram os outros', async () => {
+    await importarCardsIA(b, { arquivo: 'a.json', texto: arquivo([c1]) }, AGORA)
+    const r = await importarCardsIA(b, { arquivo: 'a.json', texto: arquivo([c1, c2, { ...c2, frente: 'Sem gabarito', tipo: 'cebraspe' }]) }, AGORA)
+    expect(r.novos).toBe(1)
+    expect(r.repetidos).toBe(1)
+    expect(r.erros).toHaveLength(1)
+    expect(r.erros[0]).toMatch(/^Card 3: /)
+  })
+  it('disciplina que não existe recusa o arquivo', async () => {
+    await expect(importarCardsIA(b, { arquivo: 'x.json', texto: arquivo([c1], { disciplina: 'tarot' }) }, AGORA)).rejects.toThrow(/disciplina/i)
+  })
+  it('os ids dos tópicos do edital seguem a regra de idDoTopico', () => {
+    for (const t of e.topicos) expect(t.id, t.numero).toBe(idDoTopico(t.disciplina, t.numero!))
   })
 })
