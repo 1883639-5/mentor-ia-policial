@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arena: cards e importação dos CSVs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="arena" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">ARENA · 156 CARDS ATIVOS</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Cards</h1>
+      </div>
+      <div role="group" aria-label="Modo da Arena" style="display: flex; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Revisar</a>
+        <button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif">Cards</button>
+      </div>
+      <button type="button" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 600 14px Inter, sans-serif">Importar CSVs</button>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: {{t.gold}}; color: #0B0E14; font: 700 14px Inter, sans-serif">Novo card</button>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 18px; align-items: start">
+      <section style="display: flex; flex-direction: column; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}; overflow: hidden">
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid {{t.bd}}">
+          <div role="tablist" aria-label="Status" style="display: flex; gap: 4px">
+            <sc-for list="{{abas}}" as="a" hint-placeholder-count="3">
+              <button type="button" role="tab" aria-selected="{{a.sel}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: {{a.fundo}}; color: {{a.cor}}; font: 600 13px Inter, sans-serif">{{a.nome}} <span style="font-family: 'JetBrains Mono', monospace">{{a.n}}</span></button>
+            </sc-for>
+          </div>
+          <label style="display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: {{t.mu}}">Disciplina
+            <select style="height: 32px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 500 13px Inter, sans-serif; padding: 0 8px"><option>Todas</option></select>
+          </label>
+          <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" style="height: 32px; width: 150px; box-sizing: border-box; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 500 13px Inter, sans-serif; padding: 0 10px">
+        </div>
+        <sc-for list="{{cards}}" as="c" hint-placeholder-count="7">
+          <div style="display: flex; gap: 12px; align-items: center; padding: 11px 14px; border-bottom: 1px solid {{t.bd}}">
+            <span style="width: 34px; flex: none; text-align: center; font: 700 11px 'JetBrains Mono', monospace; padding: 3px 0; border-radius: 999px; background: {{c.tipoBg}}; color: {{c.tipoTx}}">{{c.tipo}}</span>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.frente}}</span>
+              <span style="font-size: 12px; color: {{t.mu}}">{{c.disc}} · {{c.origem}}</span>
+            </div>
+            <span style="font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 76px; text-align: right">{{c.due}}</span>
+            <button type="button" aria-label="Ações do card" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.mu}}">…</button>
+          </div>
+        </sc-for>
+        <p style="margin: 0; padding: 10px 14px; font-size: 12px; color: {{t.mu}}">C/E = Certo ou Errado (Cebraspe) · P/R = pergunta e resposta</p>
+      </section>
+
+      <aside style="display: flex; flex-direction: column; gap: 14px">
+        <section role="status" aria-label="Importação" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{t.okTx}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+            <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">156 cards importados</h2>
+          </div>
+          <span style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}; word-break: break-all"><pasta de materiais>\A - EXTRA\Flashcards</span>
+          <sc-for list="{{importados}}" as="i" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid {{t.bd}}">
+              <span style="font-size: 13px; font-weight: 600">{{i.arquivo}}</span>
+              <span style="font-size: 12px; color: {{t.mu}}">{{i.resumo}}</span>
+            </div>
+          </sc-for>
+          <p style="margin: 0; font-size: 12px; line-height: 1.5; color: {{t.mu}}">Importar de novo só traz o que é novo. Um CSV solto na pasta raiz, sem pasta de disciplina, é listado e não entra.</p>
+        </section>
+
+        <section aria-label="Novo card" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <h2 style="margin: 0; font: 700 15px 'Plus Jakarta Sans', sans-serif">Novo card Certo ou Errado</h2>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: {{t.mu}}">Afirmativa
+            <textarea rows="3" style="resize: vertical; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 400 14px/1.45 Inter, sans-serif; padding: 8px 10px">O habeas data pode ser impetrado para obter informações de terceiros em banco de dados público.</textarea>
+          </label>
+          <div role="radiogroup" aria-label="Gabarito" style="display: flex; gap: 8px; align-items: center">
+            <span style="font-size: 13px; color: {{t.mu}}; width: 64px">Gabarito</span>
+            <button type="button" role="radio" aria-checked="false" style="flex: 1; height: 34px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 13px Inter, sans-serif">Certo</button>
+            <button type="button" role="radio" aria-checked="true" style="flex: 1; height: 34px; border-radius: 6px; border: 1px solid {{t.gold}}; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 13px Inter, sans-serif">Errado</button>
+          </div>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: {{t.mu}}">Pegadinha
+            <input value="“de terceiros”: o habeas data é para informações do próprio impetrante." style="height: 34px; box-sizing: border-box; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 400 14px Inter, sans-serif; padding: 0 10px">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: {{t.mu}}">Fundamento
+            <input value="CF, art. 5º, LXXII." style="height: 34px; box-sizing: border-box; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; font: 400 14px Inter, sans-serif; padding: 0 10px">
+          </label>
+          <button type="button" style="height: 38px; border-radius: 6px; border: 0; background: {{t.gold}}; color: #0B0E14; font: 700 14px Inter, sans-serif">Salvar card · entra na fila de hoje</button>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', neBg: '#1C2433', fedTx: '#60A5FA', fedBg: '#14203A', okTx: '#34D399' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', neBg: '#EEF1F5', fedTx: '#1E3A8A', fedBg: '#E8EEFB', okTx: '#047857' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const abas = [['Ativos', 156, true], ['Rascunhos', 0, false], ['Suspensos', 0, false]].map(([nome, n, sel]) => ({ nome, n, sel: String(sel), fundo: sel ? t.goldBg : 'transparent', cor: sel ? t.goldTx : t.mu }));
+    const pr = { tipo: 'P/R', tipoBg: t.neBg, tipoTx: t.tx };
+    const ce = { tipo: 'C/E', tipoBg: t.fedBg, tipoTx: t.fedTx };
+    const cards = [
+      { ...ce, frente: 'A Polícia Federal exerce com exclusividade a polícia judiciária dos estados.', disc: 'Direito Constitucional', origem: 'manual', due: 'hoje' },
+      { ...pr, frente: 'Quais são as principais características do protocolo de transporte UDP?', disc: 'Informática', origem: 'Redes e Internet I.csv', due: 'hoje' },
+      { ...pr, frente: 'O que caracteriza a rede de uso corporativo denominada Intranet?', disc: 'Informática', origem: 'Redes e Internet I.csv', due: 'novo' },
+      { ...pr, frente: 'No modelo de computação em nuvem, o que caracteriza a categoria IaaS?', disc: 'Informática', origem: 'Redes e Internet I.csv', due: 'novo' },
+      { ...pr, frente: 'A existência de uma Extranet depende de qual estrutura de rede?', disc: 'Informática', origem: 'Redes e Internet II.csv', due: 'em 3 d' },
+      { ...pr, frente: 'Qual é a diferença entre TCP e UDP em termos de confiabilidade?', disc: 'Informática', origem: 'Redes e Internet II.csv', due: 'em 9 d' },
+      { ...ce, frente: 'Lançamento a débito em conta do ativo aumenta o seu saldo.', disc: 'Contabilidade', origem: 'manual', due: 'qui, 17/12' }
+    ];
+    const importados = [
+      { arquivo: 'INFORMATICA / Redes e Internet I.csv', resumo: '79 novos · Informática' },
+      { arquivo: 'INFORMATICA / Redes e Internet II.csv', resumo: '77 novos · 1 repetido pulado · Informática' }
+    ];
+    return { t, tema, abas, cards, importados };
+  }
+}
+</script>
+</body>
+</html>

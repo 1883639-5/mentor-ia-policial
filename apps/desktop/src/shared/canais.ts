@@ -12,7 +12,19 @@ import type {
   ResumoBriefing,
   SessaoListada,
   Semana,
-  SimuladoListado
+  SimuladoListado,
+  AlteracaoCard,
+  Card,
+  CardFila,
+  DisciplinaEdital,
+  EntradaCard,
+  EntradaResposta,
+  FalsoDominio,
+  MudancaNivel,
+  ResultadoImportacao,
+  TopicoEdital,
+  ResultadoResposta,
+  ResumoArena
 } from '@pf/database'
 import type { ResultadoBateria, ResultadoSimulado } from '@pf/core-engine'
 
@@ -45,7 +57,23 @@ export const CANAIS = {
   briefingMotor: 'briefing:motor',
   alertasListar: 'alertas:listar',
   alertaCiente: 'alertas:ciente',
-  dispensaveisAdiar: 'semana:adiar-dispensaveis'
+  dispensaveisAdiar: 'semana:adiar-dispensaveis',
+  // Fase 3 — Arena, Falso Domínio, edital e Bizu
+  arenaResumo: 'arena:resumo',
+  arenaFila: 'arena:fila',
+  arenaResponder: 'arena:responder',
+  cardsListar: 'cards:listar',
+  cardCriar: 'cards:criar',
+  cardEditar: 'cards:editar',
+  cardStatus: 'cards:status',
+  cardExcluir: 'cards:excluir',
+  flashcardsImportar: 'cards:importar',
+  flashcardsPasta: 'cards:pasta',
+  editalProgresso: 'edital:progresso',
+  mudancasNivel: 'edital:mudancas-nivel',
+  bizuDoItem: 'bizu:item',
+  bizuLer: 'bizu:ler',
+  bizuSalvar: 'bizu:salvar'
 } as const
 
 export type Onboarding = {
@@ -67,7 +95,7 @@ export type ApiPf = {
   disponibilidadeLer(): Promise<Resposta<number[]>>
   disponibilidadeSalvar(minutos: number[]): Promise<Resposta<null>>
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
-  bateriaRegistrar(e: EntradaBateria): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null }>>
+  bateriaRegistrar(e: EntradaBateria): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null }>>
   tempoRegistrar(e: { disciplinaId: string; duracaoMin: number; iniciadaEm: string }): Promise<Resposta<{ id: string }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>
@@ -89,10 +117,41 @@ export type ApiPf = {
   alertasListar(): Promise<Resposta<Alerta[]>>
   alertaCiente(id: string): Promise<Resposta<null>>
   dispensaveisAdiar(): Promise<Resposta<number>>
+  arenaResumo(): Promise<Resposta<ResumoArena>>
+  arenaFila(): Promise<Resposta<CardFila[]>>
+  arenaResponder(e: EntradaResposta): Promise<Resposta<ResultadoResposta>>
+  cardsListar(f: { status?: Card['status']; disciplinaId?: string; busca?: string }): Promise<Resposta<Card[]>>
+  /** Card criado na tela é sempre manual. */
+  cardCriar(e: Omit<EntradaCard, 'criadoPor'>): Promise<Resposta<{ id: string }>>
+  cardEditar(id: string, alt: AlteracaoCard): Promise<Resposta<null>>
+  cardStatus(id: string, status: 'ativo' | 'suspenso'): Promise<Resposta<null>>
+  cardExcluir(id: string): Promise<Resposta<null>>
+  flashcardsImportar(): Promise<Resposta<{ pasta: string; resultados: ResultadoImportacao[] }>>
+  flashcardsPasta(): Promise<Resposta<string | null>>
+  editalProgresso(): Promise<Resposta<DisciplinaEdital[]>>
+  mudancasNivel(): Promise<Resposta<MudancaNivel[]>>
+  bizuDoItem(metaItemId: string): Promise<Resposta<{ md: string; doTopico: boolean }>>
+  bizuLer(alvo: AlvoBizu): Promise<Resposta<string>>
+  bizuSalvar(alvo: AlvoBizu, markdown: string): Promise<Resposta<null>>
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
   aoMudarMotor(fn: () => void): () => void
   /** Ajusta a moldura nativa da janela ao tema. */
   temaMudou(tema: 'escuro' | 'claro'): void
 }
 
-export type { Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }
+export type AlvoBizu = { topicoId: string } | { metaItemId: string }
+
+export type {
+  AlteracaoCard,
+  Card,
+  CardFila,
+  DisciplinaEdital,
+  EntradaCard,
+  EntradaResposta,
+  FalsoDominio,
+  MudancaNivel,
+  ResultadoImportacao,
+  ResultadoResposta,
+  ResumoArena,
+  TopicoEdital,
+  Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }

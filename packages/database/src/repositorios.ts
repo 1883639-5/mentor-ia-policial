@@ -169,9 +169,28 @@ export async function registrarTempo(b: Banco, e: { disciplinaId: string; topico
   return { id }
 }
 
-/** Apagar a bateria apaga também o reforço pendente que ela gerou. */
+/**
+ * Apagar uma bateria que motivou a última mudança de nível desfaz a mudança:
+ * volta o nível e tira o Mapeamento pendente criado por ela. Roda dentro da transação de excluirSessao.
+ */
+export function desfazerMudancaDaSessao(b: Banco, sessionIds: string[]): void {
+  for (const sid of sessionIds) {
+    const disc = b.raw.prepare('select discipline_id as d from study_sessions where id = ?').get(sid) as { d: string } | undefined
+    if (!disc) continue
+    const ultimo = b.raw.prepare('select id, de, sessions_json as s from level_changes where discipline_id = ? order by created_at desc, id desc limit 1').get(disc.d) as
+      | { id: string; de: number; s: string }
+      | undefined
+    if (!ultimo || !(JSON.parse(ultimo.s) as string[]).includes(sid)) continue
+    b.raw.prepare('update disciplines set nivel_efetivo = ? where id = ?').run(ultimo.de, disc.d)
+    b.raw.prepare('delete from level_changes where id = ?').run(ultimo.id)
+    b.raw.prepare("delete from meta_items where kind = 'activity' and status = 'pendente' and origem_session_id = ?").run(sid)
+  }
+}
+
+/** Apagar a bateria apaga também o reforço pendente que ela gerou e desfaz a mudança de nível que ela causou (6.3). */
 export async function excluirSessao(b: Banco, id: string): Promise<void> {
   await b.transacao(async () => {
+    desfazerMudancaDaSessao(b, [id])
     b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
     await b.orm.delete(studySessions).where(eq(studySessions.id, id))
   })

@@ -1,9 +1,10 @@
 // Aviso de reforço criado (SPEC 6.2 e 6.8), na Bateria e nos Simulados. Prévia da Fase 2 aprovada.
-import { REGRAS_REFORCO } from '@pf/core-engine'
-import { X } from 'lucide-react'
-import type { ReforcoCriado } from '../../../shared/canais'
+import { REGRAS_REFORCO, diaDaSemana } from '@pf/core-engine'
+import { ArrowRight, X } from 'lucide-react'
+import type { FalsoDominio, ReforcoCriado } from '../../../shared/canais'
 import { useEstado } from '../estado'
-import { prazoBR, prazoCurtoBR } from '../formato'
+import { hojeISO, prazoBR, prazoCurtoBR } from '../formato'
+import { DIAS_LONGOS } from '../itens'
 import { Botao, Cartao, cx } from './ui'
 
 const CHIP = { intenso: 'bg-al text-sobre-al', medio: 'bg-al-bg text-al-tx border border-al', leve: 'bg-neutro-bg text-tx' } as const
@@ -73,5 +74,67 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
       )}
       <p className="m-0 border-t border-bd py-2.5 text-xs text-mu">Disciplinas com menos de 8 itens no simulado não geram reforço: o placar é curto demais para decidir.</p>
     </Cartao>
+  )
+}
+
+/** Depois de uma bateria que mudou o nível efetivo (SPEC 6.3). Prévia da Fase 3 aprovada. */
+export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; onFechar(): void; onNova(): void }) {
+  const { navegar } = useEstado()
+  const rebaixou = fd.tipo === 'rebaixar'
+  const acoes = rebaixou
+    ? [
+        {
+          rotulo: 'Mapeamento',
+          chip: 'bg-gold-bg text-gold-tx',
+          titulo: fd.mapeamento?.data ? `60 min ${fd.mapeamento.data === hojeISO() ? 'hoje' : `${diaDaSemana(fd.mapeamento.data) >= 5 ? 'no' : 'na'} ${DIAS_LONGOS[diaDaSemana(fd.mapeamento.data)]}`}, Indispensável` : '60 min na bandeja, Indispensável',
+          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : 'A semana está cheia: arraste o bloco para o dia que preferir.'
+        },
+        ...(fd.reforco
+          ? [{ rotulo: 'Reforço Intenso', chip: 'bg-al text-sobre-al', titulo: `30 min, até ${prazoCurtoBR(fd.reforco.expiresAt)}`, detalhe: 'Reler o material e fazer questões. Já está na sua semana.' }]
+          : []),
+        { rotulo: 'Próxima meta', chip: 'bg-neutro-bg text-tx', titulo: `Mais blocos de ${fd.disciplina}`, detalhe: `O nível ${fd.para} pesa mais na distribuição da semana que vem.` }
+      ]
+    : []
+  return (
+    <section aria-label={rebaixou ? 'Falso domínio' : 'Nível recuperado'} role="status" className={cx('flex flex-col gap-3.5 rounded-xl border p-5', rebaixou ? 'border-al bg-al-bg' : 'border-ok bg-ok-bg')}>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={cx('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', rebaixou ? 'bg-al text-sobre-al' : 'bg-ok text-sobre-al')}>{rebaixou ? 'Falso domínio' : 'Nível recuperado'}</span>
+        <strong className="font-titulo text-lg">{fd.disciplina}</strong>
+        <span className="num ml-auto flex items-center gap-2 text-base font-bold">
+          <span className="text-mu">nível {fd.de}</span>
+          <ArrowRight size={18} className={rebaixou ? 'text-al-tx' : 'text-ok-tx'} aria-hidden />
+          <span className={rebaixou ? 'text-al-tx' : 'text-ok-tx'}>nível {fd.para}</span>
+        </span>
+        <Fechar onFechar={onFechar} />
+      </div>
+      <p className="m-0 text-[15px] leading-normal">
+        {fd.motivo}
+        {rebaixou ? ' O sistema passa a tratar a disciplina como “sem confiança” até você mostrar o contrário.' : ' O nível efetivo voltou a subir.'}
+      </p>
+      {acoes.length > 0 && (
+        <div className={cx('flex flex-col border-t', rebaixou ? 'border-al' : 'border-bd')}>
+          {acoes.map((a) => (
+            <div key={a.rotulo} className="flex items-start gap-3 border-b border-bd py-2.5">
+              <span className={cx('w-[110px] flex-none rounded-full py-0.5 text-center text-[11px] font-semibold', a.chip)}>{a.rotulo}</span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <strong className="text-sm">{a.titulo}</strong>
+                <span className="text-[13px] leading-snug text-mu">{a.detalhe}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="m-0 text-[13px] leading-normal text-mu">
+        {rebaixou ? `Para voltar ao nível ${fd.de}: três baterias seguidas com 70% ou mais. ` : ''}Se esta bateria foi lançada por engano, apagá-la desfaz a mudança.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {rebaixou && (
+          <Botao variante="primario" onClick={() => navegar('semana')}>
+            Ver na semana
+          </Botao>
+        )}
+        <Botao onClick={onNova}>Nova bateria</Botao>
+      </div>
+    </section>
   )
 }

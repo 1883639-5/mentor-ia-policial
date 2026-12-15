@@ -15,6 +15,13 @@
       "when": 1797284913401,
       "tag": "0001_flippant_silvermane",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797286891802,
+      "tag": "0002_flashy_colossus",
+      "breakpoints": true
     }
   ]
 }

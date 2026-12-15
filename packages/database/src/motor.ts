@@ -32,6 +32,7 @@ import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
 import { lerConfig, lerDisponibilidade, listarDisciplinas, resumoBriefing } from './repositorios'
 import { alerts, metaItems, weeklyMetas } from './schema'
+import { resumoArena } from './arena'
 
 const ESTUDO = ['teoria', 'mapeamento', 'lei_seca']
 /** 95 → "1h35"; 40 → "40 min" */
@@ -43,17 +44,17 @@ export async function parametrosDe(b: Banco): Promise<Parametros> {
 }
 
 /** w(d) = itens estimados / itens da prova; ℓ = nível efetivo (ou declarado; 3 se nenhum). */
-async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: string; w: number; nivel: number }[]> {
+export async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: string; w: number; nivel: number }[]> {
   const cfg = await lerConfig(b)
   return (await listarDisciplinas(b)).map((d) => ({ id: d.id, nome: d.nome, w: d.itensEstimados / cfg.itensProva, nivel: d.nivelEfetivo ?? d.nivelDeclarado ?? 3 }))
 }
 
-async function metaDaSemana(b: Banco, semana: string): Promise<{ id: string; modoAtraso: boolean } | null> {
+export async function metaDaSemana(b: Banco, semana: string): Promise<{ id: string; modoAtraso: boolean } | null> {
   const r = await b.orm.select({ id: weeklyMetas.id, modoAtraso: weeklyMetas.modoAtraso }).from(weeklyMetas).where(eq(weeklyMetas.weekStart, semana))
   return r[0] ?? null
 }
 
-async function criarAlerta(b: Banco, tipo: (typeof alerts.$inferInsert)['tipo'], refId: string | null, texto: string, agora: string): Promise<string> {
+export async function criarAlerta(b: Banco, tipo: (typeof alerts.$inferInsert)['tipo'], refId: string | null, texto: string, agora: string): Promise<string> {
   const id = uuidv7(Date.parse(agora))
   await b.orm.insert(alerts).values({ id, tipo, refId, texto, createdAt: agora })
   return id
@@ -64,7 +65,7 @@ async function criarAlerta(b: Banco, tipo: (typeof alerts.$inferInsert)['tipo'],
 export type ReforcoCriado = { id: string; disciplinaId: string; nivel: NivelReforco; expiresAt: string; novo: boolean }
 
 /** Cria ou funde o reforço aberto do tópico (ou da disciplina, sem tópico). */
-async function aplicarReforco(
+export async function aplicarReforco(
   b: Banco,
   e: { disciplinaId: string; topicoId: string | null; nivel: NivelReforco; inicioPrazo: string; sessionId: string | null; agendar: string | null },
   agora: string
@@ -219,7 +220,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
   await b.transacao(async () => {
     if (existente) {
       await b.orm.update(weeklyMetas).set({ geradaEm: agora }).where(eq(weeklyMetas.id, id))
-      await b.orm.delete(metaItems).where(and(eq(metaItems.metaId, id), eq(metaItems.status, 'pendente'), inArray(metaItems.kind, ['activity', 'deepening'])))
+      await b.orm.delete(metaItems).where(and(eq(metaItems.metaId, id), eq(metaItems.status, 'pendente'), inArray(metaItems.kind, ['activity', 'deepening']), isNull(metaItems.origemSessionId)))
     } else {
       await b.orm.insert(weeklyMetas).values({ id, weekStart: semana, geradaEm: agora })
     }
@@ -313,7 +314,7 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
       concluido: doDia.filter((x) => x.status === 'concluido').reduce((a, x) => a + x.duracaoMin, 0)
     }
   })
-  const minutosHoje = (b.raw.prepare('select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ?').get(hoje) as { m: number }).m
+  const minutosHoje = (b.raw.prepare(`select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'`).get(hoje) as { m: number }).m
   const pendenteMin = agendados.filter((x) => x.status === 'pendente').reduce((a, x) => a + x.duracaoMin, 0)
   const capacidadeMin = capacidadeRestante(disp, diaDaSemana(hoje), minutosHoje, p)
   return { semanaInicio: semana, hoje, metaId: meta?.id ?? null, modoAtraso: meta?.modoAtraso ?? false, pendenteMin, capacidadeMin, dias, itens: agendados, bandeja: [...itens.filter((i) => !i.data), ...soltos] }
@@ -437,12 +438,12 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
   const p = await parametrosDe(b)
   const pesos = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
   const itens = b.raw
-    .prepare(`select id, kind, activity_type as tipo, discipline_id as d, topic_id as t, duration_min as dur, scheduled_date as data, infracao from meta_items where meta_id = ? and status = 'pendente' and scheduled_date is not null`)
-    .all(meta.id) as { id: string; kind: 'activity' | 'reinforcement' | 'deepening'; tipo: TipoAtividade | null; d: string | null; t: string | null; dur: number; data: string; infracao: number }[]
+    .prepare(`select id, kind, activity_type as tipo, discipline_id as d, topic_id as t, duration_min as dur, scheduled_date as data, infracao, origem_session_id as origem from meta_items where meta_id = ? and status = 'pendente' and scheduled_date is not null`)
+    .all(meta.id) as { id: string; kind: 'activity' | 'reinforcement' | 'deepening'; tipo: TipoAtividade | null; d: string | null; t: string | null; dur: number; data: string; infracao: number; origem: string | null }[]
   const prereqs = b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]
   const topicosPendentes = new Set(itens.map((i) => i.t).filter(Boolean))
   const ehPrereq = (t: string | null) => !!t && prereqs.some((x) => x.r === t && topicosPendentes.has(x.t))
-  const minutosHoje = (b.raw.prepare('select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ?').get(hoje) as { m: number }).m
+  const minutosHoje = (b.raw.prepare(`select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'`).get(hoje) as { m: number }).m
   const capacidade = capacidadeRestante(await lerDisponibilidade(b), diaDaSemana(hoje), minutosHoje, p)
   const r = classificarAtraso(
     itens.map((i) => ({
@@ -454,7 +455,8 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
       nivel: pesos.get(i.d ?? '')?.nivel ?? 3,
       data: i.data,
       prereqDePendente: !!i.tipo && ESTUDO.includes(i.tipo) && ehPrereq(i.t),
-      infracao: !!i.infracao
+      infracao: !!i.infracao,
+      falsoDominio: i.kind === 'activity' && !!i.origem
     })),
     capacidade,
     p
@@ -472,7 +474,17 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
 
 // ---------- Briefing (6.11) e Coruja (9.6) ----------
 
-export type Briefing2 = { blocosHoje: ItemSemana[]; totalHoje: number; aprofundamentoHoje: boolean; reforcosProximos: ItemSemana[]; modoAtraso: boolean; alertas: Alerta[]; metaGerada: boolean }
+export type Briefing2 = {
+  blocosHoje: ItemSemana[]
+  totalHoje: number
+  aprofundamentoHoje: boolean
+  reforcosProximos: ItemSemana[]
+  modoAtraso: boolean
+  alertas: Alerta[]
+  metaGerada: boolean
+  /** 4.2 item 2: flashcards que vencem hoje */
+  arena: { devidos: number; minutosHoje: number; metaMin: number; ativos: number }
+}
 
 export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing2> {
   const semana = await lerSemana(b, agora)
@@ -490,7 +502,11 @@ export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing
     reforcosProximos,
     modoAtraso: semana.modoAtraso,
     alertas: await listarAlertas(b),
-    metaGerada: semana.metaId !== null
+    metaGerada: semana.metaId !== null,
+    arena: await (async () => {
+      const a = await resumoArena(b, agora)
+      return { devidos: a.devidos, minutosHoje: a.minutosHoje, metaMin: a.metaMin, ativos: a.ativos }
+    })()
   }
 }
 
@@ -509,7 +525,7 @@ export async function statusCoruja(b: Banco, agora: string, evento: { estado: Es
       sequenciaDias: r.sequencia,
       minutosHoje: r.minutosHoje,
       metaSemanaPct: r.progressoSemana === null ? null : Math.round(r.progressoSemana * 100),
-      cardsDevidos: 0
+      cardsDevidos: (await resumoArena(b, agora)).devidos
     },
     reforcos,
     alertas: (await listarAlertas(b)).map((a) => ({ id: a.id, tipo: a.tipo, texto: a.texto, criadoEm: a.criadoEm })),

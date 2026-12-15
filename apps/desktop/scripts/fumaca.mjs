@@ -1,13 +1,13 @@
 // Teste de fumaça (SPEC 11): abre o app numa pasta de dados temporária, faz o onboarding,
 // registra uma bateria e um simulado pela interface e captura cada tela nos dois temas.
-// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1 e fase-2)
+// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1, fase-2 e fase-3)
 import { _electron as electron } from '@playwright/test'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -160,6 +160,102 @@ try {
   verificar((await page.getByRole('button', { name: /^Marcar como feito: Reforço Intenso, Contabilidade/ }).count()) === 1, 'Briefing: reforço de Contabilidade entre os blocos de hoje')
   await capturar('05-briefing')
   await page.evaluate((d) => window.pf.disponibilidadeSalvar(d), [150, 150, 150, 150, 150, 270, 180])
+  saida = saidas[1]
+
+  // ---------- Fase 3 ----------
+  saida = saidas[3]
+  const pastaCsv = join(dados, 'flashcards')
+  mkdirSync(join(pastaCsv, 'INFORMÁTICA'), { recursive: true })
+  writeFileSync(join(pastaCsv, 'INFORMÁTICA', 'Redes e Internet I.csv'), 'pergunta,resposta\n"O que é um endereço IP?","Identificador lógico de um host na rede."\n"Qual a porta padrão do HTTPS?","443."\n', 'utf8')
+  await page.evaluate((p) => window.pf.configSalvar({ pastaFlashcards: p }), pastaCsv)
+  const card = await page.evaluate(() =>
+    window.pf.cardCriar({
+      tipo: 'cebraspe',
+      disciplinaId: 'informatica',
+      frente: 'O protocolo HTTP criptografa por padrão o conteúdo trafegado entre o navegador e o servidor.',
+      gabarito: 'E',
+      pegadinha: 'HTTP não cifra nada; quem cifra é o HTTPS (HTTP sobre TLS).',
+      fundamento: 'RFC 9110 e RFC 8446.'
+    })
+  )
+  verificar(card.ok, 'card Certo ou Errado criado pela API')
+
+  // Biblioteca e importação dos CSVs (6.9)
+  await page.keyboard.press('Control+4')
+  await page.getByRole('heading', { name: 'Revisão do dia' }).waitFor()
+  await page.getByRole('button', { name: 'Cards', exact: true }).click()
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await page.getByRole('status', { name: 'Resultado da importação' }).waitFor()
+  verificar((await page.getByText('2 novos').count()) === 1, 'importação: 2 cards novos de Informática')
+  await page.getByRole('button', { name: 'Importar', exact: true }).click()
+  await page.waitForTimeout(400)
+  verificar((await page.getByText('2 repetidos pulados').count()) === 1, 'importar de novo não duplica')
+  await capturar('01-cards')
+
+  // Revisão: Certo ou Errado respondido errado (nota Errei) e P/R com nota
+  await page.getByRole('button', { name: 'Revisar', exact: true }).click()
+  await page.getByText('Certo ou Errado', { exact: true }).first().waitFor()
+  await page.getByRole('button', { name: 'Certo', exact: true }).click()
+  await page.getByText(/Errou\. O gabarito é Errado/).waitFor()
+  verificar((await page.getByText('PEGADINHA').count()) === 1, 'resposta errada mostra a pegadinha')
+  await capturar('02-arena-errou')
+  await page.getByRole('button', { name: /Próximo card/ }).click()
+  await page.getByRole('button', { name: /Mostrar resposta/ }).click()
+  await page.getByText('RESPOSTA', { exact: true }).waitFor()
+  await capturar('03-arena-pergunta')
+  await page.getByRole('button', { name: /^Certeza/ }).click()
+  await page.waitForTimeout(300)
+  const ar = await page.evaluate(() => window.pf.arenaResumo())
+  verificar(ar.ok && ar.valor.revisadosHoje === 2, 'duas revisões gravadas na Arena')
+
+  // Falso Domínio (6.3): duas baterias seguidas abaixo da régua sem revisar
+  const causas = { desconhecimento: 5, esquecimento: 0, confusao_conceitual: 0, interpretacao: 0, falta_atencao: 0, falta_tempo: 0 }
+  const b1 = await page.evaluate(
+    (c) => window.pf.bateriaRegistrar({ disciplinaId: 'direito-constitucional', certas: 6, erradas: 5, brancos: 4, revisouAntes: false, gabarito: 'ao_final', causas: c, duracaoMin: 30, source: 'manual' }),
+    causas
+  )
+  verificar(b1.ok && b1.valor.falsoDominio === null, 'primeira bateria baixa ainda não dispara o falso domínio')
+  await page.keyboard.press('Control+b')
+  await page.getByRole('heading', { name: 'Registrar bateria' }).waitFor()
+  await page.getByLabel('Disciplina').selectOption({ label: 'Direito Constitucional' })
+  await page.getByLabel('Certas', { exact: true }).fill('9')
+  await page.getByLabel('Erradas', { exact: true }).fill('5')
+  await page.getByLabel('Em branco', { exact: true }).fill('1')
+  for (let k = 0; k < 5; k++) await page.getByRole('button', { name: 'Aumentar Desconhecimento' }).click()
+  await page.keyboard.press('Control+Enter')
+  await page.getByRole('status', { name: 'Falso domínio' }).waitFor()
+  verificar((await page.getByText('nível 3', { exact: true }).count()) >= 1, 'EX-08: Direito Constitucional cai do nível 3 para 2')
+  await capturar('04-falso-dominio')
+
+  // Briefing: card da Arena e histórico de nível
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Histórico de nível' }).waitFor()
+  await capturar('05-briefing-arena')
+
+  // Edital com conclusão (sem tópicos até a transcrição do edital oficial)
+  await page.getByRole('button', { name: 'Edital' }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  await page.getByRole('button', { name: /Direito Constitucional/ }).first().click()
+  await capturar('06-edital')
+
+  // Bizu num bloco da semana (4.8)
+  await page.keyboard.press('Control+3')
+  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.waitForTimeout(300)
+  const sem3 = await page.evaluate(() => window.pf.semanaLer())
+  const alvo = sem3.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data)
+  if (alvo) {
+    const nomeAtiv = { teoria: 'Teoria', questoes: 'Questões', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca', revisao: 'Revisão', teste: 'Teste' }[alvo.activityType]
+    await page.getByRole('button', { name: `Ações: ${nomeAtiv}, ${alvo.disciplina}`, exact: true }).first().click()
+    await page.getByRole('menuitem', { name: 'Bizu' }).click()
+    const area = page.getByRole('dialog').getByRole('textbox')
+    await area.fill('## Regra\n1. Receita **líquida** vem depois das deduções.')
+    await capturar('07-bizu', false)
+    await page.keyboard.press('Control+Enter')
+    await page.waitForTimeout(300)
+    const lido = await page.evaluate((id) => window.pf.bizuDoItem(id), alvo.id)
+    verificar(lido.ok && lido.valor.md.includes('Receita'), 'Bizu salvo no bloco da semana')
+  } else verificar(false, 'havia um bloco pendente para o Bizu')
   saida = saidas[1]
 
   // Cronômetro

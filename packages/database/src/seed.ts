@@ -32,7 +32,9 @@ export const CONFIG_PADRAO = {
   /** dia (AAAA-MM-DD) em que o onboarding foi concluído; conta as semanas de uso */
   inicioUso: '',
   /** dia da última notificação do Briefing das 8h */
-  ultimaNotificacaoBriefing: ''
+  ultimaNotificacaoBriefing: '',
+  /** pasta dos CSVs de flashcards (SPEC 6.9); vazio = <materiais>/A - EXTRA/Flashcards */
+  pastaFlashcards: ''
 }
 export type Config = typeof CONFIG_PADRAO
 
@@ -47,8 +49,8 @@ export async function aplicarSeed(b: Banco, edital: Edital): Promise<void> {
     for (const [ordem, d] of edital.disciplinas.entries()) {
       await b.orm
         .insert(disciplines)
-        .values({ id: d.id, blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados })
-        .onConflictDoUpdate({ target: disciplines.id, set: { blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados } })
+        .values({ id: d.id, blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados, pasta: d.pasta ?? null })
+        .onConflictDoUpdate({ target: disciplines.id, set: { blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados, pasta: d.pasta ?? null } })
     }
     for (const [ordem, t] of edital.topicos.entries()) {
       await b.orm

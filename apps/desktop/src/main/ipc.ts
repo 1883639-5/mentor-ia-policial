@@ -28,11 +28,26 @@ import {
   salvarDisponibilidade,
   salvarNiveis,
   ultimaDisciplina,
+  bizuDoItem,
+  criarCard,
+  editarCard,
+  excluirCard,
+  falsoDominioDaBateria,
+  filaArena,
+  lerBizu,
+  listarCards,
+  listarMudancasNivel,
+  mudarStatusCard,
+  progressoEdital,
+  responderCard,
+  resumoArena,
+  salvarBizu,
   type Banco
 } from '@pf/database'
 import { diaDeEstudo } from '@pf/core-engine'
 import { CANAIS } from '../shared/canais'
 import { backupDiario } from './backup'
+import { importarFlashcards, pastaDosFlashcards } from './flashcards'
 import type { Motor } from './motor'
 
 const inteiro = z.number().int().min(0).max(10_000)
@@ -47,7 +62,8 @@ const esquemas = {
       pastaBackup: z.string(),
       regua: z.number().min(0.3).max(0.95),
       tema: z.enum(['escuro', 'claro']),
-      barraRecolhida: z.boolean()
+      barraRecolhida: z.boolean(),
+      pastaFlashcards: z.string()
     })
     .partial()
     .strict(),
@@ -82,7 +98,29 @@ const esquemas = {
   id: z.string().min(1),
   minutos: z.array(z.number().int().min(0).max(1440)).length(7),
   niveis: z.record(z.string(), z.number().int().min(1).max(4)),
-  texto: z.string().max(200)
+  texto: z.string().max(200),
+  card: z
+    .object({
+      tipo: z.enum(['cebraspe', 'pergunta_resposta']),
+      disciplinaId: z.string().min(1),
+      topicoId: z.string().nullable().optional(),
+      frente: z.string().max(4000),
+      verso: z.string().max(8000).nullable().optional(),
+      gabarito: z.enum(['C', 'E']).nullable().optional(),
+      pegadinha: z.string().max(4000).nullable().optional(),
+      fundamento: z.string().max(8000).nullable().optional(),
+      fonteTexto: z.string().max(2000).nullable().optional()
+    })
+    .strict(),
+  resposta: z.object({
+    cardId: z.string().min(1),
+    resposta: z.enum(['C', 'E']).optional(),
+    confianca: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
+    elapsedMs: z.number().int().min(0).max(86_400_000)
+  }),
+  filtroCards: z.object({ status: z.enum(['rascunho', 'ativo', 'suspenso', 'exportado_anki']).optional(), disciplinaId: z.string().optional(), busca: z.string().max(200).optional() }),
+  alvoBizu: z.union([z.object({ topicoId: z.string().min(1) }).strict(), z.object({ metaItemId: z.string().min(1) }).strict()]),
+  markdown: z.string().max(50_000)
 }
 
 function mensagem(e: unknown): string {
@@ -126,8 +164,9 @@ export function registrarIpc(b: Banco, motor: Motor): void {
     const t = agora()
     const s = await registrarBateria(b, esquemas.bateria.parse(p), t)
     const reforco = await reforcoDaBateria(b, s.id, t)
-    await motor.mudou(reforco ? 'alert_reinforcement' : 'auditing_metrics')
-    return { ...s, reforco }
+    const falsoDominio = await falsoDominioDaBateria(b, s.id, t)
+    await motor.mudou(reforco || falsoDominio?.tipo === 'rebaixar' ? 'alert_reinforcement' : 'auditing_metrics')
+    return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio }
   })
   lidar(CANAIS.tempoRegistrar, (_e, p) => registrarTempo(b, esquemas.tempo.parse(p), agora()))
   lidar(CANAIS.sessaoExcluir, (_e, id) => excluirSessao(b, esquemas.id.parse(id)))
@@ -172,6 +211,27 @@ export function registrarIpc(b: Banco, motor: Motor): void {
     await marcarCiente(b, esquemas.id.parse(id), agora())
     await motor.mudou()
   })
+  // ---------- Fase 3 ----------
+  lidar(CANAIS.arenaResumo, () => resumoArena(b, agora()))
+  lidar(CANAIS.arenaFila, () => filaArena(b, agora()))
+  lidar(CANAIS.arenaResponder, (_e, p) => responderCard(b, esquemas.resposta.parse(p), agora()))
+  lidar(CANAIS.cardsListar, (_e, f) => listarCards(b, esquemas.filtroCards.parse(f ?? {})))
+  lidar(CANAIS.cardCriar, (_e, p) => criarCard(b, { ...esquemas.card.parse(p), criadoPor: 'manual' }, agora()))
+  lidar(CANAIS.cardEditar, (_e, id, alt) => editarCard(b, esquemas.id.parse(id), esquemas.card.partial().omit({ tipo: true }).parse(alt)))
+  lidar(CANAIS.cardStatus, (_e, id, s) => mudarStatusCard(b, esquemas.id.parse(id), z.enum(['ativo', 'suspenso']).parse(s)))
+  lidar(CANAIS.cardExcluir, (_e, id) => excluirCard(b, esquemas.id.parse(id)))
+  lidar(CANAIS.flashcardsImportar, async () => {
+    await motor.mudou('forging_cards')
+    const r = await importarFlashcards(b, agora())
+    await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.flashcardsPasta, () => pastaDosFlashcards(b))
+  lidar(CANAIS.editalProgresso, () => progressoEdital(b))
+  lidar(CANAIS.mudancasNivel, () => listarMudancasNivel(b))
+  lidar(CANAIS.bizuDoItem, (_e, id) => bizuDoItem(b, esquemas.id.parse(id)))
+  lidar(CANAIS.bizuLer, (_e, alvo) => lerBizu(b, esquemas.alvoBizu.parse(alvo)))
+  lidar(CANAIS.bizuSalvar, (_e, alvo, md) => salvarBizu(b, esquemas.alvoBizu.parse(alvo), esquemas.markdown.parse(md)))
   lidar(CANAIS.backupAgora, async () => {
     const r = await backupDiario(b, agora(), true)
     if (!r) throw new Error('Configure a pasta de backup em Configurações.')

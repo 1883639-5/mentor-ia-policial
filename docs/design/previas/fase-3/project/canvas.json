@@ -1,0 +1,32 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-14T22:40:00Z" },
+  "title": "PF Mentor OS — Prévia Fase 3",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 800, "title": "Arena · card Cebraspe errado · escuro", "expand": "fill" },
+    "Pergunta.dc.html": { "x": 1360, "y": 0, "w": 1280, "h": 800, "title": "Arena · pergunta e resposta · escuro", "expand": "fill" },
+    "Cards.dc.html": { "x": 2720, "y": 0, "w": 1280, "h": 800, "title": "Arena · cards e importação dos CSVs · escuro", "expand": "fill" },
+    "FalsoDominio.dc.html": { "x": 4080, "y": 0, "w": 1280, "h": 800, "title": "Falso Domínio depois da bateria · escuro", "expand": "fill" },
+    "Edital.dc.html": { "x": 5440, "y": 0, "w": 1280, "h": 800, "title": "Edital com conclusão e Bizu · escuro", "expand": "fill" },
+    "MainClaro.dc.html": { "x": 0, "y": 1220, "w": 1280, "h": 800, "title": "Arena · card Cebraspe errado · claro", "expand": "fill" },
+    "PerguntaClaro.dc.html": { "x": 1360, "y": 1220, "w": 1280, "h": 800, "title": "Arena · pergunta e resposta · claro", "expand": "fill" },
+    "CardsClaro.dc.html": { "x": 2720, "y": 1220, "w": 1280, "h": 800, "title": "Arena · cards e importação dos CSVs · claro", "expand": "fill" },
+    "FalsoDominioClaro.dc.html": { "x": 4080, "y": 1220, "w": 1280, "h": 800, "title": "Falso Domínio depois da bateria · claro", "expand": "fill" },
+    "EditalClaro.dc.html": { "x": 5440, "y": 1220, "w": 1280, "h": 800, "title": "Edital com conclusão e Bizu · claro", "expand": "fill" },
+    "Sidebar.dc.html": { "x": 0, "y": 2440, "w": 240, "h": 800, "title": "Componente: barra lateral com Arena" }
+  },
+  "order": [
+    "Main.dc.html", "Pergunta.dc.html", "Cards.dc.html", "FalsoDominio.dc.html", "Edital.dc.html",
+    "MainClaro.dc.html", "PerguntaClaro.dc.html", "CardsClaro.dc.html", "FalsoDominioClaro.dc.html", "EditalClaro.dc.html",
+    "Sidebar.dc.html"
+  ],
+  "notes": {
+    "tituloEscuro": { "x": 0, "y": -300, "text": "Fase 3 · Tema escuro — Operação Noturna", "kind": "title1", "maxW": 6720 },
+    "tituloClaro": { "x": 0, "y": 920, "text": "Fase 3 · Tema claro — Dossiê Oficial", "kind": "title1", "maxW": 6720 },
+    "tituloComp": { "x": 0, "y": 2140, "text": "Componentes", "kind": "title1", "maxW": 1600 },
+    "notaFase": { "x": 400, "y": 2440, "w": 600, "fill": "teal", "text": "Fase 3 — Arena e Falso Domínio.\n\nArena (Ctrl 4): fila do dia = cards que vencem até 23:59, com no máximo 20 novos por dia. Card Cebraspe: você responde C ou E; errou, a nota é Errei automática e aparecem a pegadinha e o fundamento. Acertou, você diz a confiança. Card de pergunta e resposta (seus CSVs): revele e diga como foi. O tempo da Arena conta no dia estudado.\n\nImportação: os CSVs de A - EXTRA/Flashcards. A disciplina vem do nome da pasta (INFORMATICA → Informática). Card repetido não entra duas vezes. Testado com os seus dois arquivos de Redes: 156 cards.\n\nFalso Domínio: duas baterias seguidas abaixo de 70% sem revisar antes, em disciplina de nível declarado 3 ou 4, baixam o nível em 1. Entra um Mapeamento de 60 min (no lugar de um bloco da mesma disciplina, que vai para a bandeja) e um Reforço Intenso. Três baterias seguidas com 70% ou mais devolvem o nível.\n\nEdital e Bizu: os tópicos (Escrituração, DRE…) são ilustração, porque o edital ainda está sem tópicos. Bizu fica no tópico; num bloco sem tópico, fica no próprio bloco (menu … do cartão na Semana)." }
+  },
+  "designSystems": []
+}

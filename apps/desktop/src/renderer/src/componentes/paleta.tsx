@@ -18,7 +18,8 @@ export function Paleta() {
       itens: [
         { id: 'bateria', nome: 'Registrar bateria', dica: 'abre o formulário', atalho: 'Ctrl B', acao: ir('bateria') },
         { id: 'simulado', nome: 'Lançar placar de simulado', dica: 'por disciplina', atalho: 'Ctrl S', acao: ir('simulados') },
-        { id: 'foco', nome: 'Iniciar cronômetro', dica: 'bloco de foco', atalho: 'Ctrl 2', acao: ir('foco') }
+        { id: 'foco', nome: 'Iniciar cronômetro', dica: 'bloco de foco', atalho: 'Ctrl 2', acao: ir('foco') },
+        { id: 'arena', nome: 'Revisar flashcards', dica: 'Arena do dia', atalho: 'Ctrl 4', acao: ir('arena') }
       ]
     },
     {
@@ -26,7 +27,7 @@ export function Paleta() {
       itens: [
         { id: 'briefing', nome: 'Briefing', dica: 'ordem do dia', atalho: 'Ctrl 1', acao: ir('briefing') },
         { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
-        { id: 'edital', nome: 'Edital', dica: 'blocos, disciplinas e níveis', acao: ir('edital') },
+        { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
         { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') }
       ]
     },

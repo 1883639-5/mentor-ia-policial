@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arena: card Cebraspe respondido errado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="arena" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">ARENA · SEGUNDA, 14 DEZ</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Revisão do dia</h1>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 220px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}">12 de 35 cards · 6 de 15 min</span>
+        <div style="height: 6px; border-radius: 999px; background: {{t.neBg}}"><div style="width: 34%; height: 6px; border-radius: 999px; background: {{t.gold}}"></div></div>
+      </div>
+      <div role="group" aria-label="Modo da Arena" style="display: flex; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif">Revisar</button>
+        <a href="Cards.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Cards</a>
+      </div>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 18px; align-items: start">
+      <section aria-label="Card atual" style="display: flex; flex-direction: column; gap: 18px; padding: 26px 28px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <span style="font: 600 11px Inter, sans-serif; padding: 3px 9px; border-radius: 999px; background: {{t.fedBg}}; color: {{t.fedTx}}">Certo ou Errado</span>
+          <span style="font-size: 13px; color: {{t.mu}}">Direito Constitucional · revisão · último intervalo 9 dias</span>
+        </div>
+        <p style="margin: 0; font: 600 21px/1.5 'Plus Jakarta Sans', sans-serif">A Polícia Federal, órgão permanente organizado e mantido pela União, destina-se, entre outras funções, a exercer com exclusividade as funções de polícia judiciária dos estados.</p>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <button type="button" disabled style="height: 52px; border-radius: 8px; border: 2px solid {{t.al}}; background: {{t.alBg}}; color: {{t.alTx}}; font: 700 16px Inter, sans-serif">Certo <span style="font: 500 12px 'JetBrains Mono', monospace">· sua resposta</span></button>
+          <button type="button" disabled style="height: 52px; border-radius: 8px; border: 2px solid {{t.ok}}; background: {{t.okBg}}; color: {{t.okTx}}; font: 700 16px Inter, sans-serif">Errado <span style="font: 500 12px 'JetBrains Mono', monospace">· gabarito</span></button>
+        </div>
+
+        <div role="status" style="display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border: 1px solid {{t.al}}; border-radius: 10px; background: {{t.alBg}}">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.alTx}}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            <strong style="font: 700 16px 'Plus Jakarta Sans', sans-serif; color: {{t.alTx}}">Errou. O gabarito é Errado.</strong>
+            <span style="margin-left: auto; font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}">nota: Errei · volta hoje</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font: 600 12px Inter, sans-serif; letter-spacing: 0.4px; color: {{t.mu}}">PEGADINHA</span>
+            <p style="margin: 0; font-size: 15px; line-height: 1.55">Trocou “da União” por “dos estados”. Polícia judiciária dos estados é das polícias civis (art. 144, § 4º).</p>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font: 600 12px Inter, sans-serif; letter-spacing: 0.4px; color: {{t.mu}}">FUNDAMENTO</span>
+            <p style="margin: 0; font-size: 15px; line-height: 1.55">CF, art. 144, § 1º, IV: a PF destina-se a exercer, com exclusividade, as funções de polícia judiciária da União.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+          <button type="button" style="height: 44px; padding: 0 20px; border-radius: 8px; border: 0; background: {{t.gold}}; color: #0B0E14; font: 700 15px Inter, sans-serif; display: inline-flex; align-items: center; gap: 10px">Próximo card <kbd style="font: 500 11px 'JetBrains Mono', monospace; opacity: 0.75">Enter</kbd></button>
+          <button type="button" style="height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif">Editar card</button>
+          <span style="font-size: 13px; color: {{t.mu}}">Se tivesse acertado, você escolheria: Com dúvida · Certeza · Fácil.</span>
+        </div>
+      </section>
+
+      <aside style="display: flex; flex-direction: column; gap: 14px">
+        <section style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <h2 style="margin: 0; font: 700 16px 'Plus Jakarta Sans', sans-serif">Fila de hoje</h2>
+            <span style="font: 700 20px 'JetBrains Mono', monospace">23</span>
+          </div>
+          <div style="display: flex; gap: 18px; font-size: 13px; color: {{t.mu}}">
+            <span>Revisões <strong style="font-family: 'JetBrains Mono', monospace; color: {{t.tx}}">15</strong></span>
+            <span>Novos <strong style="font-family: 'JetBrains Mono', monospace; color: {{t.tx}}">8</strong> de 20</span>
+          </div>
+          <sc-for list="{{fila}}" as="f" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid {{t.bd}}; font-size: 14px">
+              <span>{{f.disc}}</span><span style="font: 700 13px 'JetBrains Mono', monospace; color: {{t.mu}}">{{f.n}}</span>
+            </div>
+          </sc-for>
+          <button type="button" style="height: 38px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif">Encerrar sessão</button>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <h2 style="margin: 0 0 4px; font: 700 14px 'Plus Jakarta Sans', sans-serif">Teclado</h2>
+          <sc-for list="{{teclas}}" as="k" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: {{t.mu}}">
+              <kbd style="min-width: 54px; text-align: center; font: 500 11px 'JetBrains Mono', monospace; padding: 3px 6px; border: 1px solid {{t.bd}}; border-radius: 4px; color: {{t.tx}}">{{k.tecla}}</kbd>{{k.faz}}
+            </div>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', neBg: '#1C2433', fedTx: '#60A5FA', fedBg: '#14203A', ok: '#10B981', okTx: '#34D399', okBg: '#0F2A22' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', neBg: '#EEF1F5', fedTx: '#1E3A8A', fedBg: '#E8EEFB', ok: '#047857', okTx: '#047857', okBg: '#E7F6EF' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const fila = [{ disc: 'Informática', n: 14 }, { disc: 'Direito Constitucional', n: 6 }, { disc: 'Contabilidade', n: 3 }];
+    const teclas = [
+      { tecla: 'C · E', faz: 'responder Certo ou Errado' },
+      { tecla: 'Espaço', faz: 'mostrar a resposta' },
+      { tecla: '1 2 3 4', faz: 'Errei · Com dúvida · Certeza · Fácil' },
+      { tecla: 'Enter', faz: 'próximo card' }
+    ];
+    return { t, tema, fila, teclas };
+  }
+}
+</script>
+</body>
+</html>

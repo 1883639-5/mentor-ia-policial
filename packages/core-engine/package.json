@@ -13,5 +13,8 @@
     "@types/node": "^24.0.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "ts-fsrs": "6.0.1"
   }
 }

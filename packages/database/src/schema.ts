@@ -22,7 +22,9 @@ export const disciplines = sqliteTable(
     ordem: integer('ordem').notNull(),
     itensEstimados: integer('itens_estimados').notNull(),
     nivelDeclarado: integer('nivel_declarado'),
-    nivelEfetivo: integer('nivel_efetivo')
+    nivelEfetivo: integer('nivel_efetivo'),
+    /** nome da pasta da disciplina nos materiais e nos flashcards (SPEC 6.9) */
+    pasta: text('pasta')
   },
   (t) => [
     check('nivel_declarado_1_4', sql`${t.nivelDeclarado} is null or ${t.nivelDeclarado} between 1 and 4`),
@@ -36,7 +38,9 @@ export const topics = sqliteTable('topics', {
   ordem: integer('ordem').notNull(),
   titulo: text('titulo').notNull(),
   leiSeca: integer('lei_seca', { mode: 'boolean' }).notNull().default(false),
-  conclPct: real('concl_pct').notNull().default(0)
+  conclPct: real('concl_pct').notNull().default(0),
+  /** Bizu do tópico (SPEC 4.8), em Markdown */
+  bizuMd: text('bizu_md')
 })
 
 export const topicPrereqs = sqliteTable(
@@ -67,7 +71,8 @@ export const simulados = sqliteTable('simulados', {
   createdAt: text('created_at').notNull()
 })
 
-export const SOURCES = ['cronometro', 'manual', 'simulado'] as const
+/** arena: tempo de revisão na Arena, uma linha por disciplina e dia (6.13: a Arena conta no dia estudado) */
+export const SOURCES = ['cronometro', 'manual', 'simulado', 'arena'] as const
 export const GABARITO_TIMINGS = ['apos_cada', 'ao_final', 'nao_consultou'] as const
 
 /** Sessão de estudo. Com C/E/B é uma bateria; sem (todos nulos) é só tempo de estudo (ex.: Teoria no cronômetro). */
@@ -174,4 +179,75 @@ export const alerts = sqliteTable(
     ackAt: text('ack_at')
   },
   (t) => [index('alerts_ref').on(t.tipo, t.refId)]
+)
+
+// ---------- Fase 3: Falso Domínio (6.3) e Arena (6.9) ----------
+
+export const levelChanges = sqliteTable(
+  'level_changes',
+  {
+    id: text('id').primaryKey(),
+    disciplineId: text('discipline_id').notNull().references(() => disciplines.id),
+    de: integer('de').notNull(),
+    para: integer('para').notNull(),
+    motivo: text('motivo').notNull(),
+    sessionsJson: text('sessions_json').notNull(),
+    createdAt: text('created_at').notNull()
+  },
+  (t) => [index('level_changes_disciplina').on(t.disciplineId, t.createdAt), check('de_para_1_4', sql`${t.de} between 1 and 4 and ${t.para} between 1 and 4`)]
+)
+
+export const CARD_TIPOS = ['cebraspe', 'pergunta_resposta'] as const
+export const CARD_STATUS = ['rascunho', 'ativo', 'suspenso', 'exportado_anki'] as const
+export const CARD_AUTORES = ['ia', 'manual', 'importado'] as const
+
+export const arenaCards = sqliteTable(
+  'arena_cards',
+  {
+    id: text('id').primaryKey(),
+    tipo: text('tipo', { enum: CARD_TIPOS }).notNull(),
+    disciplineId: text('discipline_id').notNull().references(() => disciplines.id),
+    topicId: text('topic_id').references(() => topics.id),
+    frente: text('frente').notNull(),
+    verso: text('verso'),
+    gabarito: text('gabarito', { enum: ['C', 'E'] }),
+    pegadinha: text('pegadinha'),
+    fundamento: text('fundamento'),
+    fonteChunkId: text('fonte_chunk_id'),
+    fonteTexto: text('fonte_texto'),
+    status: text('status', { enum: CARD_STATUS }).notNull(),
+    criadoPor: text('criado_por', { enum: CARD_AUTORES }).notNull(),
+    /** arquivo de origem na importação (ex.: INFORMATICA/Redes e Internet I.csv) */
+    origem: text('origem'),
+    /** frente normalizada, para não importar o mesmo card duas vezes */
+    chave: text('chave').notNull(),
+    fsrsJson: text('fsrs_json').notNull(),
+    dueAt: text('due_at').notNull(),
+    /** nunca revisado: entra no limite de novos por dia */
+    novo: integer('novo', { mode: 'boolean' }).notNull().default(true),
+    ankiNoteId: text('anki_note_id'),
+    createdAt: text('created_at').notNull()
+  },
+  (t) => [
+    index('arena_cards_due').on(t.status, t.dueAt),
+    index('arena_cards_chave').on(t.disciplineId, t.chave),
+    check('tipo_campos', sql`(${t.tipo} = 'cebraspe' and ${t.gabarito} in ('C','E')) or (${t.tipo} = 'pergunta_resposta' and ${t.verso} is not null)`),
+    check('ia_tem_fonte', sql`${t.criadoPor} <> 'ia' or ${t.fonteChunkId} is not null or ${t.fonteTexto} is not null`)
+  ]
+)
+
+export const arenaReviews = sqliteTable(
+  'arena_reviews',
+  {
+    id: text('id').primaryKey(),
+    cardId: text('card_id').notNull().references(() => arenaCards.id, { onDelete: 'cascade' }),
+    reviewedAt: text('reviewed_at').notNull(),
+    diaEstudo: text('dia_estudo').notNull(),
+    resposta: text('resposta', { enum: ['C', 'E'] }),
+    rating: integer('rating').notNull(),
+    elapsedMs: integer('elapsed_ms').notNull(),
+    /** primeira revisão do card (conta no limite de novos do dia) */
+    foiNovo: integer('foi_novo', { mode: 'boolean' }).notNull().default(false)
+  },
+  (t) => [index('arena_reviews_dia').on(t.diaEstudo), check('rating_1_4', sql`${t.rating} between 1 and 4`), check('elapsed_pos', sql`${t.elapsedMs} >= 0`)]
 )

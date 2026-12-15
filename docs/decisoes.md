@@ -179,3 +179,38 @@ O EX-19 dizia que Raciocínio Lógico gerava reforço Leve. Isso estava errado: 
 - **Tokens novos:** `--sobre-al` (texto branco sobre o carmesim; 4,7:1 no escuro, 6,2:1 no claro) e `--neutro-bg` (chip de Revisão e de Teste).
 - **Concluir um bloco é manual** (o ✓ no Briefing ou na Semana). Registrar uma bateria ainda não marca o bloco do dia como feito.
 - **Teste de fumaça:** agora passa também pelos reforços do simulado, pela bateria que gera reforço, por mover um bloco pelo menu, pelo Modo Atraso e pelo Briefing. As capturas da Fase 2 ficam em `docs/design/capturas/fase-2/`.
+
+## Fase 3 — Arena e Falso Domínio (2026-12-15)
+
+### Resultado em uma linha
+A Arena FSRS (6.9), o Falso Domínio (6.3), o rastreamento do edital (6.10) e o Bizu (4.8) estão prontos e testados (EX-08, EX-09, EX-10 e EX-15 passam), e as telas seguem a prévia aprovada em `docs/design/previas/fase-3/`. Os dois CSVs de Redes foram importados em teste com o banco em memória (79 + 77 cards, 1 repetido, 0 linhas ignoradas). Falta a transcrição dos tópicos do edital oficial: sem ela, a conclusão por tópico e o Bizu por tópico ainda não têm o que mostrar.
+
+### 1. Arena (6.9)
+- **ts-fsrs 6.0.1** (FSRS-7), retenção 0,90, intervalo máximo de 180 dias, fuzz ligado e determinístico (semente = id do card). O FSRS-7 tem passos de aprendizado: um card novo respondido com "Errei" volta em 1 minuto, então ele pode reaparecer na mesma sessão.
+- **Notas:** Certo ou Errado respondido errado vale "Errei" sem perguntar nada; respondido certo pede a confiança (Com dúvida, Certeza ou Fácil). Pergunta e resposta usa as quatro notas.
+- **Fila do dia:** revisões vencidas até o fim do dia de estudo, depois os novos por ordem de criação, no máximo 20 por dia.
+- **Tempo da Arena** entra como uma linha de `study_sessions` com `source = 'arena'` por disciplina e dia, com no máximo 2 min por revisão (para não contar o tempo de um card esquecido aberto). Conta para o dia estudado e a sequência, mas **não entra na capacidade do Modo Atraso**, porque a capacidade já desconta 15 min de Arena por dia.
+- **Importação de CSV:** a disciplina vem do nome da pasta do arquivo (sem acento e sem diferenciar maiúsculas); arquivo na raiz da pasta de flashcards fica sem disciplina e não é importado. Cartões repetidos (mesma frente na disciplina) são pulados. Os ids seguem a ordem dos arquivos e das linhas.
+- **Cards da IA** entram como rascunho e exigem fonte (SPEC 9.7). Os criados por você entram ativos.
+- A pasta dos CSVs é `pastaFlashcards` nas Configurações; vazia, vale `<materiais>/A - EXTRA/Flashcards`.
+
+### 2. Falso Domínio (6.3)
+- Só baterias com N ≥ `nMinBateria` contam. Rebaixa em 1 nível (nunca abaixo de 1) quando a disciplina é declarada 3 ou 4 e as duas baterias válidas mais recentes ficaram abaixo da régua sem revisão prévia. Recupera em 1 com três baterias seguidas na régua ou acima. O mesmo grupo de baterias não dispara duas vezes.
+- **Mapeamento de 60 min:** a meta semanal fica com todos os dias quase cheios, então a regra do SPEC nunca achava dia livre. Escolha: o Mapeamento ocupa o primeiro dia a partir de hoje em que cabe, contando o aprofundamento como espaço livre; se não houver, toma o lugar do primeiro bloco da mesma disciplina que seja do mesmo tamanho ou maior (esse bloco vai para a bandeja); se também não houver, o Mapeamento fica na bandeja. Ele é Indispensável no Modo Atraso e sobrevive a "Regerar semana".
+- Além do Mapeamento entram um Reforço Intenso e um alerta para o Coruja.
+- **Apagar a bateria** que causou a mudança desfaz tudo: nível, histórico e o Mapeamento pendente.
+
+### 3. Edital (6.10) e Bizu (4.8)
+- Conclusão do tópico: 40% Teoria ou Mapeamento concluído, 40% bateria com N ≥ `nMinBateria` no tópico, 20% Revisão concluída. A disciplina é a média dos tópicos; sem tópicos aparece "sem tópicos".
+- **Bateria com tópico:** o campo Tópico da Bateria passa a funcionar quando a disciplina tiver tópicos.
+- **Bizu** é Markdown simples (títulos, listas, negrito, itálico, código; sem HTML). Fica no tópico; num bloco da Semana com tópico, o menu grava no tópico, e sem tópico grava no próprio bloco.
+
+### 4. Banco
+Migração `0002`: tabelas `level_changes`, `arena_cards` e `arena_reviews`, e as colunas `disciplines.pasta` e `topics.bizu_md`. Não altera dados existentes.
+
+### 5. Telas
+- **Arena (Ctrl 4):** Revisar (C/E, Espaço, 1 a 4, Enter) e Cards (biblioteca, importação e card novo). Os botões de nota mostram quando o card volta. Ao bater 15 min aparece o aviso de encerrar ou continuar.
+- **Bateria:** aviso de Falso Domínio (ou de nível recuperado) com o que foi gerado.
+- **Briefing:** card da Arena e histórico de nível.
+- **Edital:** conclusão por disciplina e tópico, com o editor de Bizu ao lado.
+- **Teste de fumaça:** agora importa CSVs, responde cards, dispara o Falso Domínio pela interface e salva um Bizu. Capturas em `docs/design/capturas/fase-3/`.

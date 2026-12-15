@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arena: card de pergunta e resposta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 800px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="arena" hint-size="232px,800px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">ARENA · SEGUNDA, 14 DEZ</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Revisão do dia</h1>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; min-width: 220px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}">31 de 35 cards · 15 de 15 min</span>
+        <div style="height: 6px; border-radius: 999px; background: {{t.neBg}}"><div style="width: 89%; height: 6px; border-radius: 999px; background: {{t.ok}}"></div></div>
+      </div>
+      <div role="group" aria-label="Modo da Arena" style="display: flex; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.sf}}">
+        <button type="button" aria-pressed="true" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{t.goldBg}}; color: {{t.goldTx}}; font: 600 14px Inter, sans-serif">Revisar</button>
+        <a href="Cards.dc.html" style="display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; color: {{t.mu}}; font: 600 14px Inter, sans-serif; text-decoration: none">Cards</a>
+      </div>
+    </header>
+
+    <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 18px; align-items: start">
+      <section aria-label="Card atual" style="display: flex; flex-direction: column; gap: 18px; padding: 26px 28px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <span style="font: 600 11px Inter, sans-serif; padding: 3px 9px; border-radius: 999px; background: {{t.neBg}}; color: {{t.tx}}">Pergunta e resposta</span>
+          <span style="font: 600 11px Inter, sans-serif; padding: 3px 9px; border-radius: 999px; background: {{t.goldBg}}; color: {{t.goldTx}}">Novo</span>
+          <span style="font-size: 13px; color: {{t.mu}}">Informática · Redes e Internet I.csv</span>
+        </div>
+        <p style="margin: 0; font: 600 21px/1.5 'Plus Jakarta Sans', sans-serif">O que caracteriza a rede de uso corporativo denominada Intranet?</p>
+
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border-radius: 10px; border: 1px solid {{t.bd}}; background: {{t.bg}}">
+          <span style="font: 600 12px Inter, sans-serif; letter-spacing: 0.4px; color: {{t.mu}}">RESPOSTA</span>
+          <p style="margin: 0; font-size: 16px; line-height: 1.6">Rede privada, restrita aos funcionários de uma organização, que usa os mesmos padrões e protocolos da Internet (TCP/IP, HTTP etc.).</p>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 14px; color: {{t.mu}}">Como foi?</span>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{notas}}" as="n" hint-placeholder-count="4">
+              <button type="button" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; border-radius: 8px; border: 1px solid {{n.borda}}; background: {{n.fundo}}; color: {{n.cor}}; font: 700 15px Inter, sans-serif; cursor: pointer">
+                <span>{{n.nome}}</span>
+                <span style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.mu}}">{{n.tecla}} · volta {{n.volta}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <aside style="display: flex; flex-direction: column; gap: 14px">
+        <section role="status" style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid {{t.ok}}; border-radius: 12px; background: {{t.okBg}}">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.okTx}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+            <h2 style="margin: 0; font: 700 16px 'Plus Jakarta Sans', sans-serif; color: {{t.okTx}}">15 min de Arena feitos</h2>
+          </div>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5">A meta do dia está batida. Faltam 4 cards: pode parar aqui, eles voltam amanhã.</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" style="height: 38px; padding: 0 14px; border-radius: 6px; border: 0; background: {{t.gold}}; color: #0B0E14; font: 700 14px Inter, sans-serif">Encerrar</button>
+            <button type="button" style="height: 38px; padding: 0 14px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif">Continuar</button>
+          </div>
+        </section>
+
+        <section style="display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <h2 style="margin: 0; font: 700 16px 'Plus Jakarta Sans', sans-serif">Sessão de hoje</h2>
+          <sc-for list="{{sessao}}" as="s" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid {{t.bd}}; font-size: 14px">
+              <span style="color: {{t.mu}}">{{s.r}}</span><span style="font: 700 14px 'JetBrains Mono', monospace">{{s.v}}</span>
+            </div>
+          </sc-for>
+          <p style="margin: 0; font-size: 12px; line-height: 1.5; color: {{t.mu}}">O tempo da Arena entra no seu dia estudado (e na sequência).</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":800}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', neBg: '#1C2433', ok: '#10B981', okTx: '#34D399', okBg: '#0F2A22' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', neBg: '#EEF1F5', ok: '#047857', okTx: '#047857', okBg: '#E7F6EF' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const notas = [
+      { nome: 'Errei', tecla: '1', volta: 'em 1 min', borda: t.al, fundo: t.alBg, cor: t.alTx },
+      { nome: 'Com dúvida', tecla: '2', volta: 'hoje', borda: t.bd, fundo: 'transparent', cor: t.tx },
+      { nome: 'Certeza', tecla: '3', volta: 'em 3 d', borda: t.bd, fundo: 'transparent', cor: t.tx },
+      { nome: 'Fácil', tecla: '4', volta: 'em 7 sem', borda: t.bd, fundo: 'transparent', cor: t.tx }
+    ];
+    const sessao = [
+      { r: 'Cards respondidos', v: '31' },
+      { r: 'Acertos', v: '24 (77%)' },
+      { r: 'Novos vistos', v: '12 de 20' },
+      { r: 'Tempo', v: '15 min' }
+    ];
+    return { t, tema, notas, sessao };
+  }
+}
+</script>
+</body>
+</html>

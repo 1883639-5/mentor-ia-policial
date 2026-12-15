@@ -1,9 +1,11 @@
 // SPEC 6.4 (meta semanal), 6.5 (trava ao mover) e 6.6 (Modo Atraso). Prévia da Fase 2 aprovada.
 import { diaDaSemana, somarDias } from '@pf/core-engine'
-import { Check, Clock, Lock, MoreHorizontal, RotateCcw } from 'lucide-react'
+import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { ItemSemana, Semana as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
+import { EditorBizu } from '../componentes/bizu'
+import { Modal } from '../componentes/modal'
 import { Botao, Cartao, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
@@ -35,6 +37,7 @@ type Acoes = {
 
 function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: { i: ItemSemana; s: DadosSemana; agora: string; acoes: Acoes; indice: number; arrastando: string | null; setArrastando(id: string | null): void }) {
   const [menu, setMenu] = useState(false)
+  const [bizu, setBizu] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   const feito = i.status === 'concluido'
   const reforco = i.kind === 'reinforcement'
@@ -103,11 +106,22 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
         )}
       </div>
 
+      {bizu && (
+        <Modal titulo={`Bizu · ${i.topico ?? titulo}`} onFechar={() => setBizu(false)}>
+          <EditorBizu alvo={{ metaItemId: i.id }} onSalvo={() => setBizu(false)} />
+        </Modal>
+      )}
+
       {menu && (
         <div role="menu" aria-label={nome} className="absolute top-8 right-0 z-20 flex w-52 flex-col gap-1 rounded-lg border border-bd bg-sf p-2 shadow-sombra">
           <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.concluir(i.id, true))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
             <Check size={14} aria-hidden /> Marcar como feito
           </button>
+          {i.kind !== 'deepening' && (
+            <button role="menuitem" type="button" onClick={() => (setMenu(false), setBizu(true))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+              <Lightbulb size={14} aria-hidden /> Bizu
+            </button>
+          )}
           <span className="px-2 pt-1 text-[11px] text-mu">Mover para</span>
           <div className="grid grid-cols-4 gap-1 px-1">
             {DIAS_CURTOS.map((d, k) => {

@@ -21,6 +21,8 @@ export type PendenteAtraso = {
   /** Teoria/Mapeamento de tópico que é pré-requisito de outro item pendente da semana */
   prereqDePendente?: boolean
   infracao?: boolean
+  /** Mapeamento criado pelo Detector de Falso Domínio (6.3): sempre Indispensável */
+  falsoDominio?: boolean
 }
 
 export type ResultadoAtraso = { ativo: boolean; pendente: number; capacidade: number; prioridade: Record<string, PrioridadeAtraso> }
@@ -33,7 +35,7 @@ export function classificarAtraso(pendentes: PendenteAtraso[], capacidade: numbe
   let soma = 0
   const resto: PendenteAtraso[] = []
   for (const x of pendentes) {
-    if (x.kind === 'reinforcement' || x.prereqDePendente || x.infracao) {
+    if (x.kind === 'reinforcement' || x.prereqDePendente || x.infracao || x.falsoDominio) {
       prioridade[x.id] = 'indispensavel'
       soma += x.duracaoMin
     } else if (x.kind === 'deepening') prioridade[x.id] = 'dispensavel'

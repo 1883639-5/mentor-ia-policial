@@ -25,7 +25,7 @@ export function Configuracoes() {
 
   if (!config) return null
 
-  const pasta = async (chave: 'pastaMateriais' | 'pastaBackup', titulo: string) => {
+  const pasta = async (chave: 'pastaMateriais' | 'pastaBackup' | 'pastaFlashcards', titulo: string) => {
     try {
       const p = await pf('escolherPasta', titulo)
       if (p) await salvarConfig({ [chave]: p })
@@ -55,14 +55,15 @@ export function Configuracoes() {
           {(
             [
               ['pastaMateriais', 'Pasta de materiais'],
-              ['pastaBackup', 'Pasta de backup']
+              ['pastaBackup', 'Pasta de backup'],
+              ['pastaFlashcards', 'Pasta dos flashcards (CSV)']
             ] as const
           ).map(([k, rot]) => (
             <div key={k} className="flex flex-col gap-1.5">
               <span className="text-xs text-mu">{rot}</span>
               <div className="flex items-center gap-2">
                 <span className={cx('num flex h-9 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-bg px-3 text-[13px]', !config[k] && 'text-mu')} title={config[k]}>
-                  {config[k] || 'Nenhuma pasta escolhida'}
+                  {config[k] || (k === 'pastaFlashcards' ? 'A - EXTRA\\Flashcards, dentro dos materiais' : 'Nenhuma pasta escolhida')}
                 </span>
                 <Botao onClick={() => void pasta(k, rot)}>
                   <FolderOpen size={14} aria-hidden /> Trocar

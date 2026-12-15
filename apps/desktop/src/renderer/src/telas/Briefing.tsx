@@ -2,12 +2,12 @@
 import { REGRAS_REFORCO, estadoReforco, textoPrazo } from '@pf/core-engine'
 import { Check, Play } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { Briefing2, ResumoBriefing } from '../../../shared/canais'
+import type { Briefing2, MudancaNivel, ResumoBriefing } from '../../../shared/canais'
 import { pf } from '../api'
 import { chipItem, rotuloItem } from '../itens'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { cabecalhoData, formatarNumero, formatarPct, horas } from '../formato'
+import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas } from '../formato'
 import { registrosDoDia } from '../sessoes'
 
 function Coruja() {
@@ -46,6 +46,12 @@ export function Briefing() {
   const [motor, setMotor] = useState<Briefing2 | null>(null)
   const lerMotor = useCallback(() => pf('briefingMotor').then(setMotor).catch((e: Error) => avisar('erro', e.message)), [avisar])
   useEffect(() => void lerMotor(), [lerMotor, versaoMotor])
+  const [niveis, setNiveis] = useState<MudancaNivel[]>([])
+  useEffect(() => {
+    void pf('mudancasNivel')
+      .then((l) => setNiveis(l.slice(0, 4)))
+      .catch(() => undefined)
+  }, [versaoMotor])
   const agora = new Date().toISOString()
 
   /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia. */
@@ -199,6 +205,49 @@ export function Briefing() {
               )
             })}
           </Cartao>
+
+          <Cartao aria-label="Arena hoje" className="flex flex-col gap-2.5 p-[18px]">
+            <div className="flex items-baseline justify-between">
+              <h2 className="m-0 font-titulo text-base font-bold">Arena</h2>
+              <button type="button" onClick={() => navegar('arena')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-fed-tx underline-offset-2 hover:underline">
+                Revisar agora
+              </button>
+            </div>
+            {motor && motor.arena.ativos === 0 ? (
+              <p className="m-0 text-sm text-mu">Nenhum card ainda. Importe os CSVs em Arena → Cards.</p>
+            ) : (
+              motor && (
+                <>
+                  <div className="flex items-baseline gap-2">
+                    <span className="num text-[30px] font-bold">{motor.arena.devidos}</span>
+                    <span className="text-sm text-mu">{motor.arena.devidos === 1 ? 'card vence hoje' : 'cards vencem hoje'}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-neutro-bg" aria-hidden>
+                    <div className="h-1.5 rounded-full bg-gold" style={{ width: `${Math.min(100, (motor.arena.minutosHoje / motor.arena.metaMin) * 100)}%` }} />
+                  </div>
+                  <span className="text-xs text-mu">
+                    {motor.arena.minutosHoje} de {motor.arena.metaMin} min hoje
+                  </span>
+                </>
+              )
+            )}
+          </Cartao>
+
+          {niveis.length > 0 && (
+            <Cartao aria-label="Histórico de nível" className="flex flex-col gap-2 p-[18px]">
+              <h2 className="m-0 font-titulo text-base font-bold">Histórico de nível</h2>
+              {niveis.map((n) => (
+                <div key={n.id} className="flex flex-col gap-0.5 border-t border-bd pt-2">
+                  <span className="text-sm font-semibold">
+                    {n.disciplina} · <span className="num">{n.de} → {n.para}</span>
+                  </span>
+                  <span className="text-xs leading-snug text-mu">
+                    {dataBR(hojeISO(new Date(n.criadoEm)))} · {n.motivo}
+                  </span>
+                </div>
+              ))}
+            </Cartao>
+          )}
 
           <Cartao className="flex flex-col gap-2.5 p-[18px]">
             <div className="flex items-baseline justify-between">

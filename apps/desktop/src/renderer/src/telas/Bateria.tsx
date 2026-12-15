@@ -1,9 +1,9 @@
 // SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1).
 import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, type Causa } from '@pf/core-engine'
 import { useEffect, useState } from 'react'
-import type { ReforcoCriado } from '../../../shared/canais'
+import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
-import { AvisoReforco } from '../componentes/reforco'
+import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
 import { dataCurta, formatarPct, horaSP } from '../formato'
@@ -51,6 +51,9 @@ export function Bateria() {
   const [causas, setCausas] = useState(ZERO_CAUSAS)
   const [salvando, setSalvando] = useState(false)
   const [reforco, setReforco] = useState<ReforcoCriado | null>(null)
+  const [falso, setFalso] = useState<FalsoDominio | null>(null)
+  const [topicoId, setTopicoId] = useState('')
+  const [topicos, setTopicos] = useState<TopicoEdital[]>([])
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
@@ -61,6 +64,14 @@ export function Bateria() {
   useEffect(() => {
     document.getElementById('campo-C')?.focus()
   }, [])
+
+  // Tópicos da disciplina escolhida (vazio até o edital oficial ser transcrito).
+  useEffect(() => {
+    setTopicoId('')
+    void pf('editalProgresso')
+      .then((e) => setTopicos(e.find((d) => d.id === disciplinaId)?.topicos ?? []))
+      .catch(() => setTopicos([]))
+  }, [disciplinaId])
 
   const N = C + E + B
   const r = N > 0 ? calcularBateria({ certas: C, erradas: E, brancos: B }) : null
@@ -79,6 +90,7 @@ export function Bateria() {
     try {
       const res = await pf('bateriaRegistrar', {
         disciplinaId,
+        ...(topicoId ? { topicoId } : {}),
         certas: C,
         erradas: E,
         brancos: B,
@@ -90,7 +102,8 @@ export function Bateria() {
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       avisar('ok', `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
-      setReforco(res.reforco)
+      setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)
+      setFalso(res.falsoDominio)
       if (preBateria) {
         setPreBateria(null)
         setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
@@ -126,6 +139,7 @@ export function Bateria() {
   return (
     <>
       <Titulo sobre={`BATERIA · ${dataCurta(new Date())}${preBateria ? ' · DO CRONÔMETRO' : ''}`}>Registrar bateria</Titulo>
+      {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
       {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
 
       <div className="grid grid-cols-5 items-start gap-4">
@@ -143,8 +157,13 @@ export function Bateria() {
             </label>
             <label className="flex flex-col gap-1.5 text-xs text-mu">
               Tópico (opcional)
-              <select disabled className={cx(campoBase, 'font-medium disabled:opacity-60')} title="Os tópicos entram com o edital oficial">
-                <option>Sem tópicos ainda</option>
+              <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'font-medium disabled:opacity-60')} title={topicos.length ? undefined : 'Os tópicos entram com o edital oficial'}>
+                <option value="">{topicos.length ? 'Sem tópico' : 'Sem tópicos ainda'}</option>
+                {topicos.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.titulo}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="flex flex-col gap-1.5 text-xs text-mu">

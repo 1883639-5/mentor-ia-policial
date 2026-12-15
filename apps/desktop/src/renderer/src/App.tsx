@@ -5,6 +5,7 @@ import { BarraLateral } from './componentes/navegacao'
 import { Paleta } from './componentes/paleta'
 import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
+import { Arena } from './telas/Arena'
 import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
 import { Configuracoes } from './telas/Configuracoes'
@@ -27,6 +28,7 @@ function Atalhos() {
       else if (k === '1') navegar('briefing')
       else if (k === '2') navegar('foco')
       else if (k === '3') navegar('semana')
+      else if (k === '4') navegar('arena')
       else if (k === 'b') navegar('bateria')
       else if (k === 's') navegar('simulados')
       else feito = false
@@ -54,6 +56,7 @@ function Conteudo() {
           {tela === 'briefing' && <Briefing />}
           {tela === 'semana' && <Semana />}
           {tela === 'foco' && <Foco />}
+          {tela === 'arena' && <Arena />}
           {tela === 'bateria' && <Bateria />}
           {tela === 'simulados' && <Simulados />}
           {tela === 'edital' && <Edital />}
