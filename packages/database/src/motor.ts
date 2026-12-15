@@ -225,7 +225,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
   const semanasDeUso = Math.floor((Date.parse(`${semana}T00:00:00Z`) - Date.parse(`${inicioDaSemana(inicioUso)}T00:00:00Z`)) / (7 * 86_400_000)) + 1
   const infracoes = new Set(topicos.filter((t) => t.infracao).map((t) => t.id))
 
-  const m = gerarMeta({ semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo }, p)
+  const m = gerarMeta({ semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo, ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}), maxMateriasDia: plano?.maxMateriasDia ?? null }, p)
 
   const id = existente?.id ?? uuidv7(Date.parse(agora))
   await b.transacao(async () => {
@@ -251,6 +251,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
         scheduledDate: it.data,
         dayOrder: it.ordem,
         createdAt: agora,
+        grupo: it.bloco ?? null,
         infracao: !!(it.topicoId && it.activityType === 'questoes' && infracoes.has(it.topicoId))
       })
     }
@@ -288,6 +289,8 @@ export type ItemSemana = {
   continuacao: boolean
   /** volta do ciclo (null fora do ciclo) */
   volta: number | null
+  /** 6.20: cards do mesmo bloco de estudo (teoria + questões) */
+  grupo: number | null
 }
 
 export type Semana = {
@@ -308,7 +311,7 @@ const SELECT_ITENS = `
          d.nome as disciplina, d.block_id as bloco, m.topic_id as topicoId, t.titulo as topico, m.duration_min as duracaoMin,
          m.scheduled_date as data, m.day_order as ordem, m.status, m.priority_delay as prioridade, m.expires_at as expiresAt,
          m.infracao, m.material_path as materialPath, m.is_favorite as favorita,
-         m.concluido_min as concluidoMin, m.parcial, m.origem_item_id is not null as continuacao, m.volta
+         m.concluido_min as concluidoMin, m.parcial, m.origem_item_id is not null as continuacao, m.volta, m.grupo
   from meta_items m
   left join disciplines d on d.id = m.discipline_id
   left join topics t on t.id = m.topic_id`

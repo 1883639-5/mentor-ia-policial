@@ -15,6 +15,9 @@ export type Planejamento = {
   voltaMin: Record<string, number>
   voltaAtual: number
   inicio: string
+  /** 6.20: null = blocos de 60 como antes */
+  blocoMin: number | null
+  maxMateriasDia: number | null
 }
 
 /** O planejamento ativo, ou null quando nunca foi criado um (vale o comportamento anterior: cronograma com todas as matérias). */
@@ -28,6 +31,8 @@ export async function planejamentoAtivo(b: Banco): Promise<Planejamento | null> 
     disciplinas: JSON.parse(r.disciplinasJson) as string[],
     voltaMin: r.voltaMinJson ? (JSON.parse(r.voltaMinJson) as Record<string, number>) : {},
     voltaAtual: r.voltaAtual,
-    inicio: r.inicio
+    inicio: r.inicio,
+    blocoMin: r.blocoMin ?? null,
+    maxMateriasDia: r.maxMateriasDia ?? null
   }
 }

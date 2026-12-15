@@ -1,0 +1,546 @@
+// Conteúdo da tela Ajuda (plano em docs/plano-blocos-ajuda.md). Escrito para qualquer pessoa que estude para a PF:
+// sem dados pessoais; os números vêm das regras da SPEC (Seção 6). Markdown enxuto: títulos (##), listas, **negrito**
+// e "> " para um destaque.
+
+export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
+
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[] }
+
+export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
+
+export const ARTIGOS: ArtigoAjuda[] = [
+  // ───────────── Começando ─────────────
+  {
+    id: 'o-que-e',
+    grupo: 'Começando',
+    titulo: 'O que é o PF Mentor',
+    texto: `O PF Mentor é um mentor de estudos para o concurso de Agente da Polícia Federal (banca Cebraspe). Ele monta o seu plano, acompanha o que você estuda e cobra o combinado, sem depender de internet nem de IA.
+
+## O que ele faz por você
+- Monta a **semana de estudo** a partir do edital, do seu nível em cada matéria e das horas que você tem.
+- Registra **baterias de questões** e **simulados** com a nota líquida do Cebraspe (cada erro anula um acerto).
+- Cria **reforços com prazo** quando o desempenho fica abaixo da régua.
+- Percebe o **falso domínio**: quando você acha que sabe uma matéria, mas as questões mostram o contrário.
+- Revisa o conteúdo com **flashcards** na Arena.
+- A cada quinzena, faz uma **avaliação** com orientações, compromissos e, se for o caso, uma bronca.
+
+## Como pensar no sistema
+Você só precisa fazer duas coisas: **estudar o que está no plano** e **registrar o que fez**. O resto (prioridades, reforços, níveis, avaliação) o Mentor calcula a partir dos seus registros. Quanto mais fiel o registro, melhor o conselho.
+
+> Todas as regras são fixas e explicadas nesta Ajuda. Nenhum número é inventado: se o Mentor diz que você precisa de mais questões, é porque os seus registros mostram isso.`,
+    veja: ['primeiro-uso', 'um-dia']
+  },
+  {
+    id: 'primeiro-uso',
+    grupo: 'Começando',
+    titulo: 'Primeiro uso',
+    texto: `Na primeira abertura, o app pede quatro coisas. Todas podem ser mudadas depois em Configurações.
+
+## 1. Seu nível em cada matéria
+De 1 a 4:
+- **1 · Nunca vi** a matéria.
+- **2 · Teoria incompleta**: já estudei uma parte.
+- **3 · Sem confiança**: vi tudo, mas erro muito.
+- **4 · Aparar arestas**: domino, falta lapidar.
+
+O nível muda o peso da matéria no plano: quanto mais baixo, mais tempo ela recebe. Ele também decide o tipo de estudo: nível 1 e 2 começam pela **Teoria**; nível 3 e 4 vão direto ao **Mapeamento** (revisar o conteúdo já visto).
+
+## 2. Tempo disponível por dia
+Minutos de segunda a domingo. A soma é o seu tempo semanal. Desse tempo, 15 minutos por dia ficam reservados para a Arena de flashcards.
+
+## 3. Pastas
+A pasta dos seus materiais (PDFs e documentos), para a busca, e a pasta de backup.
+
+## 4. Régua
+O aproveitamento mínimo que você aceita nas questões. O padrão é **60%**. Abaixo dela, o Mentor cria um reforço.`,
+    veja: ['cronograma-ou-ciclo', 'configuracoes']
+  },
+  {
+    id: 'um-dia',
+    grupo: 'Começando',
+    titulo: 'Um dia de estudo, do início ao fim',
+    texto: `## 1. Abra o Briefing
+O Briefing é a tela inicial. Ele mostra até 3 blocos de hoje, os flashcards que vencem e os reforços que expiram em menos de 48 h.
+
+## 2. Clique em Iniciar missão
+O cronômetro abre no primeiro bloco do dia. Estude até o fim do tempo ou pare quando terminar o conteúdo.
+
+## 3. Registre
+- Bloco de **teoria, mapeamento, lei seca ou revisão**: registre o tempo e diga se terminou o conteúdo ou parou no meio.
+- Bloco de **questões**: lance a bateria (certas, erradas, em branco e a causa de cada erro). O card é concluído junto.
+
+## 4. Faça a Arena
+Os flashcards do dia levam de 10 a 15 minutos.
+
+## 5. Siga para o próximo bloco
+Repita até o fim do tempo do dia. O que ficar para trás o Mentor reorganiza: se a semana apertar, ele entra no Modo Atraso e diz o que é indispensável.
+
+> Estudou fora do app? Use **Registrar só o tempo** ou lance a bateria depois, com a data em que você estudou.`,
+    veja: ['briefing', 'bateria', 'registrar-tempo']
+  },
+
+  // ───────────── Planejar ─────────────
+  {
+    id: 'cronograma-ou-ciclo',
+    grupo: 'Planejar',
+    titulo: 'Cronograma ou Ciclo',
+    texto: `Em **Semana › Novo planejamento** você escolhe como o Mentor organiza o estudo.
+
+## Cronograma
+Cada bloco tem **dia marcado**. Toda segunda-feira a semana é refeita. Você pode arrastar os cards para outro dia, respeitando a trava didática. É bom para quem tem rotina fixa.
+
+## Ciclo
+Não há datas: há uma **sequência de sessões** que você segue na ordem. Uma volta do ciclo equivale a mais ou menos uma semana do seu tempo. Faltou um dia? Nada atrasa: você continua de onde parou. É bom para quem tem horários que mudam.
+
+No Ciclo, cada matéria recebe na volta um tempo proporcional à prioridade dela, arredondado em meias horas (mínimo de 30 min). Você pode ajustar esses minutos em **Ajustar a volta**; o que já foi estudado na volta é descontado.
+
+## Os passos do assistente
+1. **Modo**: Cronograma ou Ciclo.
+2. **Matérias**: quais entram agora. O Mentor sugere as de maior prioridade; as outras ficam em espera, sem perder histórico.
+3. **Conteúdo**: o Mentor escolhe o assunto ou você estuda livre.
+4. **Blocos**: a duração de cada bloco e o máximo de matérias por dia.
+5. **Resumo**: quanto cada matéria recebe, antes de criar.
+
+> Criar um planejamento novo tira os cards pendentes do plano anterior. O que você já registrou, os reforços e as continuações ficam.`,
+    veja: ['como-monta', 'blocos', 'mentor-ou-livre']
+  },
+  {
+    id: 'como-monta',
+    grupo: 'Planejar',
+    titulo: 'Como o Mentor monta a semana',
+    texto: `Toda segunda-feira (ou quando você pede **Regerar semana**), o Mentor calcula a semana sozinho, sem IA, seguindo sempre a mesma ordem.
+
+## 1. Tempo de cada dia
+A disponibilidade do dia, menos os 15 minutos da Arena.
+
+## 2. Reforços primeiro
+Reforços com prazo entram antes de vencer, do mais urgente ao mais folgado.
+
+## 3. Blocos
+O resto do dia vira blocos do tamanho escolhido no planejamento. Se sobrar 30 minutos ou mais, a sobra vira um bloco menor.
+
+## 4. Quanto cada matéria recebe
+A prioridade da matéria é o **peso dela na prova** (a fração das questões) vezes o **fator do seu nível**: 1,5 no nível 1; 1,25 no nível 2; 1,0 no nível 3; 0,6 no nível 4. Os blocos são divididos nessa proporção. Quanto mais cobrada e mais fraca a matéria, mais blocos.
+
+## 5. O que estudar em cada bloco
+Na ordem de prioridade:
+1. tópico com reforço vencido (infração): **questões** dele;
+2. no máximo uma **revisão** por matéria na semana, de um tópico estudado há 7 dias ou mais;
+3. tópico já estudado e ainda sem bateria: **questões**;
+4. o próximo tópico **liberado** (com os pré-requisitos já vistos): teoria, mapeamento ou lei seca, conforme o seu nível;
+5. a partir da 3ª semana, o último bloco da matéria com mais blocos vira um **Teste** (bateria mista de 30 itens ou mais).
+
+## 6. Distribuir nos dias
+Intercalando as matérias, com no máximo 2 blocos da mesma matéria por dia e respeitando o seu limite de matérias por dia. O pré-requisito vem antes do tópico que depende dele. O que não couber fica na **bandeja**.
+
+> Por que teoria e depois questões? A teoria sozinha dá a sensação de que você sabe. As questões mostram o que ficou, e a bateria registrada alimenta os reforços e a avaliação.`,
+    veja: ['blocos', 'teoria-questoes', 'reforcos']
+  },
+  {
+    id: 'blocos',
+    grupo: 'Planejar',
+    titulo: 'Blocos e limite de matérias por dia',
+    texto: `No passo **Blocos** do novo planejamento você define duas coisas.
+
+## Duração do bloco
+1h, 1h20, 1h30, 2h, 2h30 ou 3h. Um bloco é sempre **uma matéria só**.
+- Bloco de **até 1h**: um card só (teoria **ou** questões).
+- Bloco **acima de 1h**: a teoria e as questões do **mesmo tópico**, na proporção de 2/3 e 1/3. Um bloco de 2h tem 1h20 de teoria e 40 min de questões.
+
+Se o tempo do dia não fecha em blocos inteiros, a sobra de 30 min ou mais vira um último bloco menor. Exemplo: 3h30 livres com blocos de 2h viram um bloco de 2h e outro de 1h30.
+
+## Máximo de matérias por dia
+De 1 a 5, ou sem limite. O padrão é 3. Estudar muitas matérias no mesmo dia espalha a atenção; com o limite, cada dia fica mais focado. Reforços não contam no limite.
+
+## E se eu quiser 5 horas de uma matéria no dia?
+Cada matéria tem no máximo **2 blocos por dia**. Com blocos de 2h30, isso dá 5h da mesma matéria.
+
+## Teoria que acaba antes
+Se você terminar a teoria antes do previsto e marcar **Terminei o conteúdo**, o tempo que sobrou passa para as questões do mesmo bloco.
+
+> Na Semana, os cards do mesmo bloco aparecem juntos num quadro com a matéria e a duração.`,
+    veja: ['cronograma-ou-ciclo', 'teoria-questoes']
+  },
+  {
+    id: 'mentor-ou-livre',
+    grupo: 'Planejar',
+    titulo: 'O Mentor escolhe ou Livre',
+    texto: `## O Mentor escolhe
+Cada bloco já vem com o tópico, nesta ordem de prioridade:
+1. **Mais cobrado**: a incidência do tópico nas provas, tirada dos dossiês da matéria (alta, média ou baixa). Tópico sem dado conta como média.
+2. **Necessário**: ainda não visto vem antes do já visto.
+3. **Introdutório**: se um tópico depende de outro, o pré-requisito entra logo antes.
+4. **Reforço**: revisões e questões de tópicos já vistos, no último bloco da matéria na semana.
+
+Reforços com prazo e tópicos em infração continuam na frente.
+
+A incidência pode ser ajustada na tela **Edital**. O seu ajuste vale mais que o do dossiê e pode ser limpo para voltar ao original.
+
+## Livre
+Os blocos têm só a matéria e o tempo. Você decide o assunto na hora e, ao registrar, informa o tipo (teoria, mapeamento, lei seca, questões ou revisão) e, se quiser, o tópico. Não há Teste da semana.`,
+    veja: ['como-monta', 'edital']
+  },
+  {
+    id: 'teoria-questoes',
+    grupo: 'Planejar',
+    titulo: 'Teoria, questões, revisão e teste',
+    texto: `## Tipos de bloco
+- **Teoria**: primeiro contato com o tópico (níveis 1 e 2).
+- **Mapeamento**: revisar e esquematizar o que você já viu (níveis 3 e 4).
+- **Lei Seca**: leitura da lei, no lugar da teoria, nos tópicos marcados como lei seca (a partir do nível 2).
+- **Questões**: bateria de questões do tópico. Conta no placar.
+- **Revisão**: retomar um tópico estudado há 7 dias ou mais. No máximo uma por matéria por semana; a seguinte só 30 dias depois.
+- **Teste**: bateria mista da matéria (30 itens ou mais), a partir da 3ª semana de uso.
+- **Estudo livre**: só no conteúdo Livre.
+
+## Quando um tópico conta como visto
+O progresso do tópico no edital soma:
+- **40%** quando a teoria ou o mapeamento é concluído;
+- **40%** quando há uma bateria válida (10 questões ou mais);
+- **20%** quando há uma revisão concluída.
+
+Marcar **Parei no meio** não conta o tópico como visto: nasce um card de continuação com o que faltou (se faltar 15 min ou mais).
+
+## Trava didática
+Um tópico não pode ser estudado antes do seu pré-requisito. Se você arrastar a teoria de DRE para antes da de Escrituração, o card volta para o lugar e o app explica por quê.`,
+    veja: ['como-monta', 'bateria']
+  },
+  {
+    id: 'reforcos',
+    grupo: 'Planejar',
+    titulo: 'Reforços e prazos',
+    texto: `Um reforço é uma tarefa curta, com prazo, criada quando uma bateria de 10 questões ou mais fica abaixo da régua.
+
+## O nível depende da distância até a régua
+| Distância | Nível | Duração | Prazo |
+|---|---|---|---|
+| até 15 pontos | Leve | 15 min | 96 h |
+| de 15 a 30 pontos | Médio | 20 min | 72 h |
+| mais de 30 pontos | Intenso | 30 min | 48 h |
+
+Em matéria de peso alto (20% da prova ou mais), o reforço sobe um nível.
+
+## O que fazer no reforço
+- **Leve**: reler o Bizu do tópico e fazer 10 questões.
+- **Médio**: reler o Bizu, mapear os erros da bateria e fazer 15 questões.
+- **Intenso**: reler o trecho do material e fazer 20 questões.
+
+## Prazo
+- Faltando menos de 24 h, o reforço fica em vermelho.
+- Venceu sem fazer: vira **infração**, e as questões daquele tópico entram como indispensáveis na próxima semana.
+- Há no máximo um reforço aberto por tópico; uma bateria ruim nova mantém o nível mais alto e o prazo mais curto.
+
+O reforço não se divide: se você fizer só parte, ele continua pendente com o que falta e o mesmo prazo.`,
+    veja: ['falso-dominio', 'bateria']
+  },
+  {
+    id: 'modo-atraso',
+    grupo: 'Planejar',
+    titulo: 'Modo Atraso e bandeja',
+    texto: `## Modo Atraso
+O Mentor compara o que falta da semana com o tempo que você ainda tem até domingo. Se não couber, ele entra no **Modo Atraso** e classifica cada card:
+- **Indispensável**: reforços, pré-requisitos de outros cards e infrações, e o que for mais importante até o seu tempo acabar;
+- **Desejável**: o que caberia com 30% a mais de tempo;
+- **Dispensável**: aprofundamentos e o resto. Ficam ocultos e voltam como candidatos na semana seguinte.
+
+A importância de cada card é o peso da matéria vezes o fator do nível vezes o tipo (teoria e questões valem mais que revisão e teste). O modo desliga sozinho quando a semana volta a caber.
+
+## Bandeja
+É onde ficam os cards que não couberam em nenhum dia e as continuações de "Parei no meio". Arraste um card da bandeja para um dia quando tiver tempo.
+
+## Aprofundamento
+Um card opcional para o tempo que sobra no dia: você escolhe a matéria.`,
+    veja: ['como-monta']
+  },
+
+  // ───────────── Estudar e registrar ─────────────
+  {
+    id: 'briefing',
+    grupo: 'Estudar e registrar',
+    titulo: 'Briefing e Iniciar missão',
+    texto: `O Briefing é a ordem do dia. Ele mostra só o essencial:
+1. até **3 blocos** de hoje: reforços primeiro, depois os indispensáveis e o resto por importância;
+2. quantos **flashcards** vencem hoje na Arena;
+3. os **reforços** que expiram em menos de 48 h.
+
+Também aparecem os avisos do Inspetor Coruja, a avaliação da quinzena quando fica pronta e o andamento dos compromissos.
+
+**Iniciar missão** (Enter) abre o cronômetro no primeiro bloco.
+
+No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas últimas 24 h.`,
+    veja: ['um-dia', 'cronometro']
+  },
+  {
+    id: 'cronometro',
+    grupo: 'Estudar e registrar',
+    titulo: 'Cronômetro',
+    texto: `O cronômetro de foco (Ctrl 2) mede o tempo de um bloco da semana ou de um estudo avulso.
+
+- Ao terminar um bloco de teoria, mapeamento, lei seca ou revisão, registre o tempo e escolha **Terminei o conteúdo** ou **Parei no meio**.
+- Num bloco de questões, o fim do cronômetro abre o registro da bateria já preenchido com a matéria, o tópico e o tempo.
+
+## Terminei ou parei no meio?
+- **Terminei o conteúdo**: o card é concluído com o tempo real, mesmo que menor que o previsto, e o tópico conta como visto. Num bloco de teoria e questões, o tempo que sobrou da teoria passa para as questões.
+- **Parei no meio**: o card é concluído com o tempo real, mas o tópico não conta como visto. Se faltaram 15 min ou mais, nasce um card de continuação na bandeja.`,
+    veja: ['bateria', 'registrar-tempo']
+  },
+  {
+    id: 'bateria',
+    grupo: 'Estudar e registrar',
+    titulo: 'Bateria de questões e calculadora Cebraspe',
+    texto: `Uma bateria é um conjunto de questões de uma matéria (e, se quiser, de um tópico) resolvidas de uma vez. Registre em **Registrar bateria** (Ctrl B).
+
+## O que informar
+- matéria e tópico;
+- **C** certas, **E** erradas e **B** em branco;
+- se você revisou antes;
+- quando viu o gabarito (após cada questão, ao final ou não consultou);
+- a **causa de cada erro** (a soma das causas é igual ao número de erradas).
+
+## A conta do Cebraspe
+- **Nota líquida** = certas − erradas. Cada erro anula um acerto.
+- **Aproveitamento líquido (AL)** = nota líquida ÷ total de questões.
+- **Taxa de acerto** = certas ÷ respondidas.
+- **Agressividade** = respondidas ÷ total.
+
+A calculadora classifica o seu jeito de responder:
+- **Agressivo demais**: responde 80% ou mais e acerta menos de 65% do que responde. Os erros estão anulando os acertos.
+- **Conservador demais**: responde menos de 70% e acerta 85% ou mais do que responde. Você está deixando pontos na mesa.
+- **Equilibrado**: os outros casos.
+
+> No Cebraspe, responder só compensa quando a sua chance de acerto passa de 50%.
+
+Bateria com 10 questões ou mais é **válida**: conta para o edital, os reforços e o falso domínio.`,
+    veja: ['causas', 'reforcos', 'falso-dominio']
+  },
+  {
+    id: 'causas',
+    grupo: 'Estudar e registrar',
+    titulo: 'As 6 causas de erro',
+    texto: `Toda questão errada tem uma causa. Classificar o erro é o que permite ao Mentor dar o remédio certo.
+
+| Causa | O que é | Remédio |
+|---|---|---|
+| Desconhecimento | Você nunca viu aquilo | Voltar à teoria do tópico antes da próxima bateria |
+| Esquecimento | Já viu, mas não lembrou | Revisão espaçada e flashcards |
+| Confusão conceitual | Misturou dois conceitos parecidos | Montar um quadro comparando os dois |
+| Interpretação | Entendeu errado o que a questão pedia | Ler o enunciado duas vezes e reescrever o comando |
+| Falta de atenção | Sabia, mas errou por descuido | Sublinhar o comando (CERTO, ERRADO, EXCETO) antes de marcar |
+| Falta de tempo | Chutou ou correu | Treinar com tempo e deixar em branco o que não sabe |
+
+Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`,
+    veja: ['bateria', 'paineis', 'avaliacao']
+  },
+  {
+    id: 'registrar-tempo',
+    grupo: 'Estudar e registrar',
+    titulo: 'Registrar só o tempo e estudo fora do app',
+    texto: `- No card aberto da Semana, **Registrar estudo** grava minutos (atalhos de 15, 30, 45 e 60 ou o que falta) e, se foi em outro momento, a data de início.
+- **Registrar só o tempo** serve para um bloco de questões em que você não quer lançar o placar.
+- Estudou algo fora do plano? Use **Registrar estudo manual**, no Cronômetro ou no Histórico.
+- Uma bateria pode ser lançada depois, com a data em que você a fez.
+
+## Errou um registro?
+- **Desfazer registro** no card apaga as sessões dele e o devolve a pendente.
+- Baterias se editam ou se excluem no **Histórico** (Ctrl 7).`,
+    veja: ['cronometro', 'historico']
+  },
+  {
+    id: 'bizu',
+    grupo: 'Estudar e registrar',
+    titulo: 'Bizu e favoritas',
+    texto: `O **Bizu** é a sua anotação de um tópico: o resumo, a pegadinha, a regra que você sempre esquece. Ele aceita títulos, listas e negrito. Os reforços pedem para reler o Bizu, então vale escrever logo depois da teoria.
+
+Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, com etiquetas. Use para montar a revisão de véspera.`,
+    veja: ['reforcos', 'paineis']
+  },
+  {
+    id: 'arena',
+    grupo: 'Estudar e registrar',
+    titulo: 'Arena de flashcards',
+    texto: `A Arena (Ctrl 4) é a revisão diária de flashcards, de 10 a 15 minutos. O agendamento usa o algoritmo FSRS: cada card volta no momento em que você está para esquecê-lo, buscando 90% de lembrança, com intervalo máximo de 180 dias. Entram até 20 cards novos por dia.
+
+## Dois tipos de card
+- **Cebraspe**: uma afirmativa que você julga **Certo** ou **Errado**. Se errar, o app mostra a pegadinha e o fundamento e o card volta logo. Se acertar, você diz se foi com dúvida, com certeza ou fácil.
+- **Pergunta e resposta**: você pensa, revela a resposta e diz como foi.
+
+## De onde vêm os cards
+- você cria;
+- importação de CSV com duas colunas (pergunta e resposta);
+- um erro do Caderno de Erros vira rascunho com um clique;
+- a IA pode criar rascunhos, sempre com a fonte. Rascunhos só entram na fila depois que você os valida.`,
+    veja: ['materiais']
+  },
+  {
+    id: 'simulados',
+    grupo: 'Estudar e registrar',
+    titulo: 'Simulados',
+    texto: `Você faz e corrige o simulado fora do app. Em **Simulados** (Ctrl S), lança só o **placar por matéria**: certas, erradas e em branco, mais título, data e, se quiser, o arquivo e as causas dos erros.
+
+- Questões anuladas: não lance (o total da matéria fica menor).
+- O app mostra na hora a nota líquida por bloco da prova e no total.
+- Cada matéria com 8 questões ou mais passa pelas mesmas regras de uma bateria: pode gerar reforço e falso domínio. Os reforços de simulado entram na semana seguinte.`,
+    veja: ['bateria', 'reforcos']
+  },
+
+  // ───────────── Acompanhar ─────────────
+  {
+    id: 'avaliacao',
+    grupo: 'Acompanhar',
+    titulo: 'Avaliação quinzenal',
+    texto: `A cada duas semanas (segunda a domingo), o Inspetor Coruja avalia a quinzena que fechou. A avaliação fica pronta na primeira abertura do app depois do fechamento, e o Briefing avisa até você ler. O histórico fica em **Painéis › Avaliações**.
+
+## O que ela traz
+1. **Desempenho**: atividades feitas, horas contra o plano, frequência, sequência e acerto líquido.
+2. **Compromissos** da quinzena anterior: cumprido, em parte (70% ou mais) ou não cumprido, com o número real.
+3. **Assuntos para revisão**: crítico abaixo de 60% de acerto, atenção abaixo de 70%, ajuste fino abaixo de 80%. Menos de 10 questões é amostra pequena.
+4. **Padrão de erros**: a causa que domina cada matéria e a contramedida.
+5. **Eficiência**: tempo real contra o previsto por tipo de estudo, e quanto do tempo foi em questões (o ideal é 30% ou mais).
+6. **Ritmo**: tópicos vistos por semana e quando a primeira passada pelo edital termina nesse ritmo.
+7. **Orientações**: de 3 a 7, cada uma com um número que será conferido. As de acerto têm **Pôr na semana**.
+8. **Recado do Coruja**.
+
+## O tom
+O tom sai das regras, nunca do humor:
+- **Reconhecimento**: frequência de 85% ou mais e 90% ou mais das horas do plano.
+- **Ajuste**: o caso comum.
+- **Alerta**: horas abaixo de 70% do plano, acerto caindo 5 pontos ou reforço vencido.
+- **Bronca**: terceiro alerta seguido, estudo em menos da metade dos dias ou a maioria dos compromissos sem cumprir.
+
+Em Configurações › Mentoria você define a data-alvo da primeira passada e um contexto pessoal, que entra no texto nos tons calmos.`,
+    veja: ['causas', 'paineis']
+  },
+  {
+    id: 'paineis',
+    grupo: 'Acompanhar',
+    titulo: 'Painéis',
+    texto: `Em **Painéis** (Ctrl 5):
+- **Benchmark**: a nota projetada (o acerto líquido das últimas 4 semanas em cada bloco da prova, vezes as questões do bloco) contra as notas de corte que você cadastra.
+- **Desempenho**: o acerto líquido por matéria e por bloco ao longo do tempo.
+- **Padrão de Erros**: as 6 causas por matéria.
+- **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59.
+- **Favoritas**: os cards marcados com estrela.
+- **Avaliações**: o histórico das avaliações quinzenais.`,
+    veja: ['avaliacao', 'causas']
+  },
+  {
+    id: 'falso-dominio',
+    grupo: 'Acompanhar',
+    titulo: 'Falso domínio e níveis',
+    texto: `Falso domínio é achar que sabe uma matéria que as questões mostram que você não sabe.
+
+## Quando dispara
+Numa matéria que você declarou nível 3 ou 4, as **duas últimas baterias válidas** foram feitas **sem revisar antes** e ficaram abaixo de **70%**.
+
+## O que acontece
+- o nível usado pelo Mentor cai um ponto;
+- entra um Mapeamento de 60 min da matéria na semana, como indispensável;
+- entra um Reforço Intenso (30 min, 48 h);
+- o Coruja dá o alerta.
+
+## Como recupera
+Quando as **três últimas baterias válidas** ficam em 70% ou mais, o nível sobe um ponto, até voltar ao que você declarou.`,
+    veja: ['reforcos', 'bateria']
+  },
+  {
+    id: 'edital',
+    grupo: 'Acompanhar',
+    titulo: 'Edital, incidência e Histórico',
+    texto: `## Edital
+A árvore do edital mostra o progresso de cada tópico e de cada matéria (a média dos tópicos), o seu nível e o Bizu. É também onde você ajusta a **incidência** de um tópico (alta, média ou baixa).
+
+## Histórico
+O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bateria pode ser editada ou excluída ali.`,
+    veja: ['mentor-ou-livre', 'registrar-tempo']
+  },
+  {
+    id: 'materiais',
+    grupo: 'Acompanhar',
+    titulo: 'Materiais, busca e Caderno de Erros',
+    texto: `Em **Materiais** (Ctrl 6), o app indexa os PDFs e documentos da sua pasta de materiais e permite buscar qualquer termo, com o documento e a página.
+
+- A indexação roda ao abrir o app, a cada 30 min e pelo botão **Reindexar**, sem travar a tela.
+- PDF escaneado (sem texto) aparece marcado: a busca não o alcança.
+- Atalhos do Google Docs precisam ser baixados como .docx na mesma pasta.
+- O **Caderno de Erros** (.docx) é separado em uma entrada por questão, e cada uma pode virar rascunho de flashcard.`,
+    veja: ['arena']
+  },
+
+  // ───────────── Sistema ─────────────
+  {
+    id: 'configuracoes',
+    grupo: 'Sistema',
+    titulo: 'Configurações e backup',
+    texto: `Em **Configurações**:
+- **Pastas**: a de materiais e a de backup.
+- **Backup**: uma cópia do banco de dados na pasta de backup. Guarde essa pasta num lugar sincronizado.
+- **Régua e aparência**: a régua de acerto (padrão 60%) e o tema claro ou escuro (Ctrl Shift L).
+- **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação quinzenal.
+- **Tempo disponível por dia**: os minutos de segunda a domingo, usados sempre que a semana é gerada.`,
+    veja: ['primeiro-uso']
+  },
+  {
+    id: 'coruja',
+    grupo: 'Sistema',
+    titulo: 'Inspetor Coruja no Escritório',
+    texto: `Quem usa o Escritório de Agentes vê o **Inspetor Coruja** numa das mesas. O PF Mentor grava um arquivo de status, e o Escritório só o lê. Por isso, o Coruja continua avisando mesmo com o app fechado.
+
+O balão mostra um aviso por vez, do mais urgente ao mais calmo: reforço com menos de 24 h, avaliação não lida (borda vermelha quando é bronca), alertas, andamento dos compromissos e a fala do dia. **Ciente** esconde o aviso até o dia seguinte; **Abrir PF Mentor** e **Ler avaliação** abrem o app.
+
+O Escritório é opcional: o PF Mentor funciona sem ele.`,
+    veja: ['avaliacao']
+  },
+  {
+    id: 'atalhos',
+    grupo: 'Sistema',
+    titulo: 'Atalhos de teclado',
+    texto: `| Atalho | O que faz |
+|---|---|
+| Ctrl K | Busca e comandos (inclui os artigos desta Ajuda) |
+| F1 | Abre esta Ajuda |
+| Ctrl 1 | Briefing |
+| Ctrl 2 | Cronômetro |
+| Ctrl 3 | Semana |
+| Ctrl 4 | Arena |
+| Ctrl 5 | Painéis |
+| Ctrl 6 | Materiais |
+| Ctrl 7 | Histórico |
+| Ctrl B | Registrar bateria |
+| Ctrl S | Simulados |
+| Ctrl Shift L | Tema claro ou escuro |
+| Enter | Iniciar missão, no Briefing |
+| Esc | Fecha janelas e painéis |`,
+    veja: []
+  },
+  {
+    id: 'glossario',
+    grupo: 'Sistema',
+    titulo: 'Glossário',
+    texto: `| Termo | Significado |
+|---|---|
+| Acerto líquido (AL) | Nota líquida ÷ total de questões, em % |
+| Aprofundamento | Tempo opcional que sobra no dia; você escolhe a matéria |
+| Bandeja | Cards sem dia: não couberam na semana ou são continuações |
+| Bateria | Questões de uma matéria resolvidas de uma vez; válida com 10 ou mais |
+| Bloco (do plano) | Tempo contínuo de uma matéria, de 1h a 3h |
+| Bloco (da prova) | Uma das 3 partes da prova, com número de itens próprio |
+| Card | Uma tarefa da semana: um tipo de estudo, um tópico e um tempo |
+| Continuação | Card com o que faltou de um "Parei no meio" |
+| Infração | Reforço que venceu sem ser feito |
+| Nível | 1 nunca vi · 2 teoria incompleta · 3 sem confiança · 4 aparar arestas |
+| Nota líquida | Certas − erradas |
+| Peso | Fração das questões da prova que é da matéria |
+| Régua | Acerto líquido mínimo aceito (padrão 60%) |
+| Reforço | Tarefa curta com prazo, criada por desempenho abaixo da régua |
+| Sessão | Um passo da sequência do Ciclo |
+| Volta | Uma passada completa pela sequência do Ciclo |`,
+    veja: []
+  }
+]
+
+/** Texto sem acento e em minúsculas, para a busca. */
+export const normalizar = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()

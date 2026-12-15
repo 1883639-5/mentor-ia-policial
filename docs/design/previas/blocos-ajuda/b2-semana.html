@@ -1,0 +1,45 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:1;min-height:0}
+.col{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:10px 8px;display:flex;flex-direction:column;gap:8px}
+.col.hoje{border:2px solid var(--gold)}
+.cab{display:flex;justify-content:space-between;align-items:baseline}.cab span{font:600 11px 'JetBrains Mono';color:var(--mu)}.cab b{font:800 18px 'Plus Jakarta Sans'}
+.bloco{border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bg)}
+.bloco .t{padding:6px 8px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;gap:4px;border-bottom:1px solid var(--bd)}
+.bloco .t span{font:600 10.5px 'JetBrains Mono';color:var(--mu)}
+.it{padding:6px 8px;font-size:11.5px;line-height:1.3;display:flex;flex-direction:column;gap:2px}
+.it+.it{border-top:1px dashed var(--bd)}
+.it em{font-style:normal;font:500 10.5px 'JetBrains Mono';color:var(--mu)}
+.it.ok{opacity:.55}.ref{border-color:var(--al)}.ref .t{color:var(--al-tx)}
+.leg{display:flex;gap:8px;font-size:12px;align-items:center}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div><a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a><a  style="margin-top:auto">Ajuda<span>F1</span></a></nav>
+<main class="main"><div class="sobre">SEMANA 14 – 20 DEZ · CRONOGRAMA · MENTOR ESCOLHE · BLOCOS DE 2H · ATÉ 3 MATÉRIAS POR DIA</div>
+<div class="row" style="justify-content:space-between"><h1>Meta da semana</h1><div class="row"><span class="btn">Novo planejamento</span><span class="btn">Regerar semana</span></div></div>
+<div class="leg"><span class="chip c-teo">Teoria</span><span class="chip c-que">Questões</span><span class="chip c-ref">Reforço</span><span class="mu">Cada bloco é uma matéria; dentro dele, os cards seguem em ordem.</span></div>
+<div class="cols">
+<div class="col"><div class="cab"><span>SEG</span><b>14</b></div><span class="num mu" style="font-size:11px">3h30 de 3h30</span>
+<div class="bloco"><div class="t">Informática<span>2h</span></div><div class="it ok">Noções de sistema operacional<em>Teoria · 1h20 ✓</em></div><div class="it ok">Questões do tópico<em>40 min ✓</em></div></div>
+<div class="bloco"><div class="t">Português<span>1h30</span></div><div class="it ok">Compreensão de textos<em>Teoria · 1h ✓</em></div><div class="it ok">Questões do tópico<em>30 min ✓</em></div></div></div>
+<div class="col hoje"><div class="cab"><span style="color:var(--gold-tx)">TER</span><b>15</b></div><span class="num mu" style="font-size:11px">0 min de 3h30</span>
+<div class="bloco ref"><div class="t">Reforço · Contab.<span>30</span></div><div class="it">Patrimônio<em>Intenso · vence em 20 h</em></div></div>
+<div class="bloco" style="border-color:var(--gold)"><div class="t">Informática<span>2h</span></div><div class="it">Redes de computadores<em>Teoria · 1h20</em></div><div class="it">Questões do tópico<em>40 min</em></div></div>
+<div class="bloco"><div class="t">Contabilidade<span>1h</span></div><div class="it">Atos e fatos administrativos<em>Teoria · 1h</em></div></div></div>
+<div class="col"><div class="cab"><span>QUA</span><b>16</b></div><span class="num mu" style="font-size:11px">0 min de 3h30</span>
+<div class="bloco"><div class="t">Raciocínio Lógico<span>2h</span></div><div class="it">Estruturas lógicas<em>Teoria · 1h20</em></div><div class="it">Questões do tópico<em>40 min</em></div></div>
+<div class="bloco"><div class="t">D. Constitucional<span>1h30</span></div><div class="it">Direitos fundamentais<em>Lei Seca · 1h</em></div><div class="it">Questões do tópico<em>30 min</em></div></div></div>
+<div class="col"><div class="cab"><span>QUI</span><b>17</b></div><span class="num mu" style="font-size:11px">0 min de 3h30</span>
+<div class="bloco"><div class="t">Contabilidade<span>2h</span></div><div class="it">Questões: Atos e fatos<em>40 min · fixação</em></div><div class="it">Escrituração<em>Teoria · 1h20</em></div></div>
+<div class="bloco"><div class="t">Português<span>1h30</span></div><div class="it">Tipos e gêneros textuais<em>Teoria · 1h</em></div><div class="it">Questões do tópico<em>30 min</em></div></div></div>
+<div class="col"><div class="cab"><span>SEX</span><b>18</b></div><span class="num mu" style="font-size:11px">0 min de 3h30</span>
+<div class="bloco"><div class="t">D. Administrativo<span>2h</span></div><div class="it">Centralização e desconcentração<em>Teoria · 1h20</em></div><div class="it">Questões do tópico<em>40 min</em></div></div>
+<div class="bloco"><div class="t">Informática<span>1h30</span></div><div class="it">Segurança da informação<em>Teoria · 1h</em></div><div class="it">Questões do tópico<em>30 min</em></div></div></div>
+<div class="col"><div class="cab"><span>SÁB</span><b>19</b></div><span class="num mu" style="font-size:11px">0 min de 5h</span>
+<div class="bloco"><div class="t">Raciocínio Lógico<span>2h</span></div><div class="it">Lógica de argumentação<em>Teoria · 1h20</em></div><div class="it">Questões do tópico<em>40 min</em></div></div>
+<div class="bloco"><div class="t">Raciocínio Lógico<span>2h</span></div><div class="it">Equivalências lógicas<em>Teoria · 1h20</em></div><div class="it">Questões do tópico<em>40 min</em></div></div>
+<div class="bloco"><div class="t">Informática<span>1h</span></div><div class="it">Questões: Redes<em>1h</em></div></div></div>
+<div class="col"><div class="cab"><span>DOM</span><b>20</b></div><span class="num mu" style="font-size:11px">0 min de 45 min</span>
+<div class="bloco"><div class="t">Português<span>45</span></div><div class="it">Questões: Compreensão<em>45 min</em></div></div></div>
+</div>
+<span class="mu" style="font-size:12px">No sábado (5h) cabem dois blocos de 2h da mesma matéria e um de 1h. Na quinta, o bloco começa pelas questões pendentes e as questões de Escrituração vão para o próximo bloco de Contabilidade. Teoria que termina antes passa o tempo que sobrou para as questões do mesmo bloco.</span>
+</main></body></html>

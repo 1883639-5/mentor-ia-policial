@@ -1,0 +1,37 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+body{position:relative}
+.fundo{position:absolute;inset:0;background:rgb(5 7 11/.72)}[data-tema=claro] .fundo{background:rgb(15 23 42/.45)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:780px;background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgb(0 0 0/.35)}
+.passos{display:flex;gap:6px}.passos span{flex:1;font-size:12px;font-weight:600;color:var(--mu);border-top:3px solid var(--bd);padding-top:7px}
+.passos span.ok{border-color:var(--ok);color:var(--ok-tx)}.passos span.on{border-color:var(--gold);color:var(--gold-tx)}
+.pe{display:flex;justify-content:space-between;align-items:center}
+.fake{opacity:.35;pointer-events:none}
+.campo{display:flex;flex-direction:column;gap:7px}.campo b{font-size:14px}.campo .mu{font-size:12.5px}
+.seg span{padding:6px 13px}
+.dia{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.linha{display:flex;gap:6px;height:46px}
+.bk{border-radius:8px;border:1px solid var(--bd);background:var(--sf);display:flex;overflow:hidden;font-size:11.5px}
+.bk .p{padding:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+.bk .p+.p{border-left:1px dashed var(--bd)}
+.bk .p b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk .teo{background:var(--fed-bg)}
+.ar{width:44px;border-radius:8px;border:1px dashed var(--bd);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mu)}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div><a>Briefing<span>Ctrl 1</span></a><a class="on">Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a><a  style="margin-top:auto">Ajuda<span>F1</span></a></nav>
+<main class="main fake"><div class="sobre">SEMANA 14 – 20 DEZ</div><h1>Meta da semana</h1><div class="cartao" style="flex:1"></div></main><div class="fundo"></div>
+<div class="modal" role="dialog"><div class="pe"><h2>Novo planejamento</h2><span class="btn sm">✕</span></div>
+<div class="passos"><span class="ok">1 · Cronograma ✓</span><span class="ok">2 · 6 matérias ✓</span><span class="ok">3 · Mentor ✓</span><span class="on">4 · Blocos</span><span>5 · Resumo</span></div>
+<div class="campo"><b>Quanto tempo tem cada bloco?</b><span class="mu">Um bloco é uma matéria só. Acima de 1h, ele traz a teoria e as questões do mesmo tópico.</span>
+<div class="seg" style="align-self:flex-start"><span>1h</span><span>1h20</span><span>1h30</span><span class="on">2h</span><span>2h30</span><span>3h</span></div></div>
+<div class="campo"><b>Máximo de matérias por dia</b><span class="mu">Com 2 blocos da mesma matéria no dia você chega a 5h dela (2 × 2h30).</span>
+<div class="seg" style="align-self:flex-start"><span>1</span><span>2</span><span class="on">3</span><span>4</span><span>5</span><span>Sem limite</span></div></div>
+<div class="dia"><div class="pe"><span style="font-size:12.5px;font-weight:600">Como fica a terça (3h45 livres, 15 min de Arena)</span><span class="num mu" style="font-size:12px">3h30 em 2 blocos · 2 matérias</span></div>
+<div class="linha">
+<div class="ar">Arena</div>
+<div class="bk" style="flex:120"><div class="p teo" style="flex:80"><b>Informática · Redes</b><span class="num mu">Teoria · 1h20</span></div><div class="p" style="flex:40"><b>Questões</b><span class="num mu">40 min</span></div></div>
+<div class="bk" style="flex:90"><div class="p teo" style="flex:60"><b>Contabilidade · Patrimônio</b><span class="num mu">Teoria · 1h</span></div><div class="p" style="flex:30"><b>Questões</b><span class="num mu">30</span></div></div>
+</div>
+<span class="mu" style="font-size:12px">A sobra de 1h30 não fecha um bloco de 2h e vira um bloco menor. Sobra abaixo de 30 min fica para o aprofundamento.</span></div>
+<div class="pe"><span class="mu" style="font-size:12px">Reforços com prazo entram antes e não contam no limite de matérias.</span><div class="row"><span class="btn">Voltar</span><span class="btn pri">Continuar</span></div></div></div>
+</body></html>

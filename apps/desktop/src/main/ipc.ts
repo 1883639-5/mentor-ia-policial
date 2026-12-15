@@ -129,7 +129,9 @@ const esquemas = {
       modo: z.enum(['cronograma', 'ciclo']),
       conteudo: z.enum(['mentor', 'livre']),
       disciplinas: z.array(z.string().min(1)).min(1).max(40),
-      voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)).optional()
+      voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)).optional(),
+      blocoMin: z.number().int().min(60).max(180).nullable().optional(),
+      maxMateriasDia: z.number().int().min(1).max(5).nullable().optional()
     })
     .strict(),
   voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)),

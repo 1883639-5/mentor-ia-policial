@@ -1,6 +1,10 @@
-// SPEC 6.15 a 6.18 — card aberto, planejamento (Ciclo ou Cronograma) e conteúdo escolhido pelo Mentor.
+// SPEC 6.15 a 6.18 e 6.20 — card aberto, planejamento (Ciclo ou Cronograma) e conteúdo escolhido pelo Mentor.
 import { eq } from 'drizzle-orm'
 import {
+  blocosDoFluxo,
+  duracoesDoBloco,
+  tamanhosDoDia,
+  DURACOES_BLOCO,
   calcularVolta,
   diaDeEstudo,
   distribuirBlocos,
@@ -46,6 +50,7 @@ type Linha = {
   parcial: number
   origem_item_id: string | null
   volta: number | null
+  grupo: number | null
   infracao: number
   completed_at: string | null
 }
@@ -54,6 +59,19 @@ const exigirLinha = (b: Banco, id: string): Linha => {
   const l = b.raw.prepare('select * from meta_items where id = ?').get(id) as Linha | undefined
   if (!l) throw new Error('Card não encontrado.')
   return l
+}
+
+/** Questões pendentes do mesmo bloco (6.20). */
+const questoesDoBloco = (b: Banco, l: Linha) =>
+  l.grupo === null ? undefined : (b.raw.prepare("select id, duration_min as dur from meta_items where grupo = ? and id <> ? and activity_type = 'questoes' and status = 'pendente' order by day_order limit 1").get(l.grupo, l.id) as { id: string; dur: number } | undefined)
+
+/** 6.20: estudo concluído com "terminei" antes do previsto passa os minutos que sobraram para as questões do mesmo bloco. */
+function passarSobraDoEstudo(b: Banco, itemId: string): void {
+  const l = exigirLinha(b, itemId)
+  if (l.kind !== 'activity' || !l.activity_type || !ESTUDO.includes(l.activity_type) || l.status !== 'concluido' || l.parcial) return
+  const falta = l.duration_min - (l.concluido_min ?? 0)
+  const q = questoesDoBloco(b, l)
+  if (falta > 0 && q) b.raw.prepare('update meta_items set duration_min = duration_min + ? where id = ?').run(falta, q.id)
 }
 
 // ───────────────────────── 6.18 Incidência ─────────────────────────
@@ -67,7 +85,14 @@ export async function definirIncidencia(b: Banco, topicoId: string, nivel: Incid
 // ───────────────────────── 6.16 Planejamento ─────────────────────────
 
 export type DisciplinaPlano = { id: string; nome: string; itens: number; nivel: number; w: number; s: number; ativa: boolean }
-export type PlanejamentoLido = { ativo: Planejamento | null; disciplinas: DisciplinaPlano[]; padrao: { modo: ModoPlano; conteudo: ConteudoPlano } }
+export type PlanejamentoLido = {
+  ativo: Planejamento | null
+  disciplinas: DisciplinaPlano[]
+  padrao: { modo: ModoPlano; conteudo: ConteudoPlano }
+  /** minutos por dia (seg–dom) e a reserva da Arena, para o exemplo do passo Blocos (6.20) */
+  disponibilidade: number[]
+  arenaMinDia: number
+}
 
 export async function lerPlanejamento(b: Banco, _agora: string): Promise<PlanejamentoLido> {
   const ativo = await planejamentoAtivo(b)
@@ -77,19 +102,32 @@ export async function lerPlanejamento(b: Banco, _agora: string): Promise<Planeja
   return {
     ativo,
     padrao: { modo: 'cronograma', conteudo: 'mentor' },
+    disponibilidade: await lerDisponibilidade(b),
+    arenaMinDia: p.arenaMinDia,
     disciplinas: ds
       .map((d) => ({ id: d.id, nome: d.nome, itens: itens.get(d.id) ?? 0, nivel: d.nivel, w: d.w, s: prioridadeDisciplina(d, p), ativa: !ativo || ativo.disciplinas.includes(d.id) }))
       .sort((x, y) => y.s - x.s || y.w - x.w || x.id.localeCompare(y.id))
   }
 }
 
-export type EntradaPlanejamento = { modo: ModoPlano; conteudo: ConteudoPlano; disciplinas: string[]; voltaMin?: Record<string, number> }
+export type EntradaPlanejamento = {
+  modo: ModoPlano
+  conteudo: ConteudoPlano
+  disciplinas: string[]
+  voltaMin?: Record<string, number>
+  /** 6.20: duração do bloco (min); ausente = 60 como antes */
+  blocoMin?: number | null
+  /** 6.20: máximo de matérias por dia; ausente/null = sem limite */
+  maxMateriasDia?: number | null
+}
 
 async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   if (e.disciplinas.length === 0) throw new Error('Escolha ao menos uma matéria para o planejamento.')
   const conhecidas = new Set((await disciplinasComPeso(b)).map((d) => d.id))
   const desconhecida = e.disciplinas.find((d) => !conhecidas.has(d))
   if (desconhecida) throw new Error(`Matéria desconhecida: ${desconhecida}.`)
+  if (e.blocoMin != null && !(DURACOES_BLOCO as readonly number[]).includes(e.blocoMin)) throw new Error('Duração do bloco inválida: use 1h, 1h20, 1h30, 2h, 2h30 ou 3h.')
+  if (e.maxMateriasDia != null && (!Number.isInteger(e.maxMateriasDia) || e.maxMateriasDia < 1 || e.maxMateriasDia > 5)) throw new Error('O limite de matérias por dia vai de 1 a 5 (ou sem limite).')
   for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
     if (!e.disciplinas.includes(d) || !Number.isInteger(m) || m < 30 || m > 24 * 60 * 7) throw new Error('Ajuste da volta inválido: use minutos inteiros (30 ou mais) das matérias escolhidas.')
   }
@@ -101,7 +139,8 @@ async function totalSemanalMin(b: Banco): Promise<number> {
   return (await lerDisponibilidade(b)).reduce((a, d) => a + Math.max(0, d - p.arenaMinDia), 0)
 }
 
-type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: TipoAtividade; topicoId: string | null }
+/** Um card do ciclo; `sessao` agrupa os cards da mesma sessão (teoria + questões, 6.20). */
+type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: TipoAtividade; topicoId: string | null; sessao: number }
 
 /**
  * Sessões que faltam da volta do ciclo, na ordem da sequência. `feitoPorDisciplina` desconta o que já foi estudado na
@@ -109,7 +148,7 @@ type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: Tip
  */
 async function montarVolta(
   b: Banco,
-  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number> },
+  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null },
   feitoPorDisciplina: Record<string, number> = {}
 ): Promise<{ volta: { id: string; s: number; minutos: number }[]; sessoes: SessaoNova[] }> {
   const p = await parametrosDe(b)
@@ -120,27 +159,28 @@ async function montarVolta(
     e.voltaMin
   )
   const restante = volta.map((v) => ({ id: v.id, minutos: Math.max(0, v.minutos - (feitoPorDisciplina[v.id] ?? 0)) })).filter((v) => v.minutos > 0)
-  const sequencia = montarSequenciaVolta(restante)
+  const blocoMin = e.blocoMin ?? BLOCO_MIN
+  const longo = blocoMin > BLOCO_MIN
+  const sequencia = montarSequenciaVolta(restante, blocoMin)
   const topicos = await topicosParaMeta(b, p)
-  const fluxos = new Map<string, ReturnType<typeof fluxoDeSessoes>>()
+  const blocos = new Map<string, ReturnType<typeof blocosDoFluxo>>()
   for (const d of ativas) {
     const n = sequencia.filter((s) => s.disciplinaId === d.id).length
-    fluxos.set(
-      d.id,
-      fluxoDeSessoes(
-        topicos.filter((t) => t.disciplinaId === d.id),
-        d.nivel,
-        e.conteudo,
-        n
-      )
+    const fluxo = fluxoDeSessoes(
+      topicos.filter((t) => t.disciplinaId === d.id),
+      d.nivel,
+      e.conteudo,
+      longo ? 3 * n : n
     )
+    blocos.set(d.id, longo ? blocosDoFluxo(fluxo, n) : fluxo.map((f) => [{ ...f, frac: 1 }]))
   }
   const usados = new Map<string, number>()
-  const sessoes = sequencia.map((s) => {
+  const sessoes = sequencia.flatMap((s, sessao) => {
     const i = usados.get(s.disciplinaId) ?? 0
     usados.set(s.disciplinaId, i + 1)
-    const f = fluxos.get(s.disciplinaId)![i]!
-    return { disciplinaId: s.disciplinaId, previstoMin: s.previstoMin, activityType: f.activityType, topicoId: f.topicoId }
+    const partes = blocos.get(s.disciplinaId)![i]!
+    const durs = duracoesDoBloco(s.previstoMin, partes)
+    return partes.flatMap((f, k) => (durs[k]! > 0 ? [{ disciplinaId: s.disciplinaId, previstoMin: durs[k]!, activityType: f.activityType, topicoId: f.topicoId, sessao }] : []))
   })
   return { volta, sessoes }
 }
@@ -154,7 +194,7 @@ export type PreviaPlanejamento = {
   volta: { id: string; nome: string; s: number; minutos: number; sessoes: number }[]
   /** Ciclo: as primeiras sessões, na ordem */
   primeirasSessoes: { disciplina: string; topico: string | null; tipo: TipoAtividade; minutos: number }[]
-  /** Cronograma: blocos de 60 min por matéria nesta semana */
+  /** Cronograma: blocos por matéria nesta semana (do tamanho escolhido; o último do dia pode ser menor) */
   blocosPorDisciplina: { id: string; nome: string; blocos: number }[]
   /** cards pendentes do Mentor que saem ao criar */
   cardsQueSaem: number
@@ -177,15 +217,16 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   const total = await totalSemanalMin(b)
   const base = { modo: e.modo, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
   if (e.modo === 'ciclo') {
-    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {} })
+    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null })
     return {
       ...base,
-      volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / BLOCO_MIN) })),
+      volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)) })),
       primeirasSessoes: v.sessoes.slice(0, 6).map((s) => ({ disciplina: nomes.get(s.disciplinaId) ?? s.disciplinaId, topico: s.topicoId ? (titulos.get(s.topicoId) ?? null) : null, tipo: s.activityType, minutos: s.previstoMin })),
       blocosPorDisciplina: []
     }
   }
-  const nBlocos = (await lerDisponibilidade(b)).reduce((a, d) => a + Math.floor(Math.max(0, d - p.arenaMinDia) / BLOCO_MIN), 0)
+  const cap = (d: number) => Math.max(0, d - p.arenaMinDia)
+  const nBlocos = (await lerDisponibilidade(b)).reduce((a, d) => a + (e.blocoMin ? tamanhosDoDia(cap(d), e.blocoMin).length : Math.floor(cap(d) / BLOCO_MIN)), 0)
   const blocos = distribuirBlocos(nBlocos, ds, p)
   return { ...base, volta: [], primeirasSessoes: [], blocosPorDisciplina: ds.map((d) => ({ id: d.id, nome: d.nome, blocos: blocos[d.id] ?? 0 })).sort((x, y) => y.blocos - x.blocos) }
 }
@@ -196,6 +237,7 @@ async function gerarVolta(b: Banco, agora: string, feito: Record<string, number>
   if (!plano || plano.modo !== 'ciclo') return 0
   const { sessoes } = await montarVolta(b, plano, feito)
   const inicio = ((b.raw.prepare('select max(day_order) as m from meta_items where volta = ?').get(plano.voltaAtual) as { m: number | null }).m ?? -1) + 1
+  const grupoBase = plano.blocoMin ? ((b.raw.prepare('select max(grupo) as g from meta_items').get() as { g: number | null }).g ?? 0) + 1 : null
   await b.transacao(async () => {
     for (const [i, s] of sessoes.entries()) {
       await b.orm.insert(metaItems).values({
@@ -209,7 +251,8 @@ async function gerarVolta(b: Banco, agora: string, feito: Record<string, number>
         scheduledDate: null,
         dayOrder: inicio + i,
         createdAt: agora,
-        volta: plano.voltaAtual
+        volta: plano.voltaAtual,
+        grupo: grupoBase === null ? null : grupoBase + s.sessao
       })
     }
   })
@@ -240,6 +283,8 @@ export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora:
       disciplinasJson: JSON.stringify(e.disciplinas),
       voltaMinJson: e.voltaMin && Object.keys(e.voltaMin).length ? JSON.stringify(e.voltaMin) : null,
       voltaAtual: 1,
+      blocoMin: e.blocoMin ?? null,
+      maxMateriasDia: e.maxMateriasDia ?? null,
       inicio: diaDeEstudo(agora),
       ativo: true,
       criadoEm: agora
@@ -363,6 +408,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
           })
           .where(eq(metaItems.id, nova.id))
       }
+      passarSobraDoEstudo(b, item.id)
       resultado = { concluido: concluidoClicado, sobraId: null, sobraMin: 0, pendenteMin: 0, contaComoVisto: concluidoClicado && !!tipo && ESTUDO.includes(tipo) }
       return
     }
@@ -396,6 +442,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
         origemItemId: item.id
       })
     }
+    passarSobraDoEstudo(b, item.id)
     resultado = { concluido: r.concluido, sobraId, sobraMin, pendenteMin: r.pendenteMin, contaComoVisto: r.contaComoVisto }
   })
   const voltaFechada = item.volta !== null ? await avancarSeFechada(b, agora) : false
@@ -412,6 +459,10 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
   const sobras = b.raw.prepare('select id, status, scheduled_date as data, concluido_min as feito from meta_items where origem_item_id = ?').all(itemId) as { id: string; status: string; data: string | null; feito: number | null }[]
   if (sobras.some((s) => s.status !== 'pendente' || s.data !== null || (s.feito ?? 0) > 0)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
   await b.transacao(async () => {
+    // 6.20: devolve às questões do bloco o tempo que a teoria tinha passado para elas
+    const q = item.status === 'concluido' && !item.parcial && item.activity_type && ESTUDO.includes(item.activity_type) ? questoesDoBloco(b, item) : undefined
+    const falta = item.duration_min - (item.concluido_min ?? 0)
+    if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
     for (const s of sobras) b.raw.prepare('delete from meta_items where id = ?').run(s.id)
     for (const s of sessoes) b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
     await b.orm
@@ -518,7 +569,7 @@ export async function excluirItem(b: Banco, id: string, agora: string): Promise<
 
 // ───────────────────────── 6.17 Leitura do Ciclo ─────────────────────────
 
-export type SessaoVisao = { itemId: string | null; disciplinaId: string; disciplina: string; topicoId: string | null; topico: string | null; tipo: TipoAtividade | null; minutos: number; voltaNova: boolean }
+export type SessaoVisao = { itemId: string | null; disciplinaId: string; disciplina: string; topicoId: string | null; topico: string | null; tipo: TipoAtividade | null; minutos: number; voltaNova: boolean; grupo: number | null }
 
 export type CicloVisao = {
   volta: number
@@ -582,7 +633,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
 
   const seguinte = (await montarVolta(b, plano)).sessoes.map((s) => ({ disciplinaId: s.disciplinaId, previstoMin: s.previstoMin, feitoMin: 0, concluida: false }))
   const lista: SessaoCiclo[] = pendentes.map((l) => ({ disciplinaId: l.discipline_id!, previstoMin: l.duration_min, feitoMin: l.concluido_min ?? 0, concluida: false }))
-  const proj = projetarCiclo(lista, caps, seguinte)
+  const proj = projetarCiclo(lista, caps, seguinte, plano.maxMateriasDia)
   const paraVisao = (s: { disciplinaId: string; minutos: number; voltaNova: boolean; indice: number | null }): SessaoVisao => {
     const l = s.indice !== null ? pendentes[s.indice] : undefined
     return {
@@ -593,14 +644,15 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
       topico: l?.topic_id ? (titulos.get(l.topic_id) ?? null) : null,
       tipo: l?.activity_type ?? null,
       minutos: s.minutos,
-      voltaNova: s.voltaNova
+      voltaNova: s.voltaNova,
+      grupo: l?.grupo ?? null
     }
   }
   return { volta: plano.voltaAtual, resumo, sequencia, hoje: proj[0]!.map(paraVisao), futuro: datas.slice(1).map((data, k) => ({ data, sessoes: proj[k + 1]!.map(paraVisao) })) }
 }
 
 export type SemanaCompleta = Semana & {
-  planejamento: { id: string; modo: ModoPlano; conteudo: ConteudoPlano; disciplinas: string[]; voltaAtual: number; inicio: string } | null
+  planejamento: { id: string; modo: ModoPlano; conteudo: ConteudoPlano; disciplinas: string[]; voltaAtual: number; inicio: string; blocoMin: number | null; maxMateriasDia: number | null } | null
   ciclo: CicloVisao | null
 }
 
@@ -609,5 +661,5 @@ export async function lerSemanaCompleta(b: Banco, agora: string): Promise<Semana
   const plano = await planejamentoAtivo(b)
   const ciclo = await lerCiclo(b, agora)
   const semana = await lerSemana(b, agora)
-  return { ...semana, planejamento: plano ? { id: plano.id, modo: plano.modo, conteudo: plano.conteudo, disciplinas: plano.disciplinas, voltaAtual: plano.voltaAtual, inicio: plano.inicio } : null, ciclo }
+  return { ...semana, planejamento: plano ? { id: plano.id, modo: plano.modo, conteudo: plano.conteudo, disciplinas: plano.disciplinas, voltaAtual: plano.voltaAtual, inicio: plano.inicio, blocoMin: plano.blocoMin, maxMateriasDia: plano.maxMateriasDia } : null, ciclo }
 }

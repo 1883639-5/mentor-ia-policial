@@ -1,6 +1,7 @@
 import { Command } from 'cmdk'
 import { Search } from 'lucide-react'
 import { useEffect } from 'react'
+import { ARTIGOS } from '../ajuda/artigos'
 import { useEstado, type Tela } from '../estado'
 import { Kbd } from './ui'
 
@@ -8,7 +9,7 @@ type Item = { id: string; nome: string; dica: string; atalho?: string; acao(): v
 
 /** Paleta Ctrl+K (SPEC 8: cmdk). */
 export function Paleta() {
-  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config, setPlanejamentoAberto, abrirAvaliacao } = useEstado()
+  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config, setPlanejamentoAberto, abrirAvaliacao, abrirAjuda } = useEstado()
   const ir = (t: Tela) => () => navegar(t)
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
 
@@ -35,6 +36,10 @@ export function Paleta() {
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
         { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') }
       ]
+    },
+    {
+      nome: 'Ajuda',
+      itens: ARTIGOS.map((a) => ({ id: `ajuda-${a.id}`, nome: a.titulo, dica: `Ajuda · ${a.grupo}`, ...(a.id === 'o-que-e' ? { atalho: 'F1' } : {}), acao: () => abrirAjuda(a.id) }))
     },
     {
       nome: 'Aparência',

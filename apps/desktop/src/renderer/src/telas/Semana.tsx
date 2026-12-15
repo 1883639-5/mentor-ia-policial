@@ -8,7 +8,7 @@ import { pf } from '../api'
 import { EditorBizu } from '../componentes/bizu'
 import { Modal } from '../componentes/modal'
 import { AjustarCiclo, CartaoSessao, FaixaCiclo } from '../componentes/ciclo-semana'
-import { NovoPlanejamento } from '../componentes/novo-planejamento'
+import { NovoPlanejamento, duracaoCurta } from '../componentes/novo-planejamento'
 import { PainelBloco } from '../componentes/painel-bloco'
 import { Botao, Cartao, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -27,6 +27,30 @@ const LEGENDA: Pick<ItemSemana, 'kind' | 'activityType'>[] = [
   { kind: 'reinforcement', activityType: null },
   { kind: 'deepening', activityType: null }
 ]
+
+/** 6.20: cards seguidos do mesmo bloco (mesmo grupo) ficam juntos num quadro com a matéria e a duração. */
+function agrupar<T extends { grupo: number | null }>(xs: T[]): (T | T[])[] {
+  const out: (T | T[])[] = []
+  for (const x of xs) {
+    const ult = out[out.length - 1]
+    const ref = Array.isArray(ult) ? ult[0] : ult
+    if (x.grupo !== null && ref && ref.grupo === x.grupo) out[out.length - 1] = [...(Array.isArray(ult) ? ult : [ult!]), x]
+    else out.push(x)
+  }
+  return out
+}
+
+function QuadroBloco({ materia, minutos, children }: { materia: string; minutos: number; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={`Bloco de ${materia}, ${duracaoCurta(minutos)}`} className="flex flex-col gap-1 rounded-lg border border-bd bg-sf p-1">
+      <div className="flex items-baseline justify-between gap-1 px-1 pt-0.5 text-[11px] font-bold text-tx">
+        <span className="truncate">Bloco · {materia}</span>
+        <span className="num flex-none text-mu">{duracaoCurta(minutos)}</span>
+      </div>
+      {children}
+    </div>
+  )
+}
 
 function intervalo(inicio: string): string {
   const fim = somarDias(inicio, 6)
@@ -311,6 +335,8 @@ export function Semana() {
             SEMANA {intervalo(s.semanaInicio)}
             {ciclo && ` · CICLO · VOLTA ${ciclo.volta}`}
             {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'LIVRE' : 'MENTOR ESCOLHE'}`}
+            {s.planejamento?.blocoMin && ` · BLOCOS DE ${duracaoCurta(s.planejamento.blocoMin).toUpperCase()}`}
+            {s.planejamento?.maxMateriasDia && ` · ATÉ ${s.planejamento.maxMateriasDia} ${s.planejamento.maxMateriasDia === 1 ? 'MATÉRIA' : 'MATÉRIAS'} POR DIA`}
           </span>
           <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Meta da semana</h1>
         </div>
@@ -370,7 +396,7 @@ export function Semana() {
                 {rotuloItem({ ...l, nivelReforco: null }, true)}
               </span>
             ))}
-            <span className="ml-1.5 text-xs text-mu">{ciclo ? 'No ciclo a ordem manda: os dias futuros não se arrastam. Clique num card para registrar.' : 'Arraste para mudar o dia. Bloco = 60 min.'}</span>
+            <span className="ml-1.5 text-xs text-mu">{ciclo ? 'No ciclo a ordem manda: os dias futuros não se arrastam. Clique num card para registrar.' : `Arraste para mudar o dia. Bloco = ${duracaoCurta(s.planejamento?.blocoMin ?? 60)}.`}</span>
           </div>
 
           <div className="overflow-x-auto">
@@ -403,11 +429,26 @@ export function Semana() {
                   </div>
                   {ciclo && hoje && ciclo.hoje.length > 0 && <span className="px-0.5 text-[10px] font-semibold text-gold-tx">Sugestão de hoje</span>}
                   {ciclo && d.data > s.hoje && <span className="px-0.5 text-[10px] font-semibold text-mu">projeção</span>}
-                  {doDia.map((i, idx) => (
-                    <CartaoItem key={i.id} i={i} s={s} agora={agora} acoes={acoes} indice={idx} arrastando={arrastando} setArrastando={setArrastando} aberto={aberto === i.id} />
-                  ))}
-                  {ciclo && hoje && ciclo.hoje.map((x, k) => <CartaoSessao key={`h${k}`} s={x} hoje aberto={aberto === x.itemId} onAbrir={acoes.abrir} />)}
-                  {ciclo && d.data > s.hoje && (ciclo.futuro.find((f) => f.data === d.data)?.sessoes ?? []).map((x, k) => <CartaoSessao key={`f${k}`} s={x} hoje={false} aberto={aberto === x.itemId} onAbrir={acoes.abrir} />)}
+                  {agrupar(doDia).map((g) => {
+                    const card = (i: ItemSemana) => <CartaoItem key={i.id} i={i} s={s} agora={agora} acoes={acoes} indice={doDia.indexOf(i)} arrastando={arrastando} setArrastando={setArrastando} aberto={aberto === i.id} />
+                    if (!Array.isArray(g)) return card(g)
+                    return (
+                      <QuadroBloco key={`g${g[0]!.id}`} materia={g[0]!.disciplina ?? ''} minutos={g.reduce((a, i) => a + i.duracaoMin, 0)}>
+                        {g.map(card)}
+                      </QuadroBloco>
+                    )
+                  })}
+                  {ciclo &&
+                    (hoje ? ciclo.hoje : d.data > s.hoje ? (ciclo.futuro.find((f) => f.data === d.data)?.sessoes ?? []) : []).length > 0 &&
+                    agrupar(hoje ? ciclo.hoje : (ciclo.futuro.find((f) => f.data === d.data)?.sessoes ?? [])).map((g, k) => {
+                      const sessao = (x: (typeof ciclo.hoje)[number], j: number) => <CartaoSessao key={`${k}-${j}`} s={x} hoje={hoje} aberto={aberto === x.itemId} onAbrir={acoes.abrir} />
+                      if (!Array.isArray(g)) return sessao(g, 0)
+                      return (
+                        <QuadroBloco key={`c${k}`} materia={g[0]!.disciplina} minutos={g.reduce((a, x) => a + x.minutos, 0)}>
+                          {g.map(sessao)}
+                        </QuadroBloco>
+                      )
+                    })}
                 </section>
               )
             })}

@@ -55,10 +55,11 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | AL | Aproveitamento líquido: AL = L / N, em % |
 | Régua | AL mínimo esperado. Padrão 60% (configurável) |
 | Bloco | Uma das 3 partes da prova (I, II, III), com nº de itens próprio |
+| Bloco do planejamento | Tempo contínuo de uma matéria, de 1h a 3h, escolhido no planejamento (6.20); acima de 1h, teoria + questões do mesmo tópico |
 | Peso (w) | Fração das questões da prova que pertence a uma disciplina (soma de todos os w = 1) |
 | Nível (ℓ) | 1 = nunca vi · 2 = teoria incompleta · 3 = sem confiança · 4 = aparar arestas |
 | Nível efetivo | Nível que o sistema usa. Começa igual ao declarado; pode ser rebaixado pelo Detector de Falso Domínio |
-| Atividade | Bloco de 60 min do núcleo do edital (Teoria, Revisão, Mapeamento, Lei Seca, Questões, Teste) |
+| Atividade | Card do núcleo do edital (60 min, ou parte de um bloco do planejamento: 6.20) (Teoria, Revisão, Mapeamento, Lei Seca, Questões, Teste) |
 | Reforço | Tarefa curta (15–30 min) com prazo, criada por desempenho abaixo da régua |
 | Aprofundamento | Tarefa opcional de 30 min, usada para preencher sobras |
 | Dia de estudo | Data no fuso `America/Sao_Paulo` |
@@ -526,6 +527,16 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Orientações e compromissos**: de 3 a 7 por avaliação, cada uma com um número conferido na seguinte (✓ cumprido, ◐ a partir de 70%, ✕). As de acerto têm **Pôr na semana**, assim como qualquer assunto para revisão.
 - **Texto**: montado no próprio app com um banco de frases, sem IA; o relatório com IA fica para a Fase 5.
 - EX-27: 13 de 14 dias → frequência 93%, tom conforme as horas × plano. EX-28: Informática 50% em 24 → crítico com o pior tópico; Português 75% em 8 → amostra pequena. EX-29: 7 de 12 erradas por falta de atenção → contramedida de ler o comando. EX-30: mapeamento de 60 levando 95 → 1,6 vez e orientação de parar em 60 min. EX-31: compromisso de 32 h com 27 h → parcial (84%); com 18 h → não cumprido. EX-32: duas avaliações em Alerta → a terceira, ainda em alerta, é Bronca. EX-33: 120 tópicos a 6 por semana, em 15/12/2026 → fecham em maio/2027; a 2 por semana passam de dez/2027 e a orientação pede 2,3 por semana.
+
+### 6.20 Blocos do planejamento
+
+- O planejamento guarda `bloco_min` ∈ {60, 80, 90, 120, 150, 180} e `max_materias_dia` ∈ 1..5 ou nulo (sem limite). O assistente pergunta os dois no passo **Blocos** (padrão 1h e 3 matérias). `bloco_min` nulo é o comportamento anterior: blocos de 60, sem bloco menor e sem grupo.
+- **Dia**: os reforços entram primeiro na capacidade (disponibilidade − Arena). O resto vira blocos inteiros de `bloco_min`; a sobra ≥ 30 min vira um último bloco menor.
+- **Bloco** = uma matéria só. Até 60 min, um card. Acima de 60, **teoria ⅔ + questões ⅓ do mesmo tópico**; pendências (questões de tópicos vistos, revisão) se agrupam de 3 em 3 (terços) ou de 2 em 2 (metades); uma pendência sozinha divide o bloco com a teoria do tópico seguinte, e as questões dele abrem o próximo bloco. Estudo livre, Teste e "questões da matéria" (sem tópico) ocupam o bloco sozinhos. Durações arredondadas a 5; parte < 15 min passa o tempo à vizinha. Os cards de um bloco têm o mesmo `meta_items.grupo`.
+- **Distribuição**: o número de blocos por matéria segue s(d) (6.4); no máximo 2 blocos da mesma matéria por dia; o limite conta matérias distintas do dia, sem os reforços; o que não couber vai à bandeja. Sobra de 30 min ou mais no dia vira aprofundamento.
+- **Ciclo**: sessões de até `bloco_min`; a sessão longa se divide em teoria + questões com o mesmo grupo. A sugestão de hoje e a projeção fecham o dia quando a próxima matéria passaria do limite.
+- **Registro**: teoria do bloco concluída com "Terminei" antes do previsto passa a sobra às questões pendentes do mesmo grupo; desfazer devolve (mínimo 15).
+- EX-34: 210 min com blocos de 2h → 2h + 1h30; 140 → um bloco de 2h (sobra de 20 fica). EX-35: 6 matérias, 5h15 por dia, limite 3 → nenhum dia com mais de 3 matérias. EX-36: bloco de 2h no tópico Escrituração → teoria 80 + questões 40, mesmo grupo. EX-37: blocos de 2h30 e 5h15 livres → 2 blocos (5h).
 
 ---
 

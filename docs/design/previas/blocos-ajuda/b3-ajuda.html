@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+.grade{display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;flex:1;min-height:0}
+.indice{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.busca{border:1px solid var(--bd);border-radius:8px;padding:8px 11px;background:var(--sf);font-size:13px;color:var(--mu);display:flex;justify-content:space-between}
+.grupo{display:flex;flex-direction:column;gap:1px}.grupo .sobre{margin:0 0 4px 8px;font-size:10px}
+.grupo a{padding:5px 8px;border-radius:6px;font-size:13px}.grupo a.on{background:var(--gold-bg);color:var(--gold-tx);font-weight:600}
+.art{overflow:hidden;display:flex;flex-direction:column;gap:12px;max-width:760px}
+.art p{font-size:14px;line-height:1.6}
+.art h3{font:700 15px 'Plus Jakarta Sans';margin-top:4px}
+.passo{display:grid;grid-template-columns:26px 1fr;gap:10px;font-size:13.5px;line-height:1.5}
+.passo .n{width:24px;height:24px;border-radius:50%;background:var(--gold-bg);color:var(--gold-tx);font:700 12px 'JetBrains Mono';display:flex;align-items:center;justify-content:center}
+.caixa{border-left:3px solid var(--fed);background:var(--fed-bg);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;line-height:1.5}
+.ver{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px}.ver a{color:var(--fed-tx);text-decoration:underline}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div><a>Briefing<span>Ctrl 1</span></a><a>Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a>Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a><a class="on" style="margin-top:auto">Ajuda<span>F1</span></a></nav>
+<main class="main"><div class="sobre">AJUDA · PLANEJAMENTO</div><h1>Como o Mentor monta a sua semana</h1>
+<div class="grade">
+<div class="indice"><div class="busca"><span>Buscar na ajuda…</span><span class="num">Ctrl F</span></div>
+<div class="grupo"><div class="sobre">COMEÇANDO</div><a>O que é o PF Mentor</a><a>Primeiro uso</a><a>Um dia de estudo, do início ao fim</a></div>
+<div class="grupo"><div class="sobre">PLANEJAR</div><a>Cronograma ou Ciclo</a><a class="on">Como o Mentor monta a semana</a><a>Blocos e limite de matérias</a><a>Teoria, questões e revisão</a><a>Reforços e prazos</a><a>Modo Atraso</a></div>
+<div class="grupo"><div class="sobre">ESTUDAR E REGISTRAR</div><a>Cronômetro</a><a>Bateria de questões</a><a>As 6 causas de erro</a><a>Registrar só o tempo</a><a>Arena de flashcards</a><a>Simulados</a></div>
+<div class="grupo"><div class="sobre">ACOMPANHAR</div><a>Avaliação quinzenal</a><a>Painéis</a><a>Falso domínio e níveis</a><a>Glossário</a><a>Atalhos de teclado</a></div></div>
+<div class="art">
+<p>Toda segunda-feira (ou quando você pede <b>Regerar semana</b>), o Mentor calcula a semana sozinho, sem IA, seguindo sempre a mesma ordem:</p>
+<div class="passo"><span class="n">1</span><div><b>Tempo de cada dia.</b> A disponibilidade do dia, menos o tempo reservado para a Arena.</div></div>
+<div class="passo"><span class="n">2</span><div><b>Reforços primeiro.</b> Reforços com prazo entram antes de vencer, do mais urgente ao mais folgado.</div></div>
+<div class="passo"><span class="n">3</span><div><b>Blocos.</b> O resto do dia vira blocos do tamanho escolhido no planejamento; a sobra de 30 min ou mais vira um bloco menor.</div></div>
+<div class="passo"><span class="n">4</span><div><b>Quanto cada matéria recebe.</b> Peso da matéria na prova × fator do seu nível: quanto mais fraca e mais cobrada, mais blocos.</div></div>
+<div class="passo"><span class="n">5</span><div><b>O que estudar.</b> Os tópicos mais cobrados e ainda não vistos, com o pré-requisito antes; cada um vem como teoria e, em seguida, questões. Questões de tópicos já vistos e revisões ficam no último bloco da matéria na semana.</div></div>
+<div class="passo"><span class="n">6</span><div><b>Distribuir nos dias.</b> Intercalando matérias, no máximo 2 blocos da mesma no dia e respeitando o seu limite de matérias por dia.</div></div>
+<div class="caixa"><b>Por que teoria e depois questões?</b> A teoria sozinha dá a sensação de que você sabe. As questões no mesmo dia mostram o que ficou, e a bateria registrada alimenta os reforços e a avaliação.</div>
+<div class="ver"><span class="mu">Veja também:</span><a>Cronograma ou Ciclo</a><a>Reforços e prazos</a><a>Teoria, questões e revisão</a></div>
+</div></div></main></body></html>

@@ -1,4 +1,4 @@
-// Markdown enxuto para o Bizu (títulos, listas, **negrito**, *itálico*, `código`). Sem HTML cru.
+// Markdown enxuto para o Bizu e a Ajuda (títulos, listas, **negrito**, *itálico*, `código`, tabelas e "> " destaque). Sem HTML cru.
 import type { ReactNode } from 'react'
 
 function emLinha(s: string): ReactNode[] {
@@ -15,7 +15,7 @@ function emLinha(s: string): ReactNode[] {
   })
 }
 
-export function Markdown({ texto }: { texto: string }) {
+export function Markdown({ texto, espacado = false }: { texto: string; espacado?: boolean }) {
   const blocos: ReactNode[] = []
   let itens: ReactNode[] = []
   let ordenada = false
@@ -29,7 +29,55 @@ export function Markdown({ texto }: { texto: string }) {
     )
     itens = []
   }
+  let tabela: string[][] = []
+  const fecharTabela = () => {
+    if (!tabela.length) return
+    const [cab, ...linhas] = tabela
+    blocos.push(
+      <div key={blocos.length} className="overflow-x-auto rounded-lg border border-bd">
+        <table className="w-full border-collapse text-[13px]">
+          <thead>
+            <tr className="bg-bg">
+              {cab!.map((c, i) => (
+                <th key={i} scope="col" className="px-3 py-2 text-left text-xs font-semibold text-mu">
+                  {emLinha(c)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((l, i) => (
+              <tr key={i} className="border-t border-bd">
+                {l.map((c, j) => (
+                  <td key={j} className="px-3 py-1.5 align-top">
+                    {emLinha(c)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+    tabela = []
+  }
   for (const linha of texto.split(/\r?\n/)) {
+    if (/^\s*\|.*\|\s*$/.test(linha)) {
+      fecharLista()
+      if (!/^\s*\|[\s:|-]+\|\s*$/.test(linha)) tabela.push(linha.trim().slice(1, -1).split('|').map((c) => c.trim()))
+      continue
+    }
+    fecharTabela()
+    const destaque = /^>\s+(.*)$/.exec(linha)
+    if (destaque) {
+      fecharLista()
+      blocos.push(
+        <p key={blocos.length} className="m-0 rounded-r-lg border-l-[3px] border-fed bg-fed-bg px-3.5 py-2.5 text-[13px]">
+          {emLinha(destaque[1]!)}
+        </p>
+      )
+      continue
+    }
     const num = /^\s*\d+[.)]\s+(.*)$/.exec(linha)
     const marca = /^\s*[-*]\s+(.*)$/.exec(linha)
     const titulo = /^(#{1,6})\s+(.*)$/.exec(linha)
@@ -49,5 +97,6 @@ export function Markdown({ texto }: { texto: string }) {
     else if (linha.trim()) blocos.push(<p key={blocos.length} className="m-0">{emLinha(linha)}</p>)
   }
   fecharLista()
-  return <div className="flex flex-col gap-1.5 text-sm leading-relaxed">{blocos}</div>
+  fecharTabela()
+  return <div className={espacado ? 'flex flex-col gap-3 text-sm leading-relaxed' : 'flex flex-col gap-1.5 text-sm leading-relaxed'}>{blocos}</div>
 }

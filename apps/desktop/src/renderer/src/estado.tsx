@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config' | 'avaliacao'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config' | 'avaliacao' | 'ajuda'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
@@ -48,6 +48,9 @@ type Estado = {
   /** avaliação aberta; null = a mais recente */
   avaliacaoId: string | null
   abrirAvaliacao(id?: string): void
+  /** artigo aberto na Ajuda (null = o primeiro) */
+  artigoAjuda: string | null
+  abrirAjuda(id?: string): void
   abaPaineis: AbaPaineis
   setAbaPaineis(a: AbaPaineis): void
 }
@@ -82,6 +85,11 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
   const abrirAvaliacao = useCallback((id?: string) => {
     setAvaliacaoId(id ?? null)
     setTela('avaliacao')
+  }, [])
+  const [artigoAjuda, setArtigoAjuda] = useState<string | null>(null)
+  const abrirAjuda = useCallback((id?: string) => {
+    if (id) setArtigoAjuda(id)
+    setTela('ajuda')
   }, [])
   const idAviso = useRef(0)
 
@@ -183,10 +191,12 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       versaoMotor,
       avaliacaoId,
       abrirAvaliacao,
+      artigoAjuda,
+      abrirAjuda,
       abaPaineis,
       setAbaPaineis
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, abaPaineis]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

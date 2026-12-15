@@ -1,5 +1,6 @@
-// SPEC 6.16–6.18 — assistente "Novo planejamento": modo, matérias, conteúdo e resumo. Prévia aprovada em docs/design/previas/planejamento.
-import { sugerirDisciplinas, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
+// SPEC 6.16–6.18 e 6.20 — assistente "Novo planejamento": modo, matérias, conteúdo, blocos e resumo. Prévias aprovadas em
+// docs/design/previas/planejamento e docs/design/previas/blocos-ajuda.
+import { DURACOES_BLOCO, duracoesDoBloco, sugerirDisciplinas, tamanhosDoDia, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
 import { Check } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { PlanejamentoLido, PreviaPlanejamento } from '../../../shared/canais'
@@ -7,9 +8,65 @@ import { pf } from '../api'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
 import { Modal } from './modal'
-import { Botao, campoBase, cx, lerInteiro } from './ui'
+import { Botao, Segmentado, campoBase, cx, lerInteiro } from './ui'
 
-const PASSOS = ['Modo', 'Matérias', 'Conteúdo', 'Resumo']
+const PASSOS = ['Modo', 'Matérias', 'Conteúdo', 'Blocos', 'Resumo']
+const RESUMO = 4
+
+/** 60 → "1h", 80 → "1h20", 150 → "2h30" */
+export const duracaoCurta = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`)
+const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
+
+/** 6.20: exemplo de um dia útil com a duração e o limite escolhidos (ilustração; a semana real sai do motor). */
+function ExemploDia({ disp, arena, blocoMin, limite, materias, livre }: { disp: number[]; arena: number; blocoMin: number; limite: number | null; materias: string[]; livre: boolean }) {
+  const uteis = disp.slice(0, 5)
+  const i = uteis.indexOf(Math.max(...uteis))
+  const cap = Math.max(0, (disp[i] ?? 0) - arena)
+  const tamanhos = tamanhosDoDia(cap, blocoMin)
+  const usadas = materias.slice(0, Math.max(1, Math.min(limite ?? materias.length, materias.length)))
+  // até 2 blocos por matéria, sem passar do limite
+  const blocos = tamanhos.slice(0, usadas.length * 2).map((t, k) => ({ t, materia: usadas[k % usadas.length] ?? 'Matéria' }))
+  const total = blocos.reduce((a, b) => a + b.t, 0)
+  const nMaterias = new Set(blocos.map((b) => b.materia)).size
+  const sobra = cap - total
+  if (cap <= 0) return null
+  return (
+    <div className="flex flex-col gap-2 rounded-[10px] border border-bd bg-bg px-3.5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[12.5px] font-semibold text-tx">
+          Como fica a {DIAS_SEMANA[i]} ({duracaoCurta(disp[i]!)} livres, {arena} min de Arena)
+        </span>
+        <span className="num text-xs text-mu">
+          {duracaoCurta(total)} em {blocos.length} {blocos.length === 1 ? 'bloco' : 'blocos'} · {nMaterias} {nMaterias === 1 ? 'matéria' : 'matérias'}
+        </span>
+      </div>
+      <div className="flex h-[46px] gap-1.5" aria-hidden>
+        {blocos.map((b, k) => {
+          const partes = livre ? [{ r: 'Estudo livre', f: 1 }] : b.t > 60 ? [{ r: 'Teoria', f: 2 / 3 }, { r: 'Questões', f: 1 / 3 }] : [{ r: 'Teoria ou questões', f: 1 }]
+          const durs = duracoesDoBloco(b.t, partes.map((p) => ({ topicoId: null, activityType: 'teoria' as const, frac: p.f })))
+          return (
+            <div key={k} style={{ flex: b.t }} className="flex min-w-0 overflow-hidden rounded-lg border border-bd bg-sf text-[11.5px]">
+              {partes.map((p, j) =>
+                durs[j]! > 0 ? (
+                  <div key={j} style={{ flex: durs[j] }} className={cx('flex min-w-0 flex-col justify-center gap-px px-2', j === 0 && !livre && 'bg-fed-bg', j > 0 && 'border-l border-dashed border-bd')}>
+                    <b className="truncate text-xs text-tx">{j === 0 ? b.materia : p.r}</b>
+                    <span className="num truncate text-mu">{j === 0 ? `${p.r} · ${duracaoCurta(durs[j]!)}` : duracaoCurta(durs[j]!)}</span>
+                  </div>
+                ) : null
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <span className="text-xs text-mu">
+        {tamanhos.length > 1 && tamanhos[tamanhos.length - 1]! < blocoMin
+          ? `A sobra de ${duracaoCurta(tamanhos[tamanhos.length - 1]!)} não fecha um bloco de ${duracaoCurta(blocoMin)} e vira um bloco menor. `
+          : ''}
+        {sobra >= 30 ? `${duracaoCurta(sobra)} ficam para o aprofundamento, por causa do limite de matérias.` : 'Sobra abaixo de 30 min fica para o aprofundamento.'}
+      </span>
+    </div>
+  )
+}
 
 function Opcao({ on, titulo, texto, onClick }: { on: boolean; titulo: string; texto: string; onClick(): void }) {
   return (
@@ -33,6 +90,8 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   const [quantas, setQuantas] = useState(4)
   const [previa, setPrevia] = useState<PreviaPlanejamento | null>(null)
   const [ajuste, setAjuste] = useState<Record<string, number>>({})
+  const [blocoMin, setBlocoMin] = useState(60)
+  const [limite, setLimite] = useState<number | null>(3)
   const [erro, setErro] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
 
@@ -45,19 +104,20 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
         const ativas = l.ativo ? l.ativo.disciplinas : sugerirDisciplinas(l.disciplinas.map((d) => ({ id: d.id, w: d.w, nivel: d.nivel })), 4).map((d) => d.id)
         setEscolhidas(new Set(ativas))
         setQuantas(Math.max(1, ativas.length))
+        if (l.ativo?.blocoMin) (setBlocoMin(l.ativo.blocoMin), setLimite(l.ativo.maxMateriasDia))
       })
       .catch((e: Error) => setErro(e.message))
   }, [])
 
   const lista = [...escolhidas]
-  const entrada = useMemo(() => ({ modo, conteudo, disciplinas: lista, ...(modo === 'ciclo' && Object.keys(ajuste).length ? { voltaMin: ajuste } : {}) }), [modo, conteudo, lista.join('|'), ajuste]) // eslint-disable-line react-hooks/exhaustive-deps
+  const entrada = useMemo(() => ({ modo, conteudo, disciplinas: lista, blocoMin, maxMateriasDia: limite, ...(modo === 'ciclo' && Object.keys(ajuste).length ? { voltaMin: ajuste } : {}) }), [modo, conteudo, lista.join('|'), ajuste, blocoMin, limite]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Trocar modo ou matérias invalida os ajustes de minutos feitos antes.
   useEffect(() => setAjuste({}), [modo, lista.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A prévia é calculada no motor sempre que se chega ao resumo ou o ajuste muda.
   useEffect(() => {
-    if (passo !== 3 || lista.length === 0) return
+    if (passo !== RESUMO || lista.length === 0) return
     setErro(null)
     let vivo = true
     pf('planejamentoPrevia', entrada)
@@ -91,11 +151,11 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
       .then(() => (avisar('ok', modo === 'ciclo' ? 'Ciclo criado. A primeira volta já está na Semana.' : 'Planejamento criado. A semana foi refeita com as matérias escolhidas.'), recarregar(), onCriado()))
       .catch((e: Error) => (setErro(e.message), setCriando(false)))
   }
-  const avancar = () => (passo < 3 ? setPasso(passo + 1) : criar())
+  const avancar = () => (passo < RESUMO ? setPasso(passo + 1) : criar())
 
   return (
     <Modal titulo="Novo planejamento" onFechar={onFechar} largura={780}>
-      <div onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && podeAvancar && (e.preventDefault(), passo === 3 && criar())} className="flex flex-col gap-4">
+      <div onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && podeAvancar && (e.preventDefault(), passo === RESUMO && criar())} className="flex flex-col gap-4">
         <ol className="m-0 flex list-none gap-1.5 p-0" aria-label="Passos">
           {PASSOS.map((p, k) => (
             <li key={p} aria-current={k === passo ? 'step' : undefined} className={cx('flex-1 border-t-[3px] pt-1.5 text-xs font-semibold', k < passo ? 'border-ok text-ok-tx' : k === passo ? 'border-gold text-gold-tx' : 'border-bd text-mu')}>
@@ -173,6 +233,28 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
         )}
 
         {passo === 3 && (
+          <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1.5">
+              <strong className="text-sm text-tx">Quanto tempo tem cada bloco?</strong>
+              <span className="text-[12.5px] text-mu">Um bloco é uma matéria só. Acima de 1h, ele traz a teoria e as questões do mesmo tópico.</span>
+              <Segmentado rotulo="Duração do bloco" opcoes={DURACOES_BLOCO.map((d) => ({ v: String(d), r: duracaoCurta(d) }))} valor={String(blocoMin)} onChange={(v) => setBlocoMin(Number(v))} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <strong className="text-sm text-tx">Máximo de matérias por dia</strong>
+              <span className="text-[12.5px] text-mu">Cada matéria tem no máximo 2 blocos no dia: com blocos de 2h30, chega a 5h dela.</span>
+              <Segmentado
+                rotulo="Máximo de matérias por dia"
+                opcoes={[...['1', '2', '3', '4', '5'].map((v) => ({ v, r: v })), { v: '0', r: 'Sem limite' }]}
+                valor={String(limite ?? 0)}
+                onChange={(v) => setLimite(v === '0' ? null : Number(v))}
+              />
+            </div>
+            <ExemploDia disp={lido.disponibilidade} arena={lido.arenaMinDia} blocoMin={blocoMin} limite={limite} materias={lido.disciplinas.filter((d) => escolhidas.has(d.id)).map((d) => d.nome)} livre={conteudo === 'livre'} />
+            <span className="text-xs text-mu">Reforços com prazo entram antes e não contam no limite de matérias.</span>
+          </div>
+        )}
+
+        {passo === RESUMO && (
           <div className="flex flex-col gap-3">
             {!previa && !erro && <span className="text-sm text-mu">Calculando…</span>}
             {previa && modo === 'ciclo' && (
@@ -191,7 +273,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                   <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 bg-bg px-3 py-2 text-[11px] font-semibold text-mu">
                     <span role="columnheader">MATÉRIA</span>
                     <span role="columnheader">POR VOLTA (MIN)</span>
-                    <span role="columnheader">SESSÕES DE ATÉ 60 MIN</span>
+                    <span role="columnheader">SESSÕES DE ATÉ {duracaoCurta(blocoMin).toUpperCase()}</span>
                   </div>
                   {previa.volta.map((v) => (
                     <div role="row" key={v.id} className="grid grid-cols-[1fr_130px_170px] items-center gap-2.5 border-t border-bd px-3 py-1.5 text-[13px]">
@@ -232,7 +314,9 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
             )}
             {previa && modo === 'cronograma' && (
               <>
-                <p className="m-0 text-[13px] text-mu">Blocos de 60 min desta semana, por matéria (dentro da sua disponibilidade, sem a Arena):</p>
+                <p className="m-0 text-[13px] text-mu">
+                  Blocos de {duracaoCurta(blocoMin)} desta semana, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade, sem a Arena):
+                </p>
                 <div className="rounded-lg border border-bd">
                   {previa.blocosPorDisciplina.map((b) => (
                     <div key={b.id} className="flex items-center justify-between border-t border-bd px-3 py-1.5 text-[13px] first:border-t-0">
@@ -258,11 +342,11 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
         )}
 
         <div className="flex items-center justify-between">
-          <span className="num text-xs text-mu">{passo === 3 ? 'Ctrl Enter cria · Esc fecha' : 'Esc fecha'}</span>
+          <span className="num text-xs text-mu">{passo === RESUMO ? 'Ctrl Enter cria · Esc fecha' : 'Esc fecha'}</span>
           <div className="flex gap-2">
             {passo > 0 && <Botao onClick={() => setPasso(passo - 1)}>Voltar</Botao>}
-            <Botao variante="primario" onClick={avancar} disabled={!podeAvancar || criando || (passo === 3 && !previa)}>
-              {passo < 3 ? 'Continuar' : criando ? 'Criando…' : 'Criar planejamento'}
+            <Botao variante="primario" onClick={avancar} disabled={!podeAvancar || criando || (passo === RESUMO && !previa)}>
+              {passo < RESUMO ? 'Continuar' : criando ? 'Criando…' : 'Criar planejamento'}
             </Botao>
           </div>
         </div>

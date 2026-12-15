@@ -7,6 +7,7 @@ import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
 import { Arena } from './telas/Arena'
 import { TelaAvaliacao } from './telas/Avaliacao'
+import { TelaAjuda } from './telas/Ajuda'
 import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
 import { Configuracoes } from './telas/Configuracoes'
@@ -20,9 +21,15 @@ import { Semana } from './telas/Semana'
 import { Simulados } from './telas/Simulados'
 
 function Atalhos() {
-  const { navegar, alternarTema, setPaletaAberta, paletaAberta } = useEstado()
+  const { navegar, alternarTema, setPaletaAberta, paletaAberta, abrirAjuda } = useEstado()
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      if (e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        e.preventDefault()
+        setPaletaAberta(false)
+        abrirAjuda()
+        return
+      }
       if (!e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
       let feito = true
@@ -46,7 +53,7 @@ function Atalhos() {
     }
     window.addEventListener('keydown', f)
     return () => window.removeEventListener('keydown', f)
-  }, [navegar, alternarTema, setPaletaAberta, paletaAberta])
+  }, [navegar, alternarTema, setPaletaAberta, paletaAberta, abrirAjuda])
   return null
 }
 
@@ -72,6 +79,7 @@ function Conteudo() {
           {tela === 'simulados' && <Simulados />}
           {tela === 'edital' && <Edital />}
           {tela === 'config' && <Configuracoes />}
+          {tela === 'ajuda' && <TelaAjuda />}
         </div>
       </main>
       <Paleta />

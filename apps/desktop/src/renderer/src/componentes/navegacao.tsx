@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CircleHelp, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { cx, Kbd } from './ui'
@@ -18,7 +18,7 @@ export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideI
 ]
 
 export function BarraLateral() {
-  const { tela, navegar, config, salvarConfig, alternarTema, resumo, setPaletaAberta } = useEstado()
+  const { tela, navegar, config, salvarConfig, alternarTema, resumo, setPaletaAberta, abrirAjuda } = useEstado()
   const recolhida = config?.barraRecolhida ?? false
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
   const seq = resumo?.sequencia ?? 0
@@ -86,6 +86,27 @@ export function BarraLateral() {
       </ul>
 
       <div className="flex-1" />
+
+      <button
+        type="button"
+        onClick={() => abrirAjuda()}
+        aria-current={tela === 'ajuda' ? 'page' : undefined}
+        title={recolhida ? 'Ajuda (F1)' : undefined}
+        aria-label={recolhida ? 'Ajuda (F1)' : undefined}
+        className={cx(
+          'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+          recolhida ? 'justify-center' : 'px-2.5',
+          tela === 'ajuda' ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
+        )}
+      >
+        <CircleHelp size={18} strokeWidth={1.8} aria-hidden />
+        {!recolhida && (
+          <>
+            <span className="min-w-0 flex-1 text-left">Ajuda</span>
+            <kbd className="num shrink-0 text-[10px] font-medium text-mu">F1</kbd>
+          </>
+        )}
+      </button>
 
       {!recolhida && (
         <div className="flex flex-col gap-2.5 rounded-lg border border-bd bg-bg p-3">

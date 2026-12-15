@@ -304,3 +304,13 @@ Prévia aprovada em `docs/design/previas/avaliacao/`; capturas em `docs/design/c
 - **Coruja** — `coruja.js`; o agente ocupa a sexta mesa das estações (d5), por pedido do usuário, e não a sala de finanças. O Escritório só lê o arquivo; abre o app apenas se o caminho gravado for um `PF Mentor OS.exe` existente. O Escritório não tem git: cópia dos arquivos anteriores ficou só na pasta temporária da sessão.
 - **Pedido de abertura** — `--avaliacao` é guardado no processo principal e buscado pela janela quando ela está pronta.
 - **Fora desta entrega** — relatório escrito por IA (Fase 5) e o extensivão.
+
+## Blocos do planejamento e Ajuda (2026-12-15)
+Prévia aprovada em `docs/design/previas/blocos-ajuda/`; capturas em `docs/design/capturas/blocos-ajuda/`. Regra em SPEC 6.20; plano em `docs/plano-blocos-ajuda.md`.
+
+- **Decisões do usuário** — bloco longo = teoria + questões do mesmo tópico; sobra do dia vira bloco menor; Ajuda como tela com busca (sem botões "?" nem tour).
+- **Migração 0007** — `planejamentos.bloco_min`, `planejamentos.max_materias_dia` e `meta_items.grupo`. Planejamentos antigos ficam com nulo e geram a semana como antes.
+- **Distribuição por número de blocos** — o plano dizia "por tempo"; como os blocos do dia têm tamanhos diferentes só no último, dividir pela contagem dá o mesmo resultado na prática e mantém o código do 6.4.
+- **Matéria sem tópicos no Ciclo** — as sessões viram "questões da matéria" do tamanho do bloco inteiro, sem a divisão teoria + questões.
+- **Quadro do bloco na Semana** — moldura com "Bloco · matéria" e a duração em volta dos cards existentes, em vez dos cards aninhados da prévia: os cards continuam arrastáveis e abrem o mesmo painel.
+- **Ajuda** — 30 artigos em `renderer/src/ajuda/artigos.ts`, escritos para qualquer candidato (sem dados pessoais), com os números da SPEC. O Markdown ganhou tabelas e o destaque "> ". F1 abre a tela; o Ctrl+K lista os artigos; Ctrl+F foca a busca (sem acento).

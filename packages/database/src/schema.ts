@@ -172,7 +172,9 @@ export const metaItems = sqliteTable(
     /** concluído com "parei no meio": o tópico ainda não conta como visto (6.15) */
     parcial: integer('parcial', { mode: 'boolean' }).notNull().default(false),
     /** SPEC 6.17: número da volta do ciclo a que a sessão pertence (null fora do ciclo) */
-    volta: integer('volta')
+    volta: integer('volta'),
+    /** SPEC 6.20: cards do mesmo bloco (teoria + questões) têm o mesmo número */
+    grupo: integer('grupo')
   },
   (t) => [
     index('meta_items_meta').on(t.metaId),
@@ -343,6 +345,10 @@ export const planejamentos = sqliteTable('planejamentos', {
   /** ajustes manuais da volta do ciclo: { disciplinaId: minutos } */
   voltaMinJson: text('volta_min_json'),
   voltaAtual: integer('volta_atual').notNull().default(1),
+  /** SPEC 6.20: duração do bloco (min); null = blocos de 60 como antes */
+  blocoMin: integer('bloco_min'),
+  /** SPEC 6.20: máximo de matérias diferentes por dia; null = sem limite */
+  maxMateriasDia: integer('max_materias_dia'),
   inicio: text('inicio').notNull(),
   ativo: integer('ativo', { mode: 'boolean' }).notNull().default(true),
   criadoEm: text('criado_em').notNull()

@@ -472,3 +472,52 @@ describe('SPEC 6.17 — Ciclo', () => {
     expect(s.itens.some((x) => x.id === r.id)).toBe(true)
   })
 })
+
+describe('SPEC 6.20 — blocos do planejamento no banco', () => {
+  const comGrupo = (onde: string) => b.raw.prepare(`select * from meta_items where kind = 'activity' and ${onde} order by scheduled_date, day_order`).all() as (Linha & { grupo: number | null })[]
+
+  it('Cronograma com blocos de 2h: teoria e questões do mesmo tópico no mesmo grupo, até 2 matérias por dia', async () => {
+    await salvarDisponibilidade(b, [255, 255, 255, 255, 255, 255, 255])
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 120, maxMateriasDia: 2 }, AGORA)
+    expect(await planejamentoAtivo(b)).toMatchObject({ blocoMin: 120, maxMateriasDia: 2 })
+    const cards = comGrupo("scheduled_date is not null and meta_id is not null")
+    const porDia = new Map<string, Set<string>>()
+    for (const c of cards) (porDia.get(c.scheduled_date!) ?? porDia.set(c.scheduled_date!, new Set()).get(c.scheduled_date!)!).add(c.discipline_id!)
+    expect(Math.max(...[...porDia.values()].map((s) => s.size))).toBeLessThanOrEqual(2)
+    const cont = cards.filter((c) => c.discipline_id === CONT)
+    expect(cont[0]).toMatchObject({ activity_type: 'teoria', duration_min: 80 })
+    expect(cont[1]).toMatchObject({ activity_type: 'questoes', duration_min: 40, topic_id: cont[0]!.topic_id, grupo: cont[0]!.grupo })
+    const s = await lerSemanaCompleta(b, AGORA)
+    expect(s.planejamento).toMatchObject({ blocoMin: 120, maxMateriasDia: 2 })
+    expect(s.itens.find((x) => x.id === cont[0]!.id)?.grupo).toBe(cont[0]!.grupo)
+  })
+
+  it('teoria terminada antes passa o tempo para as questões do bloco; desfazer devolve', async () => {
+    await salvarDisponibilidade(b, [255, 255, 255, 255, 255, 255, 255])
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: [CONT], blocoMin: 120 }, AGORA)
+    const [teoria, questoes] = comGrupo(`discipline_id = '${CONT}' and meta_id is not null`)
+    await registrarBloco(b, { itemId: teoria!.id, minutos: 60, terminou: true }, AGORA)
+    expect(itens(`id = '${questoes!.id}'`)[0]!.duration_min).toBe(60)
+    await desfazerRegistroBloco(b, teoria!.id, AGORA)
+    expect(itens(`id = '${questoes!.id}'`)[0]!.duration_min).toBe(40)
+  })
+
+  it('Ciclo com blocos de 2h: cada sessão vira teoria + questões, com o mesmo grupo', async () => {
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: [CONT, INF], blocoMin: 120 }, AGORA)
+    const cards = comGrupo('volta is not null')
+    const [a, q] = cards.filter((c) => c.discipline_id === CONT)
+    expect(a).toMatchObject({ activity_type: 'teoria', duration_min: 80 })
+    expect(q).toMatchObject({ activity_type: 'questoes', topic_id: a!.topic_id, grupo: a!.grupo })
+    expect(a!.grupo).not.toBeNull()
+  })
+
+  it('sem duração definida o planejamento segue como antes: sem grupo', async () => {
+    await cronograma()
+    expect(comGrupo('grupo is not null')).toHaveLength(0)
+  })
+
+  it('rejeita duração e limite fora das opções', async () => {
+    await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 100 }, AGORA)).rejects.toThrow('Duração do bloco')
+    await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, maxMateriasDia: 9 }, AGORA)).rejects.toThrow('limite de matérias')
+  })
+})

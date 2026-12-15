@@ -83,8 +83,8 @@ export function calcularVolta(disciplinas: { id: string; s: number }[], totalMin
 
 export type SessaoCiclo = { disciplinaId: string; previstoMin: number; feitoMin: number; concluida: boolean }
 
-/** Sessões de até 60 min, intercaladas na proporção do tempo de cada disciplina (maior saldo relativo vai primeiro). */
-export function montarSequenciaVolta(volta: { id: string; minutos: number }[]): SessaoCiclo[] {
+/** Sessões de até `maxMin` (o tamanho do bloco, 6.20), intercaladas na proporção do tempo de cada disciplina (maior saldo relativo vai primeiro). */
+export function montarSequenciaVolta(volta: { id: string; minutos: number }[], maxMin: number = SESSAO_CICLO_MAX_MIN): SessaoCiclo[] {
   const restante = volta.map((v) => v.minutos)
   const sequencia: SessaoCiclo[] = []
   for (;;) {
@@ -95,7 +95,7 @@ export function montarSequenciaVolta(volta: { id: string; minutos: number }[]): 
       if (restante[i]! > 0 && r > razao + EPS) (melhor = i), (razao = r)
     })
     if (melhor < 0) break
-    const previstoMin = Math.min(SESSAO_CICLO_MAX_MIN, restante[melhor]!)
+    const previstoMin = Math.min(maxMin, restante[melhor]!)
     restante[melhor]! -= previstoMin
     sequencia.push({ disciplinaId: volta[melhor]!.id, previstoMin, feitoMin: 0, concluida: false })
   }
@@ -127,9 +127,10 @@ export type SessaoProjetada = { disciplinaId: string; minutos: number; voltaNova
 
 /**
  * Distribui o que falta da volta pelos dias (capacidade líquida em minutos, já sem Arena e reforços), na ordem da
- * sequência. Sobra de 30 min ou mais vira sessão parcial; acabou a volta, segue a seguinte.
+ * sequência. Sobra de 30 min ou mais vira sessão parcial; acabou a volta, segue a seguinte. Com `maxMaterias` (6.20),
+ * o dia fecha quando a próxima sessão traria uma matéria além do limite.
  */
-export function projetarCiclo(pendentes: SessaoCiclo[], capacidades: number[], seguinte: SessaoCiclo[]): SessaoProjetada[][] {
+export function projetarCiclo(pendentes: SessaoCiclo[], capacidades: number[], seguinte: SessaoCiclo[], maxMaterias: number | null = null): SessaoProjetada[][] {
   type Fila = { disciplinaId: string; saldo: number; voltaNova: boolean; indice: number | null }
   const fila: Fila[] = pendentes
     .map((s, indice) => ({ disciplinaId: s.disciplinaId, saldo: s.previstoMin - s.feitoMin, voltaNova: false, indice, concluida: s.concluida }))
@@ -140,11 +141,14 @@ export function projetarCiclo(pendentes: SessaoCiclo[], capacidades: number[], s
   }
   return capacidades.map((capacidade) => {
     const dia: SessaoProjetada[] = []
+    const materias = new Set<string>()
     let cap = capacidade
     for (;;) {
       recarregar()
       const cabeca = fila[0]
       if (!cabeca) break
+      if (maxMaterias && !materias.has(cabeca.disciplinaId) && materias.size >= maxMaterias) break
+      if (cabeca.saldo <= cap || cap >= PASSO_CICLO_MIN) materias.add(cabeca.disciplinaId)
       if (cabeca.saldo <= cap) {
         dia.push({ disciplinaId: cabeca.disciplinaId, minutos: cabeca.saldo, voltaNova: cabeca.voltaNova, indice: cabeca.indice })
         cap -= cabeca.saldo
@@ -157,6 +161,78 @@ export function projetarCiclo(pendentes: SessaoCiclo[], capacidades: number[], s
     }
     return dia
   })
+}
+
+// ───────────────────────── 6.20 Blocos do planejamento ─────────────────────────
+
+/** Durações de bloco que o planejamento aceita (min). */
+export const DURACOES_BLOCO = [60, 80, 90, 120, 150, 180] as const
+export const BLOCO_MENOR_MIN = 30
+const PARTE_MIN = 15
+
+/** Blocos do dia: inteiros de `blocoMin` e, se sobrar 30 min ou mais, um último bloco menor. */
+export function tamanhosDoDia(capMin: number, blocoMin: number): number[] {
+  if (!(blocoMin > 0) || capMin <= 0) return []
+  const inteiros = Math.floor(capMin / blocoMin)
+  const sobra = capMin - inteiros * blocoMin
+  return [...Array.from({ length: inteiros }, () => blocoMin), ...(sobra >= BLOCO_MENOR_MIN ? [sobra] : [])]
+}
+
+/** Uma parte de um bloco: um card, com a fração do tempo do bloco. */
+export type ParteBloco = { topicoId: string | null; activityType: TipoAtividade; frac: number }
+
+const ESTUDOS: TipoAtividade[] = ['teoria', 'mapeamento', 'lei_seca']
+const ehEstudoTipo = (t: TipoAtividade) => ESTUDOS.includes(t)
+const solo = (s: SessaoPlanejada) => s.activityType === 'livre' || s.activityType === 'teste' || (s.activityType === 'questoes' && s.topicoId === null)
+
+/**
+ * Monta `n` blocos longos a partir do fluxo de uma matéria: estudo de um tópico seguido das questões dele vira
+ * ⅔ + ⅓; pendências (questões de tópico visto, revisão) se juntam de 3 em 3 (ou 2 metades); uma pendência sozinha
+ * divide o bloco com o estudo do tópico seguinte, e as questões dele abrem o bloco seguinte. Sem fluxo, questões da matéria.
+ */
+export function blocosDoFluxo(fluxo: SessaoPlanejada[], n: number): ParteBloco[][] {
+  const fila = [...fluxo]
+  const out: ParteBloco[][] = []
+  const parte = (s: SessaoPlanejada, frac: number): ParteBloco => ({ topicoId: s.topicoId, activityType: s.activityType, frac })
+  const par = () => !!fila[0] && ehEstudoTipo(fila[0].activityType) && fila[1]?.activityType === 'questoes' && fila[1].topicoId === fila[0].topicoId
+  while (out.length < n) {
+    const h = fila[0]
+    if (!h) {
+      out.push([{ topicoId: null, activityType: 'questoes', frac: 1 }])
+      continue
+    }
+    if (solo(h)) {
+      out.push([parte(fila.shift()!, 1)])
+      continue
+    }
+    if (ehEstudoTipo(h.activityType)) {
+      if (par()) out.push([parte(fila.shift()!, 2 / 3), parte(fila.shift()!, 1 / 3)])
+      else out.push([parte(fila.shift()!, 1)])
+      continue
+    }
+    const pend: SessaoPlanejada[] = []
+    while (pend.length < 3 && fila[0] && !solo(fila[0]) && !ehEstudoTipo(fila[0].activityType)) pend.push(fila.shift()!)
+    if (pend.length === 3) out.push(pend.map((s) => parte(s, 1 / 3)))
+    else if (pend.length === 2) out.push(pend.map((s) => parte(s, 1 / 2)))
+    else if (par()) out.push([parte(pend[0]!, 1 / 3), parte(fila.shift()!, 2 / 3)])
+    else out.push([parte(pend[0]!, 1)])
+  }
+  return out
+}
+
+/** Minutos de cada parte de um bloco de `min`, em múltiplos de 5; parte com menos de 15 min passa o tempo para a vizinha (fica 0). */
+export function duracoesDoBloco(min: number, partes: ParteBloco[]): number[] {
+  if (partes.length === 0) return []
+  const d = partes.map((p) => Math.round((min * p.frac) / 5) * 5)
+  d[d.length - 1] = min - d.slice(0, -1).reduce((a, x) => a + x, 0)
+  for (let i = d.length - 1; i >= 0; i--) {
+    if (d[i]! >= PARTE_MIN || d.length === 1) continue
+    const viz = i > 0 ? i - 1 : d.findIndex((x, k) => k > i && x > 0)
+    if (viz < 0) continue
+    d[viz]! += d[i]!
+    d[i] = 0
+  }
+  return d
 }
 
 // ───────────────────────── 6.18 Conteúdo do Mentor ─────────────────────────
