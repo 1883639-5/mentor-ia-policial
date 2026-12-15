@@ -263,3 +263,14 @@ Os painéis (4.9: Benchmark, Desempenho, Padrão de Erros, Jornada e Favoritas),
 - **Materiais (Ctrl 6):** busca com trecho marcado, filtro por disciplina, "Abrir arquivo", caixa "Precisam de você" e o Caderno de Erros.
 - **Semana:** o menu do bloco ganhou "Favoritar".
 - **Teste de fumaça:** gera uma pasta de materiais (PDF, .docx de Caderno, .gdoc e pasta de backup), reindexa pela interface, busca, vira rascunho, favorita, cadastra um corte e captura as sete telas nos dois temas em `docs/design/capturas/fase-4/`.
+
+## Histórico, edição de baterias e animações (2026-12-15)
+Prévia aprovada em `docs/design/previas/historico-animacoes/`; capturas em `docs/design/capturas/historico/`.
+
+- **Histórico (SPEC 4.10)** — tela `Ctrl 7`. Filtros: período (semana, mês, ano, intervalo, com ‹ ›), disciplina e tipo (baterias, estudo, simulados). Resumo de questões, acerto líquido, tempo e registros; lista agrupada por dia (fuso São Paulo) com total do dia. Exporta CSV. Registros da Arena não entram.
+- **Simulado na lista** — uma linha por simulado (as linhas por disciplina ficam agrupadas). Com filtro de disciplina, mostra só a linha dela. "Abrir" leva à tela Simulados, onde ele se corrige; não se edita pelo Histórico.
+- **Edição de bateria/tempo** — disciplina, tópico, duração, data e hora e, na bateria, placar e causas (soma das causas = erradas). Tempo puro não tem placar.
+- **Efeitos de salvar** — o reforço pendente que a bateria gerou é refeito com os números novos; reforço já feito permanece. Um Falso Domínio que ela tenha disparado é desfeito e reavaliado (na disciplina antiga e na nova, se mudou). O modal mostra "o que muda ao salvar" (acerto líquido, reforço, questões) antes de gravar.
+- **Exclusão** — confirmação na própria linha, avisando que o reforço e o Falso Domínio da bateria saem junto.
+- **Animações** — tempos nomeados em `estilos.css` (classes `an-*`): rápido 120 ms (hover, saída), base 180–220 ms (troca de tela, lista com atraso de 35 ms até 8 itens, modal), ênfase 600–700 ms (nota projetada contando, barras, anel, linhas e mapa de calor), mola 320 ms (avisos), brilho de 500 ms ao concluir bloco e ao acertar na Arena. `prefers-reduced-motion` desliga tudo.
+- **Verificação** — core-engine 141 e database 85 testes; fumaça cobre filtros, edição, exclusão e o reforço que sai.

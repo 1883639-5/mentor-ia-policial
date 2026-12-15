@@ -1,0 +1,289 @@
+// SPEC 4.10 — Histórico de estudos: listagem com filtros e edição de baterias e tempos.
+import { avaliarReforco, calcularBateria, diaDeEstudo, resumirHistorico, validarCausas, type Causa, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
+import type { Banco } from './conexao'
+import { disciplinasComPeso, parametrosDe, reforcoDaBateria, type ReforcoCriado } from './motor'
+import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
+import { desfazerMudancaDaSessao, validarDuracao, type Gabarito } from './repositorios'
+
+export type TipoHistorico = 'bateria' | 'tempo' | 'simulado'
+export type FiltroHistorico = { de: string; ate: string; disciplinaId?: string; tipo?: TipoHistorico }
+
+export type ItemHistorico = {
+  id: string
+  tipo: TipoHistorico
+  dia: string
+  iniciadaEm: string
+  disciplinaId: string | null
+  disciplina: string
+  topicoId: string | null
+  topico: string | null
+  duracaoMin: number
+  certas: number | null
+  erradas: number | null
+  brancos: number | null
+  /** acerto líquido (C − E) ÷ N como fração; null sem placar */
+  al: number | null
+  causas: Partial<Record<Causa, number>>
+  revisouAntes: boolean | null
+  gabarito: Gabarito | null
+  titulo: string | null
+  /** nível do reforço pendente que esta bateria gerou */
+  geraReforco: NivelReforco | null
+  /** a bateria participou de um rebaixamento ou da recuperação de nível */
+  geraFalsoDominio: boolean
+}
+
+const ORDEM_NIVEL: NivelReforco[] = ['leve', 'medio', 'intenso']
+
+type Linha = {
+  id: string
+  disciplinaId: string
+  disciplina: string
+  topicoId: string | null
+  topico: string | null
+  simuladoId: string | null
+  titulo: string | null
+  simDuracao: number | null
+  iniciadaEm: string
+  dia: string
+  duracaoMin: number
+  c: number | null
+  e: number | null
+  bl: number | null
+  rev: number | null
+  gab: Gabarito | null
+}
+
+/** Linhas de tempo de revisão da Arena não entram: são automáticas e ficam nos painéis. */
+export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ itens: ItemHistorico[]; resumo: ResumoHistorico }> {
+  const filtros = ["s.dia_estudo between ? and ?", "s.source <> 'arena'"]
+  const args: string[] = [f.de, f.ate]
+  if (f.disciplinaId) {
+    filtros.push('s.discipline_id = ?')
+    args.push(f.disciplinaId)
+  }
+  const linhas = b.raw
+    .prepare(
+      `select s.id, s.discipline_id as disciplinaId, d.nome as disciplina, s.topic_id as topicoId, t.titulo as topico, s.simulado_id as simuladoId,
+              m.titulo as titulo, m.duration_min as simDuracao, s.started_at as iniciadaEm, s.dia_estudo as dia, s.duration_min as duracaoMin,
+              s.correct as c, s.wrong as e, s.blank as bl, s.reviewed_before as rev, s.gabarito_timing as gab
+       from study_sessions s join disciplines d on d.id = s.discipline_id
+       left join topics t on t.id = s.topic_id left join simulados m on m.id = s.simulado_id
+       where ${filtros.join(' and ')} order by s.started_at desc, s.created_at desc`
+    )
+    .all(...args) as Linha[]
+
+  const ids = linhas.map((l) => l.id)
+  const causasPor = new Map<string, Partial<Record<Causa, number>>>()
+  if (ids.length) {
+    const marcas = ids.map(() => '?').join(',')
+    for (const c of b.raw.prepare(`select session_id as sid, cause, count from session_error_causes where session_id in (${marcas})`).all(...ids) as { sid: string; cause: Causa; count: number }[]) {
+      causasPor.set(c.sid, { ...causasPor.get(c.sid), [c.cause]: c.count })
+    }
+  }
+  const reforcoPor = new Map<string, NivelReforco>()
+  for (const r of b.raw.prepare("select origem_session_id as sid, reinforcement_level as nivel from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id is not null").all() as { sid: string; nivel: NivelReforco }[]) {
+    reforcoPor.set(r.sid, r.nivel)
+  }
+  const gatilhos = new Set<string>()
+  for (const l of b.raw.prepare('select sessions_json as s from level_changes').all() as { s: string }[]) for (const sid of JSON.parse(l.s) as string[]) gatilhos.add(sid)
+
+  const itens: ItemHistorico[] = []
+  const simulados = new Map<string, Linha[]>()
+  for (const l of linhas) {
+    if (l.simuladoId) {
+      simulados.set(l.simuladoId, [...(simulados.get(l.simuladoId) ?? []), l])
+      continue
+    }
+    const bateria = l.c !== null
+    const n = bateria ? l.c! + l.e! + l.bl! : 0
+    itens.push({
+      id: l.id,
+      tipo: bateria ? 'bateria' : 'tempo',
+      dia: l.dia,
+      iniciadaEm: l.iniciadaEm,
+      disciplinaId: l.disciplinaId,
+      disciplina: l.disciplina,
+      topicoId: l.topicoId,
+      topico: l.topico,
+      duracaoMin: l.duracaoMin,
+      certas: l.c,
+      erradas: l.e,
+      brancos: l.bl,
+      al: bateria && n ? (l.c! - l.e!) / n : null,
+      causas: causasPor.get(l.id) ?? {},
+      revisouAntes: l.rev === null ? null : !!l.rev,
+      gabarito: l.gab,
+      titulo: null,
+      geraReforco: reforcoPor.get(l.id) ?? null,
+      geraFalsoDominio: gatilhos.has(l.id)
+    })
+  }
+  for (const [simuladoId, ls] of simulados) {
+    const c = ls.reduce((a, l) => a + (l.c ?? 0), 0)
+    const e = ls.reduce((a, l) => a + (l.e ?? 0), 0)
+    const bl = ls.reduce((a, l) => a + (l.bl ?? 0), 0)
+    const n = c + e + bl
+    const niveis = ls.map((l) => reforcoPor.get(l.id)).filter((x): x is NivelReforco => !!x)
+    const um = ls.length === 1 ? ls[0]! : null
+    itens.push({
+      id: simuladoId,
+      tipo: 'simulado',
+      dia: ls[0]!.dia,
+      iniciadaEm: ls.map((l) => l.iniciadaEm).sort()[0]!,
+      disciplinaId: um?.disciplinaId ?? null,
+      disciplina: um?.disciplina ?? 'Todas as disciplinas',
+      topicoId: null,
+      topico: null,
+      // com filtro de disciplina o simulado mostra só a duração da linha daquela disciplina
+      duracaoMin: f.disciplinaId ? ls.reduce((a, l) => a + l.duracaoMin, 0) : (ls[0]!.simDuracao ?? ls.reduce((a, l) => a + l.duracaoMin, 0)),
+      certas: c,
+      erradas: e,
+      brancos: bl,
+      al: n ? (c - e) / n : null,
+      causas: {},
+      revisouAntes: null,
+      gabarito: null,
+      titulo: ls[0]!.titulo,
+      geraReforco: niveis.sort((x, y) => ORDEM_NIVEL.indexOf(y) - ORDEM_NIVEL.indexOf(x))[0] ?? null,
+      geraFalsoDominio: false
+    })
+  }
+  itens.sort((a, c) => (a.iniciadaEm < c.iniciadaEm ? 1 : a.iniciadaEm > c.iniciadaEm ? -1 : 0))
+  const filtrados = f.tipo ? itens.filter((i) => i.tipo === f.tipo) : itens
+  return { itens: filtrados, resumo: resumirHistorico(filtrados) }
+}
+
+// ---------- edição ----------
+
+export type AlteracaoSessao = Partial<{
+  disciplinaId: string
+  topicoId: string | null
+  iniciadaEm: string
+  duracaoMin: number
+  certas: number
+  erradas: number
+  brancos: number
+  revisouAntes: boolean
+  gabarito: Gabarito
+  causas: Partial<Record<Causa, number>>
+}>
+
+export type ResultadoEdicao = {
+  desfez: { reforco: boolean; falsoDominio: boolean }
+  reforco: ReforcoCriado | null
+  falsoDominio: FalsoDominio | null
+}
+
+type Sessao = { id: string; d: string; t: string | null; ini: string; dur: number; c: number | null; e: number | null; bl: number | null; rev: number | null; gab: Gabarito | null; sim: string | null }
+
+const lerSessao = (b: Banco, id: string): Sessao => {
+  const s = b.raw
+    .prepare('select id, discipline_id as d, topic_id as t, started_at as ini, duration_min as dur, correct as c, wrong as e, blank as bl, reviewed_before as rev, gabarito_timing as gab, simulado_id as sim from study_sessions where id = ?')
+    .get(id) as Sessao | undefined
+  if (!s) throw new Error('Sessão não encontrada.')
+  if (s.sim) throw new Error('Linhas de simulado se corrigem na tela Simulados (exclua e lance o placar de novo).')
+  return s
+}
+
+const causasDe = (b: Banco, id: string): Partial<Record<Causa, number>> =>
+  Object.fromEntries((b.raw.prepare('select cause, count from session_error_causes where session_id = ?').all(id) as { cause: Causa; count: number }[]).map((c) => [c.cause, c.count]))
+
+const inteiro = (x: number, nome: string) => {
+  if (!Number.isInteger(x) || x < 0) throw new Error(`${nome}: informe um número inteiro, zero ou maior.`)
+}
+
+function conferir(b: Banco, s: Sessao, alt: AlteracaoSessao) {
+  const bateria = s.c !== null
+  if (!bateria && (alt.certas !== undefined || alt.erradas !== undefined || alt.brancos !== undefined || alt.causas !== undefined || alt.revisouAntes !== undefined || alt.gabarito !== undefined)) {
+    throw new Error('Esse registro é só tempo de estudo, sem placar.')
+  }
+  const disciplinaId = alt.disciplinaId ?? s.d
+  if (alt.disciplinaId && !b.raw.prepare('select 1 from disciplines where id = ?').get(alt.disciplinaId)) throw new Error('Disciplina não encontrada.')
+  const duracaoMin = alt.duracaoMin ?? s.dur
+  validarDuracao(duracaoMin)
+  if (!bateria && duracaoMin === 0) throw new Error('Tempo de estudo sem tempo: informe os minutos.')
+  const iniciadaEm = alt.iniciadaEm ?? s.ini
+  if (Number.isNaN(Date.parse(iniciadaEm))) throw new Error('Data e hora inválidas.')
+  const topicoId = alt.topicoId !== undefined ? alt.topicoId : alt.disciplinaId && alt.disciplinaId !== s.d ? null : s.t
+  if (topicoId && !b.raw.prepare('select 1 from topics where id = ? and discipline_id = ?').get(topicoId, disciplinaId)) throw new Error('O tópico não pertence a essa disciplina.')
+  if (!bateria) return { bateria, disciplinaId, duracaoMin, iniciadaEm, topicoId }
+  const certas = alt.certas ?? s.c!
+  const erradas = alt.erradas ?? s.e!
+  const brancos = alt.brancos ?? s.bl!
+  inteiro(certas, 'Certas')
+  inteiro(erradas, 'Erradas')
+  inteiro(brancos, 'Em branco')
+  const causas = alt.causas ?? causasDe(b, s.id)
+  const v = validarCausas(erradas, causas)
+  if (!v.ok) throw new Error(`Classifique as ${erradas} erradas: a soma das causas está em ${v.soma}.`)
+  for (const n of Object.values(causas)) inteiro(n ?? 0, 'Causas')
+  return { bateria, disciplinaId, duracaoMin, iniciadaEm, topicoId, certas, erradas, brancos, causas, revisouAntes: alt.revisouAntes ?? !!s.rev, gabarito: alt.gabarito ?? s.gab }
+}
+
+const ultimaBateriaDa = (b: Banco, disciplinaId: string): string | null =>
+  (b.raw.prepare("select id from study_sessions where discipline_id = ? and correct is not null and source <> 'simulado' order by started_at desc, created_at desc limit 1").get(disciplinaId) as { id: string } | undefined)?.id ?? null
+
+/**
+ * Edita uma bateria ou um tempo de estudo. Ao salvar, o que a bateria tinha gerado é desfeito (reforço pendente, rebaixamento
+ * de nível e o Mapeamento dele) e avaliado de novo com os números novos. Reforço já feito fica como está.
+ */
+export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, agora: string): Promise<ResultadoEdicao> {
+  const s = lerSessao(b, id)
+  const n = conferir(b, s, alt)
+  const geradoReforco = !!b.raw.prepare("select 1 from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id)
+  const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
+
+  await b.transacao(async () => {
+    if (n.bateria) {
+      desfazerMudancaDaSessao(b, [id])
+      b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
+    }
+    b.raw
+      .prepare('update study_sessions set discipline_id = ?, topic_id = ?, started_at = ?, dia_estudo = ?, duration_min = ? where id = ?')
+      .run(n.disciplinaId, n.topicoId, n.iniciadaEm, diaDeEstudo(n.iniciadaEm), n.duracaoMin, id)
+    if (n.bateria) {
+      b.raw.prepare('update study_sessions set correct = ?, wrong = ?, blank = ?, reviewed_before = ?, gabarito_timing = ? where id = ?').run(n.certas!, n.erradas!, n.brancos!, n.revisouAntes ? 1 : 0, n.gabarito, id)
+      b.raw.prepare('delete from session_error_causes where session_id = ?').run(id)
+      const ins = b.raw.prepare('insert into session_error_causes (session_id, cause, count) values (?, ?, ?)')
+      for (const [cause, count] of Object.entries(n.causas!)) if (count) ins.run(id, cause, count)
+    }
+  })
+
+  if (!n.bateria) return { desfez: { reforco: false, falsoDominio: false }, reforco: null, falsoDominio: null }
+  const reforco = await reforcoDaBateria(b, id, agora)
+  // O Falso Domínio olha a sequência das últimas baterias: reavalia na mais recente de cada disciplina mexida.
+  let falsoDominio: FalsoDominio | null = null
+  for (const d of new Set([s.d, n.disciplinaId])) {
+    const ultima = ultimaBateriaDa(b, d)
+    const fd = ultima ? await falsoDominioDaBateria(b, ultima, agora) : null
+    if (d === n.disciplinaId) falsoDominio = fd
+  }
+  return { desfez: { reforco: geradoReforco, falsoDominio: geradoFD }, reforco: falsoDominio?.reforco ?? reforco, falsoDominio }
+}
+
+export type PreviaEdicao = {
+  antes: { questoes: number; al: number | null; reforco: NivelReforco | null; falsoDominio: boolean }
+  depois: { questoes: number; al: number | null; reforco: NivelReforco | null }
+}
+
+/** "O que muda ao salvar": acerto líquido e reforço antes e depois, sem gravar nada. */
+export async function preverEdicao(b: Banco, id: string, alt: AlteracaoSessao): Promise<PreviaEdicao> {
+  const s = lerSessao(b, id)
+  if (s.c === null) throw new Error('Esse registro é só tempo de estudo, sem placar.')
+  const certas = alt.certas ?? s.c
+  const erradas = alt.erradas ?? s.e!
+  const brancos = alt.brancos ?? s.bl!
+  const antes = calcularBateria({ certas: s.c, erradas: s.e!, brancos: s.bl! })
+  const depois = calcularBateria({ certas, erradas, brancos })
+  const disciplinaId = alt.disciplinaId ?? s.d
+  const w = (await disciplinasComPeso(b)).find((d) => d.id === disciplinaId)?.w ?? 0
+  const p = await parametrosDe(b)
+  const pendente = b.raw.prepare("select reinforcement_level as n from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id) as { n: NivelReforco } | undefined
+  const novo = avaliarReforco({ N: depois.N, AL: depois.AL, w }, p)
+  const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
+  return {
+    antes: { questoes: antes.N, al: antes.N ? antes.AL : null, reforco: pendente?.n ?? null, falsoDominio: geradoFD },
+    depois: { questoes: depois.N, al: depois.N ? depois.AL : null, reforco: novo?.nivel ?? null }
+  }
+}

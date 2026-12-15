@@ -29,6 +29,7 @@ export function Paleta() {
         { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'paineis', nome: 'Painéis', dica: 'benchmark, desempenho, erros, jornada', atalho: 'Ctrl 5', acao: ir('paineis') },
         { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Caderno de Erros', atalho: 'Ctrl 6', acao: ir('materiais') },
+        { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
         { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') }
       ]

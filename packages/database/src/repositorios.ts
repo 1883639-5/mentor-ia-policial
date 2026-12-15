@@ -111,7 +111,7 @@ export type EntradaBateria = {
   source?: 'cronometro' | 'manual'
 }
 
-function validarDuracao(min: number): void {
+export function validarDuracao(min: number): void {
   if (!Number.isInteger(min) || min < 0 || min > 24 * 60) throw new Error('A duração deve ser um número inteiro de minutos (0 a 1440).')
 }
 

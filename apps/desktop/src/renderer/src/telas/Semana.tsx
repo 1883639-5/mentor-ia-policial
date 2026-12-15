@@ -1,5 +1,6 @@
 // SPEC 6.4 (meta semanal), 6.5 (trava ao mover) e 6.6 (Modo Atraso). Prévia da Fase 2 aprovada.
 import { diaDaSemana, somarDias } from '@pf/core-engine'
+import { useBrilho } from '../componentes/animacao'
 import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { ItemSemana, Semana as DadosSemana } from '../../../shared/canais'
@@ -41,6 +42,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
   const [bizu, setBizu] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   const feito = i.status === 'concluido'
+  const brilha = useBrilho(feito)
   const reforco = i.kind === 'reinforcement'
   const titulo = i.kind === 'deepening' ? 'Você escolhe' : (i.disciplina ?? '')
   const nome = `${rotuloItem(i)}, ${titulo}`
@@ -79,6 +81,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando }: {
           'flex flex-col gap-[3px] rounded-[7px] border px-1.5 py-[7px]',
           reforco ? 'border-al bg-al-bg' : i.kind === 'deepening' ? 'border-dashed border-bd bg-transparent' : 'border-bd bg-sf',
           !feito && 'cursor-grab',
+          brilha && 'an-brilho',
           arrastando === i.id && 'opacity-50'
         )}
       >

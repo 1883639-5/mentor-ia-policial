@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Histórico de estudos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+body{margin:0}
+@keyframes sobe{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes entra{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes vela{from{opacity:0}to{opacity:1}}
+.linha{animation:sobe .22s cubic-bezier(.2,.8,.2,1) both;transition:transform .12s ease-out,box-shadow .12s ease-out}
+.linha:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.modal{animation:entra .18s cubic-bezier(.2,.8,.2,1) both}
+.veu{animation:vela .16s ease-out both}
+.d1{animation-delay:35ms}.d2{animation-delay:70ms}.d3{animation-delay:105ms}.d4{animation-delay:140ms}.d5{animation-delay:175ms}.d6{animation-delay:210ms}.d7{animation-delay:245ms}.d8{animation-delay:280ms}
+.pilula{transition:background .15s ease-out,color .15s ease-out}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; display: flex; flex-wrap: wrap; min-height: 1100px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <dc-import name="Sidebar" tema="{{tema}}" ativo="historico" hint-size="232px,1100px"></dc-import>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+      <div style="flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">HISTÓRICO · {{rotuloPeriodo}}</span>
+        <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Histórico</h1>
+      </div>
+      <button type="button" style="height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">Exportar CSV</button>
+    </header>
+
+    <section aria-label="Filtros" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+      <div role="group" aria-label="Período" style="display: flex; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.bg}}">
+        <sc-for list="{{periodos}}" as="p" hint-placeholder-count="4">
+          <button type="button" class="pilula" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer; font: 600 13px Inter, sans-serif; background: {{p.fundo}}; color: {{p.cor}}">{{p.nome}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; align-items: center; gap: 4px">
+        <button type="button" aria-label="Período anterior" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; cursor: pointer; font-size: 16px">‹</button>
+        <span style="min-width: 150px; text-align: center; font: 600 14px Inter, sans-serif">{{rotuloNavegacao}}</span>
+        <button type="button" aria-label="Próximo período" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; cursor: pointer; font-size: 16px">›</button>
+      </div>
+      <div style="flex: 1"></div>
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: {{t.mu}}">Disciplina
+        <select onChange="{{escolherDisc}}" style="height: 34px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; padding: 0 8px; font: 14px Inter, sans-serif">
+          <sc-for list="{{opcoesDisc}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.nome}}</option></sc-for>
+        </select>
+      </label>
+      <div role="group" aria-label="Tipo de registro" style="display: flex; padding: 3px; border: 1px solid {{t.bd}}; border-radius: 8px; background: {{t.bg}}">
+        <sc-for list="{{tipos}}" as="p" hint-placeholder-count="4">
+          <button type="button" class="pilula" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer; font: 600 13px Inter, sans-serif; background: {{p.fundo}}; color: {{p.cor}}">{{p.nome}}</button>
+        </sc-for>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{resumo}}" as="r" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+          <span style="font: 500 11px 'JetBrains Mono', monospace; letter-spacing: 1.2px; color: {{t.mu}}">{{r.rotulo}}</span>
+          <b style="font: 700 26px 'JetBrains Mono', monospace; letter-spacing: -1px; color: {{r.cor}}">{{r.valor}}</b>
+          <span style="font-size: 12px; color: {{t.mu}}">{{r.detalhe}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <sc-if value="{{vazio}}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 40px; text-align: center; border: 1px dashed {{t.bd}}; border-radius: 12px; color: {{t.mu}}; font-size: 14px">Nenhum registro com esses filtros.</div>
+    </sc-if>
+
+    <sc-for list="{{dias}}" as="d" hint-placeholder-count="3">
+      <section aria-label="{{d.rotulo}}" style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 4px 0">
+          <h2 style="margin: 0; font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.2px; color: {{t.mu}}">{{d.rotulo}}</h2>
+          <span style="font: 500 12px 'JetBrains Mono', monospace; color: {{t.mu}}">{{d.total}}</span>
+        </div>
+        <sc-for list="{{d.linhas}}" as="l" hint-placeholder-count="2">
+          <div class="{{l.classe}}" style="display: flex; flex-direction: column; border: 1px solid {{t.bd}}; border-radius: 10px; background: {{t.sf}}">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 10px 14px; flex-wrap: wrap">
+              <span style="font: 500 13px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 44px">{{l.hora}}</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px; width: 96px; font: 600 12px Inter, sans-serif; color: {{l.corTipo}}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{l.icone}}"></path></svg>{{l.tipoNome}}
+              </span>
+              <div style="flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 1px">
+                <b style="font-size: 14px">{{l.disc}}</b>
+                <span style="font-size: 12px; color: {{t.mu}}">{{l.detalhe}}</span>
+              </div>
+              <span style="font: 500 13px 'JetBrains Mono', monospace; color: {{t.mu}}; width: 150px; text-align: right">{{l.placar}}</span>
+              <span style="font: 700 13px 'JetBrains Mono', monospace; width: 64px; text-align: center; padding: 3px 0; border-radius: 6px; background: {{l.alFundo}}; color: {{l.alCor}}">{{l.al}}</span>
+              <span style="font: 500 13px 'JetBrains Mono', monospace; width: 52px; text-align: right">{{l.dur}}</span>
+              <div style="display: flex; gap: 6px">
+                <button type="button" onClick="{{l.editar}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{l.rotuloEditar}}</button>
+                <button type="button" aria-label="{{l.rotuloExcluir}}" onClick="{{l.excluir}}" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.alTx}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg>
+                </button>
+              </div>
+            </div>
+            <sc-if value="{{l.confirmando}}" hint-placeholder-val="{{ false }}">
+              <div class="veu" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid {{t.bd}}; background: {{t.alBg}}; border-radius: 0 0 10px 10px">
+                <span style="flex: 1; min-width: 240px; font-size: 13px; color: {{t.tx}}">{{l.avisoExcluir}}</span>
+                <button type="button" onClick="{{cancelarExcluir}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.sf}}; color: {{t.tx}}; font: 600 13px Inter, sans-serif; cursor: pointer">Cancelar</button>
+                <button type="button" onClick="{{cancelarExcluir}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: {{t.al}}; color: #FFFFFF; font: 700 13px Inter, sans-serif; cursor: pointer">Excluir</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+  </main>
+
+  <sc-if value="{{editando}}" hint-placeholder-val="{{ false }}">
+    <div class="veu" style="position: absolute; inset: 0; background: rgba(5, 8, 14, 0.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 70px">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="h-editar" style="width: 640px; max-width: calc(100% - 40px); box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border: 1px solid {{t.bd}}; border-radius: 14px; background: {{t.sf}}; box-shadow: 0 24px 60px rgba(0,0,0,.35)">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <h2 id="h-editar" style="margin: 0; font: 800 20px 'Plus Jakarta Sans', sans-serif">Editar bateria</h2>
+          <span style="font-size: 13px; color: {{t.mu}}">{{form.origem}}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.mu}}; grid-column: span 2">Disciplina
+            <select style="height: 38px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; padding: 0 8px; font: 14px Inter, sans-serif"><option>{{form.disc}}</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.mu}}">Duração (min)
+            <input value="{{form.dur}}" inputmode="numeric" style="height: 38px; box-sizing: border-box; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; padding: 0 10px; font: 500 14px 'JetBrains Mono', monospace">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.mu}}; grid-column: span 2">Tópico
+            <select style="height: 38px; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; padding: 0 8px; font: 14px Inter, sans-serif"><option>{{form.topico}}</option></select>
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.mu}}">Data e hora
+            <input value="{{form.quando}}" style="height: 38px; box-sizing: border-box; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.tx}}; padding: 0 10px; font: 500 14px 'JetBrains Mono', monospace">
+          </label>
+          <sc-for list="{{campos}}" as="c" hint-placeholder-count="3">
+            <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{t.mu}}">{{c.nome}}
+              <input value="{{c.valor}}" onChange="{{c.mudar}}" inputmode="numeric" style="height: 44px; box-sizing: border-box; border-radius: 6px; border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{c.cor}}; padding: 0 12px; font: 700 18px 'JetBrains Mono', monospace">
+            </label>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: {{t.mu}}">Causas dos erros</span><b style="color: {{form.corSoma}}">{{form.soma}}</b></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{causas}}" as="c" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 4px 4px 10px; border: 1px solid {{t.bd}}; border-radius: 8px; font-size: 13px">
+                <span>{{c.nome}}</span>
+                <span style="display: flex; align-items: center; gap: 2px">
+                  <button type="button" aria-label="Diminuir {{c.nome}}" onClick="{{c.menos}}" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: {{t.neutro}}; color: {{t.tx}}; cursor: pointer">−</button>
+                  <b style="width: 22px; text-align: center; font-family: 'JetBrains Mono', monospace">{{c.n}}</b>
+                  <button type="button" aria-label="Aumentar {{c.nome}}" onClick="{{c.mais}}" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: {{t.neutro}}; color: {{t.tx}}; cursor: pointer">+</button>
+                </span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <section aria-labelledby="h-muda" style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: {{t.bg}}; border: 1px solid {{t.bd}}">
+          <h3 id="h-muda" style="margin: 0; font: 700 13px Inter, sans-serif">O que muda ao salvar</h3>
+          <sc-for list="{{mudancas}}" as="m" hint-placeholder-count="3">
+            <div style="display: grid; grid-template-columns: 130px minmax(0, 1fr) 20px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 13px">
+              <span style="color: {{t.mu}}">{{m.nome}}</span>
+              <span style="color: {{t.mu}}; text-decoration: {{m.risco}}">{{m.antes}}</span>
+              <span aria-hidden="true" style="color: {{t.mu}}">→</span>
+              <b style="color: {{m.cor}}">{{m.depois}}</b>
+            </div>
+          </sc-for>
+          <span style="font-size: 12px; color: {{t.mu}}; line-height: 1.5">Reforço pendente desta bateria é refeito com os números novos; reforço já feito fica como está. Se ela disparou um Falso Domínio, ele é desfeito e avaliado de novo.</span>
+        </section>
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px">
+          <span style="flex: 1; font-size: 12px; color: {{t.mu}}">Ctrl Enter salva · Esc fecha</span>
+          <button type="button" onClick="{{fechar}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 14px Inter, sans-serif; cursor: pointer">Cancelar</button>
+          <button type="button" onClick="{{fechar}}" style="height: 38px; padding: 0 18px; border-radius: 8px; border: 0; background: {{t.gold}}; color: {{t.sobreGold}}; font: 700 14px Inter, sans-serif; cursor: pointer">Salvar alterações</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"editar":{"editor":null},"$preview":{"width":1280,"height":1100}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', goldBg: '#2A2413', sobreGold: '#0B0E14', fedTx: '#7AB4FF', al: '#E11D48', alTx: '#FB7185', alBg: '#2A1218', okTx: '#34D399', okBg: '#0E2A22', neutro: '#1C2433' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', goldBg: '#FBF3DC', sobreGold: '#FFFFFF', fedTx: '#1E3A8A', al: '#BE123C', alTx: '#BE123C', alBg: '#FFF1F3', okTx: '#047857', okBg: '#E7F7F0', neutro: '#EEF1F5' }
+};
+const ICONE = { bateria: 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 14l2 2 4-4', tempo: 'M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', simulado: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8' };
+const NOME_TIPO = { bateria: 'Bateria', tempo: 'Estudo', simulado: 'Simulado' };
+const DISCS = { contabilidade: 'Contabilidade', informatica: 'Informática', constitucional: 'Direito Constitucional', portugues: 'Português', penal: 'Direito Penal e Processual Penal', rlm: 'Raciocínio Lógico', legislacao: 'Legislação Especial' };
+const DADOS = [
+  { dia: '2026-12-15', rotulo: 'TERÇA · 15 DEZ', linhas: [
+    { id: 'a1', tipo: 'bateria', disc: 'contabilidade', detalhe: 'Conceitos básicos · gerou Reforço Intenso', hora: '09:10', min: 50, c: 12, e: 8, b: 5, causas: [5, 2, 1, 0, 0, 0] },
+    { id: 'a2', tipo: 'tempo', disc: 'informatica', detalhe: 'Teoria · Redes e Internet · cronômetro', hora: '07:40', min: 80 },
+    { id: 'a3', tipo: 'bateria', disc: 'constitucional', detalhe: 'Direitos fundamentais · Falso Domínio (nível 3 → 2)', hora: '06:55', min: 30, c: 9, e: 5, b: 1, causas: [5, 0, 0, 0, 0, 0] } ] },
+  { dia: '2026-12-14', rotulo: 'SEGUNDA · 14 DEZ', linhas: [
+    { id: 'b1', tipo: 'simulado', disc: 'simulado', detalhe: 'Simulado PF 03 · 120 itens · todas as disciplinas', hora: '14:00', min: 240, c: 79, e: 41, b: 0 },
+    { id: 'b2', tipo: 'bateria', disc: 'portugues', detalhe: 'Concordância verbal', hora: '08:20', min: 40, c: 18, e: 4, b: 3, causas: [1, 1, 0, 1, 1, 0] } ] },
+  { dia: '2026-12-12', rotulo: 'SÁBADO · 12 DEZ', linhas: [
+    { id: 'c1', tipo: 'bateria', disc: 'informatica', detalhe: 'Banco de dados · SQL', hora: '10:15', min: 45, c: 22, e: 6, b: 2, causas: [2, 2, 1, 0, 1, 0] },
+    { id: 'c2', tipo: 'tempo', disc: 'legislacao', detalhe: 'Lei seca · Lei 9.613 (lavagem de dinheiro)', hora: '08:30', min: 45 } ] },
+  { dia: '2026-12-11', rotulo: 'SEXTA · 11 DEZ', linhas: [
+    { id: 'd1', tipo: 'bateria', disc: 'penal', detalhe: 'Crimes contra a administração pública', hora: '19:05', min: 35, c: 10, e: 3, b: 2, causas: [2, 1, 0, 0, 0, 0] },
+    { id: 'd2', tipo: 'bateria', disc: 'rlm', detalhe: 'Proposições e conectivos', hora: '18:20', min: 25, c: 7, e: 2, b: 1, causas: [0, 0, 1, 1, 0, 0] } ] }
+];
+const DIA_DE = Object.fromEntries(DADOS.flatMap((d) => d.linhas.map((l) => [l.id, d.dia.slice(8) + '/' + d.dia.slice(5, 7)])));
+const CAUSAS = ['Desconhecimento', 'Esquecimento', 'Confusão conceitual', 'Interpretação', 'Falta de atenção', 'Falta de tempo'];
+const REGUA = 70;
+const pct = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',') + '%';
+const horas = (m) => (m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'));
+const al = (l) => (l.c - l.e) / (l.c + l.e + l.b) * 100;
+function reforco(alPct, disc) {
+  if (alPct >= REGUA) return 'Nenhum reforço';
+  const gap = REGUA - alPct;
+  let n = gap <= 15 ? 0 : gap <= 30 ? 1 : 2;
+  if (disc === 'contabilidade' || disc === 'informatica') n = Math.min(2, n + 1);
+  return 'Reforço ' + ['Leve', 'Médio', 'Intenso'][n];
+}
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { periodo: 'mes', tipo: 'tudo', disc: '', editando: null, excluindo: null, c: 0, e: 0, b: 0, causas: [] };
+    const l = p.editar && DADOS.flatMap((d) => d.linhas).find((x) => x.id === p.editar);
+    if (l) Object.assign(this.state, { editando: l.id, c: 20, e: 3, b: 2, causas: [2, 1, 0, 0, 0, 0] });
+  }
+  abrir(l) {
+    if (l.tipo === 'simulado') return;
+    this.setState({ editando: l.id, excluindo: null, c: l.c ?? 0, e: l.e ?? 0, b: l.b ?? 0, causas: (l.causas ?? [0, 0, 0, 0, 0, 0]).slice() });
+  }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const s = this.state;
+    const pil = (lista, chave) => lista.map(([id, nome]) => ({ nome, on: s[chave] === id ? 'true' : 'false', fundo: s[chave] === id ? t.goldBg : 'transparent', cor: s[chave] === id ? t.goldTx : t.mu, pick: () => this.setState({ [chave]: id }) }));
+    let k = 0;
+    const dias = DADOS.map((d) => {
+      const linhas = d.linhas.filter((l) => (s.tipo === 'tudo' || l.tipo === s.tipo) && (!s.disc || l.disc === s.disc));
+      return { ...d, linhas };
+    }).filter((d) => d.linhas.length);
+    const todas = dias.flatMap((d) => d.linhas);
+    const comQ = todas.filter((l) => l.c !== undefined);
+    const C = comQ.reduce((a, l) => a + l.c, 0), E = comQ.reduce((a, l) => a + l.e, 0), B = comQ.reduce((a, l) => a + l.b, 0);
+    const N = C + E + B, minutos = todas.reduce((a, l) => a + l.min, 0);
+    const alTotal = N ? (C - E) / N * 100 : null;
+    const editado = todas.find((l) => l.id === s.editando) ?? DADOS.flatMap((d) => d.linhas).find((l) => l.id === s.editando);
+    const novo = { c: +s.c || 0, e: +s.e || 0, b: +s.b || 0 };
+    const somaCausas = s.causas.reduce((a, n) => a + n, 0);
+    const setCampo = (campo) => (ev) => this.setState({ [campo]: ev.target.value.replace(/\D/g, '') });
+    return {
+      t, tema,
+      rotuloPeriodo: { semana: 'SEMANA DE 14 A 20 DEZ', mes: 'DEZEMBRO DE 2026', ano: '2026', intervalo: '01/12 A 15/12' }[s.periodo],
+      rotuloNavegacao: { semana: '14 a 20 de dez', mes: 'dezembro de 2026', ano: '2026', intervalo: '01/12 → 15/12' }[s.periodo],
+      periodos: pil([['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano'], ['intervalo', 'Intervalo']], 'periodo'),
+      tipos: pil([['tudo', 'Tudo'], ['bateria', 'Baterias'], ['tempo', 'Estudo'], ['simulado', 'Simulados']], 'tipo'),
+      opcoesDisc: [{ id: '', nome: 'Todas' }, ...Object.entries(DISCS).map(([id, nome]) => ({ id, nome }))],
+      escolherDisc: (ev) => this.setState({ disc: ev.target.value }),
+      resumo: [
+        { rotulo: 'QUESTÕES', valor: String(N), detalhe: `C ${C} · E ${E} · B ${B}`, cor: t.tx },
+        { rotulo: 'ACERTO LÍQUIDO', valor: alTotal === null ? '—' : pct(alTotal), detalhe: `régua ${REGUA}%`, cor: alTotal !== null && alTotal >= 50 ? t.okTx : t.alTx },
+        { rotulo: 'TEMPO', valor: horas(minutos), detalhe: `${dias.length} dias com registro`, cor: t.goldTx },
+        { rotulo: 'REGISTROS', valor: String(todas.length), detalhe: `${comQ.filter((l) => l.tipo === 'bateria').length} baterias · ${todas.filter((l) => l.tipo === 'simulado').length} simulado`, cor: t.tx }
+      ],
+      vazio: dias.length === 0,
+      dias: dias.map((d) => {
+        const m = d.linhas.reduce((a, l) => a + l.min, 0), q = d.linhas.reduce((a, l) => a + (l.c ?? 0) + (l.e ?? 0) + (l.b ?? 0), 0);
+        return {
+          rotulo: d.rotulo, total: `${horas(m)}${q ? ' · ' + q + ' questões' : ''}`,
+          linhas: d.linhas.map((l) => {
+            const v = l.c === undefined ? null : al(l);
+            return {
+              classe: `linha d${Math.min(k++, 8)}`,
+              hora: l.hora, icone: ICONE[l.tipo], tipoNome: NOME_TIPO[l.tipo], corTipo: l.tipo === 'simulado' ? t.goldTx : l.tipo === 'tempo' ? t.fedTx : t.tx,
+              disc: DISCS[l.disc] ?? 'Simulado completo', detalhe: l.detalhe,
+              placar: l.c === undefined ? '' : `C ${l.c} · E ${l.e} · B ${l.b}`,
+              al: v === null ? '—' : pct(v), alCor: v === null ? t.mu : v >= 50 ? t.okTx : t.alTx, alFundo: v === null ? 'transparent' : v >= 50 ? t.okBg : t.alBg,
+              dur: horas(l.min),
+              rotuloEditar: l.tipo === 'simulado' ? 'Abrir' : 'Editar',
+              rotuloExcluir: `Excluir ${NOME_TIPO[l.tipo].toLowerCase()} de ${DISCS[l.disc] ?? 'simulado'} às ${l.hora}`,
+              editar: () => this.abrir(l),
+              excluir: () => this.setState({ excluindo: l.id }),
+              confirmando: s.excluindo === l.id,
+              avisoExcluir: l.tipo === 'bateria' ? 'Excluir esta bateria? O reforço pendente e o Falso Domínio que ela gerou também saem.' : l.tipo === 'simulado' ? 'Excluir o simulado? Os reforços pendentes dele também saem.' : 'Excluir este tempo de estudo?'
+            };
+          })
+        };
+      }),
+      cancelarExcluir: () => this.setState({ excluindo: null }),
+      editando: !!editado,
+      fechar: () => this.setState({ editando: null }),
+      form: editado ? {
+        origem: `${DISCS[editado.disc]} · registrada em ${DIA_DE[editado.id]} às ${editado.hora}`,
+        disc: DISCS[editado.disc], topico: editado.detalhe.split(' · ')[0], dur: String(editado.min), quando: `${DIA_DE[editado.id]}/2026 ${editado.hora}`,
+        soma: `${somaCausas} de ${novo.e} erros classificados`, corSoma: somaCausas === novo.e ? t.okTx : t.alTx
+      } : {},
+      campos: [['c', 'Certas', t.okTx], ['e', 'Erradas', t.alTx], ['b', 'Em branco', t.mu]].map(([id, nome, cor]) => ({ nome, cor, valor: String(s[id]), mudar: setCampo(id) })),
+      causas: CAUSAS.map((nome, i) => ({
+        nome, n: s.causas[i] ?? 0,
+        mais: () => this.setState({ causas: s.causas.map((x, j) => (j === i ? x + 1 : x)) }),
+        menos: () => this.setState({ causas: s.causas.map((x, j) => (j === i ? Math.max(0, x - 1) : x)) })
+      })),
+      mudancas: editado && editado.c !== undefined ? (() => {
+        const n = novo.c + novo.e + novo.b, depoisAL = n ? (novo.c - novo.e) / n * 100 : 0, antesAL = al(editado);
+        const rA = reforco(antesAL, editado.disc), rD = reforco(depoisAL, editado.disc);
+        const mudou = (a, b) => (a === b ? 'none' : 'line-through');
+        return [
+          { nome: 'Acerto líquido', antes: pct(antesAL), depois: pct(depoisAL), cor: depoisAL >= 50 ? t.okTx : t.alTx, risco: mudou(pct(antesAL), pct(depoisAL)) },
+          { nome: 'Reforço', antes: rA + ' (pendente)', depois: rD === rA ? 'continua ' + rA : rD, cor: rD === 'Nenhum reforço' ? t.okTx : t.tx, risco: mudou(rA, rD) },
+          { nome: 'Questões', antes: String(editado.c + editado.e + editado.b), depois: String(n), cor: t.tx, risco: mudou(editado.c + editado.e + editado.b, n) }
+        ];
+      })() : []
+    };
+  }
+}
+</script>
+</body>
+</html>

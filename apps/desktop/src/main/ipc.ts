@@ -43,6 +43,9 @@ import {
   resumoArena,
   salvarBizu,
   buscarMateriais,
+  editarSessao,
+  listarHistorico,
+  preverEdicao,
   criarRascunhoDoCaderno,
   definirEtiquetas,
   estadoDoIndice,
@@ -138,7 +141,23 @@ const esquemas = {
   markdown: z.string().max(50_000),
   notaCorte: z.object({ ano: z.number().int(), cargo: z.string().min(1).max(100), notaLiquida: z.number(), obs: z.string().max(500).nullable().optional() }).strict(),
   etiquetas: z.array(z.string().max(40)).max(20),
-  busca: z.string().max(200)
+  busca: z.string().max(200),
+  filtroHistorico: z.object({ de: dia, ate: dia, disciplinaId: z.string().min(1).optional(), tipo: z.enum(['bateria', 'tempo', 'simulado']).optional() }).strict(),
+  alteracaoSessao: z
+    .object({
+      disciplinaId: z.string().min(1),
+      topicoId: z.string().min(1).nullable(),
+      iniciadaEm: instante,
+      duracaoMin: z.number().int().min(0).max(1440),
+      certas: inteiro,
+      erradas: inteiro,
+      brancos: inteiro,
+      revisouAntes: z.boolean(),
+      gabarito: z.enum(['apos_cada', 'ao_final', 'nao_consultou']),
+      causas
+    })
+    .partial()
+    .strict()
 }
 
 function mensagem(e: unknown): string {
@@ -265,6 +284,14 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void
   lidar(CANAIS.materiaisReindexar, () => indexador.iniciar())
   lidar(CANAIS.cadernoListar, (_e, d) => listarCaderno(b, { disciplinaId: d === undefined ? undefined : esquemas.id.parse(d) }))
   lidar(CANAIS.cadernoRascunho, (_e, id) => criarRascunhoDoCaderno(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.historicoListar, (_e, f) => listarHistorico(b, esquemas.filtroHistorico.parse(f)))
+  lidar(CANAIS.sessaoPrever, (_e, id, alt) => preverEdicao(b, esquemas.id.parse(id), esquemas.alteracaoSessao.parse(alt)))
+  lidar(CANAIS.sessaoEditar, async (_e, id, alt) => {
+    const t = agora()
+    const r = await editarSessao(b, esquemas.id.parse(id), esquemas.alteracaoSessao.parse(alt), t)
+    await motor.mudou(r.reforco || r.falsoDominio?.tipo === 'rebaixar' ? 'alert_reinforcement' : 'auditing_metrics')
+    return r
+  })
   lidar(CANAIS.backupAgora, async () => {
     const r = await backupDiario(b, agora(), true)
     if (!r) throw new Error('Configure a pasta de backup em Configurações.')

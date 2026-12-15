@@ -8,6 +8,7 @@ import { pf } from '../api'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { useContador } from '../componentes/animacao'
 import { dataBR } from '../formato'
 
 type Aba = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas'
@@ -78,6 +79,7 @@ export function Paineis() {
 function Benchmark() {
   const { dados, recarregar } = useCarregar(() => pf('painelBenchmark'))
   const [cadastro, setCadastro] = useState(false)
+  const projAnimada = useContador(dados?.projecao.completa ? Math.round(dados.projecao.total * 10) / 10 : null)
   if (!dados) return <div aria-busy="true" className="h-64" />
   const { projecao, corte, prontidao: pr } = dados
   const total = projecao.itensProva
@@ -90,13 +92,13 @@ function Benchmark() {
             Nota projetada
           </h2>
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <span className="num text-[56px] leading-none font-bold tracking-[-2px] text-gold-tx">{proj === null ? '—' : formatarNumero(Math.round(proj * 10) / 10)}</span>
+            <span className="num text-[56px] leading-none font-bold tracking-[-2px] text-gold-tx">{projAnimada === null ? '—' : formatarNumero(Math.round(projAnimada * 10) / 10)}</span>
             <span className="text-[15px] text-mu">líquidos de {total}</span>
           </div>
           {proj === null && <p className="m-0 text-[13px] text-mu">A projeção aparece quando os três blocos tiverem baterias ou simulados. Hoje ela usa só o que já foi lançado.</p>}
           <div className="flex flex-col gap-2">
             <div role="img" aria-label={corte ? `Nota projetada ${formatarNumero(proj)} contra corte de referência ${formatarNumero(corte.notaLiquida)}` : 'Nota projetada; sem corte cadastrado'} className="relative h-3.5 rounded-[7px] bg-neutro-bg">
-              <div className="absolute inset-y-0 left-0 rounded-[7px] bg-gold" style={{ width: `${Math.max(0, Math.min(1, (proj ?? 0) / total)) * 100}%` }} />
+              <div className="an-barra absolute inset-y-0 left-0 rounded-[7px] bg-gold" style={{ width: `${Math.max(0, Math.min(1, (proj ?? 0) / total)) * 100}%` }} />
               {corte && <div className="absolute -top-[5px] -bottom-[5px] w-[3px] rounded-sm bg-tx" style={{ left: `${Math.min(1, corte.notaLiquida / total) * 100}%` }} />}
             </div>
             <div className="flex flex-wrap justify-between gap-3 text-[13px] text-mu">
@@ -250,7 +252,7 @@ function Anel({ valor }: { valor: number | null }) {
   return (
     <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label={valor === null ? 'Prontidão sem valor' : `Prontidão ${Math.round(valor * 100)}%`} className="shrink-0">
       <circle cx="60" cy="60" r={r} fill="none" strokeWidth="12" style={{ stroke: 'var(--neutro-bg)' }} />
-      {valor !== null && <circle cx="60" cy="60" r={r} fill="none" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${circ * valor} ${circ}`} transform="rotate(-90 60 60)" style={{ stroke: 'var(--ok)' }} />}
+      {valor !== null && <circle className="an-anel" cx="60" cy="60" r={r} fill="none" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${circ * valor} ${circ}`} transform="rotate(-90 60 60)" style={{ stroke: 'var(--ok)' }} />}
       <text x="60" y="68" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="26" fontWeight="700" style={{ fill: 'var(--tx)' }}>
         {valor === null ? '—' : `${Math.round(valor * 100)}%`}
       </text>
@@ -268,7 +270,7 @@ function Componente({ nome, peso, valor, detalhe }: { nome: string; peso: string
         <b className="num">{pct(valor)}</b>
       </div>
       <div className="h-1.5 rounded-sm bg-neutro-bg">
-        <div className="h-1.5 rounded-sm bg-fed" style={{ width: `${Math.min(1, valor ?? 0) * 100}%` }} />
+        <div className="an-barra h-1.5 rounded-sm bg-fed" style={{ width: `${Math.min(1, valor ?? 0) * 100}%` }} />
       </div>
       <span className="text-xs text-mu">{detalhe}</span>
     </div>
@@ -323,7 +325,7 @@ function Desempenho() {
                   <td className="border-b border-bd px-3 py-[7px]">
                     <div className="flex items-center gap-2.5">
                       <div className="h-2 flex-1 rounded bg-neutro-bg">
-                        <div className={cx('h-2 rounded', (d.al ?? 0) < 0.5 ? 'bg-al' : 'bg-ok')} style={{ width: `${Math.max(0, Math.min(1, d.al ?? 0)) * 100}%` }} />
+                        <div className={cx('an-barra h-2 rounded', (d.al ?? 0) < 0.5 ? 'bg-al' : 'bg-ok')} style={{ width: `${Math.max(0, Math.min(1, d.al ?? 0)) * 100}%` }} />
                       </div>
                       <b className="num w-12 text-right">{pct(d.al)}</b>
                     </div>
@@ -402,10 +404,10 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
         const ultimo = [...pts].reverse().find((p) => p !== null)
         return (
           <g key={b.id}>
-            {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
-            {pts.map((p, i) => (p ? <circle key={i} cx={p[0]} cy={p[1]} r="3.5" style={{ fill: b.cor }} /> : null))}
+            {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} pathLength={1} className="an-linha" points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
+            {pts.map((p, i) => (p ? <circle key={i} className="an-ponto" cx={p[0]} cy={p[1]} r="3.5" style={{ fill: b.cor, ['--atraso' as string]: '600ms' }} /> : null))}
             {ultimo && (
-              <text x={Math.min(ultimo[0] + 12, 800)} y={(rotuloY.get(b.id) ?? ultimo[1]) + 4} fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600" style={{ fill: 'var(--tx)' }}>
+              <text className="an-ponto" style={{ fill: 'var(--tx)', ['--atraso' as string]: '600ms' }} x={Math.min(ultimo[0] + 12, 800)} y={(rotuloY.get(b.id) ?? ultimo[1]) + 4} fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600">
                 Bloco {b.id}
               </text>
             )}
@@ -556,7 +558,7 @@ function Jornada() {
                 ))}
               </div>
               {semanas.map((s, i) => (
-                <div key={i} className="flex flex-col gap-[3px]">
+                <div key={i} className="an-ponto flex flex-col gap-[3px]" style={{ ['--atraso' as string]: `${i * 10}ms` }}>
                   {s.map((d) => (
                     <span
                       key={d.dia}
@@ -630,8 +632,8 @@ function Favoritas() {
         <span className="text-[13px] text-mu">Marque com a estrela no menu … do bloco, na Semana</span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3.5">
-        {visiveis.map((f) => (
-          <Cartao key={f.id} className="flex flex-col gap-2.5 px-[18px] py-4">
+        {visiveis.map((f, ix) => (
+          <Cartao key={f.id} className="an-lista an-hover flex flex-col gap-2.5 px-[18px] py-4" style={{ ['--i' as string]: ix }}>
             <div className="flex items-center gap-2">
               <span className="rounded bg-neutro-bg px-2 py-[3px] text-xs font-semibold">{rotuloTipo(f.tipo)}</span>
               <span className="min-w-0 flex-1 truncate text-[13px] text-mu">{f.disciplina}</span>

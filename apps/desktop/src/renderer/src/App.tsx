@@ -11,6 +11,7 @@ import { Briefing } from './telas/Briefing'
 import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
 import { Foco } from './telas/Foco'
+import { Historico } from './telas/Historico'
 import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
 import { Paineis } from './telas/Paineis'
@@ -33,6 +34,7 @@ function Atalhos() {
       else if (k === '4') navegar('arena')
       else if (k === '5') navegar('paineis')
       else if (k === '6') navegar('materiais')
+      else if (k === '7') navegar('historico')
       else if (k === 'b') navegar('bateria')
       else if (k === 's') navegar('simulados')
       else feito = false
@@ -56,13 +58,14 @@ function Conteudo() {
       <Atalhos />
       <BarraLateral />
       <main className="min-w-0 flex-1 overflow-y-auto">
-        <div className={cx('mx-auto flex flex-col gap-5 py-8', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
+        <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-5 py-8', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
           {tela === 'briefing' && <Briefing />}
           {tela === 'semana' && <Semana />}
           {tela === 'foco' && <Foco />}
           {tela === 'arena' && <Arena />}
           {tela === 'paineis' && <Paineis />}
           {tela === 'materiais' && <Materiais />}
+          {tela === 'historico' && <Historico />}
           {tela === 'bateria' && <Bateria />}
           {tela === 'simulados' && <Simulados />}
           {tela === 'edital' && <Edital />}

@@ -34,9 +34,14 @@ import type {
   PainelDesempenho,
   PainelErros,
   PainelJornada,
-  ResultadoBusca
+  ResultadoBusca,
+  AlteracaoSessao,
+  FiltroHistorico,
+  ItemHistorico,
+  PreviaEdicao,
+  ResultadoEdicao
 } from '@pf/database'
-import type { ResultadoBateria, ResultadoSimulado } from '@pf/core-engine'
+import type { ResultadoBateria, ResultadoSimulado, ResumoHistorico } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -99,7 +104,11 @@ export const CANAIS = {
   materiaisEstado: 'materiais:estado-ler',
   materiaisReindexar: 'materiais:reindexar',
   cadernoListar: 'caderno:listar',
-  cadernoRascunho: 'caderno:rascunho'
+  cadernoRascunho: 'caderno:rascunho',
+  // Histórico de estudos
+  historicoListar: 'historico:listar',
+  sessaoEditar: 'sessao:editar',
+  sessaoPrever: 'sessao:prever'
 } as const
 
 export type Onboarding = {
@@ -174,6 +183,10 @@ export type ApiPf = {
   materiaisReindexar(): Promise<Resposta<EstadoIndexador>>
   cadernoListar(disciplinaId?: string): Promise<Resposta<EntradaCaderno[]>>
   cadernoRascunho(entradaId: string): Promise<Resposta<{ cardId: string }>>
+  historicoListar(f: FiltroHistorico): Promise<Resposta<{ itens: ItemHistorico[]; resumo: ResumoHistorico }>>
+  /** Edita bateria ou tempo; devolve o que foi desfeito e o que foi gerado de novo. */
+  sessaoEditar(id: string, alt: AlteracaoSessao): Promise<Resposta<ResultadoEdicao>>
+  sessaoPrever(id: string, alt: AlteracaoSessao): Promise<Resposta<PreviaEdicao>>
   /** Progresso da indexação dos materiais (utility process). Devolve a função que cancela. */
   aoMudarMateriais(fn: (e: EstadoIndexador) => void): () => void
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
@@ -214,4 +227,10 @@ export type {
   PainelErros,
   PainelJornada,
   ResultadoBusca,
+  AlteracaoSessao,
+  FiltroHistorico,
+  ItemHistorico,
+  PreviaEdicao,
+  ResultadoEdicao,
+  ResumoHistorico,
   Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }

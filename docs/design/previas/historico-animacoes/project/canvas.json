@@ -1,0 +1,94 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-15T14:13:09Z"
+  },
+  "title": "PF Mentor OS — Prévia Histórico e animações",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1100,
+      "title": "Histórico · escuro (clique em Editar e nos filtros)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MainClaro.dc.html": {
+      "x": 0,
+      "y": 1220,
+      "w": 1280,
+      "h": 1100,
+      "title": "Histórico · claro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Sidebar.dc.html": {
+      "x": -320,
+      "y": 0,
+      "w": 240,
+      "h": 800,
+      "title": "Barra lateral (componente)"
+    },
+    "EdicaoEscuro.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 1100,
+      "title": "Editar bateria · escuro (já com números alterados)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EdicaoClaro.dc.html": {
+      "x": 1360,
+      "y": 1220,
+      "w": 1280,
+      "h": 1100,
+      "title": "Editar bateria · claro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Animacoes.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 1400,
+      "title": "Animações · escuro (clique em Reproduzir)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AnimacoesClaro.dc.html": {
+      "x": 2720,
+      "y": 1520,
+      "w": 1280,
+      "h": 1400,
+      "title": "Animações · claro",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "MainClaro.dc.html",
+    "EdicaoEscuro.dc.html",
+    "EdicaoClaro.dc.html",
+    "Animacoes.dc.html",
+    "AnimacoesClaro.dc.html",
+    "Sidebar.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -300,
+      "text": "Histórico de estudos e animações",
+      "kind": "title1",
+      "maxW": 4000
+    }
+  },
+  "designSystems": []
+}

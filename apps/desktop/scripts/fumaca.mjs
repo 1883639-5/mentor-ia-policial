@@ -41,7 +41,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -365,6 +365,65 @@ try {
     await capturar(arq)
   }
   verificar(!fav || (await page.getByText('#vespera').count()) >= 1, 'Favoritas mostra o bloco e as etiquetas')
+  saida = saidas[1]
+
+  // ---------- Histórico e edição de baterias ----------
+  saida = saidas[5]
+  const rlm = await page.evaluate(() =>
+    window.pf.bateriaRegistrar({ disciplinaId: 'rlm', certas: 4, erradas: 14, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 14 }, duracaoMin: 25, source: 'manual' })
+  )
+  verificar(rlm.ok && rlm.valor.reforco !== null, 'bateria de RLM com AL −50% gera reforço (preparo do Histórico)')
+  const reforcosDe = async (disc) => {
+    const s = await page.evaluate(() => window.pf.semanaLer())
+    return s.valor.itens.concat(s.valor.bandeja).filter((i) => i.kind === 'reinforcement' && i.disciplinaId === disc && i.status === 'pendente').length
+  }
+  verificar((await reforcosDe('rlm')) === 1, 'reforço de RLM pendente antes da edição')
+
+  await page.keyboard.press('Control+7')
+  await page.getByRole('heading', { name: 'Histórico', exact: true }).waitFor()
+  await page.getByRole('button', { name: /^Editar bateria de Raciocínio Lógico/ }).waitFor()
+  verificar((await page.getByText('gerou Reforço Intenso').count()) >= 1, 'Histórico: a linha mostra o reforço que a bateria gerou')
+  verificar((await page.getByRole('button', { name: /^Abrir simulado/ }).count()) >= 1, 'Histórico: o simulado aparece com "Abrir"')
+  await page.waitForTimeout(500)
+  await capturar('01-historico')
+
+  // Filtros: disciplina e período
+  await page.locator('main select').first().selectOption({ label: 'Raciocínio Lógico' })
+  await page.waitForTimeout(250)
+  verificar((await page.getByRole('button', { name: /^Editar bateria de Contabilidade/ }).count()) === 0, 'filtro de disciplina esconde as outras baterias')
+  await page.getByRole('group', { name: 'Período' }).getByRole('button', { name: 'Semana', exact: true }).click()
+  await page.getByRole('button', { name: 'Período anterior' }).click()
+  await page.getByText('Nenhum registro com esses filtros.').waitFor()
+  verificar(true, 'semana anterior sem registro mostra o aviso de lista vazia')
+  await page.getByRole('group', { name: 'Período' }).getByRole('button', { name: 'Ano', exact: true }).click()
+  await page.getByRole('button', { name: /^Editar bateria de Raciocínio Lógico/ }).waitFor()
+  verificar(true, 'período Ano traz a bateria de volta')
+  await page.getByRole('group', { name: 'Período' }).getByRole('button', { name: 'Mês', exact: true }).click()
+
+  // Edição: melhorar a bateria tira o reforço pendente
+  await page.getByRole('button', { name: /^Editar bateria de Raciocínio Lógico/ }).click()
+  await page.getByRole('dialog', { name: 'Editar bateria' }).waitFor()
+  await page.getByLabel('Certas', { exact: true }).fill('17')
+  await page.getByLabel('Erradas', { exact: true }).fill('2')
+  await page.getByLabel('Em branco', { exact: true }).fill('1')
+  verificar((await page.getByRole('button', { name: 'Salvar alterações' }).isDisabled()) === true, 'Salvar fica desligado enquanto as causas não somam as erradas')
+  for (let k = 0; k < 12; k++) await page.getByRole('button', { name: 'Diminuir Desconhecimento' }).click()
+  await page.getByText('nenhum reforço').waitFor()
+  verificar((await page.getByText('2 de 2 erros classificados').count()) === 1, 'edição: causas somam as erradas')
+  await capturar('02-editar-bateria', false)
+  await page.keyboard.press('Control+Enter')
+  await page.getByText('O reforço pendente saiu.').waitFor()
+  verificar((await reforcosDe('rlm')) === 0, 'edição: o reforço pendente da bateria saiu')
+  const edit = await page.evaluate(() => window.pf.historicoListar({ de: '2020-01-01', ate: '2099-12-31', disciplinaId: 'rlm', tipo: 'bateria' }))
+  verificar(edit.ok && edit.valor.itens[0].certas === 17 && edit.valor.itens[0].causas.desconhecimento === 2, 'edição: placar e causas gravados')
+
+  // Exclusão com confirmação na linha
+  await page.getByRole('button', { name: /^Excluir bateria de Raciocínio Lógico/ }).click()
+  await page.getByRole('alertdialog', { name: 'Confirmar exclusão' }).waitFor()
+  await capturar('03-historico-excluir')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir', exact: true }).click()
+  await page.getByRole('button', { name: /^Editar bateria de Raciocínio Lógico/ }).waitFor({ state: 'detached' })
+  verificar(true, 'excluir a bateria pela lista a tira do Histórico')
   saida = saidas[1]
 
   // Cronômetro

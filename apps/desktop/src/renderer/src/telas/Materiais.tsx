@@ -139,9 +139,9 @@ function Busca({ pasta, pronto, indice }: { pasta: string; pronto: boolean; indi
             {achou.total > achou.resultados.length && ` · mostrando os ${achou.resultados.length} melhores`}
           </p>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {achou.resultados.map((r) => (
-              <li key={r.chunkId}>
-                <Cartao className="flex flex-col gap-2 px-[18px] py-3.5">
+            {achou.resultados.map((r, ix) => (
+              <li key={r.chunkId} className="an-lista" style={{ ['--i' as string]: ix }}>
+                <Cartao className="an-hover flex flex-col gap-2 px-[18px] py-3.5">
                   <div className="flex flex-wrap items-center gap-2 text-[13px]">
                     <FileText size={15} className="text-mu" aria-hidden />
                     <b className="min-w-0 truncate">{nome(r.documento)}</b>
@@ -227,9 +227,9 @@ function Caderno({ pronto }: { pronto: boolean }) {
       </Cartao>
       {lista.length === 0 && <Cartao className="p-8 text-center text-sm text-mu">{pronto ? 'Nenhuma questão de Caderno de Erros indexada.' : 'Indexe os materiais para ver o Caderno de Erros aqui.'}</Cartao>}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {lista.map((e) => (
-          <li key={e.id}>
-            <Cartao className="flex flex-col gap-2 px-[18px] py-3.5">
+        {lista.map((e, ix) => (
+          <li key={e.id} className="an-lista" style={{ ['--i' as string]: ix }}>
+            <Cartao className="an-hover flex flex-col gap-2 px-[18px] py-3.5">
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 <b className="num">nº {e.numero}</b>
                 <span className="text-mu">

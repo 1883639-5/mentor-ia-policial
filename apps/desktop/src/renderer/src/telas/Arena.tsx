@@ -333,7 +333,7 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
         )}
 
         {ce && marcada && (
-          <div role="status" className={cx('flex flex-col gap-3 rounded-[10px] border px-[18px] py-4', errou ? 'border-al bg-al-bg' : 'border-ok bg-ok-bg')}>
+          <div role="status" className={cx('flex flex-col gap-3 rounded-[10px] border px-[18px] py-4', errou ? 'border-al bg-al-bg' : 'an-brilho border-ok bg-ok-bg')}>
             <div className="flex flex-wrap items-center gap-2.5">
               {errou ? <X size={20} strokeWidth={2.2} className="text-al-tx" aria-hidden /> : <Check size={20} strokeWidth={2.2} className="text-ok-tx" aria-hidden />}
               <strong className={cx('font-titulo text-base', errou ? 'text-al-tx' : 'text-ok-tx')}>

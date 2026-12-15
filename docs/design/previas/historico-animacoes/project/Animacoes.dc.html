@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Animações do app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<style>
+body{margin:0}
+@keyframes tela{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sobe{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes vela{from{opacity:0}to{opacity:1}}
+@keyframes caixa{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes barra{from{transform:scaleX(0)}}
+@keyframes anel{from{stroke-dasharray:0 400}}
+@keyframes linha{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes aviso{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes check{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes brilho{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55)}100%{box-shadow:0 0 0 10px rgba(16,185,129,0)}}
+.an-tela{animation:tela .2s cubic-bezier(.2,.8,.2,1) both}
+.an-lista{animation:sobe .22s cubic-bezier(.2,.8,.2,1) both}
+.d1{animation-delay:35ms}.d2{animation-delay:70ms}.d3{animation-delay:105ms}.d4{animation-delay:140ms}.d6{animation-delay:600ms}
+.an-veu{animation:vela .16s ease-out both}.an-caixa{animation:caixa .18s cubic-bezier(.2,.8,.2,1) both}
+.an-barra{transform-origin:left;animation:barra .6s cubic-bezier(.2,.8,.2,1) both}
+.an-anel{animation:anel .6s cubic-bezier(.2,.8,.2,1) both}
+.an-linha{stroke-dasharray:1;animation:linha .7s cubic-bezier(.4,0,.2,1) both}
+.an-ponto{animation:vela .2s ease-out both}
+.an-aviso{animation:aviso .32s cubic-bezier(.34,1.56,.64,1) both}
+.an-check{stroke-dasharray:1;animation:check .2s ease-out both}
+.an-brilho{animation:brilho .5s ease-out both}
+.hov{transition:transform .12s ease-out,box-shadow .12s ease-out}.hov:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.16)}
+.foco:focus-visible{outline:2px solid var(--anel);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation-duration:1ms!important;animation-delay:0ms!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 1400px; box-sizing: border-box; padding: 36px 40px; display: flex; flex-direction: column; gap: 22px; background: {{t.bg}}; color: {{t.tx}}; font-family: Inter, system-ui, sans-serif">
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+    <div style="flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font: 500 12px 'JetBrains Mono', monospace; letter-spacing: 1.5px; color: {{t.mu}}">POLIMENTO · TODAS AS TELAS</span>
+      <h1 style="margin: 0; font: 800 30px 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.6px">Animações</h1>
+      <p style="margin: 0; max-width: 760px; font-size: 14px; line-height: 1.55; color: {{t.mu}}">Curtas e com função: mostram de onde algo veio, o que mudou e que o clique funcionou. Nada pisca nem fica em laço. Com "Mostrar animações" desligado no Windows, tudo aparece direto, sem movimento.</p>
+    </div>
+    <button type="button" class="foco" onClick="{{tudo}}" style="--anel: {{t.gold}}; height: 40px; padding: 0 18px; border-radius: 8px; border: 0; background: {{t.gold}}; color: {{t.sobreGold}}; font: 700 14px Inter, sans-serif; cursor: pointer">Reproduzir todas</button>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+    <sc-for list="{{demos}}" as="d" hint-placeholder-count="9">
+      <section aria-labelledby="{{d.hid}}" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <h2 id="{{d.hid}}" style="flex: 1; margin: 0; font: 700 15px Inter, sans-serif">{{d.nome}}</h2>
+          <button type="button" class="foco" onClick="{{d.play}}" aria-label="Reproduzir: {{d.nome}}" style="--anel: {{t.gold}}; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 12px Inter, sans-serif; cursor: pointer">▶ Reproduzir</button>
+        </div>
+        <span style="font: 500 11px 'JetBrains Mono', monospace; color: {{t.goldTx}}">{{d.spec}}</span>
+        <div style="position: relative; height: 140px; border-radius: 8px; background: {{t.bg}}; border: 1px solid {{t.bd}}; overflow: hidden">
+          <sc-if value="{{d.visivel}}" hint-placeholder-val="{{ true }}">
+            <sc-if value="{{d.eTela}}" hint-placeholder-val="{{ false }}">
+              <div class="an-tela" style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 8px">
+                <div style="width: 40%; height: 10px; border-radius: 4px; background: {{t.mu}}"></div>
+                <div style="width: 70%; height: 18px; border-radius: 4px; background: {{t.tx}}"></div>
+                <div style="display: flex; gap: 8px; flex: 1"><div style="flex: 2; border-radius: 6px; background: {{t.sf}}; border: 1px solid {{t.bd}}"></div><div style="flex: 1; border-radius: 6px; background: {{t.sf}}; border: 1px solid {{t.bd}}"></div></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{d.eLista}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 10px; display: flex; flex-direction: column; gap: 5px">
+                <sc-for list="{{cinco}}" as="x" hint-placeholder-count="5">
+                  <div class="{{x.classe}}" style="height: 19px; border-radius: 5px; background: {{t.sf}}; border: 1px solid {{t.bd}}; display: flex; align-items: center; padding: 0 8px; gap: 8px"><span style="width: 30px; height: 6px; border-radius: 3px; background: {{t.mu}}"></span><span style="width: {{x.w}}; height: 6px; border-radius: 3px; background: {{t.tx}}"></span></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{d.eModal}}" hint-placeholder-val="{{ false }}">
+              <div class="an-veu" style="position: absolute; inset: 0; background: rgba(5,8,14,.5); display: flex; align-items: center; justify-content: center">
+                <div class="an-caixa" style="width: 60%; height: 80px; border-radius: 10px; background: {{t.sf}}; border: 1px solid {{t.bd}}; padding: 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px"><span style="width: 50%; height: 10px; border-radius: 4px; background: {{t.tx}}"></span><span style="width: 80%; height: 6px; border-radius: 3px; background: {{t.mu}}"></span><span style="align-self: flex-end; width: 56px; height: 18px; border-radius: 5px; background: {{t.gold}}"></span></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{d.eBarras}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 14px; display: flex; align-items: center; gap: 16px">
+                <svg width="96" height="96" viewBox="0 0 120 120" role="img" aria-label="Anel de prontidão em 67%"><circle cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke="{{t.neutro}}"></circle><circle class="an-anel" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke="{{t.ok}}" stroke-dasharray="210 400" transform="rotate(-90 60 60)"></circle><text x="60" y="68" text-anchor="middle" font-family="JetBrains Mono" font-size="24" font-weight="700" fill="{{t.tx}}">{{contador}}%</text></svg>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+                  <div style="height: 8px; border-radius: 4px; background: {{t.neutro}}"><div class="an-barra" style="width: 78%; height: 8px; border-radius: 4px; background: {{t.ok}}"></div></div>
+                  <div style="height: 8px; border-radius: 4px; background: {{t.neutro}}"><div class="an-barra d2" style="width: 45%; height: 8px; border-radius: 4px; background: {{t.al}}"></div></div>
+                  <div style="height: 8px; border-radius: 4px; background: {{t.neutro}}"><div class="an-barra d4" style="width: 62%; height: 8px; border-radius: 4px; background: {{t.gold}}"></div></div>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{d.eGrafico}}" hint-placeholder-val="{{ false }}">
+              <svg viewBox="0 0 300 140" width="100%" height="140" role="img" aria-label="Linha de acerto semanal se desenhando" style="position: absolute; inset: 0">
+                <polyline class="an-linha" pathLength="1" points="20,110 60,96 100,100 140,78 180,70 220,52 260,40" fill="none" stroke="{{t.gold}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                <circle class="an-ponto d6" cx="260" cy="40" r="5" fill="{{t.gold}}"></circle>
+                <text class="an-ponto d6" x="252" y="26" font-family="JetBrains Mono" font-size="11" fill="{{t.tx}}">62%</text>
+              </svg>
+            </sc-if>
+            <sc-if value="{{d.eHover}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 14px; display: flex; gap: 10px; align-items: center">
+                <div class="hov" style="flex: 1; height: 72px; border-radius: 10px; background: {{t.sf}}; border: 1px solid {{t.bd}}; display: flex; align-items: center; justify-content: center; font-size: 12px; color: {{t.mu}}">passe o mouse</div>
+                <button type="button" class="foco" style="--anel: {{t.gold}}; flex: 1; height: 44px; border-radius: 8px; border: 1px solid {{t.bd}}; background: transparent; color: {{t.tx}}; font: 600 13px Inter, sans-serif; cursor: pointer">use o Tab aqui</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{d.eAviso}}" hint-placeholder-val="{{ false }}">
+              <div class="an-aviso" style="position: absolute; right: 12px; bottom: 14px; width: 74%; padding: 10px 12px; box-sizing: border-box; border-radius: 10px; background: {{t.sf}}; border: 1px solid {{t.bd}}; box-shadow: 0 8px 24px rgba(0,0,0,.2); font-size: 12px"><b style="color: {{t.okTx}}">Feito.</b> Bateria salva. Reforço Médio na bandeja.</div>
+            </sc-if>
+            <sc-if value="{{d.eConcluir}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 10px; justify-content: center">
+                <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: {{t.sf}}; border: 1px solid {{t.bd}}">
+                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="{{t.ok}}"></circle><path class="an-check" pathLength="1" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <span style="font-size: 13px; color: {{t.mu}}; text-decoration: line-through">Questões · Informática · 50 min</span>
+                </div>
+                <div class="an-brilho" style="padding: 10px 12px; border-radius: 8px; border: 1px solid {{t.ok}}; background: {{t.okBg}}; font-size: 13px; color: {{t.okTx}}; font-weight: 600">Arena: acertou. Gabarito Errado.</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{d.eReduzido}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; inset: 14px; display: flex; flex-direction: column; gap: 8px; justify-content: center; font-size: 13px; line-height: 1.5">
+                <span><b>Windows › Acessibilidade › Efeitos visuais › Efeitos de animação</b> desligado:</span>
+                <span style="color: {{t.mu}}">nada se move; telas, listas e modais aparecem prontos e os números já vêm com o valor final.</span>
+              </div>
+            </sc-if>
+          </sc-if>
+        </div>
+        <span style="font-size: 12.5px; line-height: 1.5; color: {{t.mu}}">{{d.onde}}</span>
+      </section>
+    </sc-for>
+  </div>
+
+  <section aria-labelledby="h-tokens" style="display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border: 1px solid {{t.bd}}; border-radius: 12px; background: {{t.sf}}">
+    <h2 id="h-tokens" style="margin: 0; font: 700 15px Inter, sans-serif">Tempos e curvas (valem para o app inteiro)</h2>
+    <div style="overflow-x: auto">
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+        <thead><tr style="text-align: left; color: {{t.mu}}; font-size: 12px"><th scope="col" style="padding: 6px 0; border-bottom: 1px solid {{t.bd}}">Nome</th><th scope="col" style="padding: 6px 0; border-bottom: 1px solid {{t.bd}}">Duração</th><th scope="col" style="padding: 6px 0; border-bottom: 1px solid {{t.bd}}">Curva</th><th scope="col" style="padding: 6px 0; border-bottom: 1px solid {{t.bd}}">Usada em</th></tr></thead>
+        <tbody>
+          <sc-for list="{{tokens}}" as="k" hint-placeholder-count="4">
+            <tr><td style="padding: 8px 0; border-bottom: 1px solid {{t.bd}}; font-weight: 600">{{k.nome}}</td><td style="padding: 8px 0; border-bottom: 1px solid {{t.bd}}; font-family: 'JetBrains Mono', monospace">{{k.dur}}</td><td style="padding: 8px 0; border-bottom: 1px solid {{t.bd}}; font-family: 'JetBrains Mono', monospace; color: {{t.mu}}">{{k.curva}}</td><td style="padding: 8px 0; border-bottom: 1px solid {{t.bd}}; color: {{t.mu}}">{{k.uso}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["escuro","claro"],"default":"escuro"},"$preview":{"width":1280,"height":1400}}'>
+const TEMAS = {
+  escuro: { bg: '#0B0E14', sf: '#131822', bd: '#222B3C', tx: '#E6E8EC', mu: '#8B95A7', gold: '#D4AF37', goldTx: '#E2C25A', sobreGold: '#0B0E14', al: '#E11D48', ok: '#10B981', okTx: '#34D399', okBg: '#0E2A22', neutro: '#1C2433' },
+  claro: { bg: '#F6F7F9', sf: '#FFFFFF', bd: '#E2E8F0', tx: '#0F172A', mu: '#526071', gold: '#A67C00', goldTx: '#6E5200', sobreGold: '#FFFFFF', al: '#BE123C', ok: '#047857', okTx: '#047857', okBg: '#E7F7F0', neutro: '#EEF1F5' }
+};
+const DEMOS = [
+  ['tela', 'Troca de tela', '200 ms · sobe 8 px e aparece', 'Ctrl 1 a 7, barra lateral e paleta. A tela antiga some sem animação, para não atrasar.'],
+  ['lista', 'Listas e cartões', '220 ms · 35 ms entre itens · até 8', 'Histórico, Semana, Briefing, resultados da busca, cards da Arena e Caderno de Erros.'],
+  ['modal', 'Modais e paleta', 'véu 160 ms · caixa 180 ms · sai em 120 ms', 'Editar bateria, Bizu, nota de corte, Ctrl K. O foco vai para o primeiro campo ao abrir.'],
+  ['barras', 'Números, barras e anel', '600 ms · conta até o valor', 'Nota projetada, Prontidão, acerto por disciplina e resumo do Histórico. Só na primeira vez que a tela abre.'],
+  ['grafico', 'Gráficos', 'linha 700 ms · pontos no fim', 'Desempenho semanal; o mapa de calor da Jornada revela coluna a coluna (10 ms cada).'],
+  ['hover', 'Hover e foco', '120 ms · sobe 1 px com sombra', 'Linhas e cartões clicáveis. O anel de foco do teclado aparece na hora, sem animação.'],
+  ['aviso', 'Avisos', '320 ms com leve mola · some em 150 ms', 'Toasts de "Feito." e de erro, no canto inferior direito (como hoje, agora com mola).'],
+  ['concluir', 'Feedback de ação', 'check 200 ms · brilho 500 ms, uma vez', 'Concluir bloco na Semana e no Briefing; acerto na Arena. Erro na Arena só muda a borda, sem tremer.'],
+  ['reduzido', 'Reduzir movimento', 'tudo instantâneo', 'O app já respeita essa opção (MotionConfig "user"); as novas animações também.']
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { v: Object.fromEntries(DEMOS.map((d) => [d[0], true])), n: 67 }; this.timers = []; }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  play(ids) {
+    const v = { ...this.state.v };
+    ids.forEach((id) => (v[id] = false));
+    this.setState({ v });
+    this.timers.push(setTimeout(() => this.setState({ v: Object.fromEntries(DEMOS.map((d) => [d[0], true])) }), 40));
+    if (ids.includes('barras')) {
+      const t0 = Date.now();
+      const passo = () => {
+        const f = Math.min(1, (Date.now() - t0) / 600);
+        this.setState({ n: Math.round(67 * (1 - Math.pow(1 - f, 3))) });
+        if (f < 1) this.timers.push(setTimeout(passo, 16));
+      };
+      this.timers.push(setTimeout(passo, 40));
+    }
+  }
+  renderVals() {
+    const tema = this.props.tema ?? 'escuro';
+    const t = TEMAS[tema] ?? TEMAS.escuro;
+    const s = this.state;
+    return {
+      t,
+      contador: String(s.n),
+      tudo: () => this.play(DEMOS.map((d) => d[0])),
+      cinco: ['62%', '48%', '70%', '40%', '55%'].map((w, i) => ({ w, classe: `an-lista d${i}` })),
+      demos: DEMOS.map(([id, nome, spec, onde]) => ({
+        id, nome, spec, onde, hid: 'h-' + id, visivel: s.v[id],
+        play: () => this.play([id]),
+        eTela: id === 'tela', eLista: id === 'lista', eModal: id === 'modal', eBarras: id === 'barras', eGrafico: id === 'grafico',
+        eHover: id === 'hover', eAviso: id === 'aviso', eConcluir: id === 'concluir', eReduzido: id === 'reduzido'
+      })),
+      tokens: [
+        { nome: 'rápido', dur: '120 ms', curva: 'ease-out', uso: 'hover, saída de modal e de aviso, troca de aba' },
+        { nome: 'base', dur: '180–220 ms', curva: 'cubic-bezier(.2, .8, .2, 1)', uso: 'troca de tela, listas, modais, menus' },
+        { nome: 'ênfase', dur: '600–700 ms', curva: 'cubic-bezier(.2, .8, .2, 1)', uso: 'números, barras, anel e linhas dos gráficos' },
+        { nome: 'mola', dur: '320 ms', curva: 'cubic-bezier(.34, 1.56, .64, 1)', uso: 'avisos (toasts)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

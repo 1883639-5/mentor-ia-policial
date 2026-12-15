@@ -130,11 +130,60 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom: 0;
 }
 
+/* Animações (prévia "Histórico e animações"). Curtas, com função, uma vez só; "reduzir movimento" desliga tudo (bloco no fim). */
+:root {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sombra-leve: 0 6px 16px rgb(0 0 0 / 0.16);
+}
+
+@keyframes an-tela {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes an-sobe {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes an-veu {
+  from { opacity: 0; }
+}
+@keyframes an-caixa {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+@keyframes an-barra {
+  from { transform: scaleX(0); }
+}
+@keyframes an-anel {
+  from { stroke-dasharray: 0 1000; }
+}
+@keyframes an-linha {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes an-check {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes an-brilho {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); }
+  100% { box-shadow: 0 0 0 10px transparent; }
+}
+
+.an-tela { animation: an-tela 0.2s var(--ease) both; }
+.an-lista { animation: an-sobe 0.22s var(--ease) both; animation-delay: calc(min(var(--i, 0), 8) * 35ms); }
+.an-veu { animation: an-veu 0.16s ease-out both; }
+.an-caixa { animation: an-caixa 0.18s var(--ease) both; }
+.an-barra { transform-origin: left; animation: an-barra 0.6s var(--ease) both; animation-delay: var(--atraso, 0ms); }
+.an-anel { animation: an-anel 0.6s var(--ease) both; }
+.an-linha { stroke-dasharray: 1; animation: an-linha 0.7s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.an-ponto { animation: an-veu 0.2s ease-out both; animation-delay: var(--atraso, 0ms); }
+.an-check { stroke-dasharray: 1; animation: an-check 0.2s ease-out both; }
+.an-brilho { animation: an-brilho 0.5s ease-out both; }
+.an-hover { transition: transform 0.12s ease-out, box-shadow 0.12s ease-out; }
+.an-hover:hover { transform: translateY(-1px); box-shadow: var(--sombra-leve); }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
   }
 }
