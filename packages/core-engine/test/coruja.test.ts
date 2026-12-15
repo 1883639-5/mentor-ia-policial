@@ -11,11 +11,11 @@ const base: DadosCoruja = {
   modoAtraso: false
 }
 
-// SPEC 9.6 — contrato do coruja-status.json (schemaVersion 1)
+// SPEC 9.6 e 6.19 — contrato do coruja-status.json (schemaVersion 2: avaliação e compromissos)
 describe('9.6 Status do Coruja', () => {
   it('monta o contrato com o dia de estudo em São Paulo', () => {
     const s = montarStatusCoruja(base)
-    expect(s).toMatchObject({ schemaVersion: 1, geradoEm: AGORA, diaDeEstudo: '2026-12-14', modoAtraso: false, metricas: base.metricas })
+    expect(s).toMatchObject({ schemaVersion: 2, avaliacao: null, compromissos: null, geradoEm: AGORA, diaDeEstudo: '2026-12-14', modoAtraso: false, metricas: base.metricas })
     expect(s.fala.origem).toBe('regra')
   })
 
@@ -30,6 +30,14 @@ describe('9.6 Status do Coruja', () => {
     expect(s.fala.texto).toBe('Reforço Intenso de Contabilidade expira em 14 h. Prioridade máxima.')
     expect(s.evento.estado).toBe('alert_reinforcement')
     expect(s.reforcos.map((r) => r.id)).toEqual(['r1', 'r2'])
+  })
+
+  it('avaliação não lida vira a fala, com o tom e a primeira orientação; lida, não', () => {
+    const avaliacao = { id: 'v1', periodo: { inicio: '2026-11-30', fim: '2026-12-13' }, tom: 'ajuste' as const, orientacao: 'Questões de Informática', lida: false }
+    const s = montarStatusCoruja({ ...base, avaliacao })
+    expect(s.fala.texto).toBe('Avaliação da quinzena pronta, tom Ajuste. Primeiro: Questões de Informática.')
+    expect(s.avaliacao).toEqual(avaliacao)
+    expect(montarStatusCoruja({ ...base, avaliacao: { ...avaliacao, lida: true } }).fala.texto).toBe('Dia contado. Sequência de 12 dias.')
   })
 
   it('infração sem ciência também deixa o Coruja em alerta', () => {

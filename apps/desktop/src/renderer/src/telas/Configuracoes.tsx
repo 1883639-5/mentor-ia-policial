@@ -2,7 +2,7 @@
 import { FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
-import { Botao, Cartao, Segmentado, Titulo, cx, lerInteiro } from '../componentes/ui'
+import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
 import { DIAS_SEMANA } from './Onboarding'
@@ -117,6 +117,30 @@ export function Configuracoes() {
               { v: 'claro', r: 'Claro · Dossiê Oficial' }
             ]}
           />
+        </Cartao>
+
+        <Cartao className="flex flex-col gap-4 p-5">
+          <h2 className="m-0 font-titulo text-base font-bold">Mentoria</h2>
+          <label className="flex flex-col gap-1.5 text-xs text-mu">
+            Fechar a primeira passada pelo edital até
+            <input
+              type="date"
+              className={cx(campoBase, 'num w-[180px]')}
+              defaultValue={config.fimPrimeiraPassada}
+              onBlur={(e) => e.target.value && e.target.value !== config.fimPrimeiraPassada && void salvarConfig({ fimPrimeiraPassada: e.target.value })}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-xs text-mu">
+            Seu contexto (o Coruja leva em conta no tom)
+            <textarea
+              rows={3}
+              maxLength={1000}
+              placeholder="Ex.: trabalho de dia e estudo à noite e no fim de semana."
+              className={cx(campoBase, 'h-auto resize-y py-2 leading-normal')}
+              defaultValue={config.contextoPessoal}
+              onBlur={(e) => e.target.value !== config.contextoPessoal && void salvarConfig({ contextoPessoal: e.target.value })}
+            />
+          </label>
         </Cartao>
 
         <Cartao className="flex flex-col gap-2.5 p-5">

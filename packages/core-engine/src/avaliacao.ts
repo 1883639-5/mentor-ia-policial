@@ -1,0 +1,396 @@
+// SPEC 6.19 — Avaliação quinzenal do Coruja: números, semáforo, padrão de erros, eficiência, ritmo, tom e orientações.
+import { NOMES_CAUSAS, CAUSAS, formatarNumero, type Causa } from './cebraspe'
+import { ABERTURAS, CONTRAMEDIDAS, CRITICOS, FECHOS, FORTES } from './frases-coruja'
+import { NOMES_ATIVIDADE, type TipoAtividade } from './parametros'
+import { inicioDaSemana, somarDias } from './tempo'
+
+export const DIAS_QUINZENA = 14
+
+export type TomAvaliacao = 'reconhecimento' | 'ajuste' | 'alerta' | 'bronca'
+export const NOMES_TOM: Record<TomAvaliacao, string> = { reconhecimento: 'Reconhecimento', ajuste: 'Ajuste', alerta: 'Alerta', bronca: 'Bronca' }
+
+export type TipoCompromisso = 'horas' | 'al_geral' | 'al_disciplina' | 'reforcos' | 'duracao_tipo' | 'questoes_pct' | 'dias' | 'erros_repetidos'
+
+export type Compromisso = {
+  tipo: TipoCompromisso
+  titulo: string
+  alvo: number
+  /** min = chegar pelo menos no alvo; max = ficar no alvo ou abaixo */
+  sentido: 'min' | 'max'
+  unidade: string
+  disciplinaId?: string
+  topicoId?: string | null
+  tipoAtividade?: TipoAtividade
+  causa?: Causa
+}
+export type CompromissoMedido = Compromisso & { real: number | null }
+export type ResultadoCompromisso = 'cumprido' | 'parcial' | 'nao' | 'sem_medida'
+export type CompromissoAvaliado = CompromissoMedido & { resultado: ResultadoCompromisso; pct: number | null }
+
+export type DisciplinaAvaliada = {
+  id: string
+  nome: string
+  questoes: number
+  /** acerto líquido do período, 0 a 100 */
+  al: number | null
+  piorTopico: { id?: string; titulo: string; al: number } | null
+  erradas: number
+  causas: Partial<Record<Causa, number>>
+  repetidos: ErroDeTopico[]
+}
+export type ErroDeTopico = { topicoId: string; topico: string; causa: Causa; vezes: number }
+
+export type TempoPorTipo = { tipo: TipoAtividade; reaisMin: number; previstoMin: number; cards: number }
+
+export type EntradaAvaliacao = {
+  periodo: { inicio: string; fim: string }
+  dias: number
+  /** minutos de estudo previstos para o período (disponibilidade menos Arena) */
+  planoMin: number
+  minutos: number
+  diasEstudados: number
+  diasComDisponibilidade: number
+  sequencia: number
+  atividades: { concluidas: number; previstas: number; ignoradas: number }
+  questoes: { total: number; al: number | null; alAnterior: number | null }
+  disciplinas: DisciplinaAvaliada[]
+  tempoPorTipo: TempoPorTipo[]
+  reforcos: { pendentes: number; vencidos: number }
+  metas: { emDia: number; comAtraso: number; diasAtraso: number }
+  ritmo: { vistosPorSemana: number[]; faltam: number; hoje: string; fimPrimeiraPassada: string }
+  /** compromissos da avaliação anterior, já medidos neste período */
+  anteriores: CompromissoMedido[]
+  /** tons das avaliações anteriores, a mais recente primeiro */
+  tonsAnteriores: TomAvaliacao[]
+  contexto: string
+  /** só no modo Ciclo: voltas fechadas no período e o andamento da atual */
+  ciclo?: CicloNaQuinzena | null
+}
+export type CicloNaQuinzena = { fechadas: number; atual: number; pct: number }
+
+export type Assunto = { disciplinaId: string; nome: string; nivel: 'critico' | 'atencao' | 'ajuste' | 'destaque' | 'amostra'; al: number; questoes: number; piorTopico: DisciplinaAvaliada['piorTopico'] }
+export type PadraoErro = { disciplinaId: string; nome: string; causa: Causa; nomeCausa: string; quantidade: number; total: number; contramedida: string }
+export type ErroRepetido = { disciplinaId: string; nome: string } & ErroDeTopico
+export type LinhaEficiencia = TempoPorTipo & { nome: string; razao: number | null }
+export type CardSugerido = { disciplinaId: string; topicoId: string | null; tipo: TipoAtividade; minutos: number }
+export type Orientacao = { id: string; titulo: string; detalhe: string; compromisso: Compromisso; card?: CardSugerido }
+export type RitmoAvaliado = {
+  porSemana: number[]
+  media: number
+  faltam: number
+  tendencia: 'subindo' | 'estavel' | 'caindo'
+  /** "mai/2027"; null sem tópico visto */
+  fechaEm: string | null
+  dentroDoPrazo: boolean
+  precisaPorSemana: number | null
+}
+
+export type Avaliacao = {
+  periodo: { inicio: string; fim: string }
+  tom: TomAvaliacao
+  motivoTom: string
+  desempenho: {
+    atividades: number
+    previstas: number
+    ignoradas: number
+    minutos: number
+    planoMin: number
+    horasPct: number
+    frequenciaPct: number
+    diasEstudados: number
+    diasComDisponibilidade: number
+    sequencia: number
+    questoes: number
+    al: number | null
+    deltaAl: number | null
+    metas: EntradaAvaliacao['metas']
+  }
+  compromissos: CompromissoAvaliado[]
+  assuntos: { revisar: Assunto[]; destaques: Assunto[]; amostraPequena: Assunto[] }
+  padraoErros: PadraoErro[]
+  repetidos: ErroRepetido[]
+  eficiencia: { linhas: LinhaEficiencia[]; questoesPct: number | null }
+  ritmo: RitmoAvaliado
+  ciclo: CicloNaQuinzena | null
+  orientacoes: Orientacao[]
+  recado: string
+}
+
+/** "45h36", "20h", "40 min" */
+export function horasTexto(min: number): string {
+  const m = Math.round(min)
+  if (m < 60) return `${m} min`
+  return m % 60 === 0 ? `${m / 60}h` : `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`
+}
+
+const pct = (x: number): string => `${formatarNumero(Math.round(x * 10) / 10)}%`
+const dataCurtaBR = (d: string): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const diasEntre = (a: string, b: string): number => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000)
+
+/** A última quinzena fechada (segunda a domingo), contada a partir da semana de `inicio`; null se nenhuma fechou. */
+export function periodoDaQuinzena(inicio: string, hoje: string): { inicio: string; fim: string } | null {
+  const base = inicioDaSemana(inicio)
+  const fechadas = Math.floor(diasEntre(base, hoje) / DIAS_QUINZENA)
+  if (fechadas < 1) return null
+  const de = somarDias(base, (fechadas - 1) * DIAS_QUINZENA)
+  return { inicio: de, fim: somarDias(de, DIAS_QUINZENA - 1) }
+}
+
+export function resultadoCompromisso(c: Pick<Compromisso, 'alvo' | 'sentido'>, real: number): { resultado: Exclude<ResultadoCompromisso, 'sem_medida'>; pct: number } {
+  const razao = c.sentido === 'min' ? (c.alvo > 0 ? real / c.alvo : 1) : real > 0 ? c.alvo / real : 1
+  const cumprido = c.sentido === 'min' ? real >= c.alvo : real <= c.alvo
+  return { resultado: cumprido ? 'cumprido' : razao >= 0.7 ? 'parcial' : 'nao', pct: Math.round(razao * 100) }
+}
+
+// ───────────────────────── diagnóstico ─────────────────────────
+
+function assuntosDe(ds: DisciplinaAvaliada[]): Avaliacao['assuntos'] {
+  const revisar: Assunto[] = []
+  const destaques: Assunto[] = []
+  const amostraPequena: Assunto[] = []
+  for (const d of ds) {
+    if (d.al === null || d.questoes === 0) continue
+    const a = { disciplinaId: d.id, nome: d.nome, al: d.al, questoes: d.questoes, piorTopico: d.piorTopico }
+    if (d.questoes < 10) amostraPequena.push({ ...a, nivel: 'amostra' })
+    else if (d.al < 60) revisar.push({ ...a, nivel: 'critico' })
+    else if (d.al < 70) revisar.push({ ...a, nivel: 'atencao' })
+    else if (d.al < 80) revisar.push({ ...a, nivel: 'ajuste' })
+    else if (d.questoes >= 20) destaques.push({ ...a, nivel: 'destaque' })
+  }
+  revisar.sort((x, y) => x.al - y.al)
+  destaques.sort((x, y) => y.al - x.al)
+  return { revisar, destaques, amostraPequena }
+}
+
+const causaDominante = (d: DisciplinaAvaliada): { causa: Causa; quantidade: number } | null => {
+  if (d.erradas < 5) return null
+  const [causa] = [...CAUSAS].sort((a, b) => (d.causas[b] ?? 0) - (d.causas[a] ?? 0))
+  const quantidade = d.causas[causa!] ?? 0
+  return quantidade / d.erradas > 0.4 ? { causa: causa!, quantidade } : null
+}
+
+function padraoDe(ds: DisciplinaAvaliada[]): PadraoErro[] {
+  return ds
+    .flatMap((d) => {
+      const c = causaDominante(d)
+      if (!c) return []
+      return [{ disciplinaId: d.id, nome: d.nome, causa: c.causa, nomeCausa: NOMES_CAUSAS[c.causa], quantidade: c.quantidade, total: d.erradas, contramedida: CONTRAMEDIDAS[c.causa](d.piorTopico?.titulo ?? d.nome) }]
+    })
+    .sort((a, b) => b.quantidade / b.total - a.quantidade / a.total)
+}
+
+function eficienciaDe(tempos: TempoPorTipo[]): Avaliacao['eficiencia'] {
+  const linhas = tempos.filter((t) => t.reaisMin > 0 || t.previstoMin > 0).map((t) => ({ ...t, nome: NOMES_ATIVIDADE[t.tipo], razao: t.previstoMin > 0 ? t.reaisMin / t.previstoMin : null }))
+  const total = linhas.reduce((a, l) => a + l.reaisMin, 0)
+  const questoes = linhas.filter((l) => l.tipo === 'questoes' || l.tipo === 'teste').reduce((a, l) => a + l.reaisMin, 0)
+  return { linhas, questoesPct: total > 0 ? (questoes / total) * 100 : null }
+}
+
+function ritmoDe(r: EntradaAvaliacao['ritmo']): RitmoAvaliado {
+  const media = r.vistosPorSemana.length ? r.vistosPorSemana.reduce((a, b) => a + b, 0) / r.vistosPorSemana.length : 0
+  const meio = Math.floor(r.vistosPorSemana.length / 2)
+  const media2 = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+  const delta = meio ? media2(r.vistosPorSemana.slice(-meio)) - media2(r.vistosPorSemana.slice(0, meio)) : 0
+  const tendencia = delta > 0.5 ? 'subindo' : delta < -0.5 ? 'caindo' : 'estavel'
+  const base = { porSemana: r.vistosPorSemana, media: Math.round(media * 10) / 10, faltam: r.faltam, tendencia } as const
+  if (r.faltam === 0) return { ...base, fechaEm: null, dentroDoPrazo: true, precisaPorSemana: null }
+  const semanasAteOFim = Math.max(1, diasEntre(r.hoje, r.fimPrimeiraPassada) / 7)
+  const precisa = Math.ceil((r.faltam / semanasAteOFim) * 10) / 10
+  if (media <= 0) return { ...base, fechaEm: null, dentroDoPrazo: false, precisaPorSemana: precisa }
+  const data = somarDias(r.hoje, Math.ceil((r.faltam / media) * 7))
+  const dentro = data <= r.fimPrimeiraPassada
+  return { ...base, fechaEm: `${MESES[Number(data.slice(5, 7)) - 1]}/${data.slice(0, 4)}`, dentroDoPrazo: dentro, precisaPorSemana: dentro ? null : precisa }
+}
+
+// ───────────────────────── tom ─────────────────────────
+
+function tomDe(e: EntradaAvaliacao, horasPct: number, freqPct: number, compromissos: CompromissoAvaliado[]): { tom: TomAvaliacao; motivo: string } {
+  const medidos = compromissos.filter((c) => c.resultado !== 'sem_medida')
+  const naoCumpridos = medidos.filter((c) => c.resultado === 'nao').length
+  const alertas: string[] = []
+  if (horasPct < 70) alertas.push(`as horas ficaram em ${horasPct}% do plano`)
+  if (e.questoes.al !== null && e.questoes.alAnterior !== null && e.questoes.alAnterior - e.questoes.al >= 5) alertas.push(`o acerto caiu de ${pct(e.questoes.alAnterior)} para ${pct(e.questoes.al)}`)
+  if (e.reforcos.vencidos > 0) alertas.push(e.reforcos.vencidos === 1 ? 'um reforço venceu sem ser feito' : `${e.reforcos.vencidos} reforços venceram sem ser feitos`)
+
+  const seguidos = e.tonsAnteriores.slice(0, 2)
+  if (alertas.length && seguidos.length === 2 && seguidos.every((t) => t === 'alerta' || t === 'bronca')) return { tom: 'bronca', motivo: `é a terceira quinzena seguida em alerta: ${alertas[0]}` }
+  if (freqPct < 50) return { tom: 'bronca', motivo: `você estudou em menos da metade dos dias (${e.diasEstudados} de ${e.diasComDisponibilidade})` }
+  if (medidos.length >= 3 && naoCumpridos > medidos.length / 2) return { tom: 'bronca', motivo: `${naoCumpridos} de ${medidos.length} compromissos não foram cumpridos` }
+  if (alertas.length) return { tom: 'alerta', motivo: alertas.join(' e ') }
+  if (freqPct >= 85 && horasPct >= 90) return { tom: 'reconhecimento', motivo: `${freqPct}% de frequência e ${horasPct}% das horas do plano` }
+  return { tom: 'ajuste', motivo: horasPct < 90 ? `as horas ficaram em ${horasPct}% do plano` : `a frequência ficou em ${freqPct}%` }
+}
+
+// ───────────────────────── orientações ─────────────────────────
+
+const TIPOS_AFERIDOS: TipoAtividade[] = ['mapeamento', 'revisao', 'teoria', 'lei_seca']
+
+function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia: Avaliacao['eficiencia'], horasPct: number, freqPct: number): Orientacao[] {
+  const saida: Orientacao[] = []
+  const porId = new Map(e.disciplinas.map((d) => [d.id, d]))
+
+  for (const x of a.revisar.filter((r) => r.nivel !== 'ajuste').slice(0, 2)) {
+    const d = porId.get(x.disciplinaId)!
+    const teoria = causaDominante(d)?.causa === 'desconhecimento'
+    const alvo = Math.min(70, Math.round(x.al + 10))
+    const assunto = x.piorTopico?.titulo ?? x.nome
+    saida.push({
+      id: `al:${x.disciplinaId}`,
+      titulo: teoria ? `Teoria de ${assunto}` : `Questões de ${x.nome}${x.piorTopico ? ` · ${x.piorTopico.titulo}` : ''}`,
+      detalhe: teoria ? `Antes de qualquer nova bateria de ${x.nome}. Alvo: acerto de ${alvo}% ou mais.` : `2 baterias de 20 com o comando sublinhado. Alvo: acerto de ${alvo}% ou mais.`,
+      compromisso: { tipo: 'al_disciplina', titulo: `Acerto líquido de ${x.nome} em ${alvo}% ou mais`, alvo, sentido: 'min', unidade: '%', disciplinaId: x.disciplinaId },
+      card: { disciplinaId: x.disciplinaId, topicoId: x.piorTopico?.id ?? null, tipo: teoria ? 'teoria' : 'questoes', minutos: 60 }
+    })
+  }
+
+  if (horasPct < 90 && e.planoMin > 0) {
+    const alvo = Math.min(e.planoMin, Math.max(60, Math.ceil((e.minutos * 1.2) / 30) * 30))
+    saida.push({
+      id: 'horas',
+      titulo: `${horasTexto(alvo)} na quinzena`,
+      detalhe: `${horasTexto((alvo * 7) / e.dias)} por semana; você fez ${horasTexto(e.minutos)} nesta.`,
+      compromisso: { tipo: 'horas', titulo: `${horasTexto(alvo)} de estudo na quinzena`, alvo, sentido: 'min', unidade: 'min' }
+    })
+  }
+
+  const excesso = eficiencia.linhas.filter((l) => TIPOS_AFERIDOS.includes(l.tipo) && l.razao !== null && l.razao > 1.3 && l.cards > 0).sort((x, y) => y.razao! - x.razao!)[0]
+  if (excesso) {
+    const alvo = Math.round(excesso.previstoMin / excesso.cards)
+    const titulo = `${excesso.nome} em até ${alvo} min`.replace('Mapeamento em', 'Mapeamentos em')
+    saida.push({
+      id: `duracao:${excesso.tipo}`,
+      titulo,
+      detalhe: `Nesta quinzena levou ${formatarNumero(Math.round(excesso.razao! * 10) / 10)} vezes o previsto. Pare no tempo e passe para as questões.`,
+      compromisso: { tipo: 'duracao_tipo', titulo, alvo, sentido: 'max', unidade: 'min', tipoAtividade: excesso.tipo }
+    })
+  }
+
+  if (eficiencia.questoesPct !== null && eficiencia.questoesPct < 25) {
+    saida.push({
+      id: 'questoes_pct',
+      titulo: 'Questões em 30% do tempo',
+      detalhe: `Hoje estão em ${pct(Math.round(eficiencia.questoesPct))}.`,
+      compromisso: { tipo: 'questoes_pct', titulo: 'Questões em 30% do tempo de estudo', alvo: 30, sentido: 'min', unidade: '%' }
+    })
+  }
+
+  const repetido = e.disciplinas
+    .flatMap((d) => d.repetidos.filter((r) => r.vezes >= 3))
+    .sort((a, b) => b.vezes - a.vezes)[0]
+  if (repetido) {
+    const causa = NOMES_CAUSAS[repetido.causa].toLowerCase()
+    saida.push({
+      id: 'erros_repetidos',
+      titulo: `Parar de repetir o erro em ${repetido.topico}`,
+      detalhe: `${repetido.vezes} erros de ${causa} no mesmo tópico. Refaça-os no Caderno de Erros. Alvo: no máximo 2 na próxima.`,
+      compromisso: { tipo: 'erros_repetidos', titulo: `No máximo 2 erros de ${causa} em ${repetido.topico}`, alvo: 2, sentido: 'max', unidade: 'erros', topicoId: repetido.topicoId, causa: repetido.causa }
+    })
+  }
+
+  if (e.reforcos.pendentes > 0) {
+    const n = e.reforcos.pendentes
+    saida.push({
+      id: 'reforcos',
+      titulo: n === 1 ? 'Concluir o reforço pendente' : `Concluir os ${n} reforços pendentes`,
+      detalhe: 'Reforço vence; faça no começo do dia, em bloco curto.',
+      compromisso: { tipo: 'reforcos', titulo: n === 1 ? 'Concluir 1 reforço no prazo' : `Concluir ${n} reforços no prazo`, alvo: n, sentido: 'min', unidade: 'reforços' }
+    })
+  }
+
+  const dias = (alvo: number): Orientacao => ({
+    id: 'dias',
+    titulo: `Estudar ao menos ${alvo} dias`,
+    detalhe: `Você estudou em ${e.diasEstudados} de ${e.diasComDisponibilidade}.`,
+    compromisso: { tipo: 'dias', titulo: `Estudar ao menos ${alvo} dias na quinzena`, alvo, sentido: 'min', unidade: 'dias' }
+  })
+  if (freqPct < 85) saida.push(dias(Math.min(e.diasComDisponibilidade, Math.max(7, e.diasEstudados + 2))))
+
+  if (e.questoes.al !== null) {
+    const alvo = Math.min(90, (Math.floor(e.questoes.al / 5) + 1) * 5)
+    saida.push({
+      id: 'al_geral',
+      titulo: `Acerto líquido geral em ${alvo}% ou mais`,
+      detalhe: `Hoje ${pct(e.questoes.al)} em ${e.questoes.total} questões.`,
+      compromisso: { tipo: 'al_geral', titulo: `Acerto líquido geral em ${alvo}% ou mais`, alvo, sentido: 'min', unidade: '%' }
+    })
+  }
+
+  // Sem problema claro: mantém o ritmo, para sempre haver o que conferir.
+  if (saida.length < 3 && !saida.some((o) => o.id === 'dias')) saida.push(dias(Math.min(e.diasComDisponibilidade, 12)))
+  if (saida.length < 3 && !saida.some((o) => o.id === 'horas') && e.planoMin > 0) {
+    saida.push({ id: 'horas', titulo: `Manter ${horasTexto(e.planoMin)} na quinzena`, detalhe: 'O plano inteiro, sem buracos.', compromisso: { tipo: 'horas', titulo: `${horasTexto(e.planoMin)} de estudo na quinzena`, alvo: e.planoMin, sentido: 'min', unidade: 'min' } })
+  }
+  return saida.slice(0, 7)
+}
+
+// ───────────────────────── recado ─────────────────────────
+
+const semente = (s: string): number => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
+
+function recadoDe(e: EntradaAvaliacao, tom: TomAvaliacao, horasPct: number, a: Avaliacao['assuntos'], ef: Avaliacao['eficiencia']): string {
+  const n = semente(e.periodo.inicio)
+  const escolhe = (frases: string[], desvio = 0) => frases[(n + desvio) % frases.length]!
+  const preenche = (f: string, v: Record<string, string>) => f.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '')
+  const valores = { freq: String(e.diasEstudados), dias: String(e.diasComDisponibilidade), horas: horasTexto(e.minutos), plano: horasTexto(e.planoMin), data: dataCurtaBR(somarDias(e.periodo.fim, DIAS_QUINZENA + 1)) }
+  const partes = [preenche(escolhe(ABERTURAS[tom]), valores)]
+
+  const calmo = tom === 'reconhecimento' || tom === 'ajuste'
+  if (calmo) {
+    if (e.questoes.al !== null && e.questoes.alAnterior !== null && e.questoes.al - e.questoes.alAnterior >= 1) partes.push(preenche(escolhe(FORTES.alSubiu, 1), { delta: formatarNumero(Math.round((e.questoes.al - e.questoes.alAnterior) * 10) / 10) }))
+    else if (e.atividades.ignoradas === 0 && e.atividades.concluidas > 0) partes.push(escolhe(FORTES.semIgnoradas, 1))
+    else if (e.reforcos.vencidos === 0) partes.push(escolhe(FORTES.reforcos, 1))
+  }
+
+  if (!calmo && horasPct < 90) partes.push(preenche(escolhe(CRITICOS.horas, 2), { faltam: horasTexto(e.planoMin - e.minutos) }))
+  const fraca = a.revisar.find((x) => x.nivel !== 'ajuste')
+  if (fraca) partes.push(preenche(escolhe(CRITICOS.disciplina, 2), { nome: fraca.nome, al: pct(fraca.al) }))
+  const excesso = ef.linhas.filter((l) => TIPOS_AFERIDOS.includes(l.tipo) && l.razao !== null && l.razao > 1.3).sort((x, y) => y.razao! - x.razao!)[0]
+  if (excesso) partes.push(preenche(escolhe(CRITICOS.excesso, 3), { tipo: excesso.nome, razao: `${formatarNumero(Math.round(excesso.razao! * 10) / 10)} vezes` }))
+  else if (ef.questoesPct !== null && ef.questoesPct < 25) partes.push(preenche(escolhe(CRITICOS.poucaPratica, 3), { pct: pct(Math.round(ef.questoesPct)) }))
+
+  const contexto = e.contexto.trim().replace(/[.\s]+$/, '')
+  if (contexto && calmo) partes.push(`Levo em conta a sua rotina (${contexto.charAt(0).toLowerCase()}${contexto.slice(1)}); por isso eficiência pesa mais que hora a mais.`)
+  partes.push(preenche(escolhe(FECHOS[tom], 4), valores))
+  return partes.join(' ')
+}
+
+export function montarAvaliacao(e: EntradaAvaliacao): Avaliacao {
+  const horasPct = e.planoMin > 0 ? Math.round((e.minutos / e.planoMin) * 100) : 100
+  const freq = e.diasComDisponibilidade > 0 ? (e.diasEstudados / e.diasComDisponibilidade) * 100 : 0
+  const freqPct = Math.round(freq)
+  const compromissos: CompromissoAvaliado[] = e.anteriores.map((c) => (c.real === null ? { ...c, resultado: 'sem_medida', pct: null } : { ...c, ...resultadoCompromisso(c, c.real) }))
+  const assuntos = assuntosDe(e.disciplinas)
+  const eficiencia = eficienciaDe(e.tempoPorTipo)
+  const { tom, motivo } = tomDe(e, horasPct, freqPct, compromissos)
+  return {
+    periodo: e.periodo,
+    tom,
+    motivoTom: motivo,
+    desempenho: {
+      atividades: e.atividades.concluidas,
+      previstas: e.atividades.previstas,
+      ignoradas: e.atividades.ignoradas,
+      minutos: e.minutos,
+      planoMin: e.planoMin,
+      horasPct,
+      frequenciaPct: freq,
+      diasEstudados: e.diasEstudados,
+      diasComDisponibilidade: e.diasComDisponibilidade,
+      sequencia: e.sequencia,
+      questoes: e.questoes.total,
+      al: e.questoes.al,
+      deltaAl: e.questoes.al !== null && e.questoes.alAnterior !== null ? Math.round((e.questoes.al - e.questoes.alAnterior) * 10) / 10 : null,
+      metas: e.metas
+    },
+    compromissos,
+    assuntos,
+    padraoErros: padraoDe(e.disciplinas),
+    repetidos: e.disciplinas.flatMap((d) => d.repetidos.filter((r) => r.vezes >= 3).map((r) => ({ disciplinaId: d.id, nome: d.nome, ...r }))),
+    eficiencia,
+    ritmo: ritmoDe(e.ritmo),
+    ciclo: e.ciclo ?? null,
+    orientacoes: orientacoesDe(e, assuntos, eficiencia, horasPct, freqPct),
+    recado: recadoDe(e, tom, horasPct, assuntos, eficiencia)
+  }
+}

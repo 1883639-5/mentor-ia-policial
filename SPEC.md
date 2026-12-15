@@ -180,7 +180,10 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 ### 4.9 Painéis
 Desempenho (AL por disciplina e bloco ao longo do tempo), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
 
-### 4.10 Relatórios de IA
+### 4.10 Avaliação quinzenal
+Regra em 6.19. O Briefing avisa até a avaliação ser lida e mostra o andamento dos compromissos; **Painéis › Avaliações** guarda o histórico com o tom de cada uma; o `Ctrl+K` abre a mais recente.
+
+### 4.11 Relatórios de IA
 Os 5 relatórios (Seção 9.4), gerados no Claude Code e gravados no app pela ferramenta `save_report`. O app lista e exibe; não gera.
 
 ---
@@ -511,6 +514,19 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Incidência**: `topics.incidencia` e `incidencia_fonte` vêm dos dossiês (ex.: "Dossiê Contabilidade, p. 4: macroassunto"); `topics.incidencia_usuario` prevalece e pode ser limpo para voltar ao dossiê. Disciplinas sem dossiê (Constitucional, Administrativo, Penal) ficam sem dado e contam como média.
 - EX-26: Escrituração (alta, não visto), DRE (alta, exige Escrituração), Balanço (média) → Escrituração, DRE, Balanço.
 
+### 6.19 Avaliação quinzenal
+
+- **Quando**: quinzenas de segunda a domingo, contadas da semana do primeiro estudo. A avaliação da última quinzena fechada é gerada na primeira abertura do app; é um retrato (edições posteriores não a mudam), com o botão **Refazer avaliação** para recalcular os mesmos dias.
+- **Desempenho**: atividades feitas e previstas, ignoradas, horas × plano (disponibilidade menos a Arena), frequência, sequência, acerto líquido e variação, metas semanais em dia ou com atraso.
+- **Assuntos**: acerto < 60% crítico, < 70% atenção, < 80% ajuste fino, ≥ 80% com 20 questões ou mais é destaque; menos de 10 questões é amostra pequena, sem cor. Cada um traz o pior tópico (5 questões ou mais).
+- **Padrão de erros**: com 5 erradas ou mais numa matéria e uma causa acima de 40%, a contramedida da causa; o mesmo erro 3 vezes num tópico é apontado.
+- **Eficiência**: minutos reais sobre previstos por tipo; acima de 1,3 gera orientação de duração; questões abaixo de 25% do tempo, orientação de 30%.
+- **Ritmo**: tópicos vistos por semana nas últimas 4 e previsão do fim da primeira passada contra a data das Configurações (padrão 31/12/2027). No Ciclo, voltas fechadas na quinzena e andamento da atual.
+- **Tom** (pelas regras, nunca escolhido): **Alerta** com horas < 70% do plano, acerto caindo 5 pontos ou reforço vencido; **Bronca** no terceiro alerta seguido, com frequência < 50% ou com a maioria de 3 ou mais compromissos sem cumprir; **Reconhecimento** com frequência ≥ 85% e horas ≥ 90%; senão **Ajuste**. O contexto pessoal só entra no texto nos dois tons calmos.
+- **Orientações e compromissos**: de 3 a 7 por avaliação, cada uma com um número conferido na seguinte (✓ cumprido, ◐ a partir de 70%, ✕). As de acerto têm **Pôr na semana**, assim como qualquer assunto para revisão.
+- **Texto**: montado no próprio app com um banco de frases, sem IA; o relatório com IA fica para a Fase 5.
+- EX-27: 13 de 14 dias → frequência 93%, tom conforme as horas × plano. EX-28: Informática 50% em 24 → crítico com o pior tópico; Português 75% em 8 → amostra pequena. EX-29: 7 de 12 erradas por falta de atenção → contramedida de ler o comando. EX-30: mapeamento de 60 levando 95 → 1,6 vez e orientação de parar em 60 min. EX-31: compromisso de 32 h com 27 h → parcial (84%); com 18 h → não cumprido. EX-32: duas avaliações em Alerta → a terceira, ainda em alerta, é Bronca. EX-33: 120 tópicos a 6 por semana, em 15/12/2026 → fecham em maio/2027; a 2 por semana passam de dez/2027 e a orientação pede 2,3 por semana.
+
 ---
 
 ## 7. Modelo de dados
@@ -538,6 +554,8 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `arena_reviews` | `id`, `card_id`, `reviewed_at`, `resposta` (C/E), `rating` (1–4), `elapsed_ms` |
 | `reports` | `id`, `tipo` (como_estou/o_que_mudou/trajetoria/por_que_erro/pos_edital), `periodo_ini`, `periodo_fim`, `modelo`, `corpo_md`, `metricas_json`, `created_at` |
 | `cut_scores` | `id`, `ano`, `cargo`, `nota_liquida`, `obs` |
+| `avaliacoes` | `id`, `inicio` (único), `fim`, `tom`, `dados_json` (retrato), `criada_em`, `lida_em` |
+| `compromissos` | `id`, `avaliacao_id`, `chave`, `ordem`, `compromisso_json`, `meta_item_id` (card criado) |
 | `drive_documents` | `id`, `path` (único), `tipo` (pdf/docx/gdoc), `sha256`, `mtime`, `tamanho`, `discipline_id`, `status` (ok/sem_texto/erro/pendente_export), `paginas`, `indexado_em` |
 | `drive_chunks` | `id`, `document_id`, `pagina_ini`, `pagina_fim`, `titulo`, `texto` |
 | `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
@@ -636,15 +654,16 @@ O Escritório (`<pasta do Escritório de Agentes>`) ganha o agente **Coruja**, s
 - novo módulo `coruja.js` no servidor do Escritório, lendo `%APPDATA%\pf-mentor-os\coruja-status.json` (só leitura, sem tocar no PF Mentor);
 - nova entrada em `ELENCO` (`js/personagens.js`) e uma mesa no escritório;
 - atualização a cada 60 s (`setInterval`, como `atualizarFabio`);
-- balão com botões **Ciente** (guardado no `cache/` do Escritório, uma vez por dia por alerta) e **Abrir PF Mentor**;
+- balão com um aviso por vez, do mais urgente ao mais calmo: reforço com menos de 24 h, avaliação não lida (borda vermelha se for Bronca), alertas, andamento dos compromissos e a fala do dia;
+- botões **Ciente** (guardado no `cache/` do Escritório, uma vez por dia por aviso), **Abrir PF Mentor** e **Ler avaliação** (abre o app com `--avaliacao`);
 - opcional: quando uma sessão do Claude Code tiver `cwd` na pasta `PF Mentoria`, o Escritório mostra o Coruja como o agente que está trabalhando.
 
 O PF Mentor grava o arquivo ao abrir, a cada mudança relevante (bateria, reforço, meta, alerta) e a cada 15 min enquanto estiver aberto. Escrita atômica (grava em `.tmp` e renomeia).
 
-**Contrato (`schemaVersion: 1`):**
+**Contrato (`schemaVersion: 2`):** além dos campos abaixo, `avaliacao` (`id`, `periodo`, `tom`, `orientacao`, `lida`), `compromissos` (`dia`, `de`, `itens` com `real` e `alvo`) e `executavel` (caminho do PF Mentor instalado, para o Escritório abri-lo); todos podem ser nulos.
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "geradoEm": "2026-12-14T17:30:00Z",
   "diaDeEstudo": "2026-12-14",
   "evento": { "estado": "alert_reinforcement", "em": "2026-12-14T17:29:40Z" },
@@ -667,6 +686,7 @@ O Escritório recalcula "expira em X h" a partir de `expiraEm`, então o aviso c
 | `alert_reinforcement` | Reforço < 24 h, infração ou falso domínio | Luz carmesim na mesa, levanta a mão |
 | `forging_cards` | Rascunhos de cards criados | Carimba fichas |
 | `briefing_mode` | Primeira abertura do dia | Postura de comando, entrega a ordem do dia |
+| `evaluating` | Avaliação quinzenal gerada ou refeita | Prancheta na mão |
 
 Regra de exibição: `evento` vale por 2 min; depois o Coruja volta ao estado de repouso, **exceto** se houver alertas não "cientes" ou reforço com < 24 h, quando fica em `alert_reinforcement`.
 
@@ -711,6 +731,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **3 — Arena e Falso Domínio** ✅ implementada em 2026-12-15 (edital 2025 transcrito, com as questões por disciplina da prova de 2025; falta importar os seus CSVs no app; ver `docs/decisoes.md`) | Arena FSRS (6.9) com importação dos CSVs, Falso Domínio (6.3), Bizu, rastreamento do edital (6.10) | `EX-08…10`, `EX-15` passando; seus CSVs de flashcards importados |
 | **4 — Painéis e materiais** | Desempenho, Padrão de Erros, Benchmark (6.12), Jornada (6.13), Favoritas; indexador (6.14) com Caderno de Erros | `EX-16…18` passando; busca encontra trechos nos seus PDFs. **Feita em 2026-12-15** (falta medir nos 258 PDFs reais no primeiro uso) |
 | **4b — Planejamento** | Card aberto com registro do tempo real (6.15), planejamento por matérias (6.16), Ciclo (6.17), conteúdo Livre ou Mentor com incidência dos dossiês (6.18) | `EX-20…26` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
+| **4c — Avaliação quinzenal** | Avaliação do Coruja (6.19), telas (4.10), contrato v2 e o Coruja no Escritório (9.6) | `EX-27…33` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
 | **5 — IA e Escritório** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4), Coruja no Escritório (9.6) | `/como-estou` gera e grava um relatório; o Coruja aparece no Escritório e avisa um reforço |
 | **6 — Opcionais** | Exportação para o Anki, IA automática (9.7), exportação de `.gdoc` pela API do Google | Cada item tem seu próprio critério, definido ao iniciar |
 

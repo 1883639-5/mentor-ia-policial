@@ -293,3 +293,14 @@ Prévia aprovada em `docs/design/previas/planejamento/`; capturas em `docs/desig
 - **Reforço leve/médio/intenso** — 15, 20 e 30 min.
 - **Verificação** — core-engine 203 e database 136 testes; fumaça com 59 verificações cobre card aberto, "parei no meio", assistente de 4 passos, Ciclo, registro no Ciclo e incidência no Edital, nos dois temas.
 - **Fora desta entrega** — o redesenho visual (Impeccable) segue pausado; `apps/desktop/PRODUCT.md` e `.impeccable/` ficaram da primeira rodada.
+
+## Avaliação quinzenal e Coruja no Escritório (2026-12-15)
+Prévia aprovada em `docs/design/previas/avaliacao/`; capturas em `docs/design/capturas/avaliacao/`. Regra em SPEC 6.19; plano em `docs/plano-avaliacao.md`.
+
+- **Decisões do usuário** — quinzenal; tom escolhido pelas regras; sem previsão de prova (expectativa 2028, com um "extensivão" futuro); mentor também no Escritório.
+- **Migração 0006** — `avaliacoes` e `compromissos`; configurações `fimPrimeiraPassada` e `contextoPessoal`.
+- **Retrato** — os números e o texto ficam gravados em `dados_json`; "Refazer" recalcula os mesmos dias e mantém o "já li" e os cards criados.
+- **Tempo real por tipo** — o das sessões ligadas ao card; bateria sem card conta como Questões e o resto como Estudo livre.
+- **Coruja** — `coruja.js`; o agente ocupa a sexta mesa das estações (d5), por pedido do usuário, e não a sala de finanças. O Escritório só lê o arquivo; abre o app apenas se o caminho gravado for um `PF Mentor OS.exe` existente. O Escritório não tem git: cópia dos arquivos anteriores ficou só na pasta temporária da sessão.
+- **Pedido de abertura** — `--avaliacao` é guardado no processo principal e buscado pela janela quando ela está pronta.
+- **Fora desta entrega** — relatório escrito por IA (Fase 5) e o extensivão.

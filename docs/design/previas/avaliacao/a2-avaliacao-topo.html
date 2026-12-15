@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+body{grid-template-columns:210px minmax(0,1fr) 270px}
+.rail{background:var(--sf);border-left:1px solid var(--bd);padding:22px 18px;display:flex;flex-direction:column;gap:16px}
+.rail a{display:block;font-size:13px;padding:5px 8px;border-radius:6px;color:var(--mu)}
+.rail a.on{background:var(--gold-bg);color:var(--gold-tx);font-weight:600}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hist div{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a>Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a class="on">Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<main class="main">
+<div class="row" style="justify-content:space-between;align-items:flex-end">
+<div><div class="sobre">AVALIAÇÃO · QUINZENA 1–14 DEZ · CICLO · VOLTAS 1 E 2</div><h1>Avaliação da quinzena</h1></div>
+<div class="row"><span class="btn">Refazer avaliação</span></div></div>
+
+<section class="cartao coruja" style="padding:16px 18px;border-color:var(--gold)">
+<div class="ava">C</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div class="row"><strong>Inspetor Coruja</strong><span class="tom t-aju">Tom: Ajuste</span><span class="mu" style="font-size:12px">porque as horas ficaram em 71% do plano</span></div>
+<p class="fala">Constância de quem passa: 13 de 14 dias e nenhuma atividade ignorada, mesmo com o dia cheio. Mas o tempo está escapando nos mapeamentos, e Informática segue em 50%. Esta quinzena é de converter horas em acerto.</p>
+</div></section>
+
+<section class="sec">
+<h2><span class="n">01</span>Desempenho da quinzena</h2>
+<div class="kpis">
+<div class="cartao kpi"><span class="r">Atividades</span><span class="v">28</span><span class="r">de 32 previstas</span></div>
+<div class="cartao kpi"><span class="r">Horas</span><span class="v">45h36</span><span class="r al">71% de 64h</span></div>
+<div class="cartao kpi"><span class="r">Frequência</span><span class="v">93%</span><span class="r">13 de 14 dias</span></div>
+<div class="cartao kpi"><span class="r">Sequência</span><span class="v">14</span><span class="r">dias seguidos</span></div>
+<div class="cartao kpi"><span class="r">Acerto líquido</span><span class="v">70,6%</span><span class="r"><span class="ok">▲ 3,1</span> · 214 questões</span></div>
+<div class="cartao kpi"><span class="r">Ignoradas</span><span class="v ok">0</span><span class="r">nada pulado</span></div>
+</div></section>
+
+<section class="sec">
+<h2><span class="n">02</span>Compromissos da quinzena anterior <span class="mu" style="font:500 13px Inter">3 cumpridos · 2 em parte · 1 não</span></h2>
+<div class="cartao lista">
+<div class="li" style="grid-template-columns:22px 1fr 170px 60px"><span class="st s-par">◐</span><span>32 h por semana</span><span class="num mu">45h36 de 64h</span><span class="num gd">71%</span></div>
+<div class="li" style="grid-template-columns:22px 1fr 170px 60px"><span class="st s-no">✕</span><span>Acerto líquido de Informática ≥ 60%</span><span class="num mu">50% em 24 questões</span><span class="num al">−10</span></div>
+<div class="li" style="grid-template-columns:22px 1fr 170px 60px"><span class="st s-ok">✓</span><span>Concluir os 3 reforços pendentes</span><span class="num mu">3 de 3 no prazo</span><span class="num ok">100%</span></div>
+<div class="li" style="grid-template-columns:22px 1fr 170px 60px"><span class="st s-par">◐</span><span>Mapeamentos em até 60 min</span><span class="num mu">média de 78 min</span><span class="num gd">1,3×</span></div>
+<div class="li" style="grid-template-columns:22px 1fr 170px 60px"><span class="st s-ok">✓</span><span>Refazer 10 erros de Português no Caderno</span><span class="num mu">12 refeitos</span><span class="num ok">120%</span></div>
+<div class="li" style="grid-template-columns:22px 1fr 170px 60px"><span class="st s-ok">✓</span><span>Estudar ao menos 12 dias</span><span class="num mu">13 dias</span><span class="num ok">108%</span></div>
+</div></section>
+</main>
+<aside class="rail">
+<div><div class="sobre" style="margin-bottom:6px">NESTA AVALIAÇÃO</div>
+<a class="on">01 Desempenho</a><a>02 Compromissos</a><a>03 Assuntos para revisão</a><a>04 Padrão de erros</a><a>05 Eficiência</a><a>06 Ritmo e previsão</a><a>07 Orientações</a><a>08 Recado do Coruja</a></div>
+<div><div class="sobre" style="margin-bottom:8px">TOM DAS ÚLTIMAS AVALIAÇÕES</div>
+<div class="hist">
+<div><span class="num">1–14 dez</span><span class="tom t-aju">Ajuste</span></div>
+<div><span class="num mu">17–30 nov</span><span class="tom t-ale">Alerta</span></div>
+<div><span class="num mu">3–16 nov</span><span class="tom t-bro">Bronca</span></div>
+<div><span class="num mu">20 out–2 nov</span><span class="tom t-rec">Reconhecimento</span></div>
+</div>
+<a style="margin-top:8px;padding-left:0;text-decoration:underline">Ver todas as avaliações</a></div>
+</aside>
+</body></html>

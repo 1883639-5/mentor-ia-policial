@@ -55,7 +55,8 @@ export function BarraLateral() {
 
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         {ITENS_NAV.map((i) => {
-          const sel = i.id === tela
+          // a avaliação aberta pertence a Painéis
+          const sel = i.id === tela || (i.id === 'paineis' && tela === 'avaliacao')
           const Icone = i.icone
           return (
             <li key={i.id}>

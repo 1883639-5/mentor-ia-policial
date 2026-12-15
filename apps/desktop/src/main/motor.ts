@@ -1,8 +1,8 @@
 // Fase 2 no processo principal: prazos de reforço, meta da semana, notificações (SPEC 6.7) e coruja-status.json (SPEC 9.6).
-import { BrowserWindow, Notification } from 'electron'
+import { app, BrowserWindow, Notification } from 'electron'
 import { renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { avaliarModoAtraso, gerarMetaSemanal, lerConfig, salvarConfig, statusCoruja, verificarPrazos, type Banco } from '@pf/database'
+import { avaliarModoAtraso, gerarAvaliacaoPendente, gerarMetaSemanal, lerConfig, salvarConfig, statusCoruja, verificarPrazos, type Banco } from '@pf/database'
 import { diaDeEstudo, FUSO, type EstadoCoruja } from '@pf/core-engine'
 import { registrar } from './log'
 
@@ -52,6 +52,11 @@ export function iniciarMotor(b: Banco, pastaDados: string): Motor {
     if (cfg.onboardingConcluido) {
       const g = await gerarMetaSemanal(b, t)
       if (g.gerada) ultimoEvento = { estado: 'building_meta', em: t }
+      // 6.19: a avaliação sai na primeira abertura depois que a quinzena fecha.
+      if (await gerarAvaliacaoPendente(b, t)) {
+        ultimoEvento = { estado: 'evaluating', em: t }
+        notificar('Avaliação da quinzena', 'O Coruja terminou a sua avaliação. Abra o PF Mentor OS para ler.')
+      }
       // Disponibilidade, sessões e a hora mudam a capacidade: o Modo Atraso é reavaliado a cada ciclo (6.6).
       await avaliarModoAtraso(b, t)
       for (const a of await verificarPrazos(b, t)) notificar(a.tipo === 'infracao' ? 'Infração de reforço' : 'Reforço nas últimas 24 h', a.texto)
@@ -64,7 +69,7 @@ export function iniciarMotor(b: Banco, pastaDados: string): Motor {
       }
     }
     try {
-      gravarStatus(pastaDados, await statusCoruja(b, t, ultimoEvento))
+      gravarStatus(pastaDados, await statusCoruja(b, t, ultimoEvento, app.isPackaged ? process.execPath : null))
     } catch (e) {
       registrar('erro', `coruja-status: ${(e as Error).message}`)
     }

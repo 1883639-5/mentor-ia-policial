@@ -50,9 +50,12 @@ import type {
   PreviaPlanejamento,
   ResultadoBloco,
   SemanaCompleta,
-  SessaoVisao
+  SessaoVisao,
+  AvaliacaoGravada,
+  AvaliacaoResumo,
+  ResumoMentor
 } from '@pf/database'
-import type { Incidencia, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade } from '@pf/core-engine'
+import type { Avaliacao, Incidencia, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -130,7 +133,15 @@ export const CANAIS = {
   blocoDetalhe: 'bloco:detalhe',
   itemEditar: 'item:editar',
   itemExcluir: 'item:excluir',
-  incidenciaDefinir: 'edital:incidencia'
+  incidenciaDefinir: 'edital:incidencia',
+  // Avaliação quinzenal (SPEC 6.19)
+  mentorResumo: 'mentor:resumo',
+  avaliacaoLer: 'avaliacao:ler',
+  avaliacaoListar: 'avaliacao:listar',
+  avaliacaoLida: 'avaliacao:lida',
+  avaliacaoRefazer: 'avaliacao:refazer',
+  avaliacaoPorNaSemana: 'avaliacao:por-na-semana',
+  pedidoAbertura: 'sistema:pedido-abertura'
 } as const
 
 export type Onboarding = {
@@ -222,8 +233,19 @@ export type ApiPf = {
   itemExcluir(id: string): Promise<Resposta<null>>
   /** null volta a valer a incidência do dossiê. */
   incidenciaDefinir(topicoId: string, nivel: Incidencia | null): Promise<Resposta<null>>
+  mentorResumo(): Promise<Resposta<ResumoMentor>>
+  /** sem id, a mais recente */
+  avaliacaoLer(id?: string): Promise<Resposta<AvaliacaoGravada | null>>
+  avaliacaoListar(): Promise<Resposta<AvaliacaoResumo[]>>
+  avaliacaoLida(id: string): Promise<Resposta<null>>
+  avaliacaoRefazer(id: string): Promise<Resposta<null>>
+  avaliacaoPorNaSemana(id: string, chave: string): Promise<Resposta<{ itemId: string; criado: boolean }>>
   /** Progresso da indexação dos materiais (utility process). Devolve a função que cancela. */
   aoMudarMateriais(fn: (e: EstadoIndexador) => void): () => void
+  /** O que o Escritório pediu ao abrir o app ("Ler avaliação"); consome o pedido. */
+  pedidoAbertura(): Promise<Resposta<'avaliacao' | null>>
+  /** Chegou um pedido com o app já aberto. */
+  aoPedirAbertura(fn: () => void): () => void
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
   aoMudarMotor(fn: () => void): () => void
   /** Ajusta a moldura nativa da janela ao tema. */
@@ -281,4 +303,9 @@ export type {
   SemanaCompleta,
   SessaoVisao,
   TipoAtividade,
+  Avaliacao,
+  AvaliacaoGravada,
+  AvaliacaoResumo,
+  ResumoMentor,
+  TomAvaliacao,
   Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }

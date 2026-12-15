@@ -29,6 +29,7 @@ import {
   type TopicoMeta
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
+import { resumoMentor } from './avaliacao'
 import { uuidv7 } from './ids'
 import { lerConfig, lerDisponibilidade, listarDisciplinas, resumoBriefing } from './repositorios'
 import { alerts, metaItems, weeklyMetas } from './schema'
@@ -546,15 +547,22 @@ export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing
   }
 }
 
-export async function statusCoruja(b: Banco, agora: string, evento: { estado: EstadoCoruja; em: string }): Promise<StatusCoruja> {
+export async function statusCoruja(b: Banco, agora: string, evento: { estado: EstadoCoruja; em: string }, executavel: string | null = null): Promise<StatusCoruja> {
   const r = await resumoBriefing(b, agora)
   const semana = await lerSemana(b, agora)
   const reforcos = b.raw
     .prepare(`select m.id, d.nome as disciplina, m.reinforcement_level as nivel, m.expires_at as expiraEm from meta_items m join disciplines d on d.id = m.discipline_id where m.kind = 'reinforcement' and m.status = 'pendente'`)
     .all() as { id: string; disciplina: string; nivel: NivelReforco; expiraEm: string }[]
   const temDados = r.projecao.porBloco.some((x) => x.AL !== null)
+  const mentor = await resumoMentor(b, agora)
+  const u = mentor.ultima
   return montarStatusCoruja({
     agora,
+    executavel,
+    avaliacao: u ? { id: u.id, periodo: u.periodo, tom: u.tom, orientacao: u.primeiraOrientacao, lida: u.lida } : null,
+    compromissos: mentor.andamento
+      ? { dia: mentor.andamento.dia, de: mentor.andamento.de, itens: mentor.andamento.itens.map((c) => ({ tipo: c.tipo, titulo: c.titulo, real: c.real, alvo: c.alvo, unidade: c.unidade, sentido: c.sentido })) }
+      : null,
     evento,
     metricas: {
       notaProjetada: temDados ? Math.round(r.projecao.total * 10) / 10 : null,

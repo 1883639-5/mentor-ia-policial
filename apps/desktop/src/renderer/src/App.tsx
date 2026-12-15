@@ -6,6 +6,7 @@ import { Paleta } from './componentes/paleta'
 import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
 import { Arena } from './telas/Arena'
+import { TelaAvaliacao } from './telas/Avaliacao'
 import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
 import { Configuracoes } from './telas/Configuracoes'
@@ -64,6 +65,7 @@ function Conteudo() {
           {tela === 'foco' && <Foco />}
           {tela === 'arena' && <Arena />}
           {tela === 'paineis' && <Paineis />}
+          {tela === 'avaliacao' && <TelaAvaliacao />}
           {tela === 'materiais' && <Materiais />}
           {tela === 'historico' && <Historico />}
           {tela === 'bateria' && <Bateria />}

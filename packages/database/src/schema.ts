@@ -347,3 +347,28 @@ export const planejamentos = sqliteTable('planejamentos', {
   ativo: integer('ativo', { mode: 'boolean' }).notNull().default(true),
   criadoEm: text('criado_em').notNull()
 })
+
+// ---------- Avaliação quinzenal (SPEC 6.19) ----------
+
+/** Retrato de uma quinzena avaliada: o texto e os números ficam como eram no dia. */
+export const avaliacoes = sqliteTable('avaliacoes', {
+  id: text('id').primaryKey(),
+  inicio: text('inicio').notNull().unique(),
+  fim: text('fim').notNull(),
+  tom: text('tom', { enum: ['reconhecimento', 'ajuste', 'alerta', 'bronca'] }).notNull(),
+  dadosJson: text('dados_json').notNull(),
+  criadaEm: text('criada_em').notNull(),
+  lidaEm: text('lida_em')
+})
+
+/** Compromissos assumidos numa avaliação; a seguinte mede o resultado de cada um. */
+export const compromissos = sqliteTable('compromissos', {
+  id: text('id').primaryKey(),
+  avaliacaoId: text('avaliacao_id').notNull().references(() => avaliacoes.id, { onDelete: 'cascade' }),
+  /** id da orientação ("al:informatica", "horas"...) */
+  chave: text('chave').notNull(),
+  ordem: integer('ordem').notNull(),
+  compromissoJson: text('compromisso_json').notNull(),
+  /** card criado pelo "Pôr na semana" */
+  metaItemId: text('meta_item_id')
+})

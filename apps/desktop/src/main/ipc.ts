@@ -4,6 +4,12 @@ import { z } from 'zod'
 import {
   adiarDispensaveis,
   adiarItem,
+  lerAvaliacao,
+  listarAvaliacoes,
+  marcarAvaliacaoLida,
+  porNaSemana,
+  refazerAvaliacao,
+  resumoMentor,
   ajustarCiclo,
   briefingDoMotor,
   criarPlanejamento,
@@ -91,7 +97,9 @@ const esquemas = {
       regua: z.number().min(0.3).max(0.95),
       tema: z.enum(['escuro', 'claro']),
       barraRecolhida: z.boolean(),
-      pastaFlashcards: z.string()
+      pastaFlashcards: z.string(),
+      fimPrimeiraPassada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.'),
+      contextoPessoal: z.string().max(1000)
     })
     .partial()
     .strict(),
@@ -218,7 +226,7 @@ function lidar(canal: string, fn: (e: IpcMainInvokeEvent, ...args: unknown[]) =>
   })
 }
 
-export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void {
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedido: () => 'avaliacao' | null): void {
   const agora = (): string => new Date().toISOString()
 
   lidar(CANAIS.configLer, () => lerConfig(b))
@@ -283,6 +291,23 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador): void
   lidar(CANAIS.itemConcluir, async (_e, id, feito) => {
     await concluirItem(b, esquemas.id.parse(id), agora(), z.boolean().parse(feito))
     await motor.mudou()
+  })
+  lidar(CANAIS.pedidoAbertura, () => pedido())
+  lidar(CANAIS.mentorResumo, () => resumoMentor(b, agora()))
+  lidar(CANAIS.avaliacaoLer, (_e, id) => lerAvaliacao(b, id === undefined ? undefined : esquemas.id.parse(id)))
+  lidar(CANAIS.avaliacaoListar, () => listarAvaliacoes(b))
+  lidar(CANAIS.avaliacaoLida, async (_e, id) => {
+    marcarAvaliacaoLida(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.avaliacaoRefazer, async (_e, id) => {
+    await refazerAvaliacao(b, esquemas.id.parse(id), agora())
+    await motor.mudou('evaluating')
+  })
+  lidar(CANAIS.avaliacaoPorNaSemana, async (_e, id, chave) => {
+    const r = await porNaSemana(b, esquemas.id.parse(id), esquemas.id.parse(chave), agora())
+    await motor.mudou('building_meta')
+    return r
   })
   lidar(CANAIS.planejamentoLer, () => lerPlanejamento(b, agora()))
   lidar(CANAIS.planejamentoPrevia, (_e, e) => previaPlanejamento(b, esquemas.planejamento.parse(e), agora()))

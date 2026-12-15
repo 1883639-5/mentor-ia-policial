@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config' | 'avaliacao'
+
+export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
 export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null }
@@ -43,6 +45,11 @@ type Estado = {
   setPlanejamentoAberto(v: boolean): void
   /** Sobe a cada mudança do motor (prazo, meta, alerta): telas que leem a semana recarregam. */
   versaoMotor: number
+  /** avaliação aberta; null = a mais recente */
+  avaliacaoId: string | null
+  abrirAvaliacao(id?: string): void
+  abaPaineis: AbaPaineis
+  setAbaPaineis(a: AbaPaineis): void
 }
 
 const Ctx = createContext<Estado | null>(null)
@@ -70,6 +77,12 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
   const [paletaAberta, setPaletaAberta] = useState(false)
   const [planejamentoAberto, setPlanejamentoAberto] = useState(false)
   const [versaoMotor, setVersaoMotor] = useState(0)
+  const [avaliacaoId, setAvaliacaoId] = useState<string | null>(null)
+  const [abaPaineis, setAbaPaineis] = useState<AbaPaineis>('benchmark')
+  const abrirAvaliacao = useCallback((id?: string) => {
+    setAvaliacaoId(id ?? null)
+    setTela('avaliacao')
+  }, [])
   const idAviso = useRef(0)
 
   const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
@@ -101,6 +114,16 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       }),
     []
   )
+
+  // Pedido vindo de fora (Escritório: "Ler avaliação"), na abertura ou com o app já aberto.
+  useEffect(() => {
+    const atender = (): void =>
+      void pf('pedidoAbertura')
+        .then((p) => p === 'avaliacao' && abrirAvaliacao())
+        .catch(() => undefined)
+    atender()
+    return window.pf.aoPedirAbertura(atender)
+  }, [abrirAvaliacao])
 
   // O resumo muda com a hora (dia de estudo, sequência): atualiza a cada minuto.
   useEffect(() => {
@@ -157,9 +180,13 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       setPaletaAberta,
       planejamentoAberto,
       setPlanejamentoAberto,
-      versaoMotor
+      versaoMotor,
+      avaliacaoId,
+      abrirAvaliacao,
+      abaPaineis,
+      setAbaPaineis
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, abaPaineis]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

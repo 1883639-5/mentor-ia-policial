@@ -8,7 +8,7 @@ type Item = { id: string; nome: string; dica: string; atalho?: string; acao(): v
 
 /** Paleta Ctrl+K (SPEC 8: cmdk). */
 export function Paleta() {
-  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config, setPlanejamentoAberto } = useEstado()
+  const { paletaAberta, setPaletaAberta, navegar, alternarTema, config, setPlanejamentoAberto, abrirAvaliacao } = useEstado()
   const ir = (t: Tela) => () => navegar(t)
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
 
@@ -29,6 +29,7 @@ export function Paleta() {
         { id: 'briefing', nome: 'Briefing', dica: 'ordem do dia', atalho: 'Ctrl 1', acao: ir('briefing') },
         { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'paineis', nome: 'Painéis', dica: 'benchmark, desempenho, erros, jornada', atalho: 'Ctrl 5', acao: ir('paineis') },
+        { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'a quinzena, os compromissos e as orientações', acao: () => abrirAvaliacao() },
         { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Caderno de Erros', atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },

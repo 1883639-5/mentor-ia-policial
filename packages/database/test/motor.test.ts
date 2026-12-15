@@ -222,7 +222,7 @@ describe('9.6 status do Coruja', () => {
     const s = await bateria('contabilidade', 9, 5, 6)
     await reforcoDaBateria(b, s.id, AGORA)
     const st = await statusCoruja(b, mais(30), { estado: 'auditing_metrics', em: mais(30) })
-    expect(st).toMatchObject({ schemaVersion: 1, evento: { estado: 'alert_reinforcement' }, modoAtraso: false })
+    expect(st).toMatchObject({ schemaVersion: 2, evento: { estado: 'alert_reinforcement' }, modoAtraso: false })
     expect(st.fala.texto).toBe('Reforço Intenso de Contabilidade expira em 18 h. Prioridade máxima.')
     expect(st.metricas.notaProjetada).not.toBeNull()
   })

@@ -72,7 +72,13 @@ app.whenReady().then(async () => {
 
   const motor = iniciarMotor(b, pastaDados)
   const indexador = criarIndexador(b, pastaDados, () => undefined)
-  registrarIpc(b, motor, indexador)
+  // "Ler avaliação" no Escritório abre o app com --avaliacao; a janela busca o pedido quando estiver pronta.
+  let pedido: 'avaliacao' | null = process.argv.includes('--avaliacao') ? 'avaliacao' : null
+  registrarIpc(b, motor, indexador, () => {
+    const p = pedido
+    pedido = null
+    return p
+  })
   ipcMain.on('tema:mudou', (_e, tema: unknown) => {
     if (tema === 'escuro' || tema === 'claro') nativeTheme.themeSource = tema === 'escuro' ? 'dark' : 'light'
   })
@@ -86,11 +92,15 @@ app.whenReady().then(async () => {
 
   backupDiario(b, new Date().toISOString()).catch((e) => registrar('erro', `backup falhou: ${(e as Error).message}`))
 
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
     const [j] = BrowserWindow.getAllWindows()
     if (j) {
       if (j.isMinimized()) j.restore()
       j.focus()
+      if (argv.includes('--avaliacao')) {
+        pedido = 'avaliacao'
+        j.webContents.send('abrir:pedido')
+      }
     }
   })
   app.on('before-quit', () => {

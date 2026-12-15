@@ -1,0 +1,146 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import edital from './edital-teste.json'
+import {
+  abrirBanco,
+  aplicarSeed,
+  criarPlanejamento,
+  registrarBloco,
+  gerarAvaliacaoPendente,
+  lerAvaliacao,
+  listarAvaliacoes,
+  marcarAvaliacaoLida,
+  migrar,
+  porNaSemana,
+  refazerAvaliacao,
+  registrarBateria,
+  registrarTempo,
+  salvarConfig,
+  salvarDisponibilidade,
+  type Banco,
+  type Edital
+} from '../src/index'
+
+const EDITAL: Edital = {
+  ...(edital as Edital),
+  topicos: [
+    { id: 'inf-1', disciplina: 'informatica', numero: '1', titulo: 'Noções de SO', incidencia: 'alta' },
+    { id: 'inf-2', disciplina: 'informatica', numero: '2', titulo: 'Redes', incidencia: 'media' },
+    { id: 'cont-1', disciplina: 'contabilidade', numero: '1', titulo: 'Escrituração', incidencia: 'alta' }
+  ]
+}
+
+let b: Banco
+// quinzena 30/11–13/12; a avaliação sai na segunda 14/12
+const SEGUNDA = '2026-12-14T13:00:00.000Z'
+const em = (dia: number, hora = 18) => new Date(Date.UTC(2026, 10, 30 + dia, hora + 3)).toISOString()
+const semCausas = { desconhecimento: 0, esquecimento: 0, confusao_conceitual: 0, interpretacao: 0, falta_atencao: 0, falta_tempo: 0 }
+
+const bateria = (dia: number, certas: number, erradas: number, causa: keyof typeof semCausas, topicoId = 'inf-1') =>
+  registrarBateria(
+    b,
+    { disciplinaId: topicoId.startsWith('inf') ? 'informatica' : 'contabilidade', topicoId, certas, erradas, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { ...semCausas, [causa]: erradas }, duracaoMin: 45, iniciadaEm: em(dia), source: 'manual' },
+    em(dia)
+  )
+
+beforeEach(async () => {
+  b = abrirBanco(':memory:')
+  migrar(b.raw)
+  await aplicarSeed(b, EDITAL)
+  await salvarDisponibilidade(b, [120, 120, 120, 120, 120, 0, 0])
+})
+afterEach(() => b.fechar())
+
+async function quinzenaRuim() {
+  await bateria(0, 14, 8, 'falta_atencao')
+  await bateria(2, 5, 5, 'falta_atencao')
+  await registrarTempo(b, { disciplinaId: 'contabilidade', duracaoMin: 60, iniciadaEm: em(3), source: 'manual' }, em(3))
+}
+
+describe('SPEC 6.19 — avaliação quinzenal no banco', () => {
+  it('não gera antes de a quinzena fechar, nem sem nenhum estudo', async () => {
+    expect(await gerarAvaliacaoPendente(b, SEGUNDA)).toBeNull()
+    await quinzenaRuim()
+    expect(await gerarAvaliacaoPendente(b, '2026-12-13T13:00:00.000Z')).toBeNull()
+  })
+
+  it('gera uma vez, com os números do período, e o que ficou fraco', async () => {
+    await quinzenaRuim()
+    const id = await gerarAvaliacaoPendente(b, SEGUNDA)
+    expect(id).not.toBeNull()
+    expect(await gerarAvaliacaoPendente(b, SEGUNDA)).toBeNull()
+    const a = lerAvaliacao(b)!.avaliacao
+    expect(a.periodo).toEqual({ inicio: '2026-11-30', fim: '2026-12-13' })
+    expect(a.desempenho).toMatchObject({ minutos: 150, diasEstudados: 3, questoes: 32 })
+    expect(a.desempenho.planoMin).toBe(10 * 105) // 2 h por dia útil menos 15 min de Arena
+    expect(a.tom).toBe('bronca') // 3 de 10 dias
+    expect(a.assuntos.revisar[0]).toMatchObject({ disciplinaId: 'informatica', nivel: 'critico', piorTopico: { id: 'inf-1' } })
+    expect(a.padraoErros[0]).toMatchObject({ causa: 'falta_atencao', quantidade: 13, total: 13 })
+    expect(a.orientacoes[0]).toMatchObject({ id: 'al:informatica', card: { topicoId: 'inf-1' } })
+  })
+
+  it('a quinzena seguinte mede os compromissos da anterior e lembra o tom', async () => {
+    await quinzenaRuim()
+    await gerarAvaliacaoPendente(b, SEGUNDA)
+    for (let d = 14; d < 26; d++) await registrarTempo(b, { disciplinaId: 'informatica', duracaoMin: 100, iniciadaEm: em(d), source: 'manual' }, em(d))
+    await bateria(15, 18, 2, 'interpretacao')
+    await gerarAvaliacaoPendente(b, '2026-12-28T13:00:00.000Z')
+    const a = lerAvaliacao(b)!.avaliacao
+    expect(a.periodo).toEqual({ inicio: '2026-12-14', fim: '2026-12-27' })
+    const al = a.compromissos.find((c) => c.tipo === 'al_disciplina')!
+    expect(al).toMatchObject({ real: 80, resultado: 'cumprido' })
+    expect(a.compromissos.find((c) => c.tipo === 'horas')).toMatchObject({ resultado: 'cumprido' })
+    expect(listarAvaliacoes(b).map((r) => r.inicio)).toEqual(['2026-12-14', '2026-11-30'])
+  })
+
+  it('"Pôr na semana" cria o card uma única vez, e refazer mantém o vínculo e o "já li"', async () => {
+    await quinzenaRuim()
+    const id = (await gerarAvaliacaoPendente(b, SEGUNDA))!
+    marcarAvaliacaoLida(b, id, SEGUNDA)
+    const um = await porNaSemana(b, id, 'al:informatica', SEGUNDA)
+    const dois = await porNaSemana(b, id, 'al:informatica', SEGUNDA)
+    expect(um.criado).toBe(true)
+    expect(dois).toEqual({ itemId: um.itemId, criado: false })
+    const item = b.raw.prepare('select topic_id as t, activity_type as tipo, scheduled_date as d, status from meta_items where id = ?').get(um.itemId)
+    expect(item).toEqual({ t: 'inf-1', tipo: 'questoes', d: '2026-12-14', status: 'pendente' })
+    expect(await refazerAvaliacao(b, id, SEGUNDA)).toBe(id)
+    expect(lerAvaliacao(b, id)).toMatchObject({ lidaEm: SEGUNDA, comCard: ['al:informatica'] })
+  })
+
+  it('"Pôr na semana" também vale para assunto sem orientação própria, sem duplicar', async () => {
+    await quinzenaRuim()
+    await bateria(4, 13, 7, 'interpretacao', 'cont-1')
+    // terceiro assunto fraco: fica sem orientação (são no máximo duas de acerto)
+    await registrarBateria(b, { disciplinaId: 'portugues', certas: 12, erradas: 8, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { ...semCausas, interpretacao: 8 }, duracaoMin: 45, iniciadaEm: em(5), source: 'manual' }, em(5))
+    const id = (await gerarAvaliacaoPendente(b, SEGUNDA))!
+    const a = lerAvaliacao(b, id)!.avaliacao
+    const sem = a.assuntos.revisar.find((x) => !a.orientacoes.some((o) => o.id === `al:${x.disciplinaId}`))
+    expect(sem).toBeDefined()
+    const chave = `al:${sem!.disciplinaId}`
+    const um = await porNaSemana(b, id, chave, SEGUNDA)
+    expect((await porNaSemana(b, id, chave, SEGUNDA)).itemId).toBe(um.itemId)
+    expect(lerAvaliacao(b, id)!.comCard).toContain(chave)
+    await refazerAvaliacao(b, id, SEGUNDA)
+    expect(lerAvaliacao(b, id)!.comCard).toContain(chave)
+    await expect(porNaSemana(b, id, 'al:nada', SEGUNDA)).rejects.toThrow()
+  })
+
+  it('no Ciclo, diz quantas voltas fecharam na quinzena e onde está a atual', async () => {
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: ['informatica', 'contabilidade'] }, em(0, 8))
+    const primeiro = b.raw.prepare("select id, duration_min as d from meta_items where volta = 1 order by day_order limit 1").get() as { id: string; d: number }
+    await registrarBloco(b, { itemId: primeiro.id, minutos: primeiro.d, terminou: true }, em(1))
+    await gerarAvaliacaoPendente(b, SEGUNDA)
+    const c = lerAvaliacao(b)!.avaliacao.ciclo!
+    expect(c).toMatchObject({ fechadas: 0, atual: 1 })
+    expect(c.pct).toBeGreaterThan(0)
+  })
+
+  it('o contexto e o prazo da primeira passada vêm das configurações', async () => {
+    await salvarConfig(b, { contextoPessoal: 'Trabalho de dia', fimPrimeiraPassada: '2027-06-30' })
+    for (let d = 0; d < 14; d++) if (d % 7 < 5) await registrarTempo(b, { disciplinaId: 'informatica', duracaoMin: 105, iniciadaEm: em(d), source: 'manual' }, em(d))
+    await gerarAvaliacaoPendente(b, SEGUNDA)
+    const a = lerAvaliacao(b)!.avaliacao
+    expect(a.tom).toBe('reconhecimento')
+    expect(a.recado).toMatch(/trabalho de dia/)
+    expect(a.ritmo.fechaEm).toBeNull()
+  })
+})

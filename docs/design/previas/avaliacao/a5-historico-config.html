@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script>
+<style>
+.duas{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.hl{grid-template-columns:96px 120px 1fr 70px 80px}
+.campo{border:1px solid var(--bd);background:var(--bg);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.5}
+.tl{display:grid;grid-template-columns:110px 1fr;gap:8px 10px;font-size:12.5px;padding:10px 14px}
+</style></head><body>
+<nav class="side"><div class="m"><i></i>PF Mentor OS</div>
+<a>Briefing<span>Ctrl 1</span></a><a>Semana<span>Ctrl 3</span></a><a>Cronômetro<span>Ctrl 2</span></a><a>Arena<span>Ctrl 4</span></a><a class="on">Painéis<span>Ctrl 5</span></a><a>Materiais<span>Ctrl 6</span></a><a>Histórico<span>Ctrl 7</span></a><a>Registrar bateria<span>Ctrl B</span></a><a>Simulados<span>Ctrl S</span></a><a>Edital<span></span></a><a>Configurações<span></span></a></nav>
+<main class="main">
+<div class="row" style="justify-content:space-between;align-items:flex-end">
+<div><div class="sobre">PAINÉIS › AVALIAÇÕES</div><h1>Avaliações do Coruja</h1></div>
+<div class="seg"><span>Desempenho</span><span>Erros</span><span>Benchmark</span><span>Jornada</span><span class="on">Avaliações</span></div></div>
+<div class="duas">
+<section class="sec">
+<div class="cartao lista">
+<div class="li hl" style="font-size:11px;font-weight:600;color:var(--mu);background:var(--bg)"><span>QUINZENA</span><span>TOM</span><span>COMPROMISSOS</span><span>HORAS</span><span>ACERTO</span></div>
+<div class="li hl"><span class="num">1–14 dez</span><span><span class="tom t-aju">Ajuste</span></span><span>3 de 6 cumpridos</span><span class="num">45h36</span><span class="num">70,6%</span></div>
+<div class="li hl"><span class="num">17–30 nov</span><span><span class="tom t-ale">Alerta</span></span><span>2 de 5 cumpridos</span><span class="num">31h10</span><span class="num">67,5%</span></div>
+<div class="li hl"><span class="num">3–16 nov</span><span><span class="tom t-bro">Bronca</span></span><span>1 de 5 cumpridos</span><span class="num">22h40</span><span class="num">64,0%</span></div>
+<div class="li hl"><span class="num">20 out–2 nov</span><span><span class="tom t-rec">Reconhecimento</span></span><span>primeira avaliação</span><span class="num">58h05</span><span class="num">66,2%</span></div>
+</div>
+<div class="cartao coruja" style="padding:14px 16px;border-color:var(--al)">
+<div class="ava" style="background:var(--al-bg);border-color:var(--al);color:var(--al-tx)">C</div>
+<div style="display:flex;flex-direction:column;gap:5px"><div class="row"><span class="sobre">3–16 NOV · RECADO</span><span class="tom t-bro">Bronca</span></div>
+<p class="fala" style="font-size:13.5px">Segunda quinzena seguida abaixo de 70% das horas, e Informática ficou de lado com 50%. Não foi falta de tempo: foram 4 h de mapeamento a mais que o previsto. A partir de amanhã, o primeiro bloco do dia é questão de Informática. Sem negociação até o acerto passar de 60%.</p></div></div>
+</section>
+
+<section class="sec">
+<h2>Como o Coruja escolhe o tom</h2>
+<div class="cartao">
+<div class="tl"><span class="tom t-rec" style="justify-self:start">Reconhecimento</span><span>frequência ≥ 85%, horas ≥ 90% do plano e nenhum reforço vencido</span>
+<span class="tom t-aju" style="justify-self:start">Ajuste</span><span>o caso de sempre: aponta onde o tempo escapa</span>
+<span class="tom t-ale" style="justify-self:start">Alerta</span><span>horas &lt; 70% do plano, acerto caiu 5 pontos ou reforço vencido</span>
+<span class="tom t-bro" style="justify-self:start">Bronca</span><span>dois Alertas seguidos, frequência &lt; 50% ou a maioria dos compromissos sem cumprir</span></div>
+</div>
+<h2 style="margin-top:4px">Configurações › Mentoria</h2>
+<div class="cartao" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px" class="mu">Fechar a primeira passada pelo edital até
+<span class="campo num" style="width:150px;color:var(--tx)">dez/2027</span></label>
+<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px" class="mu">Seu contexto (o Coruja leva em conta no tom)
+<span class="campo" style="color:var(--tx)">Estudo à noite e no fim de semana.</span></label>
+</div>
+</section>
+</div>
+</main></body></html>

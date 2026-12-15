@@ -2,13 +2,14 @@
 import { REGRAS_REFORCO, estadoReforco, textoPrazo } from '@pf/core-engine'
 import { Check, Play } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { Briefing2, MudancaNivel, ResumoBriefing } from '../../../shared/canais'
+import type { Briefing2, MudancaNivel, ResumoBriefing, ResumoMentor } from '../../../shared/canais'
 import { pf } from '../api'
 import { chipItem, rotuloItem } from '../itens'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas } from '../formato'
 import { registrosDoDia } from '../sessoes'
+import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
 
 function Coruja() {
   return (
@@ -41,11 +42,35 @@ function recadoDoDia(r: ResumoBriefing): string {
   return `Dia contado: ${horas(r.minutosHoje)} de estudo. Registre cada bateria para a projeção refletir o seu nível.`
 }
 
+/** Um compromisso em andamento; nos de teto ("no máximo"), a barra só acende quando estoura. */
+function Andamento({ c }: { c: NonNullable<ResumoMentor['andamento']>['itens'][number] }) {
+  const teto = c.sentido === 'max'
+  const fracao = c.real === null ? 0 : Math.min(1, teto ? c.real / Math.max(1, c.alvo) : c.real / c.alvo)
+  const cor = teto ? (c.real !== null && c.real > c.alvo ? 'bg-al' : 'bg-ok') : fracao >= 1 ? 'bg-ok' : 'bg-gold'
+  return (
+    <div className="flex flex-col gap-1 border-t border-bd pt-2">
+      <span className="text-[13px] leading-snug">{c.titulo}</span>
+      <div className="flex items-center gap-2">
+        <div className="h-1.5 flex-1 rounded-full bg-neutro-bg" aria-hidden>
+          <div className={cx('h-1.5 rounded-full', cor)} style={{ width: `${fracao * 100}%` }} />
+        </div>
+        <span className="num text-xs text-mu">{c.real === null ? '—' : textoReal(c)}</span>
+      </div>
+    </div>
+  )
+}
+
 export function Briefing() {
-  const { resumo, navegar, crono, setCrono, versaoMotor, avisar, recarregar } = useEstado()
+  const { resumo, navegar, crono, setCrono, versaoMotor, avisar, recarregar, abrirAvaliacao } = useEstado()
   const [motor, setMotor] = useState<Briefing2 | null>(null)
   const lerMotor = useCallback(() => pf('briefingMotor').then(setMotor).catch((e: Error) => avisar('erro', e.message)), [avisar])
   useEffect(() => void lerMotor(), [lerMotor, versaoMotor])
+  const [mentor, setMentor] = useState<ResumoMentor | null>(null)
+  useEffect(() => {
+    void pf('mentorResumo')
+      .then(setMentor)
+      .catch((e: Error) => avisar('erro', e.message))
+  }, [avisar, versaoMotor, resumo?.minutosHoje])
   const [niveis, setNiveis] = useState<MudancaNivel[]>([])
   useEffect(() => {
     void pf('mudancasNivel')
@@ -77,6 +102,8 @@ export function Briefing() {
 
   if (!resumo) return null
   const fala = recado(resumo, motor, agora)
+  const nova = mentor?.ultima && !mentor.ultima.lida ? mentor.ultima : null
+  const andamento = mentor?.andamento
   const p = resumo.projecao
   const nRegistros = registrosDoDia(resumo.sessoesHoje).length
   const blocosSemDado = p.porBloco.filter((b) => b.AL === null).length
@@ -123,6 +150,29 @@ export function Briefing() {
         </Botao>
       </header>
 
+      {nova && (
+        <section aria-label="Avaliação da quinzena" className={cx('flex items-center gap-3.5 rounded-[10px] border bg-sf px-[18px] py-4', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
+          <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-gold-bg text-gold-tx">
+            <Coruja />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="text-sm">A avaliação da quinzena {periodoCurto(nova.periodo)} está pronta</strong>
+              <SeloTom tom={nova.tom} />
+            </div>
+            <p className="m-0 text-sm leading-normal">{nova.recadoCurto}</p>
+            <span className="text-xs text-mu">
+              {nova.total > 0 && `${nova.cumpridos} de ${nova.total} compromissos cumpridos · `}
+              {nova.orientacoes} orientações novas
+            </span>
+          </div>
+          <Botao variante="primario" onClick={() => abrirAvaliacao(nova.id)}>
+            Ler avaliação
+          </Botao>
+        </section>
+      )}
+
+      {(!nova || fala.alerta) && (
       <section aria-label="Recado do Inspetor Coruja" className={cx('flex items-center gap-3.5 rounded-[10px] border px-[18px] py-3.5', fala.alerta ? 'border-al bg-al-bg' : 'border-bd bg-sf')}>
         <div className={cx('flex h-10 w-10 flex-none items-center justify-center rounded-full', fala.alerta ? 'bg-al text-sobre-al' : 'bg-gold-bg text-gold-tx')}>
           <Coruja />
@@ -131,6 +181,7 @@ export function Briefing() {
           <strong className={fala.alerta ? 'text-al-tx' : 'text-gold-tx'}>Inspetor Coruja:</strong> {fala.texto}
         </p>
       </section>
+      )}
 
       <div className="grid grid-cols-3 gap-4">
         <Cartao className="col-span-2 flex flex-col px-[18px] pt-[18px] pb-1.5">
@@ -182,6 +233,25 @@ export function Briefing() {
         </Cartao>
 
         <div className="flex flex-col gap-4">
+          {andamento && andamento.itens.length > 0 && (
+            <Cartao aria-label="Compromissos da quinzena" className="flex flex-col gap-2 p-[18px]">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="m-0 font-titulo text-base font-bold">Compromissos</h2>
+                <span className="num text-xs text-mu">
+                  dia {andamento.dia} de {andamento.de}
+                </span>
+              </div>
+              {andamento.itens.slice(0, 4).map((c, k) => (
+                <Andamento key={k} c={c} />
+              ))}
+              {andamento.itens.length > 4 && (
+                <button type="button" onClick={() => abrirAvaliacao()} className="cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-fed-tx underline-offset-2 hover:underline">
+                  Mais {andamento.itens.length - 4} na avaliação
+                </button>
+              )}
+              <span className="text-xs text-mu">O Coruja confere em {dataBR(andamento.confereEm)}.</span>
+            </Cartao>
+          )}
           <Cartao className="flex flex-col gap-2.5 p-[18px]">
             <h2 className="m-0 font-titulo text-base font-bold">Reforços a vencer</h2>
             {motor && motor.reforcosProximos.length === 0 && <p className="m-0 text-sm text-mu">Nenhum reforço vence nas próximas 48 h.</p>}

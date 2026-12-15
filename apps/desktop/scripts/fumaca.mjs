@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 
 const JSZip = createRequire(import.meta.url)('jszip')
 
@@ -41,7 +42,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -53,7 +54,7 @@ const verificar = (ok, msg) => {
   if (!ok) falhas.push(msg)
 }
 
-const app = await electron.launch({ args: [raiz, `--dados=${dados}`], cwd: raiz })
+let app = await electron.launch({ args: [raiz, `--dados=${dados}`], cwd: raiz })
 try {
   // Diálogos nativos não são automatizáveis: o main devolve a pasta temporária.
   await app.evaluate(({ dialog }, pasta) => {
@@ -487,7 +488,7 @@ try {
   verificar(sem.ok && sem.valor.metaId !== null && sem.valor.itens.length > 0, `meta da semana gerada (${sem.ok ? sem.valor.itens.length : 0} itens)`)
   verificar(sem.ok && sem.valor.bandeja.some((i) => i.kind === 'reinforcement'), 'reforços do simulado na bandeja')
   const coruja = JSON.parse(readFileSync(join(dados, 'coruja-status.json'), 'utf8'))
-  verificar(coruja.schemaVersion === 1 && typeof coruja.fala.texto === 'string', `coruja-status.json gravado: "${coruja.fala.texto}"`)
+  verificar(coruja.schemaVersion === 2 && typeof coruja.fala.texto === 'string', `coruja-status.json gravado: "${coruja.fala.texto}"`)
 
   // ───────── Planejamento (SPEC 6.15–6.18): card aberto, assistente, Ciclo e incidência no Edital ─────────
   await page.keyboard.press('Control+Shift+L') // volta ao tema escuro (o teste acima deixou o claro)
@@ -572,6 +573,86 @@ try {
   const ed = (await page.evaluate(() => window.pf.editalProgresso())).valor
   const t = ed.flatMap((d) => d.topicos).find((x) => x.titulo === nomeTopico)
   verificar(t?.incidencia === 'baixa' && t.incidenciaUsuario === 'baixa' && t.incidenciaDossie === 'alta', 'ajuste do usuário prevalece sobre o dossiê (e o dossiê continua guardado)')
+
+  // ───────── Avaliação quinzenal (SPEC 6.19): duas semanas lançadas no passado, a anterior com compromissos ─────────
+  saida = saidas[7]
+  const somar = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+  const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
+  const segunda = somar(hoje, -((new Date(`${hoje}T12:00:00Z`).getUTCDay() + 6) % 7))
+  const inicio = somar(segunda, -14)
+  const lancados = await page.evaluate(
+    async ({ dias }) => {
+      const semCausas = { desconhecimento: 0, esquecimento: 0, confusao_conceitual: 0, interpretacao: 0, falta_atencao: 0, falta_tempo: 0 }
+      const topicos = (await window.pf.editalProgresso()).valor
+      const topico = (d) => topicos.find((x) => x.id === d).topicos[0].id
+      const ok = []
+      for (const [k, dia] of dias.entries()) {
+        if (k % 7 > 4) continue
+        ok.push((await window.pf.tempoRegistrar({ disciplinaId: 'informatica', duracaoMin: 70, iniciadaEm: `${dia}T21:00:00.000Z`, source: 'manual' })).ok)
+      }
+      for (const [k, disciplinaId, certas, erradas, causa] of [[0, 'informatica', 12, 8, 'falta_atencao'], [2, 'contabilidade', 15, 6, 'desconhecimento'], [3, 'portugues', 22, 3, 'interpretacao'], [8, 'informatica', 9, 7, 'falta_atencao']])
+        ok.push((await window.pf.bateriaRegistrar({ disciplinaId, topicoId: topico(disciplinaId), certas, erradas, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { ...semCausas, [causa]: erradas }, duracaoMin: 45, iniciadaEm: `${dias[k]}T22:30:00.000Z`, source: 'manual' })).ok)
+      return ok.every(Boolean)
+    },
+    { dias: Array.from({ length: 14 }, (_, k) => somar(inicio, k)) }
+  )
+  verificar(lancados, 'quinzena passada lançada')
+  const atual = (await page.evaluate(() => window.pf.avaliacaoLer())).valor
+  verificar(atual?.avaliacao.periodo.inicio === inicio, `avaliação gerada sozinha para a quinzena de ${inicio}`)
+
+  // A avaliação anterior é semeada direto no banco (pela interface só nasce a da última quinzena).
+  const db = new DatabaseSync(join(dados, 'pf-mentor.db'))
+  db.exec('pragma busy_timeout = 4000')
+  await page.evaluate((id) => window.pf.avaliacaoRefazer(id), atual.id)
+  const retrato = JSON.parse(db.prepare('select dados_json as j from avaliacoes where id = ?').get(atual.id).j)
+  const antes14 = { inicio: somar(inicio, -14), fim: somar(inicio, -1) }
+  db.prepare('insert into avaliacoes (id, inicio, fim, tom, dados_json, criada_em, lida_em) values (?, ?, ?, ?, ?, ?, ?)').run('anterior', antes14.inicio, antes14.fim, 'alerta', JSON.stringify({ ...retrato, periodo: antes14, tom: 'alerta', compromissos: [] }), new Date().toISOString(), new Date().toISOString())
+  db.prepare("insert into compromissos (id, avaliacao_id, chave, ordem, compromisso_json) select id || '-a', 'anterior', chave, ordem, compromisso_json from compromissos where avaliacao_id = ?").run(atual.id)
+  db.close()
+  await page.evaluate((id) => window.pf.avaliacaoRefazer(id), atual.id)
+  const medida = (await page.evaluate(() => window.pf.avaliacaoLer())).valor.avaliacao
+  verificar(medida.compromissos.length > 0 && medida.compromissos.some((x) => x.resultado !== 'sem_medida'), `compromissos anteriores medidos (${medida.compromissos.length}); tom ${medida.tom}`)
+  const status = JSON.parse(readFileSync(join(dados, 'coruja-status.json'), 'utf8'))
+  verificar(status.avaliacao?.lida === false && typeof status.avaliacao.tom === 'string', 'coruja-status.json leva a avaliação não lida')
+
+  await page.keyboard.press('Control+1')
+  await page.getByRole('button', { name: 'Ler avaliação' }).waitFor()
+  await page.waitForTimeout(400)
+  await capturar('01-briefing-avaliacao')
+  await page.getByRole('button', { name: 'Ler avaliação' }).click()
+  await page.getByRole('heading', { name: 'Avaliação da quinzena', exact: true }).waitFor()
+  await page.getByRole('heading', { name: /Desempenho da quinzena/ }).waitFor()
+  await page.waitForTimeout(400)
+  await capturar('02-avaliacao-topo')
+  for (const [id, nome] of [['assuntos', '03-avaliacao-diagnostico'], ['ritmo', '04-avaliacao-orientacoes'], ['recado', '05-avaliacao-recado']]) {
+    await page.evaluate((x) => document.getElementById(x).scrollIntoView({ block: 'start' }), id)
+    await capturar(nome)
+  }
+  await page.getByRole('button', { name: 'Pôr na semana' }).first().click()
+  await page.getByText('Card criado nos blocos de hoje.').waitFor()
+  verificar((await page.getByText('Na semana', { exact: true }).count()) > 0, '"Pôr na semana" cria o card e marca a orientação')
+
+  await page.keyboard.press('Control+5')
+  await page.getByRole('navigation', { name: 'Painéis' }).getByRole('button', { name: 'Avaliações' }).click()
+  await page.getByText('Como o Coruja escolhe o tom').waitFor()
+  await capturar('06-historico')
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click()
+  await page.getByLabel(/Seu contexto/).fill('Trabalho de dia e estudo à noite.')
+  await page.getByLabel(/Seu contexto/).blur()
+  await capturar('07-configuracoes-mentoria')
+  const cfg2 = (await page.evaluate(() => window.pf.configLer())).valor
+  verificar(cfg2.contextoPessoal === 'Trabalho de dia e estudo à noite.', 'contexto pessoal gravado')
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Compromissos' }).waitFor()
+  verificar((await page.getByRole('button', { name: 'Ler avaliação' }).count()) === 0, 'lida a avaliação, o aviso some do Briefing')
+  await capturar('08-briefing-compromissos')
+
+  // "Ler avaliação" do Escritório: abrir o app com --avaliacao cai direto nela
+  await app.close()
+  app = await electron.launch({ args: [raiz, `--dados=${dados}`, '--avaliacao'], cwd: raiz })
+  const outra = await app.firstWindow()
+  await outra.getByRole('heading', { name: 'Avaliação da quinzena', exact: true }).waitFor()
+  verificar(true, '--avaliacao abre direto na avaliação')
 
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)
 } catch (e) {

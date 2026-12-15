@@ -7,17 +7,18 @@ import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErro
 import { pf } from '../api'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
-import { useEstado } from '../estado'
+import { useEstado, type AbaPaineis as Aba } from '../estado'
+import { HistoricoAvaliacoes } from './Avaliacao'
 import { useContador } from '../componentes/animacao'
 import { dataBR } from '../formato'
 
-type Aba = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas'
 const ABAS: { id: Aba; nome: string; sobre: string }[] = [
   { id: 'benchmark', nome: 'Benchmark', sobre: 'PAINÉIS · ÚLTIMOS 28 DIAS' },
   { id: 'desempenho', nome: 'Desempenho', sobre: 'PAINÉIS · ÚLTIMAS 8 SEMANAS' },
   { id: 'erros', nome: 'Padrão de Erros', sobre: 'PAINÉIS · ÚLTIMOS 28 DIAS' },
   { id: 'jornada', nome: 'Jornada', sobre: 'PAINÉIS · ÚLTIMOS 12 MESES' },
-  { id: 'favoritas', nome: 'Favoritas', sobre: 'PAINÉIS · PARA A REVISÃO DE VÉSPERA' }
+  { id: 'favoritas', nome: 'Favoritas', sobre: 'PAINÉIS · PARA A REVISÃO DE VÉSPERA' },
+  { id: 'avaliacoes', nome: 'Avaliações', sobre: 'PAINÉIS · A CADA QUINZENA' }
 ]
 
 const pct = (x: number | null, casas = 0): string => (x === null ? '—' : `${(x * 100).toFixed(casas).replace('.', ',')}%`)
@@ -41,7 +42,7 @@ function useCarregar<T>(buscar: () => Promise<T>): { dados: T | null; recarregar
 }
 
 export function Paineis() {
-  const [aba, setAba] = useState<Aba>('benchmark')
+  const { abaPaineis: aba, setAbaPaineis: setAba } = useEstado()
   const atual = ABAS.find((a) => a.id === aba)!
   return (
     <>
@@ -70,6 +71,7 @@ export function Paineis() {
       {aba === 'erros' && <Erros />}
       {aba === 'jornada' && <Jornada />}
       {aba === 'favoritas' && <Favoritas />}
+      {aba === 'avaliacoes' && <HistoricoAvaliacoes />}
     </>
   )
 }

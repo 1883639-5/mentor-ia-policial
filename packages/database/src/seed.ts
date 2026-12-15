@@ -31,6 +31,10 @@ export const CONFIG_PADRAO = {
   pesoAlto: 0.2,
   /** SPEC 6.15: sobra mínima (min) para o registro parcial gerar um card de continuação */
   sobraMinima: 15,
+  /** SPEC 6.19: até quando fechar a primeira passada pelo edital */
+  fimPrimeiraPassada: '2027-12-31',
+  /** SPEC 6.19: rotina do usuário, levada em conta pelo Coruja */
+  contextoPessoal: '',
   /** dia (AAAA-MM-DD) em que o onboarding foi concluído; conta as semanas de uso */
   inicioUso: '',
   /** dia da última notificação do Briefing das 8h */
