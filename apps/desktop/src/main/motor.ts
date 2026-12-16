@@ -38,7 +38,8 @@ function gravarStatus(pasta: string, conteudo: unknown): void {
   renameSync(tmp, final)
 }
 
-export function iniciarMotor(b: Banco, pastaDados: string): Motor {
+/** `coruja`: grava o coruja-status.json (só o perfil PF fala com o Escritório). */
+export function iniciarMotor(b: Banco, pastaDados: string, coruja = true): Motor {
   const agora = (): string => new Date().toISOString()
   let ultimoEvento: { estado: EstadoCoruja; em: string } = { estado: 'auditing_metrics', em: agora() }
 
@@ -69,10 +70,12 @@ export function iniciarMotor(b: Banco, pastaDados: string): Motor {
         if (!BrowserWindow.getFocusedWindow()) notificar('Briefing do dia', 'Seus blocos de hoje estão prontos. Abra o PF Mentor OS.')
       }
     }
-    try {
-      gravarStatus(pastaDados, await statusCoruja(b, t, ultimoEvento, app.isPackaged ? process.execPath : null))
-    } catch (e) {
-      registrar('erro', `coruja-status: ${(e as Error).message}`)
+    if (coruja) {
+      try {
+        gravarStatus(pastaDados, await statusCoruja(b, t, ultimoEvento, app.isPackaged ? process.execPath : null))
+      } catch (e) {
+        registrar('erro', `coruja-status: ${(e as Error).message}`)
+      }
     }
     avisarJanela()
   }

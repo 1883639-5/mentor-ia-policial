@@ -1,7 +1,7 @@
-import { app, BrowserWindow, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { abrirGerenciadorDePerfis, lerConfig, type GerenciadorDePerfis } from '@pf/database'
+import { abrirGerenciadorDePerfis, lerConfig, PERFIL_PADRAO, type GerenciadorDePerfis } from '@pf/database'
 import { z } from 'zod'
 import { CANAIS, type PerfisVisao, type Resposta } from '../shared/canais'
 import { registrarIpc } from './ipc'
@@ -73,9 +73,9 @@ app.whenReady().then(async () => {
 
   /** Tudo o que usa o banco do perfil ativo: motor, indexador, IPC e backup. */
   function ligar() {
-    const { banco, pasta } = perfis.ativo()
-    // o coruja-status.json continua na raiz dos dados, onde o Escritório já lê
-    const motor = iniciarMotor(banco, raiz)
+    const { id, banco, pasta } = perfis.ativo()
+    // o coruja-status.json continua na raiz dos dados, onde o Escritório já lê; o Coruja acompanha só o perfil PF
+    const motor = iniciarMotor(banco, raiz, id === PERFIL_PADRAO)
     const indexador = criarIndexador(banco, pasta, () => undefined)
     const encerrarIpc = registrarIpc(banco, motor, indexador, pegarPedido, perfis.pastaDeBackup)
 
@@ -131,7 +131,25 @@ app.whenReady().then(async () => {
 
   const cfg = await lerConfig(perfis.ativo().banco)
   nativeTheme.themeSource = cfg.tema === 'escuro' ? 'dark' : 'light'
-  criarJanela(cfg.tema)
+  const janela = criarJanela(cfg.tema)
+
+  // A versão anterior foi aberta depois da migração e gravou registros num banco que ficou fora do perfil.
+  const reaparecido = perfis.bancoAntigoReaparecido()
+  if (reaparecido) {
+    janela.webContents.once('did-finish-load', () => {
+      void dialog
+        .showMessageBox(janela, {
+          type: 'warning',
+          title: 'Registros fora do perfil',
+          message: `A versão anterior do app foi aberta depois da atualização e gravou ${reaparecido.registros} ${reaparecido.registros === 1 ? 'registro' : 'registros'} num banco separado.`,
+          detail: `Eles não aparecem no perfil PF. Nada foi apagado: o arquivo está em\n${reaparecido.copia}\n\nPara não acontecer de novo, desinstale a versão anterior e use só esta.`,
+          buttons: ['Abrir a pasta', 'Entendi'],
+          defaultId: 1,
+          cancelId: 1
+        })
+        .then(({ response }) => response === 0 && shell.showItemInFolder(reaparecido.copia))
+    })
+  }
 
   app.on('second-instance', (_e, argv) => {
     const [j] = BrowserWindow.getAllWindows()
@@ -144,10 +162,18 @@ app.whenReady().then(async () => {
       }
     }
   })
-  app.on('before-quit', () => {
-    void servicos.motor.parar()
-    servicos.indexador.parar()
-    perfis.fechar()
+  // Espera o ciclo do motor em andamento (até 3 s) antes de fechar o banco.
+  let encerrado = false
+  app.on('before-quit', (e) => {
+    if (encerrado) return
+    e.preventDefault()
+    void (async () => {
+      await Promise.race([servicos.motor.parar(), new Promise((r) => setTimeout(r, 3000))]).catch(() => undefined)
+      servicos.indexador.parar()
+      perfis.fechar()
+      encerrado = true
+      app.quit()
+    })()
   })
 })
 

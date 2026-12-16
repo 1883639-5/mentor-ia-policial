@@ -192,6 +192,8 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
         await pf('perfilTrocar', id)
       } catch (err) {
         sessionStorage.removeItem(CHAVE_ESCOLHIDO)
+        // a troca não aconteceu: o cronômetro volta a correr como estava
+        if (crono.correndoDesde) setCrono(() => crono)
         avisar('erro', (err as Error).message)
       }
     },

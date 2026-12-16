@@ -64,17 +64,33 @@ function conferir(caminho: string): void {
   }
 }
 
+/** Estudos, simulados e revisões da Arena: o que a pessoa registrou (o resto o app recria sozinho). */
+function contarRegistros(caminho: string): number {
+  const d = new DatabaseSync(caminho, { readOnly: true })
+  try {
+    const tem = new Set((d.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]).map((t) => t.name))
+    return ['study_sessions', 'simulados', 'arena_reviews'].filter((t) => tem.has(t)).reduce((s, t) => s + (d.prepare(`select count(*) as n from ${t}`).get() as { n: number }).n, 0)
+  } finally {
+    d.close()
+  }
+}
+
 /**
  * Leva o banco do lugar antigo (<raiz>/pf-mentor.db) para o perfil PF. A cópia é feita num arquivo ".parcial" e só
  * recebe o nome final depois de conferida; os originais nunca são apagados, vão para <raiz>/antes-de-perfis.
  * Interrompida em qualquer ponto, pode rodar de novo.
+ *
+ * Se o perfil PF já existe, o banco antigo reapareceu: a versão anterior do app foi aberta depois da migração e criou
+ * um banco novo. Ele não é misturado ao perfil; vai para outra pasta de backup, e `registrosFora` diz quantos registros
+ * da pessoa ficaram nele, para o app avisar.
  */
-export function migrarDadosParaPerfis(raiz: string): { migrado: boolean; copia: string | null } {
+export function migrarDadosParaPerfis(raiz: string): { migrado: boolean; copia: string | null; registrosFora: number } {
   const antigo = join(raiz, BANCO)
-  if (!existsSync(antigo)) return { migrado: false, copia: null }
+  if (!existsSync(antigo)) return { migrado: false, copia: null, registrosFora: 0 }
 
   const destino = caminhoDoBanco(raiz, PERFIL_PADRAO)
   const migrado = !existsSync(destino)
+  const registrosFora = migrado ? 0 : contarRegistros(antigo)
   if (migrado) {
     mkdirSync(dirname(destino), { recursive: true })
     const parcial = `${destino}.parcial`
@@ -95,7 +111,7 @@ export function migrarDadosParaPerfis(raiz: string): { migrado: boolean; copia: 
   mkdirSync(pasta, { recursive: true })
   // o .db vai por último: enquanto ele estiver no lugar antigo, a próxima abertura termina o serviço
   for (const sufixo of ['-wal', '-shm', '']) if (existsSync(antigo + sufixo)) renameSync(antigo + sufixo, join(pasta, BANCO + sufixo))
-  return { migrado, copia: join(pasta, BANCO) }
+  return { migrado, copia: join(pasta, BANCO), registrosFora }
 }
 
 function contarDias(raw: DatabaseSync): number {
@@ -119,6 +135,8 @@ export type GerenciadorDePerfis = {
    */
   trocar(id: string, antesDeFechar?: () => Promise<void>): Promise<boolean>
   diasDeEstudo(id: string): number
+  /** O banco antigo que reapareceu nesta abertura com registros da pessoa fora do perfil PF, para o aviso. */
+  bancoAntigoReaparecido(): { copia: string; registros: number } | null
   /** O PF continua direto na pasta escolhida; os outros usam uma subpasta, para um não apagar o backup do outro. */
   pastaDeBackup(base: string): string
   fechar(): void
@@ -127,7 +145,8 @@ export type GerenciadorDePerfis = {
 export async function abrirGerenciadorDePerfis({ raiz, editais, agora, anotar = () => undefined }: OpcoesDePerfis): Promise<GerenciadorDePerfis> {
   mkdirSync(raiz, { recursive: true })
   const m = migrarDadosParaPerfis(raiz)
-  if (m.copia) anotar(`${m.migrado ? 'dados levados para o perfil PF' : 'banco antigo encontrado de novo'}; cópia do original em ${m.copia}`)
+  if (m.copia) anotar(`${m.migrado ? 'dados levados para o perfil PF' : `banco antigo encontrado de novo, com ${m.registrosFora} registro(s)`}; cópia do original em ${m.copia}`)
+  const reaparecido = !m.migrado && m.copia && m.registrosFora > 0 ? { copia: m.copia, registros: m.registrosFora } : null
 
   async function abrir(id: string): Promise<Banco> {
     const caminho = caminhoDoBanco(raiz, id)
@@ -207,6 +226,8 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, agora, anotar = 
         return 0 // banco que não abre não impede a lista de perfis
       }
     },
+
+    bancoAntigoReaparecido: () => reaparecido,
 
     pastaDeBackup: (base) => (id === PERFIL_PADRAO ? base : join(base, id)),
 

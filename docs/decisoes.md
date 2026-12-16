@@ -328,3 +328,8 @@ Plano em `docs/plano-perfis.md`; prévias aprovadas em `docs/design/previas/perf
 - **Barra lateral** — itens de 36 px e espaços menores para caber em 800 px de altura com o seletor; abaixo disso ela rola.
 - **Teste** — `--editais-teste=<pasta>` (só com `--dados=` e fora do instalador) empresta um edital a quem não tem, para a fumaça trocar de perfil.
 - **Para as próximas etapas** — o nome "PF Mentor OS", "Cebraspe" e "Agente" continuam nos textos (Etapa 2); a meta, a calculadora e a Ajuda ainda são Certo ou Errado (Etapa 6).
+- **Revisão da Etapa 1** — quatro correções:
+  - Se a versão anterior do app for aberta depois da migração, ela cria um banco novo na raiz. Esse banco continua indo para `antes-de-perfis-N` sem ser misturado ao perfil, mas agora, se tiver estudos, simulados ou revisões da Arena, o app avisa na abertura, diz quantos registros ficaram fora e oferece abrir a pasta.
+  - Ao fechar, o app espera o ciclo do motor terminar (até 3 s) antes de fechar o banco.
+  - Se a troca de perfil falhar, o cronômetro volta a correr como estava.
+  - Só o perfil PF grava o `coruja-status.json`: o Coruja do Escritório continua falando do PF quando outro perfil está aberto.

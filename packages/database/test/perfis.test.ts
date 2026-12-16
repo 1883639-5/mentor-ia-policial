@@ -88,14 +88,14 @@ describe('migração dos dados antigos para o perfil PF', () => {
   })
 
   it('sem banco antigo não faz nada', () => {
-    expect(migrarDadosParaPerfis(raiz)).toEqual({ migrado: false, copia: null })
+    expect(migrarDadosParaPerfis(raiz)).toEqual({ migrado: false, copia: null, registrosFora: 0 })
     expect(readdirSync(raiz)).toEqual([])
   })
 
   it('rodar de novo não muda nada', async () => {
     await criarDadosAntigos(17)
     migrarDadosParaPerfis(raiz)
-    expect(migrarDadosParaPerfis(raiz)).toEqual({ migrado: false, copia: null })
+    expect(migrarDadosParaPerfis(raiz)).toEqual({ migrado: false, copia: null, registrosFora: 0 })
     expect(certasEm(destino())).toEqual([17])
   })
 
@@ -125,6 +125,31 @@ describe('migração dos dados antigos para o perfil PF', () => {
     expect(r.copia).toBe(join(raiz, 'antes-de-perfis-2', 'pf-mentor.db'))
     expect(certasEm(r.copia!)).toEqual([5])
     expect(certasEm(join(raiz, 'antes-de-perfis', 'pf-mentor.db'))).toEqual([17])
+    expect(r.registrosFora).toBe(1)
+  })
+
+  it('banco antigo que reaparece vazio não conta registros', async () => {
+    await criarDadosAntigos(17)
+    migrarDadosParaPerfis(raiz)
+    const b = abrirBanco(join(raiz, 'pf-mentor.db')) // a versão anterior só abriu, sem registrar nada
+    migrar(b.raw)
+    await aplicarSeed(b, E)
+    b.fechar()
+    expect(migrarDadosParaPerfis(raiz).registrosFora).toBe(0)
+  })
+
+  it('o gerenciador informa os registros que ficaram fora do perfil', async () => {
+    await criarDadosAntigos(17)
+    migrarDadosParaPerfis(raiz)
+    await criarDadosAntigos(5)
+    gerenciador = await abrirGerenciadorDePerfis({ raiz, editais: EDITAIS, agora: () => AGORA })
+    expect(gerenciador.bancoAntigoReaparecido()).toEqual({ copia: join(raiz, 'antes-de-perfis-2', 'pf-mentor.db'), registros: 1 })
+  })
+
+  it('na migração normal não há aviso de banco antigo', async () => {
+    await criarDadosAntigos(17)
+    gerenciador = await abrirGerenciadorDePerfis({ raiz, editais: EDITAIS, agora: () => AGORA })
+    expect(gerenciador.bancoAntigoReaparecido()).toBeNull()
   })
 })
 
