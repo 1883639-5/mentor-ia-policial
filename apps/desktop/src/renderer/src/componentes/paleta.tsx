@@ -34,7 +34,8 @@ export function Paleta() {
         { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Caderno de Erros', atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
-        { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') }
+        { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') },
+        { id: 'atualizacoes', nome: 'Atualizações', dica: 'versão nova, o que mudou', acao: ir('atualizacoes') }
       ]
     },
     {

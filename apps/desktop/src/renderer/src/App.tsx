@@ -7,6 +7,7 @@ import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
 import { ProvedorPerfis, usePerfis } from './perfil'
 import { Arena } from './telas/Arena'
+import { Atualizacoes } from './telas/Atualizacoes'
 import { TelaAvaliacao } from './telas/Avaliacao'
 import { TelaAjuda } from './telas/Ajuda'
 import { Bateria } from './telas/Bateria'
@@ -81,6 +82,7 @@ function Conteudo() {
           {tela === 'edital' && <Edital />}
           {tela === 'config' && <Configuracoes />}
           {tela === 'ajuda' && <TelaAjuda />}
+          {tela === 'atualizacoes' && <Atualizacoes />}
         </div>
       </main>
       <Paleta />

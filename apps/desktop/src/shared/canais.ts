@@ -56,7 +56,7 @@ import type {
   ResumoMentor,
   Perfil
 } from '@pf/database'
-import type { Avaliacao, Incidencia, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade } from '@pf/core-engine'
+import type { Avaliacao, Incidencia, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -145,7 +145,11 @@ export const CANAIS = {
   pedidoAbertura: 'sistema:pedido-abertura',
   // Perfis por concurso (docs/plano-perfis.md)
   perfisLer: 'perfis:ler',
-  perfilTrocar: 'perfis:trocar'
+  perfilTrocar: 'perfis:trocar',
+  // Atualizações
+  atualizacaoLer: 'atualizacao:ler',
+  atualizacaoProcurar: 'atualizacao:procurar',
+  atualizacaoInstalar: 'atualizacao:instalar'
 } as const
 
 export type PerfilVisao = Perfil & { diasDeEstudo: number }
@@ -156,6 +160,12 @@ export type PerfisVisao = {
   disponiveis: PerfilVisao[]
   /** todas, para o aviso de app independente */
   instituicoes: string[]
+}
+
+export type AtualizacaoVisao = {
+  versaoAtual: string
+  estado: EstadoAtualizacao
+  versoes: VersaoListada[]
 }
 
 export type Onboarding = {
@@ -171,6 +181,10 @@ export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 /** API exposta em window.pf pelo preload. */
 export type ApiPf = {
   perfisLer(): Promise<Resposta<PerfisVisao>>
+  atualizacaoLer(): Promise<Resposta<AtualizacaoVisao>>
+  atualizacaoProcurar(): Promise<Resposta<null>>
+  /** Faz o backup, fecha o app, instala a versão baixada e abre de novo. */
+  atualizacaoInstalar(): Promise<Resposta<null>>
   /** Fecha o banco atual, abre o do outro perfil e recarrega a janela. */
   perfilTrocar(id: string): Promise<Resposta<null>>
   configLer(): Promise<Resposta<Config>>
@@ -265,6 +279,8 @@ export type ApiPf = {
   aoPedirAbertura(fn: () => void): () => void
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
   aoMudarMotor(fn: () => void): () => void
+  /** A atualização mudou de fase ou avançou no download. */
+  aoMudarAtualizacao(fn: () => void): () => void
   /** Ajusta a moldura nativa da janela ao tema. */
   temaMudou(tema: 'escuro' | 'claro'): void
 }

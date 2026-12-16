@@ -513,6 +513,20 @@ O Escritório é opcional: o PF Mentor funciona sem ele.`,
     veja: []
   },
   {
+    id: 'atualizacoes',
+    grupo: 'Sistema',
+    titulo: 'Atualizações do app',
+    texto: `O app instalado procura versão nova ao abrir e a cada 6 horas, e baixa em segundo plano.
+
+Quando a versão fica pronta, aparece um aviso em **Atualizações**, na barra lateral:
+
+- **Reiniciar e atualizar** faz um backup, fecha o app, instala e abre de novo.
+- **Depois** deixa a instalação para quando você fechar o app.
+
+A página também mostra o que mudou em cada versão. Seus dados não são apagados pela atualização.`,
+    veja: []
+  },
+  {
     id: 'glossario',
     grupo: 'Sistema',
     titulo: 'Glossário',

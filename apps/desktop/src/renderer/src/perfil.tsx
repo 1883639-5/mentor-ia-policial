@@ -44,4 +44,11 @@ export function usePerfis(): Perfis {
   return v
 }
 
+/** Frase obrigatória no primeiro uso e em Atualizações (o app usa brasões oficiais). */
+export function avisoDeIndependencia(instituicoes: string[]): string {
+  const com = instituicoes.map((n) => `a ${n}`)
+  const lista = com.length < 2 ? com.join('') : `${com.slice(0, -1).join(', ')} ou ${com.at(-1)}`
+  return `Mentor-IA Policial é um app independente de estudo, sem vínculo com ${lista}.`
+}
+
 export const nomeDoFormato = (f: 'ce' | 'me'): string => (f === 'ce' ? 'Certo ou Errado' : 'Múltipla escolha')

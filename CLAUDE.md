@@ -23,4 +23,5 @@ App desktop pessoal (Electron) de mentoria para o concurso de Agente da PF. **Le
 - `pnpm typecheck`
 - `pnpm dev` — app em modo desenvolvimento.
 - `pnpm dist` — instalador em `apps/desktop/release/`.
+- `pnpm lancar` — publica no GitHub Releases a versão do topo de `apps/desktop/novidades.json` (`--ensaio` só gera o instalador). Escreva as novidades antes; não mude a versão à mão.
 - `pnpm --filter @pf/desktop fumaca` — teste de fumaça com Playwright (abre o app, captura as telas nos dois temas).

@@ -1,4 +1,4 @@
-import { BarChart3, CircleHelp, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CircleHelp, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { SeletorPerfil } from './seletor-perfil'
@@ -18,11 +18,16 @@ export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideI
   { id: 'config', nome: 'Configurações', atalho: '', icone: SlidersHorizontal }
 ]
 
+/** Em janela baixa os itens encolhem para a barra caber sem rolar. */
+const altura = 'h-9 [@media(max-height:880px)]:h-8'
+
 export function BarraLateral() {
-  const { tela, navegar, config, salvarConfig, alternarTema, resumo, setPaletaAberta, abrirAjuda } = useEstado()
+  const { tela, navegar, config, salvarConfig, alternarTema, resumo, setPaletaAberta, abrirAjuda, atualizacao } = useEstado()
   const recolhida = config?.barraRecolhida ?? false
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
   const seq = resumo?.sequencia ?? 0
+  const versaoNova = atualizacao?.estado.fase === 'pronta'
+  const nomeAtualizacoes = versaoNova ? 'Atualizações (versão nova pronta)' : 'Atualizações'
 
   return (
     <nav
@@ -60,7 +65,8 @@ export function BarraLateral() {
                 title={recolhida ? i.nome : undefined}
                 aria-label={recolhida ? i.nome : undefined}
                 className={cx(
-                  'flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+                  'flex w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+                  altura,
                   recolhida ? 'justify-center' : 'px-2.5',
                   sel ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
                 )}
@@ -80,26 +86,48 @@ export function BarraLateral() {
 
       <div className="flex-1" />
 
-      <button
-        type="button"
-        onClick={() => abrirAjuda()}
-        aria-current={tela === 'ajuda' ? 'page' : undefined}
-        title={recolhida ? 'Ajuda (F1)' : undefined}
-        aria-label={recolhida ? 'Ajuda (F1)' : undefined}
-        className={cx(
-          'flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
-          recolhida ? 'justify-center' : 'px-2.5',
-          tela === 'ajuda' ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
-        )}
-      >
-        <CircleHelp size={18} strokeWidth={1.8} aria-hidden />
-        {!recolhida && (
-          <>
-            <span className="min-w-0 flex-1 text-left">Ajuda</span>
-            <kbd className="num shrink-0 text-[10px] font-medium text-mu">F1</kbd>
-          </>
-        )}
-      </button>
+      <div className="flex flex-col gap-0.5">
+        <button
+          type="button"
+          onClick={() => navegar('atualizacoes')}
+          aria-current={tela === 'atualizacoes' ? 'page' : undefined}
+          title={recolhida ? nomeAtualizacoes : undefined}
+          aria-label={recolhida ? nomeAtualizacoes : undefined}
+          className={cx(
+            'relative flex w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+            altura,
+            recolhida ? 'justify-center' : 'px-2.5',
+            tela === 'atualizacoes' ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
+          )}
+        >
+          <RefreshCw size={18} strokeWidth={1.8} aria-hidden />
+          {!recolhida && <span className="min-w-0 flex-1 truncate text-left whitespace-nowrap">Atualizações</span>}
+          {versaoNova && !recolhida && <span className="rounded-full bg-gold px-2 py-0.5 text-[11px] font-semibold text-sobre-gold">nova</span>}
+          {versaoNova && recolhida && <span aria-hidden className="absolute top-1.5 right-2 size-2 rounded-full bg-gold" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => abrirAjuda()}
+          aria-current={tela === 'ajuda' ? 'page' : undefined}
+          title={recolhida ? 'Ajuda (F1)' : undefined}
+          aria-label={recolhida ? 'Ajuda (F1)' : undefined}
+          className={cx(
+            'flex w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+            altura,
+            recolhida ? 'justify-center' : 'px-2.5',
+            tela === 'ajuda' ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
+          )}
+        >
+          <CircleHelp size={18} strokeWidth={1.8} aria-hidden />
+          {!recolhida && (
+            <>
+              <span className="min-w-0 flex-1 text-left">Ajuda</span>
+              <kbd className="num shrink-0 text-[10px] font-medium text-mu">F1</kbd>
+            </>
+          )}
+        </button>
+      </div>
 
       {!recolhida && (
         <div className="flex flex-col gap-2.5 rounded-lg border border-bd bg-bg p-3">

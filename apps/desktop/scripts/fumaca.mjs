@@ -829,6 +829,51 @@ try {
   verificar((await registros(migrada)) === antesDeMudar, `dados antigos abrem intactos no perfil PF (${antesDeMudar} registros)`)
   verificar(!existsSync(join(dados, 'pf-mentor.db')) && existsSync(join(dados, 'antes-de-perfis', 'pf-mentor.db')), 'o banco antigo saiu da raiz e ficou guardado em antes-de-perfis')
 
+  // Atualizações (p4): fora do app instalado não há procura; a versão baixada é simulada
+  const pastaCapturas = resolve(raiz, '../../docs/design/capturas/atualizacoes')
+  mkdirSync(pastaCapturas, { recursive: true })
+  const fotografar = async (p, nome) => {
+    for (const tema of ['escuro', 'claro']) {
+      if ((await p.evaluate(() => document.documentElement.dataset.tema)) !== tema) await p.keyboard.press('Control+Shift+L')
+      await p.waitForFunction((t) => document.documentElement.dataset.tema === t, tema)
+      await p.waitForTimeout(250)
+      await p.screenshot({ path: join(pastaCapturas, `${nome}-${tema}.png`) })
+    }
+  }
+  await migrada.setViewportSize({ width: 1280, height: 800 })
+  await migrada.getByRole('button', { name: 'Atualizações', exact: true }).click()
+  await migrada.getByRole('heading', { name: 'O que há de novo' }).waitFor()
+  verificar((await migrada.getByText('funciona só no app instalado').count()) === 1, 'sem instalar, a página avisa que não há atualização automática')
+  verificar((await migrada.getByText(/sem vínculo com a Polícia Federal/).count()) === 1, 'aviso de app independente em Atualizações')
+  await fotografar(migrada, '01-sem-atualizacao')
+  await app.close()
+
+  const simulada = join(dados, 'atualizacao-teste.json')
+  writeFileSync(
+    simulada,
+    JSON.stringify([
+      { versao: '0.2.0', data: '2027-01-05', itens: [{ tipo: 'novidade', texto: 'Perfil PRF.' }, { tipo: 'melhoria', texto: 'A página Concurso mostra o que mais cai.' }] },
+      { versao: '0.1.0', data: '2026-12-20', itens: [{ tipo: 'correcao', texto: 'O bloco menor não some mais ao arrastar.' }] }
+    ])
+  )
+  app = await electron.launch({ args: [...argumentos, `--atualizacao-teste=${simulada}`], cwd: raiz })
+  const nova = await app.firstWindow()
+  await nova.setViewportSize({ width: 1280, height: 800 })
+  await nova.getByText('Versão 0.2.0 pronta para instalar: veja em Atualizações.').waitFor()
+  verificar(true, 'versão baixada gera aviso na tela')
+  await nova.getByRole('button', { name: /^Atualizações/ }).click()
+  await nova.getByText('Versão 0.2.0 pronta para instalar', { exact: true }).waitFor()
+  verificar((await nova.getByRole('button', { name: 'Reiniciar e atualizar' }).count()) === 1, 'oferece reiniciar e atualizar')
+  verificar((await nova.getByRole('heading', { name: '0.2.0' }).count()) === 1, 'mostra as novidades da versão baixada')
+  await nova.waitForTimeout(4500) // o aviso some sozinho
+  await fotografar(nova, '02-pronta')
+  await nova.getByRole('button', { name: 'Depois' }).click()
+  await nova.getByText('Ela será instalada quando você fechar o app.').waitFor()
+  verificar(true, '"Depois" adia para o fechamento')
+  await nova.getByRole('button', { name: 'Recolher barra lateral' }).click()
+  await fotografar(nova, '03-adiada-barra-recolhida')
+  await nova.getByRole('button', { name: 'Expandir barra lateral' }).click()
+
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)
 } catch (e) {
   falhas.push(String(e))

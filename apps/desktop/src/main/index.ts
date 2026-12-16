@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { CANAIS, type PerfisVisao, type Resposta } from '../shared/canais'
 import { registrarIpc } from './ipc'
 import { backupDiario } from './backup'
+import { iniciarAtualizacao } from './atualizacao'
 import { iniciarLog, registrar } from './log'
 import { criarIndexador } from './indexador'
 import { iniciarMotor } from './motor'
@@ -15,6 +16,7 @@ import { editaisDisponiveis, PERFIS } from './perfis'
 const argDados = process.argv.find((a) => a.startsWith('--dados='))
 app.setPath('userData', argDados ? argDados.slice('--dados='.length) : join(app.getPath('appData'), 'pf-mentor-os'))
 const argEditais = process.argv.find((a) => a.startsWith('--editais-teste='))
+const argAtualizacao = process.argv.find((a) => a.startsWith('--atualizacao-teste='))
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -129,6 +131,33 @@ app.whenReady().then(async () => {
     })
   )
 
+  // Fica fora do perfil: vale para o app inteiro.
+  const atualizacao = iniciarAtualizacao({
+    aoMudar: () => BrowserWindow.getAllWindows().forEach((j) => j.webContents.send('atualizacao:mudou')),
+    arquivoSimulado: argDados && argAtualizacao ? argAtualizacao.slice('--atualizacao-teste='.length) : null
+  })
+  const backupAntesDeInstalar = () => backupDiario(perfis.ativo().banco, new Date().toISOString(), true, perfis.pastaDeBackup)
+  ipcMain.handle(CANAIS.atualizacaoLer, () => responder(async () => atualizacao.visao()))
+  ipcMain.handle(CANAIS.atualizacaoProcurar, () =>
+    responder(async () => {
+      await atualizacao.procurar()
+      return null
+    })
+  )
+  ipcMain.handle(CANAIS.atualizacaoInstalar, () =>
+    responder(async () => {
+      if (!atualizacao.pronta()) throw new Error('Nenhuma versão baixada para instalar.')
+      try {
+        await backupAntesDeInstalar()
+      } catch (e) {
+        registrar('erro', `backup antes de atualizar falhou: ${(e as Error).message}`)
+        throw new Error('O backup falhou, então a atualização não foi instalada. Confira a pasta de backup em Configurações.')
+      }
+      atualizacao.reiniciarEInstalar()
+      return null
+    })
+  )
+
   const cfg = await lerConfig(perfis.ativo().banco)
   nativeTheme.themeSource = cfg.tema === 'escuro' ? 'dark' : 'light'
   const janela = criarJanela(cfg.tema)
@@ -168,6 +197,13 @@ app.whenReady().then(async () => {
     if (encerrado) return
     e.preventDefault()
     void (async () => {
+      // Versão baixada é instalada ao fechar: antes, o backup.
+      if (atualizacao.pronta()) {
+        await backupAntesDeInstalar().catch((err) => {
+          registrar('erro', `backup antes de atualizar falhou: ${(err as Error).message}`)
+          atualizacao.naoInstalarAoFechar()
+        })
+      }
       await Promise.race([servicos.motor.parar(), new Promise((r) => setTimeout(r, 3000))]).catch(() => undefined)
       servicos.indexador.parar()
       perfis.fechar()

@@ -333,3 +333,11 @@ Plano em `docs/plano-perfis.md`; prévias aprovadas em `docs/design/previas/perf
   - Ao fechar, o app espera o ciclo do motor terminar (até 3 s) antes de fechar o banco.
   - Se a troca de perfil falhar, o cronômetro volta a correr como estava.
   - Só o perfil PF grava o `coruja-status.json`: o Coruja do Escritório continua falando do PF quando outro perfil está aberto.
+
+## Limpeza e atualizações — Etapa 3 de perfis (2026-12-16)
+- **Limpeza antes de publicar** (adiantada da Etapa 7): o histórico foi reescrito sem caminhos da máquina, contexto familiar e o PDF da v1; os autores usam o e-mail noreply do GitHub. As capturas (`docs/design/capturas/`) ficam só na máquina, porque Configurações mostra o caminho do usuário.
+- **Regras** — `packages/core-engine/src/atualizacoes.ts`: versões, lista de novidades, preparação do lançamento e fases da atualização, teste primeiro.
+- **App** — `electron-updater` procura ao abrir e a cada 6 h, só no app instalado. Backup antes de instalar; sem backup, não instala nem ao fechar. "Depois" instala quando o app fechar.
+- **Novidades** — uma fonte só, `apps/desktop/novidades.json`. A lista vai dentro do app e, em JSON, nas notas do `latest.yml`, para o app mostrar o que muda antes de atualizar.
+- **Lançamento** — `pnpm lancar` publica com `gh release create`, usando o login do GitHub CLI. Substitui a chave em variável de ambiente prevista no plano. `--ensaio` só gera o instalador.
+- **Conferido** — o app empacotado baixou uma versão falsa de um servidor local e ficou "pronta". A instalação em si só será testada com a primeira atualização publicada.

@@ -93,7 +93,7 @@ Nome sugerido: **Concurso**. Ela mostra:
   - o andamento do download;
   - a lista de versões com Novidades, Melhorias e Correções.
 - Uma fonte só: `novidades.json`. O script de lançamento usa esse arquivo para a página e para as notas da versão no GitHub.
-- `pnpm lancar` sobe a versão, gera o instalador e publica no repositório de lançamentos. A chave do GitHub fica numa variável de ambiente sua, nunca no código.
+- `pnpm lancar` sobe a versão, gera o instalador e publica no repositório, com o login do GitHub CLI (`gh`). Nenhuma chave fica no código.
 - Sem assinatura digital, o Windows ainda mostra o aviso na **primeira** instalação. As atualizações seguintes não mostram.
 
 ## Etapas e esforço

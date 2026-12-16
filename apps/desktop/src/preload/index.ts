@@ -21,6 +21,11 @@ contextBridge.exposeInMainWorld('pf', {
     ipcRenderer.on('abrir:pedido', ouvinte)
     return () => ipcRenderer.removeListener('abrir:pedido', ouvinte)
   },
+  aoMudarAtualizacao: (fn: () => void) => {
+    const ouvinte = (): void => fn()
+    ipcRenderer.on('atualizacao:mudou', ouvinte)
+    return () => ipcRenderer.removeListener('atualizacao:mudou', ouvinte)
+  },
   aoMudarMotor: (fn: () => void) => {
     const ouvinte = (): void => fn()
     ipcRenderer.on('motor:mudou', ouvinte)

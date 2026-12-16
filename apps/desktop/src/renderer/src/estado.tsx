@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Config, Disciplina, ResumoBriefing } from '../../shared/canais'
+import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config' | 'avaliacao' | 'ajuda'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
@@ -55,6 +55,10 @@ type Estado = {
   abrirAjuda(id?: string): void
   abaPaineis: AbaPaineis
   setAbaPaineis(a: AbaPaineis): void
+  atualizacao: AtualizacaoVisao | null
+  /** "Depois": a versão baixada fica para quando o app fechar. */
+  atualizacaoAdiada: boolean
+  adiarAtualizacao(): void
 }
 
 const Ctx = createContext<Estado | null>(null)
@@ -131,6 +135,19 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       }),
     []
   )
+
+  const [atualizacao, setAtualizacao] = useState<AtualizacaoVisao | null>(null)
+  const [atualizacaoAdiada, setAtualizacaoAdiada] = useState(false)
+  const adiarAtualizacao = useCallback(() => setAtualizacaoAdiada(true), [])
+  useEffect(() => {
+    const ler = (): void => void pf('atualizacaoLer').then(setAtualizacao).catch(() => undefined)
+    ler()
+    return window.pf.aoMudarAtualizacao(ler)
+  }, [])
+  const versaoPronta = atualizacao?.estado.fase === 'pronta' ? atualizacao.estado.versao : null
+  useEffect(() => {
+    if (versaoPronta) avisar('ok', `Versão ${versaoPronta} pronta para instalar: veja em Atualizações.`)
+  }, [versaoPronta, avisar])
 
   // Pedido vindo de fora (Escritório: "Ler avaliação"), na abertura ou com o app já aberto.
   useEffect(() => {
@@ -227,9 +244,12 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       artigoAjuda,
       abrirAjuda,
       abaPaineis,
-      setAbaPaineis
+      setAbaPaineis,
+      atualizacao,
+      atualizacaoAdiada,
+      adiarAtualizacao
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, atualizacao, atualizacaoAdiada, adiarAtualizacao]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

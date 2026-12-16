@@ -1,13 +1,7 @@
 // Primeiro passo do primeiro uso: "Qual concurso?" (prévia p2-escolha).
 import { useState } from 'react'
 import { Botao, cx } from '../componentes/ui'
-import { Brasao, nomeDoFormato, usePerfis } from '../perfil'
-
-/** "a Polícia Federal, a ... ou a ..." */
-const lista = (nomes: string[]): string => {
-  const com = nomes.map((n) => `a ${n}`)
-  return com.length < 2 ? com.join('') : `${com.slice(0, -1).join(', ')} ou ${com.at(-1)}`
-}
+import { avisoDeIndependencia, Brasao, nomeDoFormato, usePerfis } from '../perfil'
 
 export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoContinuar(id: string): Promise<void> }) {
   const { atual, disponiveis, instituicoes } = usePerfis()
@@ -57,7 +51,7 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
         </div>
 
         <footer className="flex w-full max-w-[992px] items-center justify-between gap-6">
-          <p className="m-0 max-w-[520px] text-[11.5px] leading-[1.45] text-mu">Mentor-IA Policial é um app independente de estudo, sem vínculo com {lista(instituicoes)}.</p>
+          <p className="m-0 max-w-[520px] text-[11.5px] leading-[1.45] text-mu">{avisoDeIndependencia(instituicoes)}</p>
           <Botao
             variante="primario"
             tamanho="lg"
