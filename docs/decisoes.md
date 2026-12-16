@@ -295,7 +295,7 @@ Prévia aprovada em `docs/design/previas/planejamento/`; capturas em `docs/desig
 - **Fora desta entrega** — o redesenho visual (Impeccable) segue pausado; `apps/desktop/PRODUCT.md` e `.impeccable/` ficaram da primeira rodada.
 
 ## Avaliação quinzenal e Coruja no Escritório (2026-12-15)
-Prévia aprovada em `docs/design/previas/avaliacao/`; capturas em `docs/design/capturas/avaliacao/`. Regra em SPEC 6.19; plano em `docs/plano-avaliacao.md`.
+Prévia aprovada em `docs/design/previas/avaliacao/`; capturas em `docs/design/capturas/avaliacao/` (só na máquina; ficam fora do git). Regra em SPEC 6.19; plano em `docs/plano-avaliacao.md`.
 
 - **Decisões do usuário** — quinzenal; tom escolhido pelas regras; sem previsão de prova (expectativa 2028, com um "extensivão" futuro); mentor também no Escritório.
 - **Migração 0006** — `avaliacoes` e `compromissos`; configurações `fimPrimeiraPassada` e `contextoPessoal`.

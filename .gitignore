@@ -7,3 +7,12 @@ release/
 *.db-shm
 *.log
 .spike/
+
+# Ficam só nesta máquina: capturas mostram caminhos do usuário; PDFs nunca entram no git
+docs/design/capturas/
+docs/v1/
+docs/design/previas/avaliacao/a2-*.png
+docs/design/previas/avaliacao/a5-*.png
+*.pdf
+.gemini/
+.impeccable/
