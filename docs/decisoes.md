@@ -314,3 +314,17 @@ Prévia aprovada em `docs/design/previas/blocos-ajuda/`; capturas em `docs/desig
 - **Matéria sem tópicos no Ciclo** — as sessões viram "questões da matéria" do tamanho do bloco inteiro, sem a divisão teoria + questões.
 - **Quadro do bloco na Semana** — moldura com "Bloco · matéria" e a duração em volta dos cards existentes, em vez dos cards aninhados da prévia: os cards continuam arrastáveis e abrem o mesmo painel.
 - **Ajuda** — 30 artigos em `renderer/src/ajuda/artigos.ts`, escritos para qualquer candidato (sem dados pessoais), com os números da SPEC. O Markdown ganhou tabelas e o destaque "> ". F1 abre a tela; o Ctrl+K lista os artigos; Ctrl+F foca a busca (sem acento).
+
+## Perfis por concurso — Etapa 1 (2026-12-15)
+Plano em `docs/plano-perfis.md`; prévias aprovadas em `docs/design/previas/perfis/` (p1 e p2); capturas em `docs/design/capturas/perfis/`.
+
+- **Perfis embutidos** — `data/perfis/<id>/` com `perfil.json`, `brasao.png` e, só no PF, `edital.json`. Sem edital o perfil não aparece: no app instalado há só o PF até a Etapa 5. `perfil.json` ganhou `ordem` e `cargoCompleto` ("Policial Rodoviário Federal" no primeiro uso, "Policial" na barra). `banca` fica nula no PC-PR e no PM-PR até o edital chegar.
+- **Pasta por perfil** — `perfis/<id>/pf-mentor.db` e `perfis.json` na raiz dos dados. Logs, `coruja-status.json` (do perfil ativo) e o armazenamento do Electron continuam na raiz.
+- **Migração dos dados antigos** — `vacuum into` num arquivo `.parcial` (leva junto o que está no WAL), `integrity_check`, e só então o nome final. Os originais não são apagados: vão para `antes-de-perfis/`, que é o backup. Interrompida, a migração recomeça na abertura seguinte. Se a versão anterior do app rodar depois e criar outro banco na raiz, ele vai para `antes-de-perfis-2/` sem substituir o perfil.
+- **Troca de perfil** — o banco do outro perfil é aberto (e migrado) antes de qualquer coisa ser fechada; se falhar, o atual segue em uso. Depois o app para o IPC, o motor e o indexador, fecha o banco, religa tudo no novo e recarrega a janela. Tema e barra recolhida acompanham a pessoa; o resto é de cada perfil. No último perfil que não abrir, o app entra no PF.
+- **Backup** — o PF continua direto na pasta escolhida; os outros perfis usam uma subpasta com o id, para a limpeza dos 14 mais recentes não misturar os bancos.
+- **Cronômetro** — um por perfil; ao trocar, o que estiver correndo é pausado.
+- **Primeiro uso** — "Qual concurso?" é o passo 1 de **4** (a prévia dizia 5; o app tem concurso, pastas, diagnóstico e régua). Quem troca pela barra lateral já entra no passo das pastas.
+- **Barra lateral** — itens de 36 px e espaços menores para caber em 800 px de altura com o seletor; abaixo disso ela rola.
+- **Teste** — `--editais-teste=<pasta>` (só com `--dados=` e fora do instalador) empresta um edital a quem não tem, para a fumaça trocar de perfil.
+- **Para as próximas etapas** — o nome "PF Mentor OS", "Cebraspe" e "Agente" continuam nos textos (Etapa 2); a meta, a calculadora e a Ajuda ainda são Certo ou Errado (Etapa 6).

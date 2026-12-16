@@ -1,0 +1,10 @@
+{
+  "id": "pcpr-delegado",
+  "ordem": 3,
+  "instituicao": "Polícia Civil do Paraná",
+  "sigla": "PC-PR",
+  "cargo": "Delegado",
+  "cargoCompleto": "Delegado de Polícia",
+  "banca": null,
+  "formato": "me"
+}

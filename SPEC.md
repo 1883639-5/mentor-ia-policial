@@ -85,7 +85,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 |---|---|---|
 | App desktop | Electron (versão estável atual) + electron-vite + React 19 + TypeScript | Interface, IPC seguro, notificações nativas, bandeja |
 | Regras | `packages/core-engine` (TypeScript puro, **sem I/O**) | Todas as fórmulas da Seção 6. 100% coberto por testes |
-| Banco | SQLite via `node:sqlite` + FTS5 | Dados do app e índice de materiais. Arquivo único em `%APPDATA%\pf-mentor-os\pf-mentor.db`, modo WAL |
+| Banco | SQLite via `node:sqlite` + FTS5 | Dados do app e índice de materiais. Um arquivo por perfil em `%APPDATA%\pf-mentor-os\perfis\<id>\pf-mentor.db`, modo WAL |
 | Acesso a dados | Drizzle ORM 0.45 pelo driver `drizzle-orm/sqlite-proxy` executando no `node:sqlite` (decidido na Fase 0; ver `docs/decisoes.md`) | Esquema, migrações (`drizzle-kit generate`), consultas |
 | Indexador | `unpdf` para PDF, `mammoth` para `.docx` (validados na Fase 0 com os 258 arquivos reais) | Extrai texto por página e grava no FTS5 |
 | API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
@@ -98,7 +98,8 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 
 | O quê | Onde (padrão; tudo configurável em Configurações) |
 |---|---|
-| Banco | `%APPDATA%\pf-mentor-os\pf-mentor.db` |
+| Banco (um por perfil) | `%APPDATA%\pf-mentor-os\perfis\<id>\pf-mentor.db` |
+| Lista de perfis (último usado e criados) | `%APPDATA%\pf-mentor-os\perfis.json` |
 | Token da API local | `%APPDATA%\pf-mentor-os\api-token` (gerado no primeiro uso, 32 bytes hex) |
 | Status do Coruja | `%APPDATA%\pf-mentor-os\coruja-status.json` |
 | Logs | `%APPDATA%\pf-mentor-os\logs\` (rotação de 7 dias) |
@@ -130,7 +131,7 @@ PF Mentor/
 │   └── mcp-server/                 # pf-mentor-mcp (stdio) → API HTTP local
 ├── mentoria-template/              # CLAUDE.md da mentoria, comandos e .mcp.json (Seção 9.3)
 └── data/
-    └── edital-pf-agente.json       # árvore do edital (Seção 5)
+    └── perfis/<id>/                # um por concurso: perfil.json, brasao.png e edital.json (Seção 5)
 ```
 
 Gerenciador: **pnpm workspaces**. Node LTS atual. Testes: **Vitest**.
@@ -140,6 +141,7 @@ Gerenciador: **pnpm workspaces**. Node LTS atual. Testes: **Vitest**.
 ## 4. Funcionalidades por módulo
 
 ### 4.1 Onboarding
+- Qual concurso (o perfil, `docs/plano-perfis.md`), com o aviso de que o app é independente. Os itens abaixo valem para cada perfil.
 - Nível declarado (1–4) por disciplina.
 - Minutos disponíveis por dia da semana (seg–dom). As horas semanais **são a soma** desses minutos.
 - Pasta de materiais e pasta de backup.
@@ -189,7 +191,9 @@ Os 5 relatórios (Seção 9.4), gerados no Claude Code e gravados no app pela fe
 
 ---
 
-## 5. Edital (`data/edital-pf-agente.json`)
+## 5. Edital (`data/perfis/<id>/edital.json`)
+
+Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Por enquanto só o `pf-agente` tem edital; o que segue é sobre ele.
 
 O edital é **dado, não código**: ao sair um novo edital, edita-se o JSON e cria-se uma nova versão. O seed da Fase 1 é feito a partir do PDF do edital que estiver na pasta de materiais, transcrito e **revisado por você**. O Claude Code não deve inventar tópicos.
 

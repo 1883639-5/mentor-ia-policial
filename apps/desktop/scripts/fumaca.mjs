@@ -1,8 +1,8 @@
 // Teste de fumaça (SPEC 11): abre o app numa pasta de dados temporária, faz o onboarding,
 // registra uma bateria e um simulado pela interface e captura cada tela nos dois temas.
-// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/fase-1 a fase-4)
+// Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/, uma pasta por entrega)
 import { _electron as electron } from '@playwright/test'
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -42,7 +42,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -54,7 +54,29 @@ const verificar = (ok, msg) => {
   if (!ok) falhas.push(msg)
 }
 
-let app = await electron.launch({ args: [raiz, `--dados=${dados}`], cwd: raiz })
+// Só o PF tem edital. Para testar a troca de perfil, os outros três recebem o edital fixo dos testes.
+const pastaEditais = join(dados, 'editais-teste')
+mkdirSync(pastaEditais)
+for (const id of ['prf', 'pcpr-delegado', 'pmpr-cadete']) copyFileSync(resolve(raiz, '../../packages/database/test/edital-teste.json'), join(pastaEditais, `${id}.json`))
+const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
+
+// Como o app instalado: só o PF aparece em "Qual concurso?"
+{
+  const limpa = mkdtempSync(join(tmpdir(), 'pf-fumaca-limpa-'))
+  const real = await electron.launch({ args: [raiz, `--dados=${limpa}`], cwd: raiz })
+  try {
+    const page = await real.firstWindow()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.getByRole('heading', { name: 'Qual concurso você vai prestar?' }).waitFor()
+    verificar((await page.getByRole('radio').count()) === 1, 'sem edital, PRF, PC-PR e PM-PR não aparecem para escolha')
+    await page.screenshot({ path: join(saidas[9], '01-escolha-so-pf-escuro.png') })
+  } finally {
+    await real.close()
+    rmSync(limpa, { recursive: true, force: true })
+  }
+}
+
+let app = await electron.launch({ args: argumentos, cwd: raiz })
 try {
   // Diálogos nativos não são automatizáveis: o main devolve a pasta temporária.
   await app.evaluate(({ dialog }, pasta) => {
@@ -83,7 +105,19 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.tema === 'escuro')
   }
 
-  // Onboarding
+  // Onboarding: concurso (p2) e depois pastas
+  await page.getByRole('heading', { name: 'Qual concurso você vai prestar?' }).waitFor()
+  verificar((await page.getByRole('radio').count()) === 4, 'com os editais de teste, os quatro concursos aparecem')
+  verificar(await page.getByRole('radio', { name: /Polícia Federal/ }).first().isChecked(), 'PF vem marcado')
+  verificar((await page.getByText(/sem vínculo com a Polícia Federal/).count()) === 1, 'aviso de app independente no primeiro uso')
+  saida = saidas[9]
+  await capturar('02-escolha', false)
+  await page.setViewportSize({ width: 1024, height: 680 })
+  await page.waitForTimeout(400) // a troca de tema ainda está em transição
+  await page.screenshot({ path: join(saida, '03-escolha-janela-minima-escuro.png') })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  saida = saidas[1]
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('heading', { name: 'Onde ficam os seus arquivos?' }).waitFor()
   await capturar('01-onboarding-pastas', false)
   await page.getByRole('button', { name: 'Escolher' }).nth(1).click()
@@ -603,7 +637,7 @@ try {
   verificar(atual?.avaliacao.periodo.inicio === inicio, `avaliação gerada sozinha para a quinzena de ${inicio}`)
 
   // A avaliação anterior é semeada direto no banco (pela interface só nasce a da última quinzena).
-  const db = new DatabaseSync(join(dados, 'pf-mentor.db'))
+  const db = new DatabaseSync(join(dados, 'perfis', 'pf-agente', 'pf-mentor.db'))
   db.exec('pragma busy_timeout = 4000')
   await page.evaluate((id) => window.pf.avaliacaoRefazer(id), atual.id)
   const retrato = JSON.parse(db.prepare('select dados_json as j from avaliacoes where id = ?').get(atual.id).j)
@@ -704,12 +738,96 @@ try {
   verificar(true, 'o Ctrl+K encontra artigos da Ajuda')
   await page.keyboard.press('Escape')
 
+  // ───────── Perfis por concurso (docs/plano-perfis.md, Etapa 1) ─────────
+  saida = saidas[9]
+  const registros = async (janela) => (await janela.evaluate(() => window.pf.historicoListar({ de: '2020-01-01', ate: '2099-12-31' }))).valor.itens.length
+  const nivelPF = async (janela) => (await janela.evaluate(() => window.pf.editalLer())).valor.disciplinas.map((d) => d.nivelEfetivo).join()
+  const antesPF = await registros(page)
+  const niveisPF = await nivelPF(page)
+  await page.keyboard.press('Control+2')
+  await page.getByRole('button', { name: /Iniciar/ }).click()
+  await page.waitForTimeout(1200)
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  await page.waitForTimeout(400)
+
+  const seletor = page.getByRole('button', { name: /Trocar de perfil$/ })
+  const popup = page.getByRole('dialog', { name: 'Trocar de perfil' })
+  await capturar('04-barra-lateral')
+  await page.setViewportSize({ width: 1024, height: 680 })
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: join(saida, '05-barra-lateral-janela-minima-escuro.png') })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await seletor.click()
+  await popup.getByText(/\d+ dias? de estudo/).waitFor()
+  verificar((await popup.getByText(/ainda não começou/).count()) === 3, 'seletor: PF com dias de estudo, os outros ainda sem começar')
+  await capturar('06-seletor', false)
+  await page.keyboard.press('Escape')
+  verificar((await popup.count()) === 0, 'Esc fecha o seletor')
+
+  // PF → PRF: perfil novo passa pelo primeiro uso, já depois de "Qual concurso?"
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Rodoviária Federal/ }).click()
+  await page.getByRole('heading', { name: 'Onde ficam os seus arquivos?' }).waitFor()
+  verificar(true, 'trocar de perfil recarrega e o perfil novo começa o primeiro uso')
+  await page.getByRole('button', { name: 'Voltar' }).click()
+  verificar(await page.getByRole('radio', { name: /Polícia Rodoviária/ }).isChecked(), '"Voltar" mostra o concurso em uso marcado')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('button', { name: 'Escolher' }).nth(1).click()
+  await page.getByText(pastaBackup).waitFor()
+  await page.getByRole('button', { name: /Continuar/ }).click()
+  for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio', { name: /^2:/ }).click()
+  await page.getByRole('button', { name: /Continuar/ }).click()
+  await page.getByRole('button', { name: 'Começar a estudar' }).click()
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  verificar((await page.getByRole('button', { name: /^Concurso: PRF · Policial/ }).count()) === 1, 'barra lateral mostra o perfil PRF')
+  verificar((await registros(page)) === 0, 'PRF começa sem histórico')
+  verificar(await page.evaluate(() => !JSON.parse(localStorage.getItem('pf.cronometro.prf') ?? 'null')?.iniciadaEm), 'o cronômetro do PF não aparece no PRF')
+  await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'portugues', certas: 8, erradas: 0, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: {}, duracaoMin: 20, source: 'manual' }))
+  await page.waitForTimeout(300)
+  await capturar('07-perfil-prf')
+  verificar(existsSync(join(pastaBackup, 'prf')), 'o backup do PRF vai para uma subpasta própria')
+
+  // PRF → PF: nada se perde
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Federal · Agente/ }).click()
+  await page.getByRole('button', { name: /^Concurso: PF · Agente/ }).waitFor()
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  verificar((await registros(page)) === antesPF && (await nivelPF(page)) === niveisPF, `de volta ao PF: os ${antesPF} registros e os níveis continuam`)
+  const crono1 = await page.evaluate(() => JSON.parse(localStorage.getItem('pf.cronometro')))
+  verificar(crono1.correndoDesde === null && crono1.acumuladoMs >= 1000, 'o cronômetro do PF voltou pausado, com o tempo guardado')
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Rodoviária Federal/ }).click()
+  await page.getByRole('button', { name: /^Concurso: PRF · Policial/ }).waitFor()
+  verificar((await registros(page)) === 1, 'de novo no PRF: a bateria está lá, sem repetir o primeiro uso')
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Federal · Agente/ }).click()
+  await page.getByRole('button', { name: /^Concurso: PF · Agente/ }).waitFor()
+  const reg = JSON.parse(readFileSync(join(dados, 'perfis.json'), 'utf8'))
+  verificar(reg.ultimo === 'pf-agente' && reg.criados.join() === 'pf-agente,prf', 'perfis.json guarda o último usado e os criados')
+  verificar(existsSync(join(dados, 'coruja-status.json')) && !existsSync(join(dados, 'perfis', 'prf', 'coruja-status.json')), 'coruja-status.json continua na raiz dos dados')
+
   // "Ler avaliação" do Escritório: abrir o app com --avaliacao cai direto nela
   await app.close()
-  app = await electron.launch({ args: [raiz, `--dados=${dados}`, '--avaliacao'], cwd: raiz })
+  app = await electron.launch({ args: [...argumentos, '--avaliacao'], cwd: raiz })
   const outra = await app.firstWindow()
   await outra.getByRole('heading', { name: 'Avaliação da quinzena', exact: true }).waitFor()
   verificar(true, '--avaliacao abre direto na avaliação')
+
+  // Migração no app de verdade: volta o banco ao lugar antigo (como na versão anterior) e abre de novo
+  const antesDeMudar = await registros(outra)
+  await app.close()
+  for (const s of ['', '-wal', '-shm']) {
+    const de = join(dados, 'perfis', 'pf-agente', `pf-mentor.db${s}`)
+    if (existsSync(de)) renameSync(de, join(dados, `pf-mentor.db${s}`))
+  }
+  rmSync(join(dados, 'perfis'), { recursive: true, force: true })
+  rmSync(join(dados, 'perfis.json'))
+  app = await electron.launch({ args: argumentos, cwd: raiz })
+  const migrada = await app.firstWindow()
+  await migrada.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  verificar((await registros(migrada)) === antesDeMudar, `dados antigos abrem intactos no perfil PF (${antesDeMudar} registros)`)
+  verificar(!existsSync(join(dados, 'pf-mentor.db')) && existsSync(join(dados, 'antes-de-perfis', 'pf-mentor.db')), 'o banco antigo saiu da raiz e ficou guardado em antes-de-perfis')
 
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)
 } catch (e) {

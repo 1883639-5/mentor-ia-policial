@@ -25,3 +25,12 @@ export function fazerBackup(raw: DatabaseSync, pasta: string, dia: string, mante
   for (const nome of removidos) rmSync(join(pasta, nome))
   return { arquivo, removidos }
 }
+
+/** Cópia consistente (VACUUM INTO) antes de aplicar migrações num banco que já tem dados. */
+export function copiaAntesDeMigrar(raw: DatabaseSync, pastaDados: string, agora: string): string {
+  const pasta = join(pastaDados, 'antes-de-migrar')
+  mkdirSync(pasta, { recursive: true })
+  const destino = join(pasta, `pf-mentor-${agora.replace(/[:.]/g, '-')}.db`)
+  raw.prepare('vacuum into ?').run(destino)
+  return destino
+}

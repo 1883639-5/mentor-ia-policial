@@ -53,7 +53,8 @@ import type {
   SessaoVisao,
   AvaliacaoGravada,
   AvaliacaoResumo,
-  ResumoMentor
+  ResumoMentor,
+  Perfil
 } from '@pf/database'
 import type { Avaliacao, Incidencia, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade } from '@pf/core-engine'
 
@@ -141,8 +142,21 @@ export const CANAIS = {
   avaliacaoLida: 'avaliacao:lida',
   avaliacaoRefazer: 'avaliacao:refazer',
   avaliacaoPorNaSemana: 'avaliacao:por-na-semana',
-  pedidoAbertura: 'sistema:pedido-abertura'
+  pedidoAbertura: 'sistema:pedido-abertura',
+  // Perfis por concurso (docs/plano-perfis.md)
+  perfisLer: 'perfis:ler',
+  perfilTrocar: 'perfis:trocar'
 } as const
+
+export type PerfilVisao = Perfil & { diasDeEstudo: number }
+
+export type PerfisVisao = {
+  ativo: string
+  /** só os que já têm edital */
+  disponiveis: PerfilVisao[]
+  /** todas, para o aviso de app independente */
+  instituicoes: string[]
+}
 
 export type Onboarding = {
   pastaMateriais: string
@@ -156,6 +170,9 @@ export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
 /** API exposta em window.pf pelo preload. */
 export type ApiPf = {
+  perfisLer(): Promise<Resposta<PerfisVisao>>
+  /** Fecha o banco atual, abre o do outro perfil e recarrega a janela. */
+  perfilTrocar(id: string): Promise<Resposta<null>>
   configLer(): Promise<Resposta<Config>>
   configSalvar(parcial: Partial<Config>): Promise<Resposta<Config>>
   editalLer(): Promise<Resposta<{ blocos: Bloco[]; disciplinas: Disciplina[] }>>

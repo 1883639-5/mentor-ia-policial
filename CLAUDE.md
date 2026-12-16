@@ -6,7 +6,7 @@ App desktop pessoal (Electron) de mentoria para o concurso de Agente da PF. **Le
 - `packages/core-engine`: regras de negócio puras (Seção 6 do SPEC). Sem I/O: nada de `fs`, `electron`, banco ou `Date.now()`; o "agora" e o fuso chegam por parâmetro.
 - `packages/database`: esquema Drizzle (`src/schema.ts`), migrações em `migrations/` (geradas com `pnpm --filter @pf/database migracao:gerar`), migrador próprio, seed e repositórios. Conexão: `node:sqlite` + driver `drizzle-orm/sqlite-proxy`.
 - `apps/desktop`: Electron. `src/main` (janela, IPC, backup), `src/preload` (ponte tipada), `src/renderer` (React + Tailwind v4).
-- `data/edital-pf-agente.json`: edital como dado. Não invente tópicos: o seed vem do edital oficial revisado pelo usuário.
+- `data/perfis/<id>/`: um concurso por pasta (`perfil.json`, `brasao.png`, `edital.json`). Edital é dado. Não invente tópicos: o seed vem do edital oficial revisado pelo usuário.
 
 ## Regras
 - Cada regra da Seção 6 é escrita **teste primeiro**. Os exemplos `EX-xx` do SPEC são testes com o mesmo nome no `describe`/`it`.

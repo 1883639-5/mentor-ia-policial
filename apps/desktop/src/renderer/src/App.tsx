@@ -5,6 +5,7 @@ import { BarraLateral } from './componentes/navegacao'
 import { Paleta } from './componentes/paleta'
 import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
+import { ProvedorPerfis, usePerfis } from './perfil'
 import { Arena } from './telas/Arena'
 import { TelaAvaliacao } from './telas/Avaliacao'
 import { TelaAjuda } from './telas/Ajuda'
@@ -87,13 +88,22 @@ function Conteudo() {
   )
 }
 
+function DoPerfil() {
+  const { ativo } = usePerfis()
+  return (
+    <ProvedorEstado perfilId={ativo}>
+      <Conteudo />
+      <Avisos />
+    </ProvedorEstado>
+  )
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <ProvedorEstado>
-        <Conteudo />
-        <Avisos />
-      </ProvedorEstado>
+      <ProvedorPerfis>
+        <DoPerfil />
+      </ProvedorPerfis>
     </MotionConfig>
   )
 }

@@ -1,0 +1,10 @@
+{
+  "id": "pf-agente",
+  "ordem": 1,
+  "instituicao": "Polícia Federal",
+  "sigla": "PF",
+  "cargo": "Agente",
+  "cargoCompleto": "Agente",
+  "banca": "Cebraspe",
+  "formato": "ce"
+}

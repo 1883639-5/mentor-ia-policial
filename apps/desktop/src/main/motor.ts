@@ -13,7 +13,8 @@ const horaSP = (t: string): number => Number(new Intl.DateTimeFormat('en-US', { 
 export type Motor = {
   /** Depois de qualquer mudança relevante: reavalia prazos, grava o status do Coruja e avisa a janela. */
   mudou(estado?: EstadoCoruja): Promise<void>
-  parar(): void
+  /** Para o relógio e espera o ciclo em andamento, para o banco poder ser fechado. */
+  parar(): Promise<void>
 }
 
 function notificar(titulo: string, corpo: string): void {
@@ -76,8 +77,23 @@ export function iniciarMotor(b: Banco, pastaDados: string): Motor {
     avisarJanela()
   }
 
-  const seguro = (estado?: EstadoCoruja): Promise<void> => ciclo(estado).catch((e) => registrar('erro', `motor: ${(e as Error).message}`))
+  const emCurso = new Set<Promise<void>>()
+  let parado = false
+  const seguro = (estado?: EstadoCoruja): Promise<void> => {
+    if (parado) return Promise.resolve()
+    const p = ciclo(estado).catch((e) => registrar('erro', `motor: ${(e as Error).message}`))
+    emCurso.add(p)
+    void p.finally(() => emCurso.delete(p))
+    return p
+  }
   void seguro('auditing_metrics')
   const timer = setInterval(() => void seguro(), INTERVALO_MS)
-  return { mudou: seguro, parar: () => clearInterval(timer) }
+  return {
+    mudou: seguro,
+    async parar() {
+      parado = true
+      clearInterval(timer)
+      await Promise.all(emCurso)
+    }
+  }
 }

@@ -1,10 +1,12 @@
-// SPEC 4.1 — onboarding em 3 etapas: pastas, diagnóstico (níveis e tempo) e régua.
+// SPEC 4.1 — primeiro uso: concurso, pastas, diagnóstico (níveis e tempo) e régua.
 import { FolderOpen, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
 import { Botao, Cartao, cx, lerInteiro } from '../componentes/ui'
-import { useEstado } from '../estado'
+import { CHAVE_ESCOLHIDO, useEstado } from '../estado'
 import { formatarPct, horas } from '../formato'
+import { usePerfis } from '../perfil'
+import { EscolhaConcurso } from './EscolhaConcurso'
 
 const NIVEIS = ['Nunca vi', 'Teoria incompleta', 'Sem confiança', 'Aparar arestas']
 export const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
@@ -71,8 +73,10 @@ function CampoPasta({ rotulo, ajuda, valor, onChange }: { rotulo: string; ajuda:
 }
 
 export function Onboarding() {
-  const { disciplinas, avisar, recarregar } = useEstado()
-  const [etapa, setEtapa] = useState(0)
+  const { disciplinas, avisar, recarregar, trocarPerfil } = useEstado()
+  const { ativo } = usePerfis()
+  const [etapa, setEtapa] = useState(() => (sessionStorage.getItem(CHAVE_ESCOLHIDO) === ativo ? 1 : 0))
+  useEffect(() => sessionStorage.removeItem(CHAVE_ESCOLHIDO), [])
   const [pastaMateriais, setPastaMateriais] = useState('')
   const [pastaBackup, setPastaBackup] = useState('')
   const [niveis, setNiveis] = useState<Record<string, number>>({})
@@ -86,8 +90,13 @@ export function Onboarding() {
 
   const soma = minutos.reduce((a, b) => a + b, 0)
   const faltamNiveis = disciplinas.filter((d) => !niveis[d.id]).length
-  const etapas = ['Pastas', 'Diagnóstico', 'Régua e revisão']
-  const podeAvancar = etapa === 0 ? !!pastaBackup : etapa === 1 ? faltamNiveis === 0 && soma > 0 : true
+  const etapas = ['Concurso', 'Pastas', 'Diagnóstico', 'Régua e revisão']
+  const podeAvancar = etapa === 1 ? !!pastaBackup : etapa === 2 ? faltamNiveis === 0 && soma > 0 : true
+
+  const escolher = async (id: string): Promise<void> => {
+    if (id === ativo) return setEtapa(1)
+    await trocarPerfil(id)
+  }
 
   const concluir = async () => {
     setSalvando(true)
@@ -99,6 +108,8 @@ export function Onboarding() {
       setSalvando(false)
     }
   }
+
+  if (etapa === 0) return <EscolhaConcurso passos={etapas.length} aoContinuar={escolher} />
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-bg text-tx">
@@ -126,7 +137,7 @@ export function Onboarding() {
           </ol>
         </header>
 
-        {etapa === 0 && (
+        {etapa === 1 && (
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Onde ficam os seus arquivos?</h1>
@@ -139,7 +150,7 @@ export function Onboarding() {
           </>
         )}
 
-        {etapa === 1 && (
+        {etapa === 2 && (
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Onde você está em cada disciplina?</h1>
@@ -183,7 +194,7 @@ export function Onboarding() {
           </>
         )}
 
-        {etapa === 2 && (
+        {etapa === 3 && (
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Qual é a sua régua?</h1>
@@ -221,14 +232,14 @@ export function Onboarding() {
 
         <div className="flex-1" />
         <footer className="flex items-center justify-between gap-3">
-          <Botao tamanho="lg" disabled={etapa === 0} onClick={() => setEtapa((e) => e - 1)}>
+          <Botao tamanho="lg" onClick={() => setEtapa((e) => e - 1)}>
             Voltar
           </Botao>
           <div className="flex items-center gap-4">
             {!podeAvancar && (
-              <span className="text-[13px] text-mu">{etapa === 0 ? 'Escolha a pasta de backup para continuar.' : faltamNiveis ? `Falta o nível de ${faltamNiveis} ${faltamNiveis === 1 ? 'disciplina' : 'disciplinas'}.` : 'Informe ao menos um dia com tempo.'}</span>
+              <span className="text-[13px] text-mu">{etapa === 1 ? 'Escolha a pasta de backup para continuar.' : faltamNiveis ? `Falta o nível de ${faltamNiveis} ${faltamNiveis === 1 ? 'disciplina' : 'disciplinas'}.` : 'Informe ao menos um dia com tempo.'}</span>
             )}
-            {etapa < 2 ? (
+            {etapa < 3 ? (
               <Botao variante="primario" tamanho="lg" disabled={!podeAvancar} onClick={() => setEtapa((e) => e + 1)}>
                 Continuar: {etapas[etapa + 1]!.toLowerCase()}
               </Botao>

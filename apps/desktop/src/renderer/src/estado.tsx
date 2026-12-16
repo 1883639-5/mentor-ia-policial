@@ -32,6 +32,8 @@ type Estado = {
   salvarConfig(p: Partial<Config>): Promise<void>
   recarregar(): Promise<void>
   alternarTema(): void
+  /** Pausa o cronômetro deste perfil e abre o outro; a janela recarrega. */
+  trocarPerfil(id: string): Promise<void>
   avisos: Aviso[]
   avisar(tipo: Aviso['tipo'], texto: string): void
   preBateria: PreBateria | null
@@ -57,26 +59,33 @@ type Estado = {
 
 const Ctx = createContext<Estado | null>(null)
 
+/** Vale só até a janela recarregar na troca de perfil: quem acabou de escolher o concurso não o escolhe de novo. */
+export const CHAVE_ESCOLHIDO = 'pf.concurso-escolhido'
+
 const CRONO_VAZIO: Cronometro = { disciplinaId: '', alvoMin: 60, correndoDesde: null, acumuladoMs: 0, iniciadaEm: null, arquivo: null, abrirBateria: true }
 const CHAVE_CRONO = 'pf.cronometro'
 
-function lerCrono(): Cronometro {
+/** Um cronômetro por perfil; o do PF continua na chave de antes. */
+const chaveDoCrono = (perfil: string): string => (perfil === 'pf-agente' ? CHAVE_CRONO : `${CHAVE_CRONO}.${perfil}`)
+
+function lerCrono(chave: string): Cronometro {
   try {
-    const s = localStorage.getItem(CHAVE_CRONO)
+    const s = localStorage.getItem(chave)
     return s ? { ...CRONO_VAZIO, ...(JSON.parse(s) as Partial<Cronometro>) } : CRONO_VAZIO
   } catch {
     return CRONO_VAZIO
   }
 }
 
-export function ProvedorEstado({ children }: { children: ReactNode }) {
+export function ProvedorEstado({ perfilId, children }: { perfilId: string; children: ReactNode }) {
+  const chaveCrono = chaveDoCrono(perfilId)
   const [config, setConfig] = useState<Config | null>(null)
   const [disciplinas, setDisciplinas] = useState<Disciplina[]>([])
   const [resumo, setResumo] = useState<ResumoBriefing | null>(null)
   const [tela, setTela] = useState<Tela>('briefing')
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [preBateria, setPreBateria] = useState<PreBateria | null>(null)
-  const [crono, setCronoState] = useState<Cronometro>(lerCrono)
+  const [crono, setCronoState] = useState<Cronometro>(() => lerCrono(chaveCrono))
   const [paletaAberta, setPaletaAberta] = useState(false)
   const [planejamentoAberto, setPlanejamentoAberto] = useState(false)
   const [versaoMotor, setVersaoMotor] = useState(0)
@@ -160,13 +169,34 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
     void salvarConfig({ tema: tema === 'escuro' ? 'claro' : 'escuro' })
   }, [salvarConfig, tema])
 
-  const setCrono = useCallback((f: (c: Cronometro) => Cronometro) => {
-    setCronoState((c) => {
-      const n = f(c)
-      localStorage.setItem(CHAVE_CRONO, JSON.stringify(n))
-      return n
-    })
-  }, [])
+  const setCrono = useCallback(
+    (f: (c: Cronometro) => Cronometro) => {
+      setCronoState((c) => {
+        const n = f(c)
+        localStorage.setItem(chaveCrono, JSON.stringify(n))
+        return n
+      })
+    },
+    [chaveCrono]
+  )
+
+  const trocarPerfil = useCallback(
+    async (id: string) => {
+      // o tempo não continua correndo num perfil enquanto se estuda no outro
+      if (crono.correndoDesde) {
+        const pausado = { ...crono, acumuladoMs: decorridoMs(crono, Date.now()), correndoDesde: null }
+        setCrono(() => pausado)
+      }
+      sessionStorage.setItem(CHAVE_ESCOLHIDO, id)
+      try {
+        await pf('perfilTrocar', id)
+      } catch (err) {
+        sessionStorage.removeItem(CHAVE_ESCOLHIDO)
+        avisar('erro', (err as Error).message)
+      }
+    },
+    [crono, setCrono, avisar]
+  )
 
   const valor = useMemo<Estado>(
     () => ({
@@ -178,6 +208,7 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       salvarConfig,
       recarregar,
       alternarTema,
+      trocarPerfil,
       avisos,
       avisar,
       preBateria,
@@ -196,7 +227,7 @@ export function ProvedorEstado({ children }: { children: ReactNode }) {
       abaPaineis,
       setAbaPaineis
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

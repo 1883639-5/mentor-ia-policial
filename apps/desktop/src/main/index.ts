@@ -1,17 +1,20 @@
-import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { abrirBanco, aplicarSeed, lerConfig, migracoesPendentes, migrar, MIGRACOES, type Banco, type Edital } from '@pf/database'
-import edital from '../../../../data/edital-pf-agente.json'
+import { abrirGerenciadorDePerfis, lerConfig, type GerenciadorDePerfis } from '@pf/database'
+import { z } from 'zod'
+import { CANAIS, type PerfisVisao, type Resposta } from '../shared/canais'
 import { registrarIpc } from './ipc'
-import { backupDiario, copiaAntesDeMigrar } from './backup'
+import { backupDiario } from './backup'
 import { iniciarLog, registrar } from './log'
 import { criarIndexador } from './indexador'
 import { iniciarMotor } from './motor'
+import { editaisDisponiveis, PERFIS } from './perfis'
 
 // Dados em %APPDATA%\pf-mentor-os (SPEC 2.1). --dados=<pasta> usa outra pasta (teste de fumaça).
 const argDados = process.argv.find((a) => a.startsWith('--dados='))
 app.setPath('userData', argDados ? argDados.slice('--dados='.length) : join(app.getPath('appData'), 'pf-mentor-os'))
+const argEditais = process.argv.find((a) => a.startsWith('--editais-teste='))
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -45,52 +48,90 @@ function criarJanela(tema: 'escuro' | 'claro'): BrowserWindow {
   return janela
 }
 
-async function abrir(pastaDados: string): Promise<Banco> {
-  const b = abrirBanco(join(pastaDados, 'pf-mentor.db'))
-  const pendentes = migracoesPendentes(b.raw)
-  const jaTinhaDados = pendentes.length > 0 && pendentes.length < MIGRACOES.length
-  if (jaTinhaDados) registrar('info', `cópia antes de migrar: ${copiaAntesDeMigrar(b.raw, pastaDados, new Date().toISOString())}`)
-  const aplicadas = migrar(b.raw)
-  if (aplicadas.length) registrar('info', `migrações aplicadas: ${aplicadas.join(', ')}`)
-  await aplicarSeed(b, edital as Edital)
-  return b
-}
-
 app.whenReady().then(async () => {
-  const pastaDados = app.getPath('userData')
-  mkdirSync(pastaDados, { recursive: true })
-  iniciarLog(pastaDados)
+  const raiz = app.getPath('userData')
+  mkdirSync(raiz, { recursive: true })
+  iniciarLog(raiz)
 
-  let b: Banco
+  const editais = editaisDisponiveis(argDados && argEditais ? argEditais.slice('--editais-teste='.length) : null)
+  let perfis: GerenciadorDePerfis
   try {
-    b = await abrir(pastaDados)
+    perfis = await abrirGerenciadorDePerfis({ raiz, editais, agora: () => new Date().toISOString(), anotar: (t) => registrar('info', t) })
   } catch (e) {
     registrar('erro', `falha ao abrir o banco: ${(e as Error).message}`)
     app.exit(1)
     return
   }
 
-  const motor = iniciarMotor(b, pastaDados)
-  const indexador = criarIndexador(b, pastaDados, () => undefined)
   // "Ler avaliação" no Escritório abre o app com --avaliacao; a janela busca o pedido quando estiver pronta.
   let pedido: 'avaliacao' | null = process.argv.includes('--avaliacao') ? 'avaliacao' : null
-  registrarIpc(b, motor, indexador, () => {
+  const pegarPedido = (): 'avaliacao' | null => {
     const p = pedido
     pedido = null
     return p
-  })
+  }
+
+  /** Tudo o que usa o banco do perfil ativo: motor, indexador, IPC e backup. */
+  function ligar() {
+    const { banco, pasta } = perfis.ativo()
+    // o coruja-status.json continua na raiz dos dados, onde o Escritório já lê
+    const motor = iniciarMotor(banco, raiz)
+    const indexador = criarIndexador(banco, pasta, () => undefined)
+    const encerrarIpc = registrarIpc(banco, motor, indexador, pegarPedido, perfis.pastaDeBackup)
+
+    // varredura dos materiais ao abrir (SPEC 6.14); só se a pasta estiver configurada e fora do teste de fumaça
+    if (!argDados) void indexador.iniciar().catch((e) => registrar('erro', `indexação: ${(e as Error).message}`))
+    backupDiario(banco, new Date().toISOString(), false, perfis.pastaDeBackup).catch((e) => registrar('erro', `backup falhou: ${(e as Error).message}`))
+    return { motor, indexador, encerrarIpc }
+  }
+  let servicos = ligar()
+
   ipcMain.on('tema:mudou', (_e, tema: unknown) => {
     if (tema === 'escuro' || tema === 'claro') nativeTheme.themeSource = tema === 'escuro' ? 'dark' : 'light'
   })
 
-  const cfg = await lerConfig(b)
+  const responder = async <T>(fn: () => Promise<T>): Promise<Resposta<T>> => {
+    try {
+      return { ok: true, valor: await fn() }
+    } catch (e) {
+      return { ok: false, erro: (e as Error).message }
+    }
+  }
+
+  ipcMain.handle(CANAIS.perfisLer, () =>
+    responder(async (): Promise<PerfisVisao> => ({
+      ativo: perfis.ativo().id,
+      disponiveis: PERFIS.filter((p) => editais[p.id]).map((p) => ({ ...p, diasDeEstudo: perfis.diasDeEstudo(p.id) })),
+      instituicoes: PERFIS.map((p) => p.instituicao)
+    }))
+  )
+
+  ipcMain.handle(CANAIS.perfilTrocar, (evento: IpcMainInvokeEvent, id: unknown) =>
+    responder(async () => {
+      let desligado = false
+      let mudou = false
+      try {
+        mudou = await perfis.trocar(z.string().min(1).parse(id), async () => {
+          desligado = true
+          await servicos.encerrarIpc()
+          await servicos.motor.parar()
+          servicos.indexador.parar()
+        })
+      } finally {
+        // com ou sem erro, sempre fica um perfil ligado
+        if (desligado) servicos = ligar()
+      }
+      if (mudou) {
+        registrar('info', `perfil ativo: ${perfis.ativo().id}`)
+        setImmediate(() => evento.sender.reload())
+      }
+      return null
+    })
+  )
+
+  const cfg = await lerConfig(perfis.ativo().banco)
   nativeTheme.themeSource = cfg.tema === 'escuro' ? 'dark' : 'light'
   criarJanela(cfg.tema)
-
-  // varredura dos materiais ao abrir (SPEC 6.14); só se a pasta estiver configurada e fora do teste de fumaça
-  if (!argDados) void indexador.iniciar().catch((e) => registrar('erro', `indexação: ${(e as Error).message}`))
-
-  backupDiario(b, new Date().toISOString()).catch((e) => registrar('erro', `backup falhou: ${(e as Error).message}`))
 
   app.on('second-instance', (_e, argv) => {
     const [j] = BrowserWindow.getAllWindows()
@@ -104,9 +145,9 @@ app.whenReady().then(async () => {
     }
   })
   app.on('before-quit', () => {
-    motor.parar()
-    indexador.parar()
-    b.fechar()
+    void servicos.motor.parar()
+    servicos.indexador.parar()
+    perfis.fechar()
   })
 })
 

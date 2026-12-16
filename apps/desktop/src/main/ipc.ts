@@ -217,19 +217,33 @@ function mensagem(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-function lidar(canal: string, fn: (e: IpcMainInvokeEvent, ...args: unknown[]) => unknown): void {
-  ipcMain.handle(canal, async (evento, ...args) => {
-    try {
-      const valor = await fn(evento, ...args)
-      return { ok: true, valor: valor === undefined ? null : valor }
-    } catch (e) {
-      return { ok: false, erro: mensagem(e) }
-    }
-  })
-}
-
-export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedido: () => 'avaliacao' | null): void {
+/**
+ * Registra os canais do perfil ativo (trocando os do anterior). Devolve a função que encerra: recusa chamadas novas
+ * e espera as que estão em andamento, para o banco poder ser fechado.
+ */
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedido: () => 'avaliacao' | null, pastaDeBackup: (base: string) => string): () => Promise<void> {
   const agora = (): string => new Date().toISOString()
+  const emAndamento = new Set<Promise<unknown>>()
+  let encerrado = false
+
+  function lidar(canal: string, fn: (e: IpcMainInvokeEvent, ...args: unknown[]) => unknown): void {
+    const responder = async (evento: IpcMainInvokeEvent, args: unknown[]) => {
+      try {
+        const valor = await fn(evento, ...args)
+        return { ok: true, valor: valor === undefined ? null : valor }
+      } catch (e) {
+        return { ok: false, erro: mensagem(e) }
+      }
+    }
+    ipcMain.removeHandler(canal)
+    ipcMain.handle(canal, (evento, ...args) => {
+      if (encerrado) return { ok: false, erro: 'Trocando de perfil.' }
+      const p = responder(evento, args)
+      emAndamento.add(p)
+      void p.finally(() => emAndamento.delete(p))
+      return p
+    })
+  }
 
   lidar(CANAIS.configLer, () => lerConfig(b))
   lidar(CANAIS.configSalvar, (_e, p) => salvarConfig(b, esquemas.config.parse(p)))
@@ -239,7 +253,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     await salvarNiveis(b, d.niveis)
     await salvarDisponibilidade(b, d.disponibilidade)
     await salvarConfig(b, { pastaMateriais: d.pastaMateriais, pastaBackup: d.pastaBackup, regua: d.regua, onboardingConcluido: true, inicioUso: diaDeEstudo(agora()) })
-    await backupDiario(b, agora())
+    await backupDiario(b, agora(), false, pastaDeBackup)
     await motor.mudou('building_meta')
     return lerConfig(b)
   })
@@ -405,7 +419,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     return r
   })
   lidar(CANAIS.backupAgora, async () => {
-    const r = await backupDiario(b, agora(), true)
+    const r = await backupDiario(b, agora(), true, pastaDeBackup)
     if (!r) throw new Error('Configure a pasta de backup em Configurações.')
     return { arquivo: r }
   })
@@ -429,4 +443,9 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     const erro = await shell.openPath(z.string().min(1).parse(caminho))
     if (erro) throw new Error(erro)
   })
+
+  return async () => {
+    encerrado = true
+    await Promise.allSettled([...emAndamento])
+  }
 }

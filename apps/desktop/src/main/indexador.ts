@@ -19,13 +19,17 @@ export function criarIndexador(b: Banco, pastaDados: string, aoTerminar: () => v
   let relogio: NodeJS.Timeout | null = null
   let filho: Electron.UtilityProcess | null = null
 
+  let parado = false
+
   const avisar = (): void => {
+    if (parado) return // o que sobrar do perfil anterior não chega à janela do novo
     for (const j of BrowserWindow.getAllWindows()) j.webContents.send('materiais:estado', estado)
   }
 
   async function iniciar(): Promise<EstadoIndexador> {
     if (estado.rodando) return estado
     const cfg = await lerConfig(b)
+    if (parado) return estado
     if (!cfg.pastaMateriais) {
       estado.erro = 'Configure a pasta de materiais em Configurações.'
       return estado
@@ -65,6 +69,7 @@ export function criarIndexador(b: Banco, pastaDados: string, aoTerminar: () => v
     iniciar,
     estado: () => estado,
     parar: () => {
+      parado = true
       if (relogio) clearInterval(relogio)
       filho?.kill()
     }

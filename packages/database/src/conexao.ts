@@ -15,8 +15,13 @@ export type Banco = {
 
 export function abrirBanco(caminho: string): Banco {
   const raw = new DatabaseSync(caminho)
-  if (caminho !== ':memory:') raw.exec('pragma journal_mode = wal')
-  raw.exec('pragma foreign_keys = on; pragma busy_timeout = 5000;')
+  try {
+    if (caminho !== ':memory:') raw.exec('pragma journal_mode = wal')
+    raw.exec('pragma foreign_keys = on; pragma busy_timeout = 5000;')
+  } catch (e) {
+    raw.close() // arquivo estragado: não deixar o descritor preso
+    throw e
+  }
 
   const orm = drizzle(
     async (sql, params, method) => {
@@ -50,5 +55,5 @@ export function abrirBanco(caminho: string): Banco {
     return rodada
   }
 
-  return { raw, orm, transacao, fechar: () => raw.close() }
+  return { raw, orm, transacao, fechar: () => void (raw.isOpen && raw.close()) }
 }

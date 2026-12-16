@@ -1,0 +1,47 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><script src="tema.js"></script><style>
+.g{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.g>.cartao{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cp{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu)}
+.sel{border:1px solid var(--bd);border-radius:8px;padding:8px 11px;color:var(--tx);font-size:13.5px;background:var(--bg)}
+.cont{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ct{display:flex;flex-direction:column;gap:5px}.ct label{font-size:12px;font-weight:600}
+.ct div{display:grid;grid-template-columns:32px 1fr 32px;gap:4px}.ct div span{border:1px solid var(--bd);border-radius:6px;height:42px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.ct div span.v{font:700 18px 'JetBrains Mono';background:var(--bg)}
+.big{font:800 44px 'Plus Jakarta Sans';letter-spacing:-1px}
+.regua{position:relative;height:10px;border-radius:5px;background:var(--neutro)}.regua i{position:absolute;inset:0 28% 0 0;border-radius:5px;background:var(--ok)}
+.regua b{position:absolute;left:70%;top:-5px;bottom:-5px;width:2px;background:var(--tx)}
+.dica{font-size:12.5px;line-height:1.5}
+</style></head><body>
+<nav class="side"><div class="marca"><div class="app">MENTOR-IA POLICIAL</div><div class="lin"><img src="brasoes/pcpr.png" alt=""><div><b>PC-PR · Delegado</b><small>Múltipla escolha</small></div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></div></div>
+<a>Briefing<span>Ctrl 1</span></a>
+<a>Semana<span>Ctrl 3</span></a>
+<a>Cronômetro<span>Ctrl 2</span></a>
+<a>Arena<span>Ctrl 4</span></a>
+<a>Painéis<span>Ctrl 5</span></a>
+<a>Materiais<span>Ctrl 6</span></a>
+<a>Histórico<span>Ctrl 7</span></a>
+<a class="on">Registrar bateria<span>Ctrl B</span></a>
+<a>Simulados<span>Ctrl S</span></a>
+<a>Concurso<span></span></a>
+<a>Edital<span></span></a>
+<a>Configurações<span></span></a>
+<div style="margin-top:auto"></div><a>Atualizações<span style="color:var(--gold-tx)">● nova</span></a><a>Ajuda<span>F1</span></a></nav>
+<main class="main"><div class="sobre">REGISTRAR BATERIA · CTRL B</div><h1>Nova bateria</h1>
+<div class="g"><div class="cartao">
+<div class="campos"><label class="cp">Matéria<span class="sel">Direito Penal</span></label><label class="cp">Tópico (opcional)<span class="sel">Crimes contra a administração pública</span></label></div>
+<div class="campos"><div class="cp">Formato das questões<div class="seg" style="width:fit-content"><span>Certo ou Errado</span><span class="on">Múltipla escolha</span></div></div>
+<div></div></div>
+<div class="cont"><div class="ct"><label class="ok">Certas</label><div><span>−</span><span class="v">18</span><span>+</span></div></div>
+<div class="ct"><label class="al">Erradas</label><div><span>−</span><span class="v">6</span><span>+</span></div></div>
+<div class="ct"><label class="mu">Em branco</label><div><span>−</span><span class="v">1</span><span>+</span></div></div></div>
+<p class="mu dica">O formato padrão vem do perfil (Delegado PC-PR: múltipla escolha). Mude aqui quando a bateria for de outra banca.</p>
+</div>
+<div class="cartao"><h2>Resultado</h2>
+<div><div class="big num">72%</div><div class="mu" style="font-size:13px">de acerto · 18 de 25</div></div>
+<div class="regua" aria-label="Acerto 72% e régua 70%"><i></i><b></b></div>
+<div class="row" style="justify-content:space-between;font-size:12px"><span class="mu">0%</span><span>régua da múltipla escolha: <b class="num">70%</b></span><span class="mu">100%</span></div>
+<p class="dica"><b class="ok">Acima da régua.</b> Sem reforço desta vez.</p>
+<p class="mu dica">Na múltipla escolha o erro não desconta: o acerto é certas ÷ total. A régua dela fica em Configurações, separada da de Certo ou Errado (60% líquido).</p>
+<span class="btn pri" style="width:fit-content">Registrar bateria</span></div></div>
+</main></body></html>

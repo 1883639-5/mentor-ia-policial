@@ -1,6 +1,7 @@
-import { BarChart3, CircleHelp, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CircleHelp, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, Search, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
+import { SeletorPerfil } from './seletor-perfil'
 import { cx, Kbd } from './ui'
 
 export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideIcon }[] = [
@@ -26,17 +27,9 @@ export function BarraLateral() {
   return (
     <nav
       aria-label="Navegação principal"
-      className={cx('flex h-full shrink-0 flex-col gap-5 border-r border-bd bg-sf py-5 transition-[width] duration-200', recolhida ? 'w-[68px] px-3' : 'w-[232px] px-3.5')}
+      className={cx('flex h-full shrink-0 flex-col gap-3 overflow-y-auto border-r border-bd bg-sf py-[18px] transition-[width] duration-200 [scrollbar-width:thin] *:shrink-0', recolhida ? 'w-[68px] px-3' : 'w-[232px] px-3.5')}
     >
-      <div className={cx('flex items-center gap-2.5', recolhida ? 'justify-center' : 'px-1.5')}>
-        <ShieldCheck size={28} strokeWidth={1.8} className="shrink-0 text-gold" aria-hidden />
-        {!recolhida && (
-          <div className="flex flex-col">
-            <span className="font-titulo text-[15px] font-extrabold tracking-[-0.2px]">PF Mentor OS</span>
-            <span className="text-[11px] text-mu">Agente · Cebraspe</span>
-          </div>
-        )}
-      </div>
+      <SeletorPerfil recolhida={recolhida} />
 
       <button
         type="button"
@@ -67,7 +60,7 @@ export function BarraLateral() {
                 title={recolhida ? i.nome : undefined}
                 aria-label={recolhida ? i.nome : undefined}
                 className={cx(
-                  'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+                  'flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
                   recolhida ? 'justify-center' : 'px-2.5',
                   sel ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
                 )}
@@ -94,7 +87,7 @@ export function BarraLateral() {
         title={recolhida ? 'Ajuda (F1)' : undefined}
         aria-label={recolhida ? 'Ajuda (F1)' : undefined}
         className={cx(
-          'flex h-[38px] w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
+          'flex h-9 w-full cursor-pointer items-center gap-2 rounded-md border-0 text-sm',
           recolhida ? 'justify-center' : 'px-2.5',
           tela === 'ajuda' ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent font-medium text-tx hover:bg-bg'
         )}
