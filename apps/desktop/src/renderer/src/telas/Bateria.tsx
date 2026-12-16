@@ -7,6 +7,8 @@ import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
+import { usePerfis } from '../perfil'
+import { nomeDaCalculadora } from '../textos'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
@@ -41,6 +43,7 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
 
 export function Bateria() {
   const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar } = useEstado()
+  const { atual } = usePerfis()
   const [disciplinaId, setDisciplinaId] = useState(preBateria?.disciplinaId ?? '')
   const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
   const [agoraCampo] = useState(() => paraCampo(new Date().toISOString()))
@@ -238,8 +241,8 @@ export function Bateria() {
           </div>
         </Cartao>
 
-        <Cartao aria-label="Calculadora Cebraspe" className="col-span-2 flex flex-col gap-4 p-5">
-          <h2 className="m-0 font-titulo text-[15px] font-bold">Calculadora Cebraspe</h2>
+        <Cartao aria-label={nomeDaCalculadora(atual)} className="col-span-2 flex flex-col gap-4 p-5">
+          <h2 className="m-0 font-titulo text-[15px] font-bold">{nomeDaCalculadora(atual)}</h2>
           <div className="flex flex-col gap-0.5">
             <span className="text-xs text-mu">Nota líquida (C − E)</span>
             <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-gold-tx">{C - E}</span>

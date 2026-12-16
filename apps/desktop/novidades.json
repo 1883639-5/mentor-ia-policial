@@ -1,5 +1,31 @@
 [
   {
+    "versao": "0.2.0",
+    "data": null,
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "texto": "O app agora se chama Mentor-IA Policial, na janela, nas notificações, no atalho e no instalador. Seus dados continuam como estavam."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Se você fixou o app na barra de tarefas, fixe de novo depois de atualizar."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Ajuda, Edital, Painéis, Simulados e primeiro uso mostram os textos e o brasão do concurso do perfil aberto."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "O Inspetor Coruja passa a ficar só dentro do app: a integração com o Escritório de Agentes foi desativada. A avaliação quinzenal, os recados e as notificações continuam."
+      },
+      {
+        "tipo": "correcao",
+        "texto": "Na Ajuda, voltou um link que faltava em \"Veja também\", no artigo sobre registrar só o tempo."
+      }
+    ]
+  },
+  {
     "versao": "0.1.0",
     "data": "2026-12-16",
     "itens": [

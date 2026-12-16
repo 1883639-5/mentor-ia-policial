@@ -28,7 +28,6 @@ import {
   salvarConfig,
   salvarDisponibilidade,
   salvarNiveis,
-  statusCoruja,
   type Banco,
   type Edital
 } from '../src/index'
@@ -74,7 +73,6 @@ describe('6.3 Falso Domínio no banco', () => {
     expect(alertas.find((a) => a.tipo === 'falso_dominio')?.texto).toBe(
       'Falso domínio em Direito Constitucional: nível 4 → 3. Entrou um Mapeamento de 60 min na quarta e um Reforço Intenso de 48 h.'
     )
-    expect((await statusCoruja(b, mais(1), { estado: 'auditing_metrics', em: mais(1) })).evento.estado).toBe('alert_reinforcement')
 
     // não dispara de novo para as mesmas duas baterias
     expect(await falsoDominioDaBateria(b, s2.id, mais(2))).toBeNull()
@@ -215,7 +213,6 @@ describe('6.9 Arena no banco', () => {
     for (const c of fila.slice(0, 5)) await responderCard(b, { cardId: c.id, confianca: 4, elapsedMs: 5000 }, mais(0.5))
     expect(await resumoArena(b, mais(0.6))).toMatchObject({ devidos: 15, novos: 15 })
     expect((await briefingDoMotor(b, mais(0.6))).arena).toMatchObject({ devidos: 15 })
-    expect((await statusCoruja(b, mais(0.6), { estado: 'auditing_metrics', em: mais(0.6) })).metricas.cardsDevidos).toBe(15)
   })
 })
 

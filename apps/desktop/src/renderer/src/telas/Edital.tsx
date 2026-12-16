@@ -7,6 +7,7 @@ import { EditorBizu } from '../componentes/bizu'
 import { Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { formatarPct } from '../formato'
+import { usePerfis } from '../perfil'
 import { LegendaNiveis, SeletorNivel } from './Onboarding'
 
 // SPEC 6.10 — conclusão por tópico e Bizu (4.8). Prévia da Fase 3 aprovada.
@@ -183,6 +184,7 @@ function Conclusao() {
 
 export function Edital() {
   const { disciplinas, config, avisar, recarregar } = useEstado()
+  const { atual } = usePerfis()
   const [blocos, setBlocos] = useState<Bloco[]>([])
 
   useEffect(() => {
@@ -208,7 +210,7 @@ export function Edital() {
       </p>
       <Conclusao />
       <h2 className="m-0 mt-2 font-titulo text-lg font-bold">Blocos e níveis</h2>
-      <p className="m-0 max-w-[760px] text-sm text-mu">Tópicos do edital de Agente de 2025. As questões por disciplina são as da prova de 2025, aproximadas pelos dossiês estratégicos de cada disciplina.</p>
+      {atual.notaDoEdital && <p className="m-0 max-w-[760px] text-sm text-mu">{atual.notaDoEdital}</p>}
       {blocos.map((b) => {
         const ds = disciplinas.filter((d) => d.bloco === b.id)
         return (

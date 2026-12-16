@@ -335,8 +335,8 @@ export function marcarAvaliacaoLida(b: Banco, id: string, agora: string): void {
 }
 
 export type ResumoMentor = {
-  /** a avaliação mais recente, para o Briefing e o Coruja */
-  ultima: { id: string; periodo: Periodo; tom: TomAvaliacao; lida: boolean; recadoCurto: string; cumpridos: number; total: number; orientacoes: number; primeiraOrientacao: string | null } | null
+  /** a avaliação mais recente, para o Briefing */
+  ultima: { id: string; periodo: Periodo; tom: TomAvaliacao; lida: boolean; recadoCurto: string; cumpridos: number; total: number; orientacoes: number } | null
   /** compromissos da quinzena em curso, medidos até agora */
   andamento: { dia: number; de: number; confereEm: string; itens: CompromissoMedido[] } | null
 }
@@ -354,8 +354,7 @@ export async function resumoMentor(b: Banco, agora: string): Promise<ResumoMento
     recadoCurto: a.recado.split(/(?<=\.)\s/).slice(0, 2).join(' '),
     cumpridos: medidos.filter((c) => c.resultado === 'cumprido').length,
     total: medidos.length,
-    orientacoes: a.orientacoes.length,
-    primeiraOrientacao: a.orientacoes[0]?.titulo ?? null
+    orientacoes: a.orientacoes.length
   }
   const inicio = somarDias(a.periodo.inicio, DIAS_QUINZENA)
   const fim = somarDias(inicio, DIAS_QUINZENA - 1)

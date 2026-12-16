@@ -1,9 +1,9 @@
 {
   "name": "@pf/desktop",
-  "productName": "PF Mentor OS",
+  "productName": "Mentor-IA Policial",
   "version": "0.1.0",
   "private": true,
-  "description": "Mentor diário para o concurso de Agente da Polícia Federal",
+  "description": "Mentor diário de estudos para concursos policiais",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
@@ -12,7 +12,8 @@
     "dist": "electron-vite build && electron-builder --win --publish never --config electron-builder.yml",
     "lancar": "node scripts/lancar.mjs",
     "spike:extracao": "node scripts/spike-extracao.mjs",
-    "fumaca": "electron-vite build && node scripts/fumaca.mjs"
+    "fumaca": "electron-vite build && node scripts/fumaca.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
@@ -43,6 +44,7 @@
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "unpdf": "3.1.0",
-    "vite": "8.4.3"
+    "vite": "8.4.3",
+    "vitest": "5.1.2"
   }
 }

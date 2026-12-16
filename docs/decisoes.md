@@ -341,3 +341,14 @@ Plano em `docs/plano-perfis.md`; prévias aprovadas em `docs/design/previas/perf
 - **Novidades** — uma fonte só, `apps/desktop/novidades.json`. A lista vai dentro do app e, em JSON, nas notas do `latest.yml`, para o app mostrar o que muda antes de atualizar.
 - **Lançamento** — `pnpm lancar` publica com `gh release create`, usando o login do GitHub CLI. Substitui a chave em variável de ambiente prevista no plano. `--ensaio` só gera o instalador.
 - **Conferido** — o app empacotado baixou uma versão falsa de um servidor local e ficou "pronta". A instalação em si só será testada com a primeira atualização publicada.
+
+## Perfis, Etapa 2: nome, textos do perfil e fim do Coruja no Escritório (2026-12-16)
+
+- **Coruja no Escritório desativado** em todas as versões, sem opção em Configurações. Saíram o `coruja-status.json`, o `--avaliacao` e o artigo da Ajuda. O app apaga o arquivo antigo a cada abertura (e não só na primeira), para valer também se uma versão anterior for aberta de novo.
+- **Nome** — Mentor-IA Policial em tudo o que aparece: janela, barra lateral, notificações, atalhos, instalador e executável. `appId` e `%APPDATA%\pf-mentor-os` não mudam. O app instalado passa a declarar o `appId` como identidade no Windows, para a notificação sair com o nome do atalho. O ícone não mudou: o escudo com a estrela não é de nenhuma corporação.
+- **Atualização por cima** — ensaiada com dois instaladores de teste (identificador próprio): o antigo instalado e o novo aplicado em silêncio, como o atualizador faz. Ficou uma entrada só em "Aplicativos instalados", os atalhos antigos foram trocados pelos novos e nenhum atalho ficou órfão. Consequências:
+  - a pasta de instalação continua com o nome antigo em quem já tinha o app;
+  - um atalho fixado na barra de tarefas se perde (o executável muda de nome);
+  - a primeira atualização baixa o instalador inteiro, porque o nome do arquivo mudou;
+  - rodar o instalador à mão por cima de uma instalação antiga cria uma subpasta com o nome novo dentro da antiga (o app atualizado sozinho não passa por essa tela).
+- **Textos do concurso** — a Ajuda é montada a partir do perfil aberto; nomes dos blocos e a nota da tela Edital viraram campos do `perfil.json` (`blocos`, `notaDoEdital`). `apps/desktop` ganhou testes próprios (`vitest`) para esses textos.

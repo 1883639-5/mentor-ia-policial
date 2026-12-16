@@ -52,7 +52,7 @@ Junta o pedido novo com o plano anterior (distribuir o app e abrir para outros e
 4. **"IA" no nome (decidido: Mentor-IA Policial).** O app hoje funciona sem IA, e a Ajuda diz isso. O nome antecipa a Fase 5.
 5. **Nome novo e instalação atual.** Se o identificador interno do app (`br.pfmentor.os`) mudar, o Windows instala um segundo programa ao lado do antigo. Plano: manter o identificador interno e trocar só o nome visível, o atalho e o ícone. A pasta de dados (`%APPDATA%\pf-mentor-os`) é fixa no código, então nada se perde.
 6. **Seus dados atuais.** Na primeira abertura da versão nova, o banco atual vira o perfil **PF · Agente**, depois de um backup automático.
-7. **Coruja no Escritório.** É seu, não de quem baixar o app. Passa a ser uma opção em Configurações, desligada por padrão, e o artigo da Ajuda só aparece quando ela está ligada.
+7. **Coruja no Escritório (decidido em 2026-12-16: desativado).** Sai de todas as versões, sem opção em Configurações, junto com o artigo da Ajuda. O app apaga o `coruja-status.json` antigo na abertura. O Inspetor Coruja continua dentro do app.
 8. **Textos que citam a PF.** Primeiro uso, Edital, Painéis, Simulados, a barra lateral e a Ajuda citam PF, Agente ou Cebraspe. Eles passam a ler o perfil. A Ajuda ganha trechos por banca.
 
 ## Prévias (aprovadas em 2026-12-15)
@@ -104,7 +104,7 @@ Escala: 1 = a sessão de blocos e Ajuda.
 |---|---|---|
 | 0 | Prévias em claro e escuro: perfil no topo, "Qual concurso?", Concurso e Atualizações | ¼ |
 | 1 | Perfis: pasta por perfil, migração dos seus dados, troca de perfil, primeiro uso | ¾ |
-| 2 | Nome, emblemas e textos lidos do perfil (Ajuda incluída); Coruja opcional | ½ |
+| 2 | Nome, emblemas e textos lidos do perfil (Ajuda incluída); Coruja no Escritório desativado. **Feita em 2026-12-16** | ½ |
 | 3 | Atualização automática, página de Atualizações e script de lançamento | ½ |
 | 4 | Página Concurso | ½ |
 | 5 | Conteúdo dos perfis PRF, Delegado PC-PR e Cadete PM-PR (a partir dos seus PDFs) | ¾ a 1¼, conforme o tamanho dos dossiês |
@@ -131,3 +131,4 @@ Para a etapa 5, você coloca numa pasta, para cada concurso (PRF, Delegado PC-PR
 - **GitHub**: repositório inteiro público, depois de uma revisão de dados pessoais.
 - **Nome**: Mentor-IA Policial.
 - **Quarto perfil**: Cadete da PM-PR, em múltipla escolha.
+- **Coruja no Escritório (2026-12-16)**: desativado para todas as versões, sem opção para religar. O personagem (avaliação quinzenal, recados e notificações) continua.

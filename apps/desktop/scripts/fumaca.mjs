@@ -76,6 +76,11 @@ const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
   }
 }
 
+// Como a 0.1.0 deixava: o status que o Escritório lia fica na raiz dos dados.
+const statusAntigo = ['coruja-status.json', 'coruja-status.json.tmp'].map((n) => join(dados, n))
+for (const arquivo of statusAntigo) writeFileSync(arquivo, '{"schemaVersion":2}')
+const semStatus = () => !statusAntigo.some((arquivo) => existsSync(arquivo))
+
 let app = await electron.launch({ args: argumentos, cwd: raiz })
 try {
   // Diálogos nativos não são automatizáveis: o main devolve a pasta temporária.
@@ -107,6 +112,8 @@ try {
 
   // Onboarding: concurso (p2) e depois pastas
   await page.getByRole('heading', { name: 'Qual concurso você vai prestar?' }).waitFor()
+  verificar(semStatus(), 'o coruja-status.json antigo é apagado na abertura')
+  verificar((await page.title()) === 'Mentor-IA Policial', 'a janela se chama Mentor-IA Policial')
   verificar((await page.getByRole('radio').count()) === 4, 'com os editais de teste, os quatro concursos aparecem')
   verificar(await page.getByRole('radio', { name: /Polícia Federal/ }).first().isChecked(), 'PF vem marcado')
   verificar((await page.getByText(/sem vínculo com a Polícia Federal/).count()) === 1, 'aviso de app independente no primeiro uso')
@@ -119,6 +126,7 @@ try {
   saida = saidas[1]
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('heading', { name: 'Onde ficam os seus arquivos?' }).waitFor()
+  verificar((await page.getByText('Mentor-IA Policial', { exact: true }).count()) === 1, 'o primeiro uso mostra o nome novo')
   await capturar('01-onboarding-pastas', false)
   await page.getByRole('button', { name: 'Escolher' }).nth(1).click()
   await page.getByText(pastaBackup).waitFor()
@@ -142,6 +150,7 @@ try {
   for (const c of ['Desconhecimento', 'Desconhecimento', 'Falta de atenção', 'Esquecimento']) await page.getByRole('button', { name: `Aumentar ${c}` }).click()
   verificar((await page.getByText('4 de 4 classificadas').count()) === 1, 'causas somam as erradas')
   verificar((await page.getByText('Equilibrado').count()) === 1, 'EX-01 classificado como equilibrado')
+  verificar((await page.getByRole('heading', { name: 'Calculadora Cebraspe' }).count()) === 1, 'a calculadora leva o nome da banca do perfil')
   await capturar('05-bateria')
   await page.keyboard.press('Control+Enter')
   await page.getByText(/nota líquida 10 em 20/).waitFor()
@@ -168,6 +177,7 @@ try {
     await page.getByLabel(`Erradas em ${d}`, { exact: true }).fill(String(e))
     await page.getByLabel(`Em branco em ${d}`, { exact: true }).fill(String(b))
   }
+  verificar((await page.getByPlaceholder('Ex.: Simulado 4 · Agente PF').count()) === 1, 'Simulados usa o cargo e a sigla do perfil')
   await capturar('06-simulado')
   await page.keyboard.press('Control+Enter')
   await page.getByText(/nota líquida 38 de 120/).waitFor()
@@ -313,6 +323,7 @@ try {
   await page.getByRole('button', { name: 'Edital' }).click()
   await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
   await page.getByRole('button', { name: /Direito Constitucional/ }).first().click()
+  verificar((await page.getByText(/Tópicos do edital de Agente de 2025/).count()) === 1, 'Edital mostra a nota do perfil PF')
   await capturar('06-edital')
 
   // Bizu num bloco da semana (4.8)
@@ -392,6 +403,7 @@ try {
   await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
   await page.waitForTimeout(400)
   verificar((await page.getByText('Corte de referência').count()) >= 1, 'Benchmark mostra o corte de referência cadastrado')
+  verificar((await page.getByRole('cell', { name: 'III · Contabilidade' }).count()) === 1, 'Painéis usa os nomes dos blocos do perfil')
   await capturar('03-paineis-benchmark')
   for (const [aba, arq] of [['Desempenho', '04-paineis-desempenho'], ['Padrão de Erros', '05-paineis-erros'], ['Jornada', '06-paineis-jornada'], ['Favoritas', '07-paineis-favoritas']]) {
     await page.getByRole('navigation', { name: 'Painéis' }).getByRole('button', { name: aba, exact: true }).click()
@@ -517,12 +529,11 @@ try {
   const cfg = await page.evaluate(() => window.pf.configLer())
   verificar(cfg.ok && cfg.valor.tema === 'claro', 'Ctrl Shift L troca e grava o tema')
 
-  // Fase 2: meta da semana gerada, reforços do simulado, status do Coruja
+  // Fase 2: meta da semana gerada e reforços do simulado
   const sem = await page.evaluate(() => window.pf.semanaLer())
   verificar(sem.ok && sem.valor.metaId !== null && sem.valor.itens.length > 0, `meta da semana gerada (${sem.ok ? sem.valor.itens.length : 0} itens)`)
   verificar(sem.ok && sem.valor.bandeja.some((i) => i.kind === 'reinforcement'), 'reforços do simulado na bandeja')
-  const coruja = JSON.parse(readFileSync(join(dados, 'coruja-status.json'), 'utf8'))
-  verificar(coruja.schemaVersion === 2 && typeof coruja.fala.texto === 'string', `coruja-status.json gravado: "${coruja.fala.texto}"`)
+  verificar(semStatus(), 'o app não grava mais o coruja-status.json')
 
   // ───────── Planejamento (SPEC 6.15–6.18): card aberto, assistente, Ciclo e incidência no Edital ─────────
   await page.keyboard.press('Control+Shift+L') // volta ao tema escuro (o teste acima deixou o claro)
@@ -648,8 +659,6 @@ try {
   await page.evaluate((id) => window.pf.avaliacaoRefazer(id), atual.id)
   const medida = (await page.evaluate(() => window.pf.avaliacaoLer())).valor.avaliacao
   verificar(medida.compromissos.length > 0 && medida.compromissos.some((x) => x.resultado !== 'sem_medida'), `compromissos anteriores medidos (${medida.compromissos.length}); tom ${medida.tom}`)
-  const status = JSON.parse(readFileSync(join(dados, 'coruja-status.json'), 'utf8'))
-  verificar(status.avaliacao?.lida === false && typeof status.avaliacao.tom === 'string', 'coruja-status.json leva a avaliação não lida')
 
   await page.keyboard.press('Control+1')
   await page.getByRole('button', { name: 'Ler avaliação' }).waitFor()
@@ -738,6 +747,13 @@ try {
   verificar(true, 'o Ctrl+K encontra artigos da Ajuda')
   await page.keyboard.press('Escape')
 
+  const indice = page.getByRole('navigation', { name: 'Artigos da ajuda' })
+  await indice.getByRole('button', { name: 'O que é o Mentor-IA Policial' }).click()
+  verificar((await page.getByRole('article').getByText('Polícia Federal · Agente').count()) === 1, 'a Ajuda apresenta o concurso do perfil PF')
+  verificar((await indice.getByRole('button', { name: /Escritório/ }).count()) === 0, 'o artigo do Coruja no Escritório saiu da Ajuda')
+  saida = saidas[9]
+  await capturar('03-ajuda-pf')
+
   // ───────── Perfis por concurso (docs/plano-perfis.md, Etapa 1) ─────────
   saida = saidas[9]
   const registros = async (janela) => (await janela.evaluate(() => window.pf.historicoListar({ de: '2020-01-01', ate: '2099-12-31' }))).valor.itens.length
@@ -788,6 +804,25 @@ try {
   await capturar('07-perfil-prf')
   verificar(existsSync(join(pastaBackup, 'prf')), 'o backup do PRF vai para uma subpasta própria')
 
+  await page.keyboard.press('F1')
+  await page.getByRole('navigation', { name: 'Artigos da ajuda' }).getByRole('button', { name: 'O que é o Mentor-IA Policial' }).click()
+  const artigoPRF = await page.getByRole('article').innerText()
+  verificar(artigoPRF.includes('Polícia Rodoviária Federal · Policial') && !/Agente|Polícia Federal/.test(artigoPRF), 'no PRF, a Ajuda não fala do concurso da PF')
+  await capturar('08-ajuda-prf')
+  await page.getByRole('button', { name: 'Edital', exact: true }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  verificar((await page.getByText(/edital de Agente/).count()) === 0, 'no PRF, o Edital não mostra a nota da PF')
+  await capturar('09-edital-prf')
+  await page.keyboard.press('Control+5')
+  await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
+  await page.getByRole('cell', { name: /^Bloco I( |$)/ }).waitFor()
+  verificar((await page.getByRole('cell', { name: /Gerais e Direitos|Contabilidade/ }).count()) === 0, 'no PRF, os blocos não levam os nomes da PF')
+  await page.keyboard.press('Control+s')
+  await page.getByPlaceholder('Ex.: Simulado 4 · Policial PRF').waitFor()
+  verificar(true, 'no PRF, o exemplo de simulado usa o cargo e a sigla dele')
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+
   // PRF → PF: nada se perde
   await seletor.click()
   await popup.getByRole('button', { name: /Polícia Federal · Agente/ }).click()
@@ -805,17 +840,10 @@ try {
   await page.getByRole('button', { name: /^Concurso: PF · Agente/ }).waitFor()
   const reg = JSON.parse(readFileSync(join(dados, 'perfis.json'), 'utf8'))
   verificar(reg.ultimo === 'pf-agente' && reg.criados.join() === 'pf-agente,prf', 'perfis.json guarda o último usado e os criados')
-  verificar(existsSync(join(dados, 'coruja-status.json')) && !existsSync(join(dados, 'perfis', 'prf', 'coruja-status.json')), 'coruja-status.json continua na raiz dos dados')
-
-  // "Ler avaliação" do Escritório: abrir o app com --avaliacao cai direto nela
-  await app.close()
-  app = await electron.launch({ args: [...argumentos, '--avaliacao'], cwd: raiz })
-  const outra = await app.firstWindow()
-  await outra.getByRole('heading', { name: 'Avaliação da quinzena', exact: true }).waitFor()
-  verificar(true, '--avaliacao abre direto na avaliação')
+  verificar(semStatus(), 'trocar de perfil também não grava o coruja-status.json')
 
   // Migração no app de verdade: volta o banco ao lugar antigo (como na versão anterior) e abre de novo
-  const antesDeMudar = await registros(outra)
+  const antesDeMudar = await registros(page)
   await app.close()
   for (const s of ['', '-wal', '-shm']) {
     const de = join(dados, 'perfis', 'pf-agente', `pf-mentor.db${s}`)

@@ -22,7 +22,6 @@ import {
   salvarConfig,
   salvarDisponibilidade,
   salvarNiveis,
-  statusCoruja,
   verificarPrazos,
   uuidv7,
   schema,
@@ -214,16 +213,5 @@ describe('6.6 Modo Atraso no banco', () => {
     const depois = await lerSemana(b, AGORA)
     expect(depois.itens.some((i) => i.status === 'pendente' && i.prioridade === 'dispensavel' && i.kind !== 'deepening')).toBe(false)
     expect(depois.bandeja.length).toBeGreaterThanOrEqual(n)
-  })
-})
-
-describe('9.6 status do Coruja', () => {
-  it('reforço com menos de 24 h deixa o Coruja em alerta', async () => {
-    const s = await bateria('contabilidade', 9, 5, 6)
-    await reforcoDaBateria(b, s.id, AGORA)
-    const st = await statusCoruja(b, mais(30), { estado: 'auditing_metrics', em: mais(30) })
-    expect(st).toMatchObject({ schemaVersion: 2, evento: { estado: 'alert_reinforcement' }, modoAtraso: false })
-    expect(st.fala.texto).toBe('Reforço Intenso de Contabilidade expira em 18 h. Prioridade máxima.')
-    expect(st.metricas.notaProjetada).not.toBeNull()
   })
 })

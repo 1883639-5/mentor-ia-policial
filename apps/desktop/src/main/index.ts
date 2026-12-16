@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { abrirGerenciadorDePerfis, lerConfig, PERFIL_PADRAO, type GerenciadorDePerfis } from '@pf/database'
+import { abrirGerenciadorDePerfis, apagarStatusDoEscritorio, lerConfig, type GerenciadorDePerfis } from '@pf/database'
 import { z } from 'zod'
 import { CANAIS, type PerfisVisao, type Resposta } from '../shared/canais'
 import { registrarIpc } from './ipc'
@@ -12,11 +12,14 @@ import { criarIndexador } from './indexador'
 import { iniciarMotor } from './motor'
 import { editaisDisponiveis, PERFIS } from './perfis'
 
-// Dados em %APPDATA%\pf-mentor-os (SPEC 2.1). --dados=<pasta> usa outra pasta (teste de fumaça).
+// Dados em %APPDATA%\pf-mentor-os (SPEC 2.1): a pasta não muda com o nome do app. --dados=<pasta> usa outra pasta (teste de fumaça).
 const argDados = process.argv.find((a) => a.startsWith('--dados='))
 app.setPath('userData', argDados ? argDados.slice('--dados='.length) : join(app.getPath('appData'), 'pf-mentor-os'))
 const argEditais = process.argv.find((a) => a.startsWith('--editais-teste='))
 const argAtualizacao = process.argv.find((a) => a.startsWith('--atualizacao-teste='))
+
+// O instalador grava este id no atalho: é dele que o Windows tira o nome mostrado nas notificações.
+if (app.isPackaged) app.setAppUserModelId('br.pfmentor.os')
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -28,7 +31,7 @@ function criarJanela(tema: 'escuro' | 'claro'): BrowserWindow {
     height: 800,
     minWidth: 1024,
     minHeight: 680,
-    title: 'PF Mentor OS',
+    title: 'Mentor-IA Policial',
     backgroundColor: FUNDO[tema],
     autoHideMenuBar: true,
     show: false,
@@ -54,6 +57,12 @@ app.whenReady().then(async () => {
   const raiz = app.getPath('userData')
   mkdirSync(raiz, { recursive: true })
   iniciarLog(raiz)
+  // O Coruja no Escritório foi desativado: o status antigo sai, para o Escritório não mostrar dados parados.
+  try {
+    if (apagarStatusDoEscritorio(raiz)) registrar('info', 'coruja-status.json antigo apagado')
+  } catch (e) {
+    registrar('erro', `não apaguei o coruja-status.json: ${(e as Error).message}`)
+  }
 
   const editais = editaisDisponiveis(argDados && argEditais ? argEditais.slice('--editais-teste='.length) : null)
   let perfis: GerenciadorDePerfis
@@ -65,21 +74,12 @@ app.whenReady().then(async () => {
     return
   }
 
-  // "Ler avaliação" no Escritório abre o app com --avaliacao; a janela busca o pedido quando estiver pronta.
-  let pedido: 'avaliacao' | null = process.argv.includes('--avaliacao') ? 'avaliacao' : null
-  const pegarPedido = (): 'avaliacao' | null => {
-    const p = pedido
-    pedido = null
-    return p
-  }
-
   /** Tudo o que usa o banco do perfil ativo: motor, indexador, IPC e backup. */
   function ligar() {
-    const { id, banco, pasta } = perfis.ativo()
-    // o coruja-status.json continua na raiz dos dados, onde o Escritório já lê; o Coruja acompanha só o perfil PF
-    const motor = iniciarMotor(banco, raiz, id === PERFIL_PADRAO)
+    const { banco, pasta } = perfis.ativo()
+    const motor = iniciarMotor(banco)
     const indexador = criarIndexador(banco, pasta, () => undefined)
-    const encerrarIpc = registrarIpc(banco, motor, indexador, pegarPedido, perfis.pastaDeBackup)
+    const encerrarIpc = registrarIpc(banco, motor, indexador, perfis.pastaDeBackup)
 
     // varredura dos materiais ao abrir (SPEC 6.14); só se a pasta estiver configurada e fora do teste de fumaça
     if (!argDados) void indexador.iniciar().catch((e) => registrar('erro', `indexação: ${(e as Error).message}`))
@@ -180,15 +180,11 @@ app.whenReady().then(async () => {
     })
   }
 
-  app.on('second-instance', (_e, argv) => {
+  app.on('second-instance', () => {
     const [j] = BrowserWindow.getAllWindows()
     if (j) {
       if (j.isMinimized()) j.restore()
       j.focus()
-      if (argv.includes('--avaliacao')) {
-        pedido = 'avaliacao'
-        j.webContents.send('abrir:pedido')
-      }
     }
   })
   // Espera o ciclo do motor em andamento (até 3 s) antes de fechar o banco.

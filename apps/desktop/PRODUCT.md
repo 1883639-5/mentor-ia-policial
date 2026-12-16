@@ -28,7 +28,7 @@ Mesa de estudo, sessões de 1 a 4 horas, muitas vezes à noite. Fluxo diário: B
 
 ## Brand Commitments
 - Dois temas, claro e escuro, alternáveis, ambos completos em toda tela.
-- Nome do produto: PF Mentor OS; personagem Inspetor Coruja.
+- Nome do produto: Mentor-IA Policial; personagem Inspetor Coruja.
 
 ## Evidence on Hand
 - Edital oficial 2025 em `data/perfis/pf-agente/edital.json`; dossiês estratégicos e aulas na pasta de materiais do usuário.

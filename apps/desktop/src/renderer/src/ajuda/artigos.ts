@@ -1,6 +1,8 @@
-// Conteúdo da tela Ajuda (plano em docs/plano-blocos-ajuda.md). Escrito para qualquer pessoa que estude para a PF:
-// sem dados pessoais; os números vêm das regras da SPEC (Seção 6). Markdown enxuto: títulos (##), listas, **negrito**
-// e "> " para um destaque.
+// Conteúdo da tela Ajuda (plano em docs/plano-blocos-ajuda.md). Escrito para qualquer pessoa que estude para um concurso
+// policial: sem dados pessoais; o que muda com o concurso vem do perfil; os números vêm das regras da SPEC (Seção 6).
+// Markdown enxuto: títulos (##), listas, **negrito** e "> " para um destaque.
+import type { Perfil } from '@pf/database'
+import { NOME_DO_APP, nomeDaCalculadora } from '../textos'
 
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
@@ -8,17 +10,22 @@ export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
-export const ARTIGOS: ArtigoAjuda[] = [
+export function artigosDaAjuda(perfil: Perfil): ArtigoAjuda[] {
+  const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
+  const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
+  const naBanca = perfil.banca ? `No ${perfil.banca}` : 'Com a nota líquida'
+  const daConta = perfil.banca ? `do ${perfil.banca}` : 'da nota líquida'
+  return [
   // ───────────── Começando ─────────────
   {
     id: 'o-que-e',
     grupo: 'Começando',
-    titulo: 'O que é o PF Mentor',
-    texto: `O PF Mentor é um mentor de estudos para o concurso de Agente da Polícia Federal (banca Cebraspe). Ele monta o seu plano, acompanha o que você estuda e cobra o combinado, sem depender de internet nem de IA.
+    titulo: `O que é o ${NOME_DO_APP}`,
+    texto: `O ${NOME_DO_APP} é um mentor de estudos para concursos policiais. O perfil aberto é ${concurso}. Ele monta o seu plano, acompanha o que você estuda e cobra o combinado, sem depender de internet nem de IA.
 
 ## O que ele faz por você
 - Monta a **semana de estudo** a partir do edital, do seu nível em cada matéria e das horas que você tem.
-- Registra **baterias de questões** e **simulados** com a nota líquida do Cebraspe (cada erro anula um acerto).
+- Registra **baterias de questões** e **simulados** com a nota líquida ${daConta} (cada erro anula um acerto).
 - Cria **reforços com prazo** quando o desempenho fica abaixo da régua.
 - Percebe o **falso domínio**: quando você acha que sabe uma matéria, mas as questões mostram o contrário.
 - Revisa o conteúdo com **flashcards** na Arena.
@@ -34,7 +41,7 @@ Você só precisa fazer duas coisas: **estudar o que está no plano** e **regist
     id: 'primeiro-uso',
     grupo: 'Começando',
     titulo: 'Primeiro uso',
-    texto: `Na primeira abertura, o app pede quatro coisas. Todas podem ser mudadas depois em Configurações.
+    texto: `Na primeira abertura, você escolhe o **concurso** e depois o app pede quatro coisas. Todas elas podem ser mudadas em Configurações, e o concurso se troca no topo da barra lateral.
 
 ## 1. Seu nível em cada matéria
 De 1 a 4:
@@ -287,7 +294,7 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
   {
     id: 'bateria',
     grupo: 'Estudar e registrar',
-    titulo: 'Bateria de questões e calculadora Cebraspe',
+    titulo: `Bateria de questões e ${calculadora}`,
     texto: `Uma bateria é um conjunto de questões de uma matéria (e, se quiser, de um tópico) resolvidas de uma vez. Registre em **Registrar bateria** (Ctrl B).
 
 ## O que informar
@@ -297,7 +304,7 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
 - quando viu o gabarito (após cada questão, ao final ou não consultou);
 - a **causa de cada erro** (a soma das causas é igual ao número de erradas).
 
-## A conta do Cebraspe
+## A conta ${daConta}
 - **Nota líquida** = certas − erradas. Cada erro anula um acerto.
 - **Aproveitamento líquido (AL)** = nota líquida ÷ total de questões.
 - **Taxa de acerto** = certas ÷ respondidas.
@@ -308,7 +315,7 @@ A calculadora classifica o seu jeito de responder:
 - **Conservador demais**: responde menos de 70% e acerta 85% ou mais do que responde. Você está deixando pontos na mesa.
 - **Equilibrado**: os outros casos.
 
-> No Cebraspe, responder só compensa quando a sua chance de acerto passa de 50%.
+> ${naBanca}, responder só compensa quando a sua chance de acerto passa de 50%.
 
 Bateria com 10 questões ou mais é **válida**: conta para o edital, os reforços e o falso domínio.`,
     veja: ['causas', 'reforcos', 'falso-dominio']
@@ -343,7 +350,7 @@ Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`
 ## Errou um registro?
 - **Desfazer registro** no card apaga as sessões dele e o devolve a pendente.
 - Baterias se editam ou se excluem no **Histórico** (Ctrl 7).`,
-    veja: ['cronometro', 'historico']
+    veja: ['cronometro', 'edital']
   },
   {
     id: 'bizu',
@@ -361,7 +368,7 @@ Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, 
     texto: `A Arena (Ctrl 4) é a revisão diária de flashcards, de 10 a 15 minutos. O agendamento usa o algoritmo FSRS: cada card volta no momento em que você está para esquecê-lo, buscando 90% de lembrança, com intervalo máximo de 180 dias. Entram até 20 cards novos por dia.
 
 ## Dois tipos de card
-- **Cebraspe**: uma afirmativa que você julga **Certo** ou **Errado**. Se errar, o app mostra a pegadinha e o fundamento e o card volta logo. Se acertar, você diz se foi com dúvida, com certeza ou fácil.
+- **Certo ou Errado**: uma afirmativa que você julga **Certo** ou **Errado**. Se errar, o app mostra a pegadinha e o fundamento e o card volta logo. Se acertar, você diz se foi com dúvida, com certeza ou fácil.
 - **Pergunta e resposta**: você pensa, revela a resposta e diz como foi.
 
 ## De onde vêm os cards
@@ -480,17 +487,6 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
     veja: ['primeiro-uso']
   },
   {
-    id: 'coruja',
-    grupo: 'Sistema',
-    titulo: 'Inspetor Coruja no Escritório',
-    texto: `Quem usa o Escritório de Agentes vê o **Inspetor Coruja** numa das mesas. O PF Mentor grava um arquivo de status, e o Escritório só o lê. Por isso, o Coruja continua avisando mesmo com o app fechado.
-
-O balão mostra um aviso por vez, do mais urgente ao mais calmo: reforço com menos de 24 h, avaliação não lida (borda vermelha quando é bronca), alertas, andamento dos compromissos e a fala do dia. **Ciente** esconde o aviso até o dia seguinte; **Abrir PF Mentor** e **Ler avaliação** abrem o app.
-
-O Escritório é opcional: o PF Mentor funciona sem ele.`,
-    veja: ['avaliacao']
-  },
-  {
     id: 'atalhos',
     grupo: 'Sistema',
     titulo: 'Atalhos de teclado',
@@ -537,7 +533,7 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
 | Bandeja | Cards sem dia: não couberam na semana ou são continuações |
 | Bateria | Questões de uma matéria resolvidas de uma vez; válida com 10 ou mais |
 | Bloco (do plano) | Tempo contínuo de uma matéria, de 1h a 3h |
-| Bloco (da prova) | Uma das 3 partes da prova, com número de itens próprio |
+| Bloco (da prova) | Uma das partes da prova, com número de itens próprio |
 | Card | Uma tarefa da semana: um tipo de estudo, um tópico e um tempo |
 | Continuação | Card com o que faltou de um "Parei no meio" |
 | Infração | Reforço que venceu sem ser feito |
@@ -550,7 +546,8 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
 | Volta | Uma passada completa pela sequência do Ciclo |`,
     veja: []
   }
-]
+  ]
+}
 
 /** Texto sem acento e em minúsculas, para a busca. */
 export const normalizar = (s: string) =>

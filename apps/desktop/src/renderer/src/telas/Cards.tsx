@@ -8,6 +8,7 @@ import { FormCard } from '../componentes/form-card'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { usePerfis } from '../perfil'
 
 const LIMITE = 100
 
@@ -84,6 +85,7 @@ function Menu({ card, mudar, editar }: { card: Card; mudar(): void; editar(): vo
 
 export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | null; aoMudar(): Promise<unknown> }) {
   const { disciplinas, avisar } = useEstado()
+  const { atual } = usePerfis()
   const [status, setStatus] = useState<'ativo' | 'rascunho' | 'suspenso'>('ativo')
   const [disciplinaId, setDisciplinaId] = useState('')
   const [busca, setBusca] = useState('')
@@ -195,7 +197,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
           </div>
         ))}
         <p className="m-0 px-3.5 py-2.5 text-xs text-mu">
-          {cards && cards.length > LIMITE ? `Mostrando ${LIMITE} de ${cards.length}: use a busca ou o filtro. ` : ''}C/E = Certo ou Errado (Cebraspe) · P/R = pergunta e resposta
+          {cards && cards.length > LIMITE ? `Mostrando ${LIMITE} de ${cards.length}: use a busca ou o filtro. ` : ''}C/E = Certo ou Errado{atual.banca ? ` (${atual.banca})` : ''} · P/R = pergunta e resposta
         </p>
       </Cartao>
 

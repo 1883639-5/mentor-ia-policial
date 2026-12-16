@@ -28,6 +28,10 @@ export type Perfil = {
   banca: string | null
   /** formato padrão das questões: Certo ou Errado, ou múltipla escolha */
   formato: 'ce' | 'me'
+  /** nome curto de cada bloco da prova, para os painéis */
+  blocos?: Record<string, string>
+  /** frase da tela Edital sobre a origem dos tópicos e das questões */
+  notaDoEdital?: string
 }
 
 export type RegistroDePerfis = { ultimo: string; criados: string[] }
@@ -44,6 +48,21 @@ export function lerRegistroDePerfis(raiz: string): RegistroDePerfis {
   const pasta = join(raiz, 'perfis')
   const criados = existsSync(pasta) ? readdirSync(pasta).filter((id) => existsSync(caminhoDoBanco(raiz, id))) : []
   return { ultimo: PERFIL_PADRAO, criados }
+}
+
+/**
+ * O Coruja no Escritório foi desativado (SPEC 9.6): apaga o arquivo de status que o app gravava na raiz dos dados,
+ * para o Escritório não mostrar números parados. Devolve se havia algo a apagar.
+ */
+export function apagarStatusDoEscritorio(raiz: string): boolean {
+  let havia = false
+  for (const nome of ['coruja-status.json', 'coruja-status.json.tmp']) {
+    const arquivo = join(raiz, nome)
+    if (!existsSync(arquivo)) continue
+    rmSync(arquivo, { force: true })
+    havia = true
+  }
+  return havia
 }
 
 function salvarRegistro(raiz: string, id: string): void {

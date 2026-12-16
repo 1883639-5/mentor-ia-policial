@@ -11,6 +11,8 @@ import { useEstado, type AbaPaineis as Aba } from '../estado'
 import { HistoricoAvaliacoes } from './Avaliacao'
 import { useContador } from '../componentes/animacao'
 import { dataBR } from '../formato'
+import { usePerfis } from '../perfil'
+import { nomeDoBloco } from '../textos'
 
 const ABAS: { id: Aba; nome: string; sobre: string }[] = [
   { id: 'benchmark', nome: 'Benchmark', sobre: 'PAINÉIS · ÚLTIMOS 28 DIAS' },
@@ -22,8 +24,6 @@ const ABAS: { id: Aba; nome: string; sobre: string }[] = [
 ]
 
 const pct = (x: number | null, casas = 0): string => (x === null ? '—' : `${(x * 100).toFixed(casas).replace('.', ',')}%`)
-const NOME_BLOCO: Record<string, string> = { I: 'I · Gerais e Direitos', II: 'II · Informática', III: 'III · Contabilidade' }
-
 function useCarregar<T>(buscar: () => Promise<T>): { dados: T | null; recarregar(): void } {
   const { avisar, versaoMotor } = useEstado()
   const [dados, setDados] = useState<T | null>(null)
@@ -79,6 +79,7 @@ export function Paineis() {
 // ---------- Benchmark ----------
 
 function Benchmark() {
+  const { atual } = usePerfis()
   const { dados, recarregar } = useCarregar(() => pf('painelBenchmark'))
   const [cadastro, setCadastro] = useState(false)
   const projAnimada = useContador(dados?.projecao.completa ? Math.round(dados.projecao.total * 10) / 10 : null)
@@ -135,7 +136,7 @@ function Benchmark() {
                 {projecao.porBloco.map((x) => (
                   <tr key={x.id}>
                     <td className="border-b border-bd py-2.5 font-sans">
-                      {NOME_BLOCO[x.id] ?? x.id}
+                      {nomeDoBloco(atual, x.id)}
                       {x.antigo && <span className="ml-1.5 rounded bg-neutro-bg px-[7px] py-0.5 font-sans text-[11px] font-semibold text-mu">dado antigo</span>}
                     </td>
                     <td className="border-b border-bd text-right">{pct(x.AL)}</td>
@@ -208,7 +209,8 @@ function ExcluirCorte({ nota, aoExcluir }: { nota: NotaCorte; aoExcluir(): void 
 function ModalCorte({ total, onFechar, onSalvo }: { total: number; onFechar(): void; onSalvo(): void }) {
   const { avisar } = useEstado()
   const [ano, setAno] = useState('')
-  const [cargo, setCargo] = useState('Agente')
+  const { atual } = usePerfis()
+  const [cargo, setCargo] = useState(atual.cargo)
   const [nota, setNota] = useState('')
   const [obs, setObs] = useState('')
   const salvar = (e: React.FormEvent) => {

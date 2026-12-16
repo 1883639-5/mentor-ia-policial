@@ -149,16 +149,6 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
     if (versaoPronta) avisar('ok', `Versão ${versaoPronta} pronta para instalar: veja em Atualizações.`)
   }, [versaoPronta, avisar])
 
-  // Pedido vindo de fora (Escritório: "Ler avaliação"), na abertura ou com o app já aberto.
-  useEffect(() => {
-    const atender = (): void =>
-      void pf('pedidoAbertura')
-        .then((p) => p === 'avaliacao' && abrirAvaliacao())
-        .catch(() => undefined)
-    atender()
-    return window.pf.aoPedirAbertura(atender)
-  }, [abrirAvaliacao])
-
   // O resumo muda com a hora (dia de estudo, sequência): atualiza a cada minuto.
   useEffect(() => {
     const t = setInterval(() => void pf('briefing').then(setResumo).catch(() => undefined), 60_000)

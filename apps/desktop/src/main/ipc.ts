@@ -221,7 +221,7 @@ function mensagem(e: unknown): string {
  * Registra os canais do perfil ativo (trocando os do anterior). Devolve a função que encerra: recusa chamadas novas
  * e espera as que estão em andamento, para o banco poder ser fechado.
  */
-export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedido: () => 'avaliacao' | null, pastaDeBackup: (base: string) => string): () => Promise<void> {
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string): () => Promise<void> {
   const agora = (): string => new Date().toISOString()
   const emAndamento = new Set<Promise<unknown>>()
   let encerrado = false
@@ -254,7 +254,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     await salvarDisponibilidade(b, d.disponibilidade)
     await salvarConfig(b, { pastaMateriais: d.pastaMateriais, pastaBackup: d.pastaBackup, regua: d.regua, onboardingConcluido: true, inicioUso: diaDeEstudo(agora()) })
     await backupDiario(b, agora(), false, pastaDeBackup)
-    await motor.mudou('building_meta')
+    await motor.mudou()
     return lerConfig(b)
   })
   lidar(CANAIS.disponibilidadeLer, () => lerDisponibilidade(b))
@@ -277,7 +277,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     }
     const reforco = await reforcoDaBateria(b, s.id, t)
     const falsoDominio = await falsoDominioDaBateria(b, s.id, t)
-    await motor.mudou(reforco || falsoDominio?.tipo === 'rebaixar' ? 'alert_reinforcement' : 'auditing_metrics')
+    await motor.mudou()
     return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio, blocoErro }
   })
   lidar(CANAIS.tempoRegistrar, (_e, p) => registrarTempo(b, esquemas.tempo.parse(p), agora()))
@@ -287,7 +287,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     const t = agora()
     const s = await lancarSimulado(b, esquemas.simulado.parse(p), t)
     const reforcos = await reforcosDoSimuladoGravado(b, s.id, t)
-    await motor.mudou('auditing_metrics')
+    await motor.mudou()
     return { ...s, reforcos }
   })
   lidar(CANAIS.simuladoListar, () => listarSimulados(b))
@@ -296,7 +296,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
   lidar(CANAIS.semanaLer, () => lerSemanaCompleta(b, agora()))
   lidar(CANAIS.metaRegerar, async () => {
     await gerarMetaSemanal(b, agora(), true)
-    await motor.mudou('building_meta')
+    await motor.mudou()
     return lerSemanaCompleta(b, agora())
   })
   lidar(CANAIS.itemMover, async (_e, id, data, ordem) => {
@@ -308,7 +308,6 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
     await concluirItem(b, esquemas.id.parse(id), agora(), z.boolean().parse(feito))
     await motor.mudou()
   })
-  lidar(CANAIS.pedidoAbertura, () => pedido())
   lidar(CANAIS.mentorResumo, () => resumoMentor(b, agora()))
   lidar(CANAIS.avaliacaoLer, (_e, id) => lerAvaliacao(b, id === undefined ? undefined : esquemas.id.parse(id)))
   lidar(CANAIS.avaliacaoListar, () => listarAvaliacoes(b))
@@ -318,27 +317,27 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
   })
   lidar(CANAIS.avaliacaoRefazer, async (_e, id) => {
     await refazerAvaliacao(b, esquemas.id.parse(id), agora())
-    await motor.mudou('evaluating')
+    await motor.mudou()
   })
   lidar(CANAIS.avaliacaoPorNaSemana, async (_e, id, chave) => {
     const r = await porNaSemana(b, esquemas.id.parse(id), esquemas.id.parse(chave), agora())
-    await motor.mudou('building_meta')
+    await motor.mudou()
     return r
   })
   lidar(CANAIS.planejamentoLer, () => lerPlanejamento(b, agora()))
   lidar(CANAIS.planejamentoPrevia, (_e, e) => previaPlanejamento(b, esquemas.planejamento.parse(e), agora()))
   lidar(CANAIS.planejamentoCriar, async (_e, e) => {
     const r = await criarPlanejamento(b, esquemas.planejamento.parse(e), agora())
-    await motor.mudou('building_meta')
+    await motor.mudou()
     return r
   })
   lidar(CANAIS.cicloAjustar, async (_e, v) => {
     await ajustarCiclo(b, esquemas.voltaMin.parse(v), agora())
-    await motor.mudou('building_meta')
+    await motor.mudou()
   })
   lidar(CANAIS.blocoRegistrar, async (_e, e) => {
     const r = await registrarBloco(b, esquemas.bloco.parse(e), agora())
-    await motor.mudou('auditing_metrics')
+    await motor.mudou()
     return r
   })
   lidar(CANAIS.blocoDesfazer, async (_e, id) => {
@@ -357,7 +356,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
   })
   lidar(CANAIS.incidenciaDefinir, async (_e, id, nivel) => {
     await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
-    await motor.mudou('building_meta')
+    await motor.mudou()
   })
   lidar(CANAIS.itemAdiar, async (_e, id) => {
     await adiarItem(b, esquemas.id.parse(id), agora())
@@ -384,7 +383,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
   lidar(CANAIS.cardStatus, (_e, id, s) => mudarStatusCard(b, esquemas.id.parse(id), z.enum(['ativo', 'suspenso']).parse(s)))
   lidar(CANAIS.cardExcluir, (_e, id) => excluirCard(b, esquemas.id.parse(id)))
   lidar(CANAIS.flashcardsImportar, async () => {
-    await motor.mudou('forging_cards')
+    await motor.mudou()
     const r = await importarFlashcards(b, agora())
     await motor.mudou()
     return r
@@ -415,7 +414,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pedid
   lidar(CANAIS.sessaoEditar, async (_e, id, alt) => {
     const t = agora()
     const r = await editarSessao(b, esquemas.id.parse(id), esquemas.alteracaoSessao.parse(alt), t)
-    await motor.mudou(r.reforco || r.falsoDominio?.tipo === 'rebaixar' ? 'alert_reinforcement' : 'auditing_metrics')
+    await motor.mudou()
     return r
   })
   lidar(CANAIS.backupAgora, async () => {

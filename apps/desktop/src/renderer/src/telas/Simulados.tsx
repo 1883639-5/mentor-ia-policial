@@ -8,6 +8,8 @@ import { AvisoReforcosSimulado } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Titulo, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, formatarPct, hojeISO } from '../formato'
+import { usePerfis } from '../perfil'
+import { exemploDeSimulado } from '../textos'
 
 type Placar = { C: number; E: number; B: number }
 
@@ -15,6 +17,7 @@ const campo = 'h-9 rounded-md border border-bd bg-sf px-2.5 text-sm text-tx'
 
 export function Simulados() {
   const { disciplinas, config, avisar, recarregar } = useEstado()
+  const { atual } = usePerfis()
   const [blocos, setBlocos] = useState<Bloco[]>([])
   const [lista, setLista] = useState<SimuladoListado[]>([])
   const [titulo, setTitulo] = useState('')
@@ -109,7 +112,7 @@ export function Simulados() {
       <div className="grid grid-cols-4 gap-3">
         <label className="col-span-2 flex flex-col gap-1.5 text-xs text-mu">
           Título
-          <input type="text" value={titulo} maxLength={200} placeholder="Ex.: Simulado 4 · Agente PF" onChange={(e) => setTitulo(e.target.value)} className={cx(campo, 'font-medium placeholder:text-mu')} />
+          <input type="text" value={titulo} maxLength={200} placeholder={exemploDeSimulado(atual)} onChange={(e) => setTitulo(e.target.value)} className={cx(campo, 'font-medium placeholder:text-mu')} />
         </label>
         <label className="flex flex-col gap-1.5 text-xs text-mu">
           Data

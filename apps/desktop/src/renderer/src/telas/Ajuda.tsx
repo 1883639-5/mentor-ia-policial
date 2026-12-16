@@ -2,12 +2,11 @@
 // busca no texto (sem acento) e um artigo por vez, com "Veja também".
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ARTIGOS, GRUPOS_AJUDA, normalizar, type ArtigoAjuda } from '../ajuda/artigos'
+import { artigosDaAjuda, GRUPOS_AJUDA, normalizar, type ArtigoAjuda } from '../ajuda/artigos'
 import { Markdown } from '../componentes/markdown'
 import { cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-
-const PORID = new Map(ARTIGOS.map((a) => [a.id, a]))
+import { usePerfis } from '../perfil'
 
 /** Trecho do texto em volta da primeira ocorrência, sem marcação. */
 function trecho(a: ArtigoAjuda, termo: string): string | null {
@@ -22,12 +21,15 @@ export function TelaAjuda() {
   const { artigoAjuda, abrirAjuda } = useEstado()
   const [busca, setBusca] = useState('')
   const campo = useRef<HTMLInputElement>(null)
-  const artigo = PORID.get(artigoAjuda ?? '') ?? ARTIGOS[0]!
+  const { atual } = usePerfis()
+  const artigos = useMemo(() => artigosDaAjuda(atual), [atual])
+  const porId = useMemo(() => new Map(artigos.map((a) => [a.id, a])), [artigos])
+  const artigo = porId.get(artigoAjuda ?? '') ?? artigos[0]!
 
   const termo = normalizar(busca.trim())
   const achados = useMemo(
-    () => (termo ? ARTIGOS.filter((a) => normalizar(`${a.titulo} ${a.texto}`).includes(termo)).sort((x, y) => Number(!normalizar(x.titulo).includes(termo)) - Number(!normalizar(y.titulo).includes(termo))) : []),
-    [termo]
+    () => (termo ? artigos.filter((a) => normalizar(`${a.titulo} ${a.texto}`).includes(termo)).sort((x, y) => Number(!normalizar(x.titulo).includes(termo)) - Number(!normalizar(y.titulo).includes(termo))) : []),
+    [termo, artigos]
   )
 
   // Ctrl F foca a busca da Ajuda
@@ -104,7 +106,7 @@ export function TelaAjuda() {
             GRUPOS_AJUDA.map((g) => (
               <div key={g} className="flex flex-col gap-px">
                 <span className="num mb-1 px-2 text-[10.5px] tracking-[1.5px] text-mu">{g.toUpperCase()}</span>
-                {ARTIGOS.filter((a) => a.grupo === g).map((a) => (
+                {artigos.filter((a) => a.grupo === g).map((a) => (
                   <Link key={a.id} a={a} on={a.id === artigo.id} />
                 ))}
               </div>
@@ -118,7 +120,7 @@ export function TelaAjuda() {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-bd pt-3 text-[13px]">
               <span className="text-mu">Veja também:</span>
               {artigo.veja.map((id) => {
-                const a = PORID.get(id)
+                const a = porId.get(id)
                 return a ? (
                   <button key={id} type="button" onClick={() => abrir(id)} className="cursor-pointer border-0 bg-transparent p-0 text-fed-tx underline underline-offset-2">
                     {a.titulo}

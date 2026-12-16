@@ -142,7 +142,6 @@ export const CANAIS = {
   avaliacaoLida: 'avaliacao:lida',
   avaliacaoRefazer: 'avaliacao:refazer',
   avaliacaoPorNaSemana: 'avaliacao:por-na-semana',
-  pedidoAbertura: 'sistema:pedido-abertura',
   // Perfis por concurso (docs/plano-perfis.md)
   perfisLer: 'perfis:ler',
   perfilTrocar: 'perfis:trocar',
@@ -273,10 +272,6 @@ export type ApiPf = {
   avaliacaoPorNaSemana(id: string, chave: string): Promise<Resposta<{ itemId: string; criado: boolean }>>
   /** Progresso da indexação dos materiais (utility process). Devolve a função que cancela. */
   aoMudarMateriais(fn: (e: EstadoIndexador) => void): () => void
-  /** O que o Escritório pediu ao abrir o app ("Ler avaliação"); consome o pedido. */
-  pedidoAbertura(): Promise<Resposta<'avaliacao' | null>>
-  /** Chegou um pedido com o app já aberto. */
-  aoPedirAbertura(fn: () => void): () => void
   /** Chamado quando o motor muda algo (prazo, meta, alerta). Devolve a função que cancela. */
   aoMudarMotor(fn: () => void): () => void
   /** A atualização mudou de fase ou avançou no download. */

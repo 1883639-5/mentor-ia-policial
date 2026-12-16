@@ -1,5 +1,7 @@
 # Plano — Avaliação do ciclo (a mentoria do Coruja)
 
+> A integração com o Escritório de Agentes descrita aqui foi desativada em 2026-12-16 (SPEC 9.6). O resto continua valendo.
+
 Pedido de 2026-12-15: ao fim de cada ciclo ou semana, uma avaliação aprofundada no estilo do Guruja, com conselhos, dicas e bronca quando for preciso. Este é o diferencial do produto.
 
 ## O que o Guruja faz, e como o PF Mentor faria

@@ -1,11 +1,12 @@
 // SPEC 4.1 — primeiro uso: concurso, pastas, diagnóstico (níveis e tempo) e régua.
-import { FolderOpen, ShieldCheck } from 'lucide-react'
+import { FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
 import { Botao, Cartao, cx, lerInteiro } from '../componentes/ui'
 import { CHAVE_ESCOLHIDO, useEstado } from '../estado'
 import { formatarPct, horas } from '../formato'
-import { usePerfis } from '../perfil'
+import { Brasao, usePerfis } from '../perfil'
+import { NOME_DO_APP } from '../textos'
 import { EscolhaConcurso } from './EscolhaConcurso'
 
 const NIVEIS = ['Nunca vi', 'Teoria incompleta', 'Sem confiança', 'Aparar arestas']
@@ -116,8 +117,8 @@ export function Onboarding() {
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-[22px] px-10 py-7">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck size={28} strokeWidth={1.8} className="text-gold" aria-hidden />
-            <span className="font-titulo text-base font-extrabold">PF Mentor OS</span>
+            <Brasao id={ativo} className="h-9 w-8" />
+            <span className="font-titulo text-base font-extrabold">{NOME_DO_APP}</span>
           </div>
           <ol aria-label="Etapas" className="m-0 flex list-none gap-2 p-0">
             {etapas.map((nome, i) => {

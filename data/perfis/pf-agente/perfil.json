@@ -6,5 +6,7 @@
   "cargo": "Agente",
   "cargoCompleto": "Agente",
   "banca": "Cebraspe",
-  "formato": "ce"
+  "formato": "ce",
+  "blocos": { "I": "Gerais e Direitos", "II": "Informática", "III": "Contabilidade" },
+  "notaDoEdital": "Tópicos do edital de Agente de 2025. As questões por disciplina são as da prova de 2025, aproximadas pelos dossiês estratégicos de cada disciplina."
 }

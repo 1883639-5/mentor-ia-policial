@@ -22,7 +22,7 @@ function Coruja() {
   )
 }
 
-/** Recado sem IA, por regras (mesma ordem do coruja-status.json, SPEC 9.6). */
+/** Recado sem IA, por regras, do mais urgente ao mais calmo (SPEC 6.19). */
 function recado(r: ResumoBriefing, m: Briefing2 | null, agora: string): { texto: string; alerta: boolean } {
   const urgente = m?.reforcosProximos.find((x) => x.expiresAt && estadoReforco(x.expiresAt, agora).expirando)
   if (urgente) return { alerta: true, texto: `Reforço ${REGRAS_REFORCO[urgente.nivelReforco ?? 'leve'].nome} de ${urgente.disciplina} ${textoPrazo(urgente.expiresAt!, agora)}. Prioridade máxima.` }

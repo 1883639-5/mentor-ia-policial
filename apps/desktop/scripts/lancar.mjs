@@ -55,7 +55,7 @@ const restaurar = () => {
   writeFileSync(arqNovidades, textoNovidades)
 }
 
-const instalador = `release/PF-Mentor-OS-Setup-${versao.versao}.exe`
+const instalador = `release/Mentor-IA-Policial-Setup-${versao.versao}.exe`
 const arquivos = [instalador, `${instalador}.blockmap`, 'release/latest.yml']
 /** O app instalado lê esta lista em latest.yml para mostrar o que há de novo antes de atualizar. */
 const paraOApp = 'release/novidades-do-lancamento.json'

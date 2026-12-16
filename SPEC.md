@@ -1,4 +1,6 @@
-# PF Mentor OS — Especificação v2
+# Mentor-IA Policial — Especificação v2
+
+> O app se chamava **PF Mentor OS** até a versão 0.1.0. Onde o texto diz "PF Mentor", é este app. O identificador `br.pfmentor.os` e a pasta de dados `%APPDATA%\pf-mentor-os` continuam com o nome antigo.
 
 > **Fonte única de verdade do projeto.** Substitui o PDF "PF Mentor OS — Especificação Técnica para Claude Code" (v1).
 > Toda regra de negócio está na Seção 6 com fórmula e exemplo numérico. Cada exemplo tem um código `EX-xx`
@@ -17,7 +19,7 @@ Data desta versão: 2026-12-14.
 | 2 | `better-sqlite3` acessado pelo app e pelo servidor MCP | SQLite pelo **`node:sqlite`** (embutido no Node/Electron), e o servidor MCP **fala com a API HTTP local do app**, nunca com o banco | Módulo nativo compilado para o Electron não carrega no Node comum; e o MCP gravando direto no banco ignoraria as regras |
 | 3 | Regras "determinísticas" sem fórmula | Seção 6: fórmula, parâmetros e exemplos para cada regra | Sem fórmula, quem programa inventa a regra |
 | 4 | 5 skills criadas antes da Fase 1, otimizadas para Haiku | Separação entre **skills de desenvolvimento** (no repositório, criadas quando a fase precisar) e **comandos de mentoria** (numa pasta própria, usados pelo Haiku) | São públicos diferentes: um modelo programa, o outro mentora |
-| 5 | Escritório via WebSocket `ws://127.0.0.1:47822` | Escritório **lê um arquivo de status** (`coruja-status.json`), igual ao Fábio lê o app financeiro | Segue o padrão que o Escritório já usa; funciona mesmo com o PF Mentor fechado |
+| 5 | Escritório via WebSocket `ws://127.0.0.1:47822` | **Sem integração com o Escritório** (desativada em 2026-12-16; ver 9.6) | O Inspetor Coruja fica só dentro do app |
 | 6 | Estudei como "registro principal" via extensão | **Só o PF Mentor** (cronômetro e registro rápido próprios). O Estudei deixa de ser usado; sem extensão nem integração (decisão de 2026-12-14) | O Estudei não exporta CSV; você não estuda pelo celular, então não há perda |
 | 7 | Anki bidirecional | Anki **só exportação**, opcional, última fase | Dois agendadores no mesmo card geram conflito |
 | 8 | `chokidar` vigiando o Drive continuamente | Varredura ao abrir o app, a cada 30 min e pelo botão "Reindexar" | Monitoramento em disco virtual do Google Drive é instável |
@@ -40,7 +42,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 4. detecta **falso domínio**, ativa o **Modo Atraso** e impede estudar um tópico antes do pré-requisito (**trava didática**);
 5. tem uma **Arena de flashcards** com FSRS;
 6. indexa os materiais em `<pasta de materiais>` para busca e para a IA;
-7. aparece no **Escritório de Agentes** como o personagem **Inspetor Coruja**;
+7. fala com você pelo personagem **Inspetor Coruja**: avaliação quinzenal, recados no Briefing e notificações;
 8. permite pedir ao Claude Code (Haiku) os **5 relatórios** da mentoria.
 
 **Fora do escopo:** uso por outras pessoas, sincronização em nuvem, app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
@@ -69,16 +71,14 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 ## 2. Arquitetura
 
 ```
-┌──────────────────────── PF Mentor OS (Electron) ─────────────────────────┐
+┌─────────────────────── Mentor-IA Policial (Electron) ────────────────────┐
 │ Renderer (React)  ⇄ IPC (contextBridge) ⇄  Main process                  │
 │                                            ├─ core-engine (regras, TS)   │
 │                                            ├─ database (node:sqlite+FTS5)│
 │                                            ├─ indexador do Drive         │
 │                                            ├─ API HTTP 127.0.0.1:47821   │◄── pf-mentor-mcp (stdio) ◄── Claude Code (Haiku)
-│                                            ├─ escritor do status Coruja ─┼──► %APPDATA%\pf-mentor-os\coruja-status.json
-│                                            └─ backup diário              │                     │
-└──────────────────────────────────────────────────────────────────────────┘                     ▼
-                                                                       Escritório de Agentes (lê a cada 60 s)
+│                                            └─ backup diário              │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Camada | Tecnologia | Responsabilidade |
@@ -90,7 +90,6 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | Indexador | `unpdf` para PDF, `mammoth` para `.docx` (validados na Fase 0 com os 258 arquivos reais) | Extrai texto por página e grava no FTS5 |
 | API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
 | IA | `pf-mentor-mcp` (stdio) + Claude Code, usado manualmente na pasta de mentoria | Relatórios, Bizus, rascunhos de flashcards |
-| Escritório | Arquivo `coruja-status.json` lido pelo Escritório | Inspetor Coruja |
 
 **Por que `node:sqlite`:** é o mesmo que o Escritório de Agentes já usa (em `financas.js`); não precisa recompilar módulo nativo para o Electron.
 
@@ -101,7 +100,6 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | Banco (um por perfil) | `%APPDATA%\pf-mentor-os\perfis\<id>\pf-mentor.db` |
 | Lista de perfis (último usado e criados) | `%APPDATA%\pf-mentor-os\perfis.json` |
 | Token da API local | `%APPDATA%\pf-mentor-os\api-token` (gerado no primeiro uso, 32 bytes hex) |
-| Status do Coruja | `%APPDATA%\pf-mentor-os\coruja-status.json` |
 | Logs | `%APPDATA%\pf-mentor-os\logs\` (rotação de 7 dias) |
 | Materiais | `<pasta de materiais>` |
 | Backups | `<pasta de backup>\` (fora da pasta de materiais) |
@@ -304,7 +302,7 @@ Exemplos (régua 60%; pesos: Português 0,15, Contabilidade 0,20, Informática 0
 2. registra em `level_changes` (de, para, motivo, ids das baterias);
 3. cria uma atividade **Mapeamento** (60 min) de d no primeiro dia com espaço da semana atual, prioridade Indispensável;
 4. cria um **Reforço Intenso** (30 min, 48 h) em d;
-5. grava um alerta `falso_dominio` (o Coruja passa para `alert_reinforcement`).
+5. grava um alerta `falso_dominio`.
 
 Não dispara de novo para as mesmas duas baterias.
 
@@ -601,7 +599,7 @@ Mantido da v1, com ajustes.
 
 ---
 
-## 9. IA, MCP e Escritório
+## 9. IA e MCP
 
 ### 9.1 Princípio
 A IA **escreve**; o app **decide**. Nada que mude nível, crie reforço ou altere a meta depende da IA. A IA lê métricas, busca trechos, escreve Bizus, relatórios e **rascunhos** de flashcards.
@@ -611,7 +609,7 @@ A IA **escreve**; o app **decide**. Nada que mude nível, crie reforço ou alter
 - Exige `Authorization: Bearer <token>` lido de `%APPDATA%\pf-mentor-os\api-token`.
 - Sem CORS.
 - Toda escrita passa pelo `core-engine` (mesmas validações da interface).
-- Se o app estiver fechado, o MCP responde: "Abra o PF Mentor OS para eu acessar seus dados."
+- Se o app estiver fechado, o MCP responde: "Abra o Mentor-IA Policial para eu acessar seus dados."
 
 ### 9.3 Pasta de mentoria (onde você conversa com o Coruja)
 O app tem o botão **Configurações → Instalar mentoria**, que copia `mentoria-template/` para `C:\Users\<você>\PF Mentoria\` e preenche os caminhos absolutos. Fica **fora do repositório** para que o `CLAUDE.md` de desenvolvimento não seja carregado (o Claude Code lê os `CLAUDE.md` das pastas acima).
@@ -659,51 +657,14 @@ Cada comando: chama `get_report_inputs(tipo)` → escreve em português, sem inv
 | `save_bizu(meta_item_id \| topic_id, markdown)` | Grava o Bizu | sim |
 | `create_card_drafts(cards[])` | Cria cards com status `rascunho`; exige `fonte_chunk_id` | sim |
 | `save_report(tipo, markdown)` | Grava o relatório | sim |
-| `set_coruja_fala(texto)` | Define a frase do Coruja no status do Escritório (expira em 24 h) | sim |
 
 Não existem ferramentas para criar reforços, mudar níveis ou reescrever a meta: isso é do `core-engine`.
 
-### 9.6 Inspetor Coruja no Escritório de Agentes
+### 9.6 Inspetor Coruja no Escritório de Agentes (desativado)
 
-O Escritório (`<pasta do Escritório de Agentes>`) ganha o agente **Coruja**, seguindo o mesmo padrão do Fábio:
-- novo módulo `coruja.js` no servidor do Escritório, lendo `%APPDATA%\pf-mentor-os\coruja-status.json` (só leitura, sem tocar no PF Mentor);
-- nova entrada em `ELENCO` (`js/personagens.js`) e uma mesa no escritório;
-- atualização a cada 60 s (`setInterval`, como `atualizarFabio`);
-- balão com um aviso por vez, do mais urgente ao mais calmo: reforço com menos de 24 h, avaliação não lida (borda vermelha se for Bronca), alertas, andamento dos compromissos e a fala do dia;
-- botões **Ciente** (guardado no `cache/` do Escritório, uma vez por dia por aviso), **Abrir PF Mentor** e **Ler avaliação** (abre o app com `--avaliacao`);
-- opcional: quando uma sessão do Claude Code tiver `cwd` na pasta `PF Mentoria`, o Escritório mostra o Coruja como o agente que está trabalhando.
+Desativado em 2026-12-16, para todas as versões, por decisão do usuário. O app não grava mais o `coruja-status.json`, não aceita `--avaliacao` e não tem opção para religar. Na abertura, apaga o `coruja-status.json` (e o `.tmp`) que uma versão anterior tenha deixado na raiz dos dados, para o Escritório não mostrar dados parados.
 
-O PF Mentor grava o arquivo ao abrir, a cada mudança relevante (bateria, reforço, meta, alerta) e a cada 15 min enquanto estiver aberto. Escrita atômica (grava em `.tmp` e renomeia).
-
-**Contrato (`schemaVersion: 2`):** além dos campos abaixo, `avaliacao` (`id`, `periodo`, `tom`, `orientacao`, `lida`), `compromissos` (`dia`, `de`, `itens` com `real` e `alvo`) e `executavel` (caminho do PF Mentor instalado, para o Escritório abri-lo); todos podem ser nulos.
-```json
-{
-  "schemaVersion": 2,
-  "geradoEm": "2026-12-14T17:30:00Z",
-  "diaDeEstudo": "2026-12-14",
-  "evento": { "estado": "alert_reinforcement", "em": "2026-12-14T17:29:40Z" },
-  "fala": { "texto": "Reforço Intenso de Contabilidade expira em 14h. Prioridade máxima.", "origem": "regra", "expiraEm": "2026-12-15T17:30:00Z" },
-  "metricas": { "notaProjetada": 54.6, "sequenciaDias": 12, "minutosHoje": 95, "metaSemanaPct": 42, "cardsDevidos": 37 },
-  "reforcos": [ { "id": "01J…", "disciplina": "Contabilidade", "nivel": "intenso", "expiraEm": "2026-12-15T07:30:00Z" } ],
-  "alertas": [ { "id": "01J…", "tipo": "falso_dominio", "texto": "Direito Constitucional rebaixado para nível 3.", "criadoEm": "2026-12-14T15:02:00Z" } ],
-  "modoAtraso": false
-}
-```
-O Escritório recalcula "expira em X h" a partir de `expiraEm`, então o aviso continua certo mesmo com o PF Mentor fechado.
-
-**Estados e animações:**
-
-| `evento.estado` | Quando o PF Mentor grava | No Escritório |
-|---|---|---|
-| `auditing_metrics` | Bateria ou simulado registrado | Analisa gráficos nos monitores |
-| `scanning_drive` | Documento novo indexado | Folheia dossiês |
-| `building_meta` | Meta semanal gerada ou Modo Atraso ativado | Organiza a prancheta |
-| `alert_reinforcement` | Reforço < 24 h, infração ou falso domínio | Luz carmesim na mesa, levanta a mão |
-| `forging_cards` | Rascunhos de cards criados | Carimba fichas |
-| `briefing_mode` | Primeira abertura do dia | Postura de comando, entrega a ordem do dia |
-| `evaluating` | Avaliação quinzenal gerada ou refeita | Prancheta na mão |
-
-Regra de exibição: `evento` vale por 2 min; depois o Coruja volta ao estado de repouso, **exceto** se houver alertas não "cientes" ou reforço com < 24 h, quando fica em `alert_reinforcement`.
+O personagem continua dentro do app: avaliação quinzenal (6.19), recados no Briefing e notificações.
 
 ### 9.7 Futuro: IA automática (Fase 6)
 Botão "Gerar agora" e agendamento semanal no PF Mentor, rodando `claude -p --model haiku --output-format json --mcp-config <...>` como o `claude.js` do Escritório já faz. Fica para depois porque a v2 começa manual.
@@ -746,11 +707,9 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **3 — Arena e Falso Domínio** ✅ implementada em 2026-12-15 (edital 2025 transcrito, com as questões por disciplina da prova de 2025; falta importar os seus CSVs no app; ver `docs/decisoes.md`) | Arena FSRS (6.9) com importação dos CSVs, Falso Domínio (6.3), Bizu, rastreamento do edital (6.10) | `EX-08…10`, `EX-15` passando; seus CSVs de flashcards importados |
 | **4 — Painéis e materiais** | Desempenho, Padrão de Erros, Benchmark (6.12), Jornada (6.13), Favoritas; indexador (6.14) com Caderno de Erros | `EX-16…18` passando; busca encontra trechos nos seus PDFs. **Feita em 2026-12-15** (falta medir nos 258 PDFs reais no primeiro uso) |
 | **4b — Planejamento** | Card aberto com registro do tempo real (6.15), planejamento por matérias (6.16), Ciclo (6.17), conteúdo Livre ou Mentor com incidência dos dossiês (6.18) | `EX-20…26` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
-| **4c — Avaliação quinzenal** | Avaliação do Coruja (6.19), telas (4.10), contrato v2 e o Coruja no Escritório (9.6) | `EX-27…33` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
-| **5 — IA e Escritório** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4), Coruja no Escritório (9.6) | `/como-estou` gera e grava um relatório; o Coruja aparece no Escritório e avisa um reforço |
+| **4c — Avaliação quinzenal** | Avaliação do Coruja (6.19) e telas (4.10) | `EX-27…33` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
+| **5 — IA** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4) | `/como-estou` gera e grava um relatório |
 | **6 — Opcionais** | Exportação para o Anki, IA automática (9.7), exportação de `.gdoc` pela API do Google | Cada item tem seu próprio critério, definido ao iniciar |
-
-O agente Coruja no Escritório depende só do arquivo de status; pode ser antecipado para o fim da Fase 2 se você quiser vê-lo cedo.
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.
