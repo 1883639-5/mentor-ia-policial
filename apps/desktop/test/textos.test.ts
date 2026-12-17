@@ -48,7 +48,8 @@ describe('Ajuda lê o perfil', () => {
 describe('rótulos das telas lidos do perfil', () => {
   it('nome do bloco da prova, quando o perfil dá um', () => {
     expect(['I', 'II', 'III'].map((id) => nomeDoBloco(PF, id))).toEqual(['I · Gerais e Direitos', 'II · Informática', 'III · Contabilidade'])
-    expect(nomeDoBloco(PRF, 'II')).toBe('Bloco II')
+    expect(nomeDoBloco(PRF, 'II')).toBe('II · Trânsito')
+    expect(nomeDoBloco(PCPR, 'II')).toBe('Bloco II')
   })
 
   it('exemplo de título de simulado e nome da calculadora', () => {

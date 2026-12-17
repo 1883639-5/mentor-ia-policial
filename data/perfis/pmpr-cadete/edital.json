@@ -1,0 +1,1681 @@
+{
+  "versao": "cadete-pmpr-2025-edital-01",
+  "observacao": "Tópicos do Anexo IV (Conteúdo Programático) do Edital nº 01 – Cadete PMPR-2025 (Polícia Militar do Paraná, Instituto AOCP). Cada subitem virou um tópico; itens que são só título de grupo (ex.: \"3. Das penas\") não viraram tópico, e o título do subitem leva o nome do grupo quando fica vago sozinho. O campo numero guarda os números do edital, inclusive os saltos da Legislação Institucional (sem 5 e 9). Em Informática, o item 3 repete o 1.1 e virou um tópico só. Questões por disciplina: as do quadro do item 8.1.1 do edital (80 questões de 5 alternativas; Conhecimentos Básicos 27 e Específicos 53; aprovação com 40 pontos no total). Incidência: dos dossiês estratégicos (Máximo e Altíssimo = alta; Alto e Médio-Alto = média). Inglês, Informática, Direito Penal e Processual Penal comuns não têm dossiê.",
+  "itensProva": 80,
+  "duracaoMin": 300,
+  "blocos": [
+    {
+      "id": "I",
+      "itens": 27,
+      "minimoLiquido": null
+    },
+    {
+      "id": "II",
+      "itens": 53,
+      "minimoLiquido": null
+    }
+  ],
+  "disciplinas": [
+    {
+      "id": "portugues",
+      "nome": "Língua Portuguesa",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "rlm",
+      "nome": "Raciocínio Lógico e Matemático",
+      "bloco": "I",
+      "itensEstimados": 7
+    },
+    {
+      "id": "ingles",
+      "nome": "Inglês",
+      "bloco": "I",
+      "itensEstimados": 6
+    },
+    {
+      "id": "informatica",
+      "nome": "Informática",
+      "bloco": "I",
+      "itensEstimados": 6
+    },
+    {
+      "id": "direito-constitucional",
+      "nome": "Direito Constitucional e Direitos Humanos",
+      "bloco": "II",
+      "itensEstimados": 7
+    },
+    {
+      "id": "direito-administrativo",
+      "nome": "Direito Administrativo",
+      "bloco": "II",
+      "itensEstimados": 7
+    },
+    {
+      "id": "direito-penal",
+      "nome": "Direito Penal Comum",
+      "bloco": "II",
+      "itensEstimados": 7
+    },
+    {
+      "id": "direito-processual-penal",
+      "nome": "Direito Processual Penal Comum",
+      "bloco": "II",
+      "itensEstimados": 7
+    },
+    {
+      "id": "direito-penal-militar",
+      "nome": "Direito Penal Militar",
+      "bloco": "II",
+      "itensEstimados": 7
+    },
+    {
+      "id": "direito-processual-penal-militar",
+      "nome": "Direito Processual Penal Militar",
+      "bloco": "II",
+      "itensEstimados": 7
+    },
+    {
+      "id": "direito-civil",
+      "nome": "Direito Civil",
+      "bloco": "II",
+      "itensEstimados": 5
+    },
+    {
+      "id": "legislacao-institucional",
+      "nome": "Legislação Institucional",
+      "bloco": "II",
+      "itensEstimados": 4
+    },
+    {
+      "id": "eca",
+      "nome": "Estatuto da Criança e do Adolescente",
+      "bloco": "II",
+      "itensEstimados": 2
+    }
+  ],
+  "topicos": [
+    {
+      "id": "portugues-1",
+      "disciplina": "portugues",
+      "numero": "1",
+      "titulo": "Compreensão e interpretação de texto",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão de Textos, Coesão e Tipologia Textual"
+    },
+    {
+      "id": "portugues-2",
+      "disciplina": "portugues",
+      "numero": "2",
+      "titulo": "Tipologia e gêneros textuais",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão de Textos, Coesão e Tipologia Textual"
+    },
+    {
+      "id": "portugues-3",
+      "disciplina": "portugues",
+      "numero": "3",
+      "titulo": "Figuras de linguagem"
+    },
+    {
+      "id": "portugues-4",
+      "disciplina": "portugues",
+      "numero": "4",
+      "titulo": "Significação de palavras e expressões"
+    },
+    {
+      "id": "portugues-5",
+      "disciplina": "portugues",
+      "numero": "5",
+      "titulo": "Relações de sinonímia e de antonímia"
+    },
+    {
+      "id": "portugues-6",
+      "disciplina": "portugues",
+      "numero": "6",
+      "titulo": "Ortografia",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Português, p. 1: Acentuação Gráfica, Ortografia e Colocação Pronominal"
+    },
+    {
+      "id": "portugues-7",
+      "disciplina": "portugues",
+      "numero": "7",
+      "titulo": "Acentuação gráfica",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Português, p. 1: Acentuação Gráfica, Ortografia e Colocação Pronominal"
+    },
+    {
+      "id": "portugues-8",
+      "disciplina": "portugues",
+      "numero": "8",
+      "titulo": "Uso da crase",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+    },
+    {
+      "id": "portugues-9",
+      "disciplina": "portugues",
+      "numero": "9",
+      "titulo": "Morfologia: classes de palavras variáveis e invariáveis e seus empregos no texto",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+    },
+    {
+      "id": "portugues-10",
+      "disciplina": "portugues",
+      "numero": "10",
+      "titulo": "Locuções verbais (perífrases verbais)",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+    },
+    {
+      "id": "portugues-11",
+      "disciplina": "portugues",
+      "numero": "11",
+      "titulo": "Funções do \"que\" e do \"se\"",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+    },
+    {
+      "id": "portugues-12",
+      "disciplina": "portugues",
+      "numero": "12",
+      "titulo": "Formação de palavras",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+    },
+    {
+      "id": "portugues-13",
+      "disciplina": "portugues",
+      "numero": "13",
+      "titulo": "Elementos de comunicação"
+    },
+    {
+      "id": "portugues-14",
+      "disciplina": "portugues",
+      "numero": "14",
+      "titulo": "Sintaxe: relações sintático-semânticas entre orações, períodos ou parágrafos (período simples e período composto por coordenação e subordinação)",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Sintaxe do Período Composto"
+    },
+    {
+      "id": "portugues-15",
+      "disciplina": "portugues",
+      "numero": "15",
+      "titulo": "Concordância verbal e nominal",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+    },
+    {
+      "id": "portugues-16",
+      "disciplina": "portugues",
+      "numero": "16",
+      "titulo": "Regência verbal e nominal",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+    },
+    {
+      "id": "portugues-17",
+      "disciplina": "portugues",
+      "numero": "17",
+      "titulo": "Colocação pronominal",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Português, p. 1: Acentuação Gráfica, Ortografia e Colocação Pronominal"
+    },
+    {
+      "id": "portugues-18",
+      "disciplina": "portugues",
+      "numero": "18",
+      "titulo": "Emprego dos sinais de pontuação e sua função no texto",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+    },
+    {
+      "id": "portugues-19",
+      "disciplina": "portugues",
+      "numero": "19",
+      "titulo": "Elementos de coesão",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão de Textos, Coesão e Tipologia Textual"
+    },
+    {
+      "id": "portugues-20",
+      "disciplina": "portugues",
+      "numero": "20",
+      "titulo": "Função textual dos vocábulos"
+    },
+    {
+      "id": "portugues-21",
+      "disciplina": "portugues",
+      "numero": "21",
+      "titulo": "Variação linguística"
+    },
+    {
+      "id": "rlm-1-1",
+      "disciplina": "rlm",
+      "numero": "1.1",
+      "titulo": "Operações com números inteiros e racionais (adição, subtração, multiplicação, divisão, potenciação)"
+    },
+    {
+      "id": "rlm-1-2",
+      "disciplina": "rlm",
+      "numero": "1.2",
+      "titulo": "Múltiplos e divisores"
+    },
+    {
+      "id": "rlm-1-3",
+      "disciplina": "rlm",
+      "numero": "1.3",
+      "titulo": "Resolução de problemas"
+    },
+    {
+      "id": "rlm-1-4",
+      "disciplina": "rlm",
+      "numero": "1.4",
+      "titulo": "Razão, proporção, regra de três",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Porcentagem, Razão, Proporção e Regra de Três"
+    },
+    {
+      "id": "rlm-1-5",
+      "disciplina": "rlm",
+      "numero": "1.5",
+      "titulo": "Porcentagem, juros simples e compostos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Porcentagem, Razão, Proporção e Regra de Três"
+    },
+    {
+      "id": "rlm-1-6",
+      "disciplina": "rlm",
+      "numero": "1.6",
+      "titulo": "Grandezas e medidas (quantidade, tempo, comprimento, superfície, capacidade e massa)"
+    },
+    {
+      "id": "rlm-1-7",
+      "disciplina": "rlm",
+      "numero": "1.7",
+      "titulo": "Problemas com antecessor/sucessor, par/ímpar, maior/menor, largo/estreito, comprido/curto, grosso/fino, alto/baixo, pesado/leve, metade, dobro, triplo"
+    },
+    {
+      "id": "rlm-1-8",
+      "disciplina": "rlm",
+      "numero": "1.8",
+      "titulo": "Noções de análise combinatória e probabilidade",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Análise Combinatória e Probabilidade"
+    },
+    {
+      "id": "rlm-1-9",
+      "disciplina": "rlm",
+      "numero": "1.9",
+      "titulo": "Conceitos básicos de estatística para tratamento de informações (média aritmética, leitura e interpretação de tabelas e gráficos)"
+    },
+    {
+      "id": "rlm-1-10",
+      "disciplina": "rlm",
+      "numero": "1.10",
+      "titulo": "Equações e sistemas de equações de 1º grau",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Funções (1º e 2º Grau) e Equações/Sistemas"
+    },
+    {
+      "id": "rlm-1-11",
+      "disciplina": "rlm",
+      "numero": "1.11",
+      "titulo": "Funções de primeiro grau",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Funções (1º e 2º Grau) e Equações/Sistemas"
+    },
+    {
+      "id": "rlm-2-1",
+      "disciplina": "rlm",
+      "numero": "2.1",
+      "titulo": "Raciocínio lógico: estrutura lógica de relações arbitrárias entre pessoas, lugares, objetos ou eventos fictícios"
+    },
+    {
+      "id": "rlm-2-2",
+      "disciplina": "rlm",
+      "numero": "2.2",
+      "titulo": "Raciocínio lógico: deduzir novas informações das relações fornecidas e avaliar as condições usadas para estabelecer a estrutura daquelas relações"
+    },
+    {
+      "id": "rlm-2-3",
+      "disciplina": "rlm",
+      "numero": "2.3",
+      "titulo": "Raciocínio lógico: compreensão e elaboração da lógica das situações por raciocínio verbal, matemático, sequencial, orientação espacial e temporal, formação de conceitos, discriminação de elementos"
+    },
+    {
+      "id": "rlm-2-4",
+      "disciplina": "rlm",
+      "numero": "2.4",
+      "titulo": "Raciocínio lógico: processo lógico que, a partir de um conjunto de hipóteses, conduz de forma válida a conclusões determinadas",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Lógica Proposicional (Tabelas, Equivalências e Negações)"
+    },
+    {
+      "id": "rlm-2-5",
+      "disciplina": "rlm",
+      "numero": "2.5",
+      "titulo": "Quantificadores",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Lógica Proposicional (Tabelas, Equivalências e Negações)"
+    },
+    {
+      "id": "rlm-2-6",
+      "disciplina": "rlm",
+      "numero": "2.6",
+      "titulo": "Equivalências lógicas",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Lógica Proposicional (Tabelas, Equivalências e Negações)"
+    },
+    {
+      "id": "ingles-1",
+      "disciplina": "ingles",
+      "numero": "1",
+      "titulo": "Compreensão e interpretação de textos escritos em língua inglesa"
+    },
+    {
+      "id": "ingles-2",
+      "disciplina": "ingles",
+      "numero": "2",
+      "titulo": "Compreensão de vocabulário"
+    },
+    {
+      "id": "ingles-3",
+      "disciplina": "ingles",
+      "numero": "3",
+      "titulo": "Pronomes pessoais, oblíquos, demonstrativos, possessivos e reflexivos"
+    },
+    {
+      "id": "ingles-4",
+      "disciplina": "ingles",
+      "numero": "4",
+      "titulo": "Artigos"
+    },
+    {
+      "id": "ingles-5",
+      "disciplina": "ingles",
+      "numero": "5",
+      "titulo": "Substantivos"
+    },
+    {
+      "id": "ingles-6",
+      "disciplina": "ingles",
+      "numero": "6",
+      "titulo": "Adjetivos"
+    },
+    {
+      "id": "ingles-7",
+      "disciplina": "ingles",
+      "numero": "7",
+      "titulo": "Advérbios"
+    },
+    {
+      "id": "ingles-8",
+      "disciplina": "ingles",
+      "numero": "8",
+      "titulo": "Verbos"
+    },
+    {
+      "id": "ingles-9",
+      "disciplina": "ingles",
+      "numero": "9",
+      "titulo": "Tempos e aspectos verbais (Present, Past e Future nas formas Simple, Continuous, Perfect Simple e Perfect Continuous): formas afirmativas, negativas e interrogativas"
+    },
+    {
+      "id": "ingles-10",
+      "disciplina": "ingles",
+      "numero": "10",
+      "titulo": "Verbos modais (can, could, should, may, might, must, have to, would, need, had better): formas afirmativas, negativas e interrogativas"
+    },
+    {
+      "id": "ingles-11",
+      "disciplina": "ingles",
+      "numero": "11",
+      "titulo": "Preposições"
+    },
+    {
+      "id": "ingles-12",
+      "disciplina": "ingles",
+      "numero": "12",
+      "titulo": "Prefixos e sufixos"
+    },
+    {
+      "id": "ingles-13",
+      "disciplina": "ingles",
+      "numero": "13",
+      "titulo": "Voz passiva"
+    },
+    {
+      "id": "ingles-14",
+      "disciplina": "ingles",
+      "numero": "14",
+      "titulo": "Orações subordinadas e conjunções"
+    },
+    {
+      "id": "ingles-15",
+      "disciplina": "ingles",
+      "numero": "15",
+      "titulo": "Orações subordinadas relativas (relative clauses)"
+    },
+    {
+      "id": "ingles-16",
+      "disciplina": "ingles",
+      "numero": "16",
+      "titulo": "Discursos direto e indireto"
+    },
+    {
+      "id": "ingles-17",
+      "disciplina": "ingles",
+      "numero": "17",
+      "titulo": "Verbos no modo condicional: zero, first, second, third e mixed conditionals"
+    },
+    {
+      "id": "ingles-18",
+      "disciplina": "ingles",
+      "numero": "18",
+      "titulo": "Phrasal verbs"
+    },
+    {
+      "id": "ingles-19",
+      "disciplina": "ingles",
+      "numero": "19",
+      "titulo": "Verb patterns (gerund, verb + -ing, or infinitive, to + verb)"
+    },
+    {
+      "id": "ingles-20",
+      "disciplina": "ingles",
+      "numero": "20",
+      "titulo": "Question tags"
+    },
+    {
+      "id": "ingles-21",
+      "disciplina": "ingles",
+      "numero": "21",
+      "titulo": "Filler language"
+    },
+    {
+      "id": "ingles-22",
+      "disciplina": "ingles",
+      "numero": "22",
+      "titulo": "Idiomatic expressions, slang"
+    },
+    {
+      "id": "ingles-23",
+      "disciplina": "ingles",
+      "numero": "23",
+      "titulo": "Collocations"
+    },
+    {
+      "id": "informatica-1-1",
+      "disciplina": "informatica",
+      "numero": "1.1 e 3",
+      "titulo": "Hardware: placa-mãe, memórias, processadores (CPU) e periféricos (impressoras, scanners de digitalização, webcams)"
+    },
+    {
+      "id": "informatica-1-2",
+      "disciplina": "informatica",
+      "numero": "1.2",
+      "titulo": "Software: definição, classificação e finalidade"
+    },
+    {
+      "id": "informatica-2",
+      "disciplina": "informatica",
+      "numero": "2",
+      "titulo": "Softwares utilitários: compactadores de arquivos, mensageiros (WhatsApp e Telegram), clientes de e-mail (web e mobile), reprodutores de vídeo, visualizadores de imagem, antivírus e câmera de celular"
+    },
+    {
+      "id": "informatica-4",
+      "disciplina": "informatica",
+      "numero": "4",
+      "titulo": "Periféricos de computadores"
+    },
+    {
+      "id": "informatica-5",
+      "disciplina": "informatica",
+      "numero": "5",
+      "titulo": "Ambientes operacionais"
+    },
+    {
+      "id": "informatica-6",
+      "disciplina": "informatica",
+      "numero": "6",
+      "titulo": "Sistemas operacionais: utilização básica do Windows 10 e 11 em português"
+    },
+    {
+      "id": "informatica-6-1",
+      "disciplina": "informatica",
+      "numero": "6.1",
+      "titulo": "Sistema operacional Linux Ubuntu versão 20 ou superior em português"
+    },
+    {
+      "id": "informatica-6-2",
+      "disciplina": "informatica",
+      "numero": "6.2",
+      "titulo": "Sistema operacional Android versão 12 ou superior em português"
+    },
+    {
+      "id": "informatica-7",
+      "disciplina": "informatica",
+      "numero": "7",
+      "titulo": "Ferramentas de texto, planilha e apresentação do Microsoft Office (Word, Excel e PowerPoint), versões 2016, 2019 e 365 em português"
+    },
+    {
+      "id": "informatica-7-1",
+      "disciplina": "informatica",
+      "numero": "7.1",
+      "titulo": "Ferramentas de texto, planilha e apresentação do LibreOffice (Writer, Calc e Impress), versões 6 e 7 (7.5.3.2 ou superior) em português"
+    },
+    {
+      "id": "informatica-8-1",
+      "disciplina": "informatica",
+      "numero": "8.1",
+      "titulo": "Internet: busca e pesquisa na Web"
+    },
+    {
+      "id": "informatica-8-2",
+      "disciplina": "informatica",
+      "numero": "8.2",
+      "titulo": "Navegadores de internet (Microsoft Edge, Mozilla Firefox, Google Chrome) em português"
+    },
+    {
+      "id": "informatica-9-1",
+      "disciplina": "informatica",
+      "numero": "9.1",
+      "titulo": "Segurança na internet: malwares e ameaças digitais (vírus, trojans, ransomware, adwares, rootkit, spyware e botnet)"
+    },
+    {
+      "id": "informatica-9-2",
+      "disciplina": "informatica",
+      "numero": "9.2",
+      "titulo": "Segurança na internet: boas práticas de navegação segura"
+    },
+    {
+      "id": "informatica-9-3",
+      "disciplina": "informatica",
+      "numero": "9.3",
+      "titulo": "Segurança na internet: engenharia social, phishing e uso seguro de senhas"
+    },
+    {
+      "id": "direito-constitucional-1",
+      "disciplina": "direito-constitucional",
+      "numero": "1",
+      "titulo": "Direito Constitucional: natureza; conceito e objeto; perspectivas sociológica, política e jurídica; fontes formais; concepção positiva"
+    },
+    {
+      "id": "direito-constitucional-2",
+      "disciplina": "direito-constitucional",
+      "numero": "2",
+      "titulo": "Constituição: sentidos sociológico, político e jurídico; conceito, sentidos, classificações, características"
+    },
+    {
+      "id": "direito-constitucional-3",
+      "disciplina": "direito-constitucional",
+      "numero": "3",
+      "titulo": "Neoconstitucionalismo"
+    },
+    {
+      "id": "direito-constitucional-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4",
+      "titulo": "Hermenêutica e interpretação constitucional"
+    },
+    {
+      "id": "direito-constitucional-5",
+      "disciplina": "direito-constitucional",
+      "numero": "5",
+      "titulo": "Supremacia constitucional"
+    },
+    {
+      "id": "direito-constitucional-5-1",
+      "disciplina": "direito-constitucional",
+      "numero": "5.1",
+      "titulo": "Rigidez constitucional"
+    },
+    {
+      "id": "direito-constitucional-5-2",
+      "disciplina": "direito-constitucional",
+      "numero": "5.2",
+      "titulo": "Normatividade constitucional"
+    },
+    {
+      "id": "direito-constitucional-5-3",
+      "disciplina": "direito-constitucional",
+      "numero": "5.3",
+      "titulo": "Normas constitucionais: conceito, espécies, tipologias, vigência, eficácia, aplicabilidade, colisão"
+    },
+    {
+      "id": "direito-constitucional-5-4",
+      "disciplina": "direito-constitucional",
+      "numero": "5.4",
+      "titulo": "Direito constitucional intertemporal: revogação, recepção, repristinação, constitucionalização, desconstitucionalização"
+    },
+    {
+      "id": "direito-constitucional-5-5",
+      "disciplina": "direito-constitucional",
+      "numero": "5.5",
+      "titulo": "Mutação constitucional"
+    },
+    {
+      "id": "direito-constitucional-6",
+      "disciplina": "direito-constitucional",
+      "numero": "6",
+      "titulo": "Poder constituinte: fundamentos; originário e derivado; reforma e revisão constitucionais; limitação do poder de revisão; emendas à Constituição"
+    },
+    {
+      "id": "direito-constitucional-7",
+      "disciplina": "direito-constitucional",
+      "numero": "7",
+      "titulo": "Direitos e garantias fundamentais: individuais e coletivos; tutela constitucional das liberdades; direitos sociais; nacionalidade; direitos políticos; partidos políticos; remédios constitucionais",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+    },
+    {
+      "id": "direito-constitucional-8",
+      "disciplina": "direito-constitucional",
+      "numero": "8",
+      "titulo": "Organização político-administrativa da República Federativa do Brasil: regras de organização; repartição de competências e intervenção",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Organização do Estado, Defesa do Estado e Controle"
+    },
+    {
+      "id": "direito-constitucional-9",
+      "disciplina": "direito-constitucional",
+      "numero": "9",
+      "titulo": "Poder Legislativo: fundamento, atribuições e garantias de independência; processo legislativo: conceito, objetos, atos, espécies normativas e procedimentos"
+    },
+    {
+      "id": "direito-constitucional-10",
+      "disciplina": "direito-constitucional",
+      "numero": "10",
+      "titulo": "Poder Executivo: forma e sistema de governo; chefia de Estado e de governo; atribuições e responsabilidades do Presidente da República"
+    },
+    {
+      "id": "direito-constitucional-11",
+      "disciplina": "direito-constitucional",
+      "numero": "11",
+      "titulo": "Poder Judiciário: disposições gerais; STF; STJ; tribunais regionais federais e juízes federais; tribunais e juízes dos Estados; tribunais e juízes militares",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Justiça Militar Estadual e Poder Judiciário"
+    },
+    {
+      "id": "direito-constitucional-12",
+      "disciplina": "direito-constitucional",
+      "numero": "12",
+      "titulo": "Funções essenciais à Justiça: Ministério Público; Advocacia; Defensoria Pública"
+    },
+    {
+      "id": "direito-constitucional-13",
+      "disciplina": "direito-constitucional",
+      "numero": "13",
+      "titulo": "Controle de constitucionalidade: conceito; sistemas; sistema brasileiro; inconstitucionalidade por ação e por omissão; arguição de descumprimento de preceito fundamental",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Organização do Estado, Defesa do Estado e Controle"
+    },
+    {
+      "id": "direito-constitucional-14",
+      "disciplina": "direito-constitucional",
+      "numero": "14",
+      "titulo": "Defesa do Estado e das instituições democráticas: estado de defesa e estado de sítio; forças armadas; segurança pública; organização da segurança pública",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Militares dos Estados (Art. 42) e Segurança Pública (Art. 144)"
+    },
+    {
+      "id": "direito-constitucional-15",
+      "disciplina": "direito-constitucional",
+      "numero": "15",
+      "titulo": "Ordem social: base e objetivos; seguridade social; educação, cultura e desporto; ciência e tecnologia; comunicação social; meio ambiente; família, criança, adolescente e idoso"
+    },
+    {
+      "id": "direito-constitucional-16",
+      "disciplina": "direito-constitucional",
+      "numero": "16",
+      "titulo": "Jurisprudência do STF relacionada aos temas anteriores"
+    },
+    {
+      "id": "direito-constitucional-17",
+      "disciplina": "direito-constitucional",
+      "numero": "17",
+      "titulo": "Constituição do Estado do Paraná",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-constitucional-18",
+      "disciplina": "direito-constitucional",
+      "numero": "18",
+      "titulo": "Declaração Universal dos Direitos Humanos de 1948 (arts. 1º a 30)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos Humanos (DUDH, Pacto de São José e Uso da Força)"
+    },
+    {
+      "id": "direito-constitucional-19",
+      "disciplina": "direito-constitucional",
+      "numero": "19",
+      "titulo": "Convenção Americana sobre Direitos Humanos de 1969 – Pacto de São José da Costa Rica (arts. 1º a 32)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos Humanos (DUDH, Pacto de São José e Uso da Força)"
+    },
+    {
+      "id": "direito-constitucional-20",
+      "disciplina": "direito-constitucional",
+      "numero": "20",
+      "titulo": "Código de conduta para os funcionários responsáveis pela aplicação da lei (ONU, Resolução nº 34/169, de 17/12/1979, arts. 1º a 8º)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos Humanos (DUDH, Pacto de São José e Uso da Força)"
+    },
+    {
+      "id": "direito-administrativo-1",
+      "disciplina": "direito-administrativo",
+      "numero": "1",
+      "titulo": "Regime jurídico-administrativo e princípios de direito administrativo"
+    },
+    {
+      "id": "direito-administrativo-2",
+      "disciplina": "direito-administrativo",
+      "numero": "2",
+      "titulo": "Poderes e deveres da Administração pública: poder regulamentar; hierárquico; disciplinar; de polícia; uso e abuso de poder; discricionariedade e vinculação",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Poderes da Administração (Hierárquico, Disciplinar e Polícia)"
+    },
+    {
+      "id": "direito-administrativo-3",
+      "disciplina": "direito-administrativo",
+      "numero": "3",
+      "titulo": "Organização administrativa: princípios; centralização e descentralização; concentração e desconcentração; Administração direta e indireta",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Licitações (Lei nº 14.133/21) e Organização Administrativa"
+    },
+    {
+      "id": "direito-administrativo-4",
+      "disciplina": "direito-administrativo",
+      "numero": "4",
+      "titulo": "Atos administrativos: conceito; requisitos; atributos; classificações; espécies; extinção e convalidação",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos (Elementos, Atributos e Extinção)"
+    },
+    {
+      "id": "direito-administrativo-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5",
+      "titulo": "Responsabilidade civil do Estado",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Responsabilidade Civil do Estado (Art. 37, § 6º, CF/88)"
+    },
+    {
+      "id": "direito-administrativo-6",
+      "disciplina": "direito-administrativo",
+      "numero": "6",
+      "titulo": "Improbidade administrativa (Lei nº 8.429/1992)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Improbidade Administrativa (Lei nº 8.429/92 atualizada)"
+    },
+    {
+      "id": "direito-administrativo-7",
+      "disciplina": "direito-administrativo",
+      "numero": "7",
+      "titulo": "Licitações e contratos administrativos (Lei nº 14.133/2021)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Licitações (Lei nº 14.133/21) e Organização Administrativa"
+    },
+    {
+      "id": "direito-administrativo-8",
+      "disciplina": "direito-administrativo",
+      "numero": "8",
+      "titulo": "Serviços públicos: conceito; princípios; classificação; formas de prestação; delegação contratual; concessão, permissão e autorização; parceria público-privada"
+    },
+    {
+      "id": "direito-administrativo-9",
+      "disciplina": "direito-administrativo",
+      "numero": "9",
+      "titulo": "Agentes públicos"
+    },
+    {
+      "id": "direito-administrativo-10",
+      "disciplina": "direito-administrativo",
+      "numero": "10",
+      "titulo": "Lei Geral de Proteção de Dados – LGPD (Lei nº 13.709/2018)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1",
+      "disciplina": "direito-penal",
+      "numero": "1",
+      "titulo": "Lei penal: classificação; características; interpretação; analogia; vigência e aplicação"
+    },
+    {
+      "id": "direito-penal-1-1",
+      "disciplina": "direito-penal",
+      "numero": "1.1",
+      "titulo": "Lei penal em branco"
+    },
+    {
+      "id": "direito-penal-1-2",
+      "disciplina": "direito-penal",
+      "numero": "1.2",
+      "titulo": "Lei penal no tempo e no espaço"
+    },
+    {
+      "id": "direito-penal-1-3",
+      "disciplina": "direito-penal",
+      "numero": "1.3",
+      "titulo": "Conflito aparente de leis penais"
+    },
+    {
+      "id": "direito-penal-1-4",
+      "disciplina": "direito-penal",
+      "numero": "1.4",
+      "titulo": "Tempo e lugar do crime"
+    },
+    {
+      "id": "direito-penal-1-5",
+      "disciplina": "direito-penal",
+      "numero": "1.5",
+      "titulo": "Territorialidade e extraterritorialidade"
+    },
+    {
+      "id": "direito-penal-1-6",
+      "disciplina": "direito-penal",
+      "numero": "1.6",
+      "titulo": "Lei penal excepcional e temporária"
+    },
+    {
+      "id": "direito-penal-2",
+      "disciplina": "direito-penal",
+      "numero": "2",
+      "titulo": "Teoria geral do crime: conceito; objeto e sujeitos do crime"
+    },
+    {
+      "id": "direito-penal-2-1",
+      "disciplina": "direito-penal",
+      "numero": "2.1",
+      "titulo": "Classificação dos crimes"
+    },
+    {
+      "id": "direito-penal-2-2",
+      "disciplina": "direito-penal",
+      "numero": "2.2",
+      "titulo": "Fato típico: conduta; resultado; relação de causalidade e tipicidade"
+    },
+    {
+      "id": "direito-penal-2-3",
+      "disciplina": "direito-penal",
+      "numero": "2.3",
+      "titulo": "Teoria do tipo"
+    },
+    {
+      "id": "direito-penal-2-4",
+      "disciplina": "direito-penal",
+      "numero": "2.4",
+      "titulo": "Crime doloso, culposo e preterdoloso"
+    },
+    {
+      "id": "direito-penal-2-5",
+      "disciplina": "direito-penal",
+      "numero": "2.5",
+      "titulo": "Erro de tipo, erro de proibição, erro determinado por terceiro, descriminantes putativas, crime putativo e crimes aberrantes"
+    },
+    {
+      "id": "direito-penal-2-6",
+      "disciplina": "direito-penal",
+      "numero": "2.6",
+      "titulo": "Iter criminis"
+    },
+    {
+      "id": "direito-penal-2-7",
+      "disciplina": "direito-penal",
+      "numero": "2.7",
+      "titulo": "Consumação e tentativa"
+    },
+    {
+      "id": "direito-penal-2-8",
+      "disciplina": "direito-penal",
+      "numero": "2.8",
+      "titulo": "Desistência voluntária, arrependimento eficaz, arrependimento posterior e crime impossível"
+    },
+    {
+      "id": "direito-penal-2-9",
+      "disciplina": "direito-penal",
+      "numero": "2.9",
+      "titulo": "Ilicitude"
+    },
+    {
+      "id": "direito-penal-2-10",
+      "disciplina": "direito-penal",
+      "numero": "2.10",
+      "titulo": "Causas legais e supralegais de exclusão da ilicitude"
+    },
+    {
+      "id": "direito-penal-2-11",
+      "disciplina": "direito-penal",
+      "numero": "2.11",
+      "titulo": "Excesso (nas causas de exclusão da ilicitude)"
+    },
+    {
+      "id": "direito-penal-2-12",
+      "disciplina": "direito-penal",
+      "numero": "2.12",
+      "titulo": "Culpabilidade"
+    },
+    {
+      "id": "direito-penal-2-13",
+      "disciplina": "direito-penal",
+      "numero": "2.13",
+      "titulo": "Imputabilidade, potencial consciência da ilicitude e exigibilidade de conduta diversa"
+    },
+    {
+      "id": "direito-penal-2-14",
+      "disciplina": "direito-penal",
+      "numero": "2.14",
+      "titulo": "Concurso de pessoas"
+    },
+    {
+      "id": "direito-penal-2-15",
+      "disciplina": "direito-penal",
+      "numero": "2.15",
+      "titulo": "Crime e contravenção penal"
+    },
+    {
+      "id": "direito-penal-3-1",
+      "disciplina": "direito-penal",
+      "numero": "3.1",
+      "titulo": "Penas: pena privativa de liberdade"
+    },
+    {
+      "id": "direito-penal-3-2",
+      "disciplina": "direito-penal",
+      "numero": "3.2",
+      "titulo": "Penas restritivas de direitos"
+    },
+    {
+      "id": "direito-penal-3-3",
+      "disciplina": "direito-penal",
+      "numero": "3.3",
+      "titulo": "Pena de multa"
+    },
+    {
+      "id": "direito-penal-3-4",
+      "disciplina": "direito-penal",
+      "numero": "3.4",
+      "titulo": "Aplicação e limite das penas"
+    },
+    {
+      "id": "direito-penal-3-5",
+      "disciplina": "direito-penal",
+      "numero": "3.5",
+      "titulo": "Concurso de crimes"
+    },
+    {
+      "id": "direito-penal-3-6",
+      "disciplina": "direito-penal",
+      "numero": "3.6",
+      "titulo": "Suspensão condicional da pena"
+    },
+    {
+      "id": "direito-penal-3-7",
+      "disciplina": "direito-penal",
+      "numero": "3.7",
+      "titulo": "Livramento condicional"
+    },
+    {
+      "id": "direito-penal-3-8",
+      "disciplina": "direito-penal",
+      "numero": "3.8",
+      "titulo": "Efeitos da condenação"
+    },
+    {
+      "id": "direito-penal-3-9",
+      "disciplina": "direito-penal",
+      "numero": "3.9",
+      "titulo": "Reabilitação e medidas de segurança"
+    },
+    {
+      "id": "direito-penal-4",
+      "disciplina": "direito-penal",
+      "numero": "4",
+      "titulo": "Extinção da punibilidade"
+    },
+    {
+      "id": "direito-penal-5-1",
+      "disciplina": "direito-penal",
+      "numero": "5.1",
+      "titulo": "Parte especial do Código Penal: crimes contra a pessoa"
+    },
+    {
+      "id": "direito-penal-5-2",
+      "disciplina": "direito-penal",
+      "numero": "5.2",
+      "titulo": "Parte especial do Código Penal: crimes contra o patrimônio"
+    },
+    {
+      "id": "direito-penal-5-3",
+      "disciplina": "direito-penal",
+      "numero": "5.3",
+      "titulo": "Parte especial do Código Penal: crimes contra a dignidade sexual"
+    },
+    {
+      "id": "direito-penal-5-4",
+      "disciplina": "direito-penal",
+      "numero": "5.4",
+      "titulo": "Parte especial do Código Penal: crimes contra a fé pública"
+    },
+    {
+      "id": "direito-penal-5-5",
+      "disciplina": "direito-penal",
+      "numero": "5.5",
+      "titulo": "Parte especial do Código Penal: crimes contra a administração pública"
+    },
+    {
+      "id": "direito-penal-6",
+      "disciplina": "direito-penal",
+      "numero": "6",
+      "titulo": "Princípios aplicáveis ao Direito Penal"
+    },
+    {
+      "id": "direito-penal-7-1",
+      "disciplina": "direito-penal",
+      "numero": "7.1",
+      "titulo": "Lei nº 13.869/2019 (Lei do Abuso de Autoridade)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-2",
+      "disciplina": "direito-penal",
+      "numero": "7.2",
+      "titulo": "Lei nº 7.716/1989 (Crimes resultantes de preconceito de raça ou de cor)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-3",
+      "disciplina": "direito-penal",
+      "numero": "7.3",
+      "titulo": "Lei nº 8.072/1990 (Lei dos Crimes Hediondos)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-4",
+      "disciplina": "direito-penal",
+      "numero": "7.4",
+      "titulo": "Lei nº 9.503/1997 (Crimes de Trânsito)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-5",
+      "disciplina": "direito-penal",
+      "numero": "7.5",
+      "titulo": "Lei nº 9.455/1997 (Lei de Tortura)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-6",
+      "disciplina": "direito-penal",
+      "numero": "7.6",
+      "titulo": "Lei nº 9.605/1998 (Lei dos Crimes Ambientais)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-7",
+      "disciplina": "direito-penal",
+      "numero": "7.7",
+      "titulo": "Lei nº 10.826/2003 (Estatuto do Desarmamento)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-8",
+      "disciplina": "direito-penal",
+      "numero": "7.8",
+      "titulo": "Lei nº 11.340/2006 (Lei Maria da Penha)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-7-9",
+      "disciplina": "direito-penal",
+      "numero": "7.9",
+      "titulo": "Lei nº 11.343/2006 (Lei de Drogas)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-8",
+      "disciplina": "direito-penal",
+      "numero": "8",
+      "titulo": "Súmulas, jurisprudência dominante dos Tribunais Superiores e legislação relacionada aos temas de Direito Penal"
+    },
+    {
+      "id": "direito-processual-penal-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "1",
+      "titulo": "Noções introdutórias: princípios; sistemas processuais; lei processual penal no tempo, no espaço e em relação às pessoas; fontes; interpretação e integração"
+    },
+    {
+      "id": "direito-processual-penal-2-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1",
+      "titulo": "Inquérito policial: conceito; natureza jurídica; características; finalidade e valor probatório"
+    },
+    {
+      "id": "direito-processual-penal-2-1-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1.1",
+      "titulo": "Inquérito policial: atribuição para a presidência"
+    },
+    {
+      "id": "direito-processual-penal-2-1-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1.2",
+      "titulo": "Inquérito policial: instauração, notitia criminis e diligências investigatórias"
+    },
+    {
+      "id": "direito-processual-penal-2-1-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1.3",
+      "titulo": "Identificação criminal"
+    },
+    {
+      "id": "direito-processual-penal-2-1-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1.4",
+      "titulo": "Inquérito policial: indiciamento e conclusão"
+    },
+    {
+      "id": "direito-processual-penal-2-1-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1.5",
+      "titulo": "Inquérito policial: arquivamento e trancamento"
+    },
+    {
+      "id": "direito-processual-penal-2-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.2",
+      "titulo": "Termo circunstanciado de ocorrência"
+    },
+    {
+      "id": "direito-processual-penal-2-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3",
+      "titulo": "Demais investigações preliminares"
+    },
+    {
+      "id": "direito-processual-penal-2-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.4",
+      "titulo": "Acordo de não persecução penal"
+    },
+    {
+      "id": "direito-processual-penal-2-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.5",
+      "titulo": "Controle externo da atividade policial"
+    },
+    {
+      "id": "direito-processual-penal-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "3",
+      "titulo": "Ação penal e ação civil ex delicto"
+    },
+    {
+      "id": "direito-processual-penal-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "4",
+      "titulo": "Jurisdição e competência criminal"
+    },
+    {
+      "id": "direito-processual-penal-5-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "5.1",
+      "titulo": "Provas: teoria geral"
+    },
+    {
+      "id": "direito-processual-penal-5-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "5.2",
+      "titulo": "Provas: meios de prova e meios de obtenção de prova em espécie"
+    },
+    {
+      "id": "direito-processual-penal-6",
+      "disciplina": "direito-processual-penal",
+      "numero": "6",
+      "titulo": "Medidas cautelares de natureza pessoal: aspectos gerais; prisões e medidas cautelares diversas da prisão"
+    },
+    {
+      "id": "direito-processual-penal-7",
+      "disciplina": "direito-processual-penal",
+      "numero": "7",
+      "titulo": "Liberdade provisória"
+    },
+    {
+      "id": "direito-processual-penal-8",
+      "disciplina": "direito-processual-penal",
+      "numero": "8",
+      "titulo": "Questões e processos incidentes"
+    },
+    {
+      "id": "direito-processual-penal-9",
+      "disciplina": "direito-processual-penal",
+      "numero": "9",
+      "titulo": "Medidas cautelares de natureza real (medidas assecuratórias)"
+    },
+    {
+      "id": "direito-processual-penal-10",
+      "disciplina": "direito-processual-penal",
+      "numero": "10",
+      "titulo": "Sujeitos do processo e comunicação dos atos processuais"
+    },
+    {
+      "id": "direito-processual-penal-11",
+      "disciplina": "direito-processual-penal",
+      "numero": "11",
+      "titulo": "Procedimento comum: ordinário, sumário e sumaríssimo"
+    },
+    {
+      "id": "direito-processual-penal-12",
+      "disciplina": "direito-processual-penal",
+      "numero": "12",
+      "titulo": "Nulidades"
+    },
+    {
+      "id": "direito-processual-penal-13",
+      "disciplina": "direito-processual-penal",
+      "numero": "13",
+      "titulo": "Sentença penal, recursos e ações autônomas de impugnação"
+    },
+    {
+      "id": "direito-processual-penal-14-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "14.1",
+      "titulo": "Lei nº 7.960/1989 (Lei de Prisão Temporária)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-14-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "14.2",
+      "titulo": "Lei nº 9.099/1995 (Lei dos Juizados Especiais Criminais)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-14-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "14.3",
+      "titulo": "Lei nº 9.296/1996 (Lei da Interceptação de Comunicações Telefônicas)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-14-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "14.4",
+      "titulo": "Lei nº 12.850/2013 (Lei das Organizações Criminosas)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-15",
+      "disciplina": "direito-processual-penal",
+      "numero": "15",
+      "titulo": "Súmulas, jurisprudência dominante dos Tribunais Superiores e legislação relacionada aos temas de Processo Penal"
+    },
+    {
+      "id": "direito-penal-militar-1-1",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.1",
+      "titulo": "CPM, Parte Geral: da aplicação da lei penal militar",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Aplicação da Lei Penal Militar e Crime Militar (Arts. 1º a 28)"
+    },
+    {
+      "id": "direito-penal-militar-1-2",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.2",
+      "titulo": "CPM, Parte Geral: do crime",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Teoria do Crime no CPM (Arts. 29 a 54)"
+    },
+    {
+      "id": "direito-penal-militar-1-3",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.3",
+      "titulo": "CPM, Parte Geral: da imputabilidade penal",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Teoria do Crime no CPM (Arts. 29 a 54)"
+    },
+    {
+      "id": "direito-penal-militar-1-4",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.4",
+      "titulo": "CPM, Parte Geral: do concurso de agentes",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Teoria do Crime no CPM (Arts. 29 a 54)"
+    },
+    {
+      "id": "direito-penal-militar-1-5",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.5",
+      "titulo": "CPM, Parte Geral: das penas",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Penas Principais, Acessórias e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-militar-1-6",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.6",
+      "titulo": "CPM, Parte Geral: das medidas de segurança"
+    },
+    {
+      "id": "direito-penal-militar-1-7",
+      "disciplina": "direito-penal-militar",
+      "numero": "1.7",
+      "titulo": "CPM, Parte Geral: da extinção da punibilidade",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Penas Principais, Acessórias e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-militar-2-1",
+      "disciplina": "direito-penal-militar",
+      "numero": "2.1",
+      "titulo": "CPM, Parte Especial: crimes contra a autoridade ou disciplina militar",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Crimes contra a Autoridade ou Disciplina Militar"
+    },
+    {
+      "id": "direito-penal-militar-2-2",
+      "disciplina": "direito-penal-militar",
+      "numero": "2.2",
+      "titulo": "CPM, Parte Especial: crimes contra o serviço militar e o dever militar",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Crimes contra o Serviço e o Dever Militar"
+    },
+    {
+      "id": "direito-processual-penal-militar-1",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "1",
+      "titulo": "CPPM: da lei de processo penal militar e da sua aplicação"
+    },
+    {
+      "id": "direito-processual-penal-militar-2",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "2",
+      "titulo": "CPPM: da polícia judiciária militar",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Polícia Judiciária Militar e IPM (Arts. 7º a 28)"
+    },
+    {
+      "id": "direito-processual-penal-militar-3",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "3",
+      "titulo": "CPPM: do inquérito policial militar",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Polícia Judiciária Militar e IPM (Arts. 7º a 28)"
+    },
+    {
+      "id": "direito-processual-penal-militar-4",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "4",
+      "titulo": "CPPM: da ação penal militar e do seu exercício",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Ação Penal Militar e Competência (Arts. 29 a 120)"
+    },
+    {
+      "id": "direito-processual-penal-militar-5",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "5",
+      "titulo": "CPPM: do processo penal militar em geral"
+    },
+    {
+      "id": "direito-processual-penal-militar-6",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "6",
+      "titulo": "CPPM: do juiz, auxiliares e partes do processo"
+    },
+    {
+      "id": "direito-processual-penal-militar-7",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "7",
+      "titulo": "CPPM: da denúncia"
+    },
+    {
+      "id": "direito-processual-penal-militar-8",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "8",
+      "titulo": "CPPM: do foro militar",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Ação Penal Militar e Competência (Arts. 29 a 120)"
+    },
+    {
+      "id": "direito-processual-penal-militar-9",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "9",
+      "titulo": "CPPM: da competência",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Ação Penal Militar e Competência (Arts. 29 a 120)"
+    },
+    {
+      "id": "direito-processual-penal-militar-10",
+      "disciplina": "direito-processual-penal-militar",
+      "numero": "10",
+      "titulo": "CPPM: das questões prejudiciais"
+    },
+    {
+      "id": "direito-civil-1",
+      "disciplina": "direito-civil",
+      "numero": "1",
+      "titulo": "LINDB (Decreto-Lei nº 4.657/1942): vigência; aplicação, conflito e efeitos da lei no tempo e no espaço; interpretação e integração das leis",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: LINDB (Decreto-Lei nº 4.657/1942, Arts. 1º a 6º)"
+    },
+    {
+      "id": "direito-civil-2-1",
+      "disciplina": "direito-civil",
+      "numero": "2.1",
+      "titulo": "Código Civil: pessoa natural e pessoa jurídica",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Pessoas Naturais, Personalidade, Incapacidade e Domicílio"
+    },
+    {
+      "id": "direito-civil-2-2",
+      "disciplina": "direito-civil",
+      "numero": "2.2",
+      "titulo": "Código Civil: personalidade, capacidade, domicílio e residência",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Pessoas Naturais, Personalidade, Incapacidade e Domicílio"
+    },
+    {
+      "id": "direito-civil-2-3",
+      "disciplina": "direito-civil",
+      "numero": "2.3",
+      "titulo": "Código Civil: bens (classificação)",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Bens Públicos e Negócio Jurídico (Defeitos e Invalidade)"
+    },
+    {
+      "id": "direito-civil-2-4",
+      "disciplina": "direito-civil",
+      "numero": "2.4",
+      "titulo": "Código Civil: fato jurídico; atos jurídicos lícitos e ilícitos; negócio jurídico",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Bens Públicos e Negócio Jurídico (Defeitos e Invalidade)"
+    },
+    {
+      "id": "direito-civil-2-5",
+      "disciplina": "direito-civil",
+      "numero": "2.5",
+      "titulo": "Código Civil: prescrição e decadência",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Prescrição, Decadência e Responsabilidade Civil"
+    },
+    {
+      "id": "direito-civil-2-6",
+      "disciplina": "direito-civil",
+      "numero": "2.6",
+      "titulo": "Código Civil: obrigações (conceito, modalidades, transmissão, adimplemento, extinção e inadimplemento)"
+    },
+    {
+      "id": "direito-civil-2-7",
+      "disciplina": "direito-civil",
+      "numero": "2.7",
+      "titulo": "Código Civil: responsabilidade civil (obrigação de indenizar, indenização, teoria da culpa e do risco, responsabilidade objetiva e subjetiva)",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Prescrição, Decadência e Responsabilidade Civil"
+    },
+    {
+      "id": "direito-civil-2-8",
+      "disciplina": "direito-civil",
+      "numero": "2.8",
+      "titulo": "Código Civil: posse (conceito, classificação, aquisição, efeitos e perda)"
+    },
+    {
+      "id": "direito-civil-2-9",
+      "disciplina": "direito-civil",
+      "numero": "2.9",
+      "titulo": "Código Civil: propriedade (conceito, aquisição e perda)"
+    },
+    {
+      "id": "direito-civil-2-10",
+      "disciplina": "direito-civil",
+      "numero": "2.10",
+      "titulo": "Código Civil: direito real sobre coisa alheia"
+    },
+    {
+      "id": "legislacao-institucional-1",
+      "disciplina": "legislacao-institucional",
+      "numero": "1",
+      "titulo": "Constituição do Estado do Paraná: dos militares estaduais; da segurança pública",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-institucional-2",
+      "disciplina": "legislacao-institucional",
+      "numero": "2",
+      "titulo": "Lei de Organização Básica da PMPR (Lei Estadual nº 22.354, de 15/04/2025)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-institucional-3",
+      "disciplina": "legislacao-institucional",
+      "numero": "3",
+      "titulo": "Código da Polícia Militar do Paraná (Lei nº 1.943/1954): Título II, Capítulos IV (Da Hierarquia) e XI (Do Compromisso); Título V, Capítulos I (Dos Deveres) e II (Das Responsabilidades)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Institucional PMPR, p. 1: Código da Polícia Militar do Paraná (Lei nº 1.943/1954)"
+    },
+    {
+      "id": "legislacao-institucional-4",
+      "disciplina": "legislacao-institucional",
+      "numero": "4",
+      "titulo": "Processo Disciplinar na PMPR (Lei Estadual nº 16.544, de 14/07/2010)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-institucional-6",
+      "disciplina": "legislacao-institucional",
+      "numero": "6",
+      "titulo": "Lei de Remuneração dos Militares do Paraná (Lei Estadual nº 17.169, de 27/04/2012)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-institucional-7",
+      "disciplina": "legislacao-institucional",
+      "numero": "7",
+      "titulo": "Regulamento de Ética Profissional dos Militares Estaduais (Decreto Estadual nº 5.075, de 16/04/1998, e Anexo)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-institucional-8",
+      "disciplina": "legislacao-institucional",
+      "numero": "8",
+      "titulo": "Promoções de oficiais da PM e do Corpo de Bombeiros Militar do Paraná (Lei Estadual nº 5.944, de 21/05/1969)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-institucional-10",
+      "disciplina": "legislacao-institucional",
+      "numero": "10",
+      "titulo": "Lei Orgânica Nacional das Polícias Militares e Corpos de Bombeiros Militares (Lei Federal nº 14.751/2023): Capítulo I (Disposições Gerais)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Institucional PMPR, p. 1: Lei Orgânica Nacional das PMs e CBMs (Lei nº 14.751/2023)"
+    },
+    {
+      "id": "eca-1",
+      "disciplina": "eca",
+      "numero": "1",
+      "titulo": "Introdução ao Estatuto da Criança e do Adolescente (ECA)",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Disposições Preliminares, Conselho Tutelar e Autorização de Viagem"
+    },
+    {
+      "id": "eca-2",
+      "disciplina": "eca",
+      "numero": "2",
+      "titulo": "Direitos fundamentais"
+    },
+    {
+      "id": "eca-3",
+      "disciplina": "eca",
+      "numero": "3",
+      "titulo": "Medidas de proteção"
+    },
+    {
+      "id": "eca-4",
+      "disciplina": "eca",
+      "numero": "4",
+      "titulo": "O Conselho Tutelar e o papel da Polícia Militar",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Disposições Preliminares, Conselho Tutelar e Autorização de Viagem"
+    },
+    {
+      "id": "eca-5",
+      "disciplina": "eca",
+      "numero": "5",
+      "titulo": "Ato infracional e responsabilidade do adolescente",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Ato Infracional, Apreensão e Garantias (Arts. 103 a 111)"
+    },
+    {
+      "id": "eca-6",
+      "disciplina": "eca",
+      "numero": "6",
+      "titulo": "Crimes e infrações administrativas no ECA",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Crimes em Espécie e Infrações Administrativas (Arts. 225 a 258-C)"
+    },
+    {
+      "id": "eca-7",
+      "disciplina": "eca",
+      "numero": "7",
+      "titulo": "Medidas socioeducativas",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Medidas Socioeducativas e Internação (Arts. 112 a 125)"
+    },
+    {
+      "id": "eca-8",
+      "disciplina": "eca",
+      "numero": "8",
+      "titulo": "Da apuração de ato infracional atribuído a adolescente",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Ato Infracional, Apreensão e Garantias (Arts. 103 a 111)"
+    },
+    {
+      "id": "eca-9",
+      "disciplina": "eca",
+      "numero": "9",
+      "titulo": "Polícia Militar e a proteção dos direitos da criança e do adolescente"
+    },
+    {
+      "id": "eca-10",
+      "disciplina": "eca",
+      "numero": "10",
+      "titulo": "Drogas e adolescência"
+    },
+    {
+      "id": "eca-11",
+      "disciplina": "eca",
+      "numero": "11",
+      "titulo": "Tráfico e exploração de crianças e adolescentes"
+    }
+  ]
+}

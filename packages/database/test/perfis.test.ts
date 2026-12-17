@@ -283,7 +283,51 @@ describe('perfis embutidos (data/perfis)', () => {
     }
   })
 
-  it('só o PF tem edital por enquanto (o conteúdo dos outros vem do edital oficial)', () => {
-    expect(readdirSync(pasta).filter((id) => existsSync(join(pasta, id, 'edital.json')))).toEqual(['pf-agente'])
+  // Etapa 5: o Delegado PC-PR ainda espera o edital 01/2026 completo (com o Anexo I); sem ele não há tópicos.
+  const comEdital = readdirSync(pasta).filter((id) => existsSync(join(pasta, id, 'edital.json')))
+  it('têm edital o PF, a PRF e o Cadete PM-PR (o conteúdo vem do edital oficial)', () => {
+    expect(comEdital.sort()).toEqual(['pf-agente', 'pmpr-cadete', 'prf'])
   })
+
+  for (const id of comEdital) {
+    const ed = (): Edital => JSON.parse(readFileSync(join(pasta, id, 'edital.json'), 'utf8')) as Edital
+    const perfil = (): Perfil => JSON.parse(readFileSync(join(pasta, id, 'perfil.json'), 'utf8')) as Perfil
+
+    it(`${id}: blocos, disciplinas e tópicos fecham entre si`, () => {
+      const e = ed()
+      expect(e.blocos.reduce((s, b) => s + b.itens, 0)).toBe(e.itensProva)
+      for (const b of e.blocos) expect(e.disciplinas.filter((d) => d.bloco === b.id).reduce((s, d) => s + d.itensEstimados, 0), `bloco ${b.id}`).toBe(b.itens)
+      const disc = new Set(e.disciplinas.map((d) => d.id))
+      expect(disc.size).toBe(e.disciplinas.length)
+      expect(new Set(e.topicos.map((t) => t.id)).size).toBe(e.topicos.length)
+      for (const t of e.topicos) {
+        expect(disc.has(t.disciplina), t.id).toBe(true)
+        expect(t.titulo.trim(), t.id).toBeTruthy()
+        if (t.incidencia) expect(t.incidenciaFonte, t.id).toBeTruthy()
+      }
+      for (const d of e.disciplinas) expect(e.topicos.some((t) => t.disciplina === d.id), d.id).toBe(true)
+      expect(e.duracaoMin).toBeGreaterThan(0)
+    })
+
+    it(`${id}: o perfil tem banca e nomeia cada bloco do edital`, () => {
+      const p = perfil()
+      expect(p.banca).toBeTruthy()
+      for (const b of ed().blocos) expect(p.blocos?.[b.id], `bloco ${b.id}`).toBeTruthy()
+    })
+
+    it(`${id}: o seed grava o edital num banco novo`, async () => {
+      const e = ed()
+      const b = abrirBanco(':memory:')
+      try {
+        migrar(b.raw)
+        await aplicarSeed(b, e)
+        const n = (sql: string): number => (b.raw.prepare(sql).get() as { n: number }).n
+        expect(n('select count(*) n from topics')).toBe(e.topicos.length)
+        expect(n('select count(*) n from disciplines')).toBe(e.disciplinas.length)
+        expect(n('select count(*) n from blocks')).toBe(e.blocos.length)
+      } finally {
+        b.raw.close()
+      }
+    })
+  }
 })

@@ -1,0 +1,1337 @@
+{
+  "versao": "prf-2021-edital-1",
+  "observacao": "Tópicos do item 24.2 do Edital nº 1 – PRF, de 18 de janeiro de 2021 (Policial Rodoviário Federal, Cebraspe). Cada subitem virou um tópico; itens que são só título de grupo não viraram tópico, e o título do subitem leva o nome do grupo quando fica vago sozinho. O campo numero guarda os números do edital. Prova objetiva (item 8.1): 120 itens de Certo ou Errado, Bloco I 55, Bloco II 30 e Bloco III 35, com mínimos de 15, 10 e 10 pontos por bloco e 50 no conjunto (item 9.12). Duração de 4 h 30 com a discursiva (item 8.2). O edital não diz quantos itens cada disciplina tem: sem dossiê, os itens de cada bloco foram divididos por igual entre as disciplinas do bloco (o resto foi para as de menor conteúdo: Língua Estrangeira e Direitos Humanos). Sem dossiês, os tópicos não têm incidência.",
+  "itensProva": 120,
+  "duracaoMin": 270,
+  "blocos": [
+    {
+      "id": "I",
+      "itens": 55,
+      "minimoLiquido": 15
+    },
+    {
+      "id": "II",
+      "itens": 30,
+      "minimoLiquido": 10
+    },
+    {
+      "id": "III",
+      "itens": 35,
+      "minimoLiquido": 10
+    }
+  ],
+  "disciplinas": [
+    {
+      "id": "portugues",
+      "nome": "Língua Portuguesa",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "rlm",
+      "nome": "Raciocínio Lógico-Matemático",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "informatica",
+      "nome": "Informática",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "fisica",
+      "nome": "Física",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "etica",
+      "nome": "Ética e Cidadania",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "geopolitica",
+      "nome": "Geopolítica",
+      "bloco": "I",
+      "itensEstimados": 8
+    },
+    {
+      "id": "lingua-estrangeira",
+      "nome": "Língua Estrangeira (Inglês ou Espanhol)",
+      "bloco": "I",
+      "itensEstimados": 7
+    },
+    {
+      "id": "legislacao-transito",
+      "nome": "Legislação de Trânsito",
+      "bloco": "II",
+      "itensEstimados": 30
+    },
+    {
+      "id": "direito-administrativo",
+      "nome": "Direito Administrativo",
+      "bloco": "III",
+      "itensEstimados": 6
+    },
+    {
+      "id": "direito-constitucional",
+      "nome": "Direito Constitucional",
+      "bloco": "III",
+      "itensEstimados": 6
+    },
+    {
+      "id": "direito-penal",
+      "nome": "Direito Penal",
+      "bloco": "III",
+      "itensEstimados": 6
+    },
+    {
+      "id": "direito-processual-penal",
+      "nome": "Direito Processual Penal",
+      "bloco": "III",
+      "itensEstimados": 6
+    },
+    {
+      "id": "legislacao-especial",
+      "nome": "Legislação Especial",
+      "bloco": "III",
+      "itensEstimados": 6
+    },
+    {
+      "id": "direitos-humanos",
+      "nome": "Direitos Humanos",
+      "bloco": "III",
+      "itensEstimados": 5
+    }
+  ],
+  "topicos": [
+    {
+      "id": "portugues-1",
+      "disciplina": "portugues",
+      "numero": "1",
+      "titulo": "Compreensão e interpretação de textos de gêneros variados"
+    },
+    {
+      "id": "portugues-2",
+      "disciplina": "portugues",
+      "numero": "2",
+      "titulo": "Reconhecimento de tipos e gêneros textuais"
+    },
+    {
+      "id": "portugues-3",
+      "disciplina": "portugues",
+      "numero": "3",
+      "titulo": "Domínio da ortografia oficial"
+    },
+    {
+      "id": "portugues-4-1",
+      "disciplina": "portugues",
+      "numero": "4.1",
+      "titulo": "Coesão textual: emprego de elementos de referenciação, substituição e repetição, de conectores e de outros elementos de sequenciação textual"
+    },
+    {
+      "id": "portugues-4-2",
+      "disciplina": "portugues",
+      "numero": "4.2",
+      "titulo": "Coesão textual: emprego de tempos e modos verbais"
+    },
+    {
+      "id": "portugues-5-1",
+      "disciplina": "portugues",
+      "numero": "5.1",
+      "titulo": "Emprego das classes de palavras"
+    },
+    {
+      "id": "portugues-5-2",
+      "disciplina": "portugues",
+      "numero": "5.2",
+      "titulo": "Relações de coordenação entre orações e entre termos da oração"
+    },
+    {
+      "id": "portugues-5-3",
+      "disciplina": "portugues",
+      "numero": "5.3",
+      "titulo": "Relações de subordinação entre orações e entre termos da oração"
+    },
+    {
+      "id": "portugues-5-4",
+      "disciplina": "portugues",
+      "numero": "5.4",
+      "titulo": "Emprego dos sinais de pontuação"
+    },
+    {
+      "id": "portugues-5-5",
+      "disciplina": "portugues",
+      "numero": "5.5",
+      "titulo": "Concordância verbal e nominal"
+    },
+    {
+      "id": "portugues-5-6",
+      "disciplina": "portugues",
+      "numero": "5.6",
+      "titulo": "Regência verbal e nominal"
+    },
+    {
+      "id": "portugues-5-7",
+      "disciplina": "portugues",
+      "numero": "5.7",
+      "titulo": "Emprego do sinal indicativo de crase"
+    },
+    {
+      "id": "portugues-5-8",
+      "disciplina": "portugues",
+      "numero": "5.8",
+      "titulo": "Colocação dos pronomes átonos"
+    },
+    {
+      "id": "portugues-6-1",
+      "disciplina": "portugues",
+      "numero": "6.1",
+      "titulo": "Reescrita: significação das palavras"
+    },
+    {
+      "id": "portugues-6-2",
+      "disciplina": "portugues",
+      "numero": "6.2",
+      "titulo": "Reescrita: substituição de palavras ou de trechos de texto"
+    },
+    {
+      "id": "portugues-6-3",
+      "disciplina": "portugues",
+      "numero": "6.3",
+      "titulo": "Reescrita: reorganização da estrutura de orações e de períodos do texto"
+    },
+    {
+      "id": "portugues-6-4",
+      "disciplina": "portugues",
+      "numero": "6.4",
+      "titulo": "Reescrita de textos de diferentes gêneros e níveis de formalidade"
+    },
+    {
+      "id": "portugues-7-1",
+      "disciplina": "portugues",
+      "numero": "7.1",
+      "titulo": "Correspondência oficial (Manual de Redação da Presidência da República): aspectos gerais da redação oficial"
+    },
+    {
+      "id": "portugues-7-2",
+      "disciplina": "portugues",
+      "numero": "7.2",
+      "titulo": "Correspondência oficial: finalidade dos expedientes oficiais"
+    },
+    {
+      "id": "portugues-7-3",
+      "disciplina": "portugues",
+      "numero": "7.3",
+      "titulo": "Correspondência oficial: adequação da linguagem ao tipo de documento"
+    },
+    {
+      "id": "portugues-7-4",
+      "disciplina": "portugues",
+      "numero": "7.4",
+      "titulo": "Correspondência oficial: adequação do formato do texto ao gênero"
+    },
+    {
+      "id": "rlm-1",
+      "disciplina": "rlm",
+      "numero": "1",
+      "titulo": "Modelagem de situações-problema por meio de equações do 1º e 2º graus e sistemas lineares"
+    },
+    {
+      "id": "rlm-2-1",
+      "disciplina": "rlm",
+      "numero": "2.1",
+      "titulo": "Noção de função: análise gráfica"
+    },
+    {
+      "id": "rlm-2-2",
+      "disciplina": "rlm",
+      "numero": "2.2",
+      "titulo": "Funções afim, quadrática, exponencial e logarítmica"
+    },
+    {
+      "id": "rlm-2-3",
+      "disciplina": "rlm",
+      "numero": "2.3",
+      "titulo": "Funções: aplicações"
+    },
+    {
+      "id": "rlm-3-1",
+      "disciplina": "rlm",
+      "numero": "3.1",
+      "titulo": "Taxas de variação de grandezas: razão e proporção com aplicações"
+    },
+    {
+      "id": "rlm-3-2",
+      "disciplina": "rlm",
+      "numero": "3.2",
+      "titulo": "Regra de três simples e composta"
+    },
+    {
+      "id": "rlm-4",
+      "disciplina": "rlm",
+      "numero": "4",
+      "titulo": "Porcentagem"
+    },
+    {
+      "id": "rlm-5-1",
+      "disciplina": "rlm",
+      "numero": "5.1",
+      "titulo": "Regularidades e padrões: sequências numéricas"
+    },
+    {
+      "id": "rlm-5-2",
+      "disciplina": "rlm",
+      "numero": "5.2",
+      "titulo": "Progressão aritmética e progressão geométrica"
+    },
+    {
+      "id": "rlm-6",
+      "disciplina": "rlm",
+      "numero": "6",
+      "titulo": "Noções básicas de contagem, probabilidade e estatística"
+    },
+    {
+      "id": "rlm-7-1",
+      "disciplina": "rlm",
+      "numero": "7.1",
+      "titulo": "Descrição e análise de dados: leitura e interpretação de tabelas e gráficos em diferentes linguagens e representações"
+    },
+    {
+      "id": "rlm-7-2",
+      "disciplina": "rlm",
+      "numero": "7.2",
+      "titulo": "Descrição e análise de dados: cálculo de médias e análise de desvios de conjuntos de dados"
+    },
+    {
+      "id": "rlm-8",
+      "disciplina": "rlm",
+      "numero": "8",
+      "titulo": "Noções básicas de teoria dos conjuntos"
+    },
+    {
+      "id": "rlm-9",
+      "disciplina": "rlm",
+      "numero": "9",
+      "titulo": "Análise e interpretação de diferentes representações de figuras planas, como desenhos, mapas e plantas"
+    },
+    {
+      "id": "rlm-9-1",
+      "disciplina": "rlm",
+      "numero": "9.1",
+      "titulo": "Figuras planas: utilização de escalas"
+    },
+    {
+      "id": "rlm-9-2",
+      "disciplina": "rlm",
+      "numero": "9.2",
+      "titulo": "Visualização de figuras espaciais em diferentes posições"
+    },
+    {
+      "id": "rlm-9-3",
+      "disciplina": "rlm",
+      "numero": "9.3",
+      "titulo": "Representações bidimensionais de projeções, planificações e cortes"
+    },
+    {
+      "id": "rlm-10-1",
+      "disciplina": "rlm",
+      "numero": "10.1",
+      "titulo": "Métrica: áreas e volumes"
+    },
+    {
+      "id": "rlm-10-2",
+      "disciplina": "rlm",
+      "numero": "10.2",
+      "titulo": "Métrica: estimativas"
+    },
+    {
+      "id": "rlm-10-3",
+      "disciplina": "rlm",
+      "numero": "10.3",
+      "titulo": "Métrica: aplicações"
+    },
+    {
+      "id": "informatica-1",
+      "disciplina": "informatica",
+      "numero": "1",
+      "titulo": "Conceito de internet e intranet"
+    },
+    {
+      "id": "informatica-2",
+      "disciplina": "informatica",
+      "numero": "2",
+      "titulo": "Conceitos e modos de utilização de tecnologias, ferramentas, aplicativos e procedimentos associados a internet/intranet"
+    },
+    {
+      "id": "informatica-2-1",
+      "disciplina": "informatica",
+      "numero": "2.1",
+      "titulo": "Ferramentas e aplicativos comerciais de navegação, correio eletrônico, grupos de discussão, busca, pesquisa, redes sociais e ferramentas colaborativas"
+    },
+    {
+      "id": "informatica-2-2",
+      "disciplina": "informatica",
+      "numero": "2.2",
+      "titulo": "Noções de sistema operacional (ambiente Windows)"
+    },
+    {
+      "id": "informatica-2-3",
+      "disciplina": "informatica",
+      "numero": "2.3",
+      "titulo": "Acesso a distância a computadores, transferência de informação e arquivos, aplicativos de áudio, vídeo e multimídia"
+    },
+    {
+      "id": "informatica-3-1",
+      "disciplina": "informatica",
+      "numero": "3.1",
+      "titulo": "Transformação digital: internet das coisas (IoT)"
+    },
+    {
+      "id": "informatica-3-2",
+      "disciplina": "informatica",
+      "numero": "3.2",
+      "titulo": "Transformação digital: big data"
+    },
+    {
+      "id": "informatica-3-3",
+      "disciplina": "informatica",
+      "numero": "3.3",
+      "titulo": "Transformação digital: inteligência artificial"
+    },
+    {
+      "id": "informatica-4-1",
+      "disciplina": "informatica",
+      "numero": "4.1",
+      "titulo": "Proteção e segurança: noções de vírus, worms, phishing e pragas virtuais"
+    },
+    {
+      "id": "informatica-4-2",
+      "disciplina": "informatica",
+      "numero": "4.2",
+      "titulo": "Aplicativos para segurança (antivírus, firewall, anti-spyware, VPN etc.)"
+    },
+    {
+      "id": "informatica-5",
+      "disciplina": "informatica",
+      "numero": "5",
+      "titulo": "Computação na nuvem (cloud computing)"
+    },
+    {
+      "id": "fisica-1",
+      "disciplina": "fisica",
+      "numero": "1",
+      "titulo": "Cinemática escalar, cinemática vetorial"
+    },
+    {
+      "id": "fisica-2",
+      "disciplina": "fisica",
+      "numero": "2",
+      "titulo": "Movimento circular"
+    },
+    {
+      "id": "fisica-3",
+      "disciplina": "fisica",
+      "numero": "3",
+      "titulo": "Leis de Newton e suas aplicações"
+    },
+    {
+      "id": "fisica-4",
+      "disciplina": "fisica",
+      "numero": "4",
+      "titulo": "Trabalho"
+    },
+    {
+      "id": "fisica-5",
+      "disciplina": "fisica",
+      "numero": "5",
+      "titulo": "Potência"
+    },
+    {
+      "id": "fisica-6",
+      "disciplina": "fisica",
+      "numero": "6",
+      "titulo": "Energia cinética, energia potencial, atrito"
+    },
+    {
+      "id": "fisica-7",
+      "disciplina": "fisica",
+      "numero": "7",
+      "titulo": "Conservação de energia e suas transformações"
+    },
+    {
+      "id": "fisica-8",
+      "disciplina": "fisica",
+      "numero": "8",
+      "titulo": "Quantidade de movimento e conservação da quantidade de movimento, impulso"
+    },
+    {
+      "id": "fisica-9",
+      "disciplina": "fisica",
+      "numero": "9",
+      "titulo": "Colisões"
+    },
+    {
+      "id": "etica-1",
+      "disciplina": "etica",
+      "numero": "1",
+      "titulo": "Ética e moral"
+    },
+    {
+      "id": "etica-2",
+      "disciplina": "etica",
+      "numero": "2",
+      "titulo": "Ética, princípios e valores"
+    },
+    {
+      "id": "etica-3",
+      "disciplina": "etica",
+      "numero": "3",
+      "titulo": "Ética e função pública: integridade"
+    },
+    {
+      "id": "etica-4-1",
+      "disciplina": "etica",
+      "numero": "4.1",
+      "titulo": "Ética no setor público: princípios da Administração Pública, moralidade (art. 37 da CF)"
+    },
+    {
+      "id": "etica-4-2",
+      "disciplina": "etica",
+      "numero": "4.2",
+      "titulo": "Deveres dos servidores públicos: moralidade administrativa (Lei nº 8.112/1990, art. 116, IX)",
+      "leiSeca": true
+    },
+    {
+      "id": "etica-4-3",
+      "disciplina": "etica",
+      "numero": "4.3",
+      "titulo": "Política de governança da administração pública federal (Decreto nº 9.203/2017)",
+      "leiSeca": true
+    },
+    {
+      "id": "etica-4-4",
+      "disciplina": "etica",
+      "numero": "4.4",
+      "titulo": "Promoção da ética e de regras de conduta para servidores"
+    },
+    {
+      "id": "etica-4-4-1",
+      "disciplina": "etica",
+      "numero": "4.4.1",
+      "titulo": "Código de Ética Profissional do Servidor Público Civil do Poder Executivo Federal (Decreto nº 1.171/1994)",
+      "leiSeca": true
+    },
+    {
+      "id": "etica-4-4-2",
+      "disciplina": "etica",
+      "numero": "4.4.2",
+      "titulo": "Sistema de Gestão da Ética do Poder Executivo Federal e Comissões de Ética (Decreto nº 6.029/2007)",
+      "leiSeca": true
+    },
+    {
+      "id": "etica-4-4-3",
+      "disciplina": "etica",
+      "numero": "4.4.3",
+      "titulo": "Código de Conduta da Alta Administração Federal (Exposição de Motivos nº 37/2000)",
+      "leiSeca": true
+    },
+    {
+      "id": "etica-5",
+      "disciplina": "etica",
+      "numero": "5",
+      "titulo": "Ética e democracia: exercício da cidadania"
+    },
+    {
+      "id": "etica-5-1",
+      "disciplina": "etica",
+      "numero": "5.1",
+      "titulo": "Transparência ativa e acesso à informação (Lei nº 12.527/2011 e Decreto nº 7.724/2012)",
+      "leiSeca": true
+    },
+    {
+      "id": "etica-5-2",
+      "disciplina": "etica",
+      "numero": "5.2",
+      "titulo": "Conflitos de interesses e nepotismo (Lei nº 12.813/2013 e Decreto nº 7.203/2010)",
+      "leiSeca": true
+    },
+    {
+      "id": "geopolitica-1",
+      "disciplina": "geopolitica",
+      "numero": "1",
+      "titulo": "O Brasil político: nação e território"
+    },
+    {
+      "id": "geopolitica-2",
+      "disciplina": "geopolitica",
+      "numero": "2",
+      "titulo": "Organização do Estado Brasileiro"
+    },
+    {
+      "id": "geopolitica-3",
+      "disciplina": "geopolitica",
+      "numero": "3",
+      "titulo": "A divisão inter-regional do trabalho e da produção no Brasil"
+    },
+    {
+      "id": "geopolitica-4",
+      "disciplina": "geopolitica",
+      "numero": "4",
+      "titulo": "A estrutura urbana brasileira e as grandes metrópoles"
+    },
+    {
+      "id": "geopolitica-5",
+      "disciplina": "geopolitica",
+      "numero": "5",
+      "titulo": "Distribuição espacial da população no Brasil e movimentos migratórios internos"
+    },
+    {
+      "id": "geopolitica-6",
+      "disciplina": "geopolitica",
+      "numero": "6",
+      "titulo": "Integração entre indústria e estrutura urbana e setor agrícola no Brasil"
+    },
+    {
+      "id": "geopolitica-7",
+      "disciplina": "geopolitica",
+      "numero": "7",
+      "titulo": "Rede de transporte no Brasil: modais e principais infraestruturas"
+    },
+    {
+      "id": "geopolitica-8",
+      "disciplina": "geopolitica",
+      "numero": "8",
+      "titulo": "A integração do Brasil ao processo de internacionalização da economia"
+    },
+    {
+      "id": "geopolitica-9",
+      "disciplina": "geopolitica",
+      "numero": "9",
+      "titulo": "Geografia e gestão ambiental"
+    },
+    {
+      "id": "geopolitica-10",
+      "disciplina": "geopolitica",
+      "numero": "10",
+      "titulo": "Macrodivisão natural do espaço brasileiro: biomas, domínios e ecossistemas"
+    },
+    {
+      "id": "lingua-estrangeira-i-1",
+      "disciplina": "lingua-estrangeira",
+      "numero": "I.1",
+      "titulo": "Inglês: compreensão de texto escrito em língua inglesa"
+    },
+    {
+      "id": "lingua-estrangeira-i-2",
+      "disciplina": "lingua-estrangeira",
+      "numero": "I.2",
+      "titulo": "Inglês: itens gramaticais relevantes para a compreensão dos conteúdos semânticos"
+    },
+    {
+      "id": "lingua-estrangeira-ii-1",
+      "disciplina": "lingua-estrangeira",
+      "numero": "II.1",
+      "titulo": "Espanhol: compreensão de texto escrito em língua espanhola"
+    },
+    {
+      "id": "lingua-estrangeira-ii-2",
+      "disciplina": "lingua-estrangeira",
+      "numero": "II.2",
+      "titulo": "Espanhol: itens gramaticais relevantes para a compreensão dos conteúdos semânticos"
+    },
+    {
+      "id": "legislacao-transito-1",
+      "disciplina": "legislacao-transito",
+      "numero": "1",
+      "titulo": "Lei nº 9.503/1997 (Código de Trânsito Brasileiro) e suas alterações, inclusive as da Lei nº 14.071/2020",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-transito-2",
+      "disciplina": "legislacao-transito",
+      "numero": "2",
+      "titulo": "Lei nº 5.970/1973",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-transito-3",
+      "disciplina": "legislacao-transito",
+      "numero": "3",
+      "titulo": "Resoluções do CONTRAN e suas alterações: 04/1998; 14/1998; 24/1998; 36/1998; 92/1998 (exceto os anexos); 110/2000; 160/2004; 210/2011; 211/2006; 216/2006; 227/2007 (exceto os anexos); 253/2007; 254/2007; 268/2008; 290/2008; 292/2008; 349/2010; 360/2010; 432/2013; 441/2013; 453/2013; 471/2013; 508/2014; 520/2015; 525/2015; 552/2015 (exceto os anexos); 561/2015 (exceto as fichas); 619/2016; 667/2017 (exceto os anexos); 723/2018; 735/2018 (exceto os anexos); 740/2018; 780/2019; 789/2020 (Anexo I); 798/2020; 803/2020; 806/2020; 809/2020; 810/2020",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "1.1",
+      "titulo": "Organização administrativa: centralização, descentralização, concentração e desconcentração"
+    },
+    {
+      "id": "direito-administrativo-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "1.2",
+      "titulo": "Administração direta e indireta"
+    },
+    {
+      "id": "direito-administrativo-1-3",
+      "disciplina": "direito-administrativo",
+      "numero": "1.3",
+      "titulo": "Autarquias, fundações, empresas públicas e sociedades de economia mista"
+    },
+    {
+      "id": "direito-administrativo-2-1",
+      "disciplina": "direito-administrativo",
+      "numero": "2.1",
+      "titulo": "Ato administrativo: conceito, requisitos, atributos, classificação e espécies"
+    },
+    {
+      "id": "direito-administrativo-3-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "3.1.1",
+      "titulo": "Agentes públicos: Lei nº 8.112/1990 e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-3-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "3.1.2",
+      "titulo": "Agentes públicos: disposições constitucionais aplicáveis"
+    },
+    {
+      "id": "direito-administrativo-3-2-1",
+      "disciplina": "direito-administrativo",
+      "numero": "3.2.1",
+      "titulo": "Agentes públicos: conceito"
+    },
+    {
+      "id": "direito-administrativo-3-2-2",
+      "disciplina": "direito-administrativo",
+      "numero": "3.2.2",
+      "titulo": "Agentes públicos: espécies"
+    },
+    {
+      "id": "direito-administrativo-3-2-3",
+      "disciplina": "direito-administrativo",
+      "numero": "3.2.3",
+      "titulo": "Cargo, emprego e função pública"
+    },
+    {
+      "id": "direito-administrativo-3-3-1",
+      "disciplina": "direito-administrativo",
+      "numero": "3.3.1",
+      "titulo": "Carreira de PRF: Lei nº 9.654/1998 e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-3-3-2",
+      "disciplina": "direito-administrativo",
+      "numero": "3.3.2",
+      "titulo": "Lei nº 12.855/2013 (indenização de fronteiras)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-3-3-3",
+      "disciplina": "direito-administrativo",
+      "numero": "3.3.3",
+      "titulo": "Lei nº 13.712/2018 (indenização PRF)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-3-3-4",
+      "disciplina": "direito-administrativo",
+      "numero": "3.3.4",
+      "titulo": "Decreto nº 8.282/2014 (carreira de PRF)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-administrativo-4-1",
+      "disciplina": "direito-administrativo",
+      "numero": "4.1",
+      "titulo": "Poderes administrativos: hierárquico, disciplinar, regulamentar e de polícia"
+    },
+    {
+      "id": "direito-administrativo-4-2",
+      "disciplina": "direito-administrativo",
+      "numero": "4.2",
+      "titulo": "Uso e abuso do poder"
+    },
+    {
+      "id": "direito-administrativo-5-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.1",
+      "titulo": "Licitação: princípios"
+    },
+    {
+      "id": "direito-administrativo-5-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.2",
+      "titulo": "Licitação: contratação direta (dispensa e inexigibilidade)"
+    },
+    {
+      "id": "direito-administrativo-5-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3",
+      "titulo": "Licitação: modalidades"
+    },
+    {
+      "id": "direito-administrativo-5-4",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4",
+      "titulo": "Licitação: tipos"
+    },
+    {
+      "id": "direito-administrativo-5-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5",
+      "titulo": "Licitação: procedimento"
+    },
+    {
+      "id": "direito-administrativo-6-1",
+      "disciplina": "direito-administrativo",
+      "numero": "6.1",
+      "titulo": "Controle da Administração Pública: controle exercido pela própria Administração"
+    },
+    {
+      "id": "direito-administrativo-6-2",
+      "disciplina": "direito-administrativo",
+      "numero": "6.2",
+      "titulo": "Controle judicial"
+    },
+    {
+      "id": "direito-administrativo-6-3",
+      "disciplina": "direito-administrativo",
+      "numero": "6.3",
+      "titulo": "Controle legislativo"
+    },
+    {
+      "id": "direito-administrativo-7-1",
+      "disciplina": "direito-administrativo",
+      "numero": "7.1",
+      "titulo": "Responsabilidade civil do Estado no direito brasileiro"
+    },
+    {
+      "id": "direito-administrativo-7-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "7.1.1",
+      "titulo": "Responsabilidade por ato comissivo do Estado"
+    },
+    {
+      "id": "direito-administrativo-7-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "7.1.2",
+      "titulo": "Responsabilidade por omissão do Estado"
+    },
+    {
+      "id": "direito-administrativo-7-2",
+      "disciplina": "direito-administrativo",
+      "numero": "7.2",
+      "titulo": "Requisitos para a demonstração da responsabilidade do Estado"
+    },
+    {
+      "id": "direito-administrativo-7-3",
+      "disciplina": "direito-administrativo",
+      "numero": "7.3",
+      "titulo": "Causas excludentes e atenuantes da responsabilidade do Estado"
+    },
+    {
+      "id": "direito-administrativo-8-1",
+      "disciplina": "direito-administrativo",
+      "numero": "8.1",
+      "titulo": "Regime jurídico-administrativo: conceito"
+    },
+    {
+      "id": "direito-administrativo-8-2",
+      "disciplina": "direito-administrativo",
+      "numero": "8.2",
+      "titulo": "Princípios expressos e implícitos da Administração Pública"
+    },
+    {
+      "id": "direito-constitucional-1-1",
+      "disciplina": "direito-constitucional",
+      "numero": "1.1",
+      "titulo": "Poder constituinte: fundamentos"
+    },
+    {
+      "id": "direito-constitucional-1-2",
+      "disciplina": "direito-constitucional",
+      "numero": "1.2",
+      "titulo": "Poder constituinte originário e derivado"
+    },
+    {
+      "id": "direito-constitucional-1-3",
+      "disciplina": "direito-constitucional",
+      "numero": "1.3",
+      "titulo": "Reforma e revisão constitucionais"
+    },
+    {
+      "id": "direito-constitucional-1-4",
+      "disciplina": "direito-constitucional",
+      "numero": "1.4",
+      "titulo": "Limitação do poder de revisão"
+    },
+    {
+      "id": "direito-constitucional-1-5",
+      "disciplina": "direito-constitucional",
+      "numero": "1.5",
+      "titulo": "Emendas à Constituição"
+    },
+    {
+      "id": "direito-constitucional-2-1",
+      "disciplina": "direito-constitucional",
+      "numero": "2.1",
+      "titulo": "Direitos e deveres individuais e coletivos"
+    },
+    {
+      "id": "direito-constitucional-2-2",
+      "disciplina": "direito-constitucional",
+      "numero": "2.2",
+      "titulo": "Direito à vida, à liberdade, à igualdade, à segurança e à propriedade"
+    },
+    {
+      "id": "direito-constitucional-2-3",
+      "disciplina": "direito-constitucional",
+      "numero": "2.3",
+      "titulo": "Direitos sociais, nacionalidade, cidadania e direitos políticos"
+    },
+    {
+      "id": "direito-constitucional-2-4",
+      "disciplina": "direito-constitucional",
+      "numero": "2.4",
+      "titulo": "Garantias constitucionais individuais"
+    },
+    {
+      "id": "direito-constitucional-2-5",
+      "disciplina": "direito-constitucional",
+      "numero": "2.5",
+      "titulo": "Garantias dos direitos coletivos, sociais e políticos"
+    },
+    {
+      "id": "direito-constitucional-2-6",
+      "disciplina": "direito-constitucional",
+      "numero": "2.6",
+      "titulo": "Remédios constitucionais"
+    },
+    {
+      "id": "direito-constitucional-3-1",
+      "disciplina": "direito-constitucional",
+      "numero": "3.1",
+      "titulo": "Poder Executivo: forma e sistema de governo"
+    },
+    {
+      "id": "direito-constitucional-3-2",
+      "disciplina": "direito-constitucional",
+      "numero": "3.2",
+      "titulo": "Chefia de Estado e chefia de governo"
+    },
+    {
+      "id": "direito-constitucional-3-3",
+      "disciplina": "direito-constitucional",
+      "numero": "3.3",
+      "titulo": "Atribuições e responsabilidades do presidente da República"
+    },
+    {
+      "id": "direito-constitucional-3-4",
+      "disciplina": "direito-constitucional",
+      "numero": "3.4",
+      "titulo": "Da União: bens e competências (arts. 20 a 24 da CF)"
+    },
+    {
+      "id": "direito-constitucional-4-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.1",
+      "titulo": "Defesa do Estado: Forças Armadas (art. 142 da CF)"
+    },
+    {
+      "id": "direito-constitucional-4-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.2",
+      "titulo": "Segurança pública (art. 144 da CF)"
+    },
+    {
+      "id": "direito-constitucional-4-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.3",
+      "titulo": "Organização da segurança pública"
+    },
+    {
+      "id": "direito-constitucional-4-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.4",
+      "titulo": "Atribuições constitucionais da Polícia Rodoviária Federal"
+    },
+    {
+      "id": "direito-constitucional-5-1",
+      "disciplina": "direito-constitucional",
+      "numero": "5.1",
+      "titulo": "Ordem social: base e objetivos"
+    },
+    {
+      "id": "direito-constitucional-5-2",
+      "disciplina": "direito-constitucional",
+      "numero": "5.2",
+      "titulo": "Seguridade social"
+    },
+    {
+      "id": "direito-constitucional-5-3",
+      "disciplina": "direito-constitucional",
+      "numero": "5.3",
+      "titulo": "Meio ambiente"
+    },
+    {
+      "id": "direito-constitucional-5-4",
+      "disciplina": "direito-constitucional",
+      "numero": "5.4",
+      "titulo": "Família, criança, adolescente, idoso, índio"
+    },
+    {
+      "id": "direito-penal-1",
+      "disciplina": "direito-penal",
+      "numero": "1",
+      "titulo": "Princípios básicos do Direito Penal"
+    },
+    {
+      "id": "direito-penal-2",
+      "disciplina": "direito-penal",
+      "numero": "2",
+      "titulo": "Aplicação da lei penal"
+    },
+    {
+      "id": "direito-penal-2-2-1",
+      "disciplina": "direito-penal",
+      "numero": "2.2.1",
+      "titulo": "Lei penal no tempo: tempo do crime"
+    },
+    {
+      "id": "direito-penal-2-2-2",
+      "disciplina": "direito-penal",
+      "numero": "2.2.2",
+      "titulo": "Conflito de leis penais no tempo"
+    },
+    {
+      "id": "direito-penal-2-3-1",
+      "disciplina": "direito-penal",
+      "numero": "2.3.1",
+      "titulo": "Lei penal no espaço: lugar do crime"
+    },
+    {
+      "id": "direito-penal-2-3-2",
+      "disciplina": "direito-penal",
+      "numero": "2.3.2",
+      "titulo": "Territorialidade"
+    },
+    {
+      "id": "direito-penal-2-3-3",
+      "disciplina": "direito-penal",
+      "numero": "2.3.3",
+      "titulo": "Extraterritorialidade"
+    },
+    {
+      "id": "direito-penal-3-1",
+      "disciplina": "direito-penal",
+      "numero": "3.1",
+      "titulo": "Tipicidade: crime doloso e crime culposo"
+    },
+    {
+      "id": "direito-penal-3-2",
+      "disciplina": "direito-penal",
+      "numero": "3.2",
+      "titulo": "Erro de tipo"
+    },
+    {
+      "id": "direito-penal-3-3",
+      "disciplina": "direito-penal",
+      "numero": "3.3",
+      "titulo": "Crime consumado e tentado"
+    },
+    {
+      "id": "direito-penal-3-4",
+      "disciplina": "direito-penal",
+      "numero": "3.4",
+      "titulo": "Crime impossível"
+    },
+    {
+      "id": "direito-penal-3-5",
+      "disciplina": "direito-penal",
+      "numero": "3.5",
+      "titulo": "Punibilidade e causas de extinção"
+    },
+    {
+      "id": "direito-penal-4-1",
+      "disciplina": "direito-penal",
+      "numero": "4.1",
+      "titulo": "Ilicitude: causas de exclusão"
+    },
+    {
+      "id": "direito-penal-4-2",
+      "disciplina": "direito-penal",
+      "numero": "4.2",
+      "titulo": "Excesso punível"
+    },
+    {
+      "id": "direito-penal-5-1",
+      "disciplina": "direito-penal",
+      "numero": "5.1",
+      "titulo": "Culpabilidade: causas de exclusão"
+    },
+    {
+      "id": "direito-penal-5-2",
+      "disciplina": "direito-penal",
+      "numero": "5.2",
+      "titulo": "Imputabilidade"
+    },
+    {
+      "id": "direito-penal-5-3",
+      "disciplina": "direito-penal",
+      "numero": "5.3",
+      "titulo": "Erro de proibição"
+    },
+    {
+      "id": "direito-penal-6-1",
+      "disciplina": "direito-penal",
+      "numero": "6.1",
+      "titulo": "Crimes contra a pessoa"
+    },
+    {
+      "id": "direito-penal-6-2",
+      "disciplina": "direito-penal",
+      "numero": "6.2",
+      "titulo": "Crimes contra o patrimônio"
+    },
+    {
+      "id": "direito-penal-6-3",
+      "disciplina": "direito-penal",
+      "numero": "6.3",
+      "titulo": "Crimes contra a dignidade sexual"
+    },
+    {
+      "id": "direito-penal-6-4",
+      "disciplina": "direito-penal",
+      "numero": "6.4",
+      "titulo": "Crimes contra a incolumidade pública"
+    },
+    {
+      "id": "direito-penal-6-5",
+      "disciplina": "direito-penal",
+      "numero": "6.5",
+      "titulo": "Crimes contra a fé pública"
+    },
+    {
+      "id": "direito-penal-6-6",
+      "disciplina": "direito-penal",
+      "numero": "6.6",
+      "titulo": "Crimes contra a Administração Pública"
+    },
+    {
+      "id": "direito-processual-penal-1-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "1.1",
+      "titulo": "Ação penal: conceito"
+    },
+    {
+      "id": "direito-processual-penal-1-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "1.2",
+      "titulo": "Ação penal: características"
+    },
+    {
+      "id": "direito-processual-penal-1-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "1.3",
+      "titulo": "Ação penal: espécies"
+    },
+    {
+      "id": "direito-processual-penal-1-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "1.4",
+      "titulo": "Ação penal: condições"
+    },
+    {
+      "id": "direito-processual-penal-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2",
+      "titulo": "Termo Circunstanciado de Ocorrência (Lei nº 9.099/1995)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1",
+      "titulo": "Atos processuais: forma, lugar e tempo"
+    },
+    {
+      "id": "direito-processual-penal-3-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "3.1",
+      "titulo": "Prova: conceito, objeto, classificação"
+    },
+    {
+      "id": "direito-processual-penal-3-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "3.2",
+      "titulo": "Preservação de local de crime"
+    },
+    {
+      "id": "direito-processual-penal-3-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "3.3",
+      "titulo": "Requisitos e ônus da prova"
+    },
+    {
+      "id": "direito-processual-penal-3-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "3.4",
+      "titulo": "Provas ilícitas"
+    },
+    {
+      "id": "direito-processual-penal-3-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "3.5",
+      "titulo": "Meios de prova: pericial, interrogatório, confissão, perguntas ao ofendido, testemunhas, reconhecimento de pessoas e coisas, acareação, documentos, indícios"
+    },
+    {
+      "id": "direito-processual-penal-3-6",
+      "disciplina": "direito-processual-penal",
+      "numero": "3.6",
+      "titulo": "Busca e apreensão: pessoal, domiciliar, requisitos, restrições, horários"
+    },
+    {
+      "id": "direito-processual-penal-4-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "4.1",
+      "titulo": "Prisão: conceito, formalidades, espécies, mandado de prisão e cumprimento"
+    },
+    {
+      "id": "direito-processual-penal-4-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "4.2",
+      "titulo": "Prisão em flagrante"
+    },
+    {
+      "id": "direito-processual-penal-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "5",
+      "titulo": "Identificação criminal (art. 5º, LVIII, da CF e art. 3º da Lei nº 12.037/2009)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-6",
+      "disciplina": "direito-processual-penal",
+      "numero": "6",
+      "titulo": "Diligências investigatórias (arts. 6º e 13 do CPP)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-1",
+      "disciplina": "legislacao-especial",
+      "numero": "1",
+      "titulo": "Lei nº 5.553/1968 e Lei nº 12.037/2009",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-2",
+      "disciplina": "legislacao-especial",
+      "numero": "2",
+      "titulo": "Lei nº 8.069/1990 (ECA) e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-3",
+      "disciplina": "legislacao-especial",
+      "numero": "3",
+      "titulo": "Lei nº 8.072/1990 (Crimes Hediondos) e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-4",
+      "disciplina": "legislacao-especial",
+      "numero": "4",
+      "titulo": "Decreto nº 1.655/1995 e art. 47 do Decreto nº 9.662/2019",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-5",
+      "disciplina": "legislacao-especial",
+      "numero": "5",
+      "titulo": "Lei nº 9.099/1995 (Juizados Especiais) e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-6",
+      "disciplina": "legislacao-especial",
+      "numero": "6",
+      "titulo": "Lei nº 9.455/1997 (Tortura) e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-7",
+      "disciplina": "legislacao-especial",
+      "numero": "7",
+      "titulo": "Lei nº 9.605/1998 (Crimes Ambientais) e suas alterações: Capítulos III e V",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-8",
+      "disciplina": "legislacao-especial",
+      "numero": "8",
+      "titulo": "Lei nº 10.826/2003 (Estatuto do Desarmamento) e suas alterações: Capítulo IV",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-9",
+      "disciplina": "legislacao-especial",
+      "numero": "9",
+      "titulo": "Lei nº 11.343/2006 (Drogas) e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-10",
+      "disciplina": "legislacao-especial",
+      "numero": "10",
+      "titulo": "Lei nº 12.850/2013 (Organizações Criminosas) e suas alterações",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-11",
+      "disciplina": "legislacao-especial",
+      "numero": "11",
+      "titulo": "Lei nº 13.675/2018 (SUSP)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-especial-12",
+      "disciplina": "legislacao-especial",
+      "numero": "12",
+      "titulo": "Lei nº 13.869/2019 (Abuso de Autoridade)",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-1",
+      "disciplina": "direitos-humanos",
+      "numero": "1",
+      "titulo": "Direitos humanos na Constituição Federal"
+    },
+    {
+      "id": "direitos-humanos-1-1",
+      "disciplina": "direitos-humanos",
+      "numero": "1.1",
+      "titulo": "A Constituição Federal e os tratados internacionais de direitos humanos"
+    },
+    {
+      "id": "direitos-humanos-2",
+      "disciplina": "direitos-humanos",
+      "numero": "2",
+      "titulo": "Declaração Universal dos Direitos Humanos",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-3",
+      "disciplina": "direitos-humanos",
+      "numero": "3",
+      "titulo": "Convenção Americana sobre Direitos Humanos (Decreto nº 678/1992)",
+      "leiSeca": true
+    }
+  ]
+}

@@ -54,13 +54,13 @@ const verificar = (ok, msg) => {
   if (!ok) falhas.push(msg)
 }
 
-// Só o PF tem edital. Para testar a troca de perfil, os outros três recebem o edital fixo dos testes.
+// PF, PRF e Cadete PM-PR têm edital (Etapa 5). A PC-PR ainda não: para testar a múltipla escolha, ela recebe o edital fixo dos testes.
 const pastaEditais = join(dados, 'editais-teste')
 mkdirSync(pastaEditais)
-for (const id of ['prf', 'pcpr-delegado', 'pmpr-cadete']) copyFileSync(resolve(raiz, '../../packages/database/test/edital-teste.json'), join(pastaEditais, `${id}.json`))
+for (const id of ['pcpr-delegado']) copyFileSync(resolve(raiz, '../../packages/database/test/edital-teste.json'), join(pastaEditais, `${id}.json`))
 const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
 
-// Como o app instalado: só o PF aparece em "Qual concurso?"
+// Como o app instalado: só os perfis com edital aparecem em "Qual concurso?"
 {
   const limpa = mkdtempSync(join(tmpdir(), 'pf-fumaca-limpa-'))
   const real = await electron.launch({ args: [raiz, `--dados=${limpa}`], cwd: raiz })
@@ -68,7 +68,9 @@ const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
     const page = await real.firstWindow()
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('heading', { name: 'Qual concurso você vai prestar?' }).waitFor()
-    verificar((await page.getByRole('radio').count()) === 1, 'sem edital, PRF, PC-PR e PM-PR não aparecem para escolha')
+    const opcao = async (nome) => (await page.getByRole('radio', { name: nome }).count()) === 1
+    verificar((await page.getByRole('radio').count()) === 3 && (await opcao(/Polícia Federal/)) && (await opcao(/Polícia Rodoviária Federal/)) && (await opcao(/Polícia Militar do Paraná/)), 'PF, PRF e PM-PR aparecem para escolha')
+    verificar((await page.getByRole('radio', { name: /Polícia Civil/ }).count()) === 0, 'sem edital, a PC-PR não aparece para escolha')
     await page.screenshot({ path: join(saidas[9], '01-escolha-so-pf-escuro.png') })
   } finally {
     await real.close()
@@ -813,11 +815,23 @@ try {
   await page.getByRole('button', { name: 'Edital', exact: true }).click()
   await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
   verificar((await page.getByText(/edital de Agente/).count()) === 0, 'no PRF, o Edital não mostra a nota da PF')
+  // Etapa 5: o seed da PRF vem do edital de 2021
+  await page.getByRole('button', { name: /Legislação de Trânsito/ }).first().click()
+  verificar((await page.getByText(/Resoluções do CONTRAN/).count()) >= 1, 'Edital da PRF: Legislação de Trânsito com as resoluções do CONTRAN')
+  verificar((await page.getByText(/edital da PRF de 2021/).count()) === 1, 'Edital da PRF mostra a nota do perfil')
+  verificar((await page.getByRole('button', { name: /Contabilidade/ }).count()) === 0, 'Edital da PRF não tem as matérias da PF')
   await capturar('09-edital-prf')
   await page.keyboard.press('Control+5')
   await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
-  await page.getByRole('cell', { name: /^Bloco I( |$)/ }).waitFor()
+  await page.getByRole('cell', { name: /^I · Gerais/ }).waitFor()
+  verificar((await page.getByRole('cell', { name: /^II · Trânsito/ }).count()) === 1 && (await page.getByRole('cell', { name: /^III · Direito/ }).count()) === 1, 'no PRF, o Benchmark mostra os três blocos com os nomes da PRF')
   verificar((await page.getByRole('cell', { name: /Gerais e Direitos|Contabilidade/ }).count()) === 0, 'no PRF, os blocos não levam os nomes da PF')
+  await capturar('10-benchmark-prf')
+  await page.keyboard.press('Control+3')
+  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.waitForTimeout(300)
+  verificar(true, 'Planejamento da PRF abre')
+  await capturar('11-planejamento-prf')
   await page.keyboard.press('Control+s')
   await page.getByPlaceholder('Ex.: Simulado 4 · Policial PRF').waitFor()
   verificar(true, 'no PRF, o exemplo de simulado usa o cargo e a sigla dele')
@@ -939,6 +953,50 @@ try {
   await popup.getByRole('button', { name: /Polícia Federal · Agente/ }).click()
   await page.getByRole('button', { name: /^Concurso: PF · Agente/ }).waitFor()
   verificar((await registros(page)) === antesPF, 'de volta ao PF depois da PC-PR: nada mudou')
+
+  // ───────── Etapa 5: Cadete PM-PR abre com o seed do próprio edital ─────────
+  saida = saidas[9]
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Militar do Paraná/ }).click()
+  await page.getByRole('heading', { name: 'Onde ficam os seus arquivos?' }).waitFor()
+  await page.getByRole('button', { name: 'Escolher' }).nth(1).click()
+  await page.getByText(pastaBackup).waitFor()
+  await page.getByRole('button', { name: /Continuar/ }).click()
+  for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio', { name: /^2:/ }).click()
+  await page.getByRole('button', { name: /Continuar/ }).click()
+  verificar((await page.getByText('Régua da múltipla escolha (acerto)').count()) === 1, 'no primeiro uso do Cadete a régua é a da múltipla escolha')
+  await page.getByRole('button', { name: 'Começar a estudar' }).click()
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  verificar((await page.getByRole('button', { name: /^Concurso: PM-PR · Cadete/ }).count()) === 1, 'barra lateral mostra o perfil PM-PR')
+  verificar((await registros(page)) === 0, 'Cadete começa sem histórico')
+  const discCadete = (await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'direito-penal-militar', certas: 6, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 20, source: 'manual' })))
+  verificar(discCadete.ok && discCadete.valor.resultado.formato === 'me', 'Cadete: bateria em Direito Penal Militar, em múltipla escolha')
+  await page.getByRole('button', { name: 'Edital', exact: true }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  await page.getByRole('button', { name: /Direito Penal Militar/ }).first().click()
+  verificar((await page.getByText(/crimes contra a autoridade ou disciplina militar/).count()) >= 1, 'Edital do Cadete: tópicos do Código Penal Militar')
+  verificar((await page.getByText(/edital de Cadete de 2025/).count()) === 1, 'Edital do Cadete mostra a nota do perfil')
+  await capturar('12-edital-cadete')
+  await page.keyboard.press('Control+5')
+  await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
+  await page.getByRole('cell', { name: /^I · Básicos/ }).waitFor()
+  verificar((await page.getByRole('cell', { name: /^II · Específicos/ }).count()) === 1, 'no Cadete, o Benchmark mostra Básicos e Específicos')
+  await capturar('13-benchmark-cadete')
+  await page.keyboard.press('Control+3')
+  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.waitForTimeout(300)
+  verificar(true, 'Planejamento do Cadete abre')
+  await capturar('14-planejamento-cadete')
+
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Federal · Agente/ }).click()
+  await page.getByRole('button', { name: /^Concurso: PF · Agente/ }).waitFor()
+  verificar((await registros(page)) === antesPF, 'de volta ao PF depois do Cadete: nada mudou')
+  await page.getByRole('button', { name: 'Edital', exact: true }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  await page.getByRole('button', { name: /Contabilidade/ }).first().click()
+  await page.getByText(/Tópicos do edital de Agente de 2025/).waitFor()
+  verificar((await page.getByRole('button', { name: /Direito Penal Militar|Legislação de Trânsito/ }).count()) === 0, 'o Edital do PF continua o do PF')
 
   // Migração no app de verdade: volta o banco ao lugar antigo (como na versão anterior) e abre de novo
   const antesDeMudar = await registros(page)

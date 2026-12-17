@@ -6,5 +6,7 @@
   "cargo": "Policial",
   "cargoCompleto": "Policial Rodoviário Federal",
   "banca": "Cebraspe",
-  "formato": "ce"
+  "formato": "ce",
+  "blocos": { "I": "Gerais", "II": "Trânsito", "III": "Direito" },
+  "notaDoEdital": "Tópicos do edital da PRF de 2021. O edital só diz quantos itens tem cada bloco; as questões por disciplina são uma divisão igual dentro do bloco, até haver dossiês."
 }

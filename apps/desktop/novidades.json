@@ -1,5 +1,23 @@
 [
   {
+    "versao": "0.4.0",
+    "data": "2026-12-17",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "Dá para escolher a PRF: Edital, Planejamento e Painéis já vêm com as matérias e os tópicos do edital de 2021, em três blocos (Gerais, Trânsito e Direito)."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Dá para escolher o Cadete da PM-PR: as 13 matérias e os 237 tópicos do edital de 2025 (Instituto AOCP), em múltipla escolha, com a incidência dos dossiês estratégicos."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "O Delegado da PC-PR ainda não aparece para escolha: entra quando o conteúdo programático completo do edital de 2026 estiver no app."
+      }
+    ]
+  },
+  {
     "versao": "0.3.0",
     "data": "2026-12-17",
     "itens": [
