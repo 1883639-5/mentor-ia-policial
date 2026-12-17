@@ -728,7 +728,7 @@ try {
   await page.getByRole('button', { name: 'Ler avaliação' }).click()
   await page.getByRole('heading', { name: 'Avaliação da quinzena', exact: true }).waitFor()
   await page.getByRole('heading', { name: /Desempenho da quinzena/ }).waitFor()
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(4500) // os avisos de "Feito" somem em 4 s: a captura da avaliação sai limpa (vai para o README)
   await capturar('02-avaliacao-topo')
   for (const [id, nome] of [['assuntos', '03-avaliacao-diagnostico'], ['ritmo', '04-avaliacao-orientacoes'], ['recado', '05-avaliacao-recado']]) {
     await page.evaluate((x) => document.getElementById(x).scrollIntoView({ block: 'start' }), id)

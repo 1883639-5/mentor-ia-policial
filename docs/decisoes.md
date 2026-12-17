@@ -421,3 +421,10 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Os .docx de Materiais** — o Caderno de Erros em .docx (SPEC 6.14, `error_notebook_entries`) continua igual, só a aba de Materiais passou a se chamar **Cadernos .docx** para não confundir com a página nova.
 - **Fora desta entrega** (não pedidos): revisão espaçada dos erros e "anotar erro" a partir da bateria.
 - **Correção junto: modal preso em tela curta** — a animação de entrada das telas (`an-tela`, com `transform` e `fill both`) fazia o `position: fixed` dos modais se prender ao tamanho do conteúdo: numa tela curta, como o caderno vazio, a janela saía cortada. O `Modal` agora vai para o `body` por portal (`componentes/modal.tsx`), o que vale para todos os modais do app.
+
+## Página do GitHub (README, 2026-12-17)
+- **O que tem** — capa (`docs/imagens/capa.png`, feita só com o logo e o nome, sem brasões), o aviso de que o app não está concluído, os quatro concursos, as funcionalidades com capturas, como instalar (com o aviso azul do Windows), primeiros passos, atualizações, dados e a parte para quem programa.
+- **Capturas** — vêm do teste de fumaça (dados de teste, tema escuro; uma no claro) e ficam em `docs/imagens/`, fora de `docs/design/capturas/`, que continua só na máquina. Foram escolhidas e vistas uma a uma: sem caminhos, nomes ou e-mails. Ficaram de fora as que mostram textos de teste ("Simulado de fumaça") ou gráficos vazios.
+- **Limite da página** — o GitHub não aceita estilo nem animação no README; a identidade vem da capa e das imagens. Um site próprio (GitHub Pages) fica para depois, se quiser.
+- **Manutenção** — as capturas envelhecem quando uma tela muda; refazê-las é copiar de novo as da fumaça para `docs/imagens/`.
+- **Avaliação no README** — a captura da avaliação (`docs/imagens/avaliacao.png`) mostra o Coruja, o tom (Bronca), os compromissos da quinzena anterior medidos e o tom das últimas avaliações. A fumaça espera 4,5 s antes dessa captura para os avisos de "Feito" não aparecerem na imagem. Os compromissos da quinzena anterior são montados pela própria fumaça, com dados de teste.

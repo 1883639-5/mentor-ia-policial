@@ -1,6 +1,6 @@
-# PF Mentor OS — regras para quem programa
+# DelogoCon — regras para quem programa
 
-App desktop pessoal (Electron) de mentoria para o concurso de Agente da PF. **Leia `SPEC.md` antes de qualquer tarefa** e cite a seção que está implementando. Decisões técnicas e medições estão em `docs/decisoes.md`.
+App desktop (Electron) de mentoria para concursos policiais, com um perfil por concurso (PF, PRF, PC-PR Delegado e PM-PR Cadete); antes se chamava PF Mentor OS e Mentor-IA Policial. **Leia `SPEC.md` antes de qualquer tarefa** e cite a seção que está implementando. Decisões técnicas e medições estão em `docs/decisoes.md`.
 
 ## Estrutura
 - `packages/core-engine`: regras de negócio puras (Seção 6 do SPEC). Sem I/O: nada de `fs`, `electron`, banco ou `Date.now()`; o "agora" e o fuso chegam por parâmetro.

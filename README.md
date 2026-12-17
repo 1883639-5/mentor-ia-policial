@@ -1,32 +1,134 @@
-# DelogoCon
+<p align="center">
+  <img src="docs/imagens/capa.png" alt="DelogoCon: seu mentor de estudos para concursos policiais" width="100%">
+</p>
 
-App de estudo para concursos policiais, para Windows. Organiza a semana de estudo, registra baterias de questões e simulados, revisa com flashcards e mostra o que mais cai em cada matéria.
+<p align="center">
+  <a href="https://github.com/1883639-5/mentor-ia-policial/releases/latest"><b>⬇ Baixar para Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="#como-instalar">Como instalar</a>
+  &nbsp;·&nbsp;
+  <a href="#o-que-o-app-faz">O que faz</a>
+  &nbsp;·&nbsp;
+  <a href="#primeiros-passos">Primeiros passos</a>
+</p>
 
-Concursos disponíveis: **Agente da PF**, **PRF**, **Delegado PC-PR** e **Cadete PM-PR**.
+> **🚧 O app ainda não está concluído.** O DelogoCon está em desenvolvimento ativo: telas, regras e textos mudam de uma versão para outra, e pode haver erros. Cada versão nova traz a lista do que mudou na tela **Atualizações** do próprio app. Se achar algo estranho, abra uma [issue](https://github.com/1883639-5/mentor-ia-policial/issues).
 
-> **App independente, sem vínculo com a PF, a PRF, a PC-PR ou a PM-PR.** Os brasões aparecem só para identificar o concurso escolhido. Não é um app oficial.
+O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta a sua semana de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria. Funciona no seu computador, **sem internet e sem conta**: seus dados não saem da sua máquina.
+
+O nome vem do sobrenome do autor com o **Con** de Concurso.
+
+### Concursos disponíveis
+
+| Concurso | Banca | Formato das questões |
+|---|---|---|
+| Polícia Federal · Agente | Cebraspe | Certo ou Errado |
+| Polícia Rodoviária Federal · Policial | Cebraspe | Certo ou Errado |
+| Polícia Civil do Paraná · Delegado | FGV | Múltipla escolha |
+| Polícia Militar do Paraná · Cadete | Instituto AOCP | Múltipla escolha |
+
+Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o seu histórico e as suas metas. Dá para estudar para mais de um e trocar de perfil sem misturar nada.
+
+> **App independente, sem vínculo com a PF, a PRF, a PC-PR ou a PM-PR.** Os brasões aparecem só para identificar o concurso escolhido. Não é um app oficial de nenhuma instituição.
+
+<p align="center">
+  <img src="docs/imagens/escolha-concurso.png" alt="Tela de escolha do concurso, com os quatro perfis" width="85%">
+</p>
+
+## O que o app faz
+
+<p align="center">
+  <img src="docs/imagens/briefing.png" alt="Briefing do dia, com os blocos de hoje, reforços e compromissos" width="85%">
+</p>
+
+**Planejar**
+- **Semana:** gera a meta da semana com blocos de estudo (de 1 h a 3 h), respeitando o seu tempo disponível e o limite de matérias por dia. Você arrasta os cards para mudar o dia.
+- **Briefing do dia:** abre com a ordem do dia (os blocos de hoje, os reforços a vencer e os compromissos da quinzena) e um botão para começar.
+- **Modo Atraso:** se a semana ficar para trás, separa o que é indispensável do que pode ir para a bandeja.
+- **Edital:** todas as matérias e os tópicos, com a incidência de cada um na prova, vinda dos dossiês estratégicos, e o seu progresso.
+- **Concurso:** uma página que resume a prova: banca, número de itens, duração, o peso de cada matéria e o que mais cai.
+
+<p align="center">
+  <img src="docs/imagens/semana.png" alt="Meta da semana em calendário" width="85%">
+</p>
+
+**Estudar e registrar**
+- **Cronômetro de foco:** mede cada bloco. Se você sair para outra página com o tempo correndo, um cartão no canto da tela lembra que ele está ativo.
+- **Bateria de questões:** registra certas, erradas e em branco, calcula a nota (a conta do Cebraspe, ou o acerto simples na múltipla escolha) e pergunta **por que você errou**.
+- **Simulados:** lança o placar por matéria e mostra a nota líquida.
+- **Reforços:** quando o desempenho cai abaixo da régua, o app cria um bloco de reforço com prazo.
+- **Caderno de erros:** guarda cada questão que você errou, com matéria, tópico, motivo, enunciado, resposta certa e uma anotação. Dá para filtrar por matéria, tópico e motivo.
+
+<p align="center">
+  <img src="docs/imagens/bateria.png" alt="Registro de bateria de questões de múltipla escolha" width="85%">
+</p>
+
+**Revisar e acompanhar**
+- **Arena:** flashcards com revisão espaçada, para fixar o que você erra.
+- **Painéis:** desempenho por matéria e por semana, padrão de erros, jornada e comparação com as notas de corte.
+- **Avaliação quinzenal:** a cada duas semanas o **Inspetor Coruja**, o personagem mentor do app, avalia o seu desempenho e **compara com a quinzena anterior**: confere, um a um, os compromissos que você assumiu, aponta os assuntos que precisam de revisão e o padrão dos seus erros, e dá o recado, com um tom que muda conforme o resultado (de elogio a bronca).
+- **Materiais:** busca no texto dos seus PDFs de estudo.
+
+<p align="center">
+  <img src="docs/imagens/avaliacao.png" alt="Avaliação da quinzena pelo Inspetor Coruja, com os compromissos da quinzena anterior" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/caderno-de-erros.png" alt="Caderno de erros" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/arena.png" alt="Arena de flashcards" width="85%">
+</p>
+
+**No dia a dia**
+- Tema **claro e escuro**, atalhos de teclado (**Ctrl K** abre a busca de comandos, **F1** abre a ajuda) e uma **Ajuda** completa dentro do app.
+- **Backup** automático dos seus dados na pasta que você escolher.
+- **Atualização automática**: o app avisa e instala a versão nova.
+
+<p align="center">
+  <img src="docs/imagens/concurso.png" alt="Página Concurso, com o resumo da prova" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/briefing-claro.png" alt="O mesmo Briefing no tema claro" width="85%">
+</p>
 
 ## Como instalar
+
+Você precisa de um computador com **Windows 10 ou 11**.
 
 1. Abra a página de [versões (Releases)](https://github.com/1883639-5/mentor-ia-policial/releases/latest).
 2. Em **Assets**, baixe o arquivo `DelogoCon-Setup-<versão>.exe`.
 3. Abra o arquivo baixado.
-4. O Windows pode mostrar a tela azul **"O Windows protegeu o computador"**. Ela aparece porque o instalador não tem assinatura digital (um certificado pago), não porque haja algo errado. Clique em **Mais informações** e depois em **Executar assim mesmo**.
-5. Na primeira abertura, escolha o concurso e siga o passo a passo.
+4. O Windows pode mostrar uma tela azul: **"O Windows protegeu o computador"**. Ela aparece porque o instalador não tem assinatura digital (um certificado pago), não porque haja algo errado. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+5. Siga o instalador. Ele cria um atalho na área de trabalho e no menu Iniciar.
 
 O aviso do Windows aparece só na primeira instalação.
 
+## Primeiros passos
+
+1. **Escolha o concurso.** Na primeira abertura, o app pergunta qual concurso você vai prestar.
+2. **Indique a pasta dos seus materiais** (os PDFs de estudo, se quiser a busca) e a **pasta do backup**. As duas podem ser mudadas depois em **Configurações**.
+3. **Diga o seu nível em cada matéria** e **quanto tempo você tem por dia da semana.** O app usa isso para montar o plano.
+4. **Confira a régua.** É a nota mínima que você se cobra nas baterias (60% líquido no Certo ou Errado e 70% de acerto na múltipla escolha, por padrão).
+5. **Comece pelo Briefing.** Ele mostra os blocos de hoje. Clique em **Iniciar missão** e o cronômetro abre no primeiro bloco.
+6. **Ao terminar um bloco de questões**, o app abre o registro da bateria já preenchido. Informe o placar e por que errou.
+7. **Anote no Caderno de erros** (**Ctrl E**) o que valer a pena rever antes da prova.
+
+Dúvida durante o uso? Aperte **F1**: a Ajuda tem um artigo para cada tela, com busca e glossário.
+
 ## Atualizações
 
-O app procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, avisa na tela **Atualizações**. Ela é instalada quando você clica em **Reiniciar e atualizar** ou quando fecha o app. Antes de instalar, o app faz um backup dos seus dados.
+O app procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, avisa na tela **Atualizações**, onde também está a lista do que mudou em cada versão. Ela é instalada quando você clica em **Reiniciar e atualizar** ou quando fecha o app. Antes de instalar, o app faz um backup dos seus dados.
 
 ## Seus dados
 
-Tudo fica no seu computador, em `%APPDATA%\pf-mentor-os`. O app não envia seus estudos para nenhum servidor. A pasta do backup é escolhida em **Configurações**.
+Tudo fica no seu computador, em `%APPDATA%\pf-mentor-os` (o nome da pasta vem das primeiras versões e não mudou, para não perder o seu histórico). O app não envia seus estudos para nenhum servidor. A pasta do backup é escolhida em **Configurações**.
 
 ## Para quem programa
 
-As regras e decisões estão em [`SPEC.md`](SPEC.md), [`CLAUDE.md`](CLAUDE.md) e [`docs/decisoes.md`](docs/decisoes.md).
+O DelogoCon é um app Electron com React e TypeScript, organizado em um monorepo (`pnpm`). As regras de negócio ficam num pacote puro, escritas teste primeiro. As regras e decisões estão em [`SPEC.md`](SPEC.md), [`CLAUDE.md`](CLAUDE.md) e [`docs/decisoes.md`](docs/decisoes.md).
 
 ```
 pnpm install
