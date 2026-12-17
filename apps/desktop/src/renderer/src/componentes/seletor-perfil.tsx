@@ -5,6 +5,7 @@ import type { PerfilVisao } from '../../../shared/canais'
 import { useEstado } from '../estado'
 import { Brasao, nomeDoFormato, usePerfis } from '../perfil'
 import { cx } from './ui'
+import { Logo, NomeDoApp } from './logo'
 
 const estudo = (dias: number): string => (dias === 0 ? 'ainda não começou' : `${dias} ${dias === 1 ? 'dia' : 'dias'} de estudo`)
 const detalhe = (p: PerfilVisao): string => [p.banca, nomeDoFormato(p.formato), estudo(p.diasDeEstudo)].filter(Boolean).join(' · ')
@@ -40,7 +41,10 @@ export function SeletorPerfil({ recolhida }: { recolhida: boolean }) {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAberto(false)
       }}
     >
-      {!recolhida && <span className="num pl-1.5 text-[10.5px] font-bold tracking-[1.6px] text-mu">MENTOR-IA POLICIAL</span>}
+      <span className={cx('flex items-center gap-2 pb-0.5', recolhida ? 'justify-center' : 'pl-1.5')}>
+        <Logo tamanho={22} />
+        {!recolhida && <NomeDoApp className="text-[15px]" />}
+      </span>
       <button
         ref={botao}
         type="button"

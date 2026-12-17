@@ -125,7 +125,7 @@ try {
   // Onboarding: concurso (p2) e depois pastas
   await page.getByRole('heading', { name: 'Qual concurso você vai prestar?' }).waitFor()
   verificar(semStatus(), 'o coruja-status.json antigo é apagado na abertura')
-  verificar((await page.title()) === 'Mentor-IA Policial', 'a janela se chama Mentor-IA Policial')
+  verificar((await page.title()) === 'DelogoCon', 'a janela se chama DelogoCon')
   verificar((await page.getByRole('radio').count()) === 4, 'com os editais de teste, os quatro concursos aparecem')
   verificar(await page.getByRole('radio', { name: /Polícia Federal/ }).first().isChecked(), 'PF vem marcado')
   verificar((await page.getByText(/sem vínculo com a Polícia Federal/).count()) === 1, 'aviso de app independente no primeiro uso')
@@ -138,7 +138,7 @@ try {
   saida = saidas[1]
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('heading', { name: 'Onde ficam os seus arquivos?' }).waitFor()
-  verificar((await page.getByText('Mentor-IA Policial', { exact: true }).count()) === 1, 'o primeiro uso mostra o nome novo')
+  verificar((await page.getByText('DelogoCon', { exact: true }).count()) === 1, 'o primeiro uso mostra o nome novo')
   await capturar('01-onboarding-pastas', false)
   await page.getByRole('button', { name: 'Escolher' }).nth(1).click()
   await page.getByText(pastaBackup).waitFor()
@@ -761,7 +761,7 @@ try {
   await page.keyboard.press('Escape')
 
   const indice = page.getByRole('navigation', { name: 'Artigos da ajuda' })
-  await indice.getByRole('button', { name: 'O que é o Mentor-IA Policial' }).click()
+  await indice.getByRole('button', { name: 'O que é o DelogoCon' }).click()
   verificar((await page.getByRole('article').getByText('Polícia Federal · Agente').count()) === 1, 'a Ajuda apresenta o concurso do perfil PF')
   verificar((await indice.getByRole('button', { name: /Escritório/ }).count()) === 0, 'o artigo do Coruja no Escritório saiu da Ajuda')
   saida = saidas[9]
@@ -838,7 +838,7 @@ try {
   verificar(existsSync(join(pastaBackup, 'prf')), 'o backup do PRF vai para uma subpasta própria')
 
   await page.keyboard.press('F1')
-  await page.getByRole('navigation', { name: 'Artigos da ajuda' }).getByRole('button', { name: 'O que é o Mentor-IA Policial' }).click()
+  await page.getByRole('navigation', { name: 'Artigos da ajuda' }).getByRole('button', { name: 'O que é o DelogoCon' }).click()
   const artigoPRF = await page.getByRole('article').innerText()
   verificar(artigoPRF.includes('Polícia Rodoviária Federal · Policial') && !/Agente|Polícia Federal/.test(artigoPRF), 'no PRF, a Ajuda não fala do concurso da PF')
   await capturar('08-ajuda-prf')

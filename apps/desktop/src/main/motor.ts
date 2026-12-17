@@ -42,7 +42,7 @@ export function iniciarMotor(b: Banco): Motor {
       await gerarMetaSemanal(b, t)
       // 6.19: a avaliação sai na primeira abertura depois que a quinzena fecha.
       if (await gerarAvaliacaoPendente(b, t)) {
-        notificar('Avaliação da quinzena', 'O Coruja terminou a sua avaliação. Abra o Mentor-IA Policial para ler.')
+        notificar('Avaliação da quinzena', 'O Coruja terminou a sua avaliação. Abra o DelogoCon para ler.')
       }
       // Disponibilidade, sessões e a hora mudam a capacidade: o Modo Atraso é reavaliado a cada ciclo (6.6).
       await avaliarModoAtraso(b, t)
@@ -52,7 +52,7 @@ export function iniciarMotor(b: Banco): Motor {
       if (horaSP(t) >= HORA_BRIEFING && cfg.ultimaNotificacaoBriefing !== hoje) {
         await salvarConfig(b, { ultimaNotificacaoBriefing: hoje })
         // Com o app em primeiro plano o Briefing já está na tela.
-        if (!BrowserWindow.getFocusedWindow()) notificar('Briefing do dia', 'Seus blocos de hoje estão prontos. Abra o Mentor-IA Policial.')
+        if (!BrowserWindow.getFocusedWindow()) notificar('Briefing do dia', 'Seus blocos de hoje estão prontos. Abra o DelogoCon.')
       }
     }
     avisarJanela()

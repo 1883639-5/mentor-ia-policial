@@ -1,6 +1,6 @@
-# Mentor-IA Policial — Especificação v2
+# DelogoCon — Especificação v2
 
-> O app se chamava **PF Mentor OS** até a versão 0.1.0. Onde o texto diz "PF Mentor", é este app. O identificador `br.pfmentor.os` e a pasta de dados `%APPDATA%\pf-mentor-os` continuam com o nome antigo.
+> O app se chamava **PF Mentor OS** até a versão 0.1.0 e **Mentor-IA Policial** nas versões 0.2.0 a 0.4.0; a partir da 0.5.0 é o **DelogoCon**. Onde o texto diz "PF Mentor", é este app. O identificador `br.pfmentor.os` e a pasta de dados `%APPDATA%\pf-mentor-os` continuam com o nome antigo.
 
 > **Fonte única de verdade do projeto.** Substitui o PDF "PF Mentor OS — Especificação Técnica para Claude Code" (v1).
 > Toda regra de negócio está na Seção 6 com fórmula e exemplo numérico. Cada exemplo tem um código `EX-xx`
@@ -72,7 +72,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 ## 2. Arquitetura
 
 ```
-┌─────────────────────── Mentor-IA Policial (Electron) ────────────────────┐
+┌─────────────────────── DelogoCon (Electron) ────────────────────┐
 │ Renderer (React)  ⇄ IPC (contextBridge) ⇄  Main process                  │
 │                                            ├─ core-engine (regras, TS)   │
 │                                            ├─ database (node:sqlite+FTS5)│
@@ -674,7 +674,7 @@ A IA **escreve**; o app **decide**. Nada que mude nível, crie reforço ou alter
 - Exige `Authorization: Bearer <token>` lido de `%APPDATA%\pf-mentor-os\api-token`.
 - Sem CORS.
 - Toda escrita passa pelo `core-engine` (mesmas validações da interface).
-- Se o app estiver fechado, o MCP responde: "Abra o Mentor-IA Policial para eu acessar seus dados."
+- Se o app estiver fechado, o MCP responde: "Abra o DelogoCon para eu acessar seus dados."
 
 ### 9.3 Pasta de mentoria (onde você conversa com o Coruja)
 O app tem o botão **Configurações → Instalar mentoria**, que copia `mentoria-template/` para `C:\Users\<você>\PF Mentoria\` e preenche os caminhos absolutos. Fica **fora do repositório** para que o `CLAUDE.md` de desenvolvimento não seja carregado (o Claude Code lê os `CLAUDE.md` das pastas acima).

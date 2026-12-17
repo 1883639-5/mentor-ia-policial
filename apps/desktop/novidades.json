@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.5.0",
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "texto": "O app agora se chama DelogoCon e tem logo novo: um D com um visto dourado, em fundo escuro. Aparece no ícone, no atalho, na janela e na barra lateral. Seus dados continuam como estavam."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Como o nome do programa mudou, se você o fixou na barra de tarefas, fixe de novo depois de atualizar."
+      }
+    ]
+  },
+  {
     "versao": "0.4.0",
     "data": "2026-12-17",
     "itens": [

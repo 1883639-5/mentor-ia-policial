@@ -1,4 +1,4 @@
-# Mentor-IA Policial
+# DelogoCon
 
 App de estudo para concursos policiais, para Windows. Organiza a semana de estudo, registra baterias de questões e simulados, revisa com flashcards e mostra o que mais cai em cada matéria.
 
@@ -9,7 +9,7 @@ Concursos disponíveis: **Agente da PF**, **PRF**, **Delegado PC-PR** e **Cadete
 ## Como instalar
 
 1. Abra a página de [versões (Releases)](https://github.com/1883639-5/mentor-ia-policial/releases/latest).
-2. Em **Assets**, baixe o arquivo `Mentor-IA-Policial-Setup-<versão>.exe`.
+2. Em **Assets**, baixe o arquivo `DelogoCon-Setup-<versão>.exe`.
 3. Abra o arquivo baixado.
 4. O Windows pode mostrar a tela azul **"O Windows protegeu o computador"**. Ela aparece porque o instalador não tem assinatura digital (um certificado pago), não porque haja algo errado. Clique em **Mais informações** e depois em **Executar assim mesmo**.
 5. Na primeira abertura, escolha o concurso e siga o passo a passo.

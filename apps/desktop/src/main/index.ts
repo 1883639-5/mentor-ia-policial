@@ -32,7 +32,7 @@ function criarJanela(tema: 'escuro' | 'claro'): BrowserWindow {
     height: 800,
     minWidth: 1024,
     minHeight: 680,
-    title: 'Mentor-IA Policial',
+    title: 'DelogoCon',
     backgroundColor: FUNDO[tema],
     autoHideMenuBar: true,
     show: false,

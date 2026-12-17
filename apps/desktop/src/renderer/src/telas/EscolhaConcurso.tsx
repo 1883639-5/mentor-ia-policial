@@ -12,7 +12,7 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
     <div className="flex h-full overflow-y-auto bg-bg text-tx">
       <div className="m-auto flex w-full flex-col items-center gap-[22px] px-8 py-8">
         <header className="flex flex-col items-center gap-2 text-center">
-          <span className="num text-[11px] font-medium tracking-[1.5px] text-mu">MENTOR-IA POLICIAL · PASSO 1 DE {passos}</span>
+          <span className="num text-[11px] font-medium tracking-[1.5px] text-mu">DELOGOCON · PASSO 1 DE {passos}</span>
           <h1 id="pergunta-concurso" className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.5px]">
             Qual concurso você vai prestar?
           </h1>

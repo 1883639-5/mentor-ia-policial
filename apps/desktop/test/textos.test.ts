@@ -19,7 +19,7 @@ const artigo = (p: Perfil, id: string) => artigosDaAjuda(p).find((a) => a.id ===
 
 describe('Ajuda lê o perfil', () => {
   it('apresenta o app com o nome novo e o concurso do perfil aberto', () => {
-    expect(artigo(PF, 'o-que-e').titulo).toBe('O que é o Mentor-IA Policial')
+    expect(artigo(PF, 'o-que-e').titulo).toBe('O que é o DelogoCon')
     expect(artigo(PF, 'o-que-e').texto).toContain('**Polícia Federal · Agente** (banca Cebraspe)')
     expect(artigo(PRF, 'o-que-e').texto).toContain('**Polícia Rodoviária Federal · Policial** (banca Cebraspe)')
     expect(artigo(PCPR, 'o-que-e').texto).toContain('**Polícia Civil do Paraná · Delegado** (banca FGV)')

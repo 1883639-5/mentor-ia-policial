@@ -1,6 +1,6 @@
 # O appId não muda com o nome: é por ele que o instalador reconhece a instalação anterior e atualiza por cima.
 appId: br.pfmentor.os
-productName: Mentor-IA Policial
+productName: DelogoCon
 directories:
   output: release
   buildResources: build
@@ -20,10 +20,10 @@ win:
   target:
     - target: nsis
       arch: [x64]
-  artifactName: Mentor-IA-Policial-Setup-${version}.${ext}
+  artifactName: DelogoCon-Setup-${version}.${ext}
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   createStartMenuShortcut: true
-  shortcutName: Mentor-IA Policial
+  shortcutName: DelogoCon
   createDesktopShortcut: true
