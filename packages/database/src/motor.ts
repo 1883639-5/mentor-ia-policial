@@ -224,7 +224,16 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
   const semanasDeUso = Math.floor((Date.parse(`${semana}T00:00:00Z`) - Date.parse(`${inicioDaSemana(inicioUso)}T00:00:00Z`)) / (7 * 86_400_000)) + 1
   const infracoes = new Set(topicos.filter((t) => t.infracao).map((t) => t.id))
 
-  const m = gerarMeta({ semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo, ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}), maxMateriasDia: plano?.maxMateriasDia ?? null }, p)
+  // 6.20: a regeração mantém os cards pendentes com origem em uma sessão (ex.: Mapeamento de falso domínio); a matéria deles conta no limite do dia
+  const fixos = existente
+    ? (
+        b.raw
+          .prepare("select scheduled_date as data, discipline_id as disciplinaId from meta_items where meta_id = ? and kind = 'activity' and status = 'pendente' and scheduled_date is not null and discipline_id is not null and origem_session_id is not null and origem_item_id is null")
+          .all(existente.id) as { data: string; disciplinaId: string }[]
+      )
+    : []
+
+  const m = gerarMeta({ semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo, ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}), maxMateriasDia: plano?.maxMateriasDia ?? null, fixos }, p)
 
   const id = existente?.id ?? uuidv7(Date.parse(agora))
   await b.transacao(async () => {

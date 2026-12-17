@@ -913,7 +913,7 @@ try {
 
   await page.keyboard.press('Control+5')
   await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
-  await page.getByText(/acertos de \d+/).waitFor()
+  await page.getByText(/^acertos de \d+$/).waitFor() // ancorado: o aviso "Feito. Simulado ME…" também diz "acertos de"
   verificar(true, 'Benchmark da PC-PR projeta acertos')
   await page.getByRole('button', { name: 'Desempenho', exact: true }).click()
   await page.getByRole('heading', { name: /^Acerto por semana/ }).waitFor()

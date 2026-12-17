@@ -115,6 +115,24 @@ describe('SPEC 6.20 — Cronograma com blocos e limite', () => {
     expect(new Set(seg.filter((i) => i.kind === 'activity').map((i) => i.disciplinaId)).size).toBe(1)
   })
 
+  it('limite de 2 matérias por dia vale também quando a meta é gerada no meio da semana (quinta-feira)', () => {
+    const meta = gerarMeta(base({ aPartirDe: '2026-12-17', blocoMin: 120, maxMateriasDia: 2 }))
+    expect(Math.max(...materiasPorDia(meta.itens))).toBeLessThanOrEqual(2)
+  })
+
+  it('cards que a regeração mantém (ex.: Mapeamento de falso domínio) contam como matéria do dia', () => {
+    const fixos = [
+      { data: '2026-12-17', disciplinaId: 'informatica' },
+      { data: '2026-12-18', disciplinaId: 'rlm' },
+      { data: '2026-12-19', disciplinaId: 'portugues' },
+      { data: '2026-12-20', disciplinaId: 'administrativo' }
+    ]
+    const meta = gerarMeta(base({ aPartirDe: '2026-12-17', blocoMin: 120, maxMateriasDia: 2, fixos }))
+    const porDia = new Map<string, Set<string>>()
+    for (const f of fixos) porDia.set(f.data, new Set([f.disciplinaId]))
+    for (const i of meta.itens) if (i.kind === 'activity' && i.data) (porDia.get(i.data) ?? porDia.set(i.data, new Set()).get(i.data)!).add(i.disciplinaId)
+    expect(Math.max(...[...porDia.values()].map((s) => s.size))).toBeLessThanOrEqual(2)  })
+
   it('EX-36: no Cronograma, bloco de 2h tem teoria e questões do mesmo tópico, no mesmo bloco', () => {
     const ts = [topico('escrituracao', 1, { incidencia: 'alta' }), topico('balanco', 2)]
     const meta = gerarMeta(base({ disciplinas: [{ id: 'contabilidade', w: 0.2, nivel: 1 }], topicos: ts, conteudo: 'mentor', blocoMin: 120, disponibilidade: [135, 0, 0, 0, 0, 0, 0] }))

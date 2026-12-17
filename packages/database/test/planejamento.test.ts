@@ -492,6 +492,25 @@ describe('SPEC 6.20 — blocos do planejamento no banco', () => {
     expect(s.itens.find((x) => x.id === cont[0]!.id)?.grupo).toBe(cont[0]!.grupo)
   })
 
+  it('criado numa quinta-feira, o limite de matérias vale também com Mapeamento de falso domínio já na semana', async () => {
+    const QUINTA = '2026-12-17T13:00:00.000Z'
+    await salvarDisponibilidade(b, [255, 255, 255, 255, 255, 255, 255])
+    await gerarMetaSemanal(b, QUINTA)
+    const meta = b.raw.prepare('select id from weekly_metas').get() as { id: string }
+    b.raw.prepare("insert into study_sessions (id, source, discipline_id, started_at, dia_estudo, duration_min, created_at) values ('sessao-fd', 'manual', ?, ?, '2026-12-17', 30, ?)").run(INF, QUINTA, QUINTA)
+    // um Mapeamento (origem_session_id) por dia restante, cada um de uma matéria: a regeração os mantém
+    const fixos: [string, string][] = [['2026-12-17', INF], ['2026-12-18', 'portugues'], ['2026-12-19', 'direito-penal'], ['2026-12-20', CONT]]
+    for (const [i, [dia, disc]] of fixos.entries())
+      b.raw
+        .prepare("insert into meta_items (id, meta_id, kind, activity_type, discipline_id, duration_min, scheduled_date, day_order, priority_delay, created_at, origem_session_id) values (?, ?, 'activity', 'mapeamento', ?, 60, ?, 999, 'indispensavel', ?, 'sessao-fd')")
+        .run(`fixo-${i}`, meta.id, disc, dia, QUINTA)
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 120, maxMateriasDia: 2 }, QUINTA)
+    const porDia = new Map<string, Set<string>>()
+    for (const c of comGrupo("status = 'pendente' and origem_item_id is null and scheduled_date is not null")) (porDia.get(c.scheduled_date!) ?? porDia.set(c.scheduled_date!, new Set()).get(c.scheduled_date!)!).add(c.discipline_id!)
+    expect(fixos.every(([dia]) => porDia.has(dia))).toBe(true)
+    expect(Math.max(...[...porDia.values()].map((s) => s.size))).toBeLessThanOrEqual(2)
+  })
+
   it('teoria terminada antes passa o tempo para as questões do bloco; desfazer devolve', async () => {
     await salvarDisponibilidade(b, [255, 255, 255, 255, 255, 255, 255])
     await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: [CONT], blocoMin: 120 }, AGORA)
