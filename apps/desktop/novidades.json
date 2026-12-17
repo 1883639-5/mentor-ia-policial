@@ -7,6 +7,10 @@
         "texto": "O app agora se chama DelogoCon e tem logo novo: um D com um visto dourado, em fundo escuro. Aparece no ícone, no atalho, na janela e na barra lateral. Seus dados continuam como estavam."
       },
       {
+        "tipo": "novidade",
+        "texto": "Com o cronômetro correndo, um cartão no canto inferior direito mostra que ele está ativo quando você vai para outra página, com o tempo, o botão Pausar e o atalho de volta ao Foco."
+      },
+      {
         "tipo": "melhoria",
         "texto": "Como o nome do programa mudou, se você o fixou na barra de tarefas, fixe de novo depois de atualizar."
       }

@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEstado } from '../estado'
+import { CartaoCronometro } from './cartao-cronometro'
 import { cx } from './ui'
 
 export function Avisos() {
   const { avisos } = useEstado()
   return (
-    <div aria-live="polite" className="pointer-events-none fixed right-5 bottom-5 z-50 flex w-[380px] flex-col gap-2">
+    <div className="pointer-events-none fixed right-5 bottom-5 z-50 flex w-[380px] flex-col gap-2">
+      <div aria-live="polite" className="flex flex-col gap-2">
       <AnimatePresence initial={false}>
         {avisos.map((a) => (
           <motion.div
@@ -21,6 +23,8 @@ export function Avisos() {
           </motion.div>
         ))}
       </AnimatePresence>
+      </div>
+      <CartaoCronometro />
     </div>
   )
 }

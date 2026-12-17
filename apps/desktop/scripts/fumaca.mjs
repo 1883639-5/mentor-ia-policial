@@ -513,6 +513,25 @@ try {
   await page.getByRole('button', { name: /Iniciar/ }).waitFor()
   await capturar('07-cronometro')
 
+  // Aviso do cronômetro: aparece fora do Foco enquanto corre, some ao pausar (e no próprio Foco)
+  await page.getByRole('button', { name: /Iniciar/ }).click()
+  verificar((await page.getByRole('region', { name: 'Cronômetro ativo' }).count()) === 0, 'aviso do cronômetro não aparece no Foco')
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  await page.getByRole('region', { name: 'Cronômetro ativo' }).waitFor()
+  await capturar('07b-aviso-cronometro')
+  await page.getByRole('region', { name: 'Cronômetro ativo' }).getByRole('button', { name: 'Voltar ao Foco' }).click()
+  await page.getByRole('heading', { name: 'Foco' }).first().waitFor().catch(() => undefined)
+  await page.keyboard.press('Control+1')
+  await page.getByRole('region', { name: 'Cronômetro ativo' }).getByRole('button', { name: 'Pausar' }).click()
+  await page.waitForTimeout(400)
+  verificar((await page.getByRole('region', { name: 'Cronômetro ativo' }).count()) === 0, 'o aviso do cronômetro some ao pausar')
+  // zera para os passos seguintes começarem do cronômetro limpo
+  page.once('dialog', (d) => void d.accept())
+  await page.keyboard.press('Control+2')
+  await page.getByRole('button', { name: /Zerar/ }).click()
+  await page.getByRole('button', { name: /Iniciar/ }).waitFor()
+
   // Briefing com dados
   await page.keyboard.press('Control+1')
   await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()

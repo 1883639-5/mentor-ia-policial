@@ -294,6 +294,7 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
 
 - Ao terminar um bloco de teoria, mapeamento, lei seca ou revisão, registre o tempo e escolha **Terminei o conteúdo** ou **Parei no meio**.
 - Num bloco de questões, o fim do cronômetro abre o registro da bateria já preenchido com a matéria, o tópico e o tempo.
+- Com o tempo correndo, se você for para outra tela, um cartão **Cronômetro ativo** aparece no canto inferior direito com a matéria, o tempo e os botões **Pausar** e **Voltar ao Foco**. No Foco ele não aparece, e pausado também não.
 
 ## Terminei ou parei no meio?
 - **Terminei o conteúdo**: o card é concluído com o tempo real, mesmo que menor que o previsto, e o tópico conta como visto. Num bloco de teoria e questões, o tempo que sobrou da teoria passa para as questões.
