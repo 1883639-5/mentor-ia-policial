@@ -12,6 +12,7 @@ import { TelaAvaliacao } from './telas/Avaliacao'
 import { TelaAjuda } from './telas/Ajuda'
 import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
+import { Concurso } from './telas/Concurso'
 import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
 import { Foco } from './telas/Foco'
@@ -79,6 +80,7 @@ function Conteudo() {
           {tela === 'historico' && <Historico />}
           {tela === 'bateria' && <Bateria />}
           {tela === 'simulados' && <Simulados />}
+          {tela === 'concurso' && <Concurso />}
           {tela === 'edital' && <Edital />}
           {tela === 'config' && <Configuracoes />}
           {tela === 'ajuda' && <TelaAjuda />}

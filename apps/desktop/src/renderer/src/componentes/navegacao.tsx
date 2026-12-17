@@ -1,4 +1,4 @@
-import { BarChart3, CircleHelp, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CircleHelp, Landmark, CalendarDays, History, ClipboardCheck, FileSearch, FileText, Layers, ListOrdered, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Search, SlidersHorizontal, Sun, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { SeletorPerfil } from './seletor-perfil'
@@ -14,6 +14,7 @@ export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideI
   { id: 'historico', nome: 'Histórico', atalho: 'Ctrl 7', icone: History },
   { id: 'bateria', nome: 'Registrar bateria', atalho: 'Ctrl B', icone: ClipboardCheck },
   { id: 'simulados', nome: 'Simulados', atalho: 'Ctrl S', icone: FileText },
+  { id: 'concurso', nome: 'Concurso', atalho: '', icone: Landmark },
   { id: 'edital', nome: 'Edital', atalho: '', icone: ListOrdered },
   { id: 'config', nome: 'Configurações', atalho: '', icone: SlidersHorizontal }
 ]

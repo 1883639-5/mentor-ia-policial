@@ -5,6 +5,7 @@
   "sigla": "PF",
   "cargo": "Agente",
   "cargoCompleto": "Agente",
+  "titulo": "Agente de Polícia Federal",
   "banca": "Cebraspe",
   "formato": "ce",
   "blocos": { "I": "Gerais e Direitos", "II": "Informática", "III": "Contabilidade" },
