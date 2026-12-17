@@ -2,7 +2,7 @@
 // policial: sem dados pessoais; o que muda com o concurso vem do perfil; os números vêm das regras da SPEC (Seção 6).
 // Markdown enxuto: títulos (##), listas, **negrito** e "> " para um destaque.
 import type { Perfil } from '@pf/database'
-import { NOME_DO_APP, nomeDaCalculadora } from '../textos'
+import { NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
@@ -13,8 +13,9 @@ export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e 
 export function artigosDaAjuda(perfil: Perfil): ArtigoAjuda[] {
   const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
-  const naBanca = perfil.banca ? `No ${perfil.banca}` : 'Com a nota líquida'
-  const daConta = perfil.banca ? `do ${perfil.banca}` : 'da nota líquida'
+  const bancaCE = bancaDoCertoOuErrado(perfil)
+  const naBanca = bancaCE ? `No ${bancaCE}` : 'Com a nota líquida'
+  const daConta = bancaCE ? `do ${bancaCE}` : 'da nota líquida'
   // SPEC 6.21: o formato padrão das questões vem do perfil
   const formatoPadrao = perfil.formato === 'me' ? 'Múltipla escolha' : 'Certo ou Errado'
   return [

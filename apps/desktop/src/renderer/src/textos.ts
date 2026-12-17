@@ -8,4 +8,7 @@ export const nomeDoBloco = (p: Perfil, id: string): string => (p.blocos?.[id] ? 
 
 export const exemploDeSimulado = (p: Perfil): string => `Ex.: Simulado 4 · ${p.cargo} ${p.sigla}`
 
-export const nomeDaCalculadora = (p: Perfil): string => `Calculadora ${p.banca ?? 'de nota líquida'}`
+/** Banca dona da nota líquida (Certo ou Errado): só a de um perfil de Certo ou Errado. FGV e AOCP não descontam erro. */
+export const bancaDoCertoOuErrado = (p: Perfil): string | null => (p.formato === 'ce' ? p.banca : null)
+
+export const nomeDaCalculadora = (p: Perfil): string => `Calculadora ${bancaDoCertoOuErrado(p) ?? 'de nota líquida'}`

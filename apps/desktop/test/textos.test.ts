@@ -11,7 +11,8 @@ import { exemploDeSimulado, nomeDaCalculadora, nomeDoBloco } from '../src/render
 const PF = pf as Perfil
 const PRF = prf as Perfil
 const PCPR = pcpr as Perfil
-const TODOS = [PF, PRF, PCPR, pmpr as Perfil]
+const PMPR = pmpr as Perfil
+const TODOS = [PF, PRF, PCPR, PMPR]
 
 const tudo = (p: Perfil) => artigosDaAjuda(p).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
 const artigo = (p: Perfil, id: string) => artigosDaAjuda(p).find((a) => a.id === id)!
@@ -21,11 +22,12 @@ describe('Ajuda lê o perfil', () => {
     expect(artigo(PF, 'o-que-e').titulo).toBe('O que é o Mentor-IA Policial')
     expect(artigo(PF, 'o-que-e').texto).toContain('**Polícia Federal · Agente** (banca Cebraspe)')
     expect(artigo(PRF, 'o-que-e').texto).toContain('**Polícia Rodoviária Federal · Policial** (banca Cebraspe)')
-    expect(artigo(PCPR, 'o-que-e').texto).toContain('**Polícia Civil do Paraná · Delegado**.')
+    expect(artigo(PCPR, 'o-que-e').texto).toContain('**Polícia Civil do Paraná · Delegado** (banca FGV)')
+    expect(artigo(PMPR, 'o-que-e').texto).toContain('**Polícia Militar do Paraná · Cadete** (banca Instituto AOCP)')
   })
 
   it('não cita a PF nem o nome antigo em outro concurso', () => {
-    for (const p of [PRF, PCPR]) expect(tudo(p)).not.toMatch(/\bPF\b|PF Mentor|Polícia Federal|Agente/)
+    for (const p of [PRF, PCPR, PMPR]) expect(tudo(p)).not.toMatch(/\bPF\b|PF Mentor|Polícia Federal|Agente/)
     expect(tudo(PF)).not.toContain('PF Mentor')
   })
 
@@ -33,6 +35,13 @@ describe('Ajuda lê o perfil', () => {
     expect(artigo(PF, 'bateria').titulo).toBe('Bateria de questões e calculadora Cebraspe')
     expect(artigo(PCPR, 'bateria').titulo).toBe('Bateria de questões e calculadora de nota líquida')
     expect(tudo(PCPR)).not.toContain('Cebraspe')
+  })
+
+  it('a nota líquida não leva o nome de banca de múltipla escolha (FGV e AOCP não descontam erro)', () => {
+    for (const p of [PCPR, PMPR]) {
+      expect(artigo(p, 'bateria').titulo).toBe('Bateria de questões e calculadora de nota líquida')
+      expect(tudo(p)).not.toMatch(/(do|No) (FGV|Instituto AOCP)/)
+    }
   })
 
   it('não tem mais o Coruja no Escritório, e todo "Veja também" existe', () => {
@@ -57,5 +66,6 @@ describe('rótulos das telas lidos do perfil', () => {
     expect(exemploDeSimulado(PRF)).toBe('Ex.: Simulado 4 · Policial PRF')
     expect(nomeDaCalculadora(PF)).toBe('Calculadora Cebraspe')
     expect(nomeDaCalculadora(PCPR)).toBe('Calculadora de nota líquida')
+    expect(nomeDaCalculadora(PMPR)).toBe('Calculadora de nota líquida')
   })
 })

@@ -5,6 +5,8 @@
   "sigla": "PC-PR",
   "cargo": "Delegado",
   "cargoCompleto": "Delegado de Polícia",
-  "banca": null,
-  "formato": "me"
+  "banca": "FGV",
+  "formato": "me",
+  "blocos": { "I": "Prova objetiva" },
+  "notaDoEdital": "Tópicos do edital de Delegado de 2026 (Anexo I). As questões por disciplina são as do quadro da prova objetiva; a incidência vem dos dossiês estratégicos."
 }

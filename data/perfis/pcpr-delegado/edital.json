@@ -1,0 +1,2336 @@
+{
+  "versao": "pcpr-delegado-2026-edital-01",
+  "observacao": "Tópicos do Anexo I (Conteúdo Programático, Delegado de Polícia) do Edital nº 01/2026 da Polícia Civil do Paraná (FGV Conhecimento). Cada subitem virou um tópico; item com subitens é título de grupo e entra no título do subitem (\"Teoria da Pena: Pena de Multa\"). O campo numero guarda os números do edital. Questões por disciplina: as do quadro do item 9.5 (100 questões de 5 alternativas, peso 1; aprovação com 50 pontos, item 9.17). Prova das 13h às 18h (item 9.1). Incidência: dos dossiês estratégicos do Delegado PC-PR (Máxima e Altíssima = alta; Alta = média); tópico que o dossiê não cita fica sem dado.",
+  "itensProva": 100,
+  "duracaoMin": 300,
+  "blocos": [
+    {
+      "id": "I",
+      "itens": 100,
+      "minimoLiquido": 50
+    }
+  ],
+  "disciplinas": [
+    {
+      "id": "direito-penal",
+      "nome": "Direito Penal",
+      "bloco": "I",
+      "itensEstimados": 20
+    },
+    {
+      "id": "direito-processual-penal",
+      "nome": "Direito Processual Penal",
+      "bloco": "I",
+      "itensEstimados": 20
+    },
+    {
+      "id": "legislacao-extravagante",
+      "nome": "Legislação Penal e Processual Penal Extravagante",
+      "bloco": "I",
+      "itensEstimados": 20
+    },
+    {
+      "id": "direito-constitucional",
+      "nome": "Direito Constitucional",
+      "bloco": "I",
+      "itensEstimados": 10
+    },
+    {
+      "id": "direito-administrativo",
+      "nome": "Direito Administrativo e Gestão Pública",
+      "bloco": "I",
+      "itensEstimados": 10
+    },
+    {
+      "id": "legislacao-estadual",
+      "nome": "Legislação Estadual e Institucional",
+      "bloco": "I",
+      "itensEstimados": 10
+    },
+    {
+      "id": "direitos-humanos",
+      "nome": "Direitos Humanos",
+      "bloco": "I",
+      "itensEstimados": 5
+    },
+    {
+      "id": "ciencias-forenses",
+      "nome": "Ciências Forenses",
+      "bloco": "I",
+      "itensEstimados": 5
+    }
+  ],
+  "topicos": [
+    {
+      "id": "direito-penal-1-1-1",
+      "disciplina": "direito-penal",
+      "numero": "1.1.1",
+      "titulo": "Princípios Fundamentais do Direito Penal: Princípios da Legalidade, Anterioridade, Irretroatividade, Culpabilidade, Humanidade, Insignificância/Bagatela, Intervenção Mínima, Fragmentariedade e Subsidiariedade"
+    },
+    {
+      "id": "direito-penal-1-2-1",
+      "disciplina": "direito-penal",
+      "numero": "1.2.1",
+      "titulo": "Aplicação da Lei Penal: Lei Penal no Tempo"
+    },
+    {
+      "id": "direito-penal-1-2-2",
+      "disciplina": "direito-penal",
+      "numero": "1.2.2",
+      "titulo": "Aplicação da Lei Penal: Lei Penal no Espaço"
+    },
+    {
+      "id": "direito-penal-1-2-3",
+      "disciplina": "direito-penal",
+      "numero": "1.2.3",
+      "titulo": "Aplicação da Lei Penal: Contagem de prazos"
+    },
+    {
+      "id": "direito-penal-1-2-4",
+      "disciplina": "direito-penal",
+      "numero": "1.2.4",
+      "titulo": "Aplicação da Lei Penal: Analogia"
+    },
+    {
+      "id": "direito-penal-1-2-5",
+      "disciplina": "direito-penal",
+      "numero": "1.2.5",
+      "titulo": "Aplicação da Lei Penal: Interpretação da Lei Penal"
+    },
+    {
+      "id": "direito-penal-1-3-1",
+      "disciplina": "direito-penal",
+      "numero": "1.3.1",
+      "titulo": "Teoria Geral do Crime: Conceito de crime",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-2",
+      "disciplina": "direito-penal",
+      "numero": "1.3.2",
+      "titulo": "Teoria Geral do Crime: Fato Típico",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-3",
+      "disciplina": "direito-penal",
+      "numero": "1.3.3",
+      "titulo": "Teoria Geral do Crime: Dolo e Culpa",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-4",
+      "disciplina": "direito-penal",
+      "numero": "1.3.4",
+      "titulo": "Teoria Geral do Crime: Erro de Tipo",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-5",
+      "disciplina": "direito-penal",
+      "numero": "1.3.5",
+      "titulo": "Teoria Geral do Crime: Ilicitude",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-6",
+      "disciplina": "direito-penal",
+      "numero": "1.3.6",
+      "titulo": "Teoria Geral do Crime: Culpabilidade",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-7",
+      "disciplina": "direito-penal",
+      "numero": "1.3.7",
+      "titulo": "Teoria Geral do Crime: Erro de Proibição",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-3-8",
+      "disciplina": "direito-penal",
+      "numero": "1.3.8",
+      "titulo": "Teoria Geral do Crime: Coação Irresistível e Obediência Hierárquica",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Teoria Geral do Delito (Tipicidade, Ilicitude, Culpabilidade e Erros)"
+    },
+    {
+      "id": "direito-penal-1-4-1",
+      "disciplina": "direito-penal",
+      "numero": "1.4.1",
+      "titulo": "Concurso de Pessoas: Autoria e Participação",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Concurso de Pessoas e Concurso de Crimes"
+    },
+    {
+      "id": "direito-penal-1-4-2",
+      "disciplina": "direito-penal",
+      "numero": "1.4.2",
+      "titulo": "Concurso de Pessoas: Teorias",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Concurso de Pessoas e Concurso de Crimes"
+    },
+    {
+      "id": "direito-penal-1-4-3",
+      "disciplina": "direito-penal",
+      "numero": "1.4.3",
+      "titulo": "Concurso de Pessoas: Punibilidade do Partícipe",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Concurso de Pessoas e Concurso de Crimes"
+    },
+    {
+      "id": "direito-penal-1-5-1",
+      "disciplina": "direito-penal",
+      "numero": "1.5.1",
+      "titulo": "Teoria da Pena: Conceito, Finalidades e Espécies de Penas",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-2",
+      "disciplina": "direito-penal",
+      "numero": "1.5.2",
+      "titulo": "Teoria da Pena: Penas Privativas de Liberdade",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-3",
+      "disciplina": "direito-penal",
+      "numero": "1.5.3",
+      "titulo": "Teoria da Pena: Penas Restritivas de Direitos",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-4",
+      "disciplina": "direito-penal",
+      "numero": "1.5.4",
+      "titulo": "Teoria da Pena: Pena de Multa",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-5",
+      "disciplina": "direito-penal",
+      "numero": "1.5.5",
+      "titulo": "Teoria da Pena: Suspensão Condicional da Pena",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-6",
+      "disciplina": "direito-penal",
+      "numero": "1.5.6",
+      "titulo": "Teoria da Pena: Livramento Condicional",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-7",
+      "disciplina": "direito-penal",
+      "numero": "1.5.7",
+      "titulo": "Teoria da Pena: Efeitos da Condenação",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-8",
+      "disciplina": "direito-penal",
+      "numero": "1.5.8",
+      "titulo": "Teoria da Pena: Reabilitação",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-5-9",
+      "disciplina": "direito-penal",
+      "numero": "1.5.9",
+      "titulo": "Teoria da Pena: Medidas de Segurança",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-6-1",
+      "disciplina": "direito-penal",
+      "numero": "1.6.1",
+      "titulo": "Extinção da Punibilidade: Causas de extinção",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-6-2",
+      "disciplina": "direito-penal",
+      "numero": "1.6.2",
+      "titulo": "Extinção da Punibilidade: Prescrição",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-6-3",
+      "disciplina": "direito-penal",
+      "numero": "1.6.3",
+      "titulo": "Extinção da Punibilidade: Decadência e Perempção",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Efeitos da Condenação, Penas e Extinção da Punibilidade"
+    },
+    {
+      "id": "direito-penal-1-7-1",
+      "disciplina": "direito-penal",
+      "numero": "1.7.1",
+      "titulo": "Crimes Contra a Pessoa: Homicídio",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Vida e contra a Pessoa"
+    },
+    {
+      "id": "direito-penal-1-7-2",
+      "disciplina": "direito-penal",
+      "numero": "1.7.2",
+      "titulo": "Crimes Contra a Pessoa: Lesões Corporais",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Vida e contra a Pessoa"
+    },
+    {
+      "id": "direito-penal-1-7-3",
+      "disciplina": "direito-penal",
+      "numero": "1.7.3",
+      "titulo": "Crimes Contra a Pessoa: Periclitação da Vida e da Saúde",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Vida e contra a Pessoa"
+    },
+    {
+      "id": "direito-penal-1-7-4",
+      "disciplina": "direito-penal",
+      "numero": "1.7.4",
+      "titulo": "Crimes Contra a Pessoa: Rixa",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Vida e contra a Pessoa"
+    },
+    {
+      "id": "direito-penal-1-7-5",
+      "disciplina": "direito-penal",
+      "numero": "1.7.5",
+      "titulo": "Crimes Contra a Pessoa: Crimes contra a Honra",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Vida e contra a Pessoa"
+    },
+    {
+      "id": "direito-penal-1-7-6",
+      "disciplina": "direito-penal",
+      "numero": "1.7.6",
+      "titulo": "Crimes Contra a Pessoa: Crimes contra a Liberdade Individual",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Vida e contra a Pessoa"
+    },
+    {
+      "id": "direito-penal-1-8-1",
+      "disciplina": "direito-penal",
+      "numero": "1.8.1",
+      "titulo": "Crimes Contra o Patrimônio: Furto",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra o Patrimônio"
+    },
+    {
+      "id": "direito-penal-1-8-2",
+      "disciplina": "direito-penal",
+      "numero": "1.8.2",
+      "titulo": "Crimes Contra o Patrimônio: Roubo e Extorsão",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra o Patrimônio"
+    },
+    {
+      "id": "direito-penal-1-8-3",
+      "disciplina": "direito-penal",
+      "numero": "1.8.3",
+      "titulo": "Crimes Contra o Patrimônio: Dano",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra o Patrimônio"
+    },
+    {
+      "id": "direito-penal-1-8-4",
+      "disciplina": "direito-penal",
+      "numero": "1.8.4",
+      "titulo": "Crimes Contra o Patrimônio: Apropriação Indébita",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra o Patrimônio"
+    },
+    {
+      "id": "direito-penal-1-8-5",
+      "disciplina": "direito-penal",
+      "numero": "1.8.5",
+      "titulo": "Crimes Contra o Patrimônio: Estelionato e Outras Fraudes",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra o Patrimônio"
+    },
+    {
+      "id": "direito-penal-1-8-6",
+      "disciplina": "direito-penal",
+      "numero": "1.8.6",
+      "titulo": "Crimes Contra o Patrimônio: Receptação",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra o Patrimônio"
+    },
+    {
+      "id": "direito-penal-1-9-1",
+      "disciplina": "direito-penal",
+      "numero": "1.9.1",
+      "titulo": "Crimes Contra a Propriedade Imaterial: Crimes contra a Propriedade Industrial"
+    },
+    {
+      "id": "direito-penal-1-9-2",
+      "disciplina": "direito-penal",
+      "numero": "1.9.2",
+      "titulo": "Crimes Contra a Propriedade Imaterial: Crimes contra a Propriedade Intelectual"
+    },
+    {
+      "id": "direito-penal-1-10-1",
+      "disciplina": "direito-penal",
+      "numero": "1.10.1",
+      "titulo": "Crimes Contra a Dignidade Sexual: Estupro e demais Crimes Sexuais"
+    },
+    {
+      "id": "direito-penal-1-10-2",
+      "disciplina": "direito-penal",
+      "numero": "1.10.2",
+      "titulo": "Crimes Contra a Dignidade Sexual: Satisfação de Lascívia Mediante Presença de Criança ou Adolescente"
+    },
+    {
+      "id": "direito-penal-1-10-3",
+      "disciplina": "direito-penal",
+      "numero": "1.10.3",
+      "titulo": "Crimes Contra a Dignidade Sexual: Registro Não Autorizado de Intimidade Sexual"
+    },
+    {
+      "id": "direito-penal-1-11-1",
+      "disciplina": "direito-penal",
+      "numero": "1.11.1",
+      "titulo": "Crimes Relacionados à Família e Relações de Dependência: Bigamia"
+    },
+    {
+      "id": "direito-penal-1-11-2",
+      "disciplina": "direito-penal",
+      "numero": "1.11.2",
+      "titulo": "Crimes Relacionados à Família e Relações de Dependência: Falsa Identidade"
+    },
+    {
+      "id": "direito-penal-1-11-3",
+      "disciplina": "direito-penal",
+      "numero": "1.11.3",
+      "titulo": "Crimes Relacionados à Família e Relações de Dependência: Abandono Material"
+    },
+    {
+      "id": "direito-penal-1-12-1",
+      "disciplina": "direito-penal",
+      "numero": "1.12.1",
+      "titulo": "Crimes Contra a Incolumidade Pública: Crimes de Perigo Comum"
+    },
+    {
+      "id": "direito-penal-1-12-2",
+      "disciplina": "direito-penal",
+      "numero": "1.12.2",
+      "titulo": "Crimes Contra a Incolumidade Pública: Crimes contra a Segurança dos Meios de Comunicação e Transporte"
+    },
+    {
+      "id": "direito-penal-1-12-3",
+      "disciplina": "direito-penal",
+      "numero": "1.12.3",
+      "titulo": "Crimes Contra a Incolumidade Pública: Crimes contra a Saúde Pública"
+    },
+    {
+      "id": "direito-penal-1-13-1",
+      "disciplina": "direito-penal",
+      "numero": "1.13.1",
+      "titulo": "Crimes Contra a Paz Pública: Associação Criminosa"
+    },
+    {
+      "id": "direito-penal-1-13-2",
+      "disciplina": "direito-penal",
+      "numero": "1.13.2",
+      "titulo": "Crimes Contra a Paz Pública: Constituição de Milícia Privada"
+    },
+    {
+      "id": "direito-penal-1-14-1",
+      "disciplina": "direito-penal",
+      "numero": "1.14.1",
+      "titulo": "Crimes Contra a Fé Pública: Moeda Falsa"
+    },
+    {
+      "id": "direito-penal-1-14-2",
+      "disciplina": "direito-penal",
+      "numero": "1.14.2",
+      "titulo": "Crimes Contra a Fé Pública: Falsidade de Documento Público e Particular"
+    },
+    {
+      "id": "direito-penal-1-14-3",
+      "disciplina": "direito-penal",
+      "numero": "1.14.3",
+      "titulo": "Crimes Contra a Fé Pública: Falsidade Ideológica"
+    },
+    {
+      "id": "direito-penal-1-14-4",
+      "disciplina": "direito-penal",
+      "numero": "1.14.4",
+      "titulo": "Crimes Contra a Fé Pública: Falsificação de Carteira de Trabalho e Previdência Social"
+    },
+    {
+      "id": "direito-penal-1-15-1",
+      "disciplina": "direito-penal",
+      "numero": "1.15.1",
+      "titulo": "Crimes Contra a Administração Pública: Crimes Praticados por Funcionário Público Contra a Administração em Geral",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Administração Pública (Arts. 312 a 359)"
+    },
+    {
+      "id": "direito-penal-1-15-2",
+      "disciplina": "direito-penal",
+      "numero": "1.15.2",
+      "titulo": "Crimes Contra a Administração Pública: Crimes Praticados por Particular Contra a Administração em Geral",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Administração Pública (Arts. 312 a 359)"
+    },
+    {
+      "id": "direito-penal-1-15-3",
+      "disciplina": "direito-penal",
+      "numero": "1.15.3",
+      "titulo": "Crimes Contra a Administração Pública: Crimes Contra a Administração da Justiça",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Administração Pública (Arts. 312 a 359)"
+    },
+    {
+      "id": "direito-penal-1-15-4",
+      "disciplina": "direito-penal",
+      "numero": "1.15.4",
+      "titulo": "Crimes Contra a Administração Pública: Crimes Contra as Finanças Públicas",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Penal, p. 1: Crimes contra a Administração Pública (Arts. 312 a 359)"
+    },
+    {
+      "id": "direito-penal-1-16",
+      "disciplina": "direito-penal",
+      "numero": "1.16",
+      "titulo": "Crimes em Licitações e Contratos Administrativos (Capítulo II-B do Código Penal)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-17",
+      "disciplina": "direito-penal",
+      "numero": "1.17",
+      "titulo": "Lei das Contravenções Penais (Decreto-Lei n.º 3.688/1941)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-18",
+      "disciplina": "direito-penal",
+      "numero": "1.18",
+      "titulo": "Crimes de Trânsito (Lei n.º 9.503/1997)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-19",
+      "disciplina": "direito-penal",
+      "numero": "1.19",
+      "titulo": "Crimes Eleitorais (Lei n.º 4.737/1965)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-20",
+      "disciplina": "direito-penal",
+      "numero": "1.20",
+      "titulo": "Crimes contra a Ordem Tributária, Econômica e Relações de Consumo (Lei n.º 8.137/1990)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-21",
+      "disciplina": "direito-penal",
+      "numero": "1.21",
+      "titulo": "Crimes de Abuso de Autoridade (Lei n.º 13.869/2019)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-22",
+      "disciplina": "direito-penal",
+      "numero": "1.22",
+      "titulo": "Crimes de Tráfico de Drogas (Lei n.º 11.343/2006)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-23",
+      "disciplina": "direito-penal",
+      "numero": "1.23",
+      "titulo": "Crimes Resultantes de Preconceito de Raça ou de Cor (Lei n.º 7.716/1989)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-24",
+      "disciplina": "direito-penal",
+      "numero": "1.24",
+      "titulo": "Organizações Criminosas (Lei n.º 12.850/2013)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-25",
+      "disciplina": "direito-penal",
+      "numero": "1.25",
+      "titulo": "Crimes contra o Meio Ambiente (Lei n.º 9.605/1998)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-26",
+      "disciplina": "direito-penal",
+      "numero": "1.26",
+      "titulo": "Estatuto da Criança e do Adolescente - Crimes (Lei n.º 8.069/1990)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-27",
+      "disciplina": "direito-penal",
+      "numero": "1.27",
+      "titulo": "Estatuto do Idoso - Crimes (Lei n.º 10.741/2003)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-28",
+      "disciplina": "direito-penal",
+      "numero": "1.28",
+      "titulo": "Estatuto do Desarmamento (Lei n.º 10.826/2003)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-29",
+      "disciplina": "direito-penal",
+      "numero": "1.29",
+      "titulo": "Crimes de Tortura (Lei n.º 9.455/1997)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-30",
+      "disciplina": "direito-penal",
+      "numero": "1.30",
+      "titulo": "Violência Doméstica e Familiar Contra a Mulher (Lei n.º 11.340/2006)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-31",
+      "disciplina": "direito-penal",
+      "numero": "1.31",
+      "titulo": "Violência Doméstica e Familiar Contra Criança e Adolescente - Lei Henry Borel (Lei n.º 14.344/2022)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-32",
+      "disciplina": "direito-penal",
+      "numero": "1.32",
+      "titulo": "Crimes Hediondos (Lei n.º 8.072/1990)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-33",
+      "disciplina": "direito-penal",
+      "numero": "1.33",
+      "titulo": "Crimes Contra o Sistema Financeiro Nacional (Lei n.º 7.492/1986)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-34",
+      "disciplina": "direito-penal",
+      "numero": "1.34",
+      "titulo": "Lavagem ou Ocultação de Bens, Direitos e Valores (Lei n.º 9.613/1998)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-penal-1-35",
+      "disciplina": "direito-penal",
+      "numero": "1.35",
+      "titulo": "Crimes Cibernéticos"
+    },
+    {
+      "id": "direito-processual-penal-2-1-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.1.1",
+      "titulo": "Princípios Fundamentais do Processo Penal: Princípios Constitucionais do Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-2-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.2.1",
+      "titulo": "Sistemas Processuais Penais: Sistema Acusatório, Inquisitivo e Misto"
+    },
+    {
+      "id": "direito-processual-penal-2-3-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.1",
+      "titulo": "Inquérito Policial: Conceito, Natureza Jurídica, Características e Finalidade",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.2",
+      "titulo": "Inquérito Policial: Notitia Criminis",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.3",
+      "titulo": "Inquérito Policial: Diligências Policiais",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.4",
+      "titulo": "Inquérito Policial: Indiciamento",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.5",
+      "titulo": "Inquérito Policial: Prazo para Conclusão",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-6",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.6",
+      "titulo": "Inquérito Policial: Encerramento do Inquérito",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-7",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.7",
+      "titulo": "Inquérito Policial: Arquivamento",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-8",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.8",
+      "titulo": "Inquérito Policial: Vícios do Inquérito Policial",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-9",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.9",
+      "titulo": "Inquérito Policial: Valor Probatório do Inquérito",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-3-10",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.3.10",
+      "titulo": "Inquérito Policial: Atribuições do Delegado de Polícia no Inquérito Policial",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Inquérito Policial, Juiz das Garantias e Arquivamento"
+    },
+    {
+      "id": "direito-processual-penal-2-4-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.4.1",
+      "titulo": "Ação Penal: Conceito e Condições da Ação",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-4-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.4.2",
+      "titulo": "Ação Penal: Classificação",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-4-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.4.3",
+      "titulo": "Ação Penal: Princípios da Ação Penal",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-4-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.4.4",
+      "titulo": "Ação Penal: Queixa-Crime",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-5-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.5.1",
+      "titulo": "Competência: Conceito e Critérios de Fixação",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-5-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.5.2",
+      "titulo": "Competência: Conexão e Continência",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-5-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.5.3",
+      "titulo": "Competência: Prevenção",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-5-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.5.4",
+      "titulo": "Competência: Desaforamento",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Ação Penal, ANPP e Competência no Processo Penal"
+    },
+    {
+      "id": "direito-processual-penal-2-6-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.6.1",
+      "titulo": "Prova: Conceito, Objeto, Meios e Princípios",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Das Provas, Busca/Apreensão e Cadeia de Custódia"
+    },
+    {
+      "id": "direito-processual-penal-2-6-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.6.2",
+      "titulo": "Prova: Ônus da Prova",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Das Provas, Busca/Apreensão e Cadeia de Custódia"
+    },
+    {
+      "id": "direito-processual-penal-2-6-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.6.3",
+      "titulo": "Prova: Meios de Prova",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Das Provas, Busca/Apreensão e Cadeia de Custódia"
+    },
+    {
+      "id": "direito-processual-penal-2-6-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.6.4",
+      "titulo": "Prova: Provas Ilícitas",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Das Provas, Busca/Apreensão e Cadeia de Custódia"
+    },
+    {
+      "id": "direito-processual-penal-2-6-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.6.5",
+      "titulo": "Prova: Cadeia de Custódia",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Das Provas, Busca/Apreensão e Cadeia de Custódia"
+    },
+    {
+      "id": "direito-processual-penal-2-7-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.7.1",
+      "titulo": "Medidas Cautelares Pessoais: Prisão em Flagrante",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Prisões, Medidas Cautelares e Liberdade Provisória"
+    },
+    {
+      "id": "direito-processual-penal-2-7-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.7.2",
+      "titulo": "Medidas Cautelares Pessoais: Prisão Preventiva",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Prisões, Medidas Cautelares e Liberdade Provisória"
+    },
+    {
+      "id": "direito-processual-penal-2-7-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.7.3",
+      "titulo": "Medidas Cautelares Pessoais: Prisão Temporária",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Prisões, Medidas Cautelares e Liberdade Provisória"
+    },
+    {
+      "id": "direito-processual-penal-2-7-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.7.4",
+      "titulo": "Medidas Cautelares Pessoais: Liberdade Provisória com ou sem Fiança",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Prisões, Medidas Cautelares e Liberdade Provisória"
+    },
+    {
+      "id": "direito-processual-penal-2-7-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.7.5",
+      "titulo": "Medidas Cautelares Pessoais: Medidas Cautelares Diversas da Prisão",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Prisões, Medidas Cautelares e Liberdade Provisória"
+    },
+    {
+      "id": "direito-processual-penal-2-8",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.8",
+      "titulo": "Prisão e Liberdade Provisória (arts. 283 a 350 do Código de Processo Penal)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Prisões, Medidas Cautelares e Liberdade Provisória"
+    },
+    {
+      "id": "direito-processual-penal-2-9-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.9.1",
+      "titulo": "Citações e Intimações: Conceito, Formas e Finalidades"
+    },
+    {
+      "id": "direito-processual-penal-2-10-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.10.1",
+      "titulo": "Sentença Penal: Conceito, Classificação e Requisitos",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-10-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.10.2",
+      "titulo": "Sentença Penal: Nulidades da Sentença",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-11-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.11.1",
+      "titulo": "Recursos: Conceito, Princípios e Espécies",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-11-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.11.2",
+      "titulo": "Recursos: Recurso em Sentido Estrito",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-11-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.11.3",
+      "titulo": "Recursos: Apelação",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-11-4",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.11.4",
+      "titulo": "Recursos: Habeas Corpus",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-11-5",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.11.5",
+      "titulo": "Recursos: Recurso Especial e Recurso Extraordinário",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-11-6",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.11.6",
+      "titulo": "Recursos: Revisão Criminal",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-12-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.12.1",
+      "titulo": "Nulidades: Conceito, Princípios e Classificação"
+    },
+    {
+      "id": "direito-processual-penal-2-12-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.12.2",
+      "titulo": "Nulidades: Vícios Insanáveis e Sanáveis"
+    },
+    {
+      "id": "direito-processual-penal-2-12-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.12.3",
+      "titulo": "Nulidades: Momento para Arguição"
+    },
+    {
+      "id": "direito-processual-penal-2-13-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.13.1",
+      "titulo": "Procedimentos Especiais do Código de Processo Penal: Procedimento relativo aos Crimes de Responsabilidade dos Funcionários públicos",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-13-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.13.2",
+      "titulo": "Procedimentos Especiais do Código de Processo Penal: Processo e julgamento dos crimes de Calúnia e Injúria",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-13-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.13.3",
+      "titulo": "Procedimentos Especiais do Código de Processo Penal: Procedimento do Tribunal do Júri",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Processual Penal, p. 1: Medidas Assecuratórias, Procedimentos, Sentença e Recursos"
+    },
+    {
+      "id": "direito-processual-penal-2-14",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.14",
+      "titulo": "Lei de Prisão Temporária (Lei n.º 7.960/1989)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-15",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.15",
+      "titulo": "Lei do Depoimento Especial (Lei n.º 13.431/2017)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-16",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.16",
+      "titulo": "Investigação Criminal Conduzida pelo Delegado de Polícia (Lei n.º 12.830/2013)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-17",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.17",
+      "titulo": "Lei de Proteção a Vítimas e Testemunhas (Lei n.º 9.807/1999)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-18",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.18",
+      "titulo": "Juizados Especiais Criminais (Lei n.º 9.099/1995)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-19",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.19",
+      "titulo": "Colaboração Premiada (Lei n.º 12.850/2013)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-20",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.20",
+      "titulo": "Lei de Interceptação Telefônica (Lei n.º 9.296/1996)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-21",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.21",
+      "titulo": "Apuração de Atos Infracionais – ECA (Lei n.º 8.069/1990)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-processual-penal-2-22-1",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.22.1",
+      "titulo": "Investigação Criminal Digital: Busca e Apreensão de Dispositivos Eletrônicos e Evidências Digitais"
+    },
+    {
+      "id": "direito-processual-penal-2-22-2",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.22.2",
+      "titulo": "Investigação Criminal Digital: Quebra de Sigilo Telemático e Cadeia de Custódia Digital"
+    },
+    {
+      "id": "direito-processual-penal-2-22-3",
+      "disciplina": "direito-processual-penal",
+      "numero": "2.22.3",
+      "titulo": "Investigação Criminal Digital: Conhecimentos Técnicos aplicados à Investigação Criminal: Redes de Computadores, Protocolos de Internet, Ataques Cibernéticos, Malware, Criptografia, Blockchain e Criptomoedas"
+    },
+    {
+      "id": "legislacao-extravagante-3-1",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.1",
+      "titulo": "Lei de Execução Penal – LEP (Lei n.º 7.210/1984)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-2",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.2",
+      "titulo": "Lei dos Crimes Hediondos (Lei n.º 8.072/1990)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Lei de Drogas, Armas e Hediondos"
+    },
+    {
+      "id": "legislacao-extravagante-3-3",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.3",
+      "titulo": "Lei dos Crimes contra a Ordem Tributária, Econômica e Relações de Consumo (Lei n.º 8.137/1990)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-4",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.4",
+      "titulo": "Lei de Interceptação Telefônica (Lei n.º 9.296/1996)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: ORCRIM, Interceptação e Lavagem"
+    },
+    {
+      "id": "legislacao-extravagante-3-5",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.5",
+      "titulo": "Lei de Tortura (Lei n.º 9.455/1997)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Abuso de Autoridade, Tortura e Racismo"
+    },
+    {
+      "id": "legislacao-extravagante-3-6",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.6",
+      "titulo": "Lei de Lavagem de Dinheiro (Lei n.º 9.613/1998)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: ORCRIM, Interceptação e Lavagem"
+    },
+    {
+      "id": "legislacao-extravagante-3-7",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.7",
+      "titulo": "Código de Trânsito Brasileiro – CTB (Lei n.º 9.503/1997): crimes de trânsito e disposições penais e processuais penais aplicáveis",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-8",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.8",
+      "titulo": "Estatuto do Desarmamento (Lei n.º 10.826/2003)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Lei de Drogas, Armas e Hediondos"
+    },
+    {
+      "id": "legislacao-extravagante-3-9",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.9",
+      "titulo": "Lei Maria da Penha (Lei n.º 11.340/2006)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Maria da Penha, ECA e Lei nº 13.431/2017"
+    },
+    {
+      "id": "legislacao-extravagante-3-10",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.10",
+      "titulo": "Lei de Drogas (Lei n.º 11.343/2006)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Lei de Drogas, Armas e Hediondos"
+    },
+    {
+      "id": "legislacao-extravagante-3-11",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.11",
+      "titulo": "Lei de Migração (Lei n.º 13.445/2017): disposições penais e processuais penais aplicáveis",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-12",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.12",
+      "titulo": "Lei das Organizações Criminosas (Lei n.º 12.850/2013)",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: ORCRIM, Interceptação e Lavagem"
+    },
+    {
+      "id": "legislacao-extravagante-3-13",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.13",
+      "titulo": "Lei Antiterrorismo (Lei n.º 13.260/2016)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Identificação Criminal, Antiterrorismo e PcD"
+    },
+    {
+      "id": "legislacao-extravagante-3-14",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.14",
+      "titulo": "Lei de Abuso de Autoridade (Lei n.º 13.869/2019)",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Legislação Extravagante, p. 1: Abuso de Autoridade, Tortura e Racismo"
+    },
+    {
+      "id": "legislacao-extravagante-3-15",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.15",
+      "titulo": "Pacote Anticrime (Lei n.º 13.964/2019)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-16",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.16",
+      "titulo": "Lei n.º 14.155/2021: crimes eletrônicos, fraudes eletrônicas e invasão de dispositivo informático",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-17",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.17",
+      "titulo": "Colaboração premiada, infiltração de agentes, ação controlada, cadeia de custódia, investigação criminal, meios especiais de obtenção de prova e cooperação interinstitucional previstos na legislação extravagante"
+    },
+    {
+      "id": "legislacao-extravagante-3-18",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.18",
+      "titulo": "Marco Legal do Combate ao Crime Organizado no Brasil (Lei n.º 15.358/2026)",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-extravagante-3-19",
+      "disciplina": "legislacao-extravagante",
+      "numero": "3.19",
+      "titulo": "Estatuto da Advocacia e Ordem dos Advogados do Brasil (Lei n.º 8.906/1994 - aspectos penais e processuais penais)",
+      "leiSeca": true
+    },
+    {
+      "id": "direito-constitucional-4-1-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.1.1",
+      "titulo": "Teoria da Constituição: Conceito, objeto e classificações das Constituições"
+    },
+    {
+      "id": "direito-constitucional-4-1-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.1.2",
+      "titulo": "Teoria da Constituição: Poder Constituinte: titularidade, espécies, características e limites"
+    },
+    {
+      "id": "direito-constitucional-4-1-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.1.3",
+      "titulo": "Teoria da Constituição: Mutação constitucional e reforma constitucional"
+    },
+    {
+      "id": "direito-constitucional-4-1-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.1.4",
+      "titulo": "Teoria da Constituição: Supremacia da Constituição e bloco de constitucionalidade"
+    },
+    {
+      "id": "direito-constitucional-4-1-5",
+      "disciplina": "direito-constitucional",
+      "numero": "4.1.5",
+      "titulo": "Teoria da Constituição: Normas constitucionais: eficácia plena, contida e limitada"
+    },
+    {
+      "id": "direito-constitucional-4-2-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.2.1",
+      "titulo": "Controle de Constitucionalidade: Conceito e histórico",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Controle de Constitucionalidade (Concentrado e Difuso)"
+    },
+    {
+      "id": "direito-constitucional-4-2-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.2.2",
+      "titulo": "Controle de Constitucionalidade: Controle difuso e concentrado",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Controle de Constitucionalidade (Concentrado e Difuso)"
+    },
+    {
+      "id": "direito-constitucional-4-2-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.2.3",
+      "titulo": "Controle de Constitucionalidade: ADI, ADC, ADPF e ADO",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Controle de Constitucionalidade (Concentrado e Difuso)"
+    },
+    {
+      "id": "direito-constitucional-4-2-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.2.4",
+      "titulo": "Controle de Constitucionalidade: Recurso extraordinário",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Controle de Constitucionalidade (Concentrado e Difuso)"
+    },
+    {
+      "id": "direito-constitucional-4-2-5",
+      "disciplina": "direito-constitucional",
+      "numero": "4.2.5",
+      "titulo": "Controle de Constitucionalidade: Efeitos das decisões em controle de constitucionalidade",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Controle de Constitucionalidade (Concentrado e Difuso)"
+    },
+    {
+      "id": "direito-constitucional-4-3-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.3.1",
+      "titulo": "Direitos e Garantias Fundamentais: Direitos e deveres individuais e coletivos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+    },
+    {
+      "id": "direito-constitucional-4-3-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.3.2",
+      "titulo": "Direitos e Garantias Fundamentais: Direitos sociais",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+    },
+    {
+      "id": "direito-constitucional-4-3-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.3.3",
+      "titulo": "Direitos e Garantias Fundamentais: Nacionalidade",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+    },
+    {
+      "id": "direito-constitucional-4-3-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.3.4",
+      "titulo": "Direitos e Garantias Fundamentais: Direitos políticos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+    },
+    {
+      "id": "direito-constitucional-4-3-5",
+      "disciplina": "direito-constitucional",
+      "numero": "4.3.5",
+      "titulo": "Direitos e Garantias Fundamentais: Partidos políticos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+    },
+    {
+      "id": "direito-constitucional-4-4-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.4.1",
+      "titulo": "Organização do Estado: Organização político-administrativa da República Federativa do Brasil",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Organização do Estado e Repartição de Competências"
+    },
+    {
+      "id": "direito-constitucional-4-4-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.4.2",
+      "titulo": "Organização do Estado: Repartição de competências",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Organização do Estado e Repartição de Competências"
+    },
+    {
+      "id": "direito-constitucional-4-4-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.4.3",
+      "titulo": "Organização do Estado: Intervenção federal",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Organização do Estado e Repartição de Competências"
+    },
+    {
+      "id": "direito-constitucional-4-4-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.4.4",
+      "titulo": "Organização do Estado: Administração Pública",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Organização do Estado e Repartição de Competências"
+    },
+    {
+      "id": "direito-constitucional-4-5-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.5.1",
+      "titulo": "Organização dos Poderes: Poder Legislativo",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Poder Legislativo, Processo Legislativo e Poder Judiciário"
+    },
+    {
+      "id": "direito-constitucional-4-5-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.5.2",
+      "titulo": "Organização dos Poderes: Poder Executivo"
+    },
+    {
+      "id": "direito-constitucional-4-5-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.5.3",
+      "titulo": "Organização dos Poderes: Poder Judiciário",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Poder Legislativo, Processo Legislativo e Poder Judiciário"
+    },
+    {
+      "id": "direito-constitucional-4-5-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.5.4",
+      "titulo": "Organização dos Poderes: Funções essenciais à Justiça",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Segurança Pública (Art. 144) e Funções Essenciais à Justiça"
+    },
+    {
+      "id": "direito-constitucional-4-6-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.6.1",
+      "titulo": "Defesa do Estado e das Instituições Democráticas: Estado de defesa"
+    },
+    {
+      "id": "direito-constitucional-4-6-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.6.2",
+      "titulo": "Defesa do Estado e das Instituições Democráticas: Estado de sítio"
+    },
+    {
+      "id": "direito-constitucional-4-6-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.6.3",
+      "titulo": "Defesa do Estado e das Instituições Democráticas: Forças Armadas"
+    },
+    {
+      "id": "direito-constitucional-4-7-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.7.1",
+      "titulo": "Segurança Pública: Segurança pública na Constituição Federal",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Segurança Pública (Art. 144) e Funções Essenciais à Justiça"
+    },
+    {
+      "id": "direito-constitucional-4-7-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.7.2",
+      "titulo": "Segurança Pública: Órgãos de segurança pública",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Segurança Pública (Art. 144) e Funções Essenciais à Justiça"
+    },
+    {
+      "id": "direito-constitucional-4-7-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.7.3",
+      "titulo": "Segurança Pública: Polícia judiciária e atribuições constitucionais da Polícia Civil",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Segurança Pública (Art. 144) e Funções Essenciais à Justiça"
+    },
+    {
+      "id": "direito-constitucional-4-7-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.7.4",
+      "titulo": "Segurança Pública: Segurança pública na Constituição do Estado do Paraná",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Segurança Pública (Art. 144) e Funções Essenciais à Justiça"
+    },
+    {
+      "id": "direito-constitucional-4-7-5",
+      "disciplina": "direito-constitucional",
+      "numero": "4.7.5",
+      "titulo": "Segurança Pública: Polícia Civil do Estado do Paraná: natureza, direção por Delegado de Polícia, funções de polícia judiciária e apuração de infrações penais, exceto militares",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Constitucional, p. 1: Segurança Pública (Art. 144) e Funções Essenciais à Justiça"
+    },
+    {
+      "id": "direito-constitucional-4-8-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.8.1",
+      "titulo": "Ordem Social: Base e objetivos da ordem social"
+    },
+    {
+      "id": "direito-constitucional-4-8-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.8.2",
+      "titulo": "Ordem Social: Seguridade social"
+    },
+    {
+      "id": "direito-constitucional-4-8-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.8.3",
+      "titulo": "Ordem Social: Educação, cultura e desporto"
+    },
+    {
+      "id": "direito-constitucional-4-8-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.8.4",
+      "titulo": "Ordem Social: Meio ambiente"
+    },
+    {
+      "id": "direito-constitucional-4-8-5",
+      "disciplina": "direito-constitucional",
+      "numero": "4.8.5",
+      "titulo": "Ordem Social: Família, criança, adolescente, jovem e idoso"
+    },
+    {
+      "id": "direito-constitucional-4-9-1",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.1",
+      "titulo": "Constituição do Estado do Paraná: Princípios fundamentais do Estado do Paraná"
+    },
+    {
+      "id": "direito-constitucional-4-9-2",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.2",
+      "titulo": "Constituição do Estado do Paraná: Organização político-administrativa do Estado e dos Municípios"
+    },
+    {
+      "id": "direito-constitucional-4-9-3",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.3",
+      "titulo": "Constituição do Estado do Paraná: Poderes do Estado: Legislativo, Executivo e Judiciário"
+    },
+    {
+      "id": "direito-constitucional-4-9-4",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.4",
+      "titulo": "Constituição do Estado do Paraná: Administração Pública estadual"
+    },
+    {
+      "id": "direito-constitucional-4-9-5",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.5",
+      "titulo": "Constituição do Estado do Paraná: Segurança Pública estadual"
+    },
+    {
+      "id": "direito-constitucional-4-9-6",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.6",
+      "titulo": "Constituição do Estado do Paraná: Polícia Civil do Estado do Paraná"
+    },
+    {
+      "id": "direito-constitucional-4-9-7",
+      "disciplina": "direito-constitucional",
+      "numero": "4.9.7",
+      "titulo": "Constituição do Estado do Paraná: Polícia Militar, Corpo de Bombeiros Militar, Polícia Penal e Polícia Científica no âmbito constitucional estadual"
+    },
+    {
+      "id": "direito-administrativo-5-1-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.1.1",
+      "titulo": "Conceito e fontes do Direito Administrativo: Objeto do Direito Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-1-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.1.2",
+      "titulo": "Conceito e fontes do Direito Administrativo: Fontes formais e materiais"
+    },
+    {
+      "id": "direito-administrativo-5-1-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.1.3",
+      "titulo": "Conceito e fontes do Direito Administrativo: Regime jurídico-administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-2-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.2.1",
+      "titulo": "Princípios da Administração Pública: Princípios expressos e implícitos"
+    },
+    {
+      "id": "direito-administrativo-5-2-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.2.2",
+      "titulo": "Princípios da Administração Pública: Disposições da Lei de Introdução às Normas do Direito Brasileiro (LINDB) aplicáveis ao Direito Administrativo",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Agentes Públicos, Organização Administrativa e LINDB"
+    },
+    {
+      "id": "direito-administrativo-5-3-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3.1",
+      "titulo": "Administração Pública: Administração direta e indireta",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Agentes Públicos, Organização Administrativa e LINDB"
+    },
+    {
+      "id": "direito-administrativo-5-3-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3.2",
+      "titulo": "Administração Pública: Desconcentração e descentralização",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Agentes Públicos, Organização Administrativa e LINDB"
+    },
+    {
+      "id": "direito-administrativo-5-3-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3.3",
+      "titulo": "Administração Pública: Órgãos públicos",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Agentes Públicos, Organização Administrativa e LINDB"
+    },
+    {
+      "id": "direito-administrativo-5-3-4",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3.4",
+      "titulo": "Administração Pública: Agentes públicos",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Agentes Públicos, Organização Administrativa e LINDB"
+    },
+    {
+      "id": "direito-administrativo-5-3-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5.3.5",
+      "titulo": "Administração Pública: Cargos, empregos e funções públicas",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Agentes Públicos, Organização Administrativa e LINDB"
+    },
+    {
+      "id": "direito-administrativo-5-4-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4.1",
+      "titulo": "Atos administrativos: Conceito e requisitos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-4-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4.2",
+      "titulo": "Atos administrativos: Atributos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-4-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4.3",
+      "titulo": "Atos administrativos: Classificação",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-4-4",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4.4",
+      "titulo": "Atos administrativos: Espécies",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-4-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5.4.5",
+      "titulo": "Atos administrativos: Revogação, anulação e convalidação",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-5-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5.1",
+      "titulo": "Poderes da Administração Pública: Poder hierárquico",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-5-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5.2",
+      "titulo": "Poderes da Administração Pública: Poder disciplinar",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-5-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5.3",
+      "titulo": "Poderes da Administração Pública: Poder regulamentar",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-5-4",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5.4",
+      "titulo": "Poderes da Administração Pública: Poder de polícia",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-5-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5.5",
+      "titulo": "Poderes da Administração Pública: Abuso de poder",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-5-6",
+      "disciplina": "direito-administrativo",
+      "numero": "5.5.6",
+      "titulo": "Poderes da Administração Pública: Lei n.º 13.869/2019",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos, Poderes (Polícia) e Processo Administrativo"
+    },
+    {
+      "id": "direito-administrativo-5-6-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.6.1",
+      "titulo": "Serviços públicos: Conceito e princípios"
+    },
+    {
+      "id": "direito-administrativo-5-6-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.6.2",
+      "titulo": "Serviços públicos: Formas de prestação"
+    },
+    {
+      "id": "direito-administrativo-5-7-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.7.1",
+      "titulo": "Licitações e contratos administrativos: Lei n.º 14.133/2021",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Nova Lei de Licitações e Contratos (Lei nº 14.133/21)"
+    },
+    {
+      "id": "direito-administrativo-5-7-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.7.2",
+      "titulo": "Licitações e contratos administrativos: Contratos administrativos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Nova Lei de Licitações e Contratos (Lei nº 14.133/21)"
+    },
+    {
+      "id": "direito-administrativo-5-8-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.8.1",
+      "titulo": "Responsabilidade civil do Estado: Teoria do risco administrativo",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Responsabilidade Civil do Estado (Operações Policiais)"
+    },
+    {
+      "id": "direito-administrativo-5-8-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.8.2",
+      "titulo": "Responsabilidade civil do Estado: Responsabilidade por atos de agentes públicos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Responsabilidade Civil do Estado (Operações Policiais)"
+    },
+    {
+      "id": "direito-administrativo-5-8-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.8.3",
+      "titulo": "Responsabilidade civil do Estado: Causas excludentes e atenuantes",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Responsabilidade Civil do Estado (Operações Policiais)"
+    },
+    {
+      "id": "direito-administrativo-5-9-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.9.1",
+      "titulo": "Controle da Administração Pública: Controle administrativo, legislativo e judicial"
+    },
+    {
+      "id": "direito-administrativo-5-9-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.9.2",
+      "titulo": "Controle da Administração Pública: Controle interno e externo"
+    },
+    {
+      "id": "direito-administrativo-5-9-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.9.3",
+      "titulo": "Controle da Administração Pública: Autotutela administrativa"
+    },
+    {
+      "id": "direito-administrativo-5-10-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.10.1",
+      "titulo": "Improbidade Administrativa: Lei n.º 8.429/1992 e alterações posteriores",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Improbidade Administrativa (Lei nº 8.429/92 atualizada)"
+    },
+    {
+      "id": "direito-administrativo-5-10-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.10.2",
+      "titulo": "Improbidade Administrativa: Atos de improbidade administrativa",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Improbidade Administrativa (Lei nº 8.429/92 atualizada)"
+    },
+    {
+      "id": "direito-administrativo-5-10-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.10.3",
+      "titulo": "Improbidade Administrativa: Sanções aplicáveis",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Improbidade Administrativa (Lei nº 8.429/92 atualizada)"
+    },
+    {
+      "id": "direito-administrativo-5-11-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.1",
+      "titulo": "Gestão pública: Governança pública"
+    },
+    {
+      "id": "direito-administrativo-5-11-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.2",
+      "titulo": "Gestão pública: Planejamento e gestão estratégica"
+    },
+    {
+      "id": "direito-administrativo-5-11-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.3",
+      "titulo": "Gestão pública: Eficiência administrativa"
+    },
+    {
+      "id": "direito-administrativo-5-11-4",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.4",
+      "titulo": "Gestão pública: Gestão por resultados"
+    },
+    {
+      "id": "direito-administrativo-5-11-5",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.5",
+      "titulo": "Gestão pública: Transparência, integridade e controle na Administração Pública"
+    },
+    {
+      "id": "direito-administrativo-5-11-6",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.6",
+      "titulo": "Gestão pública: Ética no serviço público"
+    },
+    {
+      "id": "direito-administrativo-5-11-7",
+      "disciplina": "direito-administrativo",
+      "numero": "5.11.7",
+      "titulo": "Gestão pública: Gestão pública aplicada à segurança pública e à atividade policial"
+    },
+    {
+      "id": "direito-administrativo-5-12-1",
+      "disciplina": "direito-administrativo",
+      "numero": "5.12.1",
+      "titulo": "Organização administrativa da Polícia Civil do Estado do Paraná: Estrutura institucional"
+    },
+    {
+      "id": "direito-administrativo-5-12-2",
+      "disciplina": "direito-administrativo",
+      "numero": "5.12.2",
+      "titulo": "Organização administrativa da Polícia Civil do Estado do Paraná: Carreiras policiais"
+    },
+    {
+      "id": "direito-administrativo-5-12-3",
+      "disciplina": "direito-administrativo",
+      "numero": "5.12.3",
+      "titulo": "Organização administrativa da Polícia Civil do Estado do Paraná: Regime jurídico e atribuições funcionais"
+    },
+    {
+      "id": "legislacao-estadual-6-1",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.1",
+      "titulo": "Constituição do Estado do Paraná: disposições relativas à Administração Pública, servidores públicos, segurança pública e Polícia Civil",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Legislação Estadual e Institucional do Paraná, p. 1: Constituição do Estado do Paraná (Segurança Pública)"
+    },
+    {
+      "id": "legislacao-estadual-6-2",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.2",
+      "titulo": "Estruturação das carreiras da Polícia Civil do Estado do Paraná: Lei Complementar Estadual n.º 259, de 21 de julho de 2023, e suas alterações posteriores",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Legislação Estadual e Institucional do Paraná, p. 1: Estatuto dos Servidores do PR (Lei nº 6.174/1970) e Carreira Delegado"
+    },
+    {
+      "id": "legislacao-estadual-6-3",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.3",
+      "titulo": "Lei Orgânica Nacional das Polícias Civis: Lei Federal n.º 14.735/2023",
+      "leiSeca": true,
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Legislação Estadual e Institucional do Paraná, p. 1: Lei Orgânica Nacional das Polícias Civis (Lei nº 14.735/2023)"
+    },
+    {
+      "id": "legislacao-estadual-6-4",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.4",
+      "titulo": "Lei Orgânica da Polícia Civil do Estado do Paraná: Lei Estadual n.º 23.213/2026",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-estadual-6-5",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.5",
+      "titulo": "Código Disciplinar da Polícia Civil do Paraná: Lei Estadual n.º 21.894/2024",
+      "leiSeca": true
+    },
+    {
+      "id": "legislacao-estadual-6-6",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.6",
+      "titulo": "Regime jurídico dos servidores públicos do Estado do Paraná: Lei Estadual n.º 6.174/1970 e alterações posteriores; provimento; vacância; direitos; vantagens; deveres; proibições; responsabilidades; sindicância; processo administrativo disciplinar; responsabilidade civil, administrativa e penal do servidor público; ética no serviço público; sigilo funcional e proteção de informações institucionais",
+      "leiSeca": true,
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Legislação Estadual e Institucional do Paraná, p. 1: Estatuto dos Servidores do PR (Lei nº 6.174/1970) e Carreira Delegado"
+    },
+    {
+      "id": "legislacao-estadual-6-7",
+      "disciplina": "legislacao-estadual",
+      "numero": "6.7",
+      "titulo": "Legislação aplicada à atividade institucional e policial: Lei de Abuso de Autoridade (Lei n.º 13.869/2019); Lei de Identificação Criminal (Lei n.º 12.037/2009); Lei Geral de Proteção de Dados Pessoais – LGPD (Lei n.º 13.709/2018); Lei de Acesso à Informação (Lei n.º 12.527/2011)",
+      "leiSeca": true
+    },
+    {
+      "id": "direitos-humanos-7-1",
+      "disciplina": "direitos-humanos",
+      "numero": "7.1",
+      "titulo": "Teoria Geral dos Direitos Humanos: conceito, características, princípios e evolução histórica dos Direitos Humanos"
+    },
+    {
+      "id": "direitos-humanos-7-2",
+      "disciplina": "direitos-humanos",
+      "numero": "7.2",
+      "titulo": "Sistemas de proteção dos Direitos Humanos: sistema global e sistema interamericano de proteção dos Direitos Humanos; tratados internacionais de proteção dos Direitos Humanos; Constituição da República Federativa do Brasil de 1988 e Direitos Humanos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Sistema Interamericano (CADH), Controle de Convencionalidade e Hierarquia dos Tratados"
+    },
+    {
+      "id": "direitos-humanos-7-3",
+      "disciplina": "direitos-humanos",
+      "numero": "7.3",
+      "titulo": "Democracia, cidadania e Direitos Humanos"
+    },
+    {
+      "id": "direitos-humanos-7-4",
+      "disciplina": "direitos-humanos",
+      "numero": "7.4",
+      "titulo": "Direitos Humanos e grupos vulneráveis: mulheres, idosos, crianças e adolescentes, povos indígenas e comunidades tradicionais, pessoas com deficiência, população LGBTQIA+ e refugiados",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Proteção de Grupos Vulneráveis"
+    },
+    {
+      "id": "direitos-humanos-7-5",
+      "disciplina": "direitos-humanos",
+      "numero": "7.5",
+      "titulo": "Segurança pública e Direitos Humanos: dignidade da pessoa humana; uso proporcional da força; prevenção da tortura; direitos da pessoa presa; atuação policial e Direitos Humanos",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Uso da Força, Regras de Mandela/Bangkok e Sistema ONU"
+    },
+    {
+      "id": "direitos-humanos-7-6",
+      "disciplina": "direitos-humanos",
+      "numero": "7.6",
+      "titulo": "Política Nacional de Direitos Humanos, educação em Direitos Humanos e cultura de proteção dos Direitos Humanos"
+    },
+    {
+      "id": "direitos-humanos-7-7",
+      "disciplina": "direitos-humanos",
+      "numero": "7.7",
+      "titulo": "Agenda 2030 e Objetivos de Desenvolvimento Sustentável (ODS)"
+    },
+    {
+      "id": "ciencias-forenses-8-1-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.1.1",
+      "titulo": "Medicina Legal: Conceito e divisão da Medicina Legal"
+    },
+    {
+      "id": "ciencias-forenses-8-1-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.1.2",
+      "titulo": "Medicina Legal: Histórico e importância para o Direito"
+    },
+    {
+      "id": "ciencias-forenses-8-1-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.1.3",
+      "titulo": "Medicina Legal: Perícia médico-legal"
+    },
+    {
+      "id": "ciencias-forenses-8-2-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.2.1",
+      "titulo": "Antropologia Forense: Identificação humana"
+    },
+    {
+      "id": "ciencias-forenses-8-2-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.2.2",
+      "titulo": "Antropologia Forense: Papiloscopia, prosopografia, odontologia legal e identificação por DNA"
+    },
+    {
+      "id": "ciencias-forenses-8-2-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.2.3",
+      "titulo": "Antropologia Forense: Reconhecimento facial automatizado"
+    },
+    {
+      "id": "ciencias-forenses-8-2-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.2.4",
+      "titulo": "Antropologia Forense: Aplicação de inteligência artificial na identificação pericial"
+    },
+    {
+      "id": "ciencias-forenses-8-3-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.3.1",
+      "titulo": "Sexologia Forense: Hímen, gravidez, parto, aborto e crimes sexuais"
+    },
+    {
+      "id": "ciencias-forenses-8-4-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.4.1",
+      "titulo": "Traumatologia Forense: Lesões e suas classificações",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Traumatologia Forense (Lesões, Armas Brancas e Armas de Fogo)"
+    },
+    {
+      "id": "ciencias-forenses-8-4-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.4.2",
+      "titulo": "Traumatologia Forense: Lesões por instrumentos contundentes, cortantes, perfurantes, perfurocortantes e perfurocontundentes",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Traumatologia Forense (Lesões, Armas Brancas e Armas de Fogo)"
+    },
+    {
+      "id": "ciencias-forenses-8-4-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.4.3",
+      "titulo": "Traumatologia Forense: Asfixiologia forense",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Asfixiologia Forense"
+    },
+    {
+      "id": "ciencias-forenses-8-4-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.4.4",
+      "titulo": "Traumatologia Forense: Balística forense",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Traumatologia Forense (Lesões, Armas Brancas e Armas de Fogo)"
+    },
+    {
+      "id": "ciencias-forenses-8-5-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.5.1",
+      "titulo": "Tanatologia Forense: Morte",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Tanatologia Forense (Fenômenos Cadavéricos e Cronotanatognose)"
+    },
+    {
+      "id": "ciencias-forenses-8-5-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.5.2",
+      "titulo": "Tanatologia Forense: Fenômenos cadavéricos",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Tanatologia Forense (Fenômenos Cadavéricos e Cronotanatognose)"
+    },
+    {
+      "id": "ciencias-forenses-8-5-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.5.3",
+      "titulo": "Tanatologia Forense: Data da morte",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Tanatologia Forense (Fenômenos Cadavéricos e Cronotanatognose)"
+    },
+    {
+      "id": "ciencias-forenses-8-5-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.5.4",
+      "titulo": "Tanatologia Forense: Causas jurídicas da morte",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Tanatologia Forense (Fenômenos Cadavéricos e Cronotanatognose)"
+    },
+    {
+      "id": "ciencias-forenses-8-5-5",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.5.5",
+      "titulo": "Tanatologia Forense: Necropsia",
+      "incidencia": "alta",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Tanatologia Forense (Fenômenos Cadavéricos e Cronotanatognose)"
+    },
+    {
+      "id": "ciencias-forenses-8-6-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.6.1",
+      "titulo": "Toxicologia Forense: Conceito e importância"
+    },
+    {
+      "id": "ciencias-forenses-8-6-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.6.2",
+      "titulo": "Toxicologia Forense: Intoxicações por álcool, entorpecentes e outras substâncias"
+    },
+    {
+      "id": "ciencias-forenses-8-6-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.6.3",
+      "titulo": "Toxicologia Forense: Exames toxicológicos"
+    },
+    {
+      "id": "ciencias-forenses-8-7-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.7.1",
+      "titulo": "Psicopatologia Forense: Sanidade mental e imputabilidade penal"
+    },
+    {
+      "id": "ciencias-forenses-8-7-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.7.2",
+      "titulo": "Psicopatologia Forense: Doenças mentais e transtornos de personalidade com repercussão penal"
+    },
+    {
+      "id": "ciencias-forenses-8-7-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.7.3",
+      "titulo": "Psicopatologia Forense: Simulação e dissimulação"
+    },
+    {
+      "id": "ciencias-forenses-8-7-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.7.4",
+      "titulo": "Psicopatologia Forense: Perícia psiquiátrica forense"
+    },
+    {
+      "id": "ciencias-forenses-8-8-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.8.1",
+      "titulo": "Criminologia e Vitimologia Forense: Aspectos médico-legais da criminalidade e da vitimização"
+    },
+    {
+      "id": "ciencias-forenses-8-9-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.9.1",
+      "titulo": "Documentoscopia e Grafoscopia: Conceitos fundamentais"
+    },
+    {
+      "id": "ciencias-forenses-8-9-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.9.2",
+      "titulo": "Documentoscopia e Grafoscopia: Análise de documentos"
+    },
+    {
+      "id": "ciencias-forenses-8-9-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.9.3",
+      "titulo": "Documentoscopia e Grafoscopia: Análise de escrita e assinaturas"
+    },
+    {
+      "id": "ciencias-forenses-8-9-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.9.4",
+      "titulo": "Documentoscopia e Grafoscopia: Falsificações"
+    },
+    {
+      "id": "ciencias-forenses-8-10-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.10.1",
+      "titulo": "Criminologia: Conceito e objeto da Criminologia",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-10-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.10.2",
+      "titulo": "Criminologia: Método da Criminologia",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-10-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.10.3",
+      "titulo": "Criminologia: Criminologia Crítica e Criminologia Positivista",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.1",
+      "titulo": "Escolas Criminológicas: Escola Clássica",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.2",
+      "titulo": "Escolas Criminológicas: Escola Positiva",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.3",
+      "titulo": "Escolas Criminológicas: Sociologia Criminal",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.4",
+      "titulo": "Escolas Criminológicas: Teorias do Etiquetamento",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-5",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.5",
+      "titulo": "Escolas Criminológicas: Criminologia Crítica e Abolicionismo Penal",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-6",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.6",
+      "titulo": "Escolas Criminológicas: Teorias do Conflito",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-11-7",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.11.7",
+      "titulo": "Escolas Criminológicas: Crimes em massa e criminologia contemporânea",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-12-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.12.1",
+      "titulo": "Vitimologia: Conceito e classificação das vítimas",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-12-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.12.2",
+      "titulo": "Vitimologia: Papel da vítima na gênese do delito",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-12-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.12.3",
+      "titulo": "Vitimologia: Vitimização primária, secundária e terciária",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-12-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.12.4",
+      "titulo": "Vitimologia: Políticas de assistência à vítima",
+      "incidencia": "media",
+      "incidenciaFonte": "Dossiê Medicina Legal e Criminologia, p. 1: Criminologia (Escolas, Teorias Sociológicas e Vitimologia)"
+    },
+    {
+      "id": "ciencias-forenses-8-13-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.13.1",
+      "titulo": "Controle Social do Crime: Conceito de controle social"
+    },
+    {
+      "id": "ciencias-forenses-8-13-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.13.2",
+      "titulo": "Controle Social do Crime: Controle social formal e informal"
+    },
+    {
+      "id": "ciencias-forenses-8-13-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.13.3",
+      "titulo": "Controle Social do Crime: Agências de controle social"
+    },
+    {
+      "id": "ciencias-forenses-8-13-4",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.13.4",
+      "titulo": "Controle Social do Crime: Prevenção do delito"
+    },
+    {
+      "id": "ciencias-forenses-8-14-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.14.1",
+      "titulo": "Criminologia e Política Criminal: Relação entre Criminologia, Direito Penal e Política Criminal"
+    },
+    {
+      "id": "ciencias-forenses-8-14-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.14.2",
+      "titulo": "Criminologia e Política Criminal: Modelos de Política Criminal"
+    },
+    {
+      "id": "ciencias-forenses-8-15-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.15.1",
+      "titulo": "Criminologia e Atuação Policial: Importância do conhecimento criminológico para a investigação criminal e gestão da segurança pública"
+    },
+    {
+      "id": "ciencias-forenses-8-15-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.15.2",
+      "titulo": "Criminologia e Atuação Policial: Perfil criminal"
+    },
+    {
+      "id": "ciencias-forenses-8-15-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.15.3",
+      "titulo": "Criminologia e Atuação Policial: Leitura e interpretação de indicadores de criminalidade e estatísticas criminais aplicadas à atuação policial"
+    },
+    {
+      "id": "ciencias-forenses-8-16-1",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.16.1",
+      "titulo": "Criminologia Digital: Perfil do criminoso cibernético e análise de crimes digitais"
+    },
+    {
+      "id": "ciencias-forenses-8-16-2",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.16.2",
+      "titulo": "Criminologia Digital: Deep web, dark web e ambientes digitais criminógenos"
+    },
+    {
+      "id": "ciencias-forenses-8-16-3",
+      "disciplina": "ciencias-forenses",
+      "numero": "8.16.3",
+      "titulo": "Criminologia Digital: Vitimização digital e prevenção de crimes cibernéticos"
+    }
+  ]
+}

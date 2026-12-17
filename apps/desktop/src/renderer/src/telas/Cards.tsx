@@ -9,6 +9,7 @@ import { Modal } from '../componentes/modal'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { usePerfis } from '../perfil'
+import { bancaDoCertoOuErrado } from '../textos'
 
 const LIMITE = 100
 
@@ -197,7 +198,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
           </div>
         ))}
         <p className="m-0 px-3.5 py-2.5 text-xs text-mu">
-          {cards && cards.length > LIMITE ? `Mostrando ${LIMITE} de ${cards.length}: use a busca ou o filtro. ` : ''}C/E = Certo ou Errado{atual.banca ? ` (${atual.banca})` : ''} · P/R = pergunta e resposta
+          {cards && cards.length > LIMITE ? `Mostrando ${LIMITE} de ${cards.length}: use a busca ou o filtro. ` : ''}C/E = Certo ou Errado{bancaDoCertoOuErrado(atual) ? ` (${bancaDoCertoOuErrado(atual)})` : ''} · P/R = pergunta e resposta
         </p>
       </Cartao>
 

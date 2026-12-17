@@ -2,7 +2,7 @@
 // registra uma bateria e um simulado pela interface e captura cada tela nos dois temas.
 // Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/, uma pasta por entrega)
 import { _electron as electron } from '@playwright/test'
-import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -54,10 +54,9 @@ const verificar = (ok, msg) => {
   if (!ok) falhas.push(msg)
 }
 
-// PF, PRF e Cadete PM-PR têm edital (Etapa 5). A PC-PR ainda não: para testar a múltipla escolha, ela recebe o edital fixo dos testes.
+// Todos os perfis têm edital (Etapa 5): a pasta de editais de teste fica vazia, e o edital embutido de cada perfil vale.
 const pastaEditais = join(dados, 'editais-teste')
 mkdirSync(pastaEditais)
-for (const id of ['pcpr-delegado']) copyFileSync(resolve(raiz, '../../packages/database/test/edital-teste.json'), join(pastaEditais, `${id}.json`))
 const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
 
 // Como o app instalado: só os perfis com edital aparecem em "Qual concurso?"
@@ -69,8 +68,7 @@ const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.getByRole('heading', { name: 'Qual concurso você vai prestar?' }).waitFor()
     const opcao = async (nome) => (await page.getByRole('radio', { name: nome }).count()) === 1
-    verificar((await page.getByRole('radio').count()) === 3 && (await opcao(/Polícia Federal/)) && (await opcao(/Polícia Rodoviária Federal/)) && (await opcao(/Polícia Militar do Paraná/)), 'PF, PRF e PM-PR aparecem para escolha')
-    verificar((await page.getByRole('radio', { name: /Polícia Civil/ }).count()) === 0, 'sem edital, a PC-PR não aparece para escolha')
+    verificar((await page.getByRole('radio').count()) === 4 && (await opcao(/Polícia Federal/)) && (await opcao(/Polícia Rodoviária Federal/)) && (await opcao(/Polícia Civil do Paraná/)) && (await opcao(/Polícia Militar do Paraná/)), 'os quatro concursos aparecem para escolha')
     await page.screenshot({ path: join(saidas[9], '01-escolha-so-pf-escuro.png') })
   } finally {
     await real.close()
@@ -873,11 +871,24 @@ try {
   await page.getByRole('button', { name: 'Começar a estudar' }).click()
   await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
   verificar((await page.getByRole('button', { name: /^Concurso: PC-PR · Delegado/ }).count()) === 1, 'barra lateral mostra o perfil PC-PR')
+  // Etapa 5: o seed da PC-PR vem do edital de 2026
+  await page.getByRole('button', { name: 'Edital', exact: true }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  await page.getByRole('button', { name: /Ciências Forenses/ }).first().click()
+  verificar((await page.getByText(/Tanatologia Forense: Fenômenos cadavéricos/).count()) >= 1, 'Edital da PC-PR: tópicos de Ciências Forenses')
+  verificar((await page.getByText(/edital de Delegado de 2026/).count()) === 1, 'Edital da PC-PR mostra a nota do perfil')
+  saida = saidas[9]
+  await capturar('15-edital-pcpr')
+  saida = saidas[10]
+  await page.keyboard.press('Control+1')
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
 
   // EX-38: 18 certas, 6 erradas e 1 em branco → acerto de 72%, acima da régua de 70%
   await page.keyboard.press('Control+b')
   await page.getByRole('heading', { name: 'Registrar bateria' }).waitFor()
   verificar((await page.getByRole('button', { name: 'Múltipla escolha', pressed: true }).count()) === 1, '6.21: na PC-PR a bateria começa em múltipla escolha')
+  // EX-39 é de matéria de peso baixo: Direitos Humanos (5 de 100). em Direito Penal (20), o peso alto promove o Leve a Médio.
+  await page.getByLabel('Disciplina').selectOption({ label: 'Direitos Humanos' })
   await page.getByLabel('Certas', { exact: true }).fill('18')
   await page.getByLabel('Erradas', { exact: true }).fill('6')
   await page.getByLabel('Em branco', { exact: true }).fill('1')
@@ -908,9 +919,9 @@ try {
   await page.getByRole('heading', { name: 'Lançar placar do simulado' }).waitFor()
   verificar((await page.getByRole('button', { name: 'Múltipla escolha', pressed: true }).count()) === 1, '6.21: o simulado começa no formato do perfil')
   await page.getByLabel('Título').fill('Simulado ME de fumaça')
-  await page.getByLabel('Certas em Português', { exact: true }).fill('7')
-  await page.getByLabel('Erradas em Português', { exact: true }).fill('2')
-  await page.getByLabel('Em branco em Português', { exact: true }).fill('1')
+  await page.getByLabel('Certas em Direito Penal', { exact: true }).fill('7')
+  await page.getByLabel('Erradas em Direito Penal', { exact: true }).fill('2')
+  await page.getByLabel('Em branco em Direito Penal', { exact: true }).fill('1')
   verificar((await page.getByRole('columnheader', { name: 'Acerto', exact: true }).count()) === 1, 'simulado de múltipla escolha mostra a coluna Acerto')
   await capturar('04-simulado-me')
   await page.keyboard.press('Control+Enter')
@@ -934,7 +945,7 @@ try {
   verificar((await page.getByRole('columnheader', { name: 'ACERTO', exact: true }).count()) === 1, 'Desempenho da PC-PR mostra o acerto')
   await capturar('06-desempenho-me')
   // uma bateria de Certo ou Errado na PC-PR: o painel passa a oferecer os dois formatos
-  const bateriaCE = await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'portugues', certas: 14, erradas: 4, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 4 }, duracaoMin: 20, source: 'manual', formato: 'ce' }))
+  const bateriaCE = await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'direito-penal', certas: 14, erradas: 4, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 4 }, duracaoMin: 20, source: 'manual', formato: 'ce' }))
   verificar(bateriaCE.ok && bateriaCE.valor.resultado.formato === 'ce' && bateriaCE.valor.resultado.L === 10, 'na PC-PR, uma bateria pode ser de Certo ou Errado')
   await page.keyboard.press('Control+7')
   await page.getByRole('heading', { name: 'Histórico', exact: true }).waitFor()

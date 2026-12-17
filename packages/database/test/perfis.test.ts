@@ -283,10 +283,10 @@ describe('perfis embutidos (data/perfis)', () => {
     }
   })
 
-  // Etapa 5: o Delegado PC-PR ainda espera o edital 01/2026 completo (com o Anexo I); sem ele não há tópicos.
+  // Etapa 5: o conteúdo de cada perfil vem do edital oficial.
   const comEdital = readdirSync(pasta).filter((id) => existsSync(join(pasta, id, 'edital.json')))
-  it('têm edital o PF, a PRF e o Cadete PM-PR (o conteúdo vem do edital oficial)', () => {
-    expect(comEdital.sort()).toEqual(['pf-agente', 'pmpr-cadete', 'prf'])
+  it('todos os perfis têm edital', () => {
+    expect(comEdital.sort()).toEqual(['pcpr-delegado', 'pf-agente', 'pmpr-cadete', 'prf'])
   })
 
   for (const id of comEdital) {
