@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
+import { resumirConcurso } from '@pf/core-engine'
 import { abrirGerenciadorDePerfis, apagarStatusDoEscritorio, lerConfig, type GerenciadorDePerfis } from '@pf/database'
 import { z } from 'zod'
 import { CANAIS, type PerfisVisao, type Resposta } from '../shared/canais'
@@ -10,7 +11,7 @@ import { iniciarAtualizacao } from './atualizacao'
 import { iniciarLog, registrar } from './log'
 import { criarIndexador } from './indexador'
 import { iniciarMotor } from './motor'
-import { editaisDisponiveis, PERFIS } from './perfis'
+import { complementoDoPerfil, editaisDisponiveis, PERFIS } from './perfis'
 
 // Dados em %APPDATA%\pf-mentor-os (SPEC 2.1): a pasta não muda com o nome do app. --dados=<pasta> usa outra pasta (teste de fumaça).
 const argDados = process.argv.find((a) => a.startsWith('--dados='))
@@ -64,7 +65,8 @@ app.whenReady().then(async () => {
     registrar('erro', `não apaguei o coruja-status.json: ${(e as Error).message}`)
   }
 
-  const editais = editaisDisponiveis(argDados && argEditais ? argEditais.slice('--editais-teste='.length) : null)
+  const pastaDeTeste = argDados && argEditais ? argEditais.slice('--editais-teste='.length) : null
+  const editais = editaisDisponiveis(pastaDeTeste)
   let perfis: GerenciadorDePerfis
   try {
     perfis = await abrirGerenciadorDePerfis({ raiz, editais, formatos: Object.fromEntries(PERFIS.map((p) => [p.id, p.formato])), agora: () => new Date().toISOString(), anotar: (t) => registrar('info', t) })
@@ -106,6 +108,16 @@ app.whenReady().then(async () => {
       disponiveis: PERFIS.filter((p) => editais[p.id]).map((p) => ({ ...p, diasDeEstudo: perfis.diasDeEstudo(p.id) })),
       instituicoes: PERFIS.map((p) => p.instituicao)
     }))
+  )
+
+  // Página Concurso (SPEC 6.22): fica fora do perfil porque só lê os arquivos do perfil aberto, não o banco.
+  ipcMain.handle(CANAIS.concursoLer, () =>
+    responder(async () => {
+      const id = perfis.ativo().id
+      const perfil = PERFIS.find((p) => p.id === id)
+      if (!perfil) throw new Error('Perfil aberto não encontrado.')
+      return resumirConcurso({ perfil, edital: editais[id] ?? null, complemento: complementoDoPerfil(id, pastaDeTeste) })
+    })
   )
 
   ipcMain.handle(CANAIS.perfilTrocar, (evento: IpcMainInvokeEvent, id: unknown) =>

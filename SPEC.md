@@ -189,9 +189,14 @@ Os 5 relatórios (Seção 9.4), gerados no Claude Code e gravados no app pela fe
 
 ---
 
+### 4.12 Concurso
+Página **Concurso** (`docs/plano-perfis.md`, Etapa 4; regra 6.22). Resume o concurso do perfil aberto: cargo, banca e forma de correção, itens e duração da prova, matérias com o peso de cada uma por bloco, o que mais cai em cada matéria (pelos dossiês) e, quando o perfil as tem, etapas, datas e observações do edital, cada uma com a fonte (documento e página). Perfil sem edital mostra só o que o `perfil.json` tem e diz que o edital ainda não entrou; nada é inventado. Prévia: `docs/design/previas/perfis/p3-concurso.html`.
+
+---
+
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
-Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Por enquanto só o `pf-agente` tem edital; o que segue é sobre ele.
+Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Por enquanto só o `pf-agente` tem edital; o que segue é sobre ele. Ao lado do edital pode haver um `concurso.json` com `etapas`, `datas` e `observacoes` (cada entrada com `fonte`: documento e página), que alimenta a página Concurso (4.12, 6.22); o `perfil.json` aceita `titulo` para o nome do concurso na página.
 
 O edital é **dado, não código**: ao sair um novo edital, edita-se o JSON e cria-se uma nova versão. O seed da Fase 1 é feito a partir do PDF do edital que estiver na pasta de materiais, transcrito e **revisado por você**. O Claude Code não deve inventar tópicos.
 
@@ -573,6 +578,31 @@ régua de domínio(me) = reguaMe + 10 pontos
 - **EX-45** Avaliação `me` (régua 70%): Penal 65% em 20 → **crítico**; Civil 75% em 20 → **atenção**; Processo Penal 85% em 12 → **ajuste fino**; Constitucional 92% em 24 → **destaque**. Orientação de Penal: alvo min(80, 75) = **75%**.
 - **EX-46** Simulado `me`: Português 7/2/1, Direito Penal 5/4/1, Direito Constitucional 4/1/1 (pesos abaixo de 0,20) → total C 16 de N 26 → AC **61,5%**. Reforços (N ≥ 8): Português 70% → nenhum; Direito Penal 50% → gap 20 → **Médio**; Constitucional N = 6 → nenhum.
 - **EX-47** Benchmark `me`: um bloco de 80 itens com AC4s 72% → projetada **57,6** acertos de 80.
+
+---
+
+### 6.22 Resumo do concurso
+Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edital.json` (ou nada) e `concurso.json` (opcional). Nenhum dado é criado: o que não está nos arquivos não aparece.
+
+1. **Título** = `titulo` do perfil; sem ele, `cargoCompleto`. A linha de cima é `CONCURSO · <instituição>`.
+2. **Banca** só aparece com banca definida. A correção é "Certo ou Errado · erro anula acerto" (`ce`) ou "Múltipla escolha · sem desconto por erro" (`me`).
+3. **Prova** = `itensProva` (rótulo "itens" em `ce`, "questões" em `me`) e "em N blocos". **Duração** = `duracaoMin` em horas e minutos ("4h30"), com o tempo médio por item arredondado ao segundo ("2 min e 15 s").
+4. **Conteúdo** = número de disciplinas e de tópicos do edital.
+5. **Peso na prova**: as matérias de cada bloco, na ordem do edital, com os itens estimados. A barra é proporcional à matéria de mais itens da prova inteira.
+6. **O que mais cai**: só tópicos com incidência **alta** (o dado do dossiê no `edital.json`, não o ajuste feito pelo usuário). Cada matéria agrupa seus tópicos altos pelo tema que está na fonte da incidência ("Dossiê X, p. N: <tema>"), o tema com mais tópicos primeiro. Tópico alto sem fonte entra com o próprio título e sem fonte. As matérias vêm da de mais itens para a de menos; as que não têm tópico alto ficam numa linha à parte.
+7. **Etapas, datas e observações** vêm do `concurso.json`, cada entrada com `fonte` obrigatória (o arquivo é recusado sem ela); datas são de calendário (AAAA-MM-DD, sem fuso) e saem em ordem cronológica.
+
+- **EX-48** PF (`ce`, 120 itens, 270 min, 3 blocos, 10 matérias, 195 tópicos): "Agente de Polícia Federal", Cebraspe, "120 itens em 3 blocos", "4h30", "2 min e 15 s por item", "10 matérias · 195 tópicos".
+- **EX-49** Peso: Informática (36) tem barra 100%; Contabilidade (24), 24/36; Português (10), 10/36.
+- **EX-50** Informática com 3 tópicos altos, 2 do tema "Sistemas Operacionais" e 1 de "Redes": o tema com 2 vem primeiro. Tópico de incidência média não entra.
+- **EX-51** Direito Administrativo sem tópico alto: aparece em "sem incidência registrada", sem tema.
+- **EX-52** O PF real não tem `concurso.json`: sem etapas, datas nem observações na página.
+- **EX-53** Perfil sem edital (PRF, PC-PR, PM-PR hoje): só título, instituição e banca; sem prova, duração, conteúdo, matérias nem incidência.
+- **EX-54** Perfil com `banca: null`: sem o cartão da banca.
+- **EX-55** `me` com 100 questões em 270 min: "100 questões em 1 bloco", "2 min e 42 s por questão", "Múltipla escolha · sem desconto por erro".
+- **EX-56** Datas "2026-05-10" e "2026-03-02" saem em ordem ("2 de março de 2026", "10 de maio de 2026"), cada uma com a fonte.
+- **EX-57** O `concurso.json` vale sem edital; sem `titulo`, o título é o cargo completo ("Delegado de Polícia").
+- **EX-58** Tópico alto sem fonte do dossiê: tema = título do tópico, sem fonte.
 
 ---
 

@@ -473,7 +473,10 @@ Quando as **três últimas baterias válidas** ficam na régua de domínio ou ac
     id: 'edital',
     grupo: 'Acompanhar',
     titulo: 'Edital, incidência e Histórico',
-    texto: `## Edital
+    texto: `## Concurso
+A página **Concurso**, na barra lateral, resume o concurso do perfil aberto: banca, itens e duração da prova, o peso de cada matéria e o que mais cai segundo os dossiês, com a fonte de cada dado. Concurso sem edital no app mostra só o que já existe.
+
+## Edital
 A árvore do edital mostra o progresso de cada tópico e de cada matéria (a média dos tópicos), o seu nível e o Bizu. É também onde você ajusta a **incidência** de um tópico (alta, média ou baixa).
 
 ## Histórico

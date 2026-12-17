@@ -57,6 +57,18 @@ const verificar = (ok, msg) => {
 // Todos os perfis têm edital (Etapa 5): a pasta de editais de teste fica vazia, e o edital embutido de cada perfil vale.
 const pastaEditais = join(dados, 'editais-teste')
 mkdirSync(pastaEditais)
+// Etapas, datas e observações (concurso.json): o PF real não tem; o PRF de teste recebe um arquivo para a página mostrar tudo.
+writeFileSync(
+  join(pastaEditais, 'prf.concurso.json'),
+  JSON.stringify({
+    etapas: [{ nome: 'Prova objetiva', descricao: 'Eliminatória e classificatória.', fonte: 'Edital de teste, p. 2' }],
+    datas: [
+      { rotulo: 'Prova objetiva', data: '2030-05-10', fonte: 'Edital de teste, p. 4' },
+      { rotulo: 'Inscrições abertas', data: '2030-03-02', fonte: 'Edital de teste, p. 3' }
+    ],
+    observacoes: [{ texto: 'Observação de teste sobre o edital.', fonte: 'Edital de teste, p. 7' }]
+  })
+)
 const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
 
 // Como o app instalado: só os perfis com edital aparecem em "Qual concurso?"
@@ -755,6 +767,26 @@ try {
   saida = saidas[9]
   await capturar('03-ajuda-pf')
 
+  // ───────── Página Concurso (SPEC 6.22, docs/plano-perfis.md Etapa 4) ─────────
+  await page.getByRole('button', { name: 'Concurso', exact: true }).click()
+  await page.getByRole('heading', { name: 'Agente de Polícia Federal', level: 1 }).waitFor()
+  const pagConcursoPF = await page.getByRole('main').innerText()
+  verificar(/CONCURSO · POLÍCIA FEDERAL/.test(pagConcursoPF), 'Concurso: a página abre com o título do concurso do perfil PF')
+  verificar(/Cebraspe/.test(pagConcursoPF) && /Certo ou Errado · erro anula acerto/.test(pagConcursoPF), 'Concurso: banca e forma de correção')
+  verificar(/120 itens/.test(pagConcursoPF) && /em 3 blocos/.test(pagConcursoPF), 'Concurso: 120 itens em 3 blocos')
+  verificar(/4h30/.test(pagConcursoPF) && /2 min e 15 s por item/.test(pagConcursoPF), 'Concurso: duração e tempo por item')
+  verificar(/10 matérias/.test(pagConcursoPF) && /195 tópicos no edital/.test(pagConcursoPF), 'Concurso: 10 matérias e 195 tópicos')
+  verificar((await page.getByRole('heading', { name: /^Bloco (I|II|III) · \d+ itens$/i }).count()) === 3, 'Concurso: peso na prova em três blocos')
+  verificar((await page.getByRole('listitem').filter({ hasText: /^Informática\s*36$/ }).count()) === 1, 'Concurso: Informática pesa 36 itens')
+  verificar(/Dossiê Informática, p\. 1/.test(pagConcursoPF) && /Redes de Computadores e Protocolos/.test(pagConcursoPF), 'Concurso: o que mais cai cita o tema e a fonte do dossiê')
+  verificar(/Sem incidência registrada nos dossiês: .*Direito Administrativo/.test(pagConcursoPF), 'Concurso: matérias sem incidência alta aparecem à parte')
+  verificar((await page.getByRole('heading', { name: /^(Etapas|Datas|Observações do edital)$/ }).count()) === 0, 'Concurso: PF não tem etapas, datas nem observações, e a página não inventa nenhuma')
+  verificar((await page.getByRole('button', { name: 'Concurso', exact: true }).getAttribute('aria-current')) === 'page', 'Concurso: o item da barra lateral fica marcado')
+  await capturar('10-concurso-pf')
+  await page.getByRole('button', { name: 'Abrir o Edital' }).click()
+  await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
+  verificar(true, 'Concurso: o botão leva ao Edital')
+
   // ───────── Perfis por concurso (docs/plano-perfis.md, Etapa 1) ─────────
   saida = saidas[9]
   const registros = async (janela) => (await janela.evaluate(() => window.pf.historicoListar({ de: '2020-01-01', ate: '2099-12-31' }))).valor.itens.length
@@ -819,6 +851,16 @@ try {
   verificar((await page.getByText(/edital da PRF de 2021/).count()) === 1, 'Edital da PRF mostra a nota do perfil')
   verificar((await page.getByRole('button', { name: /Contabilidade/ }).count()) === 0, 'Edital da PRF não tem as matérias da PF')
   await capturar('09-edital-prf')
+  await page.getByRole('button', { name: 'Concurso', exact: true }).click()
+  await page.getByRole('heading', { name: 'Policial Rodoviário Federal', level: 1 }).waitFor()
+  const pagConcursoPRF = await page.getByRole('main').innerText()
+  verificar(!/Agente|Polícia Federal/.test(pagConcursoPRF), 'Concurso: no PRF, nada da PF')
+  verificar(/CONCURSO · POLÍCIA RODOVIÁRIA FEDERAL/.test(pagConcursoPRF), 'Concurso: o PRF mostra a própria instituição')
+  verificar((await page.getByRole('heading', { name: 'Datas', exact: true }).count()) === 1 && /2 de março de 2030/.test(pagConcursoPRF), 'Concurso: datas do concurso.json, com o dia por extenso')
+  verificar(pagConcursoPRF.indexOf('2 de março de 2030') < pagConcursoPRF.indexOf('10 de maio de 2030'), 'Concurso: datas em ordem cronológica')
+  verificar(/Edital de teste, p\. 4/.test(pagConcursoPRF) && /Edital de teste, p\. 2/.test(pagConcursoPRF) && /Edital de teste, p\. 7/.test(pagConcursoPRF), 'Concurso: cada etapa, data e observação mostra a fonte (documento e página)')
+  verificar((await page.getByRole('heading', { name: 'Etapas', exact: true }).count()) === 1 && (await page.getByRole('heading', { name: 'Observações do edital', exact: true }).count()) === 1, 'Concurso: etapas e observações aparecem')
+  await capturar('11-concurso-prf')
   await page.keyboard.press('Control+5')
   await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
   await page.getByRole('cell', { name: /^I · Gerais/ }).waitFor()

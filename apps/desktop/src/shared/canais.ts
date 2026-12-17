@@ -56,7 +56,7 @@ import type {
   ResumoMentor,
   Perfil
 } from '@pf/database'
-import type { Avaliacao, Incidencia, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
+import type { Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -145,6 +145,8 @@ export const CANAIS = {
   // Perfis por concurso (docs/plano-perfis.md)
   perfisLer: 'perfis:ler',
   perfilTrocar: 'perfis:trocar',
+  /** Página Concurso: resumo do perfil aberto, a partir de perfil.json, edital.json e concurso.json */
+  concursoLer: 'concurso:ler',
   // Atualizações
   atualizacaoLer: 'atualizacao:ler',
   atualizacaoProcurar: 'atualizacao:procurar',
@@ -182,6 +184,7 @@ export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 /** API exposta em window.pf pelo preload. */
 export type ApiPf = {
   perfisLer(): Promise<Resposta<PerfisVisao>>
+  concursoLer(): Promise<Resposta<ResumoConcurso>>
   atualizacaoLer(): Promise<Resposta<AtualizacaoVisao>>
   atualizacaoProcurar(): Promise<Resposta<null>>
   /** Faz o backup, fecha o app, instala a versão baixada e abre de novo. */

@@ -5,6 +5,10 @@
     "itens": [
       {
         "tipo": "novidade",
+        "texto": "Nova página Concurso, na barra lateral: resume o concurso do perfil aberto (banca, prova, duração e conteúdo), o peso de cada bloco na prova e o que mais cai segundo os dossiês."
+      },
+      {
+        "tipo": "novidade",
         "texto": "Dá para escolher a PRF: Edital, Planejamento e Painéis já vêm com as matérias e os tópicos do edital de 2021, em três blocos (Gerais, Trânsito e Direito)."
       },
       {

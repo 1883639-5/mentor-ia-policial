@@ -35,6 +35,7 @@ export function Paleta() {
         { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'a quinzena, os compromissos e as orientações', acao: () => abrirAvaliacao() },
         { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Caderno de Erros', atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
+        { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
         { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') },
         { id: 'atualizacoes', nome: 'Atualizações', dica: 'versão nova, o que mudou', acao: ir('atualizacoes') }
