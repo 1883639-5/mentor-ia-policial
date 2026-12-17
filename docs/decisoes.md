@@ -352,3 +352,11 @@ Plano em `docs/plano-perfis.md`; prévias aprovadas em `docs/design/previas/perf
   - a primeira atualização baixa o instalador inteiro, porque o nome do arquivo mudou;
   - rodar o instalador à mão por cima de uma instalação antiga cria uma subpasta com o nome novo dentro da antiga (o app atualizado sozinho não passa por essa tela).
 - **Textos do concurso** — a Ajuda é montada a partir do perfil aberto; nomes dos blocos e a nota da tela Edital viraram campos do `perfil.json` (`blocos`, `notaDoEdital`). `apps/desktop` ganhou testes próprios (`vitest`) para esses textos.
+
+## Limite de matérias por dia com cards mantidos (2026-12-17)
+Bug: na fumaça, rodada numa quinta-feira, o sábado saía com 3 matérias apesar do limite de 2 (SPEC 6.20). Não vinha da Etapa 6 nem do dia da semana em si: o Mapeamento de falso domínio (`origem_session_id`, "indispensável") criado antes do planejamento sobrevive à regeração da meta, e `gerarMeta` não sabia dele, então distribuía blocos de duas outras matérias no mesmo dia. Aparece quando há Mapeamento pendente na semana ao criar o planejamento, o que a fumaça faz nesse ponto.
+
+- **Regra** — o limite conta as matérias distintas do dia, incluindo as dos cards pendentes que a regeração mantém (pendentes, com data, com origem em sessão, sem ser continuação). Continuações (`origem_item_id`) continuam fora da conta, como a fumaça já assumia; reforços também.
+- **Código** — `EntradaMeta.fixos` (`{ data, disciplinaId }[]`) no core; `gerarMetaSemanal` preenche com os cards que vai manter. Os fixos não ocupam bloco (o tempo deles já era ignorado antes); só entram no limite. Matéria que já tem card fixo no dia continua podendo receber os blocos dela sem estourar o limite.
+- **Testes** — `blocos.test.ts` (quinta-feira e `fixos`) e `planejamento.test.ts` (quinta-feira com um Mapeamento por dia restante).
+- **Fora desta correção** — `lugarDoMapeamento` (falso domínio) ainda escolhe o dia sem olhar o limite: o Mapeamento é indispensável e pode levar o dia a mais matérias que o limite; os blocos comuns é que cedem a vez na regeração.
