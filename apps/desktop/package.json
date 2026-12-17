@@ -1,7 +1,7 @@
 {
   "name": "@pf/desktop",
   "productName": "Mentor-IA Policial",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Mentor diário de estudos para concursos policiais",
   "main": "out/main/index.js",
