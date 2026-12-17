@@ -15,6 +15,8 @@ export function artigosDaAjuda(perfil: Perfil): ArtigoAjuda[] {
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
   const naBanca = perfil.banca ? `No ${perfil.banca}` : 'Com a nota líquida'
   const daConta = perfil.banca ? `do ${perfil.banca}` : 'da nota líquida'
+  // SPEC 6.21: o formato padrão das questões vem do perfil
+  const formatoPadrao = perfil.formato === 'me' ? 'Múltipla escolha' : 'Certo ou Errado'
   return [
   // ───────────── Começando ─────────────
   {
@@ -218,6 +220,12 @@ Um tópico não pode ser estudado antes do seu pré-requisito. Se você arrastar
     titulo: 'Reforços e prazos',
     texto: `Um reforço é uma tarefa curta, com prazo, criada quando uma bateria de 10 questões ou mais fica abaixo da régua.
 
+## Cada formato tem a sua régua
+- **Certo ou Errado**: a régua é de aproveitamento líquido (certas − erradas, sobre o total). Padrão: 60%.
+- **Múltipla escolha**: a régua é de acerto (certas sobre o total; o erro não desconta e o em branco conta no total). Padrão: 70%.
+
+As duas ficam em Configurações e não se misturam: a bateria é comparada com a régua do formato dela.
+
 ## O nível depende da distância até a régua
 | Distância | Nível | Duração | Prazo |
 |---|---|---|---|
@@ -299,6 +307,7 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
 
 ## O que informar
 - matéria e tópico;
+- o **formato das questões**: Certo ou Errado ou Múltipla escolha. O padrão vem do concurso (aqui, ${formatoPadrao}); mude quando a bateria for de outra banca;
 - **C** certas, **E** erradas e **B** em branco;
 - se você revisou antes;
 - quando viu o gabarito (após cada questão, ao final ou não consultou);
@@ -316,6 +325,11 @@ A calculadora classifica o seu jeito de responder:
 - **Equilibrado**: os outros casos.
 
 > ${naBanca}, responder só compensa quando a sua chance de acerto passa de 50%.
+
+## Na múltipla escolha
+- **Acerto** = certas ÷ total. O erro não desconta, e o em branco conta no total.
+- Não há calculadora de agressividade nem pergunta sobre o número de alternativas.
+- O resultado aparece contra a **régua da múltipla escolha** (padrão 70%, em Configurações).
 
 Bateria com 10 questões ou mais é **válida**: conta para o edital, os reforços e o falso domínio.`,
     veja: ['causas', 'reforcos', 'falso-dominio']
@@ -384,9 +398,10 @@ Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, 
     titulo: 'Simulados',
     texto: `Você faz e corrige o simulado fora do app. Em **Simulados** (Ctrl S), lança só o **placar por matéria**: certas, erradas e em branco, mais título, data e, se quiser, o arquivo e as causas dos erros.
 
+- Escolha o **formato** do simulado (Certo ou Errado ou Múltipla escolha); ele vale para todas as matérias. O padrão vem do concurso.
 - Questões anuladas: não lance (o total da matéria fica menor).
-- O app mostra na hora a nota líquida por bloco da prova e no total.
-- Cada matéria com 8 questões ou mais passa pelas mesmas regras de uma bateria: pode gerar reforço e falso domínio. Os reforços de simulado entram na semana seguinte.`,
+- O app mostra na hora, por bloco da prova e no total, a nota líquida (Certo ou Errado) ou os acertos e o acerto (múltipla escolha).
+- Cada matéria com 8 questões ou mais passa pelas mesmas regras de uma bateria, com a régua do formato do simulado: pode gerar reforço e falso domínio. Os reforços de simulado entram na semana seguinte.`,
     veja: ['bateria', 'reforcos']
   },
 
@@ -398,9 +413,9 @@ Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, 
     texto: `A cada duas semanas (segunda a domingo), o Inspetor Coruja avalia a quinzena que fechou. A avaliação fica pronta na primeira abertura do app depois do fechamento, e o Briefing avisa até você ler. O histórico fica em **Painéis › Avaliações**.
 
 ## O que ela traz
-1. **Desempenho**: atividades feitas, horas contra o plano, frequência, sequência e acerto líquido.
+1. **Desempenho**: atividades feitas, horas contra o plano, frequência, sequência e acerto no formato do concurso (líquido no Certo ou Errado, acerto na múltipla escolha).
 2. **Compromissos** da quinzena anterior: cumprido, em parte (70% ou mais) ou não cumprido, com o número real.
-3. **Assuntos para revisão**: crítico abaixo de 60% de acerto, atenção abaixo de 70%, ajuste fino abaixo de 80%. Menos de 10 questões é amostra pequena.
+3. **Assuntos para revisão**, pela régua do formato: crítico abaixo da régua, atenção até régua + 10, ajuste fino até régua + 20. No Certo ou Errado (régua 60%), isso dá 60, 70 e 80%; na múltipla escolha (régua 70%), 70, 80 e 90%. Uma matéria com baterias nos dois formatos aparece uma vez em cada. Menos de 10 questões é amostra pequena.
 4. **Padrão de erros**: a causa que domina cada matéria e a contramedida.
 5. **Eficiência**: tempo real contra o previsto por tipo de estudo, e quanto do tempo foi em questões (o ideal é 30% ou mais).
 6. **Ritmo**: tópicos vistos por semana e quando a primeira passada pelo edital termina nesse ritmo.
@@ -422,8 +437,8 @@ Em Configurações › Mentoria você define a data-alvo da primeira passada e u
     grupo: 'Acompanhar',
     titulo: 'Painéis',
     texto: `Em **Painéis** (Ctrl 5):
-- **Benchmark**: a nota projetada (o acerto líquido das últimas 4 semanas em cada bloco da prova, vezes as questões do bloco) contra as notas de corte que você cadastra.
-- **Desempenho**: o acerto líquido por matéria e por bloco ao longo do tempo.
+- **Benchmark**: a nota projetada (o acerto das últimas 4 semanas em cada bloco da prova, vezes as questões do bloco) contra as notas de corte que você cadastra. Usa só o formato do concurso: líquidos no Certo ou Errado, acertos na múltipla escolha.
+- **Desempenho**: o acerto por matéria e por bloco ao longo do tempo. Cada formato aparece em separado (escolha qual ver no alto do painel); acerto líquido e acerto nunca se somam.
 - **Padrão de Erros**: as 6 causas por matéria.
 - **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59.
 - **Favoritas**: os cards marcados com estrela.
@@ -437,7 +452,11 @@ Em Configurações › Mentoria você define a data-alvo da primeira passada e u
     texto: `Falso domínio é achar que sabe uma matéria que as questões mostram que você não sabe.
 
 ## Quando dispara
-Numa matéria que você declarou nível 3 ou 4, as **duas últimas baterias válidas** foram feitas **sem revisar antes** e ficaram abaixo de **70%**.
+Numa matéria que você declarou nível 3 ou 4, as **duas últimas baterias válidas** foram feitas **sem revisar antes** e ficaram abaixo da **régua de domínio**:
+- Certo ou Errado: **70%** de aproveitamento líquido;
+- Múltipla escolha: a régua dela **+ 10 pontos** (80% com a régua padrão de 70%).
+
+Cada bateria é comparada com a régua do próprio formato.
 
 ## O que acontece
 - o nível usado pelo Mentor cai um ponto;
@@ -446,7 +465,7 @@ Numa matéria que você declarou nível 3 ou 4, as **duas últimas baterias vál
 - o Coruja dá o alerta.
 
 ## Como recupera
-Quando as **três últimas baterias válidas** ficam em 70% ou mais, o nível sobe um ponto, até voltar ao que você declarou.`,
+Quando as **três últimas baterias válidas** ficam na régua de domínio ou acima (70% no Certo ou Errado, régua + 10 na múltipla escolha), o nível sobe um ponto, até voltar ao que você declarou.`,
     veja: ['reforcos', 'bateria']
   },
   {
@@ -481,7 +500,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
     texto: `Em **Configurações**:
 - **Pastas**: a de materiais e a de backup.
 - **Backup**: uma cópia do banco de dados na pasta de backup. Guarde essa pasta num lugar sincronizado.
-- **Régua e aparência**: a régua de acerto (padrão 60%) e o tema claro ou escuro (Ctrl Shift L).
+- **Régua e aparência**: a régua de Certo ou Errado (aproveitamento líquido, padrão 60%), a régua da múltipla escolha (acerto, padrão 70%) e o tema claro ou escuro (Ctrl Shift L).
 - **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação quinzenal.
 - **Tempo disponível por dia**: os minutos de segunda a domingo, usados sempre que a semana é gerada.`,
     veja: ['primeiro-uso']
@@ -528,7 +547,8 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
     titulo: 'Glossário',
     texto: `| Termo | Significado |
 |---|---|
-| Acerto líquido (AL) | Nota líquida ÷ total de questões, em % |
+| Acerto | Na múltipla escolha: certas ÷ total de questões, em %; o erro não desconta |
+| Acerto líquido (AL) | Nota líquida ÷ total de questões, em % (Certo ou Errado) |
 | Aprofundamento | Tempo opcional que sobra no dia; você escolhe a matéria |
 | Bandeja | Cards sem dia: não couberam na semana ou são continuações |
 | Bateria | Questões de uma matéria resolvidas de uma vez; válida com 10 ou mais |
@@ -536,11 +556,12 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
 | Bloco (da prova) | Uma das partes da prova, com número de itens próprio |
 | Card | Uma tarefa da semana: um tipo de estudo, um tópico e um tempo |
 | Continuação | Card com o que faltou de um "Parei no meio" |
+| Formato | Certo ou Errado ou Múltipla escolha; escolhido em cada bateria e simulado, com o padrão do concurso |
 | Infração | Reforço que venceu sem ser feito |
 | Nível | 1 nunca vi · 2 teoria incompleta · 3 sem confiança · 4 aparar arestas |
 | Nota líquida | Certas − erradas |
 | Peso | Fração das questões da prova que é da matéria |
-| Régua | Acerto líquido mínimo aceito (padrão 60%) |
+| Régua | Desempenho mínimo aceito numa bateria: 60% de acerto líquido no Certo ou Errado, 70% de acerto na múltipla escolha (padrões) |
 | Reforço | Tarefa curta com prazo, criada por desempenho abaixo da régua |
 | Sessão | Um passo da sequência do Ciclo |
 | Volta | Uma passada completa pela sequência do Ciclo |`,

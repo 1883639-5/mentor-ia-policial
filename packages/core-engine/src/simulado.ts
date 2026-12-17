@@ -1,6 +1,8 @@
-// SPEC 6.8 — Simulado: lançamento do placar por disciplina (sem gabarito).
+// SPEC 6.8 — Simulado: lançamento do placar por disciplina (sem gabarito); 6.21 — formato do simulado.
+import { pontos, type Formato } from './formato'
 
 export type LinhaPlacar = { disciplinaId: string; bloco: string; certas: number; erradas: number; brancos: number }
+/** L = pontos e AL = desempenho do formato: líquido no Certo ou Errado, acerto na múltipla escolha (6.21). */
 export type Agregado = { certas: number; erradas: number; brancos: number; N: number; L: number; AL: number | null }
 export type ResultadoBloco = Agregado & { id: string; itens: number; excedeu: boolean }
 export type ResultadoSimulado = {
@@ -10,15 +12,15 @@ export type ResultadoSimulado = {
   erros: string[]
 }
 
-function agregar(linhas: { certas: number; erradas: number; brancos: number }[]): Agregado {
-  const certas = linhas.reduce((a, l) => a + l.certas, 0)
-  const erradas = linhas.reduce((a, l) => a + l.erradas, 0)
-  const brancos = linhas.reduce((a, l) => a + l.brancos, 0)
-  const N = certas + erradas + brancos
-  return { certas, erradas, brancos, N, L: certas - erradas, AL: N ? (certas - erradas) / N : null }
-}
-
-export function calcularSimulado(linhas: LinhaPlacar[], blocos: { id: string; itens: number }[], itensProva: number): ResultadoSimulado {
+export function calcularSimulado(linhas: LinhaPlacar[], blocos: { id: string; itens: number }[], itensProva: number, formato: Formato = 'ce'): ResultadoSimulado {
+  const agregar = (ls: { certas: number; erradas: number; brancos: number }[]): Agregado => {
+    const certas = ls.reduce((a, l) => a + l.certas, 0)
+    const erradas = ls.reduce((a, l) => a + l.erradas, 0)
+    const brancos = ls.reduce((a, l) => a + l.brancos, 0)
+    const N = certas + erradas + brancos
+    const L = pontos({ certas, erradas }, formato)
+    return { certas, erradas, brancos, N, L, AL: N ? L / N : null }
+  }
   const erros: string[] = []
   for (const l of linhas) {
     for (const v of [l.certas, l.erradas, l.brancos]) {

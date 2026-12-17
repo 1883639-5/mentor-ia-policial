@@ -16,6 +16,8 @@ import {
   type CompromissoMedido,
   type DisciplinaAvaliada,
   type EntradaAvaliacao,
+  chaveDoAssunto,
+  type Formato,
   type TempoPorTipo,
   type TipoAtividade,
   type TomAvaliacao
@@ -31,12 +33,12 @@ type Periodo = { inicio: string; fim: string }
 const TIPOS_ESTUDO = ['teoria', 'mapeamento', 'lei_seca', 'livre']
 const noPeriodo = (dia: string | null, p: Periodo): boolean => !!dia && dia >= p.inicio && dia <= p.fim
 
-type Sessao = { dia: string; min: number; source: string; disciplina: string; topico: string | null; item: string | null; C: number | null; E: number | null; B: number | null; id: string }
+type Sessao = { dia: string; min: number; source: string; disciplina: string; topico: string | null; item: string | null; C: number | null; E: number | null; B: number | null; id: string; f: Formato }
 type Item = { id: string; kind: string; tipo: TipoAtividade | null; previsto: number; feito: number | null; status: string; concluidoEm: string | null; data: string | null; expira: string | null; parcial: number; topico: string | null }
 
 const lerSessoes = (b: Banco): Sessao[] =>
   b.raw
-    .prepare('select id, dia_estudo as dia, duration_min as min, source, discipline_id as disciplina, topic_id as topico, meta_item_id as item, correct as C, wrong as E, blank as B from study_sessions')
+    .prepare('select id, dia_estudo as dia, duration_min as min, source, discipline_id as disciplina, topic_id as topico, meta_item_id as item, correct as C, wrong as E, blank as B, formato as f from study_sessions')
     .all() as Sessao[]
 
 const lerItens = (b: Banco): Item[] =>
@@ -44,7 +46,7 @@ const lerItens = (b: Banco): Item[] =>
     .prepare('select id, kind, activity_type as tipo, duration_min as previsto, concluido_min as feito, status, completed_at as concluidoEm, scheduled_date as data, expires_at as expira, parcial, topic_id as topico from meta_items')
     .all() as Item[]
 
-/** Acerto líquido em 0–100, ou null sem questões. */
+/** Desempenho em 0–100 (6.21: líquido no Certo ou Errado, acerto na múltipla escolha), ou null sem questões. Não mistura formatos: passe sessões de um só. */
 function acerto(ss: Sessao[]): { n: number; al: number | null; erradas: number } {
   let n = 0
   let liquida = 0
@@ -52,7 +54,7 @@ function acerto(ss: Sessao[]): { n: number; al: number | null; erradas: number }
   for (const s of ss) {
     if (s.C === null) continue
     n += s.C + s.E! + s.B!
-    liquida += s.C - s.E!
+    liquida += s.f === 'me' ? s.C : s.C - s.E!
     erradas += s.E!
   }
   return { n, al: n ? (liquida / n) * 100 : null, erradas }
@@ -63,7 +65,7 @@ function primeiroDia(b: Banco): string | null {
   return (b.raw.prepare('select min(dia_estudo) as d from study_sessions').get() as { d: string | null }).d
 }
 
-function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: number, cfg: { fimPrimeiraPassada: string; contextoPessoal: string }, anteriores: Compromisso[], tonsAnteriores: TomAvaliacao[], plano: Planejamento | null = null): EntradaAvaliacao {
+function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: number, cfg: { fimPrimeiraPassada: string; contextoPessoal: string; formatoPadrao: Formato; reguaMe: number }, anteriores: Compromisso[], tonsAnteriores: TomAvaliacao[], plano: Planejamento | null = null): EntradaAvaliacao {
   const hoje = diaDeEstudo(agora)
   const sessoes = lerSessoes(b)
   const itens = lerItens(b)
@@ -127,31 +129,38 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
   const nomes = b.raw.prepare('select id, nome from disciplines order by ordem').all() as { id: string; nome: string }[]
   const topicos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
   const causas = b.raw
-    .prepare('select s.discipline_id as d, s.topic_id as t, c.cause as causa, sum(c.count) as n from session_error_causes c join study_sessions s on s.id = c.session_id where s.dia_estudo between ? and ? group by s.discipline_id, s.topic_id, c.cause')
-    .all(p.inicio, p.fim) as { d: string; t: string | null; causa: Causa; n: number }[]
+    .prepare(
+      'select s.discipline_id as d, s.topic_id as t, s.formato as f, c.cause as causa, sum(c.count) as n from session_error_causes c join study_sessions s on s.id = c.session_id where s.dia_estudo between ? and ? group by s.discipline_id, s.topic_id, s.formato, c.cause'
+    )
+    .all(p.inicio, p.fim) as { d: string; t: string | null; f: Formato; causa: Causa; n: number }[]
+  // 6.21: uma linha por matéria e formato; com os dois formatos no período, o nome diz qual é qual
+  const NOME_CURTO: Record<Formato, string> = { ce: 'Certo ou Errado', me: 'múltipla escolha' }
   const disciplinas: DisciplinaAvaliada[] = nomes.flatMap((d) => {
-    const ss = doPeriodo.filter((s) => s.disciplina === d.id && s.C !== null)
-    if (ss.length === 0) return []
+    const daMateria = doPeriodo.filter((s) => s.disciplina === d.id && s.C !== null)
+    const formatos = (['ce', 'me'] as const).filter((f) => daMateria.some((s) => s.f === f))
+    return formatos.map((f) => linhaDaMateria(d, f, daMateria.filter((s) => s.f === f), formatos.length > 1))
+  })
+  function linhaDaMateria(d: { id: string; nome: string }, f: Formato, ss: Sessao[], dois: boolean): DisciplinaAvaliada {
+    const causasF = causas.filter((c) => c.f === f)
     const geral = acerto(ss)
     const porTopico = [...new Set(ss.flatMap((s) => (s.topico ? [s.topico] : [])))]
       .map((t) => ({ t, ...acerto(ss.filter((s) => s.topico === t)) }))
       .filter((x) => x.n >= 5)
       .sort((x, y) => x.al! - y.al!)
     const soma: Partial<Record<Causa, number>> = {}
-    for (const c of causas.filter((c) => c.d === d.id)) soma[c.causa] = (soma[c.causa] ?? 0) + c.n
-    return [
-      {
+    for (const c of causasF.filter((c) => c.d === d.id)) soma[c.causa] = (soma[c.causa] ?? 0) + c.n
+    return {
         id: d.id,
-        nome: d.nome,
+        nome: dois ? `${d.nome} (${NOME_CURTO[f]})` : d.nome,
+        ...(f === 'me' ? { formato: f, regua: Math.round(cfg.reguaMe * 100) } : {}),
         questoes: geral.n,
         al: geral.al,
         piorTopico: porTopico[0] ? { id: porTopico[0].t, titulo: topicos.get(porTopico[0].t) ?? '', al: porTopico[0].al! } : null,
         erradas: geral.erradas,
         causas: soma,
-        repetidos: causas.filter((c) => c.d === d.id && c.t && c.n >= 3).map((c) => ({ topicoId: c.t!, topico: topicos.get(c.t!) ?? '', causa: c.causa, vezes: c.n }))
+        repetidos: causasF.filter((c) => c.d === d.id && c.t && c.n >= 3).map((c) => ({ topicoId: c.t!, topico: topicos.get(c.t!) ?? '', causa: c.causa, vezes: c.n }))
       }
-    ]
-  })
+  }
 
   // Ritmo: tópico "visto" no primeiro estudo concluído ou na primeira bateria que vale (6.10).
   const vistoEm = new Map<string, string>()
@@ -163,8 +172,10 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
   const vistosPorSemana = semanasRitmo.map((s) => [...vistoEm.values()].filter((d) => d >= s && d <= somarDias(s, 6)).length)
   const faltam = topicos.size - [...vistoEm.values()].filter((d) => d <= p.fim).length
 
-  const atual = acerto(estudo)
-  const anterior = acerto(sessoes.filter((s) => noPeriodo(s.dia, { inicio: somarDias(p.inicio, -DIAS_QUINZENA), fim: somarDias(p.inicio, -1) })))
+  // 6.21: o acerto geral (e a queda de 5 pontos do tom) usa o formato padrão do perfil
+  const doPadrao = (s: Sessao) => s.f === cfg.formatoPadrao
+  const atual = acerto(estudo.filter(doPadrao))
+  const anterior = acerto(sessoes.filter((s) => doPadrao(s) && noPeriodo(s.dia, { inicio: somarDias(p.inicio, -DIAS_QUINZENA), fim: somarDias(p.inicio, -1) })))
   const minutos = estudo.reduce((a, s) => a + s.min, 0)
 
   const entrada: EntradaAvaliacao = {
@@ -180,7 +191,7 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
       previstas: concluidos.filter((i) => i.kind === 'activity').length + ficaram.length,
       ignoradas: ficaram.length
     },
-    questoes: { total: atual.n, al: atual.al, alAnterior: anterior.al },
+    questoes: { total: atual.n, al: atual.al, alAnterior: anterior.al, ...(cfg.formatoPadrao === 'me' ? { formato: 'me' as const } : {}) },
     disciplinas,
     tempoPorTipo: [...tempos.values()],
     reforcos: { pendentes: reforcos.filter((i) => i.status === 'pendente').length, vencidos },
@@ -226,7 +237,8 @@ function medir(c: Compromisso, e: EntradaAvaliacao, causas: { t: string | null; 
     case 'al_geral':
       return e.questoes.al === null ? null : arred(e.questoes.al)
     case 'al_disciplina': {
-      const al = e.disciplinas.find((d) => d.id === c.disciplinaId)?.al
+      // 6.21: mede no mesmo formato em que o compromisso foi feito
+      const al = e.disciplinas.find((d) => d.id === c.disciplinaId && (d.formato ?? 'ce') === (c.formato ?? 'ce'))?.al
       return al === undefined || al === null ? null : arred(al)
     }
     case 'duracao_tipo': {
@@ -372,7 +384,7 @@ export async function porNaSemana(b: Banco, avaliacaoId: string, chave: string, 
   if (!r) throw new Error('Avaliação não encontrada.')
   const dados = JSON.parse(r.dados) as Dados
   const c = b.raw.prepare('select id, meta_item_id as m from compromissos where avaliacao_id = ? and chave = ?').get(avaliacaoId, chave) as { id: string; m: string | null } | undefined
-  const assunto = dados.assuntos.revisar.find((x) => `al:${x.disciplinaId}` === chave)
+  const assunto = dados.assuntos.revisar.find((x) => chaveDoAssunto(x.disciplinaId, x.formato) === chave)
   const card: CardSugerido | undefined =
     dados.orientacoes.find((o) => o.id === chave)?.card ??
     (assunto && { disciplinaId: assunto.disciplinaId, topicoId: assunto.piorTopico?.id ?? null, tipo: 'questoes', minutos: 60 })

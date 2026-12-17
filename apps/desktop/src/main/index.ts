@@ -67,7 +67,7 @@ app.whenReady().then(async () => {
   const editais = editaisDisponiveis(argDados && argEditais ? argEditais.slice('--editais-teste='.length) : null)
   let perfis: GerenciadorDePerfis
   try {
-    perfis = await abrirGerenciadorDePerfis({ raiz, editais, agora: () => new Date().toISOString(), anotar: (t) => registrar('info', t) })
+    perfis = await abrirGerenciadorDePerfis({ raiz, editais, formatos: Object.fromEntries(PERFIS.map((p) => [p.id, p.formato])), agora: () => new Date().toISOString(), anotar: (t) => registrar('info', t) })
   } catch (e) {
     registrar('erro', `falha ao abrir o banco: ${(e as Error).message}`)
     app.exit(1)

@@ -125,7 +125,7 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
         </div>
       )}
       <p className="m-0 text-[13px] leading-normal text-mu">
-        {rebaixou ? `Para voltar ao nível ${fd.de}: três baterias seguidas com 70% ou mais. ` : ''}Se esta bateria foi lançada por engano, apagá-la desfaz a mudança.
+        {rebaixou ? `Para voltar ao nível ${fd.de}: três baterias seguidas com ${Math.round((fd.limite ?? 0.7) * 100)}% ou mais. ` : ''}Se esta bateria foi lançada por engano, apagá-la desfaz a mudança.
       </p>
       <div className="flex flex-wrap gap-2">
         {rebaixou && (

@@ -13,6 +13,7 @@ import {
   somarDias,
   variacaoPP,
   type Causa,
+  type Formato,
   type PadraoDeErros,
   type Prontidao
 } from '@pf/core-engine'
@@ -20,6 +21,7 @@ import type { Banco } from './conexao'
 import { progressoEdital } from './dominio'
 import { uuidv7 } from './ids'
 import { lerConfig, projecaoRecente } from './repositorios'
+import { pontosSql } from './formato'
 import { cutScores } from './schema'
 
 // ---------- notas de corte ----------
@@ -85,20 +87,31 @@ export async function painelBenchmark(b: Banco, agora: string): Promise<PainelBe
 
 export type PainelDesempenho = {
   hoje: string
+  /** 6.21: o formato mostrado; o desempenho é o líquido no Certo ou Errado e o acerto na múltipla escolha */
+  formato: Formato
+  /** régua do formato mostrado, em fração */
+  regua: number
+  /** formatos com baterias ou simulados registrados, o padrão do perfil primeiro */
+  formatos: Formato[]
   semanas: { inicio: string; blocos: Record<string, number> }[]
   disciplinas: { id: string; nome: string; bloco: string; al: number | null; variacaoPP: number | null; n: number }[]
 }
 
-export async function painelDesempenho(b: Banco, agora: string, semanas = 8): Promise<PainelDesempenho> {
+/** 6.21: cada formato em separado; sem formato pedido, o padrão do perfil. */
+export async function painelDesempenho(b: Banco, agora: string, formatoPedido?: Formato, semanas = 8): Promise<PainelDesempenho> {
   const hoje = diaDeEstudo(agora)
+  const cfg = await lerConfig(b)
+  const registrados = new Set((b.raw.prepare('select distinct formato as f from study_sessions where correct is not null').all() as { f: Formato }[]).map((r) => r.f))
+  const formatos = [cfg.formatoPadrao, ...(['ce', 'me'] as const).filter((f) => f !== cfg.formatoPadrao && registrados.has(f))]
+  const formato = formatoPedido ?? cfg.formatoPadrao
   const ini = somarDias(inicioDaSemana(hoje), -7 * (semanas - 1))
   const sessoes = b.raw
     .prepare(
-      `select s.dia_estudo as dia, d.block_id as chave, s.correct - s.wrong as liquida, s.correct + s.wrong + s.blank as n
+      `select s.dia_estudo as dia, d.block_id as chave, ${pontosSql('s')} as liquida, s.correct + s.wrong + s.blank as n
        from study_sessions s join disciplines d on d.id = s.discipline_id
-       where s.correct is not null and s.dia_estudo between ? and ?`
+       where s.correct is not null and s.formato = ? and s.dia_estudo between ? and ?`
     )
-    .all(ini, hoje) as { dia: string; chave: string; liquida: number; n: number }[]
+    .all(formato, ini, hoje) as { dia: string; chave: string; liquida: number; n: number }[]
   const serie = serieSemanal(sessoes, hoje, semanas).map((s) => ({ inicio: s.inicio, blocos: s.valores }))
 
   const agregado = (de: string, ate: string) =>
@@ -106,10 +119,10 @@ export async function painelDesempenho(b: Banco, agora: string, semanas = 8): Pr
       (
         b.raw
           .prepare(
-            `select discipline_id as id, sum(correct - wrong) as liquida, sum(correct + wrong + blank) as n
-             from study_sessions where correct is not null and dia_estudo between ? and ? group by discipline_id`
+            `select s.discipline_id as id, sum(${pontosSql('s')}) as liquida, sum(s.correct + s.wrong + s.blank) as n
+             from study_sessions s where s.correct is not null and s.formato = ? and s.dia_estudo between ? and ? group by s.discipline_id`
           )
-          .all(de, ate) as { id: string; liquida: number; n: number }[]
+          .all(formato, de, ate) as { id: string; liquida: number; n: number }[]
       ).map((r) => [r.id, r])
     )
   const atual = agregado(somarDias(hoje, -27), hoje)
@@ -118,6 +131,9 @@ export async function painelDesempenho(b: Banco, agora: string, semanas = 8): Pr
   const ds = b.raw.prepare('select id, nome, block_id as bloco from disciplines order by ordem').all() as { id: string; nome: string; bloco: string }[]
   return {
     hoje,
+    formato,
+    regua: formato === 'me' ? cfg.reguaMe : cfg.regua,
+    formatos,
     semanas: serie,
     disciplinas: ds.map((d) => ({ ...d, al: al(atual, d.id), variacaoPP: variacaoPP(al(atual, d.id), al(anterior, d.id)), n: atual.get(d.id)?.n ?? 0 }))
   }

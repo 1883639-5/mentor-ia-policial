@@ -1,4 +1,5 @@
 export * from './parametros'
+export * from './formato'
 export * from './cebraspe'
 export * from './simulado'
 export * from './tempo'

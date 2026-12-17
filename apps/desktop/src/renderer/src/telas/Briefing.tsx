@@ -119,7 +119,7 @@ export function Briefing() {
     },
     { rotulo: 'Estudo hoje', valor: horas(resumo.minutosHoje), cor: 'text-tx', barra: 'bg-gold', pct: Math.min(1, resumo.minutosHoje / 180), nota: `${nRegistros} ${nRegistros === 1 ? 'registro' : 'registros'}` },
     {
-      rotulo: 'Nota líquida projetada',
+      rotulo: p.formato === 'me' ? 'Nota projetada (acertos)' : 'Nota líquida projetada',
       valor: blocosSemDado === p.porBloco.length ? '—' : formatarNumero(p.total),
       cor: 'text-gold-tx',
       barra: 'bg-gold',
@@ -360,7 +360,7 @@ export function Briefing() {
           <div key={b.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm">
             <span className="w-24 font-medium">Bloco {b.id}</span>
             <span className="num flex-1 text-[13px] text-mu">{b.itens} itens</span>
-            <span className="num w-28 text-right text-[13px]">{b.AL === null ? 'sem dados' : `${formatarPct(b.AL)} líquido`}</span>
+            <span className="num w-28 text-right text-[13px]">{b.AL === null ? 'sem dados' : `${formatarPct(b.AL)} ${p.formato === 'me' ? 'de acerto' : 'líquido'}`}</span>
             <span className="num w-24 text-right font-bold">{b.projetada === null ? '—' : `${formatarNumero(b.projetada)} pts`}</span>
             <span className={cx('w-24 text-right text-xs', b.antigo ? 'text-al-tx' : 'text-mu')}>{b.antigo ? 'dado antigo' : b.AL === null ? '' : 'últimos 28 dias'}</span>
           </div>

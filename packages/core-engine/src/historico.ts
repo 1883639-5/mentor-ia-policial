@@ -1,5 +1,6 @@
 // SPEC 4.10 — Histórico de estudos: períodos e resumo. Funções puras; "hoje" chega por parâmetro.
 import { inicioDaSemana, somarDias } from './tempo'
+import { FORMATOS, pontos, type Formato } from './formato'
 
 export type TipoPeriodo = 'semana' | 'mes' | 'ano' | 'intervalo'
 export type Periodo = { tipo: TipoPeriodo; de: string; ate: string; rotulo: string }
@@ -60,14 +61,18 @@ export function deslocarPeriodo(p: Periodo, n: number): Periodo {
   return periodoDoHistorico('intervalo', p.de, { de: somarDias(p.de, tam * n), ate: somarDias(p.ate, tam * n) })
 }
 
-export type ItemResumo = { tipo: 'bateria' | 'tempo' | 'simulado'; dia: string; certas: number | null; erradas: number | null; brancos: number | null; duracaoMin: number }
+export type ItemResumo = { tipo: 'bateria' | 'tempo' | 'simulado'; dia: string; certas: number | null; erradas: number | null; brancos: number | null; duracaoMin: number; formato?: Formato }
+/** 6.21: desempenho de um formato: acerto líquido no Certo ou Errado, acerto na múltipla escolha. */
+export type DesempenhoDoFormato = { formato: Formato; questoes: number; valor: number }
 export type ResumoHistorico = {
   questoes: number
   certas: number
   erradas: number
   brancos: number
-  /** acerto líquido (C − E) ÷ N como fração; null sem questões */
+  /** acerto líquido (C − E) ÷ N das questões de Certo ou Errado, como fração; null sem elas */
   al: number | null
+  /** 6.21: um por formato presente, Certo ou Errado primeiro; os dois nunca se somam */
+  porFormato: DesempenhoDoFormato[]
   minutos: number
   dias: number
   registros: number
@@ -82,20 +87,27 @@ export function resumirHistorico(itens: ItemResumo[]): ResumoHistorico {
   let brancos = 0
   let minutos = 0
   const dias = new Set<string>()
+  const por: Record<Formato, { pontos: number; n: number }> = { ce: { pontos: 0, n: 0 }, me: { pontos: 0, n: 0 } }
   for (const i of itens) {
     certas += i.certas ?? 0
     erradas += i.erradas ?? 0
     brancos += i.brancos ?? 0
     minutos += i.duracaoMin
     dias.add(i.dia)
+    if (i.certas === null) continue
+    const f = por[i.formato ?? 'ce']
+    f.pontos += pontos({ certas: i.certas, erradas: i.erradas ?? 0 }, i.formato)
+    f.n += i.certas + (i.erradas ?? 0) + (i.brancos ?? 0)
   }
   const questoes = certas + erradas + brancos
+  const porFormato = FORMATOS.filter((f) => por[f].n > 0).map((f) => ({ formato: f, questoes: por[f].n, valor: por[f].pontos / por[f].n }))
   return {
     questoes,
     certas,
     erradas,
     brancos,
-    al: questoes ? (certas - erradas) / questoes : null,
+    al: por.ce.n ? por.ce.pontos / por.ce.n : null,
+    porFormato,
     minutos,
     dias: dias.size,
     registros: itens.length,

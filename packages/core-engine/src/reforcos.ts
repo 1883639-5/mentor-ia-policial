@@ -1,5 +1,6 @@
 // SPEC 6.2 — Reforços; 6.8 — reforços gerados pelo simulado.
 import type { Parametros } from './parametros'
+import { reguaDoFormato, type Formato } from './formato'
 import { FUSO, inicioDaSemana, somarDias, diaDeEstudo, inicioDoDiaUTC } from './tempo'
 
 export const NIVEIS_REFORCO = ['leve', 'medio', 'intenso'] as const
@@ -13,10 +14,14 @@ export const REGRAS_REFORCO: Record<NivelReforco, { duracaoMin: number; horas: n
 
 const ordem = (n: NivelReforco) => NIVEIS_REFORCO.indexOf(n)
 
-/** Avalia uma bateria (ou uma disciplina do simulado). Devolve null se não gera reforço. */
-export function avaliarReforco(b: { N: number; AL: number; w: number }, p: Parametros, nMin = p.nMinBateria): { nivel: NivelReforco; gapPp: number; promovido: boolean } | null {
-  if (b.N < nMin || b.AL >= p.regua) return null
-  const gapPp = (p.regua - b.AL) * 100
+/**
+ * Avalia uma bateria (ou uma disciplina do simulado). Devolve null se não gera reforço.
+ * 6.21: `AL` é o desempenho do formato (líquido ou acerto) e a régua é a do formato; sem formato, Certo ou Errado.
+ */
+export function avaliarReforco(b: { N: number; AL: number; w: number; formato?: Formato }, p: Parametros, nMin = p.nMinBateria): { nivel: NivelReforco; gapPp: number; promovido: boolean } | null {
+  const regua = reguaDoFormato(b.formato, p)
+  if (b.N < nMin || b.AL >= regua) return null
+  const gapPp = (regua - b.AL) * 100
   // Tolerância para evitar que 15,000000001 caia no nível de cima por arredondamento.
   const base: NivelReforco = gapPp <= 15 + 1e-9 ? 'leve' : gapPp <= 30 + 1e-9 ? 'medio' : 'intenso'
   const promovido = b.w >= p.pesoAlto - 1e-12 && base !== 'intenso'
@@ -58,7 +63,7 @@ export function inicioDaProximaSemanaUTC(agora: string, fuso = FUSO): string {
   return inicioDoDiaUTC(somarDias(inicioDaSemana(diaDeEstudo(agora, fuso)), 7), fuso)
 }
 
-export function reforcosDoSimulado(disciplinas: { disciplinaId: string; N: number; AL: number; w: number }[], p: Parametros): { disciplinaId: string; nivel: NivelReforco }[] {
+export function reforcosDoSimulado(disciplinas: { disciplinaId: string; N: number; AL: number; w: number; formato?: Formato }[], p: Parametros): { disciplinaId: string; nivel: NivelReforco }[] {
   const r: { disciplinaId: string; nivel: NivelReforco }[] = []
   for (const d of disciplinas) {
     const a = avaliarReforco(d, p, p.nMinSimuladoDisciplina)

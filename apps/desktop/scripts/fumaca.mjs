@@ -42,7 +42,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis'), 10: resolve(raiz, '../../docs/design/capturas/formato') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -151,6 +151,7 @@ try {
   verificar((await page.getByText('4 de 4 classificadas').count()) === 1, 'causas somam as erradas')
   verificar((await page.getByText('Equilibrado').count()) === 1, 'EX-01 classificado como equilibrado')
   verificar((await page.getByRole('heading', { name: 'Calculadora Cebraspe' }).count()) === 1, 'a calculadora leva o nome da banca do perfil')
+  verificar((await page.getByRole('button', { name: 'Certo ou Errado', pressed: true }).count()) === 1, '6.21: no PF a bateria começa em Certo ou Errado')
   await capturar('05-bateria')
   await page.keyboard.press('Control+Enter')
   await page.getByText(/nota líquida 10 em 20/).waitFor()
@@ -841,6 +842,103 @@ try {
   const reg = JSON.parse(readFileSync(join(dados, 'perfis.json'), 'utf8'))
   verificar(reg.ultimo === 'pf-agente' && reg.criados.join() === 'pf-agente,prf', 'perfis.json guarda o último usado e os criados')
   verificar(semStatus(), 'trocar de perfil também não grava o coruja-status.json')
+
+  // ───────── Formato de questão (SPEC 6.21, Etapa 6): perfil de múltipla escolha ─────────
+  saida = saidas[10]
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Civil do Paraná/ }).click()
+  await page.getByRole('heading', { name: 'Onde ficam os seus arquivos?' }).waitFor()
+  await page.getByRole('button', { name: 'Escolher' }).nth(1).click()
+  await page.getByText(pastaBackup).waitFor()
+  await page.getByRole('button', { name: /Continuar/ }).click()
+  for (const g of await page.getByRole('radiogroup').all()) await g.getByRole('radio', { name: /^2:/ }).click()
+  await page.getByRole('button', { name: /Continuar/ }).click()
+  verificar((await page.getByText('Régua da múltipla escolha (acerto)').count()) === 1, '6.21: no primeiro uso da PC-PR a régua é a da múltipla escolha')
+  verificar((await page.getByText('70%', { exact: true }).count()) >= 1, '6.21: a régua da múltipla escolha começa em 70%')
+  await capturar('01-primeiro-uso-regua-me', false)
+  await page.getByRole('button', { name: 'Começar a estudar' }).click()
+  await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+  verificar((await page.getByRole('button', { name: /^Concurso: PC-PR · Delegado/ }).count()) === 1, 'barra lateral mostra o perfil PC-PR')
+
+  // EX-38: 18 certas, 6 erradas e 1 em branco → acerto de 72%, acima da régua de 70%
+  await page.keyboard.press('Control+b')
+  await page.getByRole('heading', { name: 'Registrar bateria' }).waitFor()
+  verificar((await page.getByRole('button', { name: 'Múltipla escolha', pressed: true }).count()) === 1, '6.21: na PC-PR a bateria começa em múltipla escolha')
+  await page.getByLabel('Certas', { exact: true }).fill('18')
+  await page.getByLabel('Erradas', { exact: true }).fill('6')
+  await page.getByLabel('Em branco', { exact: true }).fill('1')
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Aumentar Desconhecimento' }).click()
+  const resultado = page.getByRole('region', { name: 'Resultado' })
+  verificar((await resultado.getByText('72%', { exact: true }).count()) === 1 && (await resultado.getByText('Acima da régua.').count()) === 1, 'EX-38: acerto de 72%, acima da régua')
+  verificar((await page.getByText('Agressividade', { exact: true }).count()) === 0, '6.21: sem calculadora de agressividade na múltipla escolha')
+  await capturar('02-bateria-me')
+  await page.keyboard.press('Control+Enter')
+  await page.getByText(/acerto de 72% \(18 de 25\)/).waitFor()
+  verificar((await page.getByRole('status', { name: 'Reforço gerado' }).count()) === 0, 'EX-38: sem reforço')
+
+  // EX-39: 13/0/7 → 65% (o em branco conta) → Leve; a mesma bateria em Certo ou Errado mostra a calculadora
+  await page.getByLabel('Certas', { exact: true }).fill('13')
+  await page.getByLabel('Erradas', { exact: true }).fill('0')
+  await page.getByLabel('Em branco', { exact: true }).fill('7')
+  verificar((await resultado.getByText('Abaixo da régua.').count()) === 1, 'EX-39: 65% fica abaixo da régua')
+  await page.getByRole('button', { name: 'Certo ou Errado' }).click()
+  verificar((await page.getByText('Agressividade', { exact: true }).count()) === 1, 'trocar para Certo ou Errado traz a calculadora de volta')
+  await page.getByRole('button', { name: 'Múltipla escolha' }).click()
+  await page.keyboard.press('Control+Enter')
+  await page.getByRole('status', { name: 'Reforço gerado' }).getByText('Reforço Leve').waitFor()
+  verificar(true, 'EX-39: bateria de múltipla escolha gera reforço Leve pela régua dela')
+  await capturar('03-bateria-me-reforco')
+
+  // Simulado em múltipla escolha
+  await page.keyboard.press('Control+s')
+  await page.getByRole('heading', { name: 'Lançar placar do simulado' }).waitFor()
+  verificar((await page.getByRole('button', { name: 'Múltipla escolha', pressed: true }).count()) === 1, '6.21: o simulado começa no formato do perfil')
+  await page.getByLabel('Título').fill('Simulado ME de fumaça')
+  await page.getByLabel('Certas em Português', { exact: true }).fill('7')
+  await page.getByLabel('Erradas em Português', { exact: true }).fill('2')
+  await page.getByLabel('Em branco em Português', { exact: true }).fill('1')
+  verificar((await page.getByRole('columnheader', { name: 'Acerto', exact: true }).count()) === 1, 'simulado de múltipla escolha mostra a coluna Acerto')
+  await capturar('04-simulado-me')
+  await page.keyboard.press('Control+Enter')
+  await page.getByText(/7 acertos de 10 \(70%\)/).waitFor()
+  verificar(true, 'simulado de múltipla escolha salvo com 7 acertos')
+
+  const itensME = (await page.evaluate(() => window.pf.historicoListar({ de: '2020-01-01', ate: '2099-12-31' }))).valor.itens
+  verificar(itensME.length === 3 && itensME.every((i) => i.formato === 'me'), 'baterias e simulado da PC-PR gravados em múltipla escolha')
+
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click()
+  await page.getByRole('heading', { name: 'Configurações', exact: true }).waitFor()
+  verificar((await page.getByText('Régua da múltipla escolha (acerto)').count()) >= 1, 'Configurações tem a régua da múltipla escolha')
+  await capturar('05-configuracoes-reguas')
+
+  await page.keyboard.press('Control+5')
+  await page.getByRole('heading', { name: 'Benchmark', exact: true }).waitFor()
+  await page.getByText(/acertos de \d+/).waitFor()
+  verificar(true, 'Benchmark da PC-PR projeta acertos')
+  await page.getByRole('button', { name: 'Desempenho', exact: true }).click()
+  await page.getByRole('heading', { name: /^Acerto por semana/ }).waitFor()
+  verificar((await page.getByRole('columnheader', { name: 'ACERTO', exact: true }).count()) === 1, 'Desempenho da PC-PR mostra o acerto')
+  await capturar('06-desempenho-me')
+  // uma bateria de Certo ou Errado na PC-PR: o painel passa a oferecer os dois formatos
+  const bateriaCE = await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'portugues', certas: 14, erradas: 4, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 4 }, duracaoMin: 20, source: 'manual', formato: 'ce' }))
+  verificar(bateriaCE.ok && bateriaCE.valor.resultado.formato === 'ce' && bateriaCE.valor.resultado.L === 10, 'na PC-PR, uma bateria pode ser de Certo ou Errado')
+  await page.keyboard.press('Control+7')
+  await page.getByRole('heading', { name: 'Histórico', exact: true }).waitFor()
+  await page.getByText('ACERTO · MÚLTIPLA ESCOLHA').waitFor()
+  verificar((await page.getByText('LÍQUIDO · CERTO OU ERRADO').count()) === 1, 'Histórico mostra um quadro por formato')
+  await capturar('07-historico-formatos')
+  await page.keyboard.press('Control+5')
+  await page.getByRole('button', { name: 'Desempenho', exact: true }).click()
+  await page.getByRole('group', { name: 'Formato das questões' }).waitFor()
+  await page.getByRole('group', { name: 'Formato das questões' }).getByRole('button', { name: 'Certo ou Errado' }).click()
+  await page.getByRole('heading', { name: /^Acerto líquido por semana/ }).waitFor()
+  verificar(true, 'Desempenho troca para Certo ou Errado sem somar os formatos')
+  await capturar('08-desempenho-ce-na-pcpr')
+
+  await seletor.click()
+  await popup.getByRole('button', { name: /Polícia Federal · Agente/ }).click()
+  await page.getByRole('button', { name: /^Concurso: PF · Agente/ }).waitFor()
+  verificar((await registros(page)) === antesPF, 'de volta ao PF depois da PC-PR: nada mudou')
 
   // Migração no app de verdade: volta o banco ao lugar antigo (como na versão anterior) e abre de novo
   const antesDeMudar = await registros(page)

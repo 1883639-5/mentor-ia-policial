@@ -1,5 +1,5 @@
 // SPEC 6.19 / 4.10 — Avaliação quinzenal do Coruja e o histórico (prévia aprovada em docs/design/previas/avaliacao).
-import { NOMES_CAUSAS, NOMES_TOM, formatarNumero, horasTexto, somarDias } from '@pf/core-engine'
+import { NOMES_CAUSAS, NOMES_TOM, chaveDoAssunto, formatarNumero, horasTexto, somarDias } from '@pf/core-engine'
 import { Check, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Avaliacao, AvaliacaoGravada, AvaliacaoResumo, TomAvaliacao } from '../../../shared/canais'
@@ -155,7 +155,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
     { r: 'Frequência', v: `${Math.round(d.frequenciaPct)}%`, n: `${d.diasEstudados} de ${d.diasComDisponibilidade} dias` },
     { r: 'Sequência', v: String(d.sequencia), n: d.sequencia === 1 ? 'dia seguido' : 'dias seguidos' },
     {
-      r: 'Acerto líquido',
+      r: d.formato === 'me' ? 'Acerto' : 'Acerto líquido',
       v: pct(d.al),
       n: (
         <>
@@ -206,7 +206,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
 
         <Secao n="03" id="assuntos" titulo="Assuntos que precisam de revisão">
           <Cartao>
-            {revisar.length === 0 && <p className={cx(linha, 'm-0 text-mu')}>Nenhuma matéria com amostra suficiente abaixo de 80% de acerto líquido.</p>}
+            {revisar.length === 0 && <p className={cx(linha, 'm-0 text-mu')}>Nenhuma matéria com amostra suficiente abaixo da faixa de ajuste fino (no Certo ou Errado, 80% de acerto líquido).</p>}
             {revisar.map((x) => {
               const [nome, cor] = NIVEL[x.nivel as keyof typeof NIVEL]
               return (
@@ -223,7 +223,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
                   <span className="num text-right text-xs whitespace-nowrap text-mu">
                     {pct(x.al)} · {x.questoes} q.
                   </span>
-                  {botaoSemana(`al:${x.disciplinaId}`)}
+                  {botaoSemana(chaveDoAssunto(x.disciplinaId, x.formato))}
                 </div>
               )
             })}

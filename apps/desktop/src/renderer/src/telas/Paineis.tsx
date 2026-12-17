@@ -1,12 +1,12 @@
 // SPEC 4.9 / 6.12 / 6.13 — painéis: Benchmark e Prontidão, Desempenho, Padrão de Erros, Jornada e Favoritas.
 // Gráficos em SVG puro, só com os tokens de tema (prévia da Fase 4 aprovada).
-import { NOMES_CAUSAS, formatarNumero, type Causa } from '@pf/core-engine'
+import { NOMES_CAUSAS, formatarNumero, type Causa, type Formato } from '@pf/core-engine'
 import { Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErros, PainelJornada } from '../../../shared/canais'
 import { pf } from '../api'
 import { Modal } from '../componentes/modal'
-import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
+import { Botao, Cartao, Segmentado, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado, type AbaPaineis as Aba } from '../estado'
 import { HistoricoAvaliacoes } from './Avaliacao'
 import { useContador } from '../componentes/animacao'
@@ -87,6 +87,8 @@ function Benchmark() {
   const { projecao, corte, prontidao: pr } = dados
   const total = projecao.itensProva
   const proj = projecao.completa ? projecao.total : null
+  // 6.21: o Benchmark usa o formato padrão do perfil; na múltipla escolha a projeção é de acertos
+  const me = projecao.formato === 'me'
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] gap-[18px]">
@@ -96,7 +98,7 @@ function Benchmark() {
           </h2>
           <div className="flex flex-wrap items-baseline gap-2.5">
             <span className="num text-[56px] leading-none font-bold tracking-[-2px] text-gold-tx">{projAnimada === null ? '—' : formatarNumero(Math.round(projAnimada * 10) / 10)}</span>
-            <span className="text-[15px] text-mu">líquidos de {total}</span>
+            <span className="text-[15px] text-mu">{me ? 'acertos' : 'líquidos'} de {total}</span>
           </div>
           {proj === null && <p className="m-0 text-[13px] text-mu">A projeção aparece quando os três blocos tiverem baterias ou simulados. Hoje ela usa só o que já foi lançado.</p>}
           <div className="flex flex-col gap-2">
@@ -127,7 +129,7 @@ function Benchmark() {
               <thead>
                 <tr className="text-left text-xs tracking-[0.5px] text-mu">
                   <th scope="col" className="border-b border-bd py-2 font-semibold">BLOCO</th>
-                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">ACERTO LÍQUIDO</th>
+                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">{me ? 'ACERTO' : 'ACERTO LÍQUIDO'}</th>
                   <th scope="col" className="border-b border-bd py-2 text-right font-semibold">ITENS</th>
                   <th scope="col" className="border-b border-bd py-2 text-right font-semibold">PROJEÇÃO</th>
                 </tr>
@@ -147,7 +149,9 @@ function Benchmark() {
               </tbody>
             </table>
           </div>
-          <p className="m-0 text-[13px] leading-normal text-mu">Acerto líquido = (certas − erradas) ÷ itens, somando baterias e simulados do bloco nos últimos 28 dias. Bloco sem dados no período usa a última janela com dados.</p>
+          <p className="m-0 text-[13px] leading-normal text-mu">
+            {me ? 'Acerto = certas ÷ itens, somando baterias e simulados de múltipla escolha' : 'Acerto líquido = (certas − erradas) ÷ itens, somando baterias e simulados de Certo ou Errado'} do bloco nos últimos 28 dias, o formato padrão do perfil. Bloco sem dados no período usa a última janela com dados.
+          </p>
         </Cartao>
 
         <Cartao aria-labelledby="h-pront" className="flex flex-col gap-4 p-6">
@@ -187,7 +191,7 @@ function Benchmark() {
         ))}
         <Botao onClick={() => setCadastro(true)}>Cadastrar nota de corte</Botao>
       </Cartao>
-      {cadastro && <ModalCorte total={total} onFechar={() => setCadastro(false)} onSalvo={() => (setCadastro(false), recarregar())} />}
+      {cadastro && <ModalCorte total={total} me={me} onFechar={() => setCadastro(false)} onSalvo={() => (setCadastro(false), recarregar())} />}
     </>
   )
 }
@@ -206,7 +210,7 @@ function ExcluirCorte({ nota, aoExcluir }: { nota: NotaCorte; aoExcluir(): void 
   )
 }
 
-function ModalCorte({ total, onFechar, onSalvo }: { total: number; onFechar(): void; onSalvo(): void }) {
+function ModalCorte({ total, me, onFechar, onSalvo }: { total: number; me: boolean; onFechar(): void; onSalvo(): void }) {
   const { avisar } = useEstado()
   const [ano, setAno] = useState('')
   const { atual } = usePerfis()
@@ -222,7 +226,7 @@ function ModalCorte({ total, onFechar, onSalvo }: { total: number; onFechar(): v
   return (
     <Modal titulo="Cadastrar nota de corte" onFechar={onFechar}>
       <form onSubmit={salvar} className="flex flex-col gap-3.5">
-        <p className="m-0 text-[13px] leading-normal text-mu">A nota líquida do último corte (certas − erradas), de 0 a {total}. Use o resultado oficial do concurso que você quer como referência.</p>
+        <p className="m-0 text-[13px] leading-normal text-mu">{me ? 'A nota do último corte (acertos)' : 'A nota líquida do último corte (certas − erradas)'}, de 0 a {total}. Use o resultado oficial do concurso que você quer como referência.</p>
         <label className="flex flex-col gap-1.5 text-[13px] text-mu">
           Ano do concurso
           <input className={campoBase} inputMode="numeric" value={ano} onChange={(e) => setAno(e.target.value)} placeholder="2021" required />
@@ -232,7 +236,7 @@ function ModalCorte({ total, onFechar, onSalvo }: { total: number; onFechar(): v
           <input className={campoBase} value={cargo} onChange={(e) => setCargo(e.target.value)} required />
         </label>
         <label className="flex flex-col gap-1.5 text-[13px] text-mu">
-          Nota líquida de corte
+          {me ? 'Nota de corte (acertos)' : 'Nota líquida de corte'}
           <input className={campoBase} inputMode="decimal" value={nota} onChange={(e) => setNota(e.target.value)} placeholder="70,0" required />
         </label>
         <label className="flex flex-col gap-1.5 text-[13px] text-mu">
@@ -289,15 +293,34 @@ const BLOCOS = [
   { id: 'III', cor: 'var(--ok)', traco: '2 5' }
 ] as const
 
+/** 6.21: cada formato em separado; o padrão do perfil primeiro. */
 function Desempenho() {
-  const { dados } = useCarregar(() => pf('painelDesempenho'))
+  const [formato, setFormato] = useState<Formato | undefined>(undefined)
+  return <DesempenhoDoFormato key={formato ?? 'padrao'} formato={formato} onFormato={setFormato} />
+}
+
+function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefined; onFormato(f: Formato): void }) {
+  const { dados } = useCarregar(() => pf('painelDesempenho', formato))
   if (!dados) return <div aria-busy="true" className="h-64" />
+  const me = dados.formato === 'me'
+  const corte = me ? dados.regua : 0.5
   return (
     <>
+      {dados.formatos.length > 1 && (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <Segmentado
+            rotulo="Formato das questões"
+            valor={dados.formato}
+            onChange={onFormato}
+            opcoes={dados.formatos.map((f) => ({ v: f, r: f === 'me' ? 'Múltipla escolha' : 'Certo ou Errado' }))}
+          />
+          <span className="text-[13px] text-mu">{me ? 'Acerto = certas ÷ questões; o erro não desconta.' : 'Acerto líquido = (certas − erradas) ÷ questões.'} Os dois formatos não se somam.</span>
+        </div>
+      )}
       <Cartao aria-labelledby="h-blocos" className="flex flex-col gap-3 px-6 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="h-blocos" className="m-0 text-[15px] font-bold">
-            Acerto líquido por semana, por bloco
+            {me ? 'Acerto' : 'Acerto líquido'} por semana, por bloco
           </h2>
           <span className="text-[13px] text-mu">semana fechada de segunda a domingo</span>
         </div>
@@ -315,7 +338,7 @@ function Desempenho() {
             <thead>
               <tr className="text-left text-xs tracking-[0.5px] text-mu">
                 <th scope="col" className="border-b border-bd px-5 py-2 font-semibold">DISCIPLINA</th>
-                <th scope="col" className="w-2/5 border-b border-bd px-3 py-2 font-semibold">ACERTO LÍQUIDO</th>
+                <th scope="col" className="w-2/5 border-b border-bd px-3 py-2 font-semibold">{me ? 'ACERTO' : 'ACERTO LÍQUIDO'}</th>
                 <th scope="col" className="border-b border-bd px-3 py-2 text-right font-semibold">VARIAÇÃO</th>
                 <th scope="col" className="border-b border-bd px-5 py-2 text-right font-semibold">QUESTÕES</th>
               </tr>
@@ -329,7 +352,7 @@ function Desempenho() {
                   <td className="border-b border-bd px-3 py-[7px]">
                     <div className="flex items-center gap-2.5">
                       <div className="h-2 flex-1 rounded bg-neutro-bg">
-                        <div className={cx('an-barra h-2 rounded', (d.al ?? 0) < 0.5 ? 'bg-al' : 'bg-ok')} style={{ width: `${Math.max(0, Math.min(1, d.al ?? 0)) * 100}%` }} />
+                        <div className={cx('an-barra h-2 rounded', (d.al ?? 0) < corte ? 'bg-al' : 'bg-ok')} style={{ width: `${Math.max(0, Math.min(1, d.al ?? 0)) * 100}%` }} />
                       </div>
                       <b className="num w-12 text-right">{pct(d.al)}</b>
                     </div>
@@ -382,7 +405,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
     .filter(Boolean)
     .join(', ')
   return (
-    <svg viewBox="0 0 880 230" width="100%" role="img" aria-label={`Acerto líquido semanal: ${resumo}`} className="block max-h-[260px]">
+    <svg viewBox="0 0 880 230" width="100%" role="img" aria-label={`${d.formato === 'me' ? 'Acerto' : 'Acerto líquido'} semanal: ${resumo}`} className="block max-h-[260px]">
       <g fontFamily="JetBrains Mono, monospace" fontSize="11" style={{ fill: 'var(--mu)' }}>
         {marcas.map((m) => (
           <g key={m}>

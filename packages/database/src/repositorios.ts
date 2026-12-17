@@ -11,6 +11,7 @@ import {
   notaProjetada,
   progressoSemana,
   type Causa,
+  type Formato,
   type LinhaPlacar,
   type ResultadoBateria,
   type ResultadoSimulado
@@ -18,6 +19,7 @@ import {
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
 import { CONFIG_PADRAO, type Config } from './seed'
+import { pontosSql } from './formato'
 import { availability, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
 
 // ---------- configurações ----------
@@ -109,6 +111,8 @@ export type EntradaBateria = {
   /** Instante UTC de início; sem ele, usa agora − duração. */
   iniciadaEm?: string
   source?: 'cronometro' | 'manual'
+  /** 6.21: sem formato, vale o padrão do perfil */
+  formato?: Formato
 }
 
 /** Estudo lançado depois pode ter qualquer data passada, mas não futura (folga de 5 min para relógios diferentes). */
@@ -129,7 +133,8 @@ async function inserirCausas(b: Banco, sessionId: string, causas: Partial<Record
 }
 
 export async function registrarBateria(b: Banco, e: EntradaBateria, agora: string): Promise<{ id: string; resultado: ResultadoBateria }> {
-  const resultado = calcularBateria({ certas: e.certas, erradas: e.erradas, brancos: e.brancos })
+  const formato = e.formato ?? (await lerConfig(b)).formatoPadrao
+  const resultado = calcularBateria({ certas: e.certas, erradas: e.erradas, brancos: e.brancos }, undefined, formato)
   const v = validarCausas(e.erradas, e.causas)
   if (!v.ok) throw new Error(`Classifique as ${e.erradas} erradas: a soma das causas está em ${v.soma}.`)
   validarDuracao(e.duracaoMin)
@@ -148,6 +153,7 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
       correct: e.certas,
       wrong: e.erradas,
       blank: e.brancos,
+      formato,
       reviewedBefore: e.revisouAntes,
       gabaritoTiming: e.gabarito,
       createdAt: agora
@@ -222,6 +228,7 @@ export type SessaoListada = {
   certas: number | null
   erradas: number | null
   brancos: number | null
+  formato: Formato
   simuladoId: string | null
   simuladoTitulo: string | null
 }
@@ -238,6 +245,7 @@ export async function listarSessoesDoDia(b: Banco, dia: string): Promise<SessaoL
       certas: studySessions.correct,
       erradas: studySessions.wrong,
       brancos: studySessions.blank,
+      formato: studySessions.formato,
       simuladoId: studySessions.simuladoId,
       simuladoTitulo: simulados.titulo
     })
@@ -255,6 +263,8 @@ export type EntradaSimulado = {
   data: string
   duracaoMin?: number | null
   arquivo?: string | null
+  /** 6.21: vale para todas as disciplinas; sem formato, o padrão do perfil */
+  formato?: Formato
   linhas: { disciplinaId: string; certas: number; erradas: number; brancos: number; causas?: Partial<Record<Causa, number>> }[]
 }
 
@@ -287,7 +297,8 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
     return { disciplinaId: l.disciplinaId, bloco: d.bloco, certas: l.certas, erradas: l.erradas, brancos: l.brancos }
   })
   const cfg = await lerConfig(b)
-  const resultado = calcularSimulado(linhas, await listarBlocos(b), cfg.itensProva)
+  const formato = e.formato ?? cfg.formatoPadrao
+  const resultado = calcularSimulado(linhas, await listarBlocos(b), cfg.itensProva, formato)
   if (resultado.erros.length) throw new Error(resultado.erros.join(' '))
   for (const l of e.linhas) {
     if (l.causas && Object.values(l.causas).some(Boolean)) {
@@ -302,7 +313,7 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
   const validas = e.linhas.filter((l) => l.certas + l.erradas + l.brancos > 0)
   const duracoes = dividirDuracao(e.duracaoMin ?? 0, validas.map((l) => l.certas + l.erradas + l.brancos))
   await b.transacao(async () => {
-    await b.orm.insert(simulados).values({ id, titulo, data: e.data, durationMin: e.duracaoMin ?? null, filePath: e.arquivo ?? null, createdAt: agora })
+    await b.orm.insert(simulados).values({ id, titulo, data: e.data, durationMin: e.duracaoMin ?? null, filePath: e.arquivo ?? null, formato, createdAt: agora })
     for (const [i, l] of validas.entries()) {
       const sid = uuidv7(Date.parse(agora))
       await b.orm.insert(studySessions).values({
@@ -316,6 +327,7 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
         correct: l.certas,
         wrong: l.erradas,
         blank: l.brancos,
+        formato,
         reviewedBefore: false,
         createdAt: agora
       })
@@ -325,7 +337,8 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
   return { id, resultado }
 }
 
-export type SimuladoListado = { id: string; titulo: string; data: string; duracaoMin: number | null; N: number; L: number }
+/** L = pontos do formato: líquidos no Certo ou Errado, acertos na múltipla escolha (6.21). */
+export type SimuladoListado = { id: string; titulo: string; data: string; duracaoMin: number | null; formato: Formato; N: number; L: number }
 
 export async function listarSimulados(b: Banco): Promise<SimuladoListado[]> {
   return b.orm
@@ -334,8 +347,9 @@ export async function listarSimulados(b: Banco): Promise<SimuladoListado[]> {
       titulo: simulados.titulo,
       data: simulados.data,
       duracaoMin: simulados.durationMin,
+      formato: simulados.formato,
       N: sql<number>`coalesce(sum(${studySessions.correct} + ${studySessions.wrong} + ${studySessions.blank}), 0)`,
-      L: sql<number>`coalesce(sum(${studySessions.correct} - ${studySessions.wrong}), 0)`
+      L: sql<number>`coalesce(sum(case when ${simulados.formato} = 'me' then ${studySessions.correct} else ${studySessions.correct} - ${studySessions.wrong} end), 0)`
     })
     .from(simulados)
     .leftJoin(studySessions, eq(studySessions.simuladoId, simulados.id))
@@ -362,23 +376,27 @@ export type ResumoBriefing = {
   minutosSemana: number
   metaSemanaMin: number
   progressoSemana: number | null
-  projecao: { total: number; completa: boolean; itensProva: number; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }
+  projecao: { formato: Formato; total: number; completa: boolean; itensProva: number; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }
   sessoesHoje: SessaoListada[]
 }
 
 type Agg = { bloco: string; liquida: number; n: number }
 
-/** 6.12: janela de 28 dias; bloco sem dados usa a última janela de 28 dias que tem dados ("dado antigo"). */
-export async function projecaoRecente(b: Banco, hoje: string): Promise<{ total: number; completa: boolean; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }> {
+/**
+ * 6.12: janela de 28 dias; bloco sem dados usa a última janela de 28 dias que tem dados ("dado antigo").
+ * 6.21: só o formato padrão do perfil entra; na múltipla escolha a projeção é de acertos.
+ */
+export async function projecaoRecente(b: Banco, hoje: string): Promise<{ formato: Formato; total: number; completa: boolean; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }> {
+  const formato = (await lerConfig(b)).formatoPadrao
   const agregar = (de: string, ate: string, bloco?: string): Agg[] =>
     b.raw
       .prepare(
-        `select d.block_id as bloco, sum(s.correct - s.wrong) as liquida, sum(s.correct + s.wrong + s.blank) as n
+        `select d.block_id as bloco, sum(${pontosSql('s')}) as liquida, sum(s.correct + s.wrong + s.blank) as n
          from study_sessions s join disciplines d on d.id = s.discipline_id
-         where s.correct is not null and s.dia_estudo between ? and ? ${bloco ? 'and d.block_id = ?' : ''}
+         where s.correct is not null and s.formato = ? and s.dia_estudo between ? and ? ${bloco ? 'and d.block_id = ?' : ''}
          group by d.block_id`
       )
-      .all(...(bloco ? [de, ate, bloco] : [de, ate])) as Agg[]
+      .all(...(bloco ? [formato, de, ate, bloco] : [formato, de, ate])) as Agg[]
 
   const recentes = new Map(agregar(somarDias(hoje, -27), hoje).map((a) => [a.bloco, a]))
   const listaBlocos = await listarBlocos(b)
@@ -386,8 +404,8 @@ export async function projecaoRecente(b: Banco, hoje: string): Promise<{ total: 
   for (const bl of listaBlocos) {
     if (recentes.has(bl.id)) continue
     const ultimo = b.raw
-      .prepare('select max(s.dia_estudo) as dia from study_sessions s join disciplines d on d.id = s.discipline_id where s.correct is not null and d.block_id = ?')
-      .get(bl.id) as { dia: string | null }
+      .prepare('select max(s.dia_estudo) as dia from study_sessions s join disciplines d on d.id = s.discipline_id where s.correct is not null and s.formato = ? and d.block_id = ?')
+      .get(formato, bl.id) as { dia: string | null }
     if (!ultimo.dia) continue
     const a = agregar(somarDias(ultimo.dia, -27), ultimo.dia, bl.id)[0]
     if (a) {
@@ -396,7 +414,7 @@ export async function projecaoRecente(b: Banco, hoje: string): Promise<{ total: 
     }
   }
   const p = notaProjetada(listaBlocos.map((bl) => ({ id: bl.id, itens: bl.itens, liquida: recentes.get(bl.id)?.liquida ?? 0, N: recentes.get(bl.id)?.n ?? 0 })))
-  return { total: p.total, completa: p.completa, porBloco: p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) })) }
+  return { formato, total: p.total, completa: p.completa, porBloco: p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) })) }
 }
 
 export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
@@ -418,7 +436,7 @@ export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBri
     minutosSemana,
     metaSemanaMin: disp.reduce((a, m) => a + m, 0),
     progressoSemana: progressoSemana(minutosSemana, disp),
-    projecao: { total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco },
+    projecao: { formato: p.formato, total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco },
     sessoesHoje: await listarSessoesDoDia(b, hoje)
   }
 }

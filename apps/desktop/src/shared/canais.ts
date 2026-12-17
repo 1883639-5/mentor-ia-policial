@@ -171,6 +171,8 @@ export type Onboarding = {
   pastaMateriais: string
   pastaBackup: string
   regua: number
+  /** 6.21: num perfil de múltipla escolha, a régua dela */
+  reguaMe?: number
   niveis: Record<string, number>
   disponibilidade: number[]
 }
@@ -233,7 +235,8 @@ export type ApiPf = {
   bizuLer(alvo: AlvoBizu): Promise<Resposta<string>>
   bizuSalvar(alvo: AlvoBizu, markdown: string): Promise<Resposta<null>>
   painelBenchmark(): Promise<Resposta<PainelBenchmark>>
-  painelDesempenho(): Promise<Resposta<PainelDesempenho>>
+  /** 6.21: sem formato, o padrão do perfil */
+  painelDesempenho(formato?: 'ce' | 'me'): Promise<Resposta<PainelDesempenho>>
   painelErros(): Promise<Resposta<PainelErros>>
   painelJornada(): Promise<Resposta<PainelJornada>>
   notasCorteListar(): Promise<Resposta<NotaCorte[]>>

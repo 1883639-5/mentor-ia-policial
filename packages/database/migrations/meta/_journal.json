@@ -57,6 +57,13 @@
       "when": 1797377535111,
       "tag": "0007_right_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797515747556,
+      "tag": "0008_absent_sphinx",
+      "breakpoints": true
     }
   ]
 }

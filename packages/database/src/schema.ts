@@ -2,6 +2,9 @@
 import { sql } from 'drizzle-orm'
 import { check, index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
+/** SPEC 6.21 — formato de questão (o mesmo de @pf/core-engine; repetido aqui para o drizzle-kit ler o esquema sozinho) */
+export const FORMATOS = ['ce', 'me'] as const
+
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   valueJson: text('value_json').notNull()
@@ -77,6 +80,8 @@ export const simulados = sqliteTable('simulados', {
   data: text('data').notNull(),
   durationMin: integer('duration_min'),
   filePath: text('file_path'),
+  /** 6.21: Certo ou Errado (ce) ou múltipla escolha (me); vale para todas as disciplinas do simulado */
+  formato: text('formato', { enum: FORMATOS }).notNull().default('ce'),
   createdAt: text('created_at').notNull()
 })
 
@@ -100,6 +105,8 @@ export const studySessions = sqliteTable(
     correct: integer('correct'),
     wrong: integer('wrong'),
     blank: integer('blank'),
+    /** 6.21: formato da bateria; registros antigos e sessões só de tempo ficam 'ce' */
+    formato: text('formato', { enum: FORMATOS }).notNull().default('ce'),
     reviewedBefore: integer('reviewed_before', { mode: 'boolean' }),
     gabaritoTiming: text('gabarito_timing', { enum: GABARITO_TIMINGS }),
     createdAt: text('created_at').notNull()

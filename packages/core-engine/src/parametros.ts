@@ -3,6 +3,8 @@
 export type Parametros = {
   regua: number
   reguaFalsoDominio: number
+  /** 6.21: régua da múltipla escolha (acerto), separada da de Certo ou Errado */
+  reguaMe: number
   nMinBateria: number
   nMinSimuladoDisciplina: number
   arenaMinDia: number
@@ -13,6 +15,7 @@ export type Parametros = {
 export const PARAMETROS_PADRAO: Parametros = {
   regua: 0.6,
   reguaFalsoDominio: 0.7,
+  reguaMe: 0.7,
   nMinBateria: 10,
   nMinSimuladoDisciplina: 8,
   arenaMinDia: 15,

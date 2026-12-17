@@ -1,8 +1,9 @@
 // SPEC 6.3 — Detector de Falso Domínio (rebaixamento e recuperação do nível efetivo).
 import type { Parametros } from './parametros'
+import { reguaDeDominio, type Formato } from './formato'
 
-/** Bateria de uma disciplina. A lista chega da mais recente para a mais antiga. */
-export type BateriaFD = { id: string; N: number; certas: number; erradas: number; reviseiAntes: boolean }
+/** Bateria de uma disciplina. A lista chega da mais recente para a mais antiga. Sem formato, Certo ou Errado (6.21). */
+export type BateriaFD = { id: string; N: number; certas: number; erradas: number; reviseiAntes: boolean; formato?: Formato }
 
 export type EntradaFD = {
   nivelDeclarado: number | null
@@ -12,7 +13,8 @@ export type EntradaFD = {
   ultimoGatilho?: string[]
 }
 
-export type DecisaoFD = { tipo: 'rebaixar' | 'recuperar'; de: number; para: number; sessoes: string[]; motivo: string }
+/** `limite`: a régua de domínio usada (fração), para a tela dizer o que falta para recuperar (6.21). */
+export type DecisaoFD = { tipo: 'rebaixar' | 'recuperar'; de: number; para: number; sessoes: string[]; motivo: string; limite: number }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const lista = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs.at(-1)}`)
@@ -22,12 +24,15 @@ export function avaliarFalsoDominio(e: EntradaFD, p: Parametros): DecisaoFD | nu
   const declarado = e.nivelDeclarado
   const efetivo = e.nivelEfetivo ?? declarado
   if (declarado == null || efetivo == null) return null
-  const validas = e.baterias.filter((b) => b.N >= p.nMinBateria).map((b) => ({ ...b, AL: (b.certas - b.erradas) / b.N }))
-  const limite = p.reguaFalsoDominio
+  // 6.21: cada bateria no desempenho e na régua de domínio do seu formato (Certo ou Errado: líquido e 70%).
+  const validas = e.baterias
+    .filter((b) => b.N >= p.nMinBateria)
+    .map((b) => ({ ...b, AL: (b.formato === 'me' ? b.certas : b.certas - b.erradas) / b.N, limite: reguaDeDominio(b.formato, p) }))
+  const limite = validas[0]?.limite ?? p.reguaFalsoDominio
 
   // Gatilho: declarado 3 ou 4 e as duas válidas mais recentes sem revisão e abaixo da régua.
   const duas = validas.slice(0, 2)
-  if (declarado >= 3 && duas.length === 2 && duas.every((b) => !b.reviseiAntes && b.AL < limite) && efetivo > 1) {
+  if (declarado >= 3 && duas.length === 2 && duas.every((b) => !b.reviseiAntes && b.AL < b.limite) && efetivo > 1) {
     const sessoes = duas.map((b) => b.id)
     if (mesmas(sessoes, e.ultimoGatilho)) return null
     return {
@@ -35,13 +40,14 @@ export function avaliarFalsoDominio(e: EntradaFD, p: Parametros): DecisaoFD | nu
       de: efetivo,
       para: Math.max(1, efetivo - 1),
       sessoes,
+      limite,
       motivo: `Falso domínio: duas baterias seguidas abaixo de ${pct(limite)} sem revisar antes (${lista(duas.map((b) => pct(b.AL)))}).`
     }
   }
 
   // Recuperação: as três válidas mais recentes com AL ≥ régua, até o declarado.
   const tres = validas.slice(0, 3)
-  if (efetivo < declarado && tres.length === 3 && tres.every((b) => b.AL >= limite - 1e-9)) {
+  if (efetivo < declarado && tres.length === 3 && tres.every((b) => b.AL >= b.limite - 1e-9)) {
     const sessoes = tres.map((b) => b.id)
     if (mesmas(sessoes, e.ultimoGatilho)) return null
     return {
@@ -49,6 +55,7 @@ export function avaliarFalsoDominio(e: EntradaFD, p: Parametros): DecisaoFD | nu
       de: efetivo,
       para: Math.min(declarado, efetivo + 1),
       sessoes,
+      limite,
       motivo: `Recuperação: três baterias seguidas com ${pct(limite)} ou mais (${lista(tres.map((b) => pct(b.AL)))}).`
     }
   }

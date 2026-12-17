@@ -18,7 +18,11 @@ export const CONFIG_PADRAO = {
   pastaMateriais: '',
   pastaBackup: '',
   regua: 0.6,
-  tema: 'escuro' as 'escuro' | 'claro',
+  /** SPEC 6.21: régua da múltipla escolha (acerto), separada da de Certo ou Errado */
+  reguaMe: 0.7,
+  /** SPEC 6.21: formato padrão das questões, copiado do perfil ativo a cada abertura */
+  formatoPadrao: 'ce' as 'ce' | 'me',
+  tema:'escuro' as 'escuro' | 'claro',
   barraRecolhida: false,
   onboardingConcluido: false,
   ultimoBackupEm: '' as string,

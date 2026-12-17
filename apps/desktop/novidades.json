@@ -1,5 +1,27 @@
 [
   {
+    "versao": "0.3.0",
+    "data": "2026-12-17",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "Baterias e simulados agora têm formato: Certo ou Errado ou Múltipla escolha. O padrão vem do concurso, e você muda no registro quando a questão for de outra banca."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Na múltipla escolha, o desempenho é o acerto (certas ÷ total): o erro não desconta e o em branco conta no total. Ela tem régua própria, de 70%, ajustável em Configurações."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Reforços, falso domínio e avaliação quinzenal usam a régua do formato de cada bateria. Para quem só usa Certo ou Errado, nada muda."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Painéis e Histórico mostram cada formato em separado, e a edição de uma bateria permite corrigir o formato."
+      }
+    ]
+  },
+  {
     "versao": "0.2.0",
     "data": "2026-12-16",
     "itens": [
