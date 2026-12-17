@@ -342,6 +342,25 @@ export const errorNotebookEntries = sqliteTable(
   (t) => [index('error_notebook_documento').on(t.documentId)]
 )
 
+/** Por que a questão foi errada (caderno de erros do app). */
+export const MOTIVOS_ERRO = ['nao_sabia', 'confundi', 'li_errado', 'falta_tempo', 'chute'] as const
+
+/** Caderno de erros do app: cada erro anotado à mão (o `error_notebook_entries` acima é o dos .docx importados). */
+export const cadernoErros = sqliteTable(
+  'caderno_erros',
+  {
+    id: text('id').primaryKey(),
+    disciplineId: text('discipline_id').notNull().references(() => disciplines.id),
+    topicId: text('topic_id').references(() => topics.id, { onDelete: 'set null' }),
+    motivo: text('motivo', { enum: MOTIVOS_ERRO }).notNull(),
+    enunciado: text('enunciado').notNull(),
+    respostaCerta: text('resposta_certa'),
+    anotacao: text('anotacao'),
+    createdAt: text('created_at').notNull()
+  },
+  (t) => [index('caderno_erros_disciplina').on(t.disciplineId), index('caderno_erros_topico').on(t.topicId), check('enunciado_nao_vazio', sql`length(trim(${t.enunciado})) > 0`)]
+)
+
 /** SPEC 6.16: o planejamento ativo (modo, matérias, conteúdo). Só um com ativo = true. */
 export const planejamentos = sqliteTable('planejamentos', {
   id: text('id').primaryKey(),

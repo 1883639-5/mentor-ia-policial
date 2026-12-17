@@ -8,6 +8,10 @@
       },
       {
         "tipo": "novidade",
+        "texto": "Caderno de erros (Ctrl E): anote cada questão errada com a matéria, o tópico, o motivo, o enunciado, a resposta certa e uma anotação, e filtre por matéria, tópico e motivo."
+      },
+      {
+        "tipo": "novidade",
         "texto": "Com o cronômetro correndo, um cartão no canto inferior direito mostra que ele está ativo quando você vai para outra página, com o tempo, o botão Pausar e o atalho de volta ao Foco."
       },
       {

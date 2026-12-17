@@ -1,7 +1,11 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
-/** Diálogo modal com foco inicial, Esc e clique fora. */
+/**
+ * Diálogo modal com foco inicial, Esc e clique fora. Vai para o `body` (portal): a animação de entrada das telas
+ * (`an-tela`, com transform) faria o `fixed` ficar preso ao tamanho do conteúdo em telas curtas.
+ */
 export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: string; onFechar(): void; children: ReactNode; largura?: number }) {
   const caixa = useRef<HTMLDivElement>(null)
   const fechar = useRef(onFechar)
@@ -23,7 +27,7 @@ export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: s
       antes?.focus()
     }
   }, [])
-  return (
+  return createPortal(
     <div className="an-veu fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-veu p-10" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
       <div ref={caixa} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: largura }} className="an-caixa flex max-w-full flex-col gap-3.5 rounded-xl border border-bd bg-sf p-5 shadow-sombra">
         <div className="flex items-center justify-between gap-3">
@@ -34,6 +38,7 @@ export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: s
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

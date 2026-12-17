@@ -64,7 +64,7 @@ export function Materiais() {
       )}
       {indexador?.erro && <Cartao className="border-al px-4 py-3 text-sm text-al-tx">{indexador.erro}</Cartao>}
       <nav aria-label="Materiais" className="flex w-fit rounded-lg border border-bd bg-sf p-[3px]">
-        {([['busca', 'Busca'], ['caderno', 'Caderno de Erros']] as const).map(([id, nome]) => (
+        {([['busca', 'Busca'], ['caderno', 'Cadernos .docx']] as const).map(([id, nome]) => (
           <button key={id} type="button" aria-current={aba === id ? 'page' : undefined} onClick={() => setAba(id)} className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', aba === id ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}>
             {nome}
           </button>

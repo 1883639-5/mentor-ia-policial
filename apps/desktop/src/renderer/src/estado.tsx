@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 

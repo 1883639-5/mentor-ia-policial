@@ -302,6 +302,25 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
     veja: ['bateria', 'registrar-tempo']
   },
   {
+    id: 'caderno-erros',
+    grupo: 'Estudar e registrar',
+    titulo: 'Caderno de erros',
+    texto: `O **Caderno de erros** (Ctrl E) guarda as questões que você errou, para rever antes da prova.
+
+## O que anotar
+- **Matéria** e **tópico do edital** (o tópico é opcional).
+- **Por que errei**: não sabia, confundi, li errado, falta de tempo ou chute.
+- **Enunciado**, ou um resumo dele, a **resposta certa** e uma **anotação** sua (as duas últimas são opcionais).
+
+## Encontrar os erros
+- Filtre por **matéria** e, depois de escolher a matéria, por **tópico**. Dá para filtrar também pelo motivo e trocar a ordem.
+- Os contadores mostram quantos erros há de cada motivo com a matéria e o tópico escolhidos. Clique num contador para ver só aquele motivo.
+- O lápis edita um erro; a lixeira exclui.
+
+Cada concurso tem o próprio caderno. Os Cadernos de Erros em .docx que você guarda na pasta de materiais continuam em **Materiais**, na aba **Cadernos .docx**.`,
+    veja: ['bateria', 'materiais']
+  },
+  {
     id: 'bateria',
     grupo: 'Estudar e registrar',
     titulo: `Bateria de questões e ${calculadora}`,
@@ -493,7 +512,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
 - A indexação roda ao abrir o app, a cada 30 min e pelo botão **Reindexar**, sem travar a tela.
 - PDF escaneado (sem texto) aparece marcado: a busca não o alcança.
 - Atalhos do Google Docs precisam ser baixados como .docx na mesma pasta.
-- O **Caderno de Erros** (.docx) é separado em uma entrada por questão, e cada uma pode virar rascunho de flashcard.`,
+- Os **Cadernos de Erros em .docx** (aba **Cadernos .docx**) são separados em uma entrada por questão, e cada uma pode virar rascunho de flashcard. Para anotar erros direto no app, use o **Caderno de erros** (Ctrl E).`,
     veja: ['arena']
   },
 

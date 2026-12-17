@@ -27,6 +27,11 @@ import type {
   ResumoArena,
   DocumentoIndexado,
   EntradaCaderno,
+  DadosErro,
+  ErroCaderno,
+  FiltroErros,
+  ListaErros,
+  MotivoErro,
   EstadoIndice,
   Favorita,
   NotaCorte,
@@ -120,6 +125,11 @@ export const CANAIS = {
   materiaisReindexar: 'materiais:reindexar',
   cadernoListar: 'caderno:listar',
   cadernoRascunho: 'caderno:rascunho',
+  // Caderno de erros do app
+  errosListar: 'erros:listar',
+  erroRegistrar: 'erros:registrar',
+  erroEditar: 'erros:editar',
+  erroExcluir: 'erros:excluir',
   // Histórico de estudos
   historicoListar: 'historico:listar',
   sessaoEditar: 'sessao:editar',
@@ -253,6 +263,10 @@ export type ApiPf = {
   materiaisReindexar(): Promise<Resposta<EstadoIndexador>>
   cadernoListar(disciplinaId?: string): Promise<Resposta<EntradaCaderno[]>>
   cadernoRascunho(entradaId: string): Promise<Resposta<{ cardId: string }>>
+  errosListar(f: FiltroErros): Promise<Resposta<ListaErros>>
+  erroRegistrar(d: DadosErro): Promise<Resposta<{ id: string }>>
+  erroEditar(id: string, d: DadosErro): Promise<Resposta<null>>
+  erroExcluir(id: string): Promise<Resposta<null>>
   historicoListar(f: FiltroHistorico): Promise<Resposta<{ itens: ItemHistorico[]; resumo: ResumoHistorico }>>
   /** Edita bateria ou tempo; devolve o que foi desfeito e o que foi gerado de novo. */
   sessaoEditar(id: string, alt: AlteracaoSessao): Promise<Resposta<ResultadoEdicao>>
@@ -310,6 +324,11 @@ export type {
   TopicoEdital,
   DocumentoIndexado,
   EntradaCaderno,
+  DadosErro,
+  ErroCaderno,
+  FiltroErros,
+  ListaErros,
+  MotivoErro,
   EstadoIndice,
   Favorita,
   NotaCorte,

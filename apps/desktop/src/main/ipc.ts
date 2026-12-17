@@ -67,6 +67,11 @@ import {
   estadoDoIndice,
   excluirNotaCorte,
   listarCaderno,
+  listarErros,
+  registrarErro,
+  editarErro,
+  excluirErro,
+  MOTIVOS_ERRO,
   listarFavoritas,
   listarNotasCorte,
   marcarFavorita,
@@ -171,6 +176,19 @@ const esquemas = {
     linhas: z.array(z.object({ disciplinaId: z.string(), certas: inteiro, erradas: inteiro, brancos: inteiro, causas: causas.optional() })).max(50)
   }),
   id: z.string().min(1),
+  erro: z
+    .object({
+      disciplinaId: z.string().min(1),
+      topicoId: z.string().nullable().optional(),
+      motivo: z.enum(MOTIVOS_ERRO),
+      enunciado: z.string().max(4000),
+      respostaCerta: z.string().max(4000).nullable().optional(),
+      anotacao: z.string().max(4000).nullable().optional()
+    })
+    .strict(),
+  filtroErros: z
+    .object({ disciplinaId: z.string().min(1).optional(), topicoId: z.string().min(1).optional(), motivo: z.enum(MOTIVOS_ERRO).optional(), ordem: z.enum(['recentes', 'antigos']).optional() })
+    .strict(),
   minutos: z.array(z.number().int().min(0).max(1440)).length(7),
   niveis: z.record(z.string(), z.number().int().min(1).max(4)),
   texto: z.string().max(200),
@@ -415,6 +433,10 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.materiaisReindexar, () => indexador.iniciar())
   lidar(CANAIS.cadernoListar, (_e, d) => listarCaderno(b, { disciplinaId: d === undefined ? undefined : esquemas.id.parse(d) }))
   lidar(CANAIS.cadernoRascunho, (_e, id) => criarRascunhoDoCaderno(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.errosListar, (_e, f) => listarErros(b, esquemas.filtroErros.parse(f ?? {}), agora()))
+  lidar(CANAIS.erroRegistrar, (_e, d) => registrarErro(b, esquemas.erro.parse(d), agora()))
+  lidar(CANAIS.erroEditar, async (_e, id, d) => (await editarErro(b, esquemas.id.parse(id), esquemas.erro.parse(d)), null))
+  lidar(CANAIS.erroExcluir, async (_e, id) => (await excluirErro(b, esquemas.id.parse(id)), null))
   lidar(CANAIS.historicoListar, (_e, f) => listarHistorico(b, esquemas.filtroHistorico.parse(f)))
   lidar(CANAIS.sessaoPrever, (_e, id, alt) => preverEdicao(b, esquemas.id.parse(id), esquemas.alteracaoSessao.parse(alt)))
   lidar(CANAIS.sessaoEditar, async (_e, id, alt) => {

@@ -20,6 +20,7 @@ export function Paleta() {
       nome: 'Ações',
       itens: [
         { id: 'bateria', nome: 'Registrar bateria', dica: 'abre o formulário', atalho: 'Ctrl B', acao: ir('bateria') },
+        { id: 'caderno', nome: 'Caderno de erros', dica: 'anote e filtre os erros por matéria e tópico', atalho: 'Ctrl E', acao: ir('caderno') },
         { id: 'simulado', nome: 'Lançar placar de simulado', dica: 'por disciplina', atalho: 'Ctrl S', acao: ir('simulados') },
         { id: 'foco', nome: 'Iniciar cronômetro', dica: 'bloco de foco', atalho: 'Ctrl 2', acao: ir('foco') },
         { id: 'planejamento', nome: 'Novo planejamento', dica: 'ciclo ou cronograma, matérias e conteúdo', acao: () => (setPlanejamentoAberto(true), navegar('semana')) },
@@ -33,7 +34,7 @@ export function Paleta() {
         { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'paineis', nome: 'Painéis', dica: 'benchmark, desempenho, erros, jornada', atalho: 'Ctrl 5', acao: ir('paineis') },
         { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'a quinzena, os compromissos e as orientações', acao: () => abrirAvaliacao() },
-        { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Caderno de Erros', atalho: 'Ctrl 6', acao: ir('materiais') },
+        { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },

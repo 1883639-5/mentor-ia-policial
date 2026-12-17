@@ -12,6 +12,7 @@ import { TelaAvaliacao } from './telas/Avaliacao'
 import { TelaAjuda } from './telas/Ajuda'
 import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
+import { CadernoErros } from './telas/CadernoErros'
 import { Concurso } from './telas/Concurso'
 import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
@@ -47,6 +48,7 @@ function Atalhos() {
       else if (k === '6') navegar('materiais')
       else if (k === '7') navegar('historico')
       else if (k === 'b') navegar('bateria')
+      else if (k === 'e') navegar('caderno')
       else if (k === 's') navegar('simulados')
       else feito = false
       if (feito) {
@@ -79,6 +81,7 @@ function Conteudo() {
           {tela === 'materiais' && <Materiais />}
           {tela === 'historico' && <Historico />}
           {tela === 'bateria' && <Bateria />}
+          {tela === 'caderno' && <CadernoErros />}
           {tela === 'simulados' && <Simulados />}
           {tela === 'concurso' && <Concurso />}
           {tela === 'edital' && <Edital />}
