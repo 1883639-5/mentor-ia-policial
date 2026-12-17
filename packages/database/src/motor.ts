@@ -6,6 +6,7 @@ import {
   avaliarReforco,
   calcularBateria,
   capacidadeRestante,
+  desempenho,
   classificarAtraso,
   diaDaSemana,
   diaDeEstudo,
@@ -19,6 +20,7 @@ import {
   somarDias,
   textoPrazo,
   verificarTrava,
+  type Formato,
   type NivelReforco,
   type Parametros,
   type PrioridadeAtraso,
@@ -38,7 +40,7 @@ const horasTexto = (min: number): string => (min < 60 ? `${min} min` : `${Math.f
 
 export async function parametrosDe(b: Banco): Promise<Parametros> {
   const c = await lerConfig(b)
-  return { ...PARAMETROS_PADRAO, regua: c.regua, reguaFalsoDominio: c.reguaFalsoDominio, nMinBateria: c.nMinBateria, nMinSimuladoDisciplina: c.nMinSimuladoDisciplina, arenaMinDia: c.arenaMinDia, pesoAlto: c.pesoAlto }
+  return { ...PARAMETROS_PADRAO, regua: c.regua, reguaFalsoDominio: c.reguaFalsoDominio, reguaMe: c.reguaMe, nMinBateria: c.nMinBateria, nMinSimuladoDisciplina: c.nMinSimuladoDisciplina, arenaMinDia: c.arenaMinDia, pesoAlto: c.pesoAlto }
 }
 
 /** w(d) = itens estimados / itens da prova; ℓ = nível efetivo (ou declarado; 3 se nenhum). */
@@ -119,25 +121,26 @@ export async function aplicarReforco(
 
 /** 6.2: avaliado depois de gravar uma bateria. */
 export async function reforcoDaBateria(b: Banco, sessionId: string, agora: string): Promise<ReforcoCriado | null> {
-  const s = b.raw.prepare('select discipline_id as d, topic_id as t, correct as c, wrong as e, blank as bl from study_sessions where id = ?').get(sessionId) as
-    | { d: string; t: string | null; c: number | null; e: number; bl: number }
+  const s = b.raw.prepare('select discipline_id as d, topic_id as t, correct as c, wrong as e, blank as bl, formato as f from study_sessions where id = ?').get(sessionId) as
+    | { d: string; t: string | null; c: number | null; e: number; bl: number; f: Formato }
     | undefined
   if (!s || s.c === null) return null
   const p = await parametrosDe(b)
-  const r = calcularBateria({ certas: s.c, erradas: s.e, brancos: s.bl })
+  // 6.21: desempenho e régua do formato da bateria
+  const r = calcularBateria({ certas: s.c, erradas: s.e, brancos: s.bl }, undefined, s.f)
   const w = (await disciplinasComPeso(b)).find((d) => d.id === s.d)?.w ?? 0
-  const a = avaliarReforco({ N: r.N, AL: r.AL, w }, p)
+  const a = avaliarReforco({ N: r.N, AL: r.AL, w, formato: s.f }, p)
   if (!a) return null
   return b.transacao(() => aplicarReforco(b, { disciplinaId: s.d, topicoId: s.t, nivel: a.nivel, inicioPrazo: agora, sessionId, agendar: diaDeEstudo(agora) }, agora))
 }
 
 /** 6.8: reforços do simulado entram na semana seguinte (prazo a partir da segunda). */
 export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, agora: string): Promise<ReforcoCriado[]> {
-  const linhas = b.raw.prepare('select id, discipline_id as d, correct as c, wrong as e, blank as bl from study_sessions where simulado_id = ?').all(simuladoId) as { id: string; d: string; c: number; e: number; bl: number }[]
+  const linhas = b.raw.prepare('select id, discipline_id as d, correct as c, wrong as e, blank as bl, formato as f from study_sessions where simulado_id = ?').all(simuladoId) as { id: string; d: string; c: number; e: number; bl: number; f: Formato }[]
   const p = await parametrosDe(b)
   const pesos = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d.w]))
   const avaliados = reforcosDoSimulado(
-    linhas.map((l) => ({ disciplinaId: l.d, N: l.c + l.e + l.bl, AL: (l.c - l.e) / (l.c + l.e + l.bl), w: pesos.get(l.d) ?? 0 })),
+    linhas.map((l) => ({ disciplinaId: l.d, N: l.c + l.e + l.bl, AL: desempenho({ certas: l.c, erradas: l.e, brancos: l.bl }, l.f) ?? 0, w: pesos.get(l.d) ?? 0, formato: l.f })),
     p
   )
   const inicio = inicioDaProximaSemanaUTC(agora)

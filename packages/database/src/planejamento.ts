@@ -481,7 +481,8 @@ export type DetalheBloco = {
   registradoMin: number
   sessoes: { id: string; quando: string; minutos: number }[]
   podeDesfazer: boolean
-  ultimaBateria: { em: string; N: number; AL: number } | null
+  /** AL = desempenho do formato da bateria: líquido no Certo ou Errado, acerto na múltipla escolha (6.21) */
+  ultimaBateria: { em: string; N: number; AL: number; formato: 'ce' | 'me' } | null
 }
 
 const VISTO = "status = 'concluido' and parcial = 0 and activity_type in ('teoria','mapeamento','lei_seca')"
@@ -503,7 +504,7 @@ export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): 
     : []
   const sobras = b.raw.prepare('select status, scheduled_date as data, concluido_min as feito from meta_items where origem_item_id = ?').all(itemId) as { status: string; data: string | null; feito: number | null }[]
   const bat = item.topic_id
-    ? (b.raw.prepare('select started_at as em, correct as c, wrong as e, blank as bl from study_sessions where topic_id = ? and correct is not null order by started_at desc limit 1').get(item.topic_id) as { em: string; c: number; e: number; bl: number } | undefined)
+    ? (b.raw.prepare('select started_at as em, correct as c, wrong as e, blank as bl, formato as f from study_sessions where topic_id = ? and correct is not null order by started_at desc limit 1').get(item.topic_id) as { em: string; c: number; e: number; bl: number; f: 'ce' | 'me' } | undefined)
     : undefined
   const N = bat ? bat.c + bat.e + bat.bl : 0
   return {
@@ -514,7 +515,7 @@ export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): 
     registradoMin: item.concluido_min ?? 0,
     sessoes: sessoes.map((s) => ({ id: s.id, quando: s.quando, minutos: s.minutos })),
     podeDesfazer: sessoes.length > 0 && sessoes.every((s) => s.correct === null) && sobras.every((s) => s.status === 'pendente' && s.data === null && !(s.feito ?? 0)),
-    ultimaBateria: bat && N > 0 ? { em: bat.em, N, AL: (bat.c - bat.e) / N } : null
+    ultimaBateria: bat && N > 0 ? { em: bat.em, N, AL: (bat.f === 'me' ? bat.c : bat.c - bat.e) / N, formato: bat.f } : null
   }
 }
 

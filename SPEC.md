@@ -233,8 +233,9 @@ Parâmetros configuráveis ficam em `settings` com os padrões abaixo:
 
 | Parâmetro | Padrão |
 |---|---|
-| `regua` | 60% |
-| `reguaFalsoDominio` | 70% |
+| `regua` | 60% (Certo ou Errado) |
+| `reguaFalsoDominio` | 70% (Certo ou Errado) |
+| `reguaMe` | 70% (múltipla escolha, 6.21) |
 | `nMinBateria` | 10 questões |
 | `nMinSimuladoDisciplina` | 8 questões |
 | `arenaMinDia` | 15 min |
@@ -540,6 +541,39 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Registro**: teoria do bloco concluída com "Terminei" antes do previsto passa a sobra às questões pendentes do mesmo grupo; desfazer devolve (mínimo 15).
 - EX-34: 210 min com blocos de 2h → 2h + 1h30; 140 → um bloco de 2h (sobra de 20 fica). EX-35: 6 matérias, 5h15 por dia, limite 3 → nenhum dia com mais de 3 matérias. EX-36: bloco de 2h no tópico Escrituração → teoria 80 + questões 40, mesmo grupo. EX-37: blocos de 2h30 e 5h15 livres → 2 blocos (5h).
 
+### 6.21 Formato de questão
+
+Cada bateria e cada simulado tem um formato: **Certo ou Errado** (`ce`) ou **Múltipla escolha** (`me`). O padrão vem do `formato` do perfil ativo (`data/perfis/<id>/perfil.json`; PF e PRF `ce`, Delegado PC-PR e Cadete PM-PR `me`), e a pessoa pode mudar no registro. Registros de antes desta regra são `ce`.
+
+```
+desempenho(ce) = AL = (C − E) / N          aproveitamento líquido (6.1)
+desempenho(me) = AC = C / N                acerto; o erro não desconta, o em branco conta no total
+régua(ce)      = regua                      padrão 60%
+régua(me)      = reguaMe                    padrão 70%, separada, ajustável em Configurações
+régua de domínio(ce) = reguaFalsoDominio    padrão 70%
+régua de domínio(me) = reguaMe + 10 pontos
+```
+
+- **Certo ou Errado:** tudo como antes (6.1 a 6.3, 6.8, 6.12, 6.19). Para quem só usa esse formato, nenhum número muda.
+- **Múltipla escolha:** sem calculadora de agressividade (TA, IA e classificação ficam de fora); não se pergunta o número de alternativas.
+- **Reforço (6.2):** o gatilho e o gap usam o desempenho e a régua do formato da bateria: `gap = régua(formato) − desempenho`. Faixas de nível e promoção não mudam.
+- **Falso domínio e recuperação (6.3):** cada bateria é comparada com a régua de domínio do seu formato.
+- **Simulado (6.8):** o formato vale para todas as disciplinas do simulado; as linhas gravadas em `study_sessions` herdam o formato. Por disciplina, bloco e total: AL no `ce`, AC no `me`.
+- **Avaliação (6.19):** as faixas dos assuntos ficam relativas à régua do formato: **crítico** abaixo da régua, **atenção** até régua + 10, **ajuste fino** até régua + 20, **destaque** daí para cima (20 questões ou mais). No Cebraspe continuam 60, 70 e 80. O alvo da orientação de acerto é `min(régua de domínio, acerto + 10)`. O acerto geral da quinzena (e a queda de 5 pontos do tom) usa o formato padrão do perfil.
+- **Painéis:** desempenho de cada formato em separado; nunca se soma acerto com aproveitamento líquido. O **Benchmark** (6.12) usa só o formato padrão do perfil: no `ce`, líquidos; no `me`, `Projetada = Σ AC4s(bloco) · itens(bloco)` acertos.
+- **Arena:** não muda.
+
+- **EX-38** Direito Penal, `me`, N=25, C=18, E=6, B=1 → AC = 18/25 = **72%** ≥ 70% → sem reforço. O mesmo placar em `ce`: AL = 12/25 = 48% → gap 12 → Leve.
+- **EX-39** `me`, N=20, C=13, E=0, B=7 → AC = **65%** (o em branco conta no total) → gap 5 → **Leve**.
+- **EX-40** `me`, régua 70%, w = 0,15: C=11 de 20 → 55%, gap 15 → **Leve**; C=9 de 20 → 45%, gap 25 → **Médio**; o mesmo com w = 0,30 → **Intenso**; C=7 de 20 → 35%, gap 35 → **Intenso**.
+- **EX-41** Réguas separadas: com `regua` 65% e `reguaMe` 75%, uma bateria `me` de 72% gera Leve (gap 3); uma `ce` com AL 62% gera Leve (gap 3); mudar `reguaMe` não muda a bateria `ce`.
+- **EX-42** Falso domínio `me`: declarado 4, efetivo 4. Duas baterias sem revisão: 15/20 = 75% e 19/25 = 76% → ambas < 80% → efetivo **3**. Em `ce`, 75% de AL não dispararia (≥ 70%).
+- **EX-43** Recuperação `me`: efetivo 3, declarado 4. Três baterias com 80%, 85% e 82% → efetivo **4**. Com 78% numa delas → não recupera.
+- **EX-44** Formatos misturados: a mais recente `me` com 76% (< 80%) e a anterior `ce` com AL 65% (< 70%), ambas sem revisão → dispara.
+- **EX-45** Avaliação `me` (régua 70%): Penal 65% em 20 → **crítico**; Civil 75% em 20 → **atenção**; Processo Penal 85% em 12 → **ajuste fino**; Constitucional 92% em 24 → **destaque**. Orientação de Penal: alvo min(80, 75) = **75%**.
+- **EX-46** Simulado `me`: Português 7/2/1, Direito Penal 5/4/1, Direito Constitucional 4/1/1 (pesos abaixo de 0,20) → total C 16 de N 26 → AC **61,5%**. Reforços (N ≥ 8): Português 70% → nenhum; Direito Penal 50% → gap 20 → **Médio**; Constitucional N = 6 → nenhum.
+- **EX-47** Benchmark `me`: um bloco de 80 itens com AC4s 72% → projetada **57,6** acertos de 80.
+
 ---
 
 ## 7. Modelo de dados
@@ -557,9 +591,9 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `availability` | `weekday` (0=seg … 6=dom), `minutos` |
 | `weekly_metas` | `id`, `week_start`, `gerada_em`, `modo_atraso` |
 | `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md`, `is_favorite`, `tags_json`, `origem_session_id` |
-| `study_sessions` | `id`, `source` (cronometro/manual/simulado), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
+| `study_sessions` | `id`, `source` (cronometro/manual/simulado), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
 | `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
-| `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `created_at` (o placar fica em `study_sessions`) |
+| `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `formato` (ce/me, 6.21), `created_at` (o placar fica em `study_sessions`) |
 | `level_changes` | `id`, `discipline_id`, `de`, `para`, `motivo`, `sessions_json`, `created_at` |
 | `alerts` | `id`, `tipo` (reforco_expirando/infracao/falso_dominio/modo_atraso/bloco_abaixo_minimo), `ref_id`, `texto`, `created_at`, `ack_at` |
 | `arena_cards` | `id`, `tipo` (cebraspe/pergunta_resposta), `discipline_id`, `topic_id`, `frente` (afirmativa ou pergunta), `verso` (resposta; nulo no tipo cebraspe), `gabarito` (C/E; nulo no tipo pergunta_resposta), `pegadinha`, `fundamento`, `fonte_chunk_id`, `fonte_texto`, `status`, `criado_por` (ia/manual/importado), `fsrs_json`, `due_at`, `anki_note_id` |

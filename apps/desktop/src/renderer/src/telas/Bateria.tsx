@@ -1,5 +1,5 @@
-// SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1).
-import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, type Causa } from '@pf/core-engine'
+// SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1); 6.21 — formato de questão (prévia perfis/p5).
+import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, type Causa, type Formato } from '@pf/core-engine'
 import { useEffect, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
@@ -7,7 +7,7 @@ import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
-import { usePerfis } from '../perfil'
+import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
@@ -42,8 +42,9 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
 }
 
 export function Bateria() {
-  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar } = useEstado()
+  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config } = useEstado()
   const { atual } = usePerfis()
+  const [formato, setFormato] = useState<Formato>(atual.formato)
   const [disciplinaId, setDisciplinaId] = useState(preBateria?.disciplinaId ?? '')
   const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
   const [agoraCampo] = useState(() => paraCampo(new Date().toISOString()))
@@ -79,7 +80,7 @@ export function Bateria() {
   }, [disciplinaId])
 
   const N = C + E + B
-  const r = N > 0 ? calcularBateria({ certas: C, erradas: E, brancos: B }) : null
+  const r = N > 0 ? calcularBateria({ certas: C, erradas: E, brancos: B }, undefined, formato) : null
   const soma = Object.values(causas).reduce((a, b) => a + b, 0)
   const causasOk = soma === E
   const textoCausas = E === 0 ? 'nenhuma errada' : causasOk ? `${soma} de ${E} classificadas` : soma < E ? `faltam ${E - soma} de ${E}` : `${soma - E} a mais que as erradas`
@@ -103,11 +104,12 @@ export function Bateria() {
         gabarito,
         causas,
         duracaoMin: duracao,
+        formato,
         ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: preBateria.source } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) }),
         ...(preBateria?.metaItemId ? { metaItemId: preBateria.metaItemId } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
-      avisar('ok', `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
+      avisar('ok', res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
       setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)
       setFalso(res.falsoDominio)
       if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
@@ -180,6 +182,16 @@ export function Bateria() {
             </label>
           </div>
 
+          <Segmentado
+            rotulo="Formato das questões"
+            valor={formato}
+            onChange={setFormato}
+            opcoes={[
+              { v: 'ce', r: 'Certo ou Errado' },
+              { v: 'me', r: 'Múltipla escolha' }
+            ]}
+          />
+
           {!preBateria && (
             <label className="flex flex-col gap-1.5 text-xs text-mu">
               Quando estudei (início) — mude se fez em outro momento, como no tablet
@@ -192,6 +204,9 @@ export function Bateria() {
             <Contador id="campo-E" rotulo="Erradas" cor="text-al-tx" valor={E} onChange={setE} />
             <Contador id="campo-B" rotulo="Em branco" cor="text-mu" valor={B} onChange={setB} />
           </div>
+          <p className="m-0 -mt-2 text-[13px] leading-[1.5] text-mu">
+            O formato padrão vem do perfil ({atual.sigla} {atual.cargo}: {nomeDoFormato(atual.formato).toLowerCase()}). Mude aqui quando a bateria for de outra banca.
+          </p>
 
           <div className="flex flex-wrap gap-5">
             <Segmentado
@@ -241,47 +256,60 @@ export function Bateria() {
           </div>
         </Cartao>
 
-        <Cartao aria-label={nomeDaCalculadora(atual)} className="col-span-2 flex flex-col gap-4 p-5">
-          <h2 className="m-0 font-titulo text-[15px] font-bold">{nomeDaCalculadora(atual)}</h2>
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xs text-mu">Nota líquida (C − E)</span>
-            <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-gold-tx">{C - E}</span>
-            <span className="num text-[13px] font-medium text-mu">de {N} itens</span>
-          </div>
-          <div className="flex h-2.5 overflow-hidden rounded-[5px] bg-bd" aria-hidden>
-            <div className="bg-ok" style={{ width: pct(C) }} />
-            <div className="bg-al" style={{ width: pct(E) }} />
-            <div className="bg-mu" style={{ width: pct(B) }} />
-          </div>
-          <div className="flex gap-3.5 text-xs text-mu">
-            <span>Certas {C}</span>
-            <span>Erradas {E}</span>
-            <span>Em branco {B}</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              ['Aproveit. líquido', r ? formatarPct(r.AL) : '—'],
-              ['Acerto respondidas', r ? formatarPct(r.TA) : '—'],
-              ['Agressividade', r ? r.IA.toFixed(2).replace('.', ',') : '—']
-            ].map(([rot, v]) => (
-              <div key={rot} className="flex flex-col gap-1 rounded-lg border border-bd bg-bg p-2.5">
-                <span className="text-[11px] text-mu">{rot}</span>
-                <span className="num text-lg font-bold">{v}</span>
-              </div>
-            ))}
-          </div>
-          {r?.classificacao ? (
-            <div className={cx('flex flex-col gap-1.5 rounded-lg px-3.5 py-3', corClasse.split(' ')[0])}>
-              <span className={cx('text-[13px] font-bold', corClasse.split(' ')[1])}>{NOMES_CLASSIFICACAO[r.classificacao]}</span>
-              <span className="text-[13px] leading-[1.45] text-tx">{r.mensagem}</span>
+        {formato === 'me' ? (
+          <ResultadoME
+            C={C}
+            N={N}
+            acerto={r?.AL ?? null}
+            regua={config?.reguaMe ?? 0.7}
+            reguaCe={config?.regua ?? 0.6}
+            nMin={config?.nMinBateria ?? 10}
+            salvando={salvando}
+            onSalvar={() => void salvar()}
+          />
+        ) : (
+          <Cartao aria-label={nomeDaCalculadora(atual)} className="col-span-2 flex flex-col gap-4 p-5">
+            <h2 className="m-0 font-titulo text-[15px] font-bold">{nomeDaCalculadora(atual)}</h2>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-mu">Nota líquida (C − E)</span>
+              <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-gold-tx">{C - E}</span>
+              <span className="num text-[13px] font-medium text-mu">de {N} itens</span>
             </div>
-          ) : (
-            <div className="rounded-lg border border-dashed border-bd px-3.5 py-3 text-[13px] text-mu">{N === 0 ? 'Lance o placar para ver a análise.' : r?.mensagem}</div>
-          )}
-          <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
-            Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
-          </Botao>
-        </Cartao>
+            <div className="flex h-2.5 overflow-hidden rounded-[5px] bg-bd" aria-hidden>
+              <div className="bg-ok" style={{ width: pct(C) }} />
+              <div className="bg-al" style={{ width: pct(E) }} />
+              <div className="bg-mu" style={{ width: pct(B) }} />
+            </div>
+            <div className="flex gap-3.5 text-xs text-mu">
+              <span>Certas {C}</span>
+              <span>Erradas {E}</span>
+              <span>Em branco {B}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                ['Aproveit. líquido', r ? formatarPct(r.AL) : '—'],
+                ['Acerto respondidas', r ? formatarPct(r.TA) : '—'],
+                ['Agressividade', r?.IA != null ? r.IA.toFixed(2).replace('.', ',') : '—']
+              ].map(([rot, v]) => (
+                <div key={rot} className="flex flex-col gap-1 rounded-lg border border-bd bg-bg p-2.5">
+                  <span className="text-[11px] text-mu">{rot}</span>
+                  <span className="num text-lg font-bold">{v}</span>
+                </div>
+              ))}
+            </div>
+            {r?.classificacao ? (
+              <div className={cx('flex flex-col gap-1.5 rounded-lg px-3.5 py-3', corClasse.split(' ')[0])}>
+                <span className={cx('text-[13px] font-bold', corClasse.split(' ')[1])}>{NOMES_CLASSIFICACAO[r.classificacao]}</span>
+                <span className="text-[13px] leading-[1.45] text-tx">{r.mensagem}</span>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-bd px-3.5 py-3 text-[13px] text-mu">{N === 0 ? 'Lance o placar para ver a análise.' : r?.mensagem}</div>
+            )}
+            <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
+              Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
+            </Botao>
+          </Cartao>
+        )}
       </div>
 
       {baterias.length > 0 && (
@@ -294,7 +322,9 @@ export function Bateria() {
               <span className="num text-[13px] text-mu">
                 {s.certas} C · {s.erradas} E · {s.brancos} B
               </span>
-              <span className="num w-16 text-right font-bold">L {(s.certas ?? 0) - (s.erradas ?? 0)}</span>
+              <span className="num w-16 text-right font-bold" title={nomeDoFormato(s.formato)}>
+                {s.formato === 'me' ? formatarPct((s.certas ?? 0) / Math.max(1, (s.certas ?? 0) + (s.erradas ?? 0) + (s.brancos ?? 0))) : `L ${(s.certas ?? 0) - (s.erradas ?? 0)}`}
+              </span>
               <Botao
                 variante="fantasma"
                 tamanho="sm"
@@ -316,5 +346,55 @@ export function Bateria() {
         </Cartao>
       )}
     </>
+  )
+}
+
+/** 6.21: resultado da múltipla escolha: acerto (certas ÷ total) contra a régua própria, sem calculadora de agressividade. */
+function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar }: { C: number; N: number; acerto: number | null; regua: number; reguaCe: number; nMin: number; salvando: boolean; onSalvar(): void }) {
+  const acima = acerto !== null && acerto >= regua
+  const situacao =
+    acerto === null ? null : N < nMin ? (
+      <>
+        <strong className="font-bold text-tx">Poucas questões.</strong> Abaixo de {nMin} a bateria não gera reforço.
+      </>
+    ) : acima ? (
+      <>
+        <strong className="font-bold text-ok-tx">Acima da régua.</strong> Sem reforço desta vez.
+      </>
+    ) : (
+      <>
+        <strong className="font-bold text-al-tx">Abaixo da régua.</strong> Ao salvar, gera um reforço.
+      </>
+    )
+  return (
+    <Cartao aria-label="Resultado" className="col-span-2 flex flex-col gap-4 p-5">
+      <h2 className="m-0 font-titulo text-[15px] font-bold">Resultado</h2>
+      <div className="flex flex-col gap-0.5">
+        <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-tx">{acerto === null ? '—' : formatarPct(acerto).replace(',0%', '%')}</span>
+        <span className="num text-[13px] font-medium text-mu">
+          de acerto · {C} de {N}
+        </span>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <div className="relative h-2.5 rounded-[5px] bg-bd" aria-hidden>
+          <div className={cx('h-full rounded-[5px]', acima ? 'bg-ok' : 'bg-al')} style={{ width: `${Math.min(100, (acerto ?? 0) * 100)}%` }} />
+          <div className="absolute -top-1 h-[18px] w-0.5 bg-tx" style={{ left: `calc(${regua * 100}% - 1px)` }} />
+        </div>
+        <div className="flex justify-between text-xs text-mu">
+          <span className="num">0%</span>
+          <span>
+            régua da múltipla escolha: <strong className="num font-bold text-tx">{formatarPct(regua).replace(',0%', '%')}</strong>
+          </span>
+          <span className="num">100%</span>
+        </div>
+      </div>
+      {situacao ? <p className="m-0 text-[13px] leading-[1.45] text-tx">{situacao}</p> : <div className="rounded-lg border border-dashed border-bd px-3.5 py-3 text-[13px] text-mu">Lance o placar para ver o acerto.</div>}
+      <p className="m-0 text-[13px] leading-[1.5] text-mu">
+        Na múltipla escolha o erro não desconta: o acerto é certas ÷ total, e o em branco conta no total. A régua dela fica em Configurações, separada da de Certo ou Errado ({formatarPct(reguaCe).replace(',0%', '%')} líquido).
+      </p>
+      <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={onSalvar}>
+        Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
+      </Botao>
+    </Cartao>
   )
 }

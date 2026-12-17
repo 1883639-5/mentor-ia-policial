@@ -453,7 +453,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-mu">Última bateria do tópico</span>
-          <span className="num">{d.ultimaBateria ? `${d.ultimaBateria.N} itens · ${formatarPct(d.ultimaBateria.AL)}` : 'nenhuma'}</span>
+          <span className="num">{d.ultimaBateria ? `${d.ultimaBateria.N} itens · ${formatarPct(d.ultimaBateria.AL)}${d.ultimaBateria.formato === 'me' ? ' de acerto' : ' líquido'}` : 'nenhuma'}</span>
         </div>
       </div>
 

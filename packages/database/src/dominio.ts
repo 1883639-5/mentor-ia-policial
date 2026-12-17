@@ -39,12 +39,12 @@ export async function falsoDominioDaBateria(b: Banco, sessionId: string, agora: 
   const baterias = (
     b.raw
       .prepare(
-        `select id, correct as c, wrong as e, blank as bl, reviewed_before as rev from study_sessions
+        `select id, correct as c, wrong as e, blank as bl, reviewed_before as rev, formato as f from study_sessions
          where discipline_id = ? and correct is not null and source <> 'simulado'
          order by started_at desc, created_at desc limit 10`
       )
-      .all(s.d) as { id: string; c: number; e: number; bl: number; rev: number | null }[]
-  ).map((x) => ({ id: x.id, N: x.c + x.e + x.bl, certas: x.c, erradas: x.e, reviseiAntes: !!x.rev }))
+      .all(s.d) as { id: string; c: number; e: number; bl: number; rev: number | null; f: 'ce' | 'me' }[]
+  ).map((x) => ({ id: x.id, N: x.c + x.e + x.bl, certas: x.c, erradas: x.e, reviseiAntes: !!x.rev, formato: x.f }))
   const ultimo = b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ? order by created_at desc, id desc limit 1').get(s.d) as { s: string } | undefined
   const p = await parametrosDe(b)
   const decisao = avaliarFalsoDominio({ nivelDeclarado: d.declarado, nivelEfetivo: d.efetivo, baterias, ultimoGatilho: ultimo ? JSON.parse(ultimo.s) : undefined }, p)

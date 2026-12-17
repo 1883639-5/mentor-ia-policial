@@ -102,11 +102,22 @@ export function Configuracoes() {
         <Cartao className="flex flex-col gap-4 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Régua e aparência</h2>
           <label className="flex flex-col gap-2 text-xs text-mu">
-            Régua de aproveitamento líquido
+            Régua de Certo ou Errado (aproveitamento líquido)
             <div className="flex items-center gap-4">
               <input type="range" min={40} max={85} step={5} value={Math.round(config.regua * 100)} onChange={(e) => void salvarConfig({ regua: +e.target.value / 100 })} className="flex-1 accent-gold" />
               <span className="num w-16 text-right text-xl font-bold text-gold-tx">{Math.round(config.regua * 100)}%</span>
             </div>
+          </label>
+          {/* SPEC 6.21: régua própria da múltipla escolha (acerto = certas ÷ total) */}
+          <label className="flex flex-col gap-2 text-xs text-mu">
+            Régua da múltipla escolha (acerto)
+            <div className="flex items-center gap-4">
+              <input type="range" min={40} max={85} step={5} value={Math.round(config.reguaMe * 100)} onChange={(e) => void salvarConfig({ reguaMe: +e.target.value / 100 })} className="flex-1 accent-gold" />
+              <span className="num w-16 text-right text-xl font-bold text-gold-tx">{Math.round(config.reguaMe * 100)}%</span>
+            </div>
+            <span className="leading-[1.45]">
+              Cada bateria usa a régua do seu formato: o reforço, o falso domínio (régua + 10) e as faixas da avaliação. Na múltipla escolha o erro não desconta.
+            </span>
           </label>
           <Segmentado
             rotulo="Tema"

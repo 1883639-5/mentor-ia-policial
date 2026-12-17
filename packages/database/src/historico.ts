@@ -1,5 +1,5 @@
 // SPEC 4.10 — Histórico de estudos: listagem com filtros e edição de baterias e tempos.
-import { avaliarReforco, calcularBateria, diaDeEstudo, resumirHistorico, validarCausas, type Causa, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
+import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, resumirHistorico, validarCausas, type Causa, type Formato, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { disciplinasComPeso, parametrosDe, reforcoDaBateria, type ReforcoCriado } from './motor'
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
@@ -21,7 +21,9 @@ export type ItemHistorico = {
   certas: number | null
   erradas: number | null
   brancos: number | null
-  /** acerto líquido (C − E) ÷ N como fração; null sem placar */
+  /** 6.21: formato da bateria ou do simulado (tempo de estudo fica 'ce') */
+  formato: Formato
+  /** desempenho como fração: (C − E) ÷ N no Certo ou Errado, C ÷ N na múltipla escolha; null sem placar */
   al: number | null
   causas: Partial<Record<Causa, number>>
   revisouAntes: boolean | null
@@ -52,6 +54,7 @@ type Linha = {
   bl: number | null
   rev: number | null
   gab: Gabarito | null
+  f: Formato
 }
 
 /** Linhas de tempo de revisão da Arena não entram: são automáticas e ficam nos painéis. */
@@ -66,7 +69,7 @@ export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ i
     .prepare(
       `select s.id, s.discipline_id as disciplinaId, d.nome as disciplina, s.topic_id as topicoId, t.titulo as topico, s.simulado_id as simuladoId,
               m.titulo as titulo, m.duration_min as simDuracao, s.started_at as iniciadaEm, s.dia_estudo as dia, s.duration_min as duracaoMin,
-              s.correct as c, s.wrong as e, s.blank as bl, s.reviewed_before as rev, s.gabarito_timing as gab
+              s.correct as c, s.wrong as e, s.blank as bl, s.reviewed_before as rev, s.gabarito_timing as gab, s.formato as f
        from study_sessions s join disciplines d on d.id = s.discipline_id
        left join topics t on t.id = s.topic_id left join simulados m on m.id = s.simulado_id
        where ${filtros.join(' and ')} order by s.started_at desc, s.created_at desc`
@@ -110,7 +113,8 @@ export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ i
       certas: l.c,
       erradas: l.e,
       brancos: l.bl,
-      al: bateria && n ? (l.c! - l.e!) / n : null,
+      formato: l.f,
+      al: bateria && n ? desempenho({ certas: l.c!, erradas: l.e!, brancos: l.bl! }, l.f) : null,
       causas: causasPor.get(l.id) ?? {},
       revisouAntes: l.rev === null ? null : !!l.rev,
       gabarito: l.gab,
@@ -140,7 +144,8 @@ export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ i
       certas: c,
       erradas: e,
       brancos: bl,
-      al: n ? (c - e) / n : null,
+      formato: ls[0]!.f,
+      al: n ? desempenho({ certas: c, erradas: e, brancos: bl }, ls[0]!.f) : null,
       causas: {},
       revisouAntes: null,
       gabarito: null,
@@ -167,6 +172,8 @@ export type AlteracaoSessao = Partial<{
   revisouAntes: boolean
   gabarito: Gabarito
   causas: Partial<Record<Causa, number>>
+  /** 6.21: corrigir o formato de uma bateria registrada no formato errado */
+  formato: Formato
 }>
 
 export type ResultadoEdicao = {
@@ -175,11 +182,11 @@ export type ResultadoEdicao = {
   falsoDominio: FalsoDominio | null
 }
 
-type Sessao = { id: string; d: string; t: string | null; ini: string; dur: number; c: number | null; e: number | null; bl: number | null; rev: number | null; gab: Gabarito | null; sim: string | null }
+type Sessao = { id: string; d: string; t: string | null; ini: string; dur: number; c: number | null; e: number | null; bl: number | null; rev: number | null; gab: Gabarito | null; sim: string | null; f: Formato }
 
 const lerSessao = (b: Banco, id: string): Sessao => {
   const s = b.raw
-    .prepare('select id, discipline_id as d, topic_id as t, started_at as ini, duration_min as dur, correct as c, wrong as e, blank as bl, reviewed_before as rev, gabarito_timing as gab, simulado_id as sim from study_sessions where id = ?')
+    .prepare('select id, discipline_id as d, topic_id as t, started_at as ini, duration_min as dur, correct as c, wrong as e, blank as bl, reviewed_before as rev, gabarito_timing as gab, simulado_id as sim, formato as f from study_sessions where id = ?')
     .get(id) as Sessao | undefined
   if (!s) throw new Error('Sessão não encontrada.')
   if (s.sim) throw new Error('Linhas de simulado se corrigem na tela Simulados (exclua e lance o placar de novo).')
@@ -195,7 +202,7 @@ const inteiro = (x: number, nome: string) => {
 
 function conferir(b: Banco, s: Sessao, alt: AlteracaoSessao) {
   const bateria = s.c !== null
-  if (!bateria && (alt.certas !== undefined || alt.erradas !== undefined || alt.brancos !== undefined || alt.causas !== undefined || alt.revisouAntes !== undefined || alt.gabarito !== undefined)) {
+  if (!bateria && (alt.certas !== undefined || alt.erradas !== undefined || alt.brancos !== undefined || alt.causas !== undefined || alt.revisouAntes !== undefined || alt.gabarito !== undefined || alt.formato !== undefined)) {
     throw new Error('Esse registro é só tempo de estudo, sem placar.')
   }
   const disciplinaId = alt.disciplinaId ?? s.d
@@ -218,7 +225,7 @@ function conferir(b: Banco, s: Sessao, alt: AlteracaoSessao) {
   const v = validarCausas(erradas, causas)
   if (!v.ok) throw new Error(`Classifique as ${erradas} erradas: a soma das causas está em ${v.soma}.`)
   for (const n of Object.values(causas)) inteiro(n ?? 0, 'Causas')
-  return { bateria, disciplinaId, duracaoMin, iniciadaEm, topicoId, certas, erradas, brancos, causas, revisouAntes: alt.revisouAntes ?? !!s.rev, gabarito: alt.gabarito ?? s.gab }
+  return { bateria, disciplinaId, duracaoMin, iniciadaEm, topicoId, certas, erradas, brancos, causas, revisouAntes: alt.revisouAntes ?? !!s.rev, gabarito: alt.gabarito ?? s.gab, formato: alt.formato ?? s.f }
 }
 
 const ultimaBateriaDa = (b: Banco, disciplinaId: string): string | null =>
@@ -243,7 +250,9 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
       .prepare('update study_sessions set discipline_id = ?, topic_id = ?, started_at = ?, dia_estudo = ?, duration_min = ? where id = ?')
       .run(n.disciplinaId, n.topicoId, n.iniciadaEm, diaDeEstudo(n.iniciadaEm), n.duracaoMin, id)
     if (n.bateria) {
-      b.raw.prepare('update study_sessions set correct = ?, wrong = ?, blank = ?, reviewed_before = ?, gabarito_timing = ? where id = ?').run(n.certas!, n.erradas!, n.brancos!, n.revisouAntes ? 1 : 0, n.gabarito, id)
+      b.raw
+        .prepare('update study_sessions set correct = ?, wrong = ?, blank = ?, reviewed_before = ?, gabarito_timing = ?, formato = ? where id = ?')
+        .run(n.certas!, n.erradas!, n.brancos!, n.revisouAntes ? 1 : 0, n.gabarito, n.formato!, id)
       b.raw.prepare('delete from session_error_causes where session_id = ?').run(id)
       const ins = b.raw.prepare('insert into session_error_causes (session_id, cause, count) values (?, ?, ?)')
       for (const [cause, count] of Object.entries(n.causas!)) if (count) ins.run(id, cause, count)
@@ -263,27 +272,28 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
 }
 
 export type PreviaEdicao = {
-  antes: { questoes: number; al: number | null; reforco: NivelReforco | null; falsoDominio: boolean }
-  depois: { questoes: number; al: number | null; reforco: NivelReforco | null }
+  antes: { questoes: number; formato: Formato; al: number | null; reforco: NivelReforco | null; falsoDominio: boolean }
+  depois: { questoes: number; formato: Formato; al: number | null; reforco: NivelReforco | null }
 }
 
-/** "O que muda ao salvar": acerto líquido e reforço antes e depois, sem gravar nada. */
+/** "O que muda ao salvar": acerto (líquido no Certo ou Errado) e reforço antes e depois, sem gravar nada. */
 export async function preverEdicao(b: Banco, id: string, alt: AlteracaoSessao): Promise<PreviaEdicao> {
   const s = lerSessao(b, id)
   if (s.c === null) throw new Error('Esse registro é só tempo de estudo, sem placar.')
   const certas = alt.certas ?? s.c
   const erradas = alt.erradas ?? s.e!
   const brancos = alt.brancos ?? s.bl!
-  const antes = calcularBateria({ certas: s.c, erradas: s.e!, brancos: s.bl! })
-  const depois = calcularBateria({ certas, erradas, brancos })
+  const formato = alt.formato ?? s.f
+  const antes = calcularBateria({ certas: s.c, erradas: s.e!, brancos: s.bl! }, undefined, s.f)
+  const depois = calcularBateria({ certas, erradas, brancos }, undefined, formato)
   const disciplinaId = alt.disciplinaId ?? s.d
   const w = (await disciplinasComPeso(b)).find((d) => d.id === disciplinaId)?.w ?? 0
   const p = await parametrosDe(b)
   const pendente = b.raw.prepare("select reinforcement_level as n from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id) as { n: NivelReforco } | undefined
-  const novo = avaliarReforco({ N: depois.N, AL: depois.AL, w }, p)
+  const novo = avaliarReforco({ N: depois.N, AL: depois.AL, w, formato }, p)
   const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
   return {
-    antes: { questoes: antes.N, al: antes.N ? antes.AL : null, reforco: pendente?.n ?? null, falsoDominio: geradoFD },
-    depois: { questoes: depois.N, al: depois.N ? depois.AL : null, reforco: novo?.nivel ?? null }
+    antes: { questoes: antes.N, formato: s.f, al: antes.N ? antes.AL : null, reforco: pendente?.n ?? null, falsoDominio: geradoFD },
+    depois: { questoes: depois.N, formato, al: depois.N ? depois.AL : null, reforco: novo?.nivel ?? null }
   }
 }

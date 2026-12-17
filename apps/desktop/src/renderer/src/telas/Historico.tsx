@@ -16,9 +16,10 @@ import type { DisciplinaEdital, ItemHistorico, PreviaEdicao, ResultadoEdicao, Re
 import { pf } from '../api'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { Modal } from '../componentes/modal'
-import { Botao, Cartao, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
+import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, deCampo, hojeISO, horaSP, horas, paraCampo } from '../formato'
+import { nomeDoFormato } from '../perfil'
 
 type TipoLinha = 'tudo' | 'bateria' | 'tempo' | 'simulado'
 const PERIODOS: { v: TipoPeriodo; r: string }[] = [
@@ -60,7 +61,7 @@ function Pilulas<T extends string>({ rotulo, opcoes, valor, onChange }: { rotulo
 }
 
 export function Historico() {
-  const { avisar, disciplinas, versaoMotor, navegar, recarregar } = useEstado()
+  const { avisar, disciplinas, versaoMotor, navegar, recarregar, config } = useEstado()
   const [tipoPeriodo, setTipoPeriodo] = useState<TipoPeriodo>('mes')
   const [referencia, setReferencia] = useState(hojeISO())
   const [intervalo, setIntervalo] = useState(() => ({ de: periodoDoHistorico('mes', hojeISO()).de, ate: hojeISO() }))
@@ -105,8 +106,8 @@ export function Historico() {
 
   const exportar = () => {
     if (!dados) return
-    const linhas = [['Data', 'Hora', 'Tipo', 'Disciplina', 'Tópico', 'Certas', 'Erradas', 'Brancos', 'Acerto líquido', 'Duração (min)']].concat(
-      dados.itens.map((i) => [dataBR(i.dia), horaSP(i.iniciadaEm), NOME_TIPO[i.tipo], i.disciplina, i.topico ?? i.titulo ?? '', String(i.certas ?? ''), String(i.erradas ?? ''), String(i.brancos ?? ''), i.al === null ? '' : formatarPct(i.al), String(i.duracaoMin)])
+    const linhas = [['Data', 'Hora', 'Tipo', 'Disciplina', 'Tópico', 'Certas', 'Erradas', 'Brancos', 'Formato', 'Acerto', 'Duração (min)']].concat(
+      dados.itens.map((i) => [dataBR(i.dia), horaSP(i.iniciadaEm), NOME_TIPO[i.tipo], i.disciplina, i.topico ?? i.titulo ?? '', String(i.certas ?? ''), String(i.erradas ?? ''), String(i.brancos ?? ''), i.tipo === 'tempo' ? '' : nomeDoFormato(i.formato), i.al === null ? '' : formatarPct(i.al), String(i.duracaoMin)])
     )
     const csv = '﻿' + linhas.map((l) => l.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
     const a = document.createElement('a')
@@ -119,7 +120,13 @@ export function Historico() {
   const r = dados?.resumo
   const resumo = [
     { rotulo: 'QUESTÕES', valor: String(r?.questoes ?? 0), detalhe: `C ${r?.certas ?? 0} · E ${r?.erradas ?? 0} · B ${r?.brancos ?? 0}`, cor: 'text-tx' },
-    { rotulo: 'ACERTO LÍQUIDO', valor: formatarPct(r?.al ?? null), detalhe: 'certas − erradas ÷ questões', cor: r?.al === null || r?.al === undefined ? 'text-mu' : r.al >= 0.5 ? 'text-ok-tx' : 'text-al-tx' },
+    // 6.21: um quadro por formato; acerto líquido e acerto não se somam
+    ...(r?.porFormato.length ? r.porFormato : [{ formato: 'ce' as const, questoes: 0, valor: null }]).map((d) => ({
+      rotulo: d.formato === 'me' ? 'ACERTO · MÚLTIPLA ESCOLHA' : r?.porFormato.length === 2 ? 'LÍQUIDO · CERTO OU ERRADO' : 'ACERTO LÍQUIDO',
+      valor: formatarPct(d.valor),
+      detalhe: d.formato === 'me' ? `certas ÷ questões · ${d.questoes}` : 'certas − erradas ÷ questões',
+      cor: d.valor === null ? 'text-mu' : d.valor >= (d.formato === 'me' ? (config?.reguaMe ?? 0.7) : 0.5) ? 'text-ok-tx' : 'text-al-tx'
+    })),
     { rotulo: 'TEMPO', valor: horas(r?.minutos ?? 0), detalhe: `${r?.dias ?? 0} ${r?.dias === 1 ? 'dia' : 'dias'} com registro`, cor: 'text-gold-tx' },
     { rotulo: 'REGISTROS', valor: String(r?.registros ?? 0), detalhe: `${r?.baterias ?? 0} ${r?.baterias === 1 ? 'bateria' : 'baterias'} · ${r?.simulados ?? 0} ${r?.simulados === 1 ? 'simulado' : 'simulados'}`, cor: 'text-tx' }
   ]
@@ -182,7 +189,7 @@ export function Historico() {
         <Pilulas rotulo="Tipo de registro" opcoes={TIPOS} valor={tipo} onChange={setTipo} />
       </Cartao>
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className={cx('grid gap-3', resumo.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}>
         {resumo.map((x) => (
           <Cartao key={x.rotulo} className="flex flex-col gap-1 px-4 py-3.5">
             <span className="num text-[11px] font-medium tracking-[1.2px] text-mu">{x.rotulo}</span>
@@ -241,8 +248,10 @@ function textoEdicao(r: ResultadoEdicao): string {
 
 function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConfirmar }: { i: ItemHistorico; indice: number; confirmando: boolean; aoEditar(): void; aoExcluir(): void; aoCancelar(): void; aoConfirmar(): void }) {
   const Icone = ICONE[i.tipo]
+  const { config } = useEstado()
+  const corte = i.formato === 'me' ? (config?.reguaMe ?? 0.7) : 0.5
   const nome = `${NOME_TIPO[i.tipo].toLowerCase()} de ${i.disciplina} às ${horaSP(i.iniciadaEm)}`
-  const detalhe = [i.titulo ?? i.topico, i.geraFalsoDominio ? 'mudou o nível (Falso Domínio)' : null, i.geraReforco ? `gerou Reforço ${NOME_NIVEL[i.geraReforco]}` : null].filter(Boolean).join(' · ')
+  const detalhe = [i.titulo ?? i.topico, i.tipo === 'tempo' ? null : nomeDoFormato(i.formato), i.geraFalsoDominio ? 'mudou o nível (Falso Domínio)' : null, i.geraReforco ? `gerou Reforço ${NOME_NIVEL[i.geraReforco]}` : null].filter(Boolean).join(' · ')
   return (
     <div className="an-lista an-hover flex flex-col rounded-[10px] border border-bd bg-sf" style={{ ['--i' as string]: indice }}>
       <div className="flex flex-wrap items-center gap-3.5 px-3.5 py-2.5">
@@ -255,7 +264,7 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
           {detalhe && <span className="text-xs text-mu">{detalhe}</span>}
         </div>
         <span className="num w-[150px] text-right text-[13px] text-mu">{i.certas === null ? '' : `C ${i.certas} · E ${i.erradas} · B ${i.brancos}`}</span>
-        <span className={cx('num w-16 rounded-md py-[3px] text-center text-[13px] font-bold', i.al === null ? 'text-mu' : i.al >= 0.5 ? 'bg-ok-bg text-ok-tx' : 'bg-al-bg text-al-tx')}>{i.al === null ? '—' : formatarPct(i.al)}</span>
+        <span className={cx('num w-16 rounded-md py-[3px] text-center text-[13px] font-bold', i.al === null ? 'text-mu' : i.al >= corte ? 'bg-ok-bg text-ok-tx' : 'bg-al-bg text-al-tx')}>{i.al === null ? '—' : formatarPct(i.al)}</span>
         <span className="num w-[52px] text-right text-[13px]">{horas(i.duracaoMin)}</span>
         <div className="flex gap-1.5">
           <Botao tamanho="sm" onClick={aoEditar} aria-label={`${i.tipo === 'simulado' ? 'Abrir' : 'Editar'} ${nome}`}>
@@ -288,8 +297,9 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
 const ZERO = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
 
 function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFechar(): void; onSalvo(r: ResultadoEdicao): void }) {
-  const { disciplinas } = useEstado()
+  const { disciplinas, config } = useEstado()
   const bateria = item.tipo === 'bateria'
+  const [formato, setFormato] = useState(item.formato)
   const [disciplinaId, setDisciplinaId] = useState(item.disciplinaId ?? '')
   const [topicoId, setTopicoId] = useState(item.topicoId ?? '')
   const [quando, setQuando] = useState(paraCampo(item.iniciadaEm))
@@ -316,20 +326,21 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
       ...((mudouDisc ? '' : (item.topicoId ?? '')) !== topicoId || mudouDisc ? { topicoId: topicoId || null } : {}),
       ...(quando !== paraCampo(item.iniciadaEm) ? { iniciadaEm: deCampo(quando) } : {}),
       ...(duracao !== item.duracaoMin ? { duracaoMin: duracao } : {}),
+      ...(bateria && formato !== item.formato ? { formato } : {}),
       ...(bateria ? { certas, erradas, brancos, causas: Object.fromEntries(CAUSAS.filter((c) => causas[c] > 0).map((c) => [c, causas[c]])) } : {})
     }),
-    [mudouDisc, disciplinaId, topicoId, quando, duracao, certas, erradas, brancos, causas, bateria, item]
+    [mudouDisc, disciplinaId, topicoId, quando, duracao, certas, erradas, brancos, causas, bateria, item, formato]
   )
 
   useEffect(() => {
     if (!bateria) return
     const t = setTimeout(() => {
-      void pf('sessaoPrever', item.id, { ...(mudouDisc ? { disciplinaId } : {}), certas, erradas, brancos })
+      void pf('sessaoPrever', item.id, { ...(mudouDisc ? { disciplinaId } : {}), certas, erradas, brancos, formato })
         .then(setPrevia)
         .catch(() => setPrevia(null))
     }, 150)
     return () => clearTimeout(t)
-  }, [bateria, item.id, mudouDisc, disciplinaId, certas, erradas, brancos])
+  }, [bateria, item.id, mudouDisc, disciplinaId, certas, erradas, brancos, formato])
 
   const salvar = () => {
     if (salvando || (bateria && !causasOk)) return
@@ -400,6 +411,15 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
 
         {bateria && (
           <>
+            <Segmentado
+              rotulo="Formato das questões"
+              valor={formato}
+              onChange={setFormato}
+              opcoes={[
+                { v: 'ce', r: 'Certo ou Errado' },
+                { v: 'me', r: 'Múltipla escolha' }
+              ]}
+            />
             <div className="flex flex-col gap-2">
               <div className="flex justify-between text-[13px]">
                 <span className="text-mu">Causas dos erros</span>
@@ -431,7 +451,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
               <h3 id="h-muda" className="m-0 text-[13px] font-bold">
                 O que muda ao salvar
               </h3>
-              {previa && <Mudancas p={previa} />}
+              {previa && <Mudancas p={previa} reguaMe={config?.reguaMe ?? 0.7} />}
               <span className="text-xs leading-normal text-mu">Reforço pendente desta bateria é refeito com os números novos; reforço já feito fica como está. Se ela disparou um Falso Domínio, ele é desfeito e avaliado de novo.</span>
             </section>
           </>
@@ -454,9 +474,18 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
   )
 }
 
-function Mudancas({ p }: { p: PreviaEdicao }) {
+function Mudancas({ p, reguaMe }: { p: PreviaEdicao; reguaMe: number }) {
+  // 6.21: o acerto é o líquido no Certo ou Errado e certas ÷ total na múltipla escolha
+  const nomeAcerto = (f: 'ce' | 'me') => (f === 'me' ? 'acerto' : 'líquido')
   const linhas: { nome: string; antes: string; depois: string; igual: boolean; cor: string }[] = [
-    { nome: 'Acerto líquido', antes: formatarPct(p.antes.al), depois: formatarPct(p.depois.al), igual: formatarPct(p.antes.al) === formatarPct(p.depois.al), cor: p.depois.al === null ? 'text-mu' : p.depois.al >= 0.5 ? 'text-ok-tx' : 'text-al-tx' },
+    ...(p.antes.formato !== p.depois.formato ? [{ nome: 'Formato', antes: nomeDoFormato(p.antes.formato), depois: nomeDoFormato(p.depois.formato), igual: false, cor: 'text-tx' }] : []),
+    {
+      nome: p.depois.formato === 'me' ? 'Acerto' : 'Acerto líquido',
+      antes: p.antes.formato === p.depois.formato ? formatarPct(p.antes.al) : `${formatarPct(p.antes.al)} ${nomeAcerto(p.antes.formato)}`,
+      depois: p.antes.formato === p.depois.formato ? formatarPct(p.depois.al) : `${formatarPct(p.depois.al)} ${nomeAcerto(p.depois.formato)}`,
+      igual: p.antes.formato === p.depois.formato && formatarPct(p.antes.al) === formatarPct(p.depois.al),
+      cor: p.depois.al === null ? 'text-mu' : p.depois.al >= (p.depois.formato === 'me' ? reguaMe : 0.5) ? 'text-ok-tx' : 'text-al-tx'
+    },
     {
       nome: 'Reforço',
       antes: p.antes.reforco ? `${NOME_NIVEL[p.antes.reforco]} (pendente)` : 'nenhum pendente',

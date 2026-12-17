@@ -75,14 +75,16 @@ function CampoPasta({ rotulo, ajuda, valor, onChange }: { rotulo: string; ajuda:
 
 export function Onboarding() {
   const { disciplinas, avisar, recarregar, trocarPerfil } = useEstado()
-  const { ativo } = usePerfis()
+  const { ativo, atual } = usePerfis()
+  // 6.21: num perfil de múltipla escolha, o passo da régua ajusta a régua dela (acerto)
+  const me = atual.formato === 'me'
   const [etapa, setEtapa] = useState(() => (sessionStorage.getItem(CHAVE_ESCOLHIDO) === ativo ? 1 : 0))
   useEffect(() => sessionStorage.removeItem(CHAVE_ESCOLHIDO), [])
   const [pastaMateriais, setPastaMateriais] = useState('')
   const [pastaBackup, setPastaBackup] = useState('')
   const [niveis, setNiveis] = useState<Record<string, number>>({})
   const [minutos, setMinutos] = useState([150, 150, 150, 150, 150, 270, 180])
-  const [regua, setRegua] = useState(60)
+  const [regua, setRegua] = useState(me ? 70 : 60)
   const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
@@ -102,7 +104,7 @@ export function Onboarding() {
   const concluir = async () => {
     setSalvando(true)
     try {
-      await pf('onboardingConcluir', { pastaMateriais, pastaBackup, regua: regua / 100, niveis, disponibilidade: minutos })
+      await pf('onboardingConcluir', { pastaMateriais, pastaBackup, ...(me ? { regua: 0.6, reguaMe: regua / 100 } : { regua: regua / 100 }), niveis, disponibilidade: minutos })
       await recarregar()
     } catch (e) {
       avisar('erro', (e as Error).message)
@@ -199,18 +201,22 @@ export function Onboarding() {
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Qual é a sua régua?</h1>
-              <p className="m-0 text-sm text-mu">É o aproveitamento líquido mínimo que você aceita numa bateria. Abaixo dela, o motor da mentoria cria um reforço.</p>
+              <p className="m-0 text-sm text-mu">
+                {me ? 'É o acerto mínimo que você aceita numa bateria de múltipla escolha' : 'É o aproveitamento líquido mínimo que você aceita numa bateria'}. Abaixo dela, o motor da mentoria cria um reforço.
+              </p>
             </div>
             <div className="flex flex-wrap items-start gap-5">
               <Cartao className="flex flex-[1_1_360px] flex-col gap-4 p-6">
                 <label htmlFor="regua" className="text-sm font-semibold">
-                  Régua de aproveitamento líquido
+                  {me ? 'Régua da múltipla escolha (acerto)' : 'Régua de aproveitamento líquido'}
                 </label>
                 <div className="flex items-center gap-4">
                   <input id="regua" type="range" min={40} max={85} step={5} value={regua} onChange={(e) => setRegua(+e.target.value)} className="flex-1 accent-gold" />
                   <span className="num w-20 text-right text-[28px] font-bold text-gold-tx">{regua}%</span>
                 </div>
-                <p className="m-0 text-xs text-mu">Padrão: 60%. Exemplo: 14 certas, 4 erradas e 2 em branco em 20 dão 50% líquido.</p>
+                <p className="m-0 text-xs text-mu">
+                  {me ? 'Padrão: 70%. Exemplo: 14 certas, 4 erradas e 2 em branco em 20 dão 70% de acerto (o erro não desconta). A régua de Certo ou Errado fica em Configurações.' : 'Padrão: 60%. Exemplo: 14 certas, 4 erradas e 2 em branco em 20 dão 50% líquido.'}
+                </p>
               </Cartao>
               <Cartao className="flex flex-[1_1_360px] flex-col gap-2 p-6 text-sm">
                 <h2 className="m-0 mb-1 font-titulo text-base font-bold">Resumo</h2>

@@ -142,6 +142,8 @@ export type OpcoesDePerfis = {
   raiz: string
   /** edital de cada perfil disponível: perfil sem edital não abre */
   editais: Record<string, Edital>
+  /** 6.21: formato padrão das questões de cada perfil (perfil.json); vai para settings ao abrir */
+  formatos?: Record<string, 'ce' | 'me'>
   agora(): string
   anotar?(texto: string): void
 }
@@ -161,7 +163,7 @@ export type GerenciadorDePerfis = {
   fechar(): void
 }
 
-export async function abrirGerenciadorDePerfis({ raiz, editais, agora, anotar = () => undefined }: OpcoesDePerfis): Promise<GerenciadorDePerfis> {
+export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, agora, anotar = () => undefined }: OpcoesDePerfis): Promise<GerenciadorDePerfis> {
   mkdirSync(raiz, { recursive: true })
   const m = migrarDadosParaPerfis(raiz)
   if (m.copia) anotar(`${m.migrado ? 'dados levados para o perfil PF' : `banco antigo encontrado de novo, com ${m.registrosFora} registro(s)`}; cópia do original em ${m.copia}`)
@@ -178,6 +180,8 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, agora, anotar = 
       const aplicadas = migrar(b.raw)
       if (aplicadas.length) anotar(`migrações aplicadas (${id}): ${aplicadas.join(', ')}`)
       await aplicarSeed(b, editais[id]!)
+      const formato = formatos[id]
+      if (formato && (await lerConfig(b)).formatoPadrao !== formato) await salvarConfig(b, { formatoPadrao: formato })
       return b
     } catch (e) {
       b.fechar()

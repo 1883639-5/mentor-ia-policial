@@ -2,6 +2,7 @@
 import { NOMES_CAUSAS, CAUSAS, formatarNumero, type Causa } from './cebraspe'
 import { ABERTURAS, CONTRAMEDIDAS, CRITICOS, FECHOS, FORTES } from './frases-coruja'
 import { NOMES_ATIVIDADE, type TipoAtividade } from './parametros'
+import { NOMES_DESEMPENHO, type Formato } from './formato'
 import { inicioDaSemana, somarDias } from './tempo'
 
 export const DIAS_QUINZENA = 14
@@ -22,6 +23,8 @@ export type Compromisso = {
   topicoId?: string | null
   tipoAtividade?: TipoAtividade
   causa?: Causa
+  /** 6.21: formato em que o acerto é medido (sem formato, Certo ou Errado) */
+  formato?: Formato
 }
 export type CompromissoMedido = Compromisso & { real: number | null }
 export type ResultadoCompromisso = 'cumprido' | 'parcial' | 'nao' | 'sem_medida'
@@ -31,8 +34,12 @@ export type DisciplinaAvaliada = {
   id: string
   nome: string
   questoes: number
-  /** acerto líquido do período, 0 a 100 */
+  /** desempenho do período, 0 a 100: acerto líquido no Certo ou Errado, acerto na múltipla escolha (6.21) */
   al: number | null
+  /** 6.21: formato das baterias desta linha (sem formato, Certo ou Errado) */
+  formato?: Formato
+  /** 6.21: régua do formato, 0 a 100; sem ela, 60 (faixas 60, 70 e 80) */
+  regua?: number
   piorTopico: { id?: string; titulo: string; al: number } | null
   erradas: number
   causas: Partial<Record<Causa, number>>
@@ -52,7 +59,8 @@ export type EntradaAvaliacao = {
   diasComDisponibilidade: number
   sequencia: number
   atividades: { concluidas: number; previstas: number; ignoradas: number }
-  questoes: { total: number; al: number | null; alAnterior: number | null }
+  /** acerto geral no formato padrão do perfil (6.21) */
+  questoes: { total: number; al: number | null; alAnterior: number | null; formato?: Formato }
   disciplinas: DisciplinaAvaliada[]
   tempoPorTipo: TempoPorTipo[]
   reforcos: { pendentes: number; vencidos: number }
@@ -68,7 +76,10 @@ export type EntradaAvaliacao = {
 }
 export type CicloNaQuinzena = { fechadas: number; atual: number; pct: number }
 
-export type Assunto = { disciplinaId: string; nome: string; nivel: 'critico' | 'atencao' | 'ajuste' | 'destaque' | 'amostra'; al: number; questoes: number; piorTopico: DisciplinaAvaliada['piorTopico'] }
+/** 6.21: chave de um assunto (e da orientação de acerto dele): a mesma matéria pode aparecer uma vez por formato. */
+export const chaveDoAssunto = (disciplinaId: string, formato?: Formato): string => (formato === 'me' ? `al:${disciplinaId}:me` : `al:${disciplinaId}`)
+
+export type Assunto = { disciplinaId: string; nome: string; nivel: 'critico' | 'atencao' | 'ajuste' | 'destaque' | 'amostra'; al: number; questoes: number; piorTopico: DisciplinaAvaliada['piorTopico']; formato?: Formato }
 export type PadraoErro = { disciplinaId: string; nome: string; causa: Causa; nomeCausa: string; quantidade: number; total: number; contramedida: string }
 export type ErroRepetido = { disciplinaId: string; nome: string } & ErroDeTopico
 export type LinhaEficiencia = TempoPorTipo & { nome: string; razao: number | null }
@@ -104,6 +115,8 @@ export type Avaliacao = {
     al: number | null
     deltaAl: number | null
     metas: EntradaAvaliacao['metas']
+    /** 6.21: formato do acerto geral (o padrão do perfil); ausente = Certo ou Errado */
+    formato?: Formato
   }
   compromissos: CompromissoAvaliado[]
   assuntos: { revisar: Assunto[]; destaques: Assunto[]; amostraPequena: Assunto[] }
@@ -151,11 +164,13 @@ function assuntosDe(ds: DisciplinaAvaliada[]): Avaliacao['assuntos'] {
   const amostraPequena: Assunto[] = []
   for (const d of ds) {
     if (d.al === null || d.questoes === 0) continue
-    const a = { disciplinaId: d.id, nome: d.nome, al: d.al, questoes: d.questoes, piorTopico: d.piorTopico }
+    const a = { disciplinaId: d.id, nome: d.nome, al: d.al, questoes: d.questoes, piorTopico: d.piorTopico, ...(d.formato ? { formato: d.formato } : {}) }
+    // 6.21: faixas relativas à régua do formato (no Cebraspe, 60, 70 e 80)
+    const r = d.regua ?? 60
     if (d.questoes < 10) amostraPequena.push({ ...a, nivel: 'amostra' })
-    else if (d.al < 60) revisar.push({ ...a, nivel: 'critico' })
-    else if (d.al < 70) revisar.push({ ...a, nivel: 'atencao' })
-    else if (d.al < 80) revisar.push({ ...a, nivel: 'ajuste' })
+    else if (d.al < r) revisar.push({ ...a, nivel: 'critico' })
+    else if (d.al < r + 10) revisar.push({ ...a, nivel: 'atencao' })
+    else if (d.al < r + 20) revisar.push({ ...a, nivel: 'ajuste' })
     else if (d.questoes >= 20) destaques.push({ ...a, nivel: 'destaque' })
   }
   revisar.sort((x, y) => x.al - y.al)
@@ -228,18 +243,21 @@ const TIPOS_AFERIDOS: TipoAtividade[] = ['mapeamento', 'revisao', 'teoria', 'lei
 
 function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia: Avaliacao['eficiencia'], horasPct: number, freqPct: number): Orientacao[] {
   const saida: Orientacao[] = []
-  const porId = new Map(e.disciplinas.map((d) => [d.id, d]))
+  // 6.21: a mesma matéria pode aparecer uma vez por formato
+  const porId = new Map(e.disciplinas.map((d) => [chaveDoAssunto(d.id, d.formato), d]))
 
   for (const x of a.revisar.filter((r) => r.nivel !== 'ajuste').slice(0, 2)) {
-    const d = porId.get(x.disciplinaId)!
+    const d = porId.get(chaveDoAssunto(x.disciplinaId, x.formato))!
     const teoria = causaDominante(d)?.causa === 'desconhecimento'
-    const alvo = Math.min(70, Math.round(x.al + 10))
+    // 6.21: alvo até a régua de domínio do formato (Certo ou Errado: 70%; múltipla escolha: régua + 10)
+    const alvo = Math.min(d.formato === 'me' ? (d.regua ?? 70) + 10 : 70, Math.round(x.al + 10))
     const assunto = x.piorTopico?.titulo ?? x.nome
+    const nomeAcerto = NOMES_DESEMPENHO[d.formato ?? 'ce']
     saida.push({
-      id: `al:${x.disciplinaId}`,
+      id: chaveDoAssunto(x.disciplinaId, x.formato),
       titulo: teoria ? `Teoria de ${assunto}` : `Questões de ${x.nome}${x.piorTopico ? ` · ${x.piorTopico.titulo}` : ''}`,
       detalhe: teoria ? `Antes de qualquer nova bateria de ${x.nome}. Alvo: acerto de ${alvo}% ou mais.` : `2 baterias de 20 com o comando sublinhado. Alvo: acerto de ${alvo}% ou mais.`,
-      compromisso: { tipo: 'al_disciplina', titulo: `Acerto líquido de ${x.nome} em ${alvo}% ou mais`, alvo, sentido: 'min', unidade: '%', disciplinaId: x.disciplinaId },
+      compromisso: { tipo: 'al_disciplina', titulo: `${nomeAcerto} de ${x.nome} em ${alvo}% ou mais`, alvo, sentido: 'min', unidade: '%', disciplinaId: x.disciplinaId, ...(d.formato ? { formato: d.formato } : {}) },
       card: { disciplinaId: x.disciplinaId, topicoId: x.piorTopico?.id ?? null, tipo: teoria ? 'teoria' : 'questoes', minutos: 60 }
     })
   }
@@ -308,11 +326,12 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
 
   if (e.questoes.al !== null) {
     const alvo = Math.min(90, (Math.floor(e.questoes.al / 5) + 1) * 5)
+    const titulo = `${NOMES_DESEMPENHO[e.questoes.formato ?? 'ce']} geral em ${alvo}% ou mais`
     saida.push({
       id: 'al_geral',
-      titulo: `Acerto líquido geral em ${alvo}% ou mais`,
+      titulo,
       detalhe: `Hoje ${pct(e.questoes.al)} em ${e.questoes.total} questões.`,
-      compromisso: { tipo: 'al_geral', titulo: `Acerto líquido geral em ${alvo}% ou mais`, alvo, sentido: 'min', unidade: '%' }
+      compromisso: { tipo: 'al_geral', titulo, alvo, sentido: 'min', unidade: '%', ...(e.questoes.formato ? { formato: e.questoes.formato } : {}) }
     })
   }
 
@@ -381,7 +400,8 @@ export function montarAvaliacao(e: EntradaAvaliacao): Avaliacao {
       questoes: e.questoes.total,
       al: e.questoes.al,
       deltaAl: e.questoes.al !== null && e.questoes.alAnterior !== null ? Math.round((e.questoes.al - e.questoes.alAnterior) * 10) / 10 : null,
-      metas: e.metas
+      metas: e.metas,
+      ...(e.questoes.formato ? { formato: e.questoes.formato } : {})
     },
     compromissos,
     assuntos,

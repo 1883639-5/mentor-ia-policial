@@ -1,14 +1,14 @@
-// SPEC 4.7 / 6.8 — lançamento do placar do simulado por disciplina (sem gabarito).
-import { calcularSimulado } from '@pf/core-engine'
+// SPEC 4.7 / 6.8 — lançamento do placar do simulado por disciplina (sem gabarito); 6.21 — formato do simulado.
+import { calcularSimulado, pontos, type Formato } from '@pf/core-engine'
 import { FolderOpen, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Bloco, ReforcoCriado, SimuladoListado } from '../../../shared/canais'
 import { pf } from '../api'
 import { AvisoReforcosSimulado } from '../componentes/reforco'
-import { Botao, Cartao, Kbd, Titulo, cx, lerInteiro } from '../componentes/ui'
+import { Botao, Cartao, Kbd, Segmentado, Titulo, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, formatarPct, hojeISO } from '../formato'
-import { usePerfis } from '../perfil'
+import { nomeDoFormato, usePerfis } from '../perfil'
 import { exemploDeSimulado } from '../textos'
 
 type Placar = { C: number; E: number; B: number }
@@ -27,6 +27,8 @@ export function Simulados() {
   const [placar, setPlacar] = useState<Record<string, Placar>>({})
   const [salvando, setSalvando] = useState(false)
   const [reforcos, setReforcos] = useState<ReforcoCriado[] | null>(null)
+  const [formato, setFormato] = useState<Formato>(atual.formato)
+  const me = formato === 'me'
 
   const carregar = async () => {
     const [e, l] = await Promise.all([pf('editalLer'), pf('simuladoListar')])
@@ -43,11 +45,13 @@ export function Simulados() {
       calcularSimulado(
         linhas.map(({ d, p }) => ({ disciplinaId: d.id, bloco: d.bloco, certas: p.C, erradas: p.E, brancos: p.B })),
         blocos,
-        config?.itensProva ?? 120
+        config?.itensProva ?? 120,
+        formato
       ),
-    [linhas, blocos, config?.itensProva]
+    [linhas, blocos, config?.itensProva, formato]
   )
-  const regua = config?.regua ?? 0.6
+  // 6.21: cada formato com a sua régua
+  const regua = me ? (config?.reguaMe ?? 0.7) : (config?.regua ?? 0.6)
 
   const set = (id: string, k: keyof Placar, v: number) => setPlacar((x) => ({ ...x, [id]: { ...(x[id] ?? { C: 0, E: 0, B: 0 }), [k]: v } }))
 
@@ -62,9 +66,10 @@ export function Simulados() {
         data,
         duracaoMin: duracao ? lerInteiro(duracao) : null,
         arquivo,
+        formato,
         linhas: linhas.map(({ d, p }) => ({ disciplinaId: d.id, certas: p.C, erradas: p.E, brancos: p.B }))
       })
-      avisar('ok', `${titulo.trim()} salvo: nota líquida ${r.resultado.total.L} de ${r.resultado.total.itens}.`)
+      avisar('ok', me ? `${titulo.trim()} salvo: ${r.resultado.total.L} acertos de ${r.resultado.total.N} (${formatarPct(r.resultado.total.AL)}).` : `${titulo.trim()} salvo: nota líquida ${r.resultado.total.L} de ${r.resultado.total.itens}.`)
       setReforcos(r.reforcos)
       setTitulo('')
       setDuracao('')
@@ -124,6 +129,16 @@ export function Simulados() {
         </label>
       </div>
 
+      <Segmentado
+        rotulo="Formato das questões"
+        valor={formato}
+        onChange={setFormato}
+        opcoes={[
+          { v: 'ce', r: 'Certo ou Errado' },
+          { v: 'me', r: 'Múltipla escolha' }
+        ]}
+      />
+
       <div className="flex items-center gap-3 text-[13px] text-mu">
         <Botao
           tamanho="sm"
@@ -152,7 +167,7 @@ export function Simulados() {
                 <span className="num text-[13px] font-medium text-mu">/ {b.max}</span>
               </div>
               <span className={cx('text-xs', b.excedeu ? 'text-al-tx' : abaixo ? 'text-al-tx' : 'text-mu')}>
-                {b.excedeu ? `${b.N} itens: acima do limite` : b.N === 0 ? 'sem itens lançados' : `${formatarPct(b.AL)} líquido · ${b.N} itens${abaixo ? ' · abaixo da régua' : ''}`}
+                {b.excedeu ? `${b.N} itens: acima do limite` : b.N === 0 ? 'sem itens lançados' : `${formatarPct(b.AL)} ${me ? 'de acerto' : 'líquido'} · ${b.N} itens${abaixo ? ' · abaixo da régua' : ''}`}
               </span>
             </div>
           )
@@ -169,14 +184,14 @@ export function Simulados() {
               <th scope="col" className="w-[11%] border-b border-bd px-1.5 py-2.5 text-center font-semibold text-al-tx">Erradas</th>
               <th scope="col" className="w-[11%] border-b border-bd px-1.5 py-2.5 text-center font-semibold">Em branco</th>
               <th scope="col" className="w-[8%] border-b border-bd px-1.5 py-2.5 text-right font-semibold">Itens</th>
-              <th scope="col" className="w-[9%] border-b border-bd px-1.5 py-2.5 text-right font-semibold">Líquida</th>
-              <th scope="col" className="w-[12%] border-b border-bd px-3.5 py-2.5 text-right font-semibold">Aprov. líq.</th>
+              <th scope="col" className="w-[9%] border-b border-bd px-1.5 py-2.5 text-right font-semibold">{me ? 'Acertos' : 'Líquida'}</th>
+              <th scope="col" className="w-[12%] border-b border-bd px-3.5 py-2.5 text-right font-semibold">{me ? 'Acerto' : 'Aprov. líq.'}</th>
             </tr>
           </thead>
           <tbody>
             {linhas.map(({ d, p }) => {
               const n = p.C + p.E + p.B
-              const al = n ? (p.C - p.E) / n : null
+              const al = n ? pontos({ certas: p.C, erradas: p.E }, formato) / n : null
               return (
                 <tr key={d.id}>
                   <th scope="row" className="border-b border-bd px-3.5 py-1.5 text-left font-medium">
@@ -198,7 +213,7 @@ export function Simulados() {
                     </td>
                   ))}
                   <td className="num border-b border-bd px-1.5 py-1.5 text-right text-mu">{n || '—'}</td>
-                  <td className="num border-b border-bd px-1.5 py-1.5 text-right font-bold">{n ? p.C - p.E : '—'}</td>
+                  <td className="num border-b border-bd px-1.5 py-1.5 text-right font-bold">{n ? pontos({ certas: p.C, erradas: p.E }, formato) : '—'}</td>
                   <td className={cx('num border-b border-bd px-3.5 py-1.5 text-right font-bold', al === null ? 'text-mu' : al < regua ? 'text-al-tx' : 'text-ok-tx')}>{formatarPct(al)}</td>
                 </tr>
               )
@@ -221,7 +236,8 @@ export function Simulados() {
         </table>
       </div>
       <p className="m-0 text-xs text-mu">
-        Itens anulados: não lance. Disciplina em branco é ignorada. Em vermelho, abaixo da régua ({formatarPct(regua)}).
+        Itens anulados: não lance. Disciplina em branco é ignorada. Em vermelho, abaixo da régua {me ? 'da múltipla escolha' : 'de Certo ou Errado'} ({formatarPct(regua)}).
+        {me && ' Na múltipla escolha o erro não desconta: o acerto é certas ÷ total.'}
       </p>
 
       <Cartao className="flex flex-col p-5 pb-2">
@@ -231,8 +247,9 @@ export function Simulados() {
           <div key={s.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm">
             <span className="num w-24 text-xs text-mu">{dataBR(s.data)}</span>
             <span className="min-w-0 flex-1 truncate font-medium">{s.titulo}</span>
+            <span className="text-xs text-mu">{nomeDoFormato(s.formato)}</span>
             <span className="num text-[13px] text-mu">{s.N} itens</span>
-            <span className="num w-20 text-right font-bold text-gold-tx">L {s.L}</span>
+            <span className="num w-20 text-right font-bold text-gold-tx">{s.formato === 'me' ? `${s.L} C` : `L ${s.L}`}</span>
             <span className="num w-16 text-right text-[13px]">{formatarPct(s.N ? s.L / s.N : null)}</span>
             <Botao
               variante="fantasma"

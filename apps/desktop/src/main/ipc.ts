@@ -87,6 +87,7 @@ import type { Motor } from './motor'
 const inteiro = z.number().int().min(0).max(10_000)
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const instante = z.iso.datetime()
+const formato = z.enum(['ce', 'me'])
 const causas = z.partialRecord(z.enum(['desconhecimento', 'esquecimento', 'confusao_conceitual', 'interpretacao', 'falta_atencao', 'falta_tempo']), inteiro)
 
 const esquemas = {
@@ -95,6 +96,7 @@ const esquemas = {
       pastaMateriais: z.string(),
       pastaBackup: z.string(),
       regua: z.number().min(0.3).max(0.95),
+      reguaMe: z.number().min(0.3).max(0.95),
       tema: z.enum(['escuro', 'claro']),
       barraRecolhida: z.boolean(),
       pastaFlashcards: z.string(),
@@ -107,6 +109,7 @@ const esquemas = {
     pastaMateriais: z.string(),
     pastaBackup: z.string().min(1, 'Escolha a pasta de backup.'),
     regua: z.number().min(0.3).max(0.95),
+    reguaMe: z.number().min(0.3).max(0.95).optional(),
     niveis: z.record(z.string(), z.number().int().min(1).max(4)),
     disponibilidade: z.array(z.number().int().min(0).max(1440)).length(7)
   }),
@@ -122,6 +125,7 @@ const esquemas = {
     duracaoMin: z.number().int().min(0).max(1440),
     iniciadaEm: instante.optional(),
     source: z.enum(['cronometro', 'manual']).optional(),
+    formato: formato.optional(),
     metaItemId: z.string().min(1).nullable().optional()
   }),
   planejamento: z
@@ -163,6 +167,7 @@ const esquemas = {
     data: dia,
     duracaoMin: z.number().int().min(0).max(1440).nullable().optional(),
     arquivo: z.string().nullable().optional(),
+    formato: formato.optional(),
     linhas: z.array(z.object({ disciplinaId: z.string(), certas: inteiro, erradas: inteiro, brancos: inteiro, causas: causas.optional() })).max(50)
   }),
   id: z.string().min(1),
@@ -206,7 +211,8 @@ const esquemas = {
       brancos: inteiro,
       revisouAntes: z.boolean(),
       gabarito: z.enum(['apos_cada', 'ao_final', 'nao_consultou']),
-      causas
+      causas,
+      formato
     })
     .partial()
     .strict()
@@ -252,7 +258,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
     const d = esquemas.onboarding.parse(p)
     await salvarNiveis(b, d.niveis)
     await salvarDisponibilidade(b, d.disponibilidade)
-    await salvarConfig(b, { pastaMateriais: d.pastaMateriais, pastaBackup: d.pastaBackup, regua: d.regua, onboardingConcluido: true, inicioUso: diaDeEstudo(agora()) })
+    await salvarConfig(b, { pastaMateriais: d.pastaMateriais, pastaBackup: d.pastaBackup, regua: d.regua, ...(d.reguaMe !== undefined ? { reguaMe: d.reguaMe } : {}), onboardingConcluido: true, inicioUso: diaDeEstudo(agora()) })
     await backupDiario(b, agora(), false, pastaDeBackup)
     await motor.mudou()
     return lerConfig(b)
@@ -395,7 +401,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.bizuLer, (_e, alvo) => lerBizu(b, esquemas.alvoBizu.parse(alvo)))
   lidar(CANAIS.bizuSalvar, (_e, alvo, md) => salvarBizu(b, esquemas.alvoBizu.parse(alvo), esquemas.markdown.parse(md)))
   lidar(CANAIS.painelBenchmark, () => painelBenchmark(b, agora()))
-  lidar(CANAIS.painelDesempenho, () => painelDesempenho(b, agora()))
+  lidar(CANAIS.painelDesempenho, (_e, f) => painelDesempenho(b, agora(), f === undefined || f === null ? undefined : formato.parse(f)))
   lidar(CANAIS.painelErros, () => painelErros(b, agora()))
   lidar(CANAIS.painelJornada, () => painelJornada(b, agora()))
   lidar(CANAIS.notasCorteListar, () => listarNotasCorte(b))
