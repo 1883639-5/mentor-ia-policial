@@ -50,6 +50,11 @@ export type EntradaMeta = {
   blocoMin?: number
   /** 6.20: máximo de matérias diferentes por dia (reforços não contam); null/ausente = sem limite */
   maxMateriasDia?: number | null
+  /**
+   * 6.20: cards pendentes que a regeração mantém no dia (Mapeamento de falso domínio e afins). Não ocupam bloco,
+   * mas a matéria deles conta no limite de matérias do dia.
+   */
+  fixos?: { data: string; disciplinaId: string }[]
   fuso?: string
 }
 
@@ -306,6 +311,9 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   const diaDoEstudo = new Map<string, number>()
   const usados = dias.map(() => 0)
   const contagem = dias.map(() => new Map<string, number>())
+  const fixas = dias.map((d) => new Set((e.fixos ?? []).filter((f) => f.data === d.data).map((f) => f.disciplinaId)))
+  /** matérias distintas do dia: as dos blocos alocados e as dos cards mantidos */
+  const materiasDoDia = (i: number) => new Set([...contagem[i]!.keys(), ...fixas[i]!]).size
   let nBloco = 0
 
   /** Menor dia possível para o bloco, ou null se ainda depende de algo não alocado. */
@@ -335,7 +343,8 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
     for (let i = min; i < dias.length; i++) {
       if (usados[i]! >= dias[i]!.blocos) continue
       const ja = contagem[i]!.get(b.disciplinaId) ?? 0
-      if (ja >= 2 || (e.maxMateriasDia && ja === 0 && contagem[i]!.size >= e.maxMateriasDia)) continue
+      const nova = ja === 0 && !fixas[i]!.has(b.disciplinaId)
+      if (ja >= 2 || (e.maxMateriasDia && nova && materiasDoDia(i) >= e.maxMateriasDia)) continue
       const tamanho = longo ? dias[i]!.tamanhos![usados[i]!]! : BLOCO_MIN
       usados[i]!++
       contagem[i]!.set(b.disciplinaId, ja + 1)
