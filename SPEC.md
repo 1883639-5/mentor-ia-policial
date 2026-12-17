@@ -5,7 +5,8 @@
 > **Fonte única de verdade do projeto.** Substitui o PDF "PF Mentor OS — Especificação Técnica para Claude Code" (v1).
 > Toda regra de negócio está na Seção 6 com fórmula e exemplo numérico. Cada exemplo tem um código `EX-xx`
 > e **vira um teste automatizado** no `packages/core-engine`. Se o código e este documento divergirem, o documento manda
-> até ser atualizado.
+> até ser atualizado. Os códigos vão de EX-01 a EX-58; o EX-12 não existe (número pulado na primeira versão e mantido
+> assim para não renomear testes), e EX-07b e EX-19b são variações do exemplo de mesmo número.
 
 Data desta versão: 2026-12-14.
 
@@ -196,7 +197,7 @@ Página **Concurso** (`docs/plano-perfis.md`, Etapa 4; regra 6.22). Resume o con
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
-Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Por enquanto só o `pf-agente` tem edital; o que segue é sobre ele. Ao lado do edital pode haver um `concurso.json` com `etapas`, `datas` e `observacoes` (cada entrada com `fonte`: documento e página), que alimenta a página Concurso (4.12, 6.22); o `perfil.json` aceita `titulo` para o nome do concurso na página.
+Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Os quatro perfis têm edital (`pf-agente`, `prf`, `pcpr-delegado` e `pmpr-cadete`; fontes em `docs/decisoes.md`); o que segue usa o do PF como exemplo. Ao lado do edital pode haver um `concurso.json` com `etapas`, `datas` e `observacoes` (cada entrada com `fonte`: documento e página), que alimenta a página Concurso (4.12, 6.22); o `perfil.json` aceita `titulo` para o nome do concurso na página.
 
 O edital é **dado, não código**: ao sair um novo edital, edita-se o JSON e cria-se uma nova versão. O seed da Fase 1 é feito a partir do PDF do edital que estiver na pasta de materiais, transcrito e **revisado por você**. O Claude Code não deve inventar tópicos.
 
@@ -597,7 +598,7 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 - **EX-50** Informática com 3 tópicos altos, 2 do tema "Sistemas Operacionais" e 1 de "Redes": o tema com 2 vem primeiro. Tópico de incidência média não entra.
 - **EX-51** Direito Administrativo sem tópico alto: aparece em "sem incidência registrada", sem tema.
 - **EX-52** O PF real não tem `concurso.json`: sem etapas, datas nem observações na página.
-- **EX-53** Perfil sem edital (PRF, PC-PR, PM-PR hoje): só título, instituição e banca; sem prova, duração, conteúdo, matérias nem incidência.
+- **EX-53** Perfil sem edital (hoje só em teste: os quatro perfis têm edital): só título, instituição e banca; sem prova, duração, conteúdo, matérias nem incidência.
 - **EX-54** Perfil com `banca: null`: sem o cartão da banca.
 - **EX-55** `me` com 100 questões em 270 min: "100 questões em 1 bloco", "2 min e 42 s por questão", "Múltipla escolha · sem desconto por erro".
 - **EX-56** Datas "2026-05-10" e "2026-03-02" saem em ordem ("2 de março de 2026", "10 de maio de 2026"), cada uma com a fonte.

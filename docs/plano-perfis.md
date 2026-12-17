@@ -100,22 +100,29 @@ Nome sugerido: **Concurso**. Ela mostra:
 
 Escala: 1 = a sessão de blocos e Ajuda.
 
-| Etapa | O que entrega | Esforço |
-|---|---|---|
-| 0 | Prévias em claro e escuro: perfil no topo, "Qual concurso?", Concurso e Atualizações | ¼ |
-| 1 | Perfis: pasta por perfil, migração dos seus dados, troca de perfil, primeiro uso | ¾ |
-| 2 | Nome, emblemas e textos lidos do perfil (Ajuda incluída); Coruja no Escritório desativado. **Feita em 2026-12-16** | ½ |
-| 3 | Atualização automática, página de Atualizações e script de lançamento | ½ |
-| 4 | Página Concurso | ½ |
-| 5 | Conteúdo dos perfis PRF, Delegado PC-PR e Cadete PM-PR (a partir dos seus PDFs) | ¾ a 1¼, conforme o tamanho dos dossiês |
-| 6 | Formato de questão (regra 6.21): bateria, simulado, regras, painéis e Ajuda | 1 |
-| 7 | Revisão de dados pessoais, fumaça, SPEC, decisões e versão 0.1.0 publicada | ½ |
+**Todas as etapas estão feitas** (o plano fechou em 2026-12-17, com a versão 0.4.0 publicada).
+
+| Etapa | O que entrega | Esforço | Situação |
+|---|---|---|---|
+| 0 | Prévias em claro e escuro: perfil no topo, "Qual concurso?", Concurso e Atualizações | ¼ | Feita em 2026-12-15 |
+| 1 | Perfis: pasta por perfil, migração dos seus dados, troca de perfil, primeiro uso | ¾ | Feita em 2026-12-15 |
+| 2 | Nome, emblemas e textos lidos do perfil (Ajuda incluída); Coruja no Escritório desativado | ½ | Feita em 2026-12-16 (versão 0.2.0) |
+| 3 | Atualização automática, página de Atualizações e script de lançamento | ½ | Feita em 2026-12-16 (versão 0.1.0) |
+| 4 | Página Concurso | ½ | Feita em 2026-12-17 (versão 0.4.0) |
+| 5 | Conteúdo dos perfis PRF, Delegado PC-PR e Cadete PM-PR (a partir dos seus PDFs) | ¾ a 1¼, conforme o tamanho dos dossiês | Feita em 2026-12-17 (versão 0.4.0) |
+| 6 | Formato de questão (regra 6.21): bateria, simulado, regras, painéis e Ajuda | 1 | Feita em 2026-12-17 (versão 0.3.0) |
+| 7 | Revisão de dados pessoais, fumaça, SPEC e decisões; atualização testada de verdade (0.2.0 → 0.4.0) | ½ | Feita em 2026-12-17 |
 
 **Total:** cerca de 4½ a 5 sessões como a de hoje.
 
 **Ordem:** 0 → 1 → 3 (o app já se atualiza sozinho) → 2 → 6 → 4 → 5 → 7.
 
 Para a etapa 5, você coloca numa pasta, para cada concurso (PRF, Delegado PC-PR e Cadete PM-PR), o **edital oficial em PDF** e os **dossiês**. Sem o edital oficial não há tópicos: a regra de não inventar continua.
+
+## Pendências de conteúdo (não são código)
+- **PF sem `concurso.json`**: a página Concurso do PF ainda não mostra etapas, datas e observações. Falta ler o edital do PF e preencher o arquivo, com a fonte (documento e página) de cada entrada.
+- **PRF com o edital de 2021**: é o último edital publicado. Quando sair um novo, o `edital.json` da PRF precisa ser refeito a partir dele.
+- **Incidência dos dossiês**: o que "mais cai" em cada perfil veio dos dossiês e ainda depende da sua revisão. Até lá, vale o que está no app; você pode corrigir tópico a tópico na tela Edital.
 
 ## Fora desta entrega
 - Importar um edital qualquer com IA.
