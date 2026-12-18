@@ -243,6 +243,8 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
     } else {
       await b.orm.insert(weeklyMetas).values({ id, weekStart: semana, geradaEm: agora })
     }
+    // 6.20: o número do bloco é único no banco; o motor numera cada semana a partir do zero
+    const grupoBase = ((b.raw.prepare('select max(grupo) as g from meta_items').get() as { g: number | null }).g ?? 0) + 1
     for (const it of [...m.itens, ...m.bandeja]) {
       if (it.kind === 'reinforcement') {
         await b.orm.update(metaItems).set({ metaId: id, scheduledDate: it.data, dayOrder: it.ordem }).where(eq(metaItems.id, it.reforcoId!))
@@ -259,7 +261,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
         scheduledDate: it.data,
         dayOrder: it.ordem,
         createdAt: agora,
-        grupo: it.bloco ?? null,
+        grupo: it.bloco === undefined ? null : grupoBase + it.bloco,
         infracao: !!(it.topicoId && it.activityType === 'questoes' && infracoes.has(it.topicoId))
       })
     }

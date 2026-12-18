@@ -784,6 +784,7 @@ try {
   const grupos = new Map()
   for (const i of crono.itens.filter((x) => x.grupo !== null)) grupos.set(i.grupo, [...(grupos.get(i.grupo) ?? []), i])
   const par = [...grupos.values()].find((g) => g.length === 2 && g[1].activityType === 'questoes' && g[0].topicoId === g[1].topicoId)
+  if (par?.[0].duracaoMin !== 80) console.log('      blocos:', JSON.stringify([...grupos.values()].map((g) => g.map((i) => `${i.data} ${i.activityType} ${i.duracaoMin} ${i.topicoId}`))))
   verificar(!!par && par[0].duracaoMin === 80 && par[1].duracaoMin === 40, 'bloco de 2h com teoria (1h20) e questões (40 min) do mesmo tópico')
   verificar((await page.getByRole('group', { name: /^Bloco de / }).count()) > 0, 'a Semana mostra o quadro do bloco')
   await page.getByText(/BLOCOS DE 2H/).waitFor()

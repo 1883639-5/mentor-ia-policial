@@ -176,7 +176,13 @@ Regra 6.9. Revisão diária de 10–15 min, modo Certo/Errado Cebraspe, virada 3
 Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor só o **placar por disciplina**: uma linha por disciplina com C, E e B (umas 10 linhas), mais título, data e, se quiser, o arquivo do simulado e as causas dos erros. O app mostra na hora a nota líquida por bloco e no total. Sem gabarito e sem cartão-resposta. Regra 6.8.
 
 ### 4.8 Bizu e rastreamento do edital
-- Bizu: texto em Markdown ligado a um bloco/tópico (escrito por você ou pela IA via MCP).
+- **Um Bizu por assunto (tópico), com quantas páginas o usuário criar.** Cada página tem título e cresce com o texto, sem limite. É o mesmo Bizu no Edital, na Semana e no painel do bloco. Abrir um assunto sem Bizu não cria nada; excluir a última página apaga o Bizu.
+- Página sem título aparece como "Página N", pela posição.
+- Conteúdo: texto, título, subtítulo e listas; negrito, itálico, sublinhado; 4 fontes; tamanho de 12 a 32; 4 cores de texto (padrão, vermelho, azul, verde); 5 de marca-texto. Cor e fonte são guardadas por nome, e cada tema decide o tom. O que o editor não conhece é retirado ao salvar, sem perder o texto.
+- Última edição: muda ao salvar, criar, duplicar, excluir ou reordenar páginas.
+- **Assunto com Bizu ou com erro anotado não é apagado** quando sai do edital.
+- Os Bizus em Markdown (até a 0.5.0) viram a página 1.
+- Janela do editor, aba Bizus em Materiais e PDF: ver `docs/plano-bizu.md`.
 - Árvore do edital com % concluído por tópico e disciplina (6.10).
 
 ### 4.9 Painéis

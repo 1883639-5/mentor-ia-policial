@@ -428,3 +428,12 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Limite da página** — o GitHub não aceita estilo nem animação no README; a identidade vem da capa e das imagens. Um site próprio (GitHub Pages) fica para depois, se quiser.
 - **Manutenção** — as capturas envelhecem quando uma tela muda; refazê-las é copiar de novo as da fumaça para `docs/imagens/`.
 - **Avaliação no README** — a captura da avaliação (`docs/imagens/avaliacao.png`) mostra o Coruja, o tom (Bronca), os compromissos da quinzena anterior medidos e o tom das últimas avaliações. A fumaça espera 4,5 s antes dessa captura para os avisos de "Feito" não aparecerem na imagem. Os compromissos da quinzena anterior são montados pela própria fumaça, com dados de teste.
+
+## Bizu com páginas: banco (0.6.0, etapa 1 de 6, 2026-12-18)
+- **Plano e prévias aprovados** — `docs/plano-bizu.md` e `docs/design/previas/bizu/`.
+- **Documento** — `packages/core-engine/src/bizu.ts`: JSON do editor reduzido ao que o app conhece. `normalizarDoc` abre os blocos desconhecidos em vez de recusar o documento: recusar faria o salvamento falhar e o usuário perder texto.
+- **Banco** — migração `0010`: `bizus` (assunto, última edição) e `bizu_paginas` (ordem, título, JSON, texto puro para a busca). Repositório em `packages/database/src/bizu.ts`.
+- **Busca** — em memória, sem acento e sem maiúscula, todas as palavras. Uma página de 3.000 parágrafos salva em cerca de 10 ms e é achada em cerca de 5 ms; FTS5 fica para quando isso pesar.
+- **Falha corrigida na troca de edital** — um assunto que saía do edital era apagado mesmo tendo Bizu, e o erro anotado ficava sem assunto. Os dois casos agora seguram o assunto, com teste.
+- **Prova** — migração aplicada em cópias dos 4 bancos reais: mesmas contagens antes e depois, `integrity_check` ok e nenhuma chave estrangeira quebrada.
+- **Número do bloco repetido entre semanas (corrigido)** — no Cronograma, cada semana gerada numerava os blocos a partir do zero, e a sobra de uma teoria podia ir para as questões de outro bloco com o mesmo número. Agora o número é único no banco, como já era no Ciclo. A fumaça achou o caso por rodar numa sexta-feira.

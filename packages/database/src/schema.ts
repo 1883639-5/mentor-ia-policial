@@ -46,7 +46,7 @@ export const topics = sqliteTable('topics', {
   titulo: text('titulo').notNull(),
   leiSeca: integer('lei_seca', { mode: 'boolean' }).notNull().default(false),
   conclPct: real('concl_pct').notNull().default(0),
-  /** Bizu do tópico (SPEC 4.8), em Markdown */
+  /** Bizu antigo, em Markdown (até a 0.5.0). Hoje o Bizu fica em `bizus` e `bizu_paginas` (SPEC 4.8). */
   bizuMd: text('bizu_md'),
   /** SPEC 6.18: incidência na prova, extraída dos dossiês (vem do edital) */
   incidencia: text('incidencia', { enum: INCIDENCIAS }),
@@ -359,6 +359,28 @@ export const cadernoErros = sqliteTable(
     createdAt: text('created_at').notNull()
   },
   (t) => [index('caderno_erros_disciplina').on(t.disciplineId), index('caderno_erros_topico').on(t.topicId), check('enunciado_nao_vazio', sql`length(trim(${t.enunciado})) > 0`)]
+)
+
+/** SPEC 4.8: um Bizu por assunto. Sem cascata: o tópico não pode sumir enquanto houver Bizu. */
+export const bizus = sqliteTable('bizus', {
+  topicId: text('topic_id').primaryKey().references(() => topics.id),
+  editadoEm: text('editado_em').notNull()
+})
+
+export const bizuPaginas = sqliteTable(
+  'bizu_paginas',
+  {
+    id: text('id').primaryKey(),
+    topicId: text('topic_id').notNull().references(() => bizus.topicId, { onDelete: 'cascade' }),
+    ordem: integer('ordem').notNull(),
+    /** vazio = "Página N", pela posição */
+    titulo: text('titulo').notNull().default(''),
+    /** DocBizu do core-engine */
+    conteudoJson: text('conteudo_json').notNull(),
+    /** texto puro, para a busca */
+    texto: text('texto').notNull().default('')
+  },
+  (t) => [index('bizu_paginas_topico').on(t.topicId, t.ordem)]
 )
 
 /** SPEC 6.16: o planejamento ativo (modo, matérias, conteúdo). Só um com ativo = true. */

@@ -521,6 +521,15 @@ describe('SPEC 6.20 — blocos do planejamento no banco', () => {
     expect(itens(`id = '${questoes!.id}'`)[0]!.duration_min).toBe(40)
   })
 
+  it('Cronograma: a semana seguinte não repete os números de bloco da anterior', async () => {
+    await salvarDisponibilidade(b, [255, 255, 255, 255, 255, 255, 255])
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 120 }, AGORA)
+    await gerarMetaSemanal(b, '2026-12-21T13:00:00.000Z')
+    const metasDoBloco = b.raw.prepare('select grupo, count(distinct meta_id) as metas from meta_items where grupo is not null group by grupo').all() as { grupo: number; metas: number }[]
+    expect(new Set(metasDoBloco.map((g) => g.metas))).toEqual(new Set([1]))
+    expect((b.raw.prepare('select count(distinct meta_id) as n from meta_items where grupo is not null').get() as { n: number }).n).toBe(2)
+  })
+
   it('Ciclo com blocos de 2h: cada sessão vira teoria + questões, com o mesmo grupo', async () => {
     await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: [CONT, INF], blocoMin: 120 }, AGORA)
     const cards = comGrupo('volta is not null')

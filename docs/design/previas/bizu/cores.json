@@ -1,0 +1,38 @@
+{
+  "texto": {
+    "vermelho": {
+      "claro": "#9f1239",
+      "escuro": "#ffa3b1"
+    },
+    "azul": {
+      "claro": "#1e40af",
+      "escuro": "#a3ccff"
+    },
+    "verde": {
+      "claro": "#065f46",
+      "escuro": "#5ee6b0"
+    }
+  },
+  "marca": {
+    "amarelo": {
+      "claro": "#fde68a",
+      "escuro": "#fde68a"
+    },
+    "verde": {
+      "claro": "#bbf7d0",
+      "escuro": "#bbf7d0"
+    },
+    "azul": {
+      "claro": "#bfdbfe",
+      "escuro": "#bfdbfe"
+    },
+    "rosa": {
+      "claro": "#fbcfe8",
+      "escuro": "#fbcfe8"
+    },
+    "laranja": {
+      "claro": "#fed7aa",
+      "escuro": "#fed7aa"
+    }
+  }
+}

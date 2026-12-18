@@ -69,14 +69,17 @@ export async function aplicarSeed(b: Banco, edital: Edital): Promise<void> {
         .onConflictDoUpdate({ target: topics.id, set: { disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null } })
     }
     // Tópicos que saíram do edital: os blocos pendentes perdem o tópico; o tópico some se nada mais o usa
-    // (bateria, bloco feito ou card ficam com o tópico antigo, para não perder histórico).
+    // (bateria, bloco feito, card, Bizu ou erro anotado ficam com o tópico antigo, para não perder histórico nem material).
     const ids = JSON.stringify(edital.topicos.map((t) => t.id))
     const fora = `select id from topics where id not in (select value from json_each(?))`
     b.raw.prepare(`update meta_items set topic_id = null where status = 'pendente' and topic_id in (${fora})`).run(ids)
     const sobra = `${fora}
       and id not in (select topic_id from study_sessions where topic_id is not null)
       and id not in (select topic_id from meta_items where topic_id is not null)
-      and id not in (select topic_id from arena_cards where topic_id is not null)`
+      and id not in (select topic_id from arena_cards where topic_id is not null)
+      and id not in (select topic_id from caderno_erros where topic_id is not null)
+      and id not in (select topic_id from bizus)
+      and trim(coalesce(bizu_md, '')) = ''`
     b.raw.prepare(`delete from topic_prereqs where topic_id in (${sobra}) or prereq_id in (${sobra})`).run(ids, ids)
     b.raw.prepare(`delete from topics where id in (${sobra})`).run(ids)
     for (let weekday = 0; weekday < 7; weekday++) {
