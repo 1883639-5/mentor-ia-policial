@@ -5,7 +5,6 @@ import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from '
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
-import { EditorBizu } from '../componentes/bizu'
 import { Modal } from '../componentes/modal'
 import { AjustarCiclo, CartaoSessao, FaixaCiclo } from '../componentes/ciclo-semana'
 import { NovoPlanejamento, duracaoCurta } from '../componentes/novo-planejamento'
@@ -68,7 +67,7 @@ type Acoes = {
 
 function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, aberto }: { i: ItemSemana; s: DadosSemana; agora: string; acoes: Acoes; indice: number; arrastando: string | null; setArrastando(id: string | null): void; aberto: boolean }) {
   const [menu, setMenu] = useState(false)
-  const [bizu, setBizu] = useState(false)
+  const { abrirBizu } = useEstado()
   const caixa = useRef<HTMLDivElement>(null)
   const feito = i.status === 'concluido'
   const brilha = useBrilho(feito)
@@ -142,11 +141,6 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
         )}
       </div>
 
-      {bizu && (
-        <Modal titulo={`Bizu · ${i.topico ?? titulo}`} onFechar={() => setBizu(false)}>
-          <EditorBizu alvo={{ metaItemId: i.id }} onSalvo={() => setBizu(false)} />
-        </Modal>
-      )}
 
       {menu && (
         <div role="menu" aria-label={nome} className="absolute top-8 right-0 z-20 flex w-52 flex-col gap-1 rounded-lg border border-bd bg-sf p-2 shadow-sombra">
@@ -154,7 +148,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
             <Check size={14} aria-hidden /> Marcar como feito
           </button>
           {i.kind !== 'deepening' && (
-            <button role="menuitem" type="button" onClick={() => (setMenu(false), setBizu(true))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+            <button role="menuitem" type="button" onClick={() => (setMenu(false), abrirBizu(i.topicoId ? { topicoId: i.topicoId } : { metaItemId: i.id, disciplinaId: i.disciplinaId!, disciplina: titulo }))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
               <Lightbulb size={14} aria-hidden /> Bizu
             </button>
           )}

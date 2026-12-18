@@ -193,37 +193,3 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
 
 // ---------- 4.8 Bizu ----------
 
-export type AlvoBizu = { topicoId: string } | { metaItemId: string }
-
-export async function lerBizu(b: Banco, alvo: AlvoBizu): Promise<string> {
-  const r =
-    'topicoId' in alvo
-      ? await b.orm.select({ md: topics.bizuMd }).from(topics).where(eq(topics.id, alvo.topicoId))
-      : await b.orm.select({ md: metaItems.bizuMd }).from(metaItems).where(eq(metaItems.id, alvo.metaItemId))
-  if (!r[0]) throw new Error('Não encontrei onde guardar esse Bizu.')
-  return r[0].md ?? ''
-}
-
-/** Grava o Bizu. Num bloco com tópico, o Bizu vai para o tópico (fica para as próximas semanas). */
-export async function salvarBizu(b: Banco, alvo: AlvoBizu, markdown: string): Promise<void> {
-  const md = markdown.trim() ? markdown : null
-  if ('topicoId' in alvo) {
-    const r = b.raw.prepare('update topics set bizu_md = ? where id = ?').run(md, alvo.topicoId)
-    if (!r.changes) throw new Error('Tópico não encontrado.')
-    return
-  }
-  const item = (await b.orm.select({ t: metaItems.topicId }).from(metaItems).where(eq(metaItems.id, alvo.metaItemId)))[0]
-  if (!item) throw new Error('Bloco não encontrado.')
-  if (item.t) return salvarBizu(b, { topicoId: item.t }, markdown)
-  await b.orm.update(metaItems).set({ bizuMd: md }).where(eq(metaItems.id, alvo.metaItemId))
-}
-
-/** Bizu de um bloco: o do tópico, se houver; senão o do próprio bloco. */
-export async function bizuDoItem(b: Banco, metaItemId: string): Promise<{ md: string; doTopico: boolean }> {
-  const r = b.raw.prepare('select m.bizu_md as m, t.bizu_md as t, m.topic_id as tid from meta_items m left join topics t on t.id = m.topic_id where m.id = ?').get(metaItemId) as
-    | { m: string | null; t: string | null; tid: string | null }
-    | undefined
-  if (!r) throw new Error('Bloco não encontrado.')
-  return r.tid ? { md: r.t ?? '', doTopico: true } : { md: r.m ?? '', doTopico: false }
-}
-

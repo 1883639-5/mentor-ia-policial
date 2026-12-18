@@ -44,20 +44,25 @@ import {
   salvarDisponibilidade,
   salvarNiveis,
   ultimaDisciplina,
-  bizuDoItem,
+  abrirBizu,
+  adotarBizuDoBloco,
+  bizuAntigoDoBloco,
+  criarPagina,
+  duplicarPagina,
+  excluirPagina,
+  ordenarPaginas,
+  salvarPagina,
   criarCard,
   editarCard,
   excluirCard,
   falsoDominioDaBateria,
   filaArena,
-  lerBizu,
   listarCards,
   listarMudancasNivel,
   mudarStatusCard,
   progressoEdital,
   responderCard,
   resumoArena,
-  salvarBizu,
   buscarMateriais,
   editarSessao,
   listarHistorico,
@@ -212,8 +217,9 @@ const esquemas = {
     elapsedMs: z.number().int().min(0).max(86_400_000)
   }),
   filtroCards: z.object({ status: z.enum(['rascunho', 'ativo', 'suspenso', 'exportado_anki']).optional(), disciplinaId: z.string().optional(), busca: z.string().max(200).optional() }),
-  alvoBizu: z.union([z.object({ topicoId: z.string().min(1) }).strict(), z.object({ metaItemId: z.string().min(1) }).strict()]),
-  markdown: z.string().max(50_000),
+  bizuPagina: z.object({ titulo: z.string().max(200), conteudo: z.unknown() }).strict(),
+  bizuNova: z.object({ titulo: z.string().max(200).optional() }).strict(),
+  bizuOrdem: z.array(z.string().min(1)).max(1000),
   notaCorte: z.object({ ano: z.number().int(), cargo: z.string().min(1).max(100), notaLiquida: z.number(), obs: z.string().max(500).nullable().optional() }).strict(),
   etiquetas: z.array(z.string().max(40)).max(20),
   busca: z.string().max(200),
@@ -415,9 +421,14 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.flashcardsPasta, () => pastaDosFlashcards(b))
   lidar(CANAIS.editalProgresso, () => progressoEdital(b))
   lidar(CANAIS.mudancasNivel, () => listarMudancasNivel(b))
-  lidar(CANAIS.bizuDoItem, (_e, id) => bizuDoItem(b, esquemas.id.parse(id)))
-  lidar(CANAIS.bizuLer, (_e, alvo) => lerBizu(b, esquemas.alvoBizu.parse(alvo)))
-  lidar(CANAIS.bizuSalvar, (_e, alvo, md) => salvarBizu(b, esquemas.alvoBizu.parse(alvo), esquemas.markdown.parse(md)))
+  lidar(CANAIS.bizuAbrir, (_e, id) => abrirBizu(b, esquemas.id.parse(id)))
+  lidar(CANAIS.bizuPaginaCriar, (_e, id, d) => criarPagina(b, esquemas.id.parse(id), esquemas.bizuNova.parse(d), agora()))
+  lidar(CANAIS.bizuPaginaSalvar, (_e, id, d) => salvarPagina(b, esquemas.id.parse(id), esquemas.bizuPagina.parse(d) as { titulo: string; conteudo: unknown }, agora()))
+  lidar(CANAIS.bizuPaginaDuplicar, (_e, id) => duplicarPagina(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.bizuPaginaExcluir, (_e, id) => excluirPagina(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.bizuPaginasOrdenar, (_e, id, ids) => ordenarPaginas(b, esquemas.id.parse(id), esquemas.bizuOrdem.parse(ids), agora()))
+  lidar(CANAIS.bizuAntigoDoBloco, (_e, id) => bizuAntigoDoBloco(b, esquemas.id.parse(id)))
+  lidar(CANAIS.bizuAdotarDoBloco, (_e, id, topico) => adotarBizuDoBloco(b, esquemas.id.parse(id), esquemas.id.parse(topico), agora()))
   lidar(CANAIS.painelBenchmark, () => painelBenchmark(b, agora()))
   lidar(CANAIS.painelDesempenho, (_e, f) => painelDesempenho(b, agora(), f === undefined || f === null ? undefined : formato.parse(f)))
   lidar(CANAIS.painelErros, () => painelErros(b, agora()))

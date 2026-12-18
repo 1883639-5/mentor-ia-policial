@@ -1,6 +1,7 @@
 import { MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { Avisos } from './componentes/avisos'
+import { JanelaBizu } from './componentes/bizu/janela'
 import { BarraLateral } from './componentes/navegacao'
 import { Paleta } from './componentes/paleta'
 import { cx } from './componentes/ui'
@@ -28,6 +29,8 @@ function Atalhos() {
   const { navegar, alternarTema, setPaletaAberta, paletaAberta, abrirAjuda } = useEstado()
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
+      // com o Bizu aberto, Ctrl+B é negrito e nenhum atalho troca de tela por trás dele
+      if (document.querySelector('[data-bizu-aberto]')) return
       if (e.key === 'F1' && !e.ctrlKey && !e.altKey && !e.shiftKey) {
         e.preventDefault()
         setPaletaAberta(false)
@@ -63,7 +66,7 @@ function Atalhos() {
 }
 
 function Conteudo() {
-  const { config, tela } = useEstado()
+  const { config, tela, bizu, fecharBizu } = useEstado()
   if (!config) return <div className="h-full bg-bg" aria-busy="true" />
   if (!config.onboardingConcluido) return <Onboarding />
   return (
@@ -91,6 +94,7 @@ function Conteudo() {
         </div>
       </main>
       <Paleta />
+      {bizu && <JanelaBizu alvo={bizu} onFechar={fecharBizu} />}
     </div>
   )
 }

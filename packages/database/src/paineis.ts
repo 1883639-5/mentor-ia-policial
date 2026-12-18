@@ -217,7 +217,7 @@ const limparEtiquetas = (xs: string[]) => [...new Set(xs.map((x) => x.trim().toL
 export async function listarFavoritas(b: Banco, etiqueta?: string): Promise<Favorita[]> {
   const linhas = b.raw
     .prepare(
-      `select m.id, m.kind, m.activity_type as tipo, d.nome as disciplina, t.titulo as topico, m.bizu_md as bizu, m.tags_json as tags, m.scheduled_date as data
+      `select m.id, m.kind, m.activity_type as tipo, d.nome as disciplina, t.titulo as topico, coalesce((select p.texto from bizu_paginas p where p.topic_id = m.topic_id and trim(p.texto) <> '' order by p.ordem limit 1), m.bizu_md) as bizu, m.tags_json as tags, m.scheduled_date as data
        from meta_items m join disciplines d on d.id = m.discipline_id left join topics t on t.id = m.topic_id
        where m.is_favorite = 1 order by m.scheduled_date desc, m.id`
     )

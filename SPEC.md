@@ -182,7 +182,11 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - Última edição: muda ao salvar, criar, duplicar, excluir ou reordenar páginas.
 - **Assunto com Bizu ou com erro anotado não é apagado** quando sai do edital.
 - Os Bizus em Markdown (até a 0.5.0) viram a página 1.
-- Janela do editor, aba Bizus em Materiais e PDF: ver `docs/plano-bizu.md`.
+- **Janela do editor:** aberta pela lâmpada no Edital, na Semana e no painel do bloco (o painel mostra uma prévia da primeira página com texto). Páginas na lateral: criar, renomear, mover, duplicar e excluir com confirmação.
+- **Salvamento automático:** cerca de 1 s depois da última tecla, e ao trocar de página, fechar a janela ou sair do app. Se falhar, o erro aparece, o texto fica na tela e há "Tentar de novo".
+- **Bloco sem assunto:** a lâmpada pede o assunto da matéria. O texto antigo daquele bloco, se houver, vira uma página do assunto escolhido.
+- Com a janela aberta, os atalhos globais ficam desligados (Ctrl+B é negrito).
+- Aba Bizus em Materiais e PDF: ver `docs/plano-bizu.md`.
 - Árvore do edital com % concluído por tópico e disciplina (6.10).
 
 ### 4.9 Painéis
@@ -728,7 +732,7 @@ Cada comando: chama `get_report_inputs(tipo)` → escreve em português, sem inv
 | `get_error_patterns(semanas=4)` | 6 causas por disciplina e casos de falso domínio | não |
 | `get_report_inputs(tipo)` | Pacote de métricas do relatório (9.4) | não |
 | `search_materials(consulta, disciplina?, limite≤5)` | Fatias do índice FTS5 com documento e página | não |
-| `save_bizu(meta_item_id \| topic_id, markdown)` | Grava o Bizu | sim |
+| `save_bizu(topic_id, markdown)` | Acrescenta uma página ao Bizu do assunto | sim |
 | `create_card_drafts(cards[])` | Cria cards com status `rascunho`; exige `fonte_chunk_id` | sim |
 | `save_report(tipo, markdown)` | Grava o relatório | sim |
 

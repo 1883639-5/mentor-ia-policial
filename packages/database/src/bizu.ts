@@ -136,11 +136,42 @@ export async function listarBizus(b: Banco, f: FiltroBizus): Promise<ResumoBizu[
   return [...por.values()].filter(({ alvo }) => ((s) => palavras.every((p) => s.includes(p)))(simples(alvo))).map(({ r }) => r)
 }
 
-/** Bizus em Markdown (até a 0.5.0) viram a página 1. O texto antigo fica em `topics.bizu_md`. Devolve quantos converteu. */
+/** Acrescenta ao assunto o Bizu antigo escrito num bloco e tira o texto do bloco. Usar dentro de transação. */
+function levarDoBloco(b: Banco, metaItemId: string, topicoId: string, md: string, agora: string): void {
+  inserir(b, topicoId, paginasDe(b, topicoId).length, '', markdownParaDoc(md), agora)
+  b.raw.prepare('update meta_items set bizu_md = null where id = ?').run(metaItemId)
+}
+
+/** Bizus em Markdown (até a 0.5.0) viram páginas. O texto antigo do assunto fica em `topics.bizu_md`. Devolve quantos converteu. */
 export async function converterBizusAntigos(b: Banco, agora: string): Promise<number> {
   return b.transacao(async () => {
     const antigos = b.raw.prepare("select id, bizu_md as md from topics where trim(coalesce(bizu_md, '')) <> '' and id not in (select topic_id from bizus)").all() as { id: string; md: string }[]
     for (const a of antigos) inserir(b, a.id, 0, '', markdownParaDoc(a.md), agora)
-    return antigos.length
+    const emBlocos = b.raw
+      .prepare("select id, topic_id as topicoId, bizu_md as md from meta_items where topic_id is not null and trim(coalesce(bizu_md, '')) <> '' order by created_at, id")
+      .all() as { id: string; topicoId: string; md: string }[]
+    for (const x of emBlocos) levarDoBloco(b, x.id, x.topicoId, x.md, agora)
+    return antigos.length + emBlocos.length
+  })
+}
+
+function bloco(b: Banco, metaItemId: string): { disciplinaId: string | null; md: string | null } {
+  const r = b.raw.prepare('select discipline_id as disciplinaId, bizu_md as md from meta_items where id = ?').get(metaItemId) as { disciplinaId: string | null; md: string | null } | undefined
+  if (!r) throw new Error('Bloco não encontrado.')
+  return r
+}
+
+/** Texto antigo de um bloco sem assunto, à espera de um. Vazio = não há. */
+export async function bizuAntigoDoBloco(b: Banco, metaItemId: string): Promise<string> {
+  return bloco(b, metaItemId).md?.trim() ?? ''
+}
+
+/** Leva o texto antigo do bloco para uma página do assunto escolhido. Sem texto, não faz nada. */
+export async function adotarBizuDoBloco(b: Banco, metaItemId: string, topicoId: string, agora: string): Promise<void> {
+  await b.transacao(async () => {
+    const x = bloco(b, metaItemId)
+    const a = assunto(b, topicoId)
+    if (x.disciplinaId && x.disciplinaId !== a.disciplinaId) throw new Error('Esse assunto é de outra matéria.')
+    if (x.md?.trim()) levarDoBloco(b, metaItemId, topicoId, x.md, agora)
   })
 }

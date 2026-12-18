@@ -3,7 +3,6 @@ import { ChevronDown, ChevronRight, Lightbulb } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Bloco, DisciplinaEdital, Incidencia, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
-import { EditorBizu } from '../componentes/bizu'
 import { Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { formatarPct } from '../formato'
@@ -53,13 +52,12 @@ function SeletorIncidencia({ t, onMudar }: { t: TopicoEdital; onMudar(n: Inciden
 }
 
 function Conclusao() {
-  const { versaoMotor, avisar } = useEstado()
+  const { versaoMotor, versaoBizu, abrirBizu, avisar } = useEstado()
   const [lista, setLista] = useState<DisciplinaEdital[]>([])
   const [abertas, setAbertas] = useState<Set<string>>(new Set())
-  const [bizu, setBizu] = useState<{ topico: TopicoEdital; disciplina: string } | null>(null)
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const ler = useCallback(() => pf('editalProgresso').then(setLista).catch((e: Error) => avisar('erro', e.message)), [avisar])
-  useEffect(() => void ler(), [ler, versaoMotor])
+  useEffect(() => void ler(), [ler, versaoMotor, versaoBizu])
 
   const todos = lista.flatMap((d) => d.topicos)
   const conta = (n: Incidencia) => todos.filter((t) => t.incidencia === n).length
@@ -102,7 +100,6 @@ function Conclusao() {
         </div>
       </div>
       <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">Clique em Alta, Média ou Baixa para corrigir: o seu ajuste prevalece sobre o dossiê e muda a ordem que o Mentor usa. Tópicos sem dado do dossiê entram como média.</p>
-    <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] items-start gap-4">
       <Cartao className="flex flex-col overflow-hidden">
         {lista.map((d) => {
           const aberta = abertas.has(d.id)
@@ -135,7 +132,7 @@ function Conclusao() {
                   {d.topicos.length === 0 && <p className="m-0 py-2 text-[13px] text-mu">Os tópicos entram quando o edital oficial for transcrito e revisado.</p>}
                   {d.topicos.filter(visivel).length === 0 && d.topicos.length > 0 && <p className="m-0 py-2 text-[13px] text-mu">Nenhum tópico neste filtro.</p>}
                   {d.topicos.filter(visivel).map((t) => (
-                    <div key={t.id} className={cx('flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-md px-2.5 py-2', bizu?.topico.id === t.id && 'bg-gold-bg')}>
+                    <div key={t.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-md px-2.5 py-2">
                       <span className="flex min-w-[240px] flex-1 flex-col">
                         <span className="text-sm">{t.titulo}</span>
                         <span className="text-[11px] text-mu">{origemIncidencia(t)}</span>
@@ -150,7 +147,7 @@ function Conclusao() {
                       <button
                         type="button"
                         aria-label={`Bizu do tópico ${t.titulo}`}
-                        onClick={() => setBizu({ topico: t, disciplina: d.nome })}
+                        onClick={() => abrirBizu({ topicoId: t.id })}
                         className={cx('flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-md border border-bd bg-transparent', t.temBizu ? 'text-gold-tx' : 'text-mu hover:text-tx')}
                       >
                         <Lightbulb size={15} aria-hidden />
@@ -163,21 +160,6 @@ function Conclusao() {
           )
         })}
       </Cartao>
-
-      <Cartao aria-label="Bizu" className="flex flex-col gap-3 p-[18px]">
-        {bizu ? (
-          <>
-            <div className="flex flex-wrap items-baseline gap-2">
-              <h2 className="m-0 font-titulo text-[17px] font-bold">Bizu · {bizu.topico.titulo}</h2>
-              <span className="text-xs text-mu">{bizu.disciplina} · aparece nos reforços deste tópico</span>
-            </div>
-            <EditorBizu alvo={{ topicoId: bizu.topico.id }} onSalvo={() => void ler()} />
-          </>
-        ) : (
-          <p className="m-0 text-sm leading-normal text-mu">Abra uma disciplina e toque na lâmpada de um tópico para escrever o Bizu: a regra, a pegadinha ou a ordem que você quer lembrar.</p>
-        )}
-      </Cartao>
-    </div>
     </div>
   )
 }

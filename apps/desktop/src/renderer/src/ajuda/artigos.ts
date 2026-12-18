@@ -391,8 +391,21 @@ Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`
     id: 'bizu',
     grupo: 'Estudar e registrar',
     titulo: 'Bizu e favoritas',
-    texto: `O **Bizu** é a sua anotação de um tópico: o resumo, a pegadinha, a regra que você sempre esquece. Ele aceita títulos, listas e negrito. Os reforços pedem para reler o Bizu, então vale escrever logo depois da teoria.
+    texto: `O **Bizu** é o seu material de um tópico: o resumo, a pegadinha, a regra que você sempre esquece. Os reforços pedem para reler o Bizu, então vale escrever logo depois da teoria.
 
+## Onde abrir
+A **lâmpada** abre o Bizu no **Edital**, no menu **…** de um card da **Semana** e no painel do bloco. É um Bizu por tópico, o mesmo nos três lugares. Se o bloco não tiver tópico, o app pede um antes.
+
+## Páginas
+Cada Bizu tem quantas **páginas** você quiser, e cada uma cresce com o texto. Na lista à esquerda você cria, renomeia (duplo clique), arrasta, duplica e exclui.
+
+## Formatação
+Título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito (Ctrl B), itálico (Ctrl I), sublinhado (Ctrl U), 4 cores, 5 marca-textos e listas. **Ctrl Z** desfaz na página aberta.
+
+## Salvar
+Não há botão: o texto **salva sozinho** enquanto você escreve, e o aviso **Salvo** aparece no alto. Se não der para salvar, o app mostra o motivo e mantém o texto na tela.
+
+## Favoritas
 Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, com etiquetas. Use para montar a revisão de véspera.`,
     veja: ['reforcos', 'paineis']
   },

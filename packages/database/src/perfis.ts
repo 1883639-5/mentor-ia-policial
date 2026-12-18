@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { diaDeEstudo } from '@pf/core-engine'
 import { copiaAntesDeMigrar } from './backup'
+import { converterBizusAntigos } from './bizu'
 import { abrirBanco, type Banco } from './conexao'
 import { MIGRACOES, migracoesPendentes, migrar } from './migrador'
 import { lerConfig, salvarConfig } from './repositorios'
@@ -180,6 +181,8 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
       const aplicadas = migrar(b.raw)
       if (aplicadas.length) anotar(`migrações aplicadas (${id}): ${aplicadas.join(', ')}`)
       await aplicarSeed(b, editais[id]!)
+      const convertidos = await converterBizusAntigos(b, agora())
+      if (convertidos) anotar(`Bizus em Markdown convertidos em páginas (${id}): ${convertidos}`)
       const formato = formatos[id]
       if (formato && (await lerConfig(b)).formatoPadrao !== formato) await salvarConfig(b, { formatoPadrao: formato })
       return b

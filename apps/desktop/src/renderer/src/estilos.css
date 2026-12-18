@@ -10,6 +10,12 @@
 @import '@fontsource/plus-jakarta-sans/800.css';
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/700.css';
+/* fontes do Bizu (SPEC 4.8): vão no instalador, funcionam sem internet */
+@import '@fontsource/source-serif-4/400.css';
+@import '@fontsource/source-serif-4/400-italic.css';
+@import '@fontsource/source-serif-4/700.css';
+@import '@fontsource/source-serif-4/700-italic.css';
+@import '@fontsource/patrick-hand/400.css';
 
 :root,
 [data-tema='escuro'] {
@@ -36,6 +42,16 @@
   --neutro-bg: #1c2433;
   --veu: rgb(5 7 11 / 0.72);
   --sombra: 0 24px 60px rgb(0 0 0 / 0.45);
+  --bizu-vermelho: #ffa3b1;
+  --bizu-azul: #a3ccff;
+  --bizu-verde: #5ee6b0;
+  /* marca-texto: o mesmo tom claro nos dois temas, sempre com texto escuro */
+  --marca-amarelo: #fde68a;
+  --marca-verde: #bbf7d0;
+  --marca-azul: #bfdbfe;
+  --marca-rosa: #fbcfe8;
+  --marca-laranja: #fed7aa;
+  --marca-tx: #0f172a;
 }
 
 [data-tema='claro'] {
@@ -62,6 +78,16 @@
   --neutro-bg: #eef1f5;
   --veu: rgb(15 23 42 / 0.45);
   --sombra: 0 24px 60px rgb(15 23 42 / 0.18);
+  --bizu-vermelho: #9f1239;
+  --bizu-azul: #1e40af;
+  --bizu-verde: #065f46;
+  /* marca-texto: o mesmo tom claro nos dois temas, sempre com texto escuro */
+  --marca-amarelo: #fde68a;
+  --marca-verde: #bbf7d0;
+  --marca-azul: #bfdbfe;
+  --marca-rosa: #fbcfe8;
+  --marca-laranja: #fed7aa;
+  --marca-tx: #0f172a;
 }
 
 @theme inline {
@@ -186,4 +212,110 @@ input[type='number']::-webkit-outer-spin-button {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
   }
+}
+
+/* ---------- Bizu (SPEC 4.8): o texto do editor e da prévia ---------- */
+.bizu-doc {
+  font: 400 16px/1.62 var(--font-sans);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.bizu-doc > * + *,
+.bizu-doc li > * + * {
+  margin-top: 11px;
+}
+.bizu-doc p,
+.bizu-doc h1,
+.bizu-doc h2,
+.bizu-doc ul,
+.bizu-doc ol {
+  margin-bottom: 0;
+  margin-inline: 0;
+}
+.bizu-doc h1 {
+  font: 800 24px/1.25 var(--font-titulo);
+  letter-spacing: -0.4px;
+}
+.bizu-doc h2 {
+  font: 700 17.5px/1.3 var(--font-titulo);
+}
+.bizu-doc > * + h2 {
+  margin-top: 18px;
+}
+.bizu-doc ul,
+.bizu-doc ol {
+  padding-left: 22px;
+}
+.bizu-doc ul {
+  list-style: disc;
+}
+.bizu-doc ol {
+  list-style: decimal;
+}
+.bizu-doc li + li {
+  margin-top: 5px;
+}
+.bizu-doc [data-fonte='serif'] {
+  font-family: 'Source Serif 4', Georgia, serif;
+}
+.bizu-doc [data-fonte='mono'] {
+  font-family: var(--font-mono);
+}
+.bizu-doc [data-fonte='mao'] {
+  font-family: 'Patrick Hand', cursive;
+}
+.bizu-doc [data-cor='vermelho'] {
+  color: var(--bizu-vermelho);
+}
+.bizu-doc [data-cor='azul'] {
+  color: var(--bizu-azul);
+}
+.bizu-doc [data-cor='verde'] {
+  color: var(--bizu-verde);
+}
+.bizu-doc mark {
+  /* dentro do marca-texto valem as cores do tema claro */
+  --bizu-vermelho: #9f1239;
+  --bizu-azul: #1e40af;
+  --bizu-verde: #065f46;
+  color: var(--marca-tx);
+  border-radius: 3px;
+  padding: 0 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.bizu-doc mark[data-marca='amarelo'] {
+  background: var(--marca-amarelo);
+}
+.bizu-doc mark[data-marca='verde'] {
+  background: var(--marca-verde);
+}
+.bizu-doc mark[data-marca='azul'] {
+  background: var(--marca-azul);
+}
+.bizu-doc mark[data-marca='rosa'] {
+  background: var(--marca-rosa);
+}
+.bizu-doc mark[data-marca='laranja'] {
+  background: var(--marca-laranja);
+}
+.bizu-doc p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--mu);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+/* prévia no painel do bloco: só o começo, esmaecendo */
+.bizu-previa {
+  max-height: 220px;
+  overflow: hidden;
+  font-size: 13px;
+  mask-image: linear-gradient(#000 75%, transparent);
+}
+.bizu-previa h1 {
+  font-size: 16px;
+}
+.bizu-previa h2 {
+  font-size: 14px;
 }

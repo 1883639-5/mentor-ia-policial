@@ -1,6 +1,6 @@
 # Plano — Bizu como material de estudo, e PDFs para o Drive
 
-Status: **aprovado em 2026-12-18**. Etapa 1 pronta; etapas 2 a 6 por fazer. Prévias em `docs/design/previas/bizu/` (b1 a b5, claro e escuro) e PDFs de exemplo em `docs/design/previas/bizu/pdf/`. Seções do SPEC: 4.8 (Bizu), 4.9 (Materiais), 4.13 (Caderno de erros). Versão prevista: 0.6.0.
+Status: **aprovado em 2026-12-18**. Etapas 1 e 2 prontas; 3 a 6 por fazer. Prévias em `docs/design/previas/bizu/` (b1 a b5, claro e escuro) e PDFs de exemplo em `docs/design/previas/bizu/pdf/`. Seções do SPEC: 4.8 (Bizu), 4.9 (Materiais), 4.13 (Caderno de erros). Versão prevista: 0.6.0.
 
 ## Para quê
 Montar o material de cada assunto dentro do DelogoCon, sem outro editor de texto, e ler esse material e os erros em PDF, pelo Drive, longe do computador.
@@ -47,7 +47,7 @@ Por matéria inteira (separado por assunto) ou um assunto só. Traz motivo, data
 - **Editor:** TipTap 3 (licença MIT, compatível com React 19). Fazer o editor à mão custaria mais e falharia em colar, desfazer e listas.
 - **Banco:** tabela `bizus` (tópico, última edição) e `bizu_paginas` (ordem, título, conteúdo em JSON, texto puro para a busca). O conteúdo é validado no main com zod: só os tipos de bloco, fontes, tamanhos e cores da lista.
 - **PDF:** `printToPDF` do próprio Electron, numa janela oculta sem JavaScript, com HTML montado no main a partir do JSON validado e com todo texto escapado. Sem biblioteca nova. A prova já foi feita com os dois exemplos.
-- **Migração:** todo Bizu antigo em Markdown vira a página 1 (`converterBizusAntigos`). As colunas antigas ficam, sem uso, como segurança. A função está pronta e testada, mas só é ligada na abertura do app na etapa 2, junto com o editor novo: antes disso, o editor antigo ainda grava em Markdown. Bizu antigo de bloco sem assunto (`meta_items.bizu_md`) vira página quando o usuário escolher o assunto.
+- **Migração:** todo Bizu antigo em Markdown vira a página 1 (`converterBizusAntigos`). As colunas antigas ficam, sem uso, como segurança. A conversão roda na abertura do app desde a etapa 2, junto com o editor novo. Bizu antigo de bloco sem assunto (`meta_items.bizu_md`) vira página quando o usuário escolher o assunto.
 - **Proteção de dados:** hoje, quando um assunto sai do edital, o app apaga o tópico se nada mais o usa, e o Bizu não conta como uso. Com material grande isso seria perda. Um tópico com Bizu ou com erro anotado não será mais apagado. Teste primeiro.
 
 ## Etapas

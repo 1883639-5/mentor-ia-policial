@@ -437,3 +437,15 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Falha corrigida na troca de edital** — um assunto que saía do edital era apagado mesmo tendo Bizu, e o erro anotado ficava sem assunto. Os dois casos agora seguram o assunto, com teste.
 - **Prova** — migração aplicada em cópias dos 4 bancos reais: mesmas contagens antes e depois, `integrity_check` ok e nenhuma chave estrangeira quebrada.
 - **Número do bloco repetido entre semanas (corrigido)** — no Cronograma, cada semana gerada numerava os blocos a partir do zero, e a sobra de uma teoria podia ir para as questões de outro bloco com o mesmo número. Agora o número é único no banco, como já era no Ciclo. A fumaça achou o caso por rodar numa sexta-feira.
+
+## Bizu com páginas: janela do editor (0.6.0, etapa 2 de 6, 2026-12-18)
+- **Editor** — TipTap 3.35.2 (MIT). O que ele sabe fazer está em `componentes/bizu/extensoes.ts`, com teste de ida e volta contra o documento do core: nada se perde entre a tela e o banco. `trailingNode` fica desligado, porque acrescenta um parágrafo sozinho e abrir a página contaria como edição.
+- **Uma instância do editor por página**, para o "desfazer" não levar o texto de uma página para outra.
+- **A janela fica fora das telas** (estado do app, desenhada no `App`): a Semana pode se atualizar, e o card sumir, sem perder o que está sendo escrito.
+- **Salvamento** — `salvamento.ts`, sem React: espera a pausa, uma gravação por vez, lê o texto só na hora de gravar e guarda o que falhou.
+- **Sair do app com texto por gravar** — o main agora fecha as janelas antes de fechar o banco. Na ordem antiga, "Arquivo › Sair" fechava o banco primeiro e o app ficava sem gravar e sem sair; a fumaça reproduziu o caso.
+- **Atalhos globais desligados com a janela aberta** (`data-bizu-aberto`): Ctrl+B trocava de tela em vez de negritar.
+- **Lista numerada** guarda o número em que começa.
+- **Saiu** o editor em Markdown e os canais `bizu:item`, `bizu:ler` e `bizu:salvar`. A coluna `topics.bizu_md` continua, sem uso, como segurança.
+- **Edital** perdeu a coluna lateral do Bizu: a lâmpada abre a janela.
+- **Fontes novas no instalador:** Source Serif 4 e Patrick Hand (`@fontsource`).

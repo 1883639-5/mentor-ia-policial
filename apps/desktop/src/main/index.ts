@@ -204,6 +204,10 @@ app.whenReady().then(async () => {
   app.on('before-quit', (e) => {
     if (encerrado) return
     e.preventDefault()
+    // As janelas fecham primeiro: a tela pode ter texto do Bizu por gravar, e o banco ainda está aberto.
+    // Quando a última fechar, `window-all-closed` pede para sair de novo.
+    const janelas = BrowserWindow.getAllWindows()
+    if (janelas.length) return janelas.forEach((j) => j.close())
     void (async () => {
       // Versão baixada é instalada ao fechar: antes, o backup.
       if (atualizacao.pronta()) {

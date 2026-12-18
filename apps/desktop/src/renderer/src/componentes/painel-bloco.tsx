@@ -1,14 +1,14 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
-import { textoPrazo, type TipoAtividade } from '@pf/core-engine'
+import { docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, Timer, Trash2, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
+import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
 import { chipItem, DIAS_CURTOS, DIAS_LONGOS, rotuloItem } from '../itens'
 import { somarDias } from '@pf/core-engine'
-import { EditorBizu } from './bizu'
+import { VisorBizu } from './bizu/visor'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
@@ -101,9 +101,10 @@ function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topico
 }
 
 export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMudou, mover }: Props) {
-  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono } = useEstado()
+  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, abrirBizu, versaoBizu } = useEstado()
   const [d, setD] = useState<DetalheBloco | null>(null)
-  const [bizu, setBizu] = useState<{ md: string; doTopico: boolean } | null>(null)
+  // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
+  const [bizu, setBizu] = useState<{ paginas: Bizu['paginas'] } | { antigo: string } | null>(null)
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
   const [minutos, setMinutos] = useState(60)
   const [fim, setFim] = useState<'terminei' | 'parei'>('parei')
@@ -113,7 +114,6 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
   const [escolhaTopico, setEscolhaTopico] = useState('')
   const [escolhaTipo, setEscolhaTipo] = useState<TipoAtividade>('teoria')
   const [editando, setEditando] = useState(false)
-  const [editandoBizu, setEditandoBizu] = useState(false)
   const [excluir, setExcluir] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [versao, setVersao] = useState(0)
@@ -133,13 +133,15 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
     setQuando(null)
   }, [itemId])
   useEffect(() => void ler(), [ler, versao])
-  useEffect(() => {
-    pf('bizuDoItem', itemId)
-      .then(setBizu)
-      .catch(() => setBizu(null))
-  }, [itemId, versao])
 
   const item = d?.item
+  useEffect(() => {
+    if (!item) return
+    const ler = item.topicoId ? pf('bizuAbrir', item.topicoId).then((r) => ({ paginas: r.paginas })) : pf('bizuAntigoDoBloco', item.id).then((antigo) => ({ antigo }))
+    void ler.then(setBizu).catch(() => setBizu(null))
+  }, [item?.id, item?.topicoId, versao, versaoBizu]) // eslint-disable-line react-hooks/exhaustive-deps
+  const paginaDoBizu = bizu && 'paginas' in bizu ? (bizu.paginas.find((p) => !docVazio(p.conteudo)) ?? null) : null
+  const temBizu = !!paginaDoBizu || !!(bizu && 'antigo' in bizu && bizu.antigo)
   const disciplinaId = item?.disciplinaId ?? escolhaDisc
   useEffect(() => {
     if (!disciplinaId) return setTopicos([])
@@ -155,10 +157,11 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
   }, [item?.id, item?.duracaoMin, item?.concluidoMin, item?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !editando && !editandoBizu && onFechar()
+    // o Esc da janela do Bizu não chega aqui: ela o intercepta antes
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !editando && onFechar()
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
-  }, [onFechar, editando, editandoBizu])
+  }, [onFechar, editando])
 
   if (!d || !item) return <aside className="sticky top-4 w-[360px] flex-none rounded-[10px] border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
 
@@ -432,11 +435,20 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
         <section aria-label="Bizu" className={secao}>
           <div className="flex items-center justify-between">
             <span className={sobre}>BIZU</span>
-            <button type="button" onClick={() => setEditandoBizu(true)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
-              <Lightbulb size={12} aria-hidden /> {bizu?.md.trim() ? 'Editar' : 'Escrever'}
+            <button type="button" onClick={() => abrirBizu(item.topicoId ? { topicoId: item.topicoId } : { metaItemId: item.id, disciplinaId: item.disciplinaId!, disciplina: item.disciplina ?? '' })} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
+              <Lightbulb size={12} aria-hidden /> {temBizu ? 'Abrir' : 'Escrever'}
             </button>
           </div>
-          {bizu?.md.trim() ? <Markdown texto={bizu.md} /> : <span className="text-[13px] text-mu">Sem Bizu ainda.</span>}
+          {paginaDoBizu ? (
+            <>
+              <VisorBizu doc={paginaDoBizu.conteudo} className="bizu-previa" />
+              {bizu && 'paginas' in bizu && bizu.paginas.length > 1 && <span className="text-xs text-mu">{bizu.paginas.length} páginas neste Bizu</span>}
+            </>
+          ) : bizu && 'antigo' in bizu && bizu.antigo ? (
+            <Markdown texto={bizu.antigo} />
+          ) : (
+            <span className="text-[13px] text-mu">Sem Bizu ainda.</span>
+          )}
         </section>
       )}
       <div className="flex flex-col gap-1.5 border-t border-bd pt-3 text-[13px]">
@@ -508,17 +520,6 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
             atualizar()
           }}
         />
-      )}
-      {editandoBizu && (
-        <Modal titulo={`Bizu · ${item.topico ?? item.disciplina ?? ''}`} onFechar={() => setEditandoBizu(false)}>
-          <EditorBizu
-            alvo={{ metaItemId: item.id }}
-            onSalvo={() => {
-              setEditandoBizu(false)
-              setVersao((v) => v + 1)
-            }}
-          />
-        </Modal>
       )}
     </aside>
   )

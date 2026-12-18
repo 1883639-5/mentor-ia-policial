@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import {
+  criarPagina,
   abrirBanco,
   aplicarSeed,
-  bizuDoItem,
   briefingDoMotor,
   concluirItem,
   criarCard,
@@ -12,7 +12,6 @@ import {
   filaArena,
   gerarMetaSemanal,
   importarCsv,
-  lerBizu,
   lerSemana,
   listarAlertas,
   listarCards,
@@ -24,7 +23,6 @@ import {
   responderCard,
   resumoArena,
   resumoBriefing,
-  salvarBizu,
   salvarConfig,
   salvarDisponibilidade,
   salvarNiveis,
@@ -144,18 +142,12 @@ describe('6.10 rastreamento do edital no banco', () => {
 })
 
 describe('4.8 Bizu', () => {
-  it('bloco sem tópico guarda o Bizu no próprio bloco; com tópico, no tópico', async () => {
+  it('o assunto com página aparece como "tem Bizu" no edital', async () => {
     b.raw.prepare("insert into topics (id, discipline_id, ordem, titulo) values ('inf-redes', 'informatica', 1, 'Redes')").run()
-    const meta = await gerarMetaSemanal(b, AGORA)
-    const novo = b.raw.prepare("insert into meta_items (id, meta_id, kind, activity_type, discipline_id, topic_id, duration_min, created_at) values (?, ?, 'activity', 'teoria', 'informatica', ?, 60, ?)")
-    novo.run('sem', meta.id, null, AGORA)
-    novo.run('com', meta.id, 'inf-redes', AGORA)
-    await salvarBizu(b, { metaItemId: 'sem' }, '# UDP\nSem conexão.')
-    await salvarBizu(b, { metaItemId: 'com' }, 'TCP: 3 vias.')
-    expect(await bizuDoItem(b, 'sem')).toEqual({ md: '# UDP\nSem conexão.', doTopico: false })
-    expect(await bizuDoItem(b, 'com')).toEqual({ md: 'TCP: 3 vias.', doTopico: true })
-    expect(await lerBizu(b, { topicoId: 'inf-redes' })).toBe('TCP: 3 vias.')
-    expect((await progressoEdital(b)).find((d) => d.id === 'informatica')!.topicos[0]!.temBizu).toBe(true)
+    const temBizu = async () => (await progressoEdital(b)).find((d) => d.id === 'informatica')!.topicos[0]!.temBizu
+    expect(await temBizu()).toBe(false)
+    await criarPagina(b, 'inf-redes', {}, AGORA)
+    expect(await temBizu()).toBe(true)
   })
 })
 

@@ -98,3 +98,12 @@ describe('Bizu: converter o Markdown antigo', () => {
     expect(markdownParaDoc('  \n')).toEqual(DOC_VAZIO)
   })
 })
+
+describe('lista numerada', () => {
+  const lista = (attrs?: object) => ({ type: 'doc', content: [{ type: 'orderedList', ...(attrs && { attrs }), content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }] }] })
+
+  it('guarda o número em que começa; começar em 1 (ou em valor inválido) não grava nada', () => {
+    expect(normalizarDoc(lista({ start: 5, type: null })).content[0]).toMatchObject({ type: 'orderedList', attrs: { start: 5 } })
+    for (const start of [1, 0, -3, 2.5, '7', null]) expect(normalizarDoc(lista({ start })).content[0]).not.toHaveProperty('attrs')
+  })
+})

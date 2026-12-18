@@ -1,5 +1,8 @@
 // Canais IPC entre renderer e main (CLAUDE.md: o renderer só fala com o main por aqui).
+import type { DocBizu } from '@pf/core-engine'
 import type {
+  Bizu,
+  PaginaBizu,
   Bloco,
   Config,
   Disciplina,
@@ -106,9 +109,14 @@ export const CANAIS = {
   flashcardsPasta: 'cards:pasta',
   editalProgresso: 'edital:progresso',
   mudancasNivel: 'edital:mudancas-nivel',
-  bizuDoItem: 'bizu:item',
-  bizuLer: 'bizu:ler',
-  bizuSalvar: 'bizu:salvar',
+  bizuAbrir: 'bizu:abrir',
+  bizuPaginaCriar: 'bizu:pagina:criar',
+  bizuPaginaSalvar: 'bizu:pagina:salvar',
+  bizuPaginaDuplicar: 'bizu:pagina:duplicar',
+  bizuPaginaExcluir: 'bizu:pagina:excluir',
+  bizuPaginasOrdenar: 'bizu:pagina:ordenar',
+  bizuAntigoDoBloco: 'bizu:bloco:antigo',
+  bizuAdotarDoBloco: 'bizu:bloco:adotar',
   // Fase 4 — painéis e materiais
   painelBenchmark: 'paineis:benchmark',
   painelDesempenho: 'paineis:desempenho',
@@ -244,9 +252,16 @@ export type ApiPf = {
   flashcardsPasta(): Promise<Resposta<string | null>>
   editalProgresso(): Promise<Resposta<DisciplinaEdital[]>>
   mudancasNivel(): Promise<Resposta<MudancaNivel[]>>
-  bizuDoItem(metaItemId: string): Promise<Resposta<{ md: string; doTopico: boolean }>>
-  bizuLer(alvo: AlvoBizu): Promise<Resposta<string>>
-  bizuSalvar(alvo: AlvoBizu, markdown: string): Promise<Resposta<null>>
+  /** SPEC 4.8: um Bizu por assunto. Sem páginas = ainda não existe. */
+  bizuAbrir(topicoId: string): Promise<Resposta<Bizu>>
+  bizuPaginaCriar(topicoId: string, d: { titulo?: string }): Promise<Resposta<{ id: string }>>
+  bizuPaginaSalvar(id: string, d: { titulo: string; conteudo: DocBizu }): Promise<Resposta<null>>
+  bizuPaginaDuplicar(id: string): Promise<Resposta<{ id: string }>>
+  bizuPaginaExcluir(id: string): Promise<Resposta<null>>
+  bizuPaginasOrdenar(topicoId: string, ids: string[]): Promise<Resposta<null>>
+  /** Texto antigo (Markdown) de um bloco sem assunto, à espera de um. */
+  bizuAntigoDoBloco(metaItemId: string): Promise<Resposta<string>>
+  bizuAdotarDoBloco(metaItemId: string, topicoId: string): Promise<Resposta<null>>
   painelBenchmark(): Promise<Resposta<PainelBenchmark>>
   /** 6.21: sem formato, o padrão do perfil */
   painelDesempenho(formato?: 'ce' | 'me'): Promise<Resposta<PainelDesempenho>>
@@ -307,9 +322,9 @@ export type EstadoIndexador = {
   erro: string | null
 }
 
-export type AlvoBizu = { topicoId: string } | { metaItemId: string }
-
 export type {
+  Bizu,
+  PaginaBizu,
   AlteracaoCard,
   Card,
   CardFila,

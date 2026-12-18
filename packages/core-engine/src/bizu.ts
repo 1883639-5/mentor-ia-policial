@@ -19,7 +19,8 @@ export type ItemBizu = { type: 'listItem'; content: BlocoBizu[] }
 export type BlocoBizu =
   | { type: 'paragraph'; content?: TrechoBizu[] }
   | { type: 'heading'; attrs: { level: 1 | 2 }; content?: TrechoBizu[] }
-  | { type: 'bulletList' | 'orderedList'; content: ItemBizu[] }
+  | { type: 'bulletList'; content: ItemBizu[] }
+  | { type: 'orderedList'; attrs?: { start: number }; content: ItemBizu[] }
 export type DocBizu = { type: 'doc'; content: BlocoBizu[] }
 
 export const DOC_VAZIO: DocBizu = { type: 'doc', content: [{ type: 'paragraph' }] }
@@ -84,7 +85,10 @@ function blocos(nos: No[]): BlocoBizu[] {
         .filter((i) => i.content.length)
       // todo item começa por um parágrafo (regra do editor)
       for (const i of itens) if (i.content[0]!.type !== 'paragraph') i.content.unshift({ type: 'paragraph' })
-      if (itens.length) saida.push({ type: n.type, content: itens })
+      const start = n.attrs?.start
+      if (!itens.length) continue
+      if (n.type === 'bulletList') saida.push({ type: 'bulletList', content: itens })
+      else saida.push({ type: 'orderedList', ...(typeof start === 'number' && Number.isInteger(start) && start > 1 && { attrs: { start } }), content: itens })
     } else saida.push(...blocos(filhos(n)))
   }
   fechar()

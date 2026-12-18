@@ -5,7 +5,12 @@ import edital from './edital-teste.json'
 import {
   abrirBanco,
   abrirBizu,
+  adotarBizuDoBloco,
   aplicarSeed,
+  bizuAntigoDoBloco,
+  marcarFavorita,
+  gerarMetaSemanal,
+  listarFavoritas,
   converterBizusAntigos,
   criarPagina,
   duplicarPagina,
@@ -198,5 +203,52 @@ describe('troca de edital', () => {
     await registrarErro(b, { disciplinaId: 'portugues', topicoId: 'pt-crase', motivo: 'confundi', enunciado: 'x' }, AGORA)
     await aplicarSeed(b, edital as Edital)
     expect((await listarErros(b, {}, AGORA)).itens[0]!.topico).toBe('Crase')
+  })
+})
+
+describe('Bizu antigo guardado no bloco', () => {
+  const bloco = async (id: string, topicoId: string | null, md: string | null) => {
+    const meta = await gerarMetaSemanal(b, AGORA)
+    b.raw
+      .prepare("insert into meta_items (id, meta_id, kind, activity_type, discipline_id, topic_id, duration_min, scheduled_date, bizu_md, created_at) values (?, ?, 'activity', 'teoria', 'portugues', ?, 60, '2026-12-18', ?, ?)")
+      .run(id, meta.id, topicoId, md, AGORA)
+  }
+  const doBloco = (id: string) => (b.raw.prepare('select bizu_md as md from meta_items where id = ?').get(id) as { md: string | null }).md
+
+  it('em bloco com assunto, a conversão leva o texto para o assunto', async () => {
+    await bloco('com', 'pt-crase', 'do bloco')
+    expect(await converterBizusAntigos(b, AGORA)).toBe(1)
+    expect((await abrirBizu(b, 'pt-crase')).paginas.map((p) => p.conteudo)).toEqual([doc('do bloco')])
+    expect(doBloco('com')).toBeNull()
+  })
+
+  it('em bloco sem assunto, o texto espera a escolha do assunto e vira página, uma vez só', async () => {
+    await bloco('sem', null, 'regra solta')
+    expect(await converterBizusAntigos(b, AGORA)).toBe(0)
+    expect(await bizuAntigoDoBloco(b, 'sem')).toBe('regra solta')
+    await criarPagina(b, 'pt-crase', { titulo: 'Já existia' }, AGORA)
+    await adotarBizuDoBloco(b, 'sem', 'pt-crase', mais(1))
+    await adotarBizuDoBloco(b, 'sem', 'pt-crase', mais(2))
+    const r = await abrirBizu(b, 'pt-crase')
+    expect(r.paginas.map((p) => p.titulo)).toEqual(['Já existia', 'Página 2'])
+    expect(r.paginas[1]!.conteudo).toEqual(doc('regra solta'))
+    expect(await bizuAntigoDoBloco(b, 'sem')).toBe('')
+  })
+
+  it('não leva o texto para o assunto de outra matéria', async () => {
+    await bloco('sem', null, 'regra solta')
+    await expect(adotarBizuDoBloco(b, 'sem', 'adm-atos', AGORA)).rejects.toThrow('outra matéria')
+    expect(doBloco('sem')).toBe('regra solta')
+  })
+
+  it('Favoritas mostram o Bizu do assunto; sem assunto, o texto antigo do bloco', async () => {
+    await bloco('com', 'pt-crase', null)
+    await bloco('sem', null, 'regra solta')
+    await marcarFavorita(b, 'com', true)
+    await marcarFavorita(b, 'sem', true)
+    const { id } = await criarPagina(b, 'pt-crase', {}, AGORA)
+    await salvarPagina(b, id, { titulo: '', conteudo: doc('antes de masculino, não') }, AGORA)
+    const textos = Object.fromEntries((await listarFavoritas(b)).map((f) => [f.id, f.bizu]))
+    expect(textos).toEqual({ com: 'antes de masculino, não', sem: 'regra solta' })
   })
 })

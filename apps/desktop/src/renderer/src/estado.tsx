@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { AlvoJanela } from './componentes/bizu/janela'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
@@ -59,6 +60,12 @@ type Estado = {
   /** "Depois": a versão baixada fica para quando o app fechar. */
   atualizacaoAdiada: boolean
   adiarAtualizacao(): void
+  /** Janela do Bizu (4.8): fica fora das telas, para a Semana poder se atualizar sem fechá-la. */
+  bizu: AlvoJanela | null
+  abrirBizu(alvo: AlvoJanela): void
+  fecharBizu(): void
+  /** Sobe quando a janela fecha: quem mostra o Bizu lê de novo. */
+  versaoBizu: number
 }
 
 const Ctx = createContext<Estado | null>(null)
@@ -103,6 +110,12 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   const abrirAjuda = useCallback((id?: string) => {
     if (id) setArtigoAjuda(id)
     setTela('ajuda')
+  }, [])
+  const [bizu, setBizu] = useState<AlvoJanela | null>(null)
+  const [versaoBizu, setVersaoBizu] = useState(0)
+  const fecharBizu = useCallback(() => {
+    setBizu(null)
+    setVersaoBizu((v) => v + 1)
   }, [])
   const idAviso = useRef(0)
 
@@ -237,9 +250,13 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       setAbaPaineis,
       atualizacao,
       atualizacaoAdiada,
-      adiarAtualizacao
+      adiarAtualizacao,
+      bizu,
+      abrirBizu: setBizu,
+      fecharBizu,
+      versaoBizu
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, atualizacao, atualizacaoAdiada, adiarAtualizacao]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
