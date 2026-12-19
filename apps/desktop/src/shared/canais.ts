@@ -112,6 +112,7 @@ export const CANAIS = {
   editalProgresso: 'edital:progresso',
   mudancasNivel: 'edital:mudancas-nivel',
   bizuListar: 'bizu:listar',
+  bizuExportarPdf: 'bizu:exportar-pdf',
   bizuAbrir: 'bizu:abrir',
   bizuPaginaCriar: 'bizu:pagina:criar',
   bizuPaginaSalvar: 'bizu:pagina:salvar',
@@ -257,6 +258,7 @@ export type ApiPf = {
   mudancasNivel(): Promise<Resposta<MudancaNivel[]>>
   /** SPEC 4.8: um Bizu por assunto. Sem páginas = ainda não existe. */
   bizuListar(filtro: FiltroBizus): Promise<Resposta<ResumoBizu[]>>
+  bizuExportarPdf(topicoId: string, opcoes: OpcoesExportarBizu): Promise<Resposta<{ arquivo: string }>>
   bizuAbrir(topicoId: string): Promise<Resposta<Bizu>>
   bizuPaginaCriar(topicoId: string, d: { titulo?: string }): Promise<Resposta<{ id: string }>>
   bizuPaginaSalvar(id: string, d: { titulo: string; conteudo: DocBizu }): Promise<Resposta<null>>
@@ -383,3 +385,6 @@ export type {
   ResumoMentor,
   TomAvaliacao,
   Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }
+
+/** SPEC 4.8: o que vai no PDF do Bizu. */
+export type OpcoesExportarBizu = { paginas: string[]; folhaNova: boolean }

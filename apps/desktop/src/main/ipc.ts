@@ -51,6 +51,7 @@ import {
   duplicarPagina,
   excluirPagina,
   listarBizus,
+  type Perfil,
   ordenarPaginas,
   salvarPagina,
   criarCard,
@@ -94,6 +95,7 @@ import { backupDiario } from './backup'
 import { importarFlashcards, pastaDosFlashcards } from './flashcards'
 import type { Indexador } from './indexador'
 import type { Motor } from './motor'
+import { exportarBizu } from './exportar'
 
 const inteiro = z.number().int().min(0).max(10_000)
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -111,6 +113,7 @@ const esquemas = {
       tema: z.enum(['escuro', 'claro']),
       barraRecolhida: z.boolean(),
       pastaFlashcards: z.string(),
+      pastaExportacao: z.string(),
       fimPrimeiraPassada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.'),
       contextoPessoal: z.string().max(1000)
     })
@@ -221,6 +224,7 @@ const esquemas = {
   bizuPagina: z.object({ titulo: z.string().max(200), conteudo: z.unknown() }).strict(),
   bizuNova: z.object({ titulo: z.string().max(200).optional() }).strict(),
   bizuOrdem: z.array(z.string().min(1)).max(1000),
+  bizuExportar: z.object({ paginas: z.array(z.string().min(1)).min(1, 'Escolha ao menos uma página.').max(1000), folhaNova: z.boolean() }).strict(),
   bizuFiltro: z.object({ disciplinaId: z.string().optional(), topicoId: z.string().optional(), texto: z.string().max(200).optional() }).strict(),
   notaCorte: z.object({ ano: z.number().int(), cargo: z.string().min(1).max(100), notaLiquida: z.number(), obs: z.string().max(500).nullable().optional() }).strict(),
   etiquetas: z.array(z.string().max(40)).max(20),
@@ -253,7 +257,7 @@ function mensagem(e: unknown): string {
  * Registra os canais do perfil ativo (trocando os do anterior). Devolve a função que encerra: recusa chamadas novas
  * e espera as que estão em andamento, para o banco poder ser fechado.
  */
-export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string): () => Promise<void> {
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string, perfil: Perfil): () => Promise<void> {
   const agora = (): string => new Date().toISOString()
   const emAndamento = new Set<Promise<unknown>>()
   let encerrado = false
@@ -424,6 +428,10 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.editalProgresso, () => progressoEdital(b))
   lidar(CANAIS.mudancasNivel, () => listarMudancasNivel(b))
   lidar(CANAIS.bizuListar, (_e, f) => listarBizus(b, esquemas.bizuFiltro.parse(f)))
+  lidar(CANAIS.bizuExportarPdf, async (_e, id, o) => {
+    const bizu = await abrirBizu(b, esquemas.id.parse(id))
+    return exportarBizu(bizu, esquemas.bizuExportar.parse(o), perfil, (await lerConfig(b)).pastaExportacao)
+  })
   lidar(CANAIS.bizuAbrir, (_e, id) => abrirBizu(b, esquemas.id.parse(id)))
   lidar(CANAIS.bizuPaginaCriar, (_e, id, d) => criarPagina(b, esquemas.id.parse(id), esquemas.bizuNova.parse(d), agora()))
   lidar(CANAIS.bizuPaginaSalvar, (_e, id, d) => salvarPagina(b, esquemas.id.parse(id), esquemas.bizuPagina.parse(d) as { titulo: string; conteudo: unknown }, agora()))

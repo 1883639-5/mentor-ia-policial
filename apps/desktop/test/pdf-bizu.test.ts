@@ -1,0 +1,135 @@
+// SPEC 4.8 — exportação do Bizu em PDF: nomes, HTML do documento e gravação na pasta.
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { DocBizu } from '@pf/core-engine'
+import { gravarPdf } from '../src/main/pdf-arquivo'
+import { dataHoraBR, htmlDoBizu, rodapeDoPdf } from '../src/main/pdf-html'
+import { nomeSeguro, segmentosDoPdfBizu } from '../src/shared/pdf-nomes'
+
+const doc = (...content: DocBizu['content']): DocBizu => ({ type: 'doc', content })
+
+describe('nome do arquivo do PDF', () => {
+  it('tira o que o Windows não aceita', () => {
+    expect(nomeSeguro('Lei 8.112/90: "deveres" <e> proibições?*|')).toBe('Lei 8.112 90 deveres e proibições')
+    expect(nomeSeguro('Conceito e aplicação.  ')).toBe('Conceito e aplicação')
+    expect(nomeSeguro('CON')).toBe('CON_')
+    expect(nomeSeguro(' /// ')).toBe('Sem nome')
+  })
+
+  it('corta nomes longos sem deixar ponto ou espaço no fim', () => {
+    const n = nomeSeguro('palavra '.repeat(40))
+    expect(n.length).toBeLessThanOrEqual(100)
+    expect(n).toBe(n.trim())
+  })
+
+  it('vai para concurso, Bizus, matéria', () => {
+    expect(segmentosDoPdfBizu({ sigla: 'PF', cargo: 'Agente' }, 'Direito Constitucional', 'Defesa do Estado: segurança pública')).toEqual([
+      'PF - Agente',
+      'Bizus',
+      'Direito Constitucional',
+      'Defesa do Estado segurança pública.pdf'
+    ])
+  })
+
+  it('não há dois assuntos dos editais que caiam no mesmo arquivo', () => {
+    const raiz = join(__dirname, '../../../data/perfis')
+    for (const id of readdirSync(raiz)) {
+      const e = JSON.parse(readFileSync(join(raiz, id, 'edital.json'), 'utf8')) as { topicos: { disciplina: string; titulo: string }[] }
+      const nomes = e.topicos.map((t) => `${t.disciplina}/${nomeSeguro(t.titulo).toLowerCase()}`)
+      expect(new Set(nomes).size, id).toBe(nomes.length)
+    }
+  })
+})
+
+describe('HTML do Bizu', () => {
+  const base = {
+    concurso: 'Polícia Federal · Agente',
+    materia: 'Direito Constitucional',
+    assunto: 'Direitos & garantias <fundamentais>',
+    editadoEm: '2026-12-17T17:32:00.000Z',
+    folhaNova: true,
+    fontes: '@font-face{font-family:Inter;src:url(data:x)}',
+    paginas: [
+      {
+        titulo: 'Conceito',
+        conteudo: doc(
+          { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: 'Casa <é> asilo' }] },
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'aviso', marks: [{ type: 'marca', attrs: { cor: 'verde' } }, { type: 'bold' }] },
+              { type: 'hardBreak' },
+              { type: 'text', text: 'mão', marks: [{ type: 'estilo', attrs: { fonte: 'mao', cor: 'azul', tamanho: 20 } }] }
+            ]
+          },
+          { type: 'orderedList', attrs: { start: 3 }, content: [{ type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'três' }] }] }] },
+          { type: 'paragraph' }
+        )
+      },
+      { titulo: 'Página 2', conteudo: doc({ type: 'paragraph', content: [{ type: 'text', text: 'fim' }] }) }
+    ]
+  }
+  const html = htmlDoBizu(base)
+
+  it('data e hora de São Paulo', () => {
+    expect(dataHoraBR('2026-12-17T17:32:00.000Z')).toBe('17/12/2026, 14:32')
+    expect(dataHoraBR('2026-12-18T01:05:00.000Z')).toBe('17/12/2026, 22:05')
+  })
+
+  it('cabeçalho com marca, concurso, matéria, assunto e última edição', () => {
+    for (const t of ['Delogo<span>Con</span>', 'Polícia Federal · Agente', 'Direito Constitucional', 'Direitos &amp; garantias &lt;fundamentais&gt;', '17/12/2026, 14:32']) expect(html).toContain(t)
+  })
+
+  it('mantém a formatação e não deixa o texto virar marcação', () => {
+    expect(html).toContain('<h3>Casa &lt;é&gt; asilo</h3>')
+    expect(html).toContain('<mark class="m-verde"><b>aviso</b></mark><br>')
+    expect(html).toContain('<span class="f-mao c-azul" style="font-size:15pt">mão</span>')
+    expect(html).toContain('<ol start="3"><li><p>três</p></li></ol>')
+    expect(html).toContain('<p><br></p>')
+  })
+
+  it('o título padrão da página não sai no papel', () => {
+    expect(html).toContain('<h2>Conceito</h2>')
+    expect(html).not.toContain('Página 2')
+  })
+
+  it('folha nova por página é escolha', () => {
+    expect(html).toContain('class="folhas novas"')
+    expect(htmlDoBizu({ ...base, folhaNova: false })).toContain('class="folhas"')
+  })
+
+  it('não carrega nada de fora', () => {
+    expect(html).toContain("default-src 'none'")
+    expect(html).not.toMatch(/https?:\/\/(?!www\.w3\.org)/)
+    expect(html).toContain(base.fontes)
+  })
+
+  it('rodapé com o texto escapado e a numeração', () => {
+    const r = rodapeDoPdf('DelogoCon · Bizu · A <b>')
+    expect(r).toContain('DelogoCon · Bizu · A &lt;b&gt;')
+    expect(r).toContain('class="pageNumber"')
+    expect(r).toContain('class="totalPages"')
+  })
+})
+
+describe('gravação do PDF', () => {
+  let pasta = ''
+  beforeEach(() => void (pasta = mkdtempSync(join(tmpdir(), 'pdf-'))))
+  afterEach(() => rmSync(pasta, { recursive: true, force: true }))
+
+  it('cria as subpastas e a versão nova fica no lugar da antiga', () => {
+    const a = gravarPdf(pasta, ['PF - Agente', 'Bizus', 'x.pdf'], Buffer.from('um'))
+    const b = gravarPdf(pasta, ['PF - Agente', 'Bizus', 'x.pdf'], Buffer.from('dois'))
+    expect(b).toBe(a)
+    expect(a).toBe(join(pasta, 'PF - Agente', 'Bizus', 'x.pdf'))
+    expect(readFileSync(a, 'utf8')).toBe('dois')
+  })
+
+  it('não inventa a pasta escolhida quando ela não está disponível', () => {
+    expect(() => gravarPdf(join(pasta, 'drive-desligado'), ['x.pdf'], Buffer.from('um'))).toThrow(/não está disponível/)
+    expect(() => gravarPdf('', ['x.pdf'], Buffer.from('um'))).toThrow(/Escolha a pasta/)
+    expect(readdirSync(pasta)).toEqual([])
+  })
+})

@@ -78,10 +78,10 @@ app.whenReady().then(async () => {
 
   /** Tudo o que usa o banco do perfil ativo: motor, indexador, IPC e backup. */
   function ligar() {
-    const { banco, pasta } = perfis.ativo()
+    const { banco, pasta, id } = perfis.ativo()
     const motor = iniciarMotor(banco)
     const indexador = criarIndexador(banco, pasta, () => undefined)
-    const encerrarIpc = registrarIpc(banco, motor, indexador, perfis.pastaDeBackup)
+    const encerrarIpc = registrarIpc(banco, motor, indexador, perfis.pastaDeBackup, PERFIS.find((p) => p.id === id)!)
 
     // varredura dos materiais ao abrir (SPEC 6.14); só se a pasta estiver configurada e fora do teste de fumaça
     if (!argDados) void indexador.iniciar().catch((e) => registrar('erro', `indexação: ${(e as Error).message}`))

@@ -454,3 +454,10 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Aba nova** entre Busca e Cadernos .docx (`telas/Bizus.tsx`), como a prévia b3. O botão **PDF** de cada linha entra na etapa 4, com a exportação.
 - **Filtros** só mostram matérias com assuntos no edital. A busca roda a cada tecla, no banco local.
 - **Cabeçalho de Materiais:** a contagem de arquivos e o "Reindexar" somem nesta aba, porque não valem para os Bizus.
+
+## Bizu com páginas: PDF do Bizu (0.6.0, etapa 4 de 6, 2026-12-18)
+- **printToPDF do próprio Electron**, numa janela escondida e isolada. Sem biblioteca nova. O HTML é montado no main (`pdf-html.ts`, puro e testado), com CSP que bloqueia qualquer carga de fora.
+- **Fontes embutidas** como `data:` (`?inline`), só o alfabeto latino. Um símbolo fora dele (≠, →) usa a fonte do Windows.
+- **Escreve por cima do arquivo**, sem apagar e renomear: assim o Drive mantém o mesmo arquivo, e o link compartilhado continua valendo.
+- **Nomes:** caracteres que o Windows recusa viram espaço; corte em 100. Um teste garante que nenhum assunto dos editais atuais cai no mesmo arquivo que outro da mesma matéria.
+- **Pasta por perfil**, como as outras pastas. O nome do concurso no caminho separa os PDFs quando a pasta escolhida é a mesma.

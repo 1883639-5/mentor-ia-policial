@@ -1,7 +1,7 @@
 // SPEC 4.8 — janela do Bizu: um por assunto, com páginas e salvamento automático (docs/plano-bizu.md).
 import type { Editor } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { ArrowDown, ArrowUp, Check, Copy, GripVertical, Lightbulb, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Download, GripVertical, Lightbulb, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DOC_VAZIO, docVazio, normalizarDoc, type DocBizu } from '@pf/core-engine'
@@ -12,6 +12,7 @@ import { criarSalvador, type EstadoSalvamento } from '../../salvamento'
 import { Markdown } from '../markdown'
 import { Botao, campoBase, cx } from '../ui'
 import { BarraBizu, type MenuAberto } from './barra'
+import { ExportarBizu } from './exportar'
 import { extensoesBizu } from './extensoes'
 
 /** De onde a lâmpada foi clicada: um assunto, ou um bloco sem assunto (que pede um antes). */
@@ -63,6 +64,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
   const [excluir, setExcluir] = useState<string | null>(null)
   const [semSalvar, setSemSalvar] = useState(false)
   const [arrastada, setArrastada] = useState<string | null>(null)
+  const [exportando, setExportando] = useState(false)
   const ids = useRef(new Map<string, string>())
   const ocupado = useRef(false)
 
@@ -197,6 +199,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
   const esc = useRef(() => {})
   esc.current = () => {
     if (menu) setMenu(null)
+    else if (exportando) setExportando(false)
     else if (excluir) setExcluir(null)
     else if (semSalvar) setSemSalvar(false)
     else if (renomeando) setRenomeando(null)
@@ -253,6 +256,10 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
             </span>
           ) : null}
         </div>
+        {/* o PDF sai do que está no banco: grava antes de abrir */}
+        <Botao onClick={() => void operar(async () => setExportando(true))}>
+          <Download size={15} aria-hidden /> Exportar PDF
+        </Botao>
         <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">
           <X size={18} aria-hidden />
         </button>
@@ -342,6 +349,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
         </div>
       </div>
 
+      {exportando && <ExportarBizu topicoId={topicoId} onFechar={() => setExportando(false)} />}
       {paraExcluir && (
         <Caixa rotulo="Excluir a página">
           <p className="m-0 text-sm">

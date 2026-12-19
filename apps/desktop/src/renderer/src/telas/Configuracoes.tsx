@@ -25,7 +25,7 @@ export function Configuracoes() {
 
   if (!config) return null
 
-  const pasta = async (chave: 'pastaMateriais' | 'pastaBackup' | 'pastaFlashcards', titulo: string) => {
+  const pasta = async (chave: 'pastaMateriais' | 'pastaBackup' | 'pastaFlashcards' | 'pastaExportacao', titulo: string) => {
     try {
       const p = await pf('escolherPasta', titulo)
       if (p) await salvarConfig({ [chave]: p })
@@ -56,7 +56,8 @@ export function Configuracoes() {
             [
               ['pastaMateriais', 'Pasta de materiais'],
               ['pastaBackup', 'Pasta de backup'],
-              ['pastaFlashcards', 'Pasta dos flashcards (CSV)']
+              ['pastaFlashcards', 'Pasta dos flashcards (CSV)'],
+              ['pastaExportacao', 'Pasta dos PDFs exportados']
             ] as const
           ).map(([k, rot]) => (
             <div key={k} className="flex flex-col gap-1.5">

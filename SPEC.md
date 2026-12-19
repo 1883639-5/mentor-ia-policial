@@ -187,7 +187,8 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - **Bloco sem assunto:** a lâmpada pede o assunto da matéria. O texto antigo daquele bloco, se houver, vira uma página do assunto escolhido.
 - Com a janela aberta, os atalhos globais ficam desligados (Ctrl+B é negrito).
 - **Materiais › Bizus:** lista com matéria, assunto, títulos das páginas, número de páginas e última edição ("hoje, 14:32", "ontem, 21:10" ou a data), do mais recente ao mais antigo. Filtros por matéria e assunto (o assunto libera depois da matéria), busca no texto, sem acento nem maiúscula, e "Novo Bizu".
-- PDF: ver `docs/plano-bizu.md`.
+- **PDF do Bizu:** botão na janela do editor e em cada linha de Materiais › Bizus. Escolhem-se as páginas e se cada uma começa em folha nova. A4, sempre claro, com logo, concurso, matéria, assunto e última edição no alto e "N de M" no rodapé. O título padrão "Página N" não sai no papel.
+- **Destino:** `<pasta dos PDFs>/<sigla - cargo>/Bizus/<matéria>/<assunto>.pdf`. A pasta é escolhida pelo usuário (`settings.pastaExportacao`, por perfil) e não é criada pelo app: se estiver indisponível, ele avisa. Exportar de novo escreve por cima.
 - Árvore do edital com % concluído por tópico e disciplina (6.10).
 
 ### 4.9 Painéis

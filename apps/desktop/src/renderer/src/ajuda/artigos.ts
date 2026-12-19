@@ -408,6 +408,11 @@ Não há botão: o texto **salva sozinho** enquanto você escreve, e o aviso **S
 ## Todos os Bizus num lugar
 Em **Materiais › Bizus** ficam todos, do editado há menos tempo ao mais antigo, com filtro por matéria e assunto, busca no texto e o botão **Novo Bizu**.
 
+## PDF para estudar fora do computador
+O botão **Exportar PDF**, na janela do Bizu e em **Materiais › Bizus**, gera o material com o cabeçalho (concurso, matéria, assunto e última edição). Você escolhe as páginas e a pasta. Se a pasta for do **Google Drive**, o PDF aparece no celular.
+
+Ele vai para *concurso › Bizus › matéria*, dentro da pasta escolhida. Exportar de novo troca a versão antiga pela nova. O PDF **não se atualiza sozinho** quando você edita o Bizu.
+
 ## Favoritas
 Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, com etiquetas. Use para montar a revisão de véspera.`,
     veja: ['reforcos', 'paineis']
@@ -538,7 +543,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
     grupo: 'Sistema',
     titulo: 'Configurações e backup',
     texto: `Em **Configurações**:
-- **Pastas**: a de materiais e a de backup.
+- **Pastas**: a de materiais, a de backup, a dos flashcards e a dos PDFs exportados.
 - **Backup**: uma cópia do banco de dados na pasta de backup. Guarde essa pasta num lugar sincronizado.
 - **Régua e aparência**: a régua de Certo ou Errado (aproveitamento líquido, padrão 60%), a régua da múltipla escolha (acerto, padrão 70%) e o tema claro ou escuro (Ctrl Shift L).
 - **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação quinzenal.

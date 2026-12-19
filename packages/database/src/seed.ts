@@ -44,7 +44,9 @@ export const CONFIG_PADRAO = {
   /** dia da última notificação do Briefing das 8h */
   ultimaNotificacaoBriefing: '',
   /** pasta dos CSVs de flashcards (SPEC 6.9); vazio = <materiais>/A - EXTRA/Flashcards */
-  pastaFlashcards: ''
+  pastaFlashcards: '',
+  /** SPEC 4.8: pasta dos PDFs exportados (Bizu e caderno de erros), em geral dentro do Drive */
+  pastaExportacao: ''
 }
 export type Config = typeof CONFIG_PADRAO
 

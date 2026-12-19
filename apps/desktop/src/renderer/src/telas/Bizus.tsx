@@ -1,8 +1,9 @@
 // SPEC 4.9 — aba Bizus de Materiais (prévia b3).
-import { Pencil, Plus, Search } from 'lucide-react'
+import { Download, Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { DisciplinaEdital, FiltroBizus, ResumoBizu } from '../../../shared/canais'
 import { pf } from '../api'
+import { ExportarBizu } from '../componentes/bizu/exportar'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -63,6 +64,7 @@ export function Bizus() {
   const [texto, setTexto] = useState('')
   const [lista, setLista] = useState<ResumoBizu[] | null>(null)
   const [novo, setNovo] = useState(false)
+  const [exportar, setExportar] = useState<string | null>(null)
 
   useEffect(() => {
     void pf('editalProgresso')
@@ -124,9 +126,12 @@ export function Bizus() {
                   </td>
                   <td className="num px-4 py-3">{b.paginas.length}</td>
                   <td className="num px-4 py-3 whitespace-nowrap text-mu">{quandoEditado(b.editadoEm)}</td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
                     <Botao tamanho="sm" aria-label={`Abrir o Bizu de ${b.topico}`} onClick={() => abrirBizu({ topicoId: b.topicoId })}>
                       <Pencil size={14} aria-hidden /> Abrir
+                    </Botao>{' '}
+                    <Botao tamanho="sm" aria-label={`Exportar em PDF o Bizu de ${b.topico}`} onClick={() => setExportar(b.topicoId)}>
+                      <Download size={14} aria-hidden /> PDF
                     </Botao>
                   </td>
                 </tr>
@@ -141,6 +146,7 @@ export function Bizus() {
         </span>
       )}
 
+      {exportar && <ExportarBizu topicoId={exportar} onFechar={() => setExportar(null)} />}
       {novo && <NovoBizu materias={materias} inicial={filtro} onFechar={() => setNovo(false)} />}
     </>
   )
