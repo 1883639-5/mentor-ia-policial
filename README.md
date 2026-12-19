@@ -57,10 +57,24 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 - **Bateria de questões:** registra certas, erradas e em branco, calcula a nota (a conta do Cebraspe, ou o acerto simples na múltipla escolha) e pergunta **por que você errou**.
 - **Simulados:** lança o placar por matéria e mostra a nota líquida.
 - **Reforços:** quando o desempenho cai abaixo da régua, o app cria um bloco de reforço com prazo.
-- **Caderno de erros:** guarda cada questão que você errou, com matéria, tópico, motivo, enunciado, resposta certa e uma anotação. Dá para filtrar por matéria, tópico e motivo.
+- **Caderno de erros:** guarda cada questão que você errou, com matéria, tópico, motivo, enunciado, resposta certa e uma anotação. Dá para filtrar por matéria, tópico e motivo e **exportar em PDF**, a matéria inteira ou um assunto só.
 
 <p align="center">
   <img src="docs/imagens/bateria.png" alt="Registro de bateria de questões de múltipla escolha" width="85%">
+</p>
+
+**Bizu: as suas anotações de cada assunto**
+- **Um caderno por tópico do edital**, com quantas páginas você quiser. Dê nome às páginas e arraste para mudar a ordem. Abre pela lâmpada no **Edital**, na **Semana** e no painel do bloco.
+- **Editor completo:** título e subtítulo, 4 fontes, tamanho da letra, negrito, itálico, sublinhado, listas, cores de texto e marca-texto. Salva sozinho enquanto você escreve.
+- **Todos os Bizus num lugar só**, em **Materiais › Bizus**, com filtro por matéria e assunto e busca no texto.
+- **Exportar em PDF:** escolha as páginas e a pasta. Se a pasta for do Google Drive, você estuda pelo celular. Exportar de novo troca a versão antiga.
+
+<p align="center">
+  <img src="docs/imagens/bizu.png" alt="Editor do Bizu, com as páginas à esquerda e a formatação no topo" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/bizus-materiais.png" alt="Aba Bizus em Materiais, com a lista de todos os Bizus" width="85%">
 </p>
 
 **Revisar e acompanhar**
@@ -82,7 +96,9 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 </p>
 
 **No dia a dia**
-- Tema **claro e escuro**, atalhos de teclado (**Ctrl K** abre a busca de comandos, **F1** abre a ajuda) e uma **Ajuda** completa dentro do app.
+- **Aparência:** duas cores de interface, **amarelo queimado** ou **azul escuro**, cada uma no tema **claro** e no **escuro**. A escolha fica em **Configurações**.
+- **Histórico:** tudo o que você registrou, por semana, mês ou ano, para corrigir, excluir ou lançar um estudo feito fora do app.
+- **Busca de comandos** e atalhos de teclado (**Ctrl K** abre a busca, **F1** abre a ajuda) e uma **Ajuda** completa dentro do app.
 - **Backup** automático dos seus dados na pasta que você escolher.
 - **Atualização automática**: o app avisa e instala a versão nova.
 
@@ -91,8 +107,15 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 </p>
 
 <p align="center">
-  <img src="docs/imagens/briefing-claro.png" alt="O mesmo Briefing no tema claro" width="85%">
+  <img src="docs/imagens/aparencia.png" alt="Configurações, com a escolha da cor da interface: amarelo queimado ou azul escuro" width="85%">
 </p>
+
+<table>
+  <tr>
+    <td><img src="docs/imagens/briefing-claro.png" alt="O Briefing em amarelo queimado, no tema claro"></td>
+    <td><img src="docs/imagens/briefing-azul.png" alt="O Briefing em azul escuro, no tema escuro"></td>
+  </tr>
+</table>
 
 ## Como instalar
 

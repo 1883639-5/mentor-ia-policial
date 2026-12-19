@@ -139,7 +139,10 @@ try {
   // as outras do README, que também esperam os avisos sumirem
   const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno'])
   const capturar = async (nome, real = true) => {
-    if (semAvisos.has(nome)) await page.waitForTimeout(4500) // os avisos de "Feito" somem em 4 s
+    if (semAvisos.has(nome)) {
+      await page.waitForTimeout(4500) // os avisos de "Feito" somem em 4 s
+      await page.evaluate(() => document.querySelector('main')?.scrollTo(0, 0))
+    }
     for (const tema of ['escuro', 'claro']) {
       if (tema === 'claro') {
         if (real) await page.keyboard.press('Control+Shift+L')
