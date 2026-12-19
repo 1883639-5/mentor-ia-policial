@@ -1,4 +1,7 @@
 export * from './parametros'
+export * from './mentor'
+export * from './conquistas'
+export * from './desafios'
 export * from './formato'
 export * from './cebraspe'
 export * from './simulado'

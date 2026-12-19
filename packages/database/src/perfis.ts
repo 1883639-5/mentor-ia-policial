@@ -9,6 +9,7 @@ import { diaDeEstudo } from '@pf/core-engine'
 import { copiaAntesDeMigrar } from './backup'
 import { converterBizusAntigos } from './bizu'
 import { abrirBanco, type Banco } from './conexao'
+import { medidasDoBanco, type Medidas } from './mentoria'
 import { MIGRACOES, migracoesPendentes, migrar } from './migrador'
 import { lerConfig, salvarConfig } from './repositorios'
 import { aplicarSeed, type Edital } from './seed'
@@ -157,6 +158,8 @@ export type GerenciadorDePerfis = {
    */
   trocar(id: string, antesDeFechar?: () => Promise<void>): Promise<boolean>
   diasDeEstudo(id: string): number
+  /** 6.24: o que cada concurso já criado soma para as conquistas */
+  medidas(): Medidas[]
   /** O banco antigo que reapareceu nesta abertura com registros da pessoa fora do perfil PF, para o aviso. */
   bancoAntigoReaparecido(): { copia: string; registros: number } | null
   /** O PF continua direto na pasta escolhida; os outros usam uma subpasta, para um não apagar o backup do outro. */
@@ -220,8 +223,8 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
         })
         try {
           // preferências de tela acompanham a pessoa; o resto é de cada perfil
-          const { tema, cor, barraRecolhida } = await lerConfig(banco)
-          await salvarConfig(novo, { tema, cor, barraRecolhida })
+          const { tema, cor, barraRecolhida, nome, avatar, fotoAvatar, nivelMentor, nivelMentorProximo, nivelMentorDesde, divisas } = await lerConfig(banco)
+          await salvarConfig(novo, { tema, cor, barraRecolhida, nome, avatar, fotoAvatar, nivelMentor, nivelMentorProximo, nivelMentorDesde, divisas: { ...(await lerConfig(novo)).divisas, ...divisas } })
           await antesDeFechar?.()
           salvarRegistro(raiz, outro)
         } catch (e) {
@@ -251,6 +254,24 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
       } catch {
         return 0 // banco que não abre não impede a lista de perfis
       }
+    },
+
+    medidas() {
+      return lerRegistroDePerfis(raiz).criados.flatMap((outro) => {
+        if (outro === id) return [medidasDoBanco(banco.raw)]
+        const caminho = caminhoDoBanco(raiz, outro)
+        if (!existsSync(caminho)) return []
+        try {
+          const d = new DatabaseSync(caminho, { readOnly: true })
+          try {
+            return [medidasDoBanco(d)]
+          } finally {
+            d.close()
+          }
+        } catch {
+          return [] // banco que não abre não impede as conquistas
+        }
+      })
     },
 
     bancoAntigoReaparecido: () => reaparecido,

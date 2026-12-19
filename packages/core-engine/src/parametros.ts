@@ -1,6 +1,10 @@
 // SPEC 6 — parâmetros configuráveis (padrões; os valores efetivos vêm da tabela settings).
 
+import type { NivelMentor } from './mentor'
+
 export type Parametros = {
+  /** 6.23: nível de mentoria; ausente = médio */
+  mentor?: NivelMentor
   regua: number
   reguaFalsoDominio: number
   /** 6.21: régua da múltipla escolha (acerto), separada da de Certo ou Errado */

@@ -122,8 +122,8 @@ describe('6.4 meta semanal no banco', () => {
     const reforco = semana.itens.find((i) => i.kind === 'reinforcement')!
     expect(reforco).toMatchObject({ disciplina: 'Contabilidade', nivelReforco: 'intenso', data: '2026-12-14' })
     const blocos = semana.itens.filter((i) => i.kind === 'activity')
-    // seg perde um bloco para o Intenso: 1 + 2·4 + 4 + 2
-    expect(blocos).toHaveLength(15)
+    // 6.23: o Intenso entra no tempo do mentor (Médio), sem tirar bloco da segunda: 16 e não 15
+    expect(blocos).toHaveLength(16)
     expect(semana.bandeja).toEqual([])
 
     await concluirItem(b, blocos[0]!.id, AGORA)

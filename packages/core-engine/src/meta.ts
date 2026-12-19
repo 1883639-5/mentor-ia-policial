@@ -55,6 +55,8 @@ export type EntradaMeta = {
    * mas a matéria deles conta no limite de matérias do dia.
    */
   fixos?: { data: string; disciplinaId: string }[]
+  /** 6.23: minutos que o mentor ainda pode somar a esta semana, além da disponibilidade */
+  extraMin?: number
   fuso?: string
 }
 
@@ -72,6 +74,8 @@ export type ItemMeta = {
   reforcoId?: string
   /** 6.20: cards do mesmo bloco têm o mesmo número (só quando o planejamento define a duração do bloco) */
   bloco?: number
+  /** 6.23: somado à semana pelo mentor, fora do limite da pessoa */
+  extra?: boolean
 }
 
 export type DiaMeta = { data: string; cap: number; blocos: number; sobra: number; tamanhos?: number[] }
@@ -234,12 +238,24 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   let seq = 0
   const chave = (k: string) => `${k}-${++seq}`
 
-  // Passo 2 — reforços primeiro, por prazo
+  // Passo 2 — reforços primeiro, por prazo; os mais urgentes cabem no tempo do mentor (6.23)
+  let extraLivre = e.extraMin ?? 0
+  const extraNoDia = dias.map(() => 0)
   for (const r of [...e.reforcos].sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt))) {
     const limite = diaDeEstudo(r.expiresAt, fuso)
     let candidatos = dias.map((d, i) => ({ d, i })).filter(({ d }) => d.data >= e.aPartirDe && d.data <= limite)
     if (candidatos.length === 0) candidatos = dias.map((d, i) => ({ d, i })).filter(({ d }) => d.data >= e.aPartirDe)
     const item: ItemMeta = { chave: chave('r'), kind: 'reinforcement', activityType: null, disciplinaId: r.disciplinaId, topicoId: r.topicoId, duracaoMin: r.duracaoMin, data: null, ordem: 0, reforcoId: r.id }
+    if (r.duracaoMin <= extraLivre) {
+      const comTempo = candidatos.filter(({ i }) => (e.disponibilidade[i] ?? 0) > 0)
+      const [dia] = [...(comTempo.length ? comTempo : candidatos)].sort((a, b) => extraNoDia[a.i]! - extraNoDia[b.i]! || a.i - b.i)
+      if (dia) {
+        extraLivre -= r.duracaoMin
+        extraNoDia[dia.i]! += r.duracaoMin
+        porDia[dia.i]!.push({ ...item, data: dia.d.data, extra: true })
+        continue
+      }
+    }
     let alvo = candidatos.find(({ d }) => d.sobra >= r.duracaoMin)
     if (!alvo) {
       alvo = candidatos.find(({ d }) => d.blocos > 0)

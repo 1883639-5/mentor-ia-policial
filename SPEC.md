@@ -213,6 +213,12 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 
 **PDF:** botão "Exportar PDF" na página. Escolhe-se uma matéria (separada por assunto, na ordem do edital, com os erros sem assunto no fim) ou um assunto dela; o filtro de motivo não vale para o PDF. Cada erro traz motivo, dia, enunciado, resposta certa e anotação, o mais recente primeiro, e não é cortado entre duas folhas quando cabe numa. Cabeçalho e destino como no PDF do Bizu (4.8), em `<pasta dos PDFs>/<sigla - cargo>/Caderno de erros/<matéria>.pdf` ou `<matéria> - <assunto>.pdf`.
 
+### 4.14 Mentor Coruja: três níveis
+Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação da quinzena, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir da segunda-feira seguinte (6.23).
+
+### 4.15 Conquistas, desafios e perfil
+Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só no computador), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
+
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
 Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Os quatro perfis têm edital (`pf-agente`, `prf`, `pcpr-delegado` e `pmpr-cadete`; fontes em `docs/decisoes.md`); o que segue usa o do PF como exemplo. Ao lado do edital pode haver um `concurso.json` com `etapas`, `datas` e `observacoes` (cada entrada com `fonte`: documento e página), que alimenta a página Concurso (4.12, 6.22); o `perfil.json` aceita `titulo` para o nome do concurso na página.
@@ -622,6 +628,71 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 - **EX-56** Datas "2026-05-10" e "2026-03-02" saem em ordem ("2 de março de 2026", "10 de maio de 2026"), cada uma com a fonte.
 - **EX-57** O `concurso.json` vale sem edital; sem `titulo`, o título é o cargo completo ("Delegado de Polícia").
 - **EX-58** Tópico alto sem fonte do dossiê: tema = título do tópico, sem fonte.
+
+### 6.23 Níveis de mentoria
+`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. A troca grava `nivelMentorProximo` e vale na segunda-feira seguinte.
+
+| | Fácil | Médio | Difícil |
+|---|---|---|---|
+| Reforço abre (6.2) | AL ≤ régua − 10 p.p. | AL < régua | AL < régua + 5 p.p. (acima da régua é sempre Leve) |
+| Questões (Leve/Médio/Intenso) | 10 / 10 / 15 | 10 / 15 / 20 | 20 / 25 / 30 |
+| Duração (min) | 15 / 20 / 30 | 15 / 20 / 30 | 25 / 30 / 40 |
+| Prazo (h) | 144 / 108 / 72 | 96 / 72 / 48 | 72 / 48 / 36 |
+| Tempo somado à semana | 0 | até 60 min | até 120 min |
+
+1. **Tempo do mentor**: reforços e blocos de desafio podem **somar** ao limite semanal da pessoa até o teto do nível, nunca mais de 2 h. Entram nele por prazo, o mais urgente primeiro. O que não cabe no teto ocupa o tempo da própria semana, como em 6.4, sem passar do limite.
+2. O reforço somado vai para o dia, dentro do prazo e com disponibilidade, que tiver menos tempo do mentor; não tira bloco nem sobra do dia.
+3. O tempo do mentor aparece separado ("25h, mais 1h do mentor"), não conta como pendente no Modo Atraso (6.6) e o que foi estudado nele não gasta a capacidade do dia. Com o Modo Atraso ligado, o mentor não soma nada.
+4. O nível muda a cobrança e o tom das falas; a avaliação da quinzena (6.19) continua medida só pelos números.
+
+- **EX-59** Régua 60%, N = 20, peso baixo. AL 55%: Fácil não abre; Médio e Difícil abrem Leve. AL 48%: Fácil abre Leve. AL 62%: só o Difícil abre, Leve, mesmo em matéria de peso alto.
+- **EX-60** Intenso: Fácil 15 questões, 30 min, 72 h; Médio 20, 30 min, 48 h; Difícil 30, 40 min, 36 h.
+- **EX-61** Reforços de 30, 30 e 20 min (nessa ordem de prazo), um bloco de 60 min por dia. Médio: os dois primeiros somam 60 min à semana e o terceiro usa o tempo da semana. Fácil: os três usam o tempo da semana. Difícil: os três somam (80 min).
+- **EX-62** Capacidade 300 min, 300 min pendentes e mais 60 do mentor: Modo Atraso desligado.
+
+### 6.24 Conquistas
+Oito trilhas com cinco níveis; cada nível vale uma **divisa** (40 no total). Os totais somam todos os concursos e todo o histórico. Divisa ganha não se perde.
+
+| Trilha | Medida | Marcas |
+|---|---|---|
+| Constância | maior sequência de dias com 30 min ou mais | 3, 7, 15, 30, 60 |
+| Horas | horas estudadas | 20, 60, 150, 300, 600 |
+| Questões | questões respondidas | 100, 500, 1.500, 4.000, 10.000 |
+| Pontaria | baterias válidas na régua do formato | 5, 20, 50, 120, 250 |
+| Edital | tópicos com estudo concluído | 10, 30, 70, 120, 200 |
+| Reforços | reforços feitos no prazo | 3, 10, 25, 60, 120 |
+| Arena | cards revisados | 100, 500, 1.500, 4.000, 10.000 |
+| Simulados | simulados lançados | 1, 3, 6, 12, 20 |
+
+**Patentes** por divisas: Novato 0, Vigia 3, Sentinela 7, Batedor 11, Rastreador 18, Veterano 26, Guardião 35.
+
+- **EX-63** 11 dias, 64 h, 1.430 questões, 14 baterias, 22 tópicos, 9 reforços, 420 cards, 0 simulados: 10 divisas, Sentinela, falta 1 para Batedor. A mais perto é Questões (faltam 70 para 1.500).
+- **EX-64** Com o nível 2 de Questões já gravado e 1.600 questões: a única divisa nova é Questões 3. Se o histórico for apagado e o total cair, as divisas gravadas ficam.
+
+### 6.25 Desafios do Coruja
+Um por semana e por concurso, a partir da segunda-feira, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brasão.
+
+1. **Candidatos**, só os que atacam um ponto fraco dos últimos 28 dias:
+
+| Desafio | Aparece quando | Fácil / Médio / Difícil | Tempo do mentor |
+|---|---|---|---|
+| Acerto de contas | matéria com 10+ questões e abaixo da régua | 30 q, 7 d, 50% / 45 q, 5 d, 60% / 60 q, 4 d, 65% | 0 / 40 / 70 min |
+| Olho vivo | matéria com 3+ erros por falta de atenção ou interpretação | 25 q, 6 d, 50% / 40 q, 5 d, 60% / 60 q, 4 d, 70% | 0 / 30 / 60 min |
+| Plantão da manhã | metade ou mais dos dias com o primeiro estudo depois das 12h (mínimo 3 dias) | 3 dias até 10h / 4 até 9h / 5 até 8h, em 7 d | 0 |
+| Sem dever nada | 2+ reforços abertos | 2 / 3 / 4 reforços no prazo, ou os que houver, em 7 d | 0 |
+| Semana cheia | menos de 10 dias estudados em 14 | 5 / 6 / 7 dias com 30 min, em 7 d | 0 |
+| Baralho em dia | 40+ cards vencidos na Arena | 100 / 200 / 300 cards em 7 d | 0 |
+| Terreno novo | há tópicos nunca estudados (sempre serve de reserva) | 3 / 4 / 6 tópicos em 7 d | 0 |
+
+   Na múltipla escolha a marca de acerto sobe 10 pontos.
+2. **Sorteio** ponderado pelo peso do ponto fraco, com semente da semana; não repete o último desafio se houver outro.
+3. **Aceite**: o prazo conta o dia do aceite como o primeiro. O tempo do mentor vira blocos de Questões de até 40 min em dias diferentes desta semana, limitado ao que resta do teto (6.23); menos de 15 min não vira bloco.
+4. **Medida**: só vale o que foi feito depois do aceite. Nos de questões, cumpre quando o total e o acerto chegam juntos às marcas. Prazo vencido sem cumprir encerra o desafio sem punição; os blocos pendentes dele saem da semana.
+
+- **EX-65** Contabilidade com 18% em 22 questões, nível Médio: "45 questões de Contabilidade em 5 dias, com 60% líquido", 40 min do mentor.
+- **EX-66** Mesma semente e mesmos candidatos dão o mesmo desafio; a troca nunca devolve o que saiu.
+- **EX-67** 45 questões com 58%: não cumpriu. 60 questões com 60%: cumpriu.
+- **EX-68** 70 min do mentor aceitos na quarta, prazo de 4 dias: dois blocos de 35 min, em dias diferentes. Com 20 min de teto, um bloco de 20. Com 10, nenhum.
 
 ---
 

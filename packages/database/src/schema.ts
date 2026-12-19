@@ -181,7 +181,11 @@ export const metaItems = sqliteTable(
     /** SPEC 6.17: número da volta do ciclo a que a sessão pertence (null fora do ciclo) */
     volta: integer('volta'),
     /** SPEC 6.20: cards do mesmo bloco (teoria + questões) têm o mesmo número */
-    grupo: integer('grupo')
+    grupo: integer('grupo'),
+    /** SPEC 6.23: tempo somado pelo mentor, fora do limite da semana */
+    extra: integer('extra', { mode: 'boolean' }).notNull().default(false),
+    /** SPEC 6.25: bloco criado por um desafio */
+    desafioId: text('desafio_id')
   },
   (t) => [
     index('meta_items_meta').on(t.metaId),
@@ -206,6 +210,26 @@ export const alerts = sqliteTable(
   },
   (t) => [index('alerts_ref').on(t.tipo, t.refId)]
 )
+
+// ---------- Desafios do Coruja (SPEC 6.25) ----------
+
+export const DESAFIO_STATUS = ['oferta', 'aceito', 'cumprido', 'recusado', 'falhou'] as const
+
+export const desafios = sqliteTable('desafios', {
+  id: text('id').primaryKey(),
+  /** segunda-feira em que foi oferecido; um por semana */
+  semana: text('semana').notNull().unique(),
+  dadosJson: text('dados_json').notNull(),
+  status: text('status', { enum: DESAFIO_STATUS }).notNull(),
+  trocou: integer('trocou', { mode: 'boolean' }).notNull().default(false),
+  criadoEm: text('criado_em').notNull(),
+  aceitoEm: text('aceito_em'),
+  /** último dia do prazo */
+  terminaEm: text('termina_em'),
+  encerradoEm: text('encerrado_em'),
+  /** a janela do brasão já foi mostrada */
+  celebradoEm: text('celebrado_em')
+})
 
 // ---------- Fase 3: Falso Domínio (6.3) e Arena (6.9) ----------
 

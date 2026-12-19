@@ -1,0 +1,256 @@
+// SPEC 6.24 e 6.25 — conquistas (somando os concursos) e desafios do concurso aberto.
+import type { DatabaseSync } from 'node:sqlite'
+import { eq } from 'drizzle-orm'
+import {
+  FUSO,
+  PARAMETROS_PADRAO,
+  avaliarDesafio,
+  blocosDoDesafio,
+  candidatosDesafio,
+  desempenho,
+  diaDeEstudo,
+  divisasNovas,
+  inicioDaSemana,
+  maiorSequencia,
+  reguaDoFormato,
+  resumoConquistas,
+  somarDias,
+  sortearDesafio,
+  type ChaveDivisa,
+  type Desafio,
+  type EntradaDesafios,
+  type Formato,
+  type ResumoConquistas,
+  type Totais
+} from '@pf/core-engine'
+import { resumoArena } from './arena'
+import type { Banco } from './conexao'
+import { uuidv7 } from './ids'
+import { disciplinasComPeso, metaDaSemana, parametrosDe, tempoLivreDoMentor } from './motor'
+import { lerConfig, lerDisponibilidade, salvarConfig } from './repositorios'
+import { desafios, metaItems } from './schema'
+
+// ---------- conquistas ----------
+
+export type Medidas = {
+  minutosPorDia: Record<string, number>
+  questoes: number
+  pontaria: number
+  edital: number
+  reforcos: number
+  arena: number
+  simulados: number
+}
+
+/** Só leitura, direto no SQLite: serve para o banco aberto e para os dos outros concursos. */
+export function medidasDoBanco(raw: DatabaseSync): Medidas {
+  const config = (chave: string, padrao: number): number => {
+    const l = raw.prepare('select value_json as v from settings where key = ?').get(chave) as { v: string } | undefined
+    return l ? (JSON.parse(l.v) as number) : padrao
+  }
+  const regua = { ce: config('regua', PARAMETROS_PADRAO.regua), me: config('reguaMe', PARAMETROS_PADRAO.reguaMe) }
+  const um = (sql: string): number => (raw.prepare(sql).get() as { n: number }).n
+  const baterias = raw.prepare("select correct as c, wrong as e, blank as bl, formato as f from study_sessions where correct is not null and source <> 'simulado'").all() as { c: number; e: number; bl: number; f: Formato }[]
+  const nMin = config('nMinBateria', PARAMETROS_PADRAO.nMinBateria)
+  return {
+    minutosPorDia: Object.fromEntries((raw.prepare('select dia_estudo as d, sum(duration_min) as m from study_sessions group by dia_estudo').all() as { d: string; m: number }[]).map((r) => [r.d, r.m])),
+    questoes: um('select coalesce(sum(correct + wrong + blank), 0) as n from study_sessions where correct is not null'),
+    pontaria: baterias.filter((s) => s.c + s.e + s.bl >= nMin && (desempenho({ certas: s.c, erradas: s.e, brancos: s.bl }, s.f) ?? 0) >= regua[s.f]).length,
+    edital: um("select count(distinct topic_id) as n from meta_items where status = 'concluido' and parcial = 0 and kind = 'activity' and activity_type in ('teoria','mapeamento','lei_seca')"),
+    reforcos: um("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'concluido' and completed_at <= expires_at"),
+    arena: um('select count(*) as n from arena_reviews'),
+    simulados: um('select count(*) as n from simulados')
+  }
+}
+
+export function totaisDasMedidas(lista: Medidas[]): Totais & { diasNaSequencia: number; minutos: number } {
+  const dias: Record<string, number> = {}
+  for (const m of lista) for (const [d, min] of Object.entries(m.minutosPorDia)) dias[d] = (dias[d] ?? 0) + min
+  const soma = (k: 'questoes' | 'pontaria' | 'edital' | 'reforcos' | 'arena' | 'simulados') => lista.reduce((a, m) => a + m[k], 0)
+  const minutos = Object.values(dias).reduce((a, m) => a + m, 0)
+  const sequencia = maiorSequencia(dias).dias
+  return { constancia: sequencia, horas: Math.floor(minutos / 60), questoes: soma('questoes'), pontaria: soma('pontaria'), edital: soma('edital'), reforcos: soma('reforcos'), arena: soma('arena'), simulados: soma('simulados'), diasNaSequencia: sequencia, minutos }
+}
+
+export type ConquistasVisao = ResumoConquistas & { totais: ReturnType<typeof totaisDasMedidas>; novas: ChaveDivisa[]; desde: string; gravadas: Record<string, string> }
+
+/** Grava as divisas novas e as devolve uma única vez, para a janela de conquista. */
+export async function conferirConquistas(b: Banco, medidas: Medidas[], agora: string): Promise<ConquistasVisao> {
+  const totais = totaisDasMedidas(medidas)
+  const { divisas } = await lerConfig(b)
+  const novas = divisasNovas(totais, Object.keys(divisas))
+  const gravadas = { ...divisas, ...Object.fromEntries(novas.map((c) => [c, agora])) }
+  if (novas.length) await salvarConfig(b, { divisas: gravadas })
+  const primeiro = medidas.flatMap((m) => Object.keys(m.minutosPorDia)).sort()[0] ?? ''
+  return { ...resumoConquistas(totais, Object.keys(gravadas)), totais, novas, desde: primeiro, gravadas }
+}
+
+// ---------- desafios ----------
+
+export type DesafioVisao = {
+  id: string
+  semana: string
+  status: 'oferta' | 'aceito' | 'cumprido' | 'recusado' | 'falhou'
+  desafio: Desafio
+  trocou: boolean
+  feito: number
+  /** acerto até agora, nos desafios de questões */
+  acerto: number | null
+  terminaEm: string | null
+  diasRestantes: number | null
+  encerradoEm: string | null
+  celebrado: boolean
+}
+export type DesafiosVisao = { atual: DesafioVisao | null; cumpridos: DesafioVisao[] }
+
+type Linha = { id: string; semana: string; dados: string; status: DesafioVisao['status']; trocou: number; aceitoEm: string | null; terminaEm: string | null; encerradoEm: string | null; celebradoEm: string | null }
+const SELECT = 'select id, semana, dados_json as dados, status, trocou, aceito_em as aceitoEm, termina_em as terminaEm, encerrado_em as encerradoEm, celebrado_em as celebradoEm from desafios'
+
+const horaSP = (t: string): number => Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, hour: 'numeric', hourCycle: 'h23' }).format(new Date(t)))
+
+/** O que foi feito do desafio depois do aceite. */
+function medir(b: Banco, d: Desafio, desde: string, ate: string): { feito: number; acerto: number | null } {
+  const contar = (sql: string, ...p: string[]): number => (b.raw.prepare(sql).get(...p) as { n: number }).n
+  // fim do último dia do prazo, para nada feito depois contar
+  const limite = `${somarDias(ate, 1)}`
+  if (d.tipo === 'questoes' || d.tipo === 'atencao') {
+    const s = b.raw
+      .prepare('select coalesce(sum(correct), 0) as c, coalesce(sum(wrong), 0) as e, coalesce(sum(blank), 0) as bl from study_sessions where discipline_id = ? and formato = ? and correct is not null and created_at >= ? and dia_estudo < ?')
+      .get(d.disciplinaId, d.formato, desde, limite) as { c: number; e: number; bl: number }
+    return { feito: s.c + s.e + s.bl, acerto: desempenho({ certas: s.c, erradas: s.e, brancos: s.bl }, d.formato) }
+  }
+  const sessoes = () => b.raw.prepare("select dia_estudo as dia, started_at as em, duration_min as min from study_sessions where created_at >= ? and dia_estudo < ? and source <> 'arena' order by started_at").all(desde, limite) as { dia: string; em: string; min: number }[]
+  if (d.tipo === 'manha') {
+    const primeiro = new Map<string, string>()
+    for (const s of sessoes()) if (!primeiro.has(s.dia)) primeiro.set(s.dia, s.em)
+    return { feito: [...primeiro.values()].filter((em) => horaSP(em) < d.hora!).length, acerto: null }
+  }
+  if (d.tipo === 'semana') {
+    const min: Record<string, number> = {}
+    for (const s of sessoes()) min[s.dia] = (min[s.dia] ?? 0) + s.min
+    return { feito: Object.values(min).filter((m) => m >= 30).length, acerto: null }
+  }
+  if (d.tipo === 'reforcos') return { feito: contar("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'concluido' and completed_at >= ? and completed_at <= expires_at", desde), acerto: null }
+  if (d.tipo === 'arena') return { feito: contar('select count(*) as n from arena_reviews where reviewed_at >= ? and dia_estudo < ?', desde, limite), acerto: null }
+  const estudo = "status = 'concluido' and parcial = 0 and kind = 'activity' and activity_type in ('teoria','mapeamento','lei_seca') and topic_id is not null"
+  return { feito: contar(`select count(distinct topic_id) as n from meta_items where ${estudo} and completed_at >= ? and topic_id not in (select topic_id from meta_items where ${estudo} and completed_at < ?)`, desde, desde), acerto: null }
+}
+
+function visao(b: Banco, l: Linha, hoje: string): DesafioVisao {
+  const desafio = JSON.parse(l.dados) as Desafio
+  const m = l.aceitoEm ? medir(b, desafio, l.aceitoEm, l.terminaEm!) : { feito: 0, acerto: null }
+  const dias = l.terminaEm ? Math.round((Date.parse(`${l.terminaEm}T00:00:00Z`) - Date.parse(`${hoje}T00:00:00Z`)) / 86_400_000) + 1 : null
+  return { id: l.id, semana: l.semana, status: l.status, desafio, trocou: !!l.trocou, feito: m.feito, acerto: m.acerto, terminaEm: l.terminaEm, diasRestantes: dias, encerradoEm: l.encerradoEm, celebrado: !!l.celebradoEm }
+}
+
+async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesafios> {
+  const hoje = diaDeEstudo(agora)
+  const cfg = await lerConfig(b)
+  const p = await parametrosDe(b)
+  const de28 = somarDias(hoje, -27)
+  const de14 = somarDias(hoje, -13)
+  const ds = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
+  const formato = cfg.formatoPadrao
+
+  const materias = (
+    b.raw
+      .prepare('select discipline_id as d, sum(correct) as c, sum(wrong) as e, sum(blank) as bl from study_sessions where correct is not null and formato = ? and dia_estudo >= ? group by discipline_id')
+      .all(formato, de28) as { d: string; c: number; e: number; bl: number }[]
+  ).map((s) => ({ id: s.d, nome: ds.get(s.d)!.nome, w: ds.get(s.d)!.w, N: s.c + s.e + s.bl, AL: desempenho({ certas: s.c, erradas: s.e, brancos: s.bl }, formato) ?? 0, regua: reguaDoFormato(formato, p), formato }))
+
+  const descuidos = (
+    b.raw
+      .prepare(`select s.discipline_id as d, sum(case when e.cause in ('interpretacao','falta_atencao') then e.count else 0 end) as erros, sum(e.count) as total
+        from session_error_causes e join study_sessions s on s.id = e.session_id where s.dia_estudo >= ? group by s.discipline_id`)
+      .all(de28) as { d: string; erros: number; total: number }[]
+  ).map((x) => ({ id: x.d, nome: ds.get(x.d)!.nome, erros: x.erros, total: x.total, formato }))
+
+  const dias = b.raw.prepare("select dia_estudo as dia, min(started_at) as primeiro, sum(duration_min) as min from study_sessions where dia_estudo >= ? and source <> 'arena' group by dia_estudo").all(de14) as { dia: string; primeiro: string; min: number }[]
+  const reforcosAbertos = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
+  const topicosNovos = (b.raw.prepare("select count(*) as n from topics where id not in (select topic_id from meta_items where status = 'concluido' and topic_id is not null)").get() as { n: number }).n
+
+  return {
+    nivel: cfg.nivelMentor,
+    materias,
+    descuidos,
+    diasTarde: dias.filter((d) => horaSP(d.primeiro) >= 12).length,
+    diasMedidos: dias.length,
+    reforcosAbertos,
+    // quem começou há menos de duas semanas não é cobrado pelos dias de antes
+    diasEstudados14: cfg.inicioUso && cfg.inicioUso <= de14 ? dias.filter((d) => d.min >= 30).length : 14,
+    arenaVencidos: (await resumoArena(b, agora)).devidos,
+    topicosNovos
+  }
+}
+
+const apagarBlocos = (b: Banco, id: string): void => void b.raw.prepare("delete from meta_items where desafio_id = ? and status = 'pendente'").run(id)
+
+/** Encerra o que foi cumprido ou venceu, oferece o da semana e devolve o estado. */
+export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisao> {
+  const hoje = diaDeEstudo(agora)
+  const semana = inicioDaSemana(hoje)
+
+  for (const l of b.raw.prepare(`${SELECT} where status = 'aceito'`).all() as Linha[]) {
+    const v = visao(b, l, hoje)
+    const status = avaliarDesafio(v.desafio, v).cumprido ? 'cumprido' : hoje > l.terminaEm! ? 'falhou' : null
+    if (!status) continue
+    await b.orm.update(desafios).set({ status, encerradoEm: agora }).where(eq(desafios.id, l.id))
+    apagarBlocos(b, l.id)
+  }
+
+  const emAndamento = b.raw.prepare(`${SELECT} where status = 'aceito' order by semana desc`).get() as Linha | undefined
+  let atual = emAndamento ?? (b.raw.prepare(`${SELECT} where semana = ?`).get(semana) as Linha | undefined)
+  if (!atual && (await lerConfig(b)).onboardingConcluido && !(await metaDaSemana(b, semana))?.modoAtraso) {
+    const anterior = b.raw.prepare(`${SELECT} order by semana desc`).get() as Linha | undefined
+    const d = sortearDesafio(candidatosDesafio(await entradaDosDesafios(b, agora)), `${semana}:0`, anterior ? (JSON.parse(anterior.dados) as Desafio).chave : null)
+    if (d) {
+      await b.orm.insert(desafios).values({ id: uuidv7(Date.parse(agora)), semana, dadosJson: JSON.stringify(d), status: 'oferta', criadoEm: agora })
+      atual = b.raw.prepare(`${SELECT} where semana = ?`).get(semana) as Linha
+    }
+  }
+
+  return {
+    atual: atual ? visao(b, atual, hoje) : null,
+    cumpridos: (b.raw.prepare(`${SELECT} where status = 'cumprido' order by encerrado_em desc`).all() as Linha[]).map((l) => visao(b, l, hoje))
+  }
+}
+
+function oferta(b: Banco, id: string): Linha {
+  const l = b.raw.prepare(`${SELECT} where id = ?`).get(id) as Linha | undefined
+  if (!l || l.status !== 'oferta') throw new Error('Este desafio não está mais em aberto.')
+  return l
+}
+
+export async function aceitarDesafio(b: Banco, id: string, agora: string): Promise<void> {
+  const d = JSON.parse(oferta(b, id).dados) as Desafio
+  const hoje = diaDeEstudo(agora)
+  const meta = await metaDaSemana(b, inicioDaSemana(hoje))
+  const blocos =
+    meta && d.disciplinaId && d.extraMin
+      ? blocosDoDesafio({ extraMin: d.extraMin, restante: await tempoLivreDoMentor(b, meta.id), hoje, prazoDias: d.prazoDias, disponibilidade: await lerDisponibilidade(b) })
+      : []
+  await b.transacao(async () => {
+    await b.orm.update(desafios).set({ status: 'aceito', aceitoEm: agora, terminaEm: somarDias(hoje, d.prazoDias - 1) }).where(eq(desafios.id, id))
+    for (const bl of blocos) {
+      await b.orm.insert(metaItems).values({ id: uuidv7(Date.parse(agora)), metaId: meta!.id, kind: 'activity', activityType: 'questoes', disciplineId: d.disciplinaId, durationMin: bl.duracaoMin, scheduledDate: bl.data, dayOrder: 99, createdAt: agora, extra: true, desafioId: id })
+    }
+  })
+}
+
+export async function trocarDesafio(b: Banco, id: string, agora: string): Promise<void> {
+  const l = oferta(b, id)
+  if (l.trocou) throw new Error('A troca desta semana já foi usada.')
+  const atual = (JSON.parse(l.dados) as Desafio).chave
+  const novo = sortearDesafio(candidatosDesafio(await entradaDosDesafios(b, agora)), `${l.semana}:1`, atual)
+  if (!novo || novo.chave === atual) throw new Error('Não há outro desafio para os seus pontos fracos agora.')
+  await b.orm.update(desafios).set({ dadosJson: JSON.stringify(novo), trocou: true }).where(eq(desafios.id, id))
+}
+
+export async function recusarDesafio(b: Banco, id: string, agora: string): Promise<void> {
+  oferta(b, id)
+  await b.orm.update(desafios).set({ status: 'recusado', encerradoEm: agora }).where(eq(desafios.id, id))
+}
+
+export async function celebrarDesafio(b: Banco, id: string, agora: string): Promise<void> {
+  await b.orm.update(desafios).set({ celebradoEm: agora }).where(eq(desafios.id, id))
+}
