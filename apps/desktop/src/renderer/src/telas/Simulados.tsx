@@ -102,7 +102,6 @@ export function Simulados() {
   return (
     <>
       <Titulo
-        sobre="SIMULADOS · NOVO LANÇAMENTO"
         acao={
           <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
             Salvar simulado <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
@@ -160,7 +159,7 @@ export function Simulados() {
         {tiles.map((b) => {
           const abaixo = b.AL !== null && b.AL < regua
           return (
-            <div key={b.nome} className={cx('flex flex-col gap-1 rounded-[10px] border bg-sf px-4 py-3.5', b.excedeu ? 'border-al' : 'border-bd')}>
+            <div key={b.nome} className={cx('flex flex-col gap-1 rounded border bg-sf px-4 py-3.5', b.excedeu ? 'border-al' : 'border-bd')}>
               <span className="text-xs text-mu">{b.nome}</span>
               <div className="flex items-baseline gap-1.5">
                 <span className={cx('num text-[28px] font-bold tracking-[-1px]', b.nome === 'Total' ? 'text-gold-tx' : 'text-tx')}>{b.L}</span>
@@ -174,7 +173,7 @@ export function Simulados() {
         })}
       </div>
 
-      <div className="overflow-x-auto rounded-[10px] border border-bd bg-sf">
+      <div className="overflow-x-auto rounded border border-bd bg-sf">
         <table className="placar w-full min-w-[720px] text-[13px]">
           <thead>
             <tr className="text-mu">
@@ -208,7 +207,7 @@ export function Simulados() {
                         placeholder="0"
                         onFocus={(e) => e.target.select()}
                         onChange={(e) => set(d.id, k, lerInteiro(e.target.value))}
-                        className="num h-7 w-14 rounded-[5px] border border-bd bg-bg text-center text-[13px] font-bold text-tx placeholder:text-mu"
+                        className="num h-7 w-14 rounded border border-bd bg-sf2 text-center text-[13px] font-bold text-tx placeholder:text-mu"
                       />
                     </td>
                   ))}

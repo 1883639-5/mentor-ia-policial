@@ -1,0 +1,107 @@
+/* 3. Inquérito: pasta de autos em arquivo de aço, formulário pautado e carimbo. */
+[data-d='inquerito'] { --f: 'Archivo', sans-serif; --ft: 'Archivo', sans-serif; --r: 0px; }
+[data-d='inquerito'][data-tema='escuro'] { --bg: #111516; --sf: #1c2224; --sf2: #171c1e; --hv: #283033; --ln: #343e41; --ln2: #566266; --tx: #e8ecec; --mu: #a0abae; --ac: #8fabc0; --ac-h: #a6bed0; --ac-tx: #a3bccf; --on-ac: #10181d; --al: #b65b50; --al-tx: #e09a90; --trilho: #323b3e; }
+[data-d='inquerito'][data-tema='claro'] { --bg: #cfd5d6; --sf: #fcfdfd; --sf2: #eef1f1; --hv: #e3e8e9; --ln: #c3cbcd; --ln2: #87939a; --tx: #141b1e; --mu: #4c585c; --ac: #2a4a63; --ac-h: #1e384c; --ac-tx: #2a4a63; --on-ac: #ffffff; --al: #9c352b; --al-tx: #94322a; --trilho: #d8dedf; }
+
+[data-d='inquerito'] .casca { display: grid; grid-template-columns: 216px minmax(0, 1fr); max-width: 1480px; margin: 0 auto; min-height: 100vh; }
+[data-d='inquerito'] .indice { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: none; padding: 20px 8px 80px 20px; display: grid; gap: 18px; align-content: start; }
+[data-d='inquerito'] .ind-m { display: flex; align-items: center; gap: 10px; font-size: 18px; font-stretch: 110%; }
+[data-d='inquerito'] .ind-g { display: grid; }
+[data-d='inquerito'] .ind-g > span { padding: 0 10px 4px; font-size: 13px; color: var(--mu); }
+[data-d='inquerito'] .indice .nav-i { padding: 6px 10px; font-weight: 500; transition: background-color 0.15s; }
+[data-d='inquerito'] .indice .nav-i .ic { display: none; }
+[data-d='inquerito'] .indice .nav-i:hover { background: color-mix(in srgb, var(--tx) 9%, transparent); }
+[data-d='inquerito'] .indice .nav-i[aria-current] { background: var(--tx); color: var(--bg); font-weight: 600; }
+
+[data-d='inquerito'] .mesa { padding: 14px 24px 0 12px; min-width: 0; }
+[data-d='inquerito'] .orelhas { display: flex; align-items: flex-end; gap: 2px; position: relative; z-index: 6; }
+[data-d='inquerito'] .orelhas > .so-ic, [data-d='inquerito'] .tempo { margin-bottom: 6px; color: var(--tx); }
+[data-d='inquerito'] .corp-b { position: relative; padding: 8px 40px 8px 18px; margin-bottom: -1px; z-index: 1; }
+[data-d='inquerito'] .corp-b::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--sf); border: 1px solid var(--ln2); border-bottom: 0; border-radius: 6px 6px 0 0; transform: perspective(60px) rotateX(8deg); transform-origin: bottom; }
+[data-d='inquerito'] .corp-b:hover { background: none; }
+[data-d='inquerito'] .folha { background: var(--sf); border: 1px solid var(--ln2); border-bottom: 0; min-height: calc(100vh - 70px); }
+[data-d='inquerito'] .folha > * { padding-inline: 28px; }
+[data-d='inquerito'] .cab { padding-block: 22px 18px; }
+[data-d='inquerito'] h1 { font: 700 30px/1.1 var(--ft); font-stretch: 112%; }
+[data-d='inquerito'] h2 { font: 650 17px/1.2 var(--ft); font-stretch: 108%; }
+
+[data-d='inquerito'] .folha .campos { display: flex; flex-wrap: wrap; padding: 0; border-block: 1px solid var(--ln2); }
+[data-d='inquerito'] .campos > div { flex: 1 1 150px; padding: 8px 16px 12px 28px; }
+[data-d='inquerito'] .campos > div + div { border-left: 1px solid var(--ln2); padding-left: 16px; }
+[data-d='inquerito'] dt { font-size: 13px; color: var(--mu); }
+[data-d='inquerito'] dd b { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+[data-d='inquerito'] dd small { display: block; }
+[data-d='inquerito'] .recado { padding-block: 14px; border-bottom: 1px solid var(--ln2); background: var(--sf2); }
+
+[data-d='inquerito'] .sec { padding-block: 22px 8px; }
+[data-d='inquerito'] .autos { width: 100%; margin-top: 12px; border-collapse: collapse; border: 1px solid var(--ln2); }
+[data-d='inquerito'] .autos th { padding: 7px 14px; text-align: left; font-size: 13px; font-weight: 500; color: var(--mu); background: var(--sf2); border-bottom: 1px solid var(--ln2); }
+[data-d='inquerito'] .autos td { height: 62px; padding: 8px 14px; border-top: 1px solid var(--ln); }
+[data-d='inquerito'] .autos td + td, [data-d='inquerito'] .autos th + th { border-left: 1px solid var(--ln); }
+[data-d='inquerito'] .autos td b { display: block; font-weight: 600; }
+[data-d='inquerito'] .autos small.urg { color: var(--al-tx); }
+[data-d='inquerito'] .autos tr { transition: background-color 0.15s; }
+[data-d='inquerito'] .autos tbody tr:hover { background: var(--sf2); }
+[data-d='inquerito'] .autos .f td:nth-child(3) b { color: var(--mu); font-weight: 500; }
+[data-d='inquerito'] .sit-c { width: 196px; }
+[data-d='inquerito'] .sit-c .feito { padding: 0 14px; }
+[data-d='inquerito'] .f .sit-c .feito { padding: 0; margin-left: 12px; vertical-align: middle; }
+.carimbo { display: inline-block; vertical-align: middle; padding: 3px 12px 2px; border: 3px double currentColor; color: var(--ac-tx); font: 750 18px/1.2 var(--ft); font-stretch: 115%; text-transform: uppercase; transform: rotate(-5deg); }
+.carimbo.bate { animation: carimbo 0.32s var(--ease) both; }
+@keyframes carimbo { 0% { opacity: 0; transform: rotate(4deg) scale(1.9); } 60% { opacity: 1; transform: rotate(-6deg) scale(0.94); } 100% { transform: rotate(-5deg) scale(1); } }
+
+[data-d='inquerito'] .folha .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr; padding: 0; margin-top: 20px; border-block: 1px solid var(--ln2); }
+[data-d='inquerito'] .cols > section { padding: 18px 20px; }
+[data-d='inquerito'] .cols > section:first-child { padding-left: 28px; }
+[data-d='inquerito'] .cols > section + section { border-left: 1px solid var(--ln2); }
+[data-d='inquerito'] .cols .tit { margin-bottom: 12px; }
+
+[data-d='inquerito'] .folha .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; border-bottom: 1px solid var(--ln2); }
+[data-d='inquerito'] .cal-d { min-height: 420px; display: flex; flex-direction: column; }
+[data-d='inquerito'] .cal-d + .cal-d { border-left: 1px solid var(--ln); }
+[data-d='inquerito'] .cal-h { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px 0; font-weight: 600; }
+[data-d='inquerito'] .cal-h b { font-size: 20px; }
+[data-d='inquerito'] .cal-d > small, [data-d='inquerito'] .cal-d > .vz { padding: 0 12px 10px; }
+[data-d='inquerito'] .cal-d.hj { background: var(--sf2); }
+[data-d='inquerito'] .cal-d.hj .cal-h { background: var(--tx); color: var(--bg); padding-bottom: 6px; margin-bottom: 4px; }
+[data-d='inquerito'] .cal .bs { padding: 10px 12px; border-top: 1px solid var(--ln); font-size: 14px; }
+[data-d='inquerito'] .cal .bs:hover { background: var(--hv); }
+
+[data-d='inquerito'] .folha .abas { padding-inline: 18px; gap: 0; }
+[data-d='inquerito'] .abas button { border: 1px solid transparent; border-bottom: 0; border-radius: 5px 5px 0 0; }
+[data-d='inquerito'] .abas [aria-selected='true'] { background: var(--sf2); border-color: var(--ln2); font-weight: 600; }
+
+@media (max-width: 1080px) {
+  [data-d='inquerito'] .casca { grid-template-columns: 180px minmax(0, 1fr); }
+  [data-d='inquerito'] .indice { padding-left: 12px; }
+  [data-d='inquerito'] .folha .cols { grid-template-columns: 1fr 1fr; }
+  [data-d='inquerito'] .cols > section:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--ln2); }
+  [data-d='inquerito'] .cols > section:nth-child(2) { border-left: 0; padding-left: 28px; }
+  [data-d='inquerito'] .folha .cal { grid-template-columns: repeat(7, minmax(148px, 1fr)); overflow-x: auto; }
+}
+@media (max-width: 760px) {
+  [data-d='inquerito'] .casca { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  [data-d='inquerito'] .indice { position: static; height: auto; display: flex; overflow-x: auto; padding: 8px 12px 0; gap: 4px; align-items: center; }
+  [data-d='inquerito'] .ind-g { display: flex; }
+  [data-d='inquerito'] .ind-g > span, [data-d='inquerito'] .ind-m b { display: none; }
+  [data-d='inquerito'] .indice .nav-i { white-space: nowrap; min-height: 40px; }
+  [data-d='inquerito'] .mesa { padding: 8px 8px 0; }
+  [data-d='inquerito'] .orelhas > [data-nada] { display: none; }
+  [data-d='inquerito'] .corp-b { padding-right: 18px; }
+  [data-d='inquerito'] .corp-t { display: none; }
+  [data-d='inquerito'] .folha > * { padding-inline: 16px; }
+  [data-d='inquerito'] .campos > div { flex-basis: 50%; padding-left: 16px; border-left: 0 !important; border-top: 1px solid var(--ln); }
+  [data-d='inquerito'] .autos, [data-d='inquerito'] .autos tbody { display: block; }
+  [data-d='inquerito'] .autos thead { display: none; }
+  [data-d='inquerito'] .autos tr { display: grid; grid-template-columns: 1fr auto; border-top: 1px solid var(--ln2); padding: 10px 12px; gap: 4px 10px; align-items: center; }
+  [data-d='inquerito'] .autos td { height: auto; padding: 0; border: 0 !important; width: auto; }
+  [data-d='inquerito'] .autos td:first-child { display: none; }
+  [data-d='inquerito'] .autos td:nth-child(2), [data-d='inquerito'] .autos td:nth-child(3) { grid-column: 1; }
+  [data-d='inquerito'] .autos td:nth-child(4) { grid-column: 2; grid-row: 1; text-align: right; }
+  [data-d='inquerito'] .autos td:nth-child(5) { grid-column: 2; grid-row: 2; }
+  [data-d='inquerito'] .folha .cols { grid-template-columns: 1fr; }
+  [data-d='inquerito'] .cols > section { padding-inline: 16px !important; border-left: 0 !important; }
+  [data-d='inquerito'] .cols > section:nth-child(3) { border-top: 1px solid var(--ln2); }
+  [data-d='inquerito'] .folha .cal { grid-template-columns: 1fr; }
+  [data-d='inquerito'] .cal-d { min-height: 0; border-left: 0 !important; border-top: 1px solid var(--ln2); }
+}

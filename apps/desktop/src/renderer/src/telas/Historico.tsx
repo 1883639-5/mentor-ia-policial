@@ -38,20 +38,20 @@ const NOME_TIPO = { bateria: 'Bateria', tempo: 'Estudo', simulado: 'Simulado' } 
 const ICONE: Record<ItemHistorico['tipo'], LucideIcon> = { bateria: ClipboardCheck, tempo: Timer, simulado: FileText }
 const NOME_NIVEL = { leve: 'Leve', medio: 'Médio', intenso: 'Intenso' } as const
 const DIAS = ['SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO', 'DOMINGO']
-const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 const rotuloDia = (d: string): string => `${DIAS[diaDaSemana(d)]} · ${+d.slice(8)} ${MESES[+d.slice(5, 7) - 1]}${d.slice(0, 4) !== hojeISO().slice(0, 4) ? ' ' + d.slice(0, 4) : ''}`
 
 function Pilulas<T extends string>({ rotulo, opcoes, valor, onChange }: { rotulo: string; opcoes: { v: T; r: string }[]; valor: NoInfer<T>; onChange(v: NoInfer<T>): void }) {
   return (
-    <div role="group" aria-label={rotulo} className="flex rounded-lg border border-bd bg-bg p-[3px]">
+    <div role="group" aria-label={rotulo} className="flex rounded-lg border border-bd bg-sf2 p-[3px]">
       {opcoes.map((o) => (
         <button
           key={o.v}
           type="button"
           aria-pressed={o.v === valor}
           onClick={() => onChange(o.v)}
-          className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold transition-colors duration-150', o.v === valor ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}
+          className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold transition-colors duration-150', o.v === valor ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
         >
           {o.r}
         </button>
@@ -119,23 +119,23 @@ export function Historico() {
 
   const r = dados?.resumo
   const resumo = [
-    { rotulo: 'QUESTÕES', valor: String(r?.questoes ?? 0), detalhe: `C ${r?.certas ?? 0} · E ${r?.erradas ?? 0} · B ${r?.brancos ?? 0}`, cor: 'text-tx' },
+    { rotulo: 'Questões', valor: String(r?.questoes ?? 0), detalhe: `C ${r?.certas ?? 0} · E ${r?.erradas ?? 0} · B ${r?.brancos ?? 0}`, cor: 'text-tx' },
     // 6.21: um quadro por formato; acerto líquido e acerto não se somam
     ...(r?.porFormato.length ? r.porFormato : [{ formato: 'ce' as const, questoes: 0, valor: null }]).map((d) => ({
-      rotulo: d.formato === 'me' ? 'ACERTO · MÚLTIPLA ESCOLHA' : r?.porFormato.length === 2 ? 'LÍQUIDO · CERTO OU ERRADO' : 'ACERTO LÍQUIDO',
+      rotulo: d.formato === 'me' ? 'Acerto · múltipla escolha' : r?.porFormato.length === 2 ? 'Líquido · certo ou errado' : 'Acerto líquido',
       valor: formatarPct(d.valor),
       detalhe: d.formato === 'me' ? `certas ÷ questões · ${d.questoes}` : 'certas − erradas ÷ questões',
       cor: d.valor === null ? 'text-mu' : d.valor >= (d.formato === 'me' ? (config?.reguaMe ?? 0.7) : 0.5) ? 'text-ok-tx' : 'text-al-tx'
     })),
-    { rotulo: 'TEMPO', valor: horas(r?.minutos ?? 0), detalhe: `${r?.dias ?? 0} ${r?.dias === 1 ? 'dia' : 'dias'} com registro`, cor: 'text-gold-tx' },
-    { rotulo: 'REGISTROS', valor: String(r?.registros ?? 0), detalhe: `${r?.baterias ?? 0} ${r?.baterias === 1 ? 'bateria' : 'baterias'} · ${r?.simulados ?? 0} ${r?.simulados === 1 ? 'simulado' : 'simulados'}`, cor: 'text-tx' }
+    { rotulo: 'Tempo', valor: horas(r?.minutos ?? 0), detalhe: `${r?.dias ?? 0} ${r?.dias === 1 ? 'dia' : 'dias'} com registro`, cor: 'text-gold-tx' },
+    { rotulo: 'Registros', valor: String(r?.registros ?? 0), detalhe: `${r?.baterias ?? 0} ${r?.baterias === 1 ? 'bateria' : 'baterias'} · ${r?.simulados ?? 0} ${r?.simulados === 1 ? 'simulado' : 'simulados'}`, cor: 'text-tx' }
   ]
   let n = 0
 
   return (
     <>
       <Titulo
-        sobre={`HISTÓRICO · ${periodo.rotulo.toUpperCase()}`}
+        sub={periodo.rotulo}
         acao={
           <div className="flex gap-2">
             <Botao onClick={exportar} disabled={!dados?.itens.length}>
@@ -165,11 +165,11 @@ export function Historico() {
           </div>
         ) : (
           <div className="flex items-center gap-1">
-            <button type="button" aria-label="Período anterior" onClick={() => mover(-1)} className="h-8 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-bg">
+            <button type="button" aria-label="Período anterior" onClick={() => mover(-1)} className="h-8 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-hv">
               ‹
             </button>
             <span className="min-w-[150px] text-center text-sm font-semibold">{periodo.rotulo}</span>
-            <button type="button" aria-label="Próximo período" onClick={() => mover(1)} className="h-8 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-bg">
+            <button type="button" aria-label="Próximo período" onClick={() => mover(1)} className="h-8 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-hv">
               ›
             </button>
           </div>
@@ -192,7 +192,7 @@ export function Historico() {
       <div className={cx('grid gap-3', resumo.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}>
         {resumo.map((x) => (
           <Cartao key={x.rotulo} className="flex flex-col gap-1 px-4 py-3.5">
-            <span className="num text-[11px] font-medium tracking-[1.2px] text-mu">{x.rotulo}</span>
+            <span className="num text-[11px] font-medium text-mu">{x.rotulo}</span>
             <b className={cx('num text-[26px] tracking-[-1px]', x.cor)}>{x.valor}</b>
             <span className="text-xs text-mu">{x.detalhe}</span>
           </Cartao>
@@ -204,7 +204,7 @@ export function Historico() {
       {dias.map(([dia, itens]) => (
         <section key={dia} aria-label={rotuloDia(dia)} className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between px-1 pt-1.5">
-            <h2 className="num m-0 text-xs font-medium tracking-[1.2px] text-mu">{rotuloDia(dia)}</h2>
+            <h2 className="num m-0 text-xs font-medium text-mu">{rotuloDia(dia)}</h2>
             <span className="num text-xs text-mu">
               {horas(itens.reduce((a, i) => a + i.duracaoMin, 0))}
               {(() => {
@@ -253,7 +253,7 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
   const nome = `${NOME_TIPO[i.tipo].toLowerCase()} de ${i.disciplina} às ${horaSP(i.iniciadaEm)}`
   const detalhe = [i.titulo ?? i.topico, i.tipo === 'tempo' ? null : nomeDoFormato(i.formato), i.geraFalsoDominio ? 'mudou o nível (Falso Domínio)' : null, i.geraReforco ? `gerou Reforço ${NOME_NIVEL[i.geraReforco]}` : null].filter(Boolean).join(' · ')
   return (
-    <div className="an-lista an-hover flex flex-col rounded-[10px] border border-bd bg-sf" style={{ ['--i' as string]: indice }}>
+    <div className="an-lista an-hover flex flex-col rounded border border-bd bg-sf" style={{ ['--i' as string]: indice }}>
       <div className="flex flex-wrap items-center gap-3.5 px-3.5 py-2.5">
         <span className="num w-11 text-[13px] text-mu">{horaSP(i.iniciadaEm)}</span>
         <span className={cx('inline-flex w-24 items-center gap-1.5 text-xs font-semibold', i.tipo === 'simulado' ? 'text-gold-tx' : i.tipo === 'tempo' ? 'text-fed-tx' : 'text-tx')}>
@@ -355,7 +355,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
   const quantidade = (rotulo: string, valor: number, set: (n: number) => void, cor: string) => (
     <label className={rotuloCampo}>
       {rotulo}
-      <input type="number" min={0} inputMode="numeric" value={valor} onFocus={(e) => e.target.select()} onChange={(e) => set(lerInteiro(e.target.value))} className={cx('num h-11 rounded-md border border-bd bg-bg px-3 text-lg font-bold', cor)} />
+      <input type="number" min={0} inputMode="numeric" value={valor} onFocus={(e) => e.target.select()} onChange={(e) => set(lerInteiro(e.target.value))} className={cx('num h-11 rounded-md border border-bd bg-sf2 px-3 text-lg font-bold', cor)} />
     </label>
   )
 
@@ -447,7 +447,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
               </div>
             </div>
 
-            <section aria-labelledby="h-muda" className="flex flex-col gap-2 rounded-[10px] border border-bd bg-bg px-3.5 py-3">
+            <section aria-labelledby="h-muda" className="flex flex-col gap-2 rounded border border-bd bg-sf2 px-3.5 py-3">
               <h3 id="h-muda" className="m-0 text-[13px] font-bold">
                 O que muda ao salvar
               </h3>

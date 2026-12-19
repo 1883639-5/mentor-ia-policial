@@ -1,5 +1,5 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
-import { FolderOpen } from 'lucide-react'
+import { Check, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
@@ -10,6 +10,31 @@ import { DIAS_SEMANA } from './Onboarding'
 function quando(iso: string): string {
   if (!iso) return 'nunca'
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso))
+}
+
+const CORES = [
+  { v: 'amarelo', r: 'Amarelo queimado' },
+  { v: 'azul', r: 'Azul escuro' }
+] as const
+
+/** Miniatura da interface: os atributos fazem os tokens da outra cor valerem só aqui dentro. */
+function Miniatura({ cor, tema }: { cor: 'amarelo' | 'azul'; tema: 'escuro' | 'claro' }) {
+  return (
+    <span data-cor={cor} data-tema={tema} aria-hidden className="grid h-[104px] grid-cols-[20px_1fr] bg-bg">
+      <span className="border-r border-bd bg-sf pt-3.5">
+        <span className="block h-3 bg-gold" />
+      </span>
+      <span className="m-3 flex items-center gap-4 bg-sf px-4">
+        <span className="flex flex-1 flex-col gap-2">
+          <span className="h-1.5 w-4/5 bg-tx" />
+          <span className="h-1.5 w-1/2 bg-mu" />
+        </span>
+        <svg viewBox="0 0 260 130" className="w-[72px] fill-gold">
+          <polygon points="4,126 130,56 256,126 256,98 130,28 4,98" />
+        </svg>
+      </span>
+    </span>
+  )
 }
 
 export function Configuracoes() {
@@ -47,7 +72,42 @@ export function Configuracoes() {
 
   return (
     <>
-      <Titulo sobre="CONFIGURAÇÕES">Configurações</Titulo>
+      <Titulo>Configurações</Titulo>
+
+      <Cartao className="flex flex-wrap gap-x-10 gap-y-5 p-6">
+        <h2 className="m-0 w-full font-titulo text-lg">Aparência</h2>
+        <div className="flex min-w-[420px] flex-[2] flex-col gap-1.5">
+          <span id="rotulo-cor" className="text-xs text-mu">
+            Cor da interface
+          </span>
+          <div role="group" aria-labelledby="rotulo-cor" className="grid grid-cols-2 gap-3">
+            {CORES.map((c) => {
+              const on = config.cor === c.v
+              return (
+                <button key={c.v} type="button" aria-pressed={on} onClick={() => void salvarConfig({ cor: c.v })} className={cx('flex cursor-pointer flex-col overflow-hidden rounded border bg-transparent p-0 text-left text-tx transition-colors', on ? 'border-gold-tx ring-1 ring-gold-tx' : 'border-bd2 hover:border-mu')}>
+                  <Miniatura cor={c.v} tema={config.tema} />
+                  <span className="flex h-11 items-center justify-between px-3.5 text-sm font-semibold">
+                    {c.r}
+                    {on && <Check size={16} className="text-gold-tx" aria-hidden />}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+        <div className="flex min-w-[240px] flex-1 flex-col gap-3">
+          <Segmentado
+            rotulo="Tema"
+            valor={config.tema}
+            onChange={(t) => void salvarConfig({ tema: t })}
+            opcoes={[
+              { v: 'escuro', r: 'Escuro' },
+              { v: 'claro', r: 'Claro' }
+            ]}
+          />
+          <p className="m-0 text-[13px] leading-normal text-mu">Cada cor funciona nos dois temas. A troca vale na hora, para todo o app e para todos os concursos.</p>
+        </div>
+      </Cartao>
 
       <div className="grid grid-cols-2 items-start gap-4">
         <Cartao className="flex flex-col gap-5 p-5">
@@ -63,7 +123,7 @@ export function Configuracoes() {
             <div key={k} className="flex flex-col gap-1.5">
               <span className="text-xs text-mu">{rot}</span>
               <div className="flex items-center gap-2">
-                <span className={cx('num flex h-9 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-bg px-3 text-[13px]', !config[k] && 'text-mu')} title={config[k]}>
+                <span className={cx('num flex h-9 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-sf2 px-3 text-[13px]', !config[k] && 'text-mu')} title={config[k]}>
                   {config[k] || (k === 'pastaFlashcards' ? 'A - EXTRA\\Flashcards, dentro dos materiais' : 'Nenhuma pasta escolhida')}
                 </span>
                 <Botao onClick={() => void pasta(k, rot)}>
@@ -101,7 +161,7 @@ export function Configuracoes() {
         </Cartao>
 
         <Cartao className="flex flex-col gap-4 p-5">
-          <h2 className="m-0 font-titulo text-base font-bold">Régua e aparência</h2>
+          <h2 className="m-0 font-titulo text-base font-bold">Réguas</h2>
           <label className="flex flex-col gap-2 text-xs text-mu">
             Régua de Certo ou Errado (aproveitamento líquido)
             <div className="flex items-center gap-4">
@@ -120,15 +180,6 @@ export function Configuracoes() {
               Cada bateria usa a régua do seu formato: o reforço, o falso domínio (régua + 10) e as faixas da avaliação. Na múltipla escolha o erro não desconta.
             </span>
           </label>
-          <Segmentado
-            rotulo="Tema"
-            valor={config.tema}
-            onChange={(t) => void salvarConfig({ tema: t })}
-            opcoes={[
-              { v: 'escuro', r: 'Escuro · Operação Noturna' },
-              { v: 'claro', r: 'Claro · Dossiê Oficial' }
-            ]}
-          />
         </Cartao>
 
         <Cartao className="flex flex-col gap-4 p-5">
@@ -168,7 +219,7 @@ export function Configuracoes() {
                   step={15}
                   value={minutos[i]}
                   onChange={(e) => setMinutos((m) => m!.map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x)))}
-                  className="num h-8 w-20 rounded-md border border-bd bg-bg px-2 text-right text-sm font-bold text-tx"
+                  className="num h-8 w-20 rounded-md border border-bd bg-sf2 px-2 text-right text-sm font-bold text-tx"
                 />
                 <span className="w-6 text-xs text-mu">min</span>
               </label>

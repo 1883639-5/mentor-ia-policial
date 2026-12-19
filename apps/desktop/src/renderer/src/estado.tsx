@@ -169,6 +169,10 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   }, [])
 
   const tema = config?.tema ?? 'escuro'
+  const cor = config?.cor ?? 'amarelo'
+  useEffect(() => {
+    document.documentElement.dataset.cor = cor
+  }, [cor])
   useEffect(() => {
     document.documentElement.dataset.tema = tema
     window.pf.temaMudou(tema)

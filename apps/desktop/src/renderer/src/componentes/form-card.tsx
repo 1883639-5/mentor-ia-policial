@@ -94,7 +94,7 @@ export function FormCard({ card, onSalvo }: { card?: Card; onSalvo(): void }) {
         </label>
       )}
       {card?.fonteTexto && (
-        <p className="m-0 rounded-md border border-bd bg-bg px-3 py-2 text-[13px] text-mu">
+        <p className="m-0 rounded-md border border-bd bg-sf2 px-3 py-2 text-[13px] text-mu">
           Fonte: <span className="text-tx">{card.fonteTexto}</span>
         </p>
       )}

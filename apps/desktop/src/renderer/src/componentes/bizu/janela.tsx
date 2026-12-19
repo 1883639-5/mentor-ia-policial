@@ -232,7 +232,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
 
   const paginaAtiva = paginas.find((p) => p.chave === ativa)
   const paraExcluir = paginas.find((p) => p.chave === excluir)
-  const itemMenu = 'flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-tx hover:bg-bg disabled:cursor-default disabled:opacity-40'
+  const itemMenu = 'flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-left text-[13px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40'
 
   return (
     <>
@@ -260,7 +260,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
         <Botao onClick={() => void operar(async () => setExportando(true))}>
           <Download size={15} aria-hidden /> Exportar PDF
         </Botao>
-        <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">
+        <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
           <X size={18} aria-hidden />
         </button>
       </header>
@@ -285,7 +285,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
                   e.preventDefault()
                   if (arrastada) mover(arrastada, i)
                 }}
-                className={cx('relative flex items-center gap-1 rounded-lg pr-1', p.chave === ativa ? 'bg-gold-bg font-semibold text-gold-tx' : 'hover:bg-bg', arrastada === p.chave && 'opacity-50')}
+                className={cx('relative flex items-center gap-1 rounded-lg pr-1', p.chave === ativa ? 'bg-gold font-semibold text-sobre-gold' : 'hover:bg-hv', arrastada === p.chave && 'opacity-50')}
               >
                 {renomeando === p.chave ? (
                   <input
@@ -306,7 +306,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
                 )}
                 {p.chave === ativa && renomeando !== p.chave ? (
                   <div data-menu>
-                    <button type="button" aria-label={`Ações da página ${p.titulo}`} aria-haspopup="menu" aria-expanded={menu === 'pagina'} onClick={() => setMenu(menu === 'pagina' ? null : 'pagina')} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-inherit hover:bg-bg">
+                    <button type="button" aria-label={`Ações da página ${p.titulo}`} aria-haspopup="menu" aria-expanded={menu === 'pagina'} onClick={() => setMenu(menu === 'pagina' ? null : 'pagina')} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-inherit hover:bg-hv">
                       <MoreHorizontal size={15} aria-hidden />
                     </button>
                     {menu === 'pagina' && (
@@ -337,12 +337,12 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
               </li>
             ))}
           </ol>
-          <button type="button" onClick={nova} className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-mu bg-transparent px-2 py-2 text-left text-[13.5px] font-semibold text-tx hover:bg-bg">
+          <button type="button" onClick={nova} className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-mu bg-transparent px-2 py-2 text-left text-[13.5px] font-semibold text-tx hover:bg-hv">
             <Plus size={15} aria-hidden /> Nova página
           </button>
         </nav>
 
-        <div className="flex min-h-0 justify-center overflow-y-auto bg-bg px-5 pt-5">
+        <div className="flex min-h-0 justify-center overflow-y-auto bg-sf2 px-5 pt-5">
           <article className="min-h-full w-full max-w-[730px] flex-none self-start rounded-t-md border border-b-0 border-bd bg-sf px-[50px] py-[34px]">
             {paginaAtiva && <Folha key={paginaAtiva.chave} conteudo={paginaAtiva.conteudo} aoEditar={aoEditar} aoMontar={setEditor} />}
           </article>
@@ -400,7 +400,7 @@ function EscolherAssunto({ alvo, aoEscolher, aoFechar }: { alvo: Extract<AlvoJan
     <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="m-0 font-titulo text-[17px] font-bold">Bizu · {alvo.disciplina}</h2>
-        <button type="button" aria-label="Fechar" onClick={aoFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">
+        <button type="button" aria-label="Fechar" onClick={aoFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
           <X size={16} aria-hidden />
         </button>
       </div>
@@ -424,7 +424,7 @@ function EscolherAssunto({ alvo, aoEscolher, aoFechar }: { alvo: Extract<AlvoJan
         </>
       )}
       {antigo && (
-        <div className="flex flex-col gap-1.5 rounded-lg border border-bd bg-bg p-3">
+        <div className="flex flex-col gap-1.5 rounded-lg border border-bd bg-sf2 p-3">
           <span className="text-xs text-mu">Texto que já estava neste bloco. Ele vai para o Bizu do assunto escolhido.</span>
           <Markdown texto={antigo} />
         </div>
@@ -455,7 +455,7 @@ export function JanelaBizu({ alvo, onFechar }: { alvo: AlvoJanela; onFechar(): v
         aria-modal="true"
         aria-label="Bizu"
         onKeyDown={prenderFoco}
-        className={cx('an-caixa relative flex max-h-full flex-col overflow-hidden rounded-[14px] border border-bd bg-sf shadow-sombra', topicoId ? 'h-full max-h-[900px] w-[1176px] max-w-full' : 'w-[520px] max-w-full')}
+        className={cx('an-caixa relative flex max-h-full flex-col overflow-hidden rounded border border-bd bg-sf shadow-sombra', topicoId ? 'h-full max-h-[900px] w-[1176px] max-w-full' : 'w-[520px] max-w-full')}
       >
         {topicoId ? (
           <Escrita key={topicoId} topicoId={topicoId} aoFechar={onFechar} />

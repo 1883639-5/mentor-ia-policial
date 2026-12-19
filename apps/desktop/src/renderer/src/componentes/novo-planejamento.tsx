@@ -31,7 +31,7 @@ function ExemploDia({ disp, arena, blocoMin, limite, materias, livre }: { disp: 
   const sobra = cap - total
   if (cap <= 0) return null
   return (
-    <div className="flex flex-col gap-2 rounded-[10px] border border-bd bg-bg px-3.5 py-3">
+    <div className="flex flex-col gap-2 rounded border border-bd bg-sf2 px-3.5 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12.5px] font-semibold text-tx">
           Como fica a {DIAS_SEMANA[i]} ({duracaoCurta(disp[i]!)} livres, {arena} min de Arena)
@@ -70,7 +70,7 @@ function ExemploDia({ disp, arena, blocoMin, limite, materias, livre }: { disp: 
 
 function Opcao({ on, titulo, texto, onClick }: { on: boolean; titulo: string; texto: string; onClick(): void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cx('flex cursor-pointer gap-3 rounded-[10px] border px-4 py-3.5 text-left', on ? 'border-gold bg-gold-bg' : 'border-bd bg-transparent hover:bg-bg')}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cx('flex cursor-pointer gap-3 rounded border px-4 py-3.5 text-left', on ? 'border-gold bg-gold-bg' : 'border-bd bg-transparent hover:bg-hv')}>
       <span className={cx('mt-0.5 h-[18px] w-[18px] flex-none rounded-full border-2', on ? 'border-[6px] border-gold' : 'border-mu')} aria-hidden />
       <span className="flex flex-col gap-1">
         <strong className="text-[14.5px] text-tx">{titulo}</strong>
@@ -197,7 +197,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
               {lido.disciplinas.map((d) => {
                 const on = escolhidas.has(d.id)
                 return (
-                  <label key={d.id} className={cx('flex cursor-pointer items-center gap-3 border-b border-bd px-3 py-2 last:border-b-0', on ? 'bg-gold-bg' : 'hover:bg-bg')}>
+                  <label key={d.id} className={cx('flex cursor-pointer items-center gap-3 border-b border-bd px-3 py-2 last:border-b-0', on ? 'bg-gold-bg' : 'hover:bg-hv')}>
                     <input type="checkbox" checked={on} onChange={() => alternar(d.id)} className="h-4 w-4 accent-[var(--gold)]" />
                     <span className="flex-1 text-sm font-medium">{d.nome}</span>
                     <span className="num w-[70px] text-right text-xs text-mu">{d.itens} itens</span>
@@ -270,10 +270,10 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                   )}
                 </div>
                 <div role="table" aria-label="Minutos por matéria" className="rounded-lg border border-bd">
-                  <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 bg-bg px-3 py-2 text-[11px] font-semibold text-mu">
-                    <span role="columnheader">MATÉRIA</span>
-                    <span role="columnheader">POR VOLTA (MIN)</span>
-                    <span role="columnheader">SESSÕES DE ATÉ {duracaoCurta(blocoMin).toUpperCase()}</span>
+                  <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 bg-sf2 px-3 py-2 text-[11px] font-semibold text-mu">
+                    <span role="columnheader">Matéria</span>
+                    <span role="columnheader">Por volta (min)</span>
+                    <span role="columnheader">Sessões de até {duracaoCurta(blocoMin)}</span>
                   </div>
                   {previa.volta.map((v) => (
                     <div role="row" key={v.id} className="grid grid-cols-[1fr_130px_170px] items-center gap-2.5 border-t border-bd px-3 py-1.5 text-[13px]">
@@ -295,7 +295,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                       </span>
                     </div>
                   ))}
-                  <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 border-t border-bd bg-bg px-3 py-2 text-[13px] font-bold">
+                  <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 border-t border-bd bg-sf2 px-3 py-2 text-[13px] font-bold">
                     <span role="cell">Total</span>
                     <span role="cell" className="num">
                       {horas(previa.volta.reduce((a, v) => a + v.minutos, 0))}

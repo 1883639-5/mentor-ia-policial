@@ -1,0 +1,94 @@
+/* 1. Divisa: grafite, uma cor à escolha (amarelo queimado ou azul escuro) e as divisas de graduação como medida do dia. */
+[data-d='divisa'] { --f: 'Saira', sans-serif; --ft: 'Saira', sans-serif; --r: 2px; }
+
+[data-d='divisa'] body { background: radial-gradient(circle at 2px 2px, var(--pt) 1.5px, transparent 2px) 0 0 / 44px 44px var(--bg); }
+[data-d='divisa'] .casca { display: grid; grid-template: 64px 1fr / 80px minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns 0.24s var(--ease); }
+[data-d='divisa'] .casca.aberta { grid-template-columns: 232px minmax(0, 1fr); }
+[data-d='divisa'] .lado { grid-row: 1 / -1; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: var(--sf); border-right: 1px solid var(--ln); z-index: 5; }
+[data-d='divisa'] .lado-m { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 23px; flex: none; font-weight: 600; font-size: 18px; }
+[data-d='divisa'] .lado-l { flex: 1; overflow: hidden auto; scrollbar-width: none; padding: 8px 0 72px; }
+[data-d='divisa'] .nav-i { display: flex; align-items: center; gap: 20px; width: 100%; height: 44px; padding: 0 30px; color: var(--mu); white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
+[data-d='divisa'] .nav-i:hover { color: var(--tx); background: var(--hv); }
+[data-d='divisa'] .nav-i[aria-current] { color: var(--on-ac); background: var(--ac); font-weight: 500; }
+[data-d='divisa'] .lado .nav-t { opacity: 0; transition: opacity 0.15s; }
+[data-d='divisa'] .aberta .lado .nav-t { opacity: 1; }
+[data-d='divisa'] .topo { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 4px; padding: 0 20px 0 12px; background: var(--sf); border-bottom: 1px solid var(--ln); }
+[data-d='divisa'] .tempo { padding-right: 12px; margin-right: 8px; background: var(--sf2); }
+[data-d='divisa'] main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 32px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+
+[data-d='divisa'] h1 { font: 600 30px/1.15 var(--ft); text-transform: uppercase; }
+[data-d='divisa'] h2 { font: 600 19px/1.2 var(--ft); text-transform: uppercase; }
+[data-d='divisa'] .bt { text-transform: uppercase; font-size: 14px; }
+[data-d='divisa'] .cab { margin-bottom: 8px; }
+[data-d='divisa'] .sub { color: var(--mu); }
+[data-d='divisa'] .painel { background: var(--sf); border: 1px solid var(--ln); padding: 24px; }
+[data-d='divisa'][data-tema='escuro'] .painel { border-color: transparent; }
+[data-d='divisa'] .recado { padding: 14px 24px; background: var(--sf2); border: 1px solid var(--al); }
+
+[data-d='divisa'] .dia { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; }
+[data-d='divisa'] .dia ol { margin-top: 12px; }
+[data-d='divisa'] .dia li { display: flex; align-items: center; gap: 16px; padding: 13px 0; border-top: 1px solid var(--ln); transition: color 0.2s; }
+[data-d='divisa'] .li-i { color: var(--mu); }
+[data-d='divisa'] .li-i.r { color: var(--al-tx); }
+[data-d='divisa'] .li-t { display: grid; flex: 1; min-width: 0; }
+[data-d='divisa'] .li-t b { font-weight: 600; font-size: 16px; }
+[data-d='divisa'] .dia li.f .li-t b, [data-d='divisa'] .dia li.f .n { color: var(--mu); text-decoration: line-through; text-decoration-thickness: 1px; }
+[data-d='divisa'] .dia-d { display: grid; align-content: center; justify-items: center; gap: 16px; background: var(--sf2); padding: 20px; color: var(--mu); }
+[data-d='divisa'] .dia-d p .n { color: var(--tx); font-size: 26px; font-weight: 600; }
+.divisas { width: 100%; max-width: 220px; }
+.dv-f { fill: var(--trilho); }
+.dv-c { fill: var(--ac); clip-path: inset(0 100% 0 0); transition: clip-path 0.55s var(--ease); }
+.dv-c.on { clip-path: inset(0); animation: divisa 0.55s var(--ease); }
+@keyframes divisa { from { clip-path: inset(0 100% 0 0); } }
+
+[data-d='divisa'] .pan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+[data-d='divisa'] .pan button { display: grid; gap: 6px; padding: 16px; background: var(--sf2); transition: background-color 0.15s; }
+[data-d='divisa'] .pan button:hover { background: var(--hv); }
+[data-d='divisa'] .pan button:hover .ic { transform: translateX(4px); }
+[data-d='divisa'] .pan .ic { transition: transform 0.2s var(--ease); }
+[data-d='divisa'] .pan-r { display: flex; justify-content: space-between; align-items: center; color: var(--mu); font-size: 14px; }
+[data-d='divisa'] .pan-v { color: var(--mu); }
+[data-d='divisa'] .pan-v b { color: var(--tx); font-size: 26px; font-weight: 600; line-height: 1.1; }
+[data-d='divisa'] .duas { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; }
+[data-d='divisa'] .duas .tit { margin-bottom: 12px; }
+
+[data-d='divisa'] .abas button { text-transform: uppercase; font-size: 14px; border-bottom: 3px solid transparent; }
+[data-d='divisa'] .abas [aria-selected='true'] { border-color: var(--ac); }
+
+[data-d='divisa'] .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+[data-d='divisa'] .cal-d { display: grid; gap: 8px; align-content: start; min-height: 380px; padding: 12px 8px; background: var(--sf); border: 1px solid transparent; }
+[data-d='divisa'][data-tema='claro'] .cal-d { border-color: var(--ln); }
+[data-d='divisa'] .cal-d.hj { border-color: var(--ac-tx); }
+[data-d='divisa'] .cal-h { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; text-transform: uppercase; }
+[data-d='divisa'] .cal-h b { font-size: 22px; }
+[data-d='divisa'] .hj .cal-h { color: var(--ac-tx); }
+[data-d='divisa'] .bs { background: var(--sf2); font-size: 14px; }
+[data-d='divisa'] .bs:hover { background: var(--hv); }
+
+@media (max-width: 1080px) {
+  [data-d='divisa'] .duas { grid-template-columns: 1fr 1fr; }
+  [data-d='divisa'] .duas > :first-child { grid-column: 1 / -1; }
+  [data-d='divisa'] .dia { grid-template-columns: minmax(0, 1fr) 220px; gap: 24px; }
+  [data-d='divisa'] .pan { grid-template-columns: 1fr 1fr; }
+  [data-d='divisa'] .cal { grid-template-columns: repeat(7, minmax(150px, 1fr)); overflow-x: auto; }
+}
+@media (max-width: 760px) {
+  [data-d='divisa'] .casca { grid-template-columns: 0 minmax(0, 1fr); }
+  [data-d='divisa'] .casca.aberta { grid-template-columns: 0 minmax(0, 1fr); }
+  [data-d='divisa'] .aberta .lado { position: fixed; top: 64px; width: 232px; z-index: 20; }
+  [data-d='divisa'] .lado { border: 0; }
+  [data-d='divisa'] .topo { padding: 0 8px; }
+  [data-d='divisa'] .corp-t, [data-d='divisa'] .topo [data-nada] { display: none; }
+  [data-d='divisa'] main { padding: 20px 12px; }
+  [data-d='divisa'] .painel { padding: 16px; }
+  [data-d='divisa'] .dia, [data-d='divisa'] .duas { grid-template-columns: minmax(0, 1fr); }
+  [data-d='divisa'] .duas > * { min-width: 0; }
+  [data-d='divisa'] .cal { grid-template-columns: 1fr; }
+  [data-d='divisa'] .cal-d { min-height: 0; }
+}
+
+/* Tons da Divisa: a pessoa escolhe em Configurações; só os tokens mudam. O alerta é tijolo nos dois. */
+[data-d='divisa'][data-tom='amarelo'][data-tema='escuro'] { --bg: #141312; --sf: #211f1c; --sf2: #181715; --hv: #2d2a26; --ln: #35322d; --ln2: #504b43; --tx: #f1eee9; --mu: #aea89d; --ac: #c68d35; --ac-h: #d6a14d; --ac-tx: #d6a456; --on-ac: #1a1509; --al: #b5504a; --al-tx: #e4938c; --trilho: #3a3630; --pt: #252320; }
+[data-d='divisa'][data-tom='amarelo'][data-tema='claro'] { --bg: #eae9e6; --sf: #ffffff; --sf2: #f3f2ef; --hv: #e8e6e1; --ln: #d9d6cf; --ln2: #aea99d; --tx: #1b1915; --mu: #5c574d; --ac: #b0771f; --ac-h: #c0862c; --ac-tx: #77500f; --on-ac: #1a1509; --al: #9f3530; --al-tx: #96302b; --trilho: #ebe9e4; --pt: #d4d1ca; }
+[data-d='divisa'][data-tom='azul'][data-tema='escuro'] { --bg: #101315; --sf: #1b2026; --sf2: #14181c; --hv: #262d35; --ln: #2e363f; --ln2: #48535f; --tx: #eaedf0; --mu: #a2abb4; --ac: #486f9d; --ac-h: #3d6190; --ac-tx: #a3bbd6; --on-ac: #ffffff; --al: #ab5543; --al-tx: #dc9381; --trilho: #272e36; --pt: #1f2429; }
+[data-d='divisa'][data-tom='azul'][data-tema='claro'] { --bg: #e6e9eb; --sf: #ffffff; --sf2: #f0f2f4; --hv: #e3e8ec; --ln: #d2d8dd; --ln2: #a2acb6; --tx: #14181d; --mu: #515a64; --ac: #1f3a5f; --ac-h: #172d4b; --ac-tx: #1f3a5f; --on-ac: #ffffff; --al: #a3402f; --al-tx: #963a2a; --trilho: #dae0e5; --pt: #d0d6db; }

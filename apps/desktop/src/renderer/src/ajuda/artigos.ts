@@ -44,7 +44,7 @@ Você só precisa fazer duas coisas: **estudar o que está no plano** e **regist
     id: 'primeiro-uso',
     grupo: 'Começando',
     titulo: 'Primeiro uso',
-    texto: `Na primeira abertura, você escolhe o **concurso** e depois o app pede quatro coisas. Todas elas podem ser mudadas em Configurações, e o concurso se troca no topo da barra lateral.
+    texto: `Na primeira abertura, você escolhe o **concurso** e depois o app pede quatro coisas. Todas elas podem ser mudadas em Configurações, e o concurso se troca na barra do topo.
 
 ## 1. Seu nível em cada matéria
 De 1 a 4:
@@ -549,7 +549,8 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
     texto: `Em **Configurações**:
 - **Pastas**: a de materiais, a de backup, a dos flashcards e a dos PDFs exportados.
 - **Backup**: uma cópia do banco de dados na pasta de backup. Guarde essa pasta num lugar sincronizado.
-- **Régua e aparência**: a régua de Certo ou Errado (aproveitamento líquido, padrão 60%), a régua da múltipla escolha (acerto, padrão 70%) e o tema claro ou escuro (Ctrl Shift L).
+- **Aparência**: a cor da interface (amarelo queimado ou azul escuro) e o tema claro ou escuro (Ctrl Shift L). Valem para todos os concursos
+- **Réguas**: a de Certo ou Errado (aproveitamento líquido, padrão 60%) e a da múltipla escolha (acerto, padrão 70%).
 - **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação quinzenal.
 - **Tempo disponível por dia**: os minutos de segunda a domingo, usados sempre que a semana é gerada.`,
     veja: ['primeiro-uso']

@@ -57,7 +57,6 @@ export function CadernoErros() {
   return (
     <>
       <Titulo
-        sobre="CADERNO DE ERROS · CTRL E"
         acao={
           <div className="flex gap-2">
             <Botao onClick={() => setExportando(true)} disabled={edital.length === 0}>
@@ -123,7 +122,7 @@ export function CadernoErros() {
               type="button"
               aria-pressed={filtro.motivo === m.v}
               onClick={() => setFiltro((f) => ({ ...f, motivo: f.motivo === m.v ? undefined : m.v }))}
-              className={cx('flex cursor-pointer items-center justify-between rounded-[10px] border px-3.5 py-2.5 text-left text-[13px] text-mu', filtro.motivo === m.v ? 'border-gold bg-gold-bg' : 'border-bd bg-sf hover:bg-bg')}
+              className={cx('flex cursor-pointer items-center justify-between rounded border px-3.5 py-2.5 text-left text-[13px] text-mu', filtro.motivo === m.v ? 'border-gold bg-gold-bg' : 'border-bd bg-sf hover:bg-hv')}
             >
               {m.r}
               <span className="num text-lg font-bold text-tx">{lista.porMotivo[m.v]}</span>
@@ -143,13 +142,13 @@ export function CadernoErros() {
           <Cartao key={e.id} className="flex flex-col gap-2.5 px-4 py-3.5" aria-label={`Erro de ${e.disciplina}`}>
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="rounded-full bg-fed-bg px-2 py-0.5 text-[11px] font-semibold text-fed-tx">{e.disciplina}</span>
+                <span className="rounded bg-fed-bg px-2 py-0.5 text-[11px] font-semibold text-fed-tx">{e.disciplina}</span>
                 {e.topico && <span className="truncate text-[12.5px] text-mu">{e.topico}</span>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', motivo(e.motivo).cor)}>{motivo(e.motivo).r}</span>
+                <span className={cx('rounded px-2 py-0.5 text-[11px] font-semibold', motivo(e.motivo).cor)}>{motivo(e.motivo).r}</span>
                 <span className="num text-xs text-mu">{dataCurta(new Date(e.criadoEm))}</span>
-                <button type="button" aria-label="Editar erro" title="Editar" onClick={() => editar(e)} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">
+                <button type="button" aria-label="Editar erro" title="Editar" onClick={() => editar(e)} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
                   <Pencil size={14} aria-hidden />
                 </button>
                 <button type="button" aria-label="Excluir erro" title="Excluir" onClick={() => excluir(e)} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-al-bg hover:text-al-tx">
@@ -160,7 +159,7 @@ export function CadernoErros() {
             <p className="m-0 text-[13.5px] leading-normal whitespace-pre-wrap">{e.enunciado}</p>
             {e.respostaCerta && (
               <div className="rounded-lg bg-ok-bg px-3 py-2 text-[12.5px] text-ok-tx">
-                <span className="num mb-0.5 block text-[10.5px] tracking-[1px]">RESPOSTA CERTA</span>
+                <span className="num mb-0.5 block text-[10.5px]">Resposta certa</span>
                 <span className="whitespace-pre-wrap">{e.respostaCerta}</span>
               </div>
             )}
@@ -195,7 +194,7 @@ function FormErro({ inicial, novo, edital, onFechar, onSalvar }: { inicial: Dado
   const [ocupado, setOcupado] = useState(false)
   const topicos = edital.find((x) => x.id === d.disciplinaId)?.topicos ?? []
   const rotulo = 'flex flex-col gap-1.5 text-xs text-mu'
-  const area = 'rounded-md border border-bd bg-bg px-2.5 py-2 text-sm leading-normal text-tx'
+  const area = 'rounded-md border border-bd bg-sf2 px-2.5 py-2 text-sm leading-normal text-tx'
 
   const salvar = async () => {
     if (!d.enunciado.trim()) return avisar('erro', 'Escreva o enunciado (ou um resumo) da questão.')
@@ -243,7 +242,7 @@ function FormErro({ inicial, novo, edital, onFechar, onSalvar }: { inicial: Dado
               type="button"
               aria-pressed={d.motivo === m.v}
               onClick={() => setD({ ...d, motivo: m.v })}
-              className={cx('cursor-pointer rounded-full border px-3 py-1 text-[12.5px] font-semibold', d.motivo === m.v ? 'border-gold bg-gold-bg text-gold-tx' : 'border-bd bg-transparent text-mu hover:bg-bg hover:text-tx')}
+              className={cx('cursor-pointer rounded border px-3 py-1 text-[12.5px] font-semibold', d.motivo === m.v ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-mu hover:bg-hv hover:text-tx')}
             >
               {m.r}
             </button>

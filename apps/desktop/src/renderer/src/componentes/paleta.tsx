@@ -73,7 +73,7 @@ export function Paleta() {
           {grupos.map((g) => (
             <Command.Group
               key={g.nome}
-              heading={g.nome.toUpperCase()}
+              heading={g.nome}
               className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[1px] [&_[cmdk-group-heading]]:text-mu"
             >
               {g.itens.map((i) => (

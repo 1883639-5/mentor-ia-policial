@@ -37,7 +37,7 @@ export function Markdown({ texto, espacado = false }: { texto: string; espacado?
       <div key={blocos.length} className="overflow-x-auto rounded-lg border border-bd">
         <table className="w-full border-collapse text-[13px]">
           <thead>
-            <tr className="bg-bg">
+            <tr className="bg-sf2">
               {cab!.map((c, i) => (
                 <th key={i} scope="col" className="px-3 py-2 text-left text-xs font-semibold text-mu">
                   {emLinha(c)}

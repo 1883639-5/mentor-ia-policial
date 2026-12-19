@@ -83,7 +83,7 @@ export function Foco() {
     <div className="flex flex-wrap gap-6">
       <Cartao aria-label="Bloco em andamento" className="flex flex-[3_1_420px] flex-col items-center justify-center gap-[22px] rounded-xl p-8">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-3 text-center">
-          <span className="rounded-full bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">Bloco avulso · alvo de {crono.alvoMin} min</span>
+          <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">Bloco avulso · alvo de {crono.alvoMin} min</span>
           {comecou ? (
             <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
           ) : (

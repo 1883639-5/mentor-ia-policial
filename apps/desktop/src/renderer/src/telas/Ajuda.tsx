@@ -59,7 +59,7 @@ export function TelaAjuda() {
       type="button"
       onClick={() => abrir(a.id)}
       aria-current={on ? 'page' : undefined}
-      className={cx('w-full cursor-pointer rounded-md border-0 px-2 py-1.5 text-left text-[13px]', on ? 'bg-gold-bg font-semibold text-gold-tx' : 'bg-transparent text-tx hover:bg-sf')}
+      className={cx('w-full cursor-pointer rounded-md border-0 px-2 py-1.5 text-left text-[13px]', on ? 'bg-gold font-semibold text-sobre-gold' : 'bg-transparent text-tx hover:bg-sf')}
     >
       {a.titulo}
     </button>
@@ -68,8 +68,8 @@ export function TelaAjuda() {
   return (
     <>
       <header className="flex flex-col gap-1">
-        <span className="num text-xs font-medium tracking-[1.5px] text-mu">AJUDA · {artigo.grupo.toUpperCase()}</span>
         <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">{artigo.titulo}</h1>
+        <span className="num text-[15px] text-mu">{artigo.grupo}</span>
       </header>
 
       <div className="grid grid-cols-[250px_minmax(0,1fr)] items-start gap-6 max-[900px]:grid-cols-1">
@@ -91,8 +91,8 @@ export function TelaAjuda() {
 
           {termo ? (
             <div className="flex flex-col gap-1" aria-live="polite">
-              <span className="num px-2 text-[10.5px] tracking-[1.5px] text-mu">
-                {achados.length} {achados.length === 1 ? 'RESULTADO' : 'RESULTADOS'}
+              <span className="num px-2 text-[10.5px] text-mu">
+                {achados.length} {achados.length === 1 ? 'Resultado' : 'Resultados'}
               </span>
               {achados.map((a) => (
                 <button key={a.id} type="button" onClick={() => abrir(a.id)} className="flex cursor-pointer flex-col gap-0.5 rounded-md border-0 bg-transparent px-2 py-1.5 text-left hover:bg-sf">
@@ -105,7 +105,7 @@ export function TelaAjuda() {
           ) : (
             GRUPOS_AJUDA.map((g) => (
               <div key={g} className="flex flex-col gap-px">
-                <span className="num mb-1 px-2 text-[10.5px] tracking-[1.5px] text-mu">{g.toUpperCase()}</span>
+                <span className="num mb-1 px-2 text-[10.5px] text-mu">{g}</span>
                 {artigos.filter((a) => a.grupo === g).map((a) => (
                   <Link key={a.id} a={a} on={a.id === artigo.id} />
                 ))}

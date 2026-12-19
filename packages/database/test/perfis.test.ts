@@ -177,12 +177,12 @@ describe('troca de perfil', () => {
     expect(lerRegistroDePerfis(raiz)).toEqual({ ultimo: 'prf', criados: ['pf-agente', 'prf'] })
   })
 
-  it('o perfil novo começa sem o primeiro uso feito e herda só o tema e a barra', async () => {
+  it('o perfil novo começa sem o primeiro uso feito e herda só o tema, a cor e a barra', async () => {
     const g = await abrir()
-    await salvarConfig(g.ativo().banco, { tema: 'claro', barraRecolhida: true, onboardingConcluido: true, pastaBackup: 'X:\\backup', regua: 0.7 })
+    await salvarConfig(g.ativo().banco, { tema: 'claro', cor: 'azul', barraRecolhida: true, onboardingConcluido: true, pastaBackup: 'X:\\backup', regua: 0.7 })
     await g.trocar('prf')
     const cfg = await lerConfig(g.ativo().banco)
-    expect(cfg).toMatchObject({ tema: 'claro', barraRecolhida: true, onboardingConcluido: false, pastaBackup: '', regua: 0.6 })
+    expect(cfg).toMatchObject({ tema: 'claro', cor: 'azul', barraRecolhida: true, onboardingConcluido: false, pastaBackup: '', regua: 0.6 })
   })
 
   it('abre de novo no último perfil usado', async () => {

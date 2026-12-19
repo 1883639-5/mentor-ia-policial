@@ -11,7 +11,7 @@ const CHIP = { intenso: 'bg-al text-sobre-al', medio: 'bg-al-bg text-al-tx borde
 
 function Fechar({ onFechar }: { onFechar(): void }) {
   return (
-    <button type="button" aria-label="Fechar aviso" onClick={onFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">
+    <button type="button" aria-label="Fechar aviso" onClick={onFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
       <X size={16} aria-hidden />
     </button>
   )
@@ -23,9 +23,9 @@ export function AvisoReforco({ r, onFechar }: { r: ReforcoCriado; onFechar(): vo
   const regra = REGRAS_REFORCO[r.nivel]
   const nome = disciplinas.find((d) => d.id === r.disciplinaId)?.nome ?? ''
   return (
-    <section aria-label="Reforço gerado" role="status" className="flex flex-col gap-2.5 rounded-[10px] border border-al bg-al-bg p-[18px]">
+    <section aria-label="Reforço gerado" role="status" className="flex flex-col gap-2.5 rounded border border-al bg-al-bg p-[18px]">
       <div className="flex items-center gap-2.5">
-        <span className="rounded-full bg-al px-2 py-0.5 text-[11px] font-semibold text-sobre-al">Reforço {regra.nome}</span>
+        <span className="rounded bg-al px-2 py-0.5 text-[11px] font-semibold text-sobre-al">Reforço {regra.nome}</span>
         <strong className="flex-1 font-titulo text-base">
           {nome} · {regra.duracaoMin} min
         </strong>
@@ -66,7 +66,7 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
                 {nome(r.disciplinaId)}
                 {!r.novo && <span className="ml-2 text-xs font-normal text-mu">juntou com o aberto</span>}
               </span>
-              <span className={cx('w-[68px] rounded-full px-2 py-0.5 text-center text-[11px] font-semibold', CHIP[r.nivel])}>{REGRAS_REFORCO[r.nivel].nome}</span>
+              <span className={cx('w-[68px] rounded px-2 py-0.5 text-center text-[11px] font-semibold', CHIP[r.nivel])}>{REGRAS_REFORCO[r.nivel].nome}</span>
               <span className="num w-[170px] text-right text-xs text-mu">até {prazoCurtoBR(r.expiresAt)}</span>
             </div>
           ))}
@@ -98,7 +98,7 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
   return (
     <section aria-label={rebaixou ? 'Falso domínio' : 'Nível recuperado'} role="status" className={cx('flex flex-col gap-3.5 rounded-xl border p-5', rebaixou ? 'border-al bg-al-bg' : 'border-ok bg-ok-bg')}>
       <div className="flex flex-wrap items-center gap-3">
-        <span className={cx('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', rebaixou ? 'bg-al text-sobre-al' : 'bg-ok text-sobre-al')}>{rebaixou ? 'Falso domínio' : 'Nível recuperado'}</span>
+        <span className={cx('rounded px-2.5 py-0.5 text-[11px] font-semibold', rebaixou ? 'bg-al text-sobre-al' : 'bg-ok text-sobre-al')}>{rebaixou ? 'Falso domínio' : 'Nível recuperado'}</span>
         <strong className="font-titulo text-lg">{fd.disciplina}</strong>
         <span className="num ml-auto flex items-center gap-2 text-base font-bold">
           <span className="text-mu">nível {fd.de}</span>
@@ -115,7 +115,7 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
         <div className={cx('flex flex-col border-t', rebaixou ? 'border-al' : 'border-bd')}>
           {acoes.map((a) => (
             <div key={a.rotulo} className="flex items-start gap-3 border-b border-bd py-2.5">
-              <span className={cx('w-[110px] flex-none rounded-full py-0.5 text-center text-[11px] font-semibold', a.chip)}>{a.rotulo}</span>
+              <span className={cx('w-[110px] flex-none rounded py-0.5 text-center text-[11px] font-semibold', a.chip)}>{a.rotulo}</span>
               <div className="flex min-w-0 flex-col gap-0.5">
                 <strong className="text-sm">{a.titulo}</strong>
                 <span className="text-[13px] leading-snug text-mu">{a.detalhe}</span>

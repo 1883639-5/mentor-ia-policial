@@ -1,11 +1,15 @@
 /* Tokens de tema (SPEC 8). Cores só por aqui; o tema escuro é o padrão. Contraste conferido: ≥ 4,5:1 para texto. */
 @import 'tailwindcss';
 
+@import '@fontsource/saira/400.css';
+@import '@fontsource/saira/500.css';
+@import '@fontsource/saira/600.css';
+@import '@fontsource/saira/700.css';
+/* só no texto do Bizu (igual ao PDF exportado) e nos trechos de código */
 @import '@fontsource/inter/400.css';
-@import '@fontsource/inter/500.css';
-@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/400-italic.css';
 @import '@fontsource/inter/700.css';
-@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/inter/700-italic.css';
 @import '@fontsource/plus-jakarta-sans/700.css';
 @import '@fontsource/plus-jakarta-sans/800.css';
 @import '@fontsource/jetbrains-mono/500.css';
@@ -17,71 +21,141 @@
 @import '@fontsource/source-serif-4/700-italic.css';
 @import '@fontsource/patrick-hand/400.css';
 
+/* Divisa: uma cor à escolha em Configurações (data-cor) nos dois temas (data-tema). --gold* é a cor escolhida, qualquer que seja.
+   Não há verde: "feito" e "acima da régua" usam a cor escolhida; o tijolo (--al) fica para atraso, prazo e abaixo da régua. */
 :root,
 [data-tema='escuro'] {
   color-scheme: dark;
-  --bg: #0b0e14;
-  --sf: #131822;
-  --bd: #222b3c;
-  --tx: #e6e8ec;
-  --mu: #8b95a7;
-  --gold: #d4af37;
-  --gold-tx: #e2c25a;
-  --gold-bg: #2a2413;
-  --fed: #2563eb;
-  --fed-tx: #7ab4ff;
-  --fed-bg: #14213d;
-  --al: #e11d48;
-  --al-tx: #fb7185;
-  --al-bg: #2a1218;
-  --ok: #10b981;
-  --ok-tx: #34d399;
-  --ok-bg: #0e2a22;
-  --sobre-gold: #0b0e14;
+  --bg: #141312;
+  --ponto: #252320;
+  --sf: #211f1c;
+  --sf2: #181715;
+  --hv: #2d2a26;
+  --bd: #35322d;
+  --bd2: #504b43;
+  --bd-cartao: transparent;
+  --tx: #f1eee9;
+  --mu: #aea89d;
+  --gold: #c68d35;
+  --gold-h: #d6a14d;
+  --gold-tx: #d6a456;
+  --gold-bg: #2d2a26;
+  --sobre-gold: #1a1509;
+  --fed: #aea89d;
+  --fed-tx: #f1eee9;
+  --fed-bg: #3a3630;
+  --al: #b5504a;
+  --al-tx: #e4938c;
+  --al-bg: #362622;
   --sobre-al: #ffffff;
-  --neutro-bg: #1c2433;
-  --veu: rgb(5 7 11 / 0.72);
+  --ok: #c68d35;
+  --ok-tx: #f1eee9;
+  --ok-bg: #3a3630;
+  --neutro-bg: #3a3630;
+  --veu: rgb(8 8 8 / 0.72);
   --sombra: 0 24px 60px rgb(0 0 0 / 0.45);
   --bizu-vermelho: #ffa3b1;
   --bizu-azul: #a3ccff;
   --bizu-verde: #5ee6b0;
-  /* marca-texto: o mesmo tom claro nos dois temas, sempre com texto escuro */
-  --marca-amarelo: #fde68a;
-  --marca-verde: #bbf7d0;
-  --marca-azul: #bfdbfe;
-  --marca-rosa: #fbcfe8;
-  --marca-laranja: #fed7aa;
-  --marca-tx: #0f172a;
 }
 
 [data-tema='claro'] {
   color-scheme: light;
-  --bg: #f6f7f9;
+  --bg: #eae9e6;
+  --ponto: #d4d1ca;
   --sf: #ffffff;
-  --bd: #e2e8f0;
-  --tx: #0f172a;
-  --mu: #526071;
-  --gold: #a67c00;
-  --gold-tx: #6e5200;
-  --gold-bg: #fbf3dc;
-  --fed: #1e3a8a;
-  --fed-tx: #1e3a8a;
-  --fed-bg: #e8eefb;
-  --al: #be123c;
-  --al-tx: #be123c;
-  --al-bg: #fff1f3;
-  --ok: #047857;
-  --ok-tx: #047857;
-  --ok-bg: #e7f7f0;
-  --sobre-gold: #0b0e14;
+  --sf2: #f3f2ef;
+  --hv: #e8e6e1;
+  --bd: #d9d6cf;
+  --bd2: #aea99d;
+  --bd-cartao: #d9d6cf;
+  --tx: #1b1915;
+  --mu: #5c574d;
+  --gold: #b0771f;
+  --gold-h: #c0862c;
+  --gold-tx: #77500f;
+  --gold-bg: #e8e6e1;
+  --sobre-gold: #1a1509;
+  --fed: #5c574d;
+  --fed-tx: #1b1915;
+  --fed-bg: #ebe9e4;
+  --al: #9f3530;
+  --al-tx: #96302b;
+  --al-bg: #f7efee;
   --sobre-al: #ffffff;
-  --neutro-bg: #eef1f5;
-  --veu: rgb(15 23 42 / 0.45);
-  --sombra: 0 24px 60px rgb(15 23 42 / 0.18);
+  --ok: #b0771f;
+  --ok-tx: #1b1915;
+  --ok-bg: #ebe9e4;
+  --neutro-bg: #ebe9e4;
+  --veu: rgb(20 20 20 / 0.45);
+  --sombra: 0 24px 60px rgb(20 20 20 / 0.18);
   --bizu-vermelho: #9f1239;
   --bizu-azul: #1e40af;
   --bizu-verde: #065f46;
-  /* marca-texto: o mesmo tom claro nos dois temas, sempre com texto escuro */
+}
+
+[data-cor='azul'][data-tema='escuro'] {
+  color-scheme: dark;
+  --bg: #101315;
+  --ponto: #1f2429;
+  --sf: #1b2026;
+  --sf2: #14181c;
+  --hv: #262d35;
+  --bd: #2e363f;
+  --bd2: #48535f;
+  --bd-cartao: transparent;
+  --tx: #eaedf0;
+  --mu: #a2abb4;
+  --gold: #486f9d;
+  --gold-h: #3d6190;
+  --gold-tx: #a3bbd6;
+  --gold-bg: #262d35;
+  --sobre-gold: #ffffff;
+  --fed: #a2abb4;
+  --fed-tx: #eaedf0;
+  --fed-bg: #272e36;
+  --al: #ab5543;
+  --al-tx: #dc9381;
+  --al-bg: #31292b;
+  --sobre-al: #ffffff;
+  --ok: #486f9d;
+  --ok-tx: #eaedf0;
+  --ok-bg: #272e36;
+  --neutro-bg: #272e36;
+}
+
+[data-cor='azul'][data-tema='claro'] {
+  color-scheme: light;
+  --bg: #e6e9eb;
+  --ponto: #d0d6db;
+  --sf: #ffffff;
+  --sf2: #f0f2f4;
+  --hv: #e3e8ec;
+  --bd: #d2d8dd;
+  --bd2: #a2acb6;
+  --bd-cartao: #d2d8dd;
+  --tx: #14181d;
+  --mu: #515a64;
+  --gold: #1f3a5f;
+  --gold-h: #172d4b;
+  --gold-tx: #1f3a5f;
+  --gold-bg: #e3e8ec;
+  --sobre-gold: #ffffff;
+  --fed: #515a64;
+  --fed-tx: #14181d;
+  --fed-bg: #dae0e5;
+  --al: #a3402f;
+  --al-tx: #963a2a;
+  --al-bg: #f8f0ee;
+  --sobre-al: #ffffff;
+  --ok: #1f3a5f;
+  --ok-tx: #14181d;
+  --ok-bg: #dae0e5;
+  --neutro-bg: #dae0e5;
+}
+
+/* marca-texto do Bizu: o mesmo tom claro em todo tema, sempre com texto escuro */
+:root {
   --marca-amarelo: #fde68a;
   --marca-verde: #bbf7d0;
   --marca-azul: #bfdbfe;
@@ -93,10 +167,14 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-sf: var(--sf);
+  --color-sf2: var(--sf2);
+  --color-hv: var(--hv);
   --color-bd: var(--bd);
+  --color-bd2: var(--bd2);
   --color-tx: var(--tx);
   --color-mu: var(--mu);
   --color-gold: var(--gold);
+  --color-gold-h: var(--gold-h);
   --color-gold-tx: var(--gold-tx);
   --color-gold-bg: var(--gold-bg);
   --color-fed: var(--fed);
@@ -113,9 +191,16 @@
   --color-neutro-bg: var(--neutro-bg);
   --color-veu: var(--veu);
   --shadow-sombra: var(--sombra);
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-titulo: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-sans: 'Saira', system-ui, sans-serif;
+  --font-titulo: 'Saira', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius: 2px;
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
 }
 
 html,
@@ -133,7 +218,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--gold-tx);
   outline-offset: 2px;
 }
 
@@ -143,8 +228,32 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
 }
 
+.fundo-pontos {
+  background: radial-gradient(circle at 2px 2px, var(--ponto) 1.5px, transparent 2px) 0 0 / 44px 44px var(--bg);
+}
+
+@layer components {
+  .cartao {
+    border-color: var(--bd-cartao);
+  }
+}
+
+h1.font-titulo,
+h2.font-titulo {
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+h3.font-titulo {
+  letter-spacing: 0;
+}
+
+kbd {
+  font-family: inherit;
+}
+
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -216,7 +325,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* ---------- Bizu (SPEC 4.8): o texto do editor e da prévia ---------- */
 .bizu-doc {
-  font: 400 16px/1.62 var(--font-sans);
+  font: 400 16px/1.62 'Inter', system-ui, sans-serif;
   overflow-wrap: anywhere;
   outline: none;
 }
@@ -233,11 +342,11 @@ input[type='number']::-webkit-outer-spin-button {
   margin-inline: 0;
 }
 .bizu-doc h1 {
-  font: 800 24px/1.25 var(--font-titulo);
+  font: 800 24px/1.25 'Plus Jakarta Sans', 'Inter', sans-serif;
   letter-spacing: -0.4px;
 }
 .bizu-doc h2 {
-  font: 700 17.5px/1.3 var(--font-titulo);
+  font: 700 17.5px/1.3 'Plus Jakarta Sans', 'Inter', sans-serif;
 }
 .bizu-doc > * + h2 {
   margin-top: 18px;

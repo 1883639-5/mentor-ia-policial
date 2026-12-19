@@ -15,7 +15,7 @@ const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((
 
 function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: string; cor: string; valor: number; onChange(n: number): void }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-bd bg-bg p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-bd bg-sf2 p-3">
       <label htmlFor={id} className={cx('text-xs font-semibold', cor)}>
         {rotulo}
       </label>
@@ -143,12 +143,12 @@ export function Bateria() {
   })
 
   const pct = (x: number) => `${N ? (x / N) * 100 : 0}%`
-  const corClasse = r?.classificacao === 'agressivo' ? 'bg-al-bg text-al-tx' : r?.classificacao === 'conservador' ? 'bg-gold-bg text-gold-tx' : 'bg-ok-bg text-ok-tx'
+  const corClasse = r?.classificacao === 'agressivo' ? 'bg-al-bg text-al-tx' : r?.classificacao === 'conservador' ? 'bg-gold text-sobre-gold' : 'bg-ok-bg text-ok-tx'
   const baterias = (resumo?.sessoesHoje ?? []).filter((s) => s.certas !== null && s.source !== 'simulado')
 
   return (
     <>
-      <Titulo sobre={`BATERIA · ${dataCurta(new Date())}${preBateria ? (preBateria.metaItemId ? ' · DO CALENDÁRIO' : ' · DO CRONÔMETRO') : ''}`}>Registrar bateria</Titulo>
+      <Titulo sub={`${dataCurta(new Date())}${preBateria ? (preBateria.metaItemId ? ' · do calendário' : ' · do cronômetro') : ''}`}>Registrar bateria</Titulo>
       {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
       {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
 
@@ -241,13 +241,13 @@ export function Bateria() {
               {CAUSAS.map((c) => (
                 <div key={c} className="flex items-center gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
                   <span className="flex-1 text-[13px]">{NOMES_CAUSAS[c]}</span>
-                  <button type="button" aria-label={`Diminuir ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: Math.max(0, x[c] - 1) }))} className="h-7 w-7 cursor-pointer rounded-[5px] border border-bd bg-transparent text-tx hover:bg-bg">
+                  <button type="button" aria-label={`Diminuir ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: Math.max(0, x[c] - 1) }))} className="h-7 w-7 cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv">
                     −
                   </button>
                   <span className="num w-[22px] text-center text-sm font-bold" aria-label={`${NOMES_CAUSAS[c]}: ${causas[c]}`}>
                     {causas[c]}
                   </span>
-                  <button type="button" aria-label={`Aumentar ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: x[c] + 1 }))} className="h-7 w-7 cursor-pointer rounded-[5px] border border-bd bg-transparent text-tx hover:bg-bg">
+                  <button type="button" aria-label={`Aumentar ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: x[c] + 1 }))} className="h-7 w-7 cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv">
                     +
                   </button>
                 </div>
@@ -275,7 +275,7 @@ export function Bateria() {
               <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-gold-tx">{C - E}</span>
               <span className="num text-[13px] font-medium text-mu">de {N} itens</span>
             </div>
-            <div className="flex h-2.5 overflow-hidden rounded-[5px] bg-bd" aria-hidden>
+            <div className="flex h-2.5 overflow-hidden rounded bg-bd" aria-hidden>
               <div className="bg-ok" style={{ width: pct(C) }} />
               <div className="bg-al" style={{ width: pct(E) }} />
               <div className="bg-mu" style={{ width: pct(B) }} />
@@ -291,7 +291,7 @@ export function Bateria() {
                 ['Acerto respondidas', r ? formatarPct(r.TA) : '—'],
                 ['Agressividade', r?.IA != null ? r.IA.toFixed(2).replace('.', ',') : '—']
               ].map(([rot, v]) => (
-                <div key={rot} className="flex flex-col gap-1 rounded-lg border border-bd bg-bg p-2.5">
+                <div key={rot} className="flex flex-col gap-1 rounded-lg border border-bd bg-sf2 p-2.5">
                   <span className="text-[11px] text-mu">{rot}</span>
                   <span className="num text-lg font-bold">{v}</span>
                 </div>
@@ -376,8 +376,8 @@ function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar }:
         </span>
       </div>
       <div className="flex flex-col gap-1.5">
-        <div className="relative h-2.5 rounded-[5px] bg-bd" aria-hidden>
-          <div className={cx('h-full rounded-[5px]', acima ? 'bg-ok' : 'bg-al')} style={{ width: `${Math.min(100, (acerto ?? 0) * 100)}%` }} />
+        <div className="relative h-2.5 rounded bg-bd" aria-hidden>
+          <div className={cx('h-full rounded', acima ? 'bg-ok' : 'bg-al')} style={{ width: `${Math.min(100, (acerto ?? 0) * 100)}%` }} />
           <div className="absolute -top-1 h-[18px] w-0.5 bg-tx" style={{ left: `calc(${regua * 100}% - 1px)` }} />
         </div>
         <div className="flex justify-between text-xs text-mu">

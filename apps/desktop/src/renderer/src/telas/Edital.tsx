@@ -41,7 +41,7 @@ function SeletorIncidencia({ t, onMudar }: { t: TopicoEdital; onMudar(n: Inciden
             aria-pressed={on}
             title={on && t.incidenciaUsuario ? 'Clique para voltar ao valor do dossiê' : `Marcar como ${NOMES_INC[n].toLowerCase()}`}
             onClick={() => onMudar(on && t.incidenciaUsuario ? null : n)}
-            className={cx('h-[26px] min-w-[44px] cursor-pointer border-0 px-1.5', on ? (n === 'alta' ? 'bg-gold-bg text-gold-tx' : 'bg-neutro-bg text-tx') : 'bg-transparent text-mu hover:text-tx')}
+            className={cx('h-[26px] min-w-[44px] cursor-pointer border-0 px-1.5', on ? (n === 'alta' ? 'bg-gold text-sobre-gold' : 'bg-neutro-bg text-tx') : 'bg-transparent text-mu hover:text-tx')}
           >
             {NOMES_INC[n]}
           </button>
@@ -87,16 +87,16 @@ function Conclusao() {
               { v: 'naoVistos', r: 'Não vistos' }
             ] as const
           ).map((o) => (
-            <button key={o.v} type="button" aria-pressed={filtro === o.v} onClick={() => setFiltro(o.v)} className={cx('h-8 cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold', filtro === o.v ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}>
+            <button key={o.v} type="button" aria-pressed={filtro === o.v} onClick={() => setFiltro(o.v)} className={cx('h-8 cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold', filtro === o.v ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}>
               {o.r}
             </button>
           ))}
         </div>
         <div className="num flex flex-wrap gap-x-4 gap-y-1 text-xs text-mu">
-          <span><strong className="text-gold-tx">ALTA</strong> {conta('alta')} tópicos</span>
-          <span><strong className="text-tx">MÉDIA</strong> {conta('media')}</span>
-          <span><strong className="text-tx">BAIXA</strong> {conta('baixa')}</span>
-          <span><strong className="text-tx">AJUSTADOS POR VOCÊ</strong> {ajustados}</span>
+          <span><strong className="text-gold-tx">Alta</strong> {conta('alta')} tópicos</span>
+          <span><strong className="text-tx">Média</strong> {conta('media')}</span>
+          <span><strong className="text-tx">Baixa</strong> {conta('baixa')}</span>
+          <span><strong className="text-tx">Ajustados por você</strong> {ajustados}</span>
         </div>
       </div>
       <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">Clique em Alta, Média ou Baixa para corrigir: o seu ajuste prevalece sobre o dossiê e muda a ordem que o Mentor usa. Tópicos sem dado do dossiê entram como média.</p>
@@ -111,18 +111,18 @@ function Conclusao() {
                 type="button"
                 aria-expanded={aberta}
                 onClick={() => alternar(d.id)}
-                className={cx('flex w-full cursor-pointer items-center gap-3 border-0 px-4 py-3 text-left text-tx', aberta ? 'bg-bg' : 'bg-transparent hover:bg-bg')}
+                className={cx('flex w-full cursor-pointer items-center gap-3 border-0 px-4 py-3 text-left text-tx', aberta ? 'bg-sf2' : 'bg-transparent hover:bg-hv')}
               >
                 <Seta size={14} className="flex-none text-mu" aria-hidden />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-sm">{d.nome}</strong>
-                    <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', dif ? 'bg-al-bg text-al-tx' : 'bg-neutro-bg text-tx')}>
+                    <span className={cx('rounded px-2 py-0.5 text-[11px] font-semibold', dif ? 'bg-al-bg text-al-tx' : 'bg-neutro-bg text-tx')}>
                       {dif ? `nível ${d.nivelEfetivo} · declarado ${d.nivelDeclarado}` : `nível ${d.nivelEfetivo ?? d.nivelDeclarado ?? '—'}`}
                     </span>
                   </div>
-                  <div className="h-[5px] rounded-full bg-neutro-bg" aria-hidden>
-                    <div className="h-[5px] rounded-full bg-fed" style={{ width: `${(d.pct ?? 0) * 100}%` }} />
+                  <div className="h-[5px] rounded bg-neutro-bg" aria-hidden>
+                    <div className="h-[5px] rounded bg-fed" style={{ width: `${(d.pct ?? 0) * 100}%` }} />
                   </div>
                 </div>
                 <span className={cx('w-[96px] text-right text-[13px]', d.pct === null ? 'text-mu' : 'num font-bold')}>{d.pct === null ? 'sem tópicos' : formatarPct(d.pct)}</span>
@@ -186,7 +186,7 @@ export function Edital() {
 
   return (
     <>
-      <Titulo sobre={`EDITAL · VERSÃO ${(config?.editalVersao ?? '').toUpperCase()}`}>Edital</Titulo>
+      <Titulo sub={`Versão ${config?.editalVersao ?? ''}`}>Edital</Titulo>
       <p className="m-0 max-w-[760px] text-sm text-mu">
         Tópico: 40% quando a Teoria ou o Mapeamento está feito, 40% com uma bateria de 10 itens ou mais, 20% com a Revisão. A disciplina é a média dos tópicos.
       </p>

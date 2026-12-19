@@ -21,7 +21,7 @@ export function CartaoSessao({ s, hoje, aberto, onAbrir }: { s: SessaoVisao; hoj
       </span>
     </>
   )
-  const base = cx('flex min-w-0 flex-col gap-[3px] rounded-[7px] border px-1.5 py-[7px] text-left', hoje ? 'border-gold bg-sf' : 'border-dashed border-bd bg-transparent', aberto && 'ring-1 ring-gold')
+  const base = cx('flex min-w-0 flex-col gap-[3px] rounded border px-1.5 py-[7px] text-left', hoje ? 'border-gold bg-sf' : 'border-dashed border-bd bg-transparent', aberto && 'ring-1 ring-gold')
   return s.itemId ? (
     <button type="button" aria-label={`${hoje ? 'Sugestão de hoje' : 'Projeção'}: ${titulo}, ${detalhe} min`} aria-pressed={aberto} onClick={() => onAbrir(s.itemId!)} className={cx(base, 'cursor-pointer text-tx')}>
       {corpo}
@@ -44,7 +44,7 @@ export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void 
           const pct = r.previstoMin ? Math.min(100, Math.round((r.feitoMin / r.previstoMin) * 100)) : 0
           const prox = r.status === 'proxima'
           return (
-            <div key={r.disciplinaId} className={cx('flex flex-col gap-1.5 rounded-[10px] border bg-sf px-3.5 py-2.5', prox ? 'border-gold ring-1 ring-gold' : 'border-bd')}>
+            <div key={r.disciplinaId} className={cx('flex flex-col gap-1.5 rounded border bg-sf px-3.5 py-2.5', prox ? 'border-gold ring-1 ring-gold' : 'border-bd')}>
               <strong className="text-[13px]">{r.disciplina}</strong>
               <div className="h-1.5 overflow-hidden rounded-sm bg-neutro-bg" role="progressbar" aria-label={`${r.disciplina}: ${pct}% da volta`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className={cx('h-1.5', prox ? 'bg-gold' : 'bg-ok')} style={{ width: `${pct}%` }} />
@@ -60,10 +60,10 @@ export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void 
         })}
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mu">
-        <strong className="num tracking-[1.5px]">SEQUÊNCIA DA VOLTA {c.volta}</strong>
+        <strong className="num">Sequência da volta {c.volta}</strong>
         <span className="flex flex-wrap items-center gap-1" aria-label="Ordem das sessões">
           {c.sequencia.map((x, k) => (
-            <span key={x.itemId} className={cx('num rounded px-1.5 py-px text-[11px]', x.status === 'feita' ? 'bg-ok-bg text-ok-tx' : x.status === 'proxima' ? 'bg-gold-bg font-bold text-gold-tx' : 'bg-neutro-bg text-mu')}>
+            <span key={x.itemId} className={cx('num rounded px-1.5 py-px text-[11px]', x.status === 'feita' ? 'bg-ok-bg text-ok-tx' : x.status === 'proxima' ? 'bg-gold font-bold text-sobre-gold' : 'bg-neutro-bg text-mu')}>
               {sigla(x.disciplinaId)}
               {x.status === 'feita' ? ' ✓' : x.status === 'proxima' ? ' ▶' : ''}
               <span className="sr-only">{`, sessão ${k + 1}`}</span>

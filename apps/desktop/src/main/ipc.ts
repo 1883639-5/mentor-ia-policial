@@ -112,6 +112,7 @@ const esquemas = {
       regua: z.number().min(0.3).max(0.95),
       reguaMe: z.number().min(0.3).max(0.95),
       tema: z.enum(['escuro', 'claro']),
+      cor: z.enum(['amarelo', 'azul']),
       barraRecolhida: z.boolean(),
       pastaFlashcards: z.string(),
       pastaExportacao: z.string(),

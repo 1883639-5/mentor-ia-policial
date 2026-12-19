@@ -25,7 +25,7 @@ const COR_TOM: Record<TomAvaliacao, string> = {
 }
 
 export function SeloTom({ tom }: { tom: TomAvaliacao }) {
-  return <span className={cx('rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap', COR_TOM[tom])}>{NOMES_TOM[tom]}</span>
+  return <span className={cx('rounded px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap', COR_TOM[tom])}>{NOMES_TOM[tom]}</span>
 }
 
 /** As duas primeiras frases abrem a avaliação; o resto fecha, na seção do recado. */
@@ -49,9 +49,9 @@ function Secao({ n, id, titulo, extra, children }: { n: string; id: string; titu
   return (
     <section id={id} aria-labelledby={`h-${id}`} className="flex scroll-mt-4 flex-col gap-2.5">
       <h2 id={`h-${id}`} className="m-0 flex flex-wrap items-baseline gap-2 font-titulo text-[17px] font-bold">
-        <span className="num text-[11px] font-bold tracking-[1px] text-mu">{n}</span>
+        <span className="num text-[11px] font-bold text-mu">{n}</span>
         {titulo}
-        {extra && <span className="font-sans text-[13px] font-medium text-mu">{extra}</span>}
+        {extra && <span className="font-sans text-[13px] font-medium text-mu normal-case">{extra}</span>}
       </h2>
       {children}
     </section>
@@ -119,9 +119,9 @@ function Compromissos({ itens }: { itens: Medido[] }) {
 // ---------- a avaliação ----------
 
 const NIVEL = {
-  critico: ['CRÍTICO', 'bg-al text-sobre-al'],
-  atencao: ['ATENÇÃO', 'bg-gold-bg text-gold-tx ring-1 ring-gold ring-inset'],
-  ajuste: ['AJUSTE FINO', 'bg-fed-bg text-fed-tx']
+  critico: ['Crítico', 'bg-al text-sobre-al'],
+  atencao: ['Atenção', 'bg-gold-bg text-gold-tx ring-1 ring-gold ring-inset'],
+  ajuste: ['Ajuste fino', 'bg-fed-bg text-fed-tx']
 } as const
 
 function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: AvaliacaoResumo[]; porNaSemana(chave: string): void }) {
@@ -210,7 +210,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
             {revisar.map((x) => {
               const [nome, cor] = NIVEL[x.nivel as keyof typeof NIVEL]
               return (
-                <div key={x.disciplinaId} className={cx(linha, 'grid grid-cols-[88px_minmax(0,1fr)_auto_112px] items-center gap-3')}>
+                <div key={x.disciplinaId} className={cx(linha, 'grid grid-cols-[88px_minmax(0,1fr)_auto_auto] items-center gap-3')}>
                   <span className={cx('justify-self-start rounded px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap', cor)}>{nome}</span>
                   <span className="min-w-0">
                     <strong>{x.nome}</strong>
@@ -338,7 +338,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
           <Cartao>
             <ol className="m-0 list-none p-0">
               {a.orientacoes.map((o, k) => (
-                <li key={o.id} className={cx(linha, 'grid grid-cols-[20px_minmax(0,1fr)_112px] items-center gap-3')}>
+                <li key={o.id} className={cx(linha, 'grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3')}>
                   <span className="num text-xs font-bold text-mu">{k + 1}</span>
                   <span>
                     <b>{o.titulo}</b>
@@ -365,7 +365,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
 
       <aside className="sticky top-4 flex flex-col gap-5 max-[1180px]:hidden">
         <nav aria-label="Seções desta avaliação" className="flex flex-col gap-0.5">
-          <span className="num mb-1 text-[11px] font-medium tracking-[1.5px] text-mu">NESTA AVALIAÇÃO</span>
+          <span className="num mb-1 text-[11px] font-medium text-mu">Nesta avaliação</span>
           {SECOES.map(([id, nome], k) => (
             <button
               key={id}
@@ -380,7 +380,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
         </nav>
         {historico.length > 1 && (
           <div className="flex flex-col gap-1.5">
-            <span className="num text-[11px] font-medium tracking-[1.5px] text-mu">TOM DAS ÚLTIMAS AVALIAÇÕES</span>
+            <span className="num text-[11px] font-medium text-mu">Tom das últimas avaliações</span>
             {historico.slice(0, 4).map((h) => (
               <button
                 key={h.id}
@@ -447,7 +447,7 @@ export function TelaAvaliacao() {
   return (
     <>
       <Titulo
-        sobre={g ? `AVALIAÇÃO · QUINZENA ${periodoCurto(g.avaliacao.periodo).toUpperCase()}` : 'AVALIAÇÃO'}
+        sub={g ? `Quinzena ${periodoCurto(g.avaliacao.periodo)}` : undefined}
         acao={
           g && (
             <Botao onClick={refazer} disabled={refazendo}>
@@ -495,15 +495,15 @@ export function HistoricoAvaliacoes() {
         ) : (
           <>
             <Cartao className="overflow-hidden">
-              <div aria-hidden className={cx(colunas, 'bg-bg py-2 text-[11px] font-semibold text-mu')}>
-                <span>QUINZENA</span>
-                <span>TOM</span>
-                <span>COMPROMISSOS</span>
-                <span>HORAS</span>
-                <span>ACERTO</span>
+              <div aria-hidden className={cx(colunas, 'bg-sf2 py-2 text-[11px] font-semibold text-mu')}>
+                <span>Quinzena</span>
+                <span>Tom</span>
+                <span>Compromissos</span>
+                <span>Horas</span>
+                <span>Acerto</span>
               </div>
               {lista.map((h) => (
-                <button key={h.id} type="button" onClick={() => abrirAvaliacao(h.id)} className={cx(colunas, 'w-full cursor-pointer border-0 border-t border-bd bg-transparent py-2.5 text-left text-[13px] text-tx hover:bg-bg')}>
+                <button key={h.id} type="button" onClick={() => abrirAvaliacao(h.id)} className={cx(colunas, 'w-full cursor-pointer border-0 border-t border-bd bg-transparent py-2.5 text-left text-[13px] text-tx hover:bg-hv')}>
                   <span className="num text-xs whitespace-nowrap">{periodoCurto(h)}</span>
                   <span>
                     <SeloTom tom={h.tom} />
@@ -519,7 +519,7 @@ export function HistoricoAvaliacoes() {
                 <AvatarCoruja tom={lista[0]!.tom} />
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="num text-[11px] font-medium tracking-[1.5px] text-mu">{periodoCurto(lista[0]!).toUpperCase()} · RECADO</span>
+                    <span className="num text-[11px] font-medium text-mu">Recado de {periodoCurto(lista[0]!)}</span>
                     <SeloTom tom={lista[0]!.tom} />
                   </div>
                   <p className="m-0 text-[13px] leading-relaxed">{recado}</p>

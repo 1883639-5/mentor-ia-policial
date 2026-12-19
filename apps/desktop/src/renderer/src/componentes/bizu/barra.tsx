@@ -21,9 +21,9 @@ const TIPOS = [
 ] as const
 const TAMANHOS = [12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32]
 
-const botao = 'flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1.5 text-[14px] text-tx hover:bg-bg disabled:cursor-default disabled:opacity-40'
+const botao = 'flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1.5 text-[14px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40'
 const ligado = 'bg-gold-bg text-gold-tx hover:bg-gold-bg'
-const caixa = 'flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-bd bg-bg px-2.5 text-[13px] text-tx'
+const caixa = 'flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-bd bg-sf2 px-2.5 text-[13px] text-tx'
 /** Clicar na barra não pode tirar a seleção do texto. */
 const manterSelecao = (e: { preventDefault(): void }) => e.preventDefault()
 
@@ -34,7 +34,7 @@ function Lista({ nome, rotulo, aberto, aoAbrir, children }: { nome: string; rotu
         {rotulo} <span aria-hidden className="text-[10px] text-mu">▾</span>
       </button>
       {aberto && (
-        <div role="menu" aria-label={nome} className="absolute top-10 left-0 z-10 flex w-72 flex-col gap-0.5 rounded-[10px] border border-bd bg-sf p-1.5 shadow-sombra">
+        <div role="menu" aria-label={nome} className="absolute top-10 left-0 z-10 flex w-72 flex-col gap-0.5 rounded border border-bd bg-sf p-1.5 shadow-sombra">
           {children}
         </div>
       )}
@@ -44,7 +44,7 @@ function Lista({ nome, rotulo, aberto, aoAbrir, children }: { nome: string; rotu
 
 function Opcao({ marcada, onClick, children }: { marcada: boolean; onClick(): void; children: ReactNode }) {
   return (
-    <button type="button" role="menuitemradio" aria-checked={marcada} onMouseDown={manterSelecao} onClick={onClick} className={cx('flex cursor-pointer items-center justify-between gap-6 rounded-md border-0 bg-transparent px-3 py-2 text-left text-tx hover:bg-bg', marcada && ligado)}>
+    <button type="button" role="menuitemradio" aria-checked={marcada} onMouseDown={manterSelecao} onClick={onClick} className={cx('flex cursor-pointer items-center justify-between gap-6 rounded-md border-0 bg-transparent px-3 py-2 text-left text-tx hover:bg-hv', marcada && ligado)}>
       {children}
     </button>
   )
@@ -109,7 +109,7 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
           </Opcao>
         ))}
       </Lista>
-      <div role="group" aria-label="Tamanho da fonte" className="flex h-8 items-center rounded-lg border border-bd bg-bg">
+      <div role="group" aria-label="Tamanho da fonte" className="flex h-8 items-center rounded-lg border border-bd bg-sf2">
         {simples('Diminuir a fonte', false, () => mudarTamanho(-1), '−', tamanho <= TAMANHO_BIZU.min)}
         <span className="num border-x border-bd px-2.5 text-[13px] font-bold" aria-live="polite">{tamanho}</span>
         {simples('Aumentar a fonte', false, () => mudarTamanho(1), '+', tamanho >= TAMANHO_BIZU.max)}

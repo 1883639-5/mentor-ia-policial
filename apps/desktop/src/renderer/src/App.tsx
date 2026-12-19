@@ -2,6 +2,7 @@ import { MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { Avisos } from './componentes/avisos'
 import { JanelaBizu } from './componentes/bizu/janela'
+import { BarraTopo } from './componentes/barra-topo'
 import { BarraLateral } from './componentes/navegacao'
 import { Paleta } from './componentes/paleta'
 import { cx } from './componentes/ui'
@@ -70,29 +71,32 @@ function Conteudo() {
   if (!config) return <div className="h-full bg-bg" aria-busy="true" />
   if (!config.onboardingConcluido) return <Onboarding />
   return (
-    <div className="flex h-full bg-bg text-tx">
+    <div className="fundo-pontos flex h-full text-tx">
       <Atalhos />
       <BarraLateral />
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-5 py-8', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
-          {tela === 'briefing' && <Briefing />}
-          {tela === 'semana' && <Semana />}
-          {tela === 'foco' && <Foco />}
-          {tela === 'arena' && <Arena />}
-          {tela === 'paineis' && <Paineis />}
-          {tela === 'avaliacao' && <TelaAvaliacao />}
-          {tela === 'materiais' && <Materiais />}
-          {tela === 'historico' && <Historico />}
-          {tela === 'bateria' && <Bateria />}
-          {tela === 'caderno' && <CadernoErros />}
-          {tela === 'simulados' && <Simulados />}
-          {tela === 'concurso' && <Concurso />}
-          {tela === 'edital' && <Edital />}
-          {tela === 'config' && <Configuracoes />}
-          {tela === 'ajuda' && <TelaAjuda />}
-          {tela === 'atualizacoes' && <Atualizacoes />}
-        </div>
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <BarraTopo />
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-4 py-7', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
+            {tela === 'briefing' && <Briefing />}
+            {tela === 'semana' && <Semana />}
+            {tela === 'foco' && <Foco />}
+            {tela === 'arena' && <Arena />}
+            {tela === 'paineis' && <Paineis />}
+            {tela === 'avaliacao' && <TelaAvaliacao />}
+            {tela === 'materiais' && <Materiais />}
+            {tela === 'historico' && <Historico />}
+            {tela === 'bateria' && <Bateria />}
+            {tela === 'caderno' && <CadernoErros />}
+            {tela === 'simulados' && <Simulados />}
+            {tela === 'concurso' && <Concurso />}
+            {tela === 'edital' && <Edital />}
+            {tela === 'config' && <Configuracoes />}
+            {tela === 'ajuda' && <TelaAjuda />}
+            {tela === 'atualizacoes' && <Atualizacoes />}
+          </div>
+        </main>
+      </div>
       <Paleta />
       {bizu && <JanelaBizu alvo={bizu} onFechar={fecharBizu} />}
     </div>

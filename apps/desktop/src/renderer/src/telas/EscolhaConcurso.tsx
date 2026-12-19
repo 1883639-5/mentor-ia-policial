@@ -9,10 +9,10 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
   const [ocupado, setOcupado] = useState(false)
 
   return (
-    <div className="flex h-full overflow-y-auto bg-bg text-tx">
+    <div className="flex h-full overflow-y-auto fundo-pontos text-tx">
       <div className="m-auto flex w-full flex-col items-center gap-[22px] px-8 py-8">
         <header className="flex flex-col items-center gap-2 text-center">
-          <span className="num text-[11px] font-medium tracking-[1.5px] text-mu">DELOGOCON · PASSO 1 DE {passos}</span>
+          <span className="num text-sm text-mu">Passo 1 de {passos}</span>
           <h1 id="pergunta-concurso" className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.5px]">
             Qual concurso você vai prestar?
           </h1>
@@ -28,7 +28,7 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
               <label
                 key={p.id}
                 className={cx(
-                  'relative flex w-[236px] min-w-0 cursor-pointer flex-col items-center gap-2.5 rounded-[14px] bg-sf text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold',
+                  'relative flex w-[236px] min-w-0 cursor-pointer flex-col items-center gap-2.5 rounded bg-sf text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold',
                   on ? 'border-2 border-gold px-[17px] pt-[21px] pb-[17px]' : 'border border-bd px-[18px] pt-[22px] pb-[18px]'
                 )}
               >
@@ -42,8 +42,8 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
                 <span className="font-titulo text-base font-bold">{p.instituicao}</span>
                 <span className="-mt-1.5 text-[13px] text-mu">{p.cargoCompleto}</span>
                 <span className="flex flex-wrap justify-center gap-1.5">
-                  {p.banca && <span className="rounded-full bg-fed-bg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-fed-tx">{p.banca}</span>}
-                  <span className="rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-tx">{nomeDoFormato(p.formato)}</span>
+                  {p.banca && <span className="rounded bg-fed-bg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-fed-tx">{p.banca}</span>}
+                  <span className="rounded bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-tx">{nomeDoFormato(p.formato)}</span>
                 </span>
               </label>
             )

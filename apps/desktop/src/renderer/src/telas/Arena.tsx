@@ -7,7 +7,7 @@ import { FormCard } from '../componentes/form-card'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { cabecalhoData } from '../formato'
+import { cabecalhoData, frase } from '../formato'
 import { BibliotecaCards } from './Cards'
 
 type Nota = 1 | 2 | 3 | 4
@@ -44,18 +44,18 @@ export function Arena() {
     <>
       <header className="flex flex-wrap items-end gap-4">
         <div className="flex min-w-[240px] flex-1 flex-col gap-1">
-          <span className="num text-xs font-medium tracking-[1.5px] text-mu">
-            ARENA · {modo === 'cards' ? `${resumo?.ativos ?? 0} CARDS ATIVOS` : cabecalhoData(new Date()).split(' · ').slice(0, 2).join(', ')}
-          </span>
           <h1 className="m-0 font-titulo text-[30px] font-extrabold tracking-[-0.6px]">{modo === 'cards' ? 'Cards' : 'Revisão do dia'}</h1>
+          <span className="num text-[15px] text-mu">
+            {modo === 'cards' ? `${resumo?.ativos ?? 0} cards ativos` : frase(cabecalhoData(new Date()).split(' · ').slice(0, 2).join(', '))}
+          </span>
         </div>
         {modo === 'revisar' && resumo && (
           <div className="flex min-w-[220px] flex-col gap-1.5">
             <span className="num text-xs text-mu">
               {resumo.revisadosHoje} de {total} cards · {resumo.minutosHoje} de {resumo.metaMin} min
             </span>
-            <div className="h-1.5 rounded-full bg-neutro-bg" aria-hidden>
-              <div className={cx('h-1.5 rounded-full', batida ? 'bg-ok' : 'bg-gold')} style={{ width: `${total ? (resumo.revisadosHoje / total) * 100 : 0}%` }} />
+            <div className="h-1.5 rounded bg-neutro-bg" aria-hidden>
+              <div className={cx('h-1.5 rounded', batida ? 'bg-ok' : 'bg-gold')} style={{ width: `${total ? (resumo.revisadosHoje / total) * 100 : 0}%` }} />
             </div>
           </div>
         )}
@@ -66,7 +66,7 @@ export function Arena() {
               type="button"
               aria-pressed={modo === m}
               onClick={() => setModo(m)}
-              className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', modo === m ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}
+              className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', modo === m ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
             >
               {m === 'revisar' ? 'Revisar' : 'Cards'}
             </button>
@@ -280,7 +280,7 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
             onClick={() => darNota(n)}
             className={cx(
               'flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border text-[15px] font-bold',
-              n === 1 ? 'border-al bg-al-bg text-al-tx' : 'border-bd bg-transparent text-tx hover:bg-bg'
+              n === 1 ? 'border-al bg-al-bg text-al-tx' : 'border-bd bg-transparent text-tx hover:bg-hv'
             )}
           >
             <span>{NOMES[n]}</span>
@@ -297,8 +297,8 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
     <div className="grid grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] items-start gap-4">
       <Cartao aria-label="Card atual" className="flex flex-col gap-[18px] px-7 py-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={cx('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', ce ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>{ce ? 'Certo ou Errado' : 'Pergunta e resposta'}</span>
-          {card.novo && <span className="rounded-full bg-gold-bg px-2.5 py-0.5 text-[11px] font-semibold text-gold-tx">Novo</span>}
+          <span className={cx('rounded px-2.5 py-0.5 text-[11px] font-semibold', ce ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>{ce ? 'Certo ou Errado' : 'Pergunta e resposta'}</span>
+          {card.novo && <span className="rounded bg-gold-bg px-2.5 py-0.5 text-[11px] font-semibold text-gold-tx">Novo</span>}
           <span className="text-[13px] text-mu">
             {card.disciplina}
             {card.origem ? ` · ${card.origem.split(/[\\/]/).at(-1)}` : ''}
@@ -320,7 +320,7 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
                   className={cx(
                     'h-[52px] rounded-lg border-2 text-base font-bold',
                     certo ? 'border-ok bg-ok-bg text-ok-tx' : errada ? 'border-al bg-al-bg text-al-tx' : 'border-bd bg-transparent text-tx',
-                    !marcada && 'cursor-pointer hover:bg-bg'
+                    !marcada && 'cursor-pointer hover:bg-hv'
                   )}
                 >
                   {GABARITO[g]}
@@ -333,7 +333,7 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
         )}
 
         {ce && marcada && (
-          <div role="status" className={cx('flex flex-col gap-3 rounded-[10px] border px-[18px] py-4', errou ? 'border-al bg-al-bg' : 'an-brilho border-ok bg-ok-bg')}>
+          <div role="status" className={cx('flex flex-col gap-3 rounded border px-[18px] py-4', errou ? 'border-al bg-al-bg' : 'an-brilho border-ok bg-ok-bg')}>
             <div className="flex flex-wrap items-center gap-2.5">
               {errou ? <X size={20} strokeWidth={2.2} className="text-al-tx" aria-hidden /> : <Check size={20} strokeWidth={2.2} className="text-ok-tx" aria-hidden />}
               <strong className={cx('font-titulo text-base', errou ? 'text-al-tx' : 'text-ok-tx')}>
@@ -343,13 +343,13 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
             </div>
             {card.pegadinha && (
               <div className="flex flex-col gap-1">
-                <span className="text-xs font-semibold tracking-[0.4px] text-mu">PEGADINHA</span>
+                <span className="text-xs font-semibold tracking-[0.4px] text-mu">Pegadinha</span>
                 <p className="m-0 text-[15px] leading-normal">{card.pegadinha}</p>
               </div>
             )}
             {card.fundamento && (
               <div className="flex flex-col gap-1">
-                <span className="text-xs font-semibold tracking-[0.4px] text-mu">FUNDAMENTO</span>
+                <span className="text-xs font-semibold tracking-[0.4px] text-mu">Fundamento</span>
                 <p className="m-0 text-[15px] leading-normal">{card.fundamento}</p>
               </div>
             )}
@@ -365,8 +365,8 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
         )}
         {!ce && revelado && (
           <>
-            <div role="status" className="flex flex-col gap-1.5 rounded-[10px] border border-bd bg-bg px-[18px] py-4">
-              <span className="text-xs font-semibold tracking-[0.4px] text-mu">RESPOSTA</span>
+            <div role="status" className="flex flex-col gap-1.5 rounded border border-bd bg-sf2 px-[18px] py-4">
+              <span className="text-xs font-semibold tracking-[0.4px] text-mu">Resposta</span>
               <p className="m-0 text-base leading-relaxed whitespace-pre-line">{card.verso}</p>
             </div>
             {botoesNota([1, 2, 3, 4])}

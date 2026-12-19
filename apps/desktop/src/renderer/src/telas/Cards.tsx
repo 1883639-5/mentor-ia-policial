@@ -35,7 +35,7 @@ function Menu({ card, mudar, editar }: { card: Card; mudar(): void; editar(): vo
     return () => (window.removeEventListener('keydown', f), window.removeEventListener('click', fora))
   }, [aberto])
   const fazer = (p: Promise<unknown>) => void p.then(mudar).catch((e: Error) => avisar('erro', e.message))
-  const item = 'flex h-8 cursor-pointer items-center rounded border-0 bg-transparent px-2.5 text-left text-[13px] text-tx hover:bg-bg'
+  const item = 'flex h-8 cursor-pointer items-center rounded border-0 bg-transparent px-2.5 text-left text-[13px] text-tx hover:bg-hv'
   return (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <button
@@ -43,7 +43,7 @@ function Menu({ card, mudar, editar }: { card: Card; mudar(): void; editar(): vo
         aria-label={`Ações do card: ${card.frente.slice(0, 60)}`}
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
-        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-bd bg-transparent text-mu hover:bg-bg hover:text-tx"
+        className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-bd bg-transparent text-mu hover:bg-hv hover:text-tx"
       >
         <MoreHorizontal size={15} aria-hidden />
       </button>
@@ -150,7 +150,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
                 role="tab"
                 aria-selected={status === v}
                 onClick={() => setStatus(v)}
-                className={cx('h-8 cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold', status === v ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-8 cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold', status === v ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {r} <span className="num">{contagem[v]}</span>
               </button>
@@ -167,7 +167,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
           <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoBase, 'h-8 w-[150px] text-[13px]')} />
         </div>
         {status === 'rascunho' && !!cards?.length && (
-          <div className="flex items-center justify-between gap-3 border-b border-bd bg-bg px-3.5 py-2.5">
+          <div className="flex items-center justify-between gap-3 border-b border-bd bg-sf2 px-3.5 py-2.5">
             <span className="text-[13px] text-mu">Confira a fonte e o gabarito de cada card (menu … → Editar) antes de validar.</span>
             <Botao tamanho="sm" onClick={validarTodos}>
               Validar os {cards.length}
@@ -181,7 +181,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
         )}
         {cards?.slice(0, LIMITE).map((c) => (
           <div key={c.id} className="flex items-center gap-3 border-b border-bd px-3.5 py-2.5">
-            <span className={cx('num w-[34px] flex-none rounded-full py-0.5 text-center text-[11px] font-bold', c.tipo === 'cebraspe' ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>
+            <span className={cx('num w-[34px] flex-none rounded py-0.5 text-center text-[11px] font-bold', c.tipo === 'cebraspe' ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>
               {c.tipo === 'cebraspe' ? 'C/E' : 'P/R'}
             </span>
             {c.status === 'rascunho' && c.gabarito && <span className="num w-[18px] flex-none text-center text-xs font-bold text-gold-tx" title={`Gabarito: ${c.gabarito === 'C' ? 'Certo' : 'Errado'}`}>{c.gabarito}</span>}

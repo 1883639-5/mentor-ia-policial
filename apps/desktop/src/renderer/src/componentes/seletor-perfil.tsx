@@ -1,16 +1,15 @@
-// Perfil no topo da barra lateral, com o seletor de concurso (prévia p1-perfil).
-import { ChevronsUpDown } from 'lucide-react'
+// Perfil na barra do topo, com o seletor de concurso (prévia p1-perfil).
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PerfilVisao } from '../../../shared/canais'
 import { useEstado } from '../estado'
 import { Brasao, nomeDoFormato, usePerfis } from '../perfil'
 import { cx } from './ui'
-import { Logo, NomeDoApp } from './logo'
 
 const estudo = (dias: number): string => (dias === 0 ? 'ainda não começou' : `${dias} ${dias === 1 ? 'dia' : 'dias'} de estudo`)
 const detalhe = (p: PerfilVisao): string => [p.banca, nomeDoFormato(p.formato), estudo(p.diasDeEstudo)].filter(Boolean).join(' · ')
 
-export function SeletorPerfil({ recolhida }: { recolhida: boolean }) {
+export function SeletorPerfil() {
   const { atual, disponiveis, recarregarPerfis } = usePerfis()
   const { tela, trocarPerfil, avisar } = useEstado()
   const [aberto, setAberto] = useState(false)
@@ -30,7 +29,7 @@ export function SeletorPerfil({ recolhida }: { recolhida: boolean }) {
 
   return (
     <div
-      className="flex flex-col gap-[7px]"
+      className="min-w-0"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && aberto) {
           e.preventDefault()
@@ -41,45 +40,32 @@ export function SeletorPerfil({ recolhida }: { recolhida: boolean }) {
         if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAberto(false)
       }}
     >
-      <span className={cx('flex items-center gap-2 pb-0.5', recolhida ? 'justify-center' : 'pl-1.5')}>
-        <Logo tamanho={22} />
-        {!recolhida && <NomeDoApp className="text-[15px]" />}
-      </span>
       <button
         ref={botao}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={aberto}
         aria-label={`Concurso: ${nome}. Trocar de perfil`}
-        title={recolhida ? nome : undefined}
         onClick={() => {
           if (aberto) return setAberto(false)
           setAberto(true)
           void recarregarPerfis().catch((e) => avisar('erro', (e as Error).message))
         }}
-        className={cx(
-          'flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] border text-left text-tx hover:bg-bg',
-          recolhida ? 'justify-center p-0.5' : 'px-2 py-[7px]',
-          aberto ? 'border-gold bg-bg' : 'border-bd bg-transparent'
-        )}
+        className={cx('flex h-12 max-w-full cursor-pointer items-center gap-3 rounded border-0 px-2 text-left text-tx transition-colors hover:bg-hv', aberto ? 'bg-hv' : 'bg-transparent')}
       >
-        <Brasao id={atual.id} className="h-[42px] w-[34px] shrink-0" />
-        {!recolhida && (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-titulo text-sm font-extrabold tracking-[-0.2px]">{nome}</span>
-              {atual.banca && <span className="mt-px block truncate text-[11.5px] text-mu">{atual.banca}</span>}
-            </span>
-            <ChevronsUpDown size={14} className="shrink-0 text-mu" aria-hidden />
-          </>
-        )}
+        <Brasao id={atual.id} className="h-10 w-8 shrink-0" />
+        <span className="min-w-0">
+          <span className="block truncate text-[15px] leading-tight font-semibold">{nome}</span>
+          {atual.banca && <span className="block truncate text-[13px] leading-tight text-mu">{atual.banca}</span>}
+        </span>
+        <ChevronDown size={14} className="shrink-0 text-mu" aria-hidden />
       </button>
 
       {aberto && (
         <>
-          <div aria-hidden onClick={fechar} className={cx('fixed inset-y-0 right-0 z-20 bg-bg/45', recolhida ? 'left-[68px]' : 'left-[232px]')} />
-          <div ref={painel} role="dialog" aria-label="Trocar de perfil" className="an-caixa fixed top-[96px] left-3 z-30 flex max-h-[calc(100%-108px)] w-[340px] flex-col overflow-y-auto rounded-xl border border-bd bg-sf p-2 shadow-sombra">
-            <span className="num px-2 pt-1.5 pb-2 text-[10.5px] font-medium tracking-[1.5px] text-mu">SEU CONCURSO</span>
+          <div aria-hidden onClick={fechar} className="fixed inset-x-0 top-16 bottom-0 z-20 bg-veu" />
+          <div ref={painel} role="dialog" aria-label="Trocar de perfil" className="an-caixa absolute top-[60px] z-30 flex max-h-[calc(100vh-80px)] w-[340px] flex-col overflow-y-auto rounded-xl border border-bd bg-sf p-2 shadow-sombra">
+            <span className="num px-2 pt-1.5 pb-2 text-[10.5px] font-medium text-mu">Seu concurso</span>
             {disponiveis.map((p) => {
               const sel = p.id === atual.id
               return (
@@ -88,7 +74,7 @@ export function SeletorPerfil({ recolhida }: { recolhida: boolean }) {
                   type="button"
                   aria-current={sel ? 'true' : undefined}
                   onClick={() => (sel ? fechar() : void trocarPerfil(p.id))}
-                  className={cx('grid shrink-0 cursor-pointer grid-cols-[36px_1fr_18px] items-center gap-2.5 rounded-lg border-0 p-2 text-left text-tx', sel ? 'bg-gold-bg' : 'bg-transparent hover:bg-bg')}
+                  className={cx('grid shrink-0 cursor-pointer grid-cols-[36px_1fr_18px] items-center gap-2.5 rounded-lg border-0 p-2 text-left text-tx', sel ? 'bg-gold-bg' : 'bg-transparent hover:bg-hv')}
                 >
                   <Brasao id={p.id} className="h-11 w-9" />
                   <span>
@@ -97,7 +83,7 @@ export function SeletorPerfil({ recolhida }: { recolhida: boolean }) {
                     </span>
                     <span className="block text-[11.5px] text-mu">{detalhe(p)}</span>
                   </span>
-                  <span className="font-bold text-gold-tx" aria-hidden>
+                  <span className="font-bold" aria-hidden>
                     {sel ? '✓' : ''}
                   </span>
                 </button>

@@ -81,7 +81,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         </div>
         <div role="group" aria-label="Durações rápidas" className="flex flex-wrap items-center gap-1.5">
           {RAPIDOS.map((m) => (
-            <button key={m} type="button" aria-pressed={duracao === m} onClick={() => setDuracao(m)} className={cx('h-[30px] cursor-pointer rounded-md border px-3 text-[13px] font-semibold', duracao === m ? 'border-gold bg-gold-bg text-gold-tx' : 'border-bd bg-transparent text-mu hover:text-tx')}>
+            <button key={m} type="button" aria-pressed={duracao === m} onClick={() => setDuracao(m)} className={cx('h-[30px] cursor-pointer rounded-md border px-3 text-[13px] font-semibold', duracao === m ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-mu hover:text-tx')}>
               {horas(m)}
             </button>
           ))}

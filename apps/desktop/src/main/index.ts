@@ -24,16 +24,20 @@ if (app.isPackaged) app.setAppUserModelId('br.pfmentor.os')
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
-const FUNDO = { escuro: '#0B0E14', claro: '#F6F7F9' } as const
+/** Igual ao --bg de estilos.css: a janela não pisca em outra cor antes de a tela montar. */
+const FUNDO = {
+  amarelo: { escuro: '#141312', claro: '#eae9e6' },
+  azul: { escuro: '#101315', claro: '#e6e9eb' }
+} as const
 
-function criarJanela(tema: 'escuro' | 'claro'): BrowserWindow {
+function criarJanela(tema: 'escuro' | 'claro', cor: 'amarelo' | 'azul'): BrowserWindow {
   const janela = new BrowserWindow({
     width: 1280,
     height: 800,
     minWidth: 1024,
     minHeight: 680,
     title: 'DelogoCon',
-    backgroundColor: FUNDO[tema],
+    backgroundColor: FUNDO[cor][tema],
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -172,7 +176,7 @@ app.whenReady().then(async () => {
 
   const cfg = await lerConfig(perfis.ativo().banco)
   nativeTheme.themeSource = cfg.tema === 'escuro' ? 'dark' : 'light'
-  const janela = criarJanela(cfg.tema)
+  const janela = criarJanela(cfg.tema, cfg.cor)
 
   // A versão anterior foi aberta depois da migração e gravou registros num banco que ficou fora do perfil.
   const reaparecido = perfis.bancoAntigoReaparecido()

@@ -14,13 +14,13 @@ import { dataBR } from '../formato'
 import { usePerfis } from '../perfil'
 import { nomeDoBloco } from '../textos'
 
-const ABAS: { id: Aba; nome: string; sobre: string }[] = [
-  { id: 'benchmark', nome: 'Benchmark', sobre: 'PAINÉIS · ÚLTIMOS 28 DIAS' },
-  { id: 'desempenho', nome: 'Desempenho', sobre: 'PAINÉIS · ÚLTIMAS 8 SEMANAS' },
-  { id: 'erros', nome: 'Padrão de Erros', sobre: 'PAINÉIS · ÚLTIMOS 28 DIAS' },
-  { id: 'jornada', nome: 'Jornada', sobre: 'PAINÉIS · ÚLTIMOS 12 MESES' },
-  { id: 'favoritas', nome: 'Favoritas', sobre: 'PAINÉIS · PARA A REVISÃO DE VÉSPERA' },
-  { id: 'avaliacoes', nome: 'Avaliações', sobre: 'PAINÉIS · A CADA QUINZENA' }
+const ABAS: { id: Aba; nome: string; sub: string }[] = [
+  { id: 'benchmark', nome: 'Benchmark', sub: 'Últimos 28 dias' },
+  { id: 'desempenho', nome: 'Desempenho', sub: 'Últimas 8 semanas' },
+  { id: 'erros', nome: 'Padrão de Erros', sub: 'Últimos 28 dias' },
+  { id: 'jornada', nome: 'Jornada', sub: 'Últimos 12 meses' },
+  { id: 'favoritas', nome: 'Favoritas', sub: 'Para a revisão de véspera' },
+  { id: 'avaliacoes', nome: 'Avaliações', sub: 'A cada quinzena' }
 ]
 
 const pct = (x: number | null, casas = 0): string => (x === null ? '—' : `${(x * 100).toFixed(casas).replace('.', ',')}%`)
@@ -47,7 +47,7 @@ export function Paineis() {
   return (
     <>
       <Titulo
-        sobre={atual.sobre}
+        sub={atual.sub}
         acao={
           <nav aria-label="Painéis" className="flex flex-wrap rounded-lg border border-bd bg-sf p-[3px]">
             {ABAS.map((a) => (
@@ -56,7 +56,7 @@ export function Paineis() {
                 type="button"
                 aria-current={a.id === aba ? 'page' : undefined}
                 onClick={() => setAba(a.id)}
-                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', a.id === aba ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', a.id === aba ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {a.nome}
               </button>
@@ -93,7 +93,7 @@ function Benchmark() {
     <>
       <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] gap-[18px]">
         <Cartao aria-labelledby="h-proj" className="flex flex-col gap-[18px] p-6">
-          <h2 id="h-proj" className="m-0 text-[15px] font-bold">
+          <h2 id="h-proj" className="m-0 font-titulo text-[15px] font-bold">
             Nota projetada
           </h2>
           <div className="flex flex-wrap items-baseline gap-2.5">
@@ -102,8 +102,8 @@ function Benchmark() {
           </div>
           {proj === null && <p className="m-0 text-[13px] text-mu">A projeção aparece quando os três blocos tiverem baterias ou simulados. Hoje ela usa só o que já foi lançado.</p>}
           <div className="flex flex-col gap-2">
-            <div role="img" aria-label={corte ? `Nota projetada ${formatarNumero(proj)} contra corte de referência ${formatarNumero(corte.notaLiquida)}` : 'Nota projetada; sem corte cadastrado'} className="relative h-3.5 rounded-[7px] bg-neutro-bg">
-              <div className="an-barra absolute inset-y-0 left-0 rounded-[7px] bg-gold" style={{ width: `${Math.max(0, Math.min(1, (proj ?? 0) / total)) * 100}%` }} />
+            <div role="img" aria-label={corte ? `Nota projetada ${formatarNumero(proj)} contra corte de referência ${formatarNumero(corte.notaLiquida)}` : 'Nota projetada; sem corte cadastrado'} className="relative h-3.5 rounded bg-neutro-bg">
+              <div className="an-barra absolute inset-y-0 left-0 rounded bg-gold" style={{ width: `${Math.max(0, Math.min(1, (proj ?? 0) / total)) * 100}%` }} />
               {corte && <div className="absolute -top-[5px] -bottom-[5px] w-[3px] rounded-sm bg-tx" style={{ left: `${Math.min(1, corte.notaLiquida / total) * 100}%` }} />}
             </div>
             <div className="flex flex-wrap justify-between gap-3 text-[13px] text-mu">
@@ -128,10 +128,10 @@ function Benchmark() {
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="text-left text-xs tracking-[0.5px] text-mu">
-                  <th scope="col" className="border-b border-bd py-2 font-semibold">BLOCO</th>
-                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">{me ? 'ACERTO' : 'ACERTO LÍQUIDO'}</th>
-                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">ITENS</th>
-                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">PROJEÇÃO</th>
+                  <th scope="col" className="border-b border-bd py-2 font-semibold">Bloco</th>
+                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">{me ? 'Acerto' : 'Acerto líquido'}</th>
+                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">Itens</th>
+                  <th scope="col" className="border-b border-bd py-2 text-right font-semibold">Projeção</th>
                 </tr>
               </thead>
               <tbody className="num">
@@ -155,7 +155,7 @@ function Benchmark() {
         </Cartao>
 
         <Cartao aria-labelledby="h-pront" className="flex flex-col gap-4 p-6">
-          <h2 id="h-pront" className="m-0 text-[15px] font-bold">
+          <h2 id="h-pront" className="m-0 font-titulo text-[15px] font-bold">
             Prontidão
           </h2>
           <div className="flex items-center gap-[18px]">
@@ -178,7 +178,7 @@ function Benchmark() {
 
       <Cartao aria-labelledby="h-corte" className="flex flex-wrap items-center gap-4 px-5 py-4">
         <div className="flex min-w-[260px] flex-1 flex-col gap-1">
-          <h2 id="h-corte" className="m-0 text-[15px] font-bold">
+          <h2 id="h-corte" className="m-0 font-titulo text-[15px] font-bold">
             Notas de corte de referência
           </h2>
           <span className="text-[13px] text-mu">Você cadastra a partir do resultado oficial; a de maior ano é a usada no Benchmark.</span>
@@ -261,7 +261,7 @@ function Anel({ valor }: { valor: number | null }) {
     <svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label={valor === null ? 'Prontidão sem valor' : `Prontidão ${Math.round(valor * 100)}%`} className="shrink-0">
       <circle cx="60" cy="60" r={r} fill="none" strokeWidth="12" style={{ stroke: 'var(--neutro-bg)' }} />
       {valor !== null && <circle className="an-anel" cx="60" cy="60" r={r} fill="none" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${circ * valor} ${circ}`} transform="rotate(-90 60 60)" style={{ stroke: 'var(--ok)' }} />}
-      <text x="60" y="68" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="26" fontWeight="700" style={{ fill: 'var(--tx)' }}>
+      <text x="60" y="68" textAnchor="middle" className="num" fontSize="26" fontWeight="700" style={{ fill: 'var(--tx)' }}>
         {valor === null ? '—' : `${Math.round(valor * 100)}%`}
       </text>
     </svg>
@@ -319,7 +319,7 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
       )}
       <Cartao aria-labelledby="h-blocos" className="flex flex-col gap-3 px-6 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="h-blocos" className="m-0 text-[15px] font-bold">
+          <h2 id="h-blocos" className="m-0 font-titulo text-[15px] font-bold">
             {me ? 'Acerto' : 'Acerto líquido'} por semana, por bloco
           </h2>
           <span className="text-[13px] text-mu">semana fechada de segunda a domingo</span>
@@ -328,7 +328,7 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
       </Cartao>
       <Cartao aria-labelledby="h-disc" className="overflow-hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pt-4 pb-2.5">
-          <h2 id="h-disc" className="m-0 text-[15px] font-bold">
+          <h2 id="h-disc" className="m-0 font-titulo text-[15px] font-bold">
             Por disciplina · últimos 28 dias
           </h2>
           <span className="text-[13px] text-mu">variação contra os 28 dias anteriores</span>
@@ -337,10 +337,10 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs tracking-[0.5px] text-mu">
-                <th scope="col" className="border-b border-bd px-5 py-2 font-semibold">DISCIPLINA</th>
-                <th scope="col" className="w-2/5 border-b border-bd px-3 py-2 font-semibold">{me ? 'ACERTO' : 'ACERTO LÍQUIDO'}</th>
-                <th scope="col" className="border-b border-bd px-3 py-2 text-right font-semibold">VARIAÇÃO</th>
-                <th scope="col" className="border-b border-bd px-5 py-2 text-right font-semibold">QUESTÕES</th>
+                <th scope="col" className="border-b border-bd px-5 py-2 font-semibold">Disciplina</th>
+                <th scope="col" className="w-2/5 border-b border-bd px-3 py-2 font-semibold">{me ? 'Acerto' : 'Acerto líquido'}</th>
+                <th scope="col" className="border-b border-bd px-3 py-2 text-right font-semibold">Variação</th>
+                <th scope="col" className="border-b border-bd px-5 py-2 text-right font-semibold">Questões</th>
               </tr>
             </thead>
             <tbody>
@@ -406,7 +406,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
     .join(', ')
   return (
     <svg viewBox="0 0 880 230" width="100%" role="img" aria-label={`${d.formato === 'me' ? 'Acerto' : 'Acerto líquido'} semanal: ${resumo}`} className="block max-h-[260px]">
-      <g fontFamily="JetBrains Mono, monospace" fontSize="11" style={{ fill: 'var(--mu)' }}>
+      <g className="num" fontSize="11" style={{ fill: 'var(--mu)' }}>
         {marcas.map((m) => (
           <g key={m}>
             <line x1={X0} y1={y(m)} x2={X1} y2={y(m)} style={{ stroke: 'var(--bd)' }} />
@@ -459,16 +459,16 @@ function QuadroErros({ d }: { d: PainelErros }) {
   const max = Math.max(...d.linhas.flatMap((l) => Object.values(l.causas) as number[]))
   const nome = (c: Causa) => NOMES_CAUSAS[c]
   const cards = [
-    x.causaPrincipal && { rotulo: 'CAUSA QUE MAIS PESA', titulo: `${nome(x.causaPrincipal.causa)} · ${Math.round(x.causaPrincipal.pct * 100)}%`, texto: `${x.causaPrincipal.n} de ${d.total} erros dos últimos 28 dias.` },
-    x.concentracao && { rotulo: 'MAIOR CONCENTRAÇÃO', titulo: `${nome(x.concentracao.causa)} em ${x.concentracao.disciplina}`, texto: `${x.concentracao.n} de ${x.concentracao.totalDisciplina} erros dessa disciplina.` },
-    x.subiu && { rotulo: 'SUBIU EM RELAÇÃO AOS 28 DIAS ANTERIORES', titulo: nome(x.subiu.causa), texto: `De ${x.subiu.de} para ${x.subiu.para} erros.` }
+    x.causaPrincipal && { rotulo: 'Causa que mais pesa', titulo: `${nome(x.causaPrincipal.causa)} · ${Math.round(x.causaPrincipal.pct * 100)}%`, texto: `${x.causaPrincipal.n} de ${d.total} erros dos últimos 28 dias.` },
+    x.concentracao && { rotulo: 'Maior concentração', titulo: `${nome(x.concentracao.causa)} em ${x.concentracao.disciplina}`, texto: `${x.concentracao.n} de ${x.concentracao.totalDisciplina} erros dessa disciplina.` },
+    x.subiu && { rotulo: 'Subiu em relação aos 28 dias anteriores', titulo: nome(x.subiu.causa), texto: `De ${x.subiu.de} para ${x.subiu.para} erros.` }
   ].filter(Boolean) as { rotulo: string; titulo: string; texto: string }[]
   return (
     <>
       <div className="grid grid-cols-3 gap-3.5">
         {cards.map((c) => (
           <Cartao key={c.rotulo} className="flex flex-col gap-1.5 px-[18px] py-4">
-            <span className="num text-[11px] font-medium tracking-[1.2px] text-mu">{c.rotulo}</span>
+            <span className="num text-[11px] font-medium text-mu">{c.rotulo}</span>
             <b className="font-titulo text-lg">{c.titulo}</b>
             <span className="text-[13px] leading-normal text-mu">{c.texto}</span>
           </Cartao>
@@ -476,7 +476,7 @@ function QuadroErros({ d }: { d: PainelErros }) {
       </div>
       <Cartao aria-labelledby="h-mapa" className="overflow-hidden">
         <div className="flex flex-wrap items-baseline justify-between gap-3 px-5 pt-4 pb-2.5">
-          <h2 id="h-mapa" className="m-0 text-[15px] font-bold">
+          <h2 id="h-mapa" className="m-0 font-titulo text-[15px] font-bold">
             Causas × disciplina
           </h2>
           <span className="text-[13px] text-mu">número de erros; quanto mais forte a cor, mais erros · {d.total} no total</span>
@@ -540,17 +540,17 @@ function Jornada() {
   }, [dados])
   if (!dados) return <div aria-busy="true" className="h-64" />
   const numeros = [
-    { r: 'SEQUÊNCIA ATUAL', v: `${dados.sequencia} ${dados.sequencia === 1 ? 'dia' : 'dias'}`, t: `hoje: ${dados.minutosHoje} de 30 min`, ouro: true },
-    { r: 'MAIOR SEQUÊNCIA', v: `${dados.maiorSequencia.dias} ${dados.maiorSequencia.dias === 1 ? 'dia' : 'dias'}`, t: dados.maiorSequencia.inicio ? `de ${dataBR(dados.maiorSequencia.inicio).slice(0, 5)} a ${dataBR(dados.maiorSequencia.fim!).slice(0, 5)}` : 'ainda sem sequência' },
-    { r: 'DIAS ESTUDADOS', v: String(dados.diasEstudados), t: `de ${dados.dias.length} nos últimos 12 meses` },
-    { r: 'HORAS NO ANO', v: `${Math.round(dados.horas)} h`, t: dados.diasEstudados ? `média de ${Math.floor(dados.horas / dados.diasEstudados)}h${String(Math.round(((dados.horas / dados.diasEstudados) % 1) * 60)).padStart(2, '0')} por dia estudado` : 'sem dias estudados' }
+    { r: 'Sequência atual', v: `${dados.sequencia} ${dados.sequencia === 1 ? 'dia' : 'dias'}`, t: `hoje: ${dados.minutosHoje} de 30 min`, ouro: true },
+    { r: 'Maior sequência', v: `${dados.maiorSequencia.dias} ${dados.maiorSequencia.dias === 1 ? 'dia' : 'dias'}`, t: dados.maiorSequencia.inicio ? `de ${dataBR(dados.maiorSequencia.inicio).slice(0, 5)} a ${dataBR(dados.maiorSequencia.fim!).slice(0, 5)}` : 'ainda sem sequência' },
+    { r: 'Dias estudados', v: String(dados.diasEstudados), t: `de ${dados.dias.length} nos últimos 12 meses` },
+    { r: 'Horas no ano', v: `${Math.round(dados.horas)} h`, t: dados.diasEstudados ? `média de ${Math.floor(dados.horas / dados.diasEstudados)}h${String(Math.round(((dados.horas / dados.diasEstudados) % 1) * 60)).padStart(2, '0')} por dia estudado` : 'sem dias estudados' }
   ]
   return (
     <>
       <div className="grid grid-cols-4 gap-3.5">
         {numeros.map((n) => (
           <Cartao key={n.r} className="flex flex-col gap-1 px-[18px] py-4">
-            <span className="num text-[11px] font-medium tracking-[1.2px] text-mu">{n.r}</span>
+            <span className="num text-[11px] font-medium text-mu">{n.r}</span>
             <b className={cx('num text-[28px] tracking-[-1px]', n.ouro && 'text-gold-tx')}>{n.v}</b>
             <span className="text-[13px] text-mu">{n.t}</span>
           </Cartao>
@@ -558,12 +558,12 @@ function Jornada() {
       </div>
       <Cartao aria-labelledby="h-mapa" className="flex flex-col gap-3 px-6 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="h-mapa" className="m-0 text-[15px] font-bold">
+          <h2 id="h-mapa" className="m-0 font-titulo text-[15px] font-bold">
             Minutos estudados por dia
           </h2>
           <span className="text-[13px] text-mu">sessões, baterias, simulados e Arena</span>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overflow-y-hidden pb-1">
           <div role="img" aria-label={`Mapa de calor: ${dados.diasEstudados} dias estudados em ${dados.dias.length}`} className="flex w-max flex-col gap-1.5">
             <div className="num flex gap-[3px] pl-[34px] text-[11px] text-mu">
               {semanas.map((s, i) => {
@@ -590,7 +590,7 @@ function Jornada() {
                     <span
                       key={d.dia}
                       title={`${dataBR(d.dia)} · ${d.minutos} min`}
-                      className="box-border h-[13px] w-[13px] rounded-[3px]"
+                      className="box-border h-[13px] w-[13px] rounded"
                       style={{ background: CALOR[d.calor], outline: d.dia === dados.hoje ? '2px solid var(--tx)' : undefined, outlineOffset: -1 }}
                     />
                   ))}
@@ -604,7 +604,7 @@ function Jornada() {
           <span className="inline-flex items-center gap-1">
             menos
             {CALOR.map((c, i) => (
-              <span key={i} title={FAIXAS[i]} className="h-[13px] w-[13px] rounded-[3px]" style={{ background: c }} />
+              <span key={i} title={FAIXAS[i]} className="h-[13px] w-[13px] rounded" style={{ background: c }} />
             ))}
             mais · {FAIXAS.join(', ')}
           </span>
@@ -649,7 +649,7 @@ function Favoritas() {
             type="button"
             aria-pressed={filtro === e}
             onClick={() => setFiltro(e)}
-            className={cx('h-8 cursor-pointer rounded-2xl border px-3 text-[13px] font-semibold', filtro === e ? 'border-gold bg-gold-bg text-gold-tx' : 'border-bd bg-sf text-tx hover:bg-bg')}
+            className={cx('h-8 cursor-pointer rounded-2xl border px-3 text-[13px] font-semibold', filtro === e ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-sf text-tx hover:bg-hv')}
           >
             {e === null ? 'Todas' : `#${e}`}{' '}
             <span className="num font-medium">{e === null ? dados.length : dados.filter((f) => f.etiquetas.includes(e)).length}</span>
@@ -668,13 +668,13 @@ function Favoritas() {
                 type="button"
                 aria-label="Tirar dos favoritos"
                 onClick={() => void pf('favoritaMarcar', f.id, false).then(recarregar).catch(falhou)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-gold-tx hover:bg-bg"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-gold-tx hover:bg-hv"
               >
                 <Star size={18} fill="currentColor" aria-hidden />
               </button>
             </div>
             <h2 className="m-0 font-titulo text-base leading-snug font-bold">{f.topico ?? f.disciplina}</h2>
-            {f.bizu ? <p className="m-0 line-clamp-4 rounded-lg bg-bg px-3 py-2.5 text-[13px] leading-normal whitespace-pre-line">{f.bizu}</p> : <p className="m-0 text-[13px] text-mu">Sem Bizu neste bloco. Escreva um no menu … do bloco, na Semana.</p>}
+            {f.bizu ? <p className="m-0 line-clamp-4 rounded-lg bg-sf2 px-3 py-2.5 text-[13px] leading-normal whitespace-pre-line">{f.bizu}</p> : <p className="m-0 text-[13px] text-mu">Sem Bizu neste bloco. Escreva um no menu … do bloco, na Semana.</p>}
             <div className="flex flex-wrap items-center gap-1.5">
               {editando === f.id ? (
                 <form
@@ -692,7 +692,7 @@ function Favoritas() {
               ) : (
                 <>
                   {f.etiquetas.map((g) => (
-                    <span key={g} className="rounded-[10px] border border-bd px-2 py-0.5 text-xs text-mu">
+                    <span key={g} className="rounded border border-bd px-2 py-0.5 text-xs text-mu">
                       #{g}
                     </span>
                   ))}

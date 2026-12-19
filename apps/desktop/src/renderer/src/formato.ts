@@ -9,7 +9,7 @@ export function horas(min: number): string {
 }
 
 const DIAS = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO']
-const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 /** Partes da data/hora em São Paulo. */
 export function partesSP(d: Date): { ano: number; mes: number; dia: number; semana: number; hora: string } {
@@ -19,13 +19,13 @@ export function partesSP(d: Date): { ano: number; mes: number; dia: number; sema
   return { ano: +p.year!, mes: +p.month!, dia: +p.day!, semana, hora: `${p.hour}:${p.minute}` }
 }
 
-/** "SEGUNDA · 14 DEZ 2026 · 07:42" */
+/** "SEGUNDA · 14 dez 2026 · 07:42" */
 export function cabecalhoData(d: Date): string {
   const p = partesSP(d)
   return `${DIAS[p.semana]} · ${p.dia} ${MESES[p.mes - 1]} ${p.ano} · ${p.hora}`
 }
 
-/** "14 DEZ · 09:10" */
+/** "14 dez · 09:10" */
 export function dataCurta(d: Date): string {
   const p = partesSP(d)
   return `${p.dia} ${MESES[p.mes - 1]} · ${p.hora}`
@@ -91,3 +91,6 @@ export function deCampo(v: string): string {
   const [hh, mm] = (h ?? '00:00').split(':').map(Number)
   return new Date(Date.parse(inicioDoDiaUTC(d!)) + ((hh ?? 0) * 60 + (mm ?? 0)) * 60_000).toISOString()
 }
+
+/** "SEXTA · 18 dez 2026" vira "Sexta · 18 dez 2026". */
+export const frase = (s: string): string => s.charAt(0) + s.slice(1).toLowerCase()

@@ -220,8 +220,8 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
         })
         try {
           // preferências de tela acompanham a pessoa; o resto é de cada perfil
-          const { tema, barraRecolhida } = await lerConfig(banco)
-          await salvarConfig(novo, { tema, barraRecolhida })
+          const { tema, cor, barraRecolhida } = await lerConfig(banco)
+          await salvarConfig(novo, { tema, cor, barraRecolhida })
           await antesDeFechar?.()
           salvarRegistro(raiz, outro)
         } catch (e) {

@@ -34,14 +34,14 @@ function Versao({ v }: { v: VersaoListada }) {
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-2">
           <h2 className="num m-0 text-[15px] font-bold">{v.versao}</h2>
-          {v.nova && <span className="rounded-full bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx">nova</span>}
+          {v.nova && <span className="rounded bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx">nova</span>}
         </div>
         {v.data && <span className="text-xs text-mu">{dataDaVersao(v.data)}</span>}
       </div>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13.5px]">
         {v.itens.map((i) => (
           <li key={i.texto} className="grid grid-cols-[86px_1fr] items-baseline gap-2">
-            <span className={cx('w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold', TIPOS[i.tipo].cor)}>{TIPOS[i.tipo].nome}</span>
+            <span className={cx('w-fit rounded px-2 py-0.5 text-[11px] font-semibold', TIPOS[i.tipo].cor)}>{TIPOS[i.tipo].nome}</span>
             <span>{i.texto}</span>
           </li>
         ))}
@@ -72,7 +72,7 @@ export function Atualizacoes() {
 
   return (
     <>
-      <Titulo sobre="ATUALIZAÇÕES">O que há de novo</Titulo>
+      <Titulo>O que há de novo</Titulo>
 
       {estado.fase === 'pronta' && (
         <section role="status" className="flex flex-wrap items-center gap-[18px] rounded-xl border border-gold bg-gold-bg px-[18px] py-4">

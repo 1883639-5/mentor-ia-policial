@@ -38,7 +38,7 @@ export function Materiais() {
   return (
     <>
       <Titulo
-        sobre="MATERIAIS · SEUS PDFS E DOCUMENTOS"
+        sub="Seus PDFs e documentos"
         acao={
           // contagem e Reindexar são dos arquivos da pasta: não valem para os Bizus
           aba === 'bizus' ? undefined : <div className="flex flex-wrap items-center gap-3">
@@ -67,7 +67,7 @@ export function Materiais() {
       {indexador?.erro && <Cartao className="border-al px-4 py-3 text-sm text-al-tx">{indexador.erro}</Cartao>}
       <nav aria-label="Materiais" className="flex w-fit rounded-lg border border-bd bg-sf p-[3px]">
         {([['busca', 'Busca'], ['bizus', 'Bizus'], ['caderno', 'Cadernos .docx']] as const).map(([id, nome]) => (
-          <button key={id} type="button" aria-current={aba === id ? 'page' : undefined} onClick={() => setAba(id)} className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', aba === id ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}>
+          <button key={id} type="button" aria-current={aba === id ? 'page' : undefined} onClick={() => setAba(id)} className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', aba === id ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}>
             {nome}
           </button>
         ))}
@@ -168,7 +168,7 @@ function Busca({ pasta, pronto, indice }: { pasta: string; pronto: boolean; indi
 
       {precisam > 0 && indice && (
         <Cartao aria-labelledby="h-precisam" className="flex flex-col gap-2 px-5 py-4">
-          <h2 id="h-precisam" className="m-0 text-[15px] font-bold">
+          <h2 id="h-precisam" className="m-0 font-titulo text-[15px] font-bold">
             Precisam de você
           </h2>
           <p className="m-0 text-[13px] leading-normal text-mu">Esses arquivos ficaram fora da busca. Sem texto, o app não encontra nada neles.</p>

@@ -26,7 +26,7 @@ export function SeletorNivel({ nome, valor, onChange }: { nome: string; valor: n
             aria-label={`${v}: ${NIVEIS[v - 1]}`}
             title={NIVEIS[v - 1]}
             onClick={() => onChange(v)}
-            className={cx('num h-8 w-9 cursor-pointer rounded-md border text-[13px] font-bold', on ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-bg')}
+            className={cx('num h-8 w-9 cursor-pointer rounded-md border text-[13px] font-bold', on ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
           >
             {v}
           </button>
@@ -54,7 +54,7 @@ function CampoPasta({ rotulo, ajuda, valor, onChange }: { rotulo: string; ajuda:
     <div className="flex flex-col gap-2">
       <span className="text-sm font-semibold">{rotulo}</span>
       <div className="flex items-center gap-2">
-        <span className={cx('num flex h-10 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-bg px-3 text-[13px]', !valor && 'text-mu')}>{valor || 'Nenhuma pasta escolhida'}</span>
+        <span className={cx('num flex h-10 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-sf2 px-3 text-[13px]', !valor && 'text-mu')}>{valor || 'Nenhuma pasta escolhida'}</span>
         <Botao
           onClick={async () => {
             try {
@@ -115,7 +115,7 @@ export function Onboarding() {
   if (etapa === 0) return <EscolhaConcurso passos={etapas.length} aoContinuar={escolher} />
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-bg text-tx">
+    <div className="flex h-full flex-col overflow-y-auto fundo-pontos text-tx">
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-[22px] px-10 py-7">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -130,7 +130,7 @@ export function Onboarding() {
                 <li
                   key={nome}
                   aria-current={atual ? 'step' : undefined}
-                  className={cx('flex h-8 items-center gap-2 rounded-full border px-3 text-[13px] font-semibold', atual ? 'border-gold bg-gold-bg text-gold-tx' : feito ? 'border-bd text-ok-tx' : 'border-bd text-mu')}
+                  className={cx('flex h-8 items-center gap-2 rounded border px-3 text-[13px] font-semibold', atual ? 'border-gold bg-gold text-sobre-gold' : feito ? 'border-bd text-ok-tx' : 'border-bd text-mu')}
                 >
                   <span className="num text-xs font-bold">{feito ? '✓' : i + 1}</span>
                   {nome}
@@ -182,7 +182,7 @@ export function Onboarding() {
                       step={15}
                       value={minutos[i]}
                       onChange={(e) => setMinutos((m) => m.map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x)))}
-                      className="num h-8 w-20 rounded-md border border-bd bg-bg px-2 text-right text-sm font-bold text-tx"
+                      className="num h-8 w-20 rounded-md border border-bd bg-sf2 px-2 text-right text-sm font-bold text-tx"
                     />
                     <span className="w-6 text-xs text-mu">min</span>
                   </label>

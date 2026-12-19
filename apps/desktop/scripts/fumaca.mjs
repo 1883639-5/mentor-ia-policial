@@ -106,8 +106,40 @@ try {
   page.on('pageerror', (e) => erros.push(e.message))
   page.on('console', (m) => m.type() === 'error' && erros.push(m.text()))
 
+  // SPEC 8: todo texto ≥ 4,5:1, nas duas cores e nos dois temas. Devolve os textos abaixo disso na tela aberta.
+  const baixos = new Set()
+  const contrastesBaixos = (cor) => {
+    const html = document.documentElement
+    const antes = html.dataset.cor
+    const parado = document.createElement('style')
+    parado.textContent = '*{transition:none!important}'
+    document.head.append(parado)
+    html.dataset.cor = cor
+    const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    const rgb = (c) => (cv.clearRect(0, 0, 1, 1), (cv.fillStyle = c), cv.fillRect(0, 0, 1, 1), [...cv.getImageData(0, 0, 1, 1).data])
+    const lum = (c) => c.slice(0, 3).map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0)
+    const ruins = new Set()
+    for (const e of document.querySelectorAll('#root *, [role=dialog] *')) {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !e.checkVisibility({ opacityProperty: true }) || e.closest(':disabled')) continue
+      let f = e
+      let fundo = [0, 0, 0, 0]
+      while (f && fundo[3] < 255) (fundo = rgb(getComputedStyle(f).backgroundColor)), (f = f.parentElement)
+      const [a, b] = [lum(rgb(getComputedStyle(e).color)), lum(fundo)]
+      const k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      if (k < 4.5) ruins.add(`${k.toFixed(2)} "${e.textContent.trim().slice(0, 30)}" ${String(e.className).slice(0, 80)}`)
+    }
+    html.dataset.cor = antes
+    parado.remove()
+    return [...ruins]
+  }
+
   // real = troca o tema pelo atalho (o app inteiro muda); senão só o atributo (onboarding e paleta não têm o atalho).
+  // telas que o README mostra também em azul
+  const emAzul = new Set(['01-briefing-avaliacao', '10-configuracoes'])
+  // as outras do README, que também esperam os avisos sumirem
+  const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno'])
   const capturar = async (nome, real = true) => {
+    if (semAvisos.has(nome)) await page.waitForTimeout(4500) // os avisos de "Feito" somem em 4 s
     for (const tema of ['escuro', 'claro']) {
       if (tema === 'claro') {
         if (real) await page.keyboard.press('Control+Shift+L')
@@ -116,6 +148,14 @@ try {
       }
       await page.waitForTimeout(200)
       await page.screenshot({ path: join(saida, `${nome}-${tema}.png`) })
+      if (emAzul.has(nome)) {
+        await page.evaluate(() => (document.documentElement.dataset.cor = 'azul'))
+        await page.waitForTimeout(200)
+        await page.screenshot({ path: join(saida, `${nome}-azul-${tema}.png`) })
+        await page.evaluate(() => (document.documentElement.dataset.cor = 'amarelo'))
+        await page.waitForTimeout(200)
+      }
+      for (const cor of ['amarelo', 'azul']) for (const r of await page.evaluate(contrastesBaixos, cor)) baixos.add(`${nome} ${tema} ${cor}: ${r}`)
     }
     if (real) await page.keyboard.press('Control+Shift+L')
     else await page.evaluate(() => (document.documentElement.dataset.tema = 'escuro'))
@@ -297,11 +337,11 @@ try {
   await page.getByText('Certo ou Errado', { exact: true }).first().waitFor()
   await page.getByRole('button', { name: 'Certo', exact: true }).click()
   await page.getByText(/Errou\. O gabarito é Errado/).waitFor()
-  verificar((await page.getByText('PEGADINHA').count()) === 1, 'resposta errada mostra a pegadinha')
+  verificar((await page.getByText('Pegadinha').count()) === 1, 'resposta errada mostra a pegadinha')
   await capturar('02-arena-errou')
   await page.getByRole('button', { name: /Próximo card/ }).click()
   await page.getByRole('button', { name: /Mostrar resposta/ }).click()
-  await page.getByText('RESPOSTA', { exact: true }).waitFor()
+  await page.getByText('Resposta', { exact: true }).waitFor()
   await capturar('03-arena-pergunta')
   await page.getByRole('button', { name: /^Certeza/ }).click()
   await page.waitForTimeout(300)
@@ -766,6 +806,17 @@ try {
   const cfg = await page.evaluate(() => window.pf.configLer())
   verificar(cfg.ok && cfg.valor.tema === 'claro', 'Ctrl Shift L troca e grava o tema')
 
+  // Cor da interface (SPEC 8): escolhida em Configurações, muda na hora e fica gravada
+  verificar(cfg.valor.cor === 'amarelo', 'a cor padrão é o amarelo queimado')
+  await page.getByRole('button', { name: 'Configurações' }).click()
+  await page.getByRole('button', { name: 'Azul escuro' }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.cor === 'azul')
+  const cfgAzul = await page.evaluate(() => window.pf.configLer())
+  verificar(cfgAzul.ok && cfgAzul.valor.cor === 'azul' && cfgAzul.valor.tema === 'claro', 'Configurações troca e grava a cor, sem mexer no tema')
+  await page.screenshot({ path: join(saida, '00-config-azul-claro.png') })
+  await page.getByRole('button', { name: 'Amarelo queimado' }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.cor === 'amarelo')
+
   // Fase 2: meta da semana gerada e reforços do simulado
   const sem = await page.evaluate(() => window.pf.semanaLer())
   verificar(sem.ok && sem.valor.metaId !== null && sem.valor.itens.length > 0, `meta da semana gerada (${sem.ok ? sem.valor.itens.length : 0} itens)`)
@@ -959,11 +1010,12 @@ try {
   verificar([...porDia.values()].every((s) => s.size <= 2), 'nenhum dia passa de 2 matérias')
   const grupos = new Map()
   for (const i of crono.itens.filter((x) => x.grupo !== null)) grupos.set(i.grupo, [...(grupos.get(i.grupo) ?? []), i])
-  const par = [...grupos.values()].find((g) => g.length === 2 && g[1].activityType === 'questoes' && g[0].topicoId === g[1].topicoId)
+  // o bloco de hoje pode ser menor (só cabe o que resta do dia): vale conferir um bloco inteiro
+  const par = [...grupos.values()].find((g) => g.length === 2 && g[0].duracaoMin + g[1].duracaoMin === 120 && g[1].activityType === 'questoes' && g[0].topicoId === g[1].topicoId)
   if (par?.[0].duracaoMin !== 80) console.log('      blocos:', JSON.stringify([...grupos.values()].map((g) => g.map((i) => `${i.data} ${i.activityType} ${i.duracaoMin} ${i.topicoId}`))))
   verificar(!!par && par[0].duracaoMin === 80 && par[1].duracaoMin === 40, 'bloco de 2h com teoria (1h20) e questões (40 min) do mesmo tópico')
   verificar((await page.getByRole('group', { name: /^Bloco de / }).count()) > 0, 'a Semana mostra o quadro do bloco')
-  await page.getByText(/BLOCOS DE 2H/).waitFor()
+  await page.getByText(/blocos de 2h/i).waitFor()
   await capturar('03-semana-blocos')
 
   await page.keyboard.press('F1')
@@ -972,7 +1024,7 @@ try {
   await page.getByRole('heading', { name: 'Como o Mentor monta a semana' }).waitFor()
   await capturar('04-ajuda-artigo')
   await page.getByLabel('Buscar na ajuda').fill('reforço')
-  await page.getByText(/\d+ RESULTADOS?/).waitFor()
+  await page.getByText(/\d+ resultados?/i).waitFor()
   verificar((await page.getByRole('navigation', { name: 'Artigos da ajuda' }).getByRole('button', { name: /Reforços e prazos/ }).count()) === 1, 'a busca da Ajuda encontra "Reforços e prazos"')
   await capturar('05-ajuda-busca')
   await page.getByLabel('Buscar na ajuda').press('Enter')
@@ -996,7 +1048,7 @@ try {
   await page.getByRole('button', { name: 'Concurso', exact: true }).click()
   await page.getByRole('heading', { name: 'Agente de Polícia Federal', level: 1 }).waitFor()
   const pagConcursoPF = await page.getByRole('main').innerText()
-  verificar(/CONCURSO · POLÍCIA FEDERAL/.test(pagConcursoPF), 'Concurso: a página abre com o título do concurso do perfil PF')
+  verificar(/Polícia Federal/i.test(pagConcursoPF), 'Concurso: a página abre com o título do concurso do perfil PF')
   verificar(/Cebraspe/.test(pagConcursoPF) && /Certo ou Errado · erro anula acerto/.test(pagConcursoPF), 'Concurso: banca e forma de correção')
   verificar(/120 itens/.test(pagConcursoPF) && /em 3 blocos/.test(pagConcursoPF), 'Concurso: 120 itens em 3 blocos')
   verificar(/4h30/.test(pagConcursoPF) && /2 min e 15 s por item/.test(pagConcursoPF), 'Concurso: duração e tempo por item')
@@ -1080,7 +1132,7 @@ try {
   await page.getByRole('heading', { name: 'Policial Rodoviário Federal', level: 1 }).waitFor()
   const pagConcursoPRF = await page.getByRole('main').innerText()
   verificar(!/Agente|Polícia Federal/.test(pagConcursoPRF), 'Concurso: no PRF, nada da PF')
-  verificar(/CONCURSO · POLÍCIA RODOVIÁRIA FEDERAL/.test(pagConcursoPRF), 'Concurso: o PRF mostra a própria instituição')
+  verificar(/Polícia Rodoviária Federal/i.test(pagConcursoPRF), 'Concurso: o PRF mostra a própria instituição')
   verificar((await page.getByRole('heading', { name: 'Datas', exact: true }).count()) === 1 && /2 de março de 2030/.test(pagConcursoPRF), 'Concurso: datas do concurso.json, com o dia por extenso')
   verificar(pagConcursoPRF.indexOf('2 de março de 2030') < pagConcursoPRF.indexOf('10 de maio de 2030'), 'Concurso: datas em ordem cronológica')
   verificar(/Edital de teste, p\. 4/.test(pagConcursoPRF) && /Edital de teste, p\. 2/.test(pagConcursoPRF) && /Edital de teste, p\. 7/.test(pagConcursoPRF), 'Concurso: cada etapa, data e observação mostra a fonte (documento e página)')
@@ -1209,15 +1261,15 @@ try {
   verificar(true, 'Benchmark da PC-PR projeta acertos')
   await page.getByRole('button', { name: 'Desempenho', exact: true }).click()
   await page.getByRole('heading', { name: /^Acerto por semana/ }).waitFor()
-  verificar((await page.getByRole('columnheader', { name: 'ACERTO', exact: true }).count()) === 1, 'Desempenho da PC-PR mostra o acerto')
+  verificar((await page.getByRole('columnheader', { name: 'Acerto', exact: true }).count()) === 1, 'Desempenho da PC-PR mostra o acerto')
   await capturar('06-desempenho-me')
   // uma bateria de Certo ou Errado na PC-PR: o painel passa a oferecer os dois formatos
   const bateriaCE = await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'direito-penal', certas: 14, erradas: 4, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 4 }, duracaoMin: 20, source: 'manual', formato: 'ce' }))
   verificar(bateriaCE.ok && bateriaCE.valor.resultado.formato === 'ce' && bateriaCE.valor.resultado.L === 10, 'na PC-PR, uma bateria pode ser de Certo ou Errado')
   await page.keyboard.press('Control+7')
   await page.getByRole('heading', { name: 'Histórico', exact: true }).waitFor()
-  await page.getByText('ACERTO · MÚLTIPLA ESCOLHA').waitFor()
-  verificar((await page.getByText('LÍQUIDO · CERTO OU ERRADO').count()) === 1, 'Histórico mostra um quadro por formato')
+  await page.getByText('Acerto · múltipla escolha').waitFor()
+  verificar((await page.getByText('Líquido · certo ou errado').count()) === 1, 'Histórico mostra um quadro por formato')
   await capturar('07-historico-formatos')
   await page.keyboard.press('Control+5')
   await page.getByRole('button', { name: 'Desempenho', exact: true }).click()
@@ -1372,6 +1424,7 @@ try {
     await janela.getByRole('button', { name: 'Fechar' }).click()
   } else verificar(false, 'havia um bloco sem assunto para o Bizu')
 
+  verificar(baixos.size === 0, `contraste ≥ 4,5:1 nas duas cores e nos dois temas${baixos.size ? ':\n        ' + [...baixos].join('\n        ') : ''}`)
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)
 } catch (e) {
   falhas.push(String(e))

@@ -472,3 +472,11 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **SPEC** — a seção 7 ganhou as tabelas `bizus`, `bizu_paginas` e `caderno_erros` (esta faltava desde a 0.5.0), e a 2.1, a pasta dos PDFs exportados.
 - **Ajuda** — o artigo de Materiais passou a citar a aba Bizus e a apontar para o artigo do Bizu.
 - **Novidades** — a 0.6.0 está no topo de `novidades.json`, sem data: o `pnpm lancar` põe a do dia. A versão do `package.json` continua 0.5.0 até lá.
+
+## Redesign Divisa (0.7.0, 2026-12-19)
+
+- **Escolha** — três direções em prévia (Divisa, Viatura, Inquérito); o usuário ficou com a Divisa, descartou o verde-oliva e pediu amarelo queimado e azul escuro à escolha em Configurações. Na aprovação, pediu para **manter o anel** do cronômetro (a prévia trocava por divisas).
+- **Tokens com os nomes antigos** — `--gold` passou a ser "a cor escolhida" em vez de ganhar outro nome: as telas já usam essas classes, e renomear tudo só aumentaria a mudança.
+- **Cor como o tema** — é preferência da pessoa, não do concurso: `GerenciadorDePerfis.trocar` copia `tema`, `cor` e `barraRecolhida`.
+- **Bizu e PDFs** — seguem em Inter e Plus Jakarta Sans, para o editor continuar igual ao PDF que sai dele.
+- **Fumaça** — mede o contraste de todo texto visível nas duas cores e nos dois temas, em cada captura, e confere a troca de cor. A checagem do bloco de 2h passou a procurar um bloco inteiro: à tarde, o bloco de hoje sai menor (só cabe o que resta do dia) e a checagem antiga falhava sem haver defeito.

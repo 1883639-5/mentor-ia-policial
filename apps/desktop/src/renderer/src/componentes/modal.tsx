@@ -32,7 +32,7 @@ export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: s
       <div ref={caixa} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: largura }} className="an-caixa flex max-w-full flex-col gap-3.5 rounded-xl border border-bd bg-sf p-5 shadow-sombra">
         <div className="flex items-center justify-between gap-3">
           <h2 className="m-0 font-titulo text-[17px] font-bold">{titulo}</h2>
-          <button type="button" aria-label="Fechar" onClick={onFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-bg hover:text-tx">
+          <button type="button" aria-label="Fechar" onClick={onFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
             <X size={16} aria-hidden />
           </button>
         </div>

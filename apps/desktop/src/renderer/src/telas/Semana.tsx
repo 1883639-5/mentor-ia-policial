@@ -14,7 +14,7 @@ import { useEstado } from '../estado'
 import { horas } from '../formato'
 import { atrasado, chipItem, DIAS_CURTOS, DIAS_LONGOS, detalheItem, rotuloItem, SIGLAS_DIA } from '../itens'
 
-const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const LEGENDA: Pick<ItemSemana, 'kind' | 'activityType'>[] = [
   { kind: 'activity', activityType: 'teoria' },
   { kind: 'activity', activityType: 'questoes' },
@@ -106,7 +106,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
         }}
         onDragEnd={() => setArrastando(null)}
         className={cx(
-          'flex min-w-0 flex-col gap-[3px] rounded-[7px] border px-1.5 py-[7px]',
+          'flex min-w-0 flex-col gap-[3px] rounded border px-1.5 py-[7px]',
           reforco ? 'border-al bg-al-bg' : i.kind === 'deepening' ? 'border-dashed border-bd bg-transparent' : 'border-bd bg-sf',
           !feito && 'cursor-grab',
           brilha && 'an-brilho',
@@ -115,7 +115,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
         )}
       >
         <div className="flex items-start justify-between gap-1">
-          <span className={cx('rounded-full px-1.5 py-px text-[10px] font-semibold whitespace-nowrap', chipItem(i))}>{rotuloItem(i, true)}</span>
+          <span className={cx('rounded px-1.5 py-px text-[10px] font-semibold whitespace-nowrap', chipItem(i))}>{rotuloItem(i, true)}</span>
           {feito ? (
             <Check size={14} strokeWidth={2.4} className="text-ok-tx" aria-label="feito" />
           ) : (
@@ -124,7 +124,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
               aria-label={`Ações: ${nome}`}
               aria-expanded={menu}
               onClick={() => setMenu(!menu)}
-              className="-mt-0.5 -mr-0.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-mu hover:bg-bg hover:text-tx"
+              className="-mt-0.5 -mr-0.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-mu hover:bg-hv hover:text-tx"
             >
               <MoreHorizontal size={14} aria-hidden />
             </button>
@@ -144,16 +144,16 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
 
       {menu && (
         <div role="menu" aria-label={nome} className="absolute top-8 right-0 z-20 flex w-52 flex-col gap-1 rounded-lg border border-bd bg-sf p-2 shadow-sombra">
-          <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.concluir(i.id, true))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+          <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.concluir(i.id, true))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-hv">
             <Check size={14} aria-hidden /> Marcar como feito
           </button>
           {i.kind !== 'deepening' && (
-            <button role="menuitem" type="button" onClick={() => (setMenu(false), abrirBizu(i.topicoId ? { topicoId: i.topicoId } : { metaItemId: i.id, disciplinaId: i.disciplinaId!, disciplina: titulo }))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+            <button role="menuitem" type="button" onClick={() => (setMenu(false), abrirBizu(i.topicoId ? { topicoId: i.topicoId } : { metaItemId: i.id, disciplinaId: i.disciplinaId!, disciplina: titulo }))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-hv">
               <Lightbulb size={14} aria-hidden /> Bizu
             </button>
           )}
           {i.kind !== 'deepening' && (
-            <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.favoritar(i.id, !i.favorita))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+            <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.favoritar(i.id, !i.favorita))} className="flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-hv">
               <Star size={14} fill={i.favorita ? 'currentColor' : 'none'} aria-hidden /> {i.favorita ? 'Tirar dos favoritos' : 'Favoritar'}
             </button>
           )}
@@ -169,7 +169,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
                   disabled={data === i.data}
                   aria-label={`Mover para ${DIAS_LONGOS[k]}`}
                   onClick={() => (setMenu(false), acoes.mover(i.id, data, 99))}
-                  className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-bg disabled:cursor-default disabled:opacity-40"
+                  className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40"
                 >
                   {d}
                 </button>
@@ -177,7 +177,7 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
             })}
           </div>
           {!reforco && (
-            <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.mover(i.id, null, 0))} className="mt-1 flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-bg">
+            <button role="menuitem" type="button" onClick={() => (setMenu(false), acoes.mover(i.id, null, 0))} className="mt-1 flex h-8 cursor-pointer items-center gap-2 rounded border-0 bg-transparent px-2 text-left text-[13px] text-tx hover:bg-hv">
               Mandar para a bandeja
             </button>
           )}
@@ -217,7 +217,7 @@ function Prioridades({ s, agora }: { s: DadosSemana; agora: string }) {
                 <div key={i.id} className="flex items-center gap-2.5 border-t border-bd py-2">
                   <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={cx('rounded-full px-1.5 py-px text-[10px] font-semibold', chipItem(i))}>{rotuloItem(i, true)}</span>
+                      <span className={cx('rounded px-1.5 py-px text-[10px] font-semibold', chipItem(i))}>{rotuloItem(i, true)}</span>
                       <span className="text-[13px] font-semibold">{i.kind === 'deepening' ? 'Você escolhe' : i.disciplina}</span>
                     </div>
                     <span className={cx('text-xs', atrasado(i, s.hoje) || i.kind === 'reinforcement' ? 'text-al-tx' : 'text-mu')}>
@@ -325,14 +325,14 @@ export function Semana() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <span className="num text-xs font-medium tracking-[1.5px] text-mu">
-            SEMANA {intervalo(s.semanaInicio)}
-            {ciclo && ` · CICLO · VOLTA ${ciclo.volta}`}
-            {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'LIVRE' : 'MENTOR ESCOLHE'}`}
-            {s.planejamento?.blocoMin && ` · BLOCOS DE ${duracaoCurta(s.planejamento.blocoMin).toUpperCase()}`}
-            {s.planejamento?.maxMateriasDia && ` · ATÉ ${s.planejamento.maxMateriasDia} ${s.planejamento.maxMateriasDia === 1 ? 'MATÉRIA' : 'MATÉRIAS'} POR DIA`}
-          </span>
           <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Meta da semana</h1>
+          <span className="num text-[15px] text-mu">
+            Semana {intervalo(s.semanaInicio)}
+            {ciclo && ` · ciclo, volta ${ciclo.volta}`}
+            {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'livre' : 'o Mentor escolhe'}`}
+            {s.planejamento?.blocoMin && ` · blocos de ${duracaoCurta(s.planejamento.blocoMin)}`}
+            {s.planejamento?.maxMateriasDia && ` · até ${s.planejamento.maxMateriasDia} ${s.planejamento.maxMateriasDia === 1 ? 'matéria' : 'matérias'} por dia`}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-3.5">
           <div className="flex min-w-[180px] flex-col gap-1.5">
@@ -350,7 +350,7 @@ export function Semana() {
                 type="button"
                 aria-pressed={visao === v}
                 onClick={() => setVisao(v)}
-                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold', visao === v ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold', visao === v ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {v === 'calendario' ? 'Calendário' : 'Prioridades'}
               </button>
@@ -364,7 +364,7 @@ export function Semana() {
       </header>
 
       {s.modoAtraso && (
-        <section aria-label="Modo Atraso" className="flex flex-wrap items-center gap-4 rounded-[10px] border border-gold bg-gold-bg px-[18px] py-3.5">
+        <section aria-label="Modo Atraso" className="flex flex-wrap items-center gap-4 rounded border border-gold bg-gold-bg px-[18px] py-3.5">
           <Clock size={24} className="text-gold-tx" aria-hidden />
           <div className="flex min-w-[300px] flex-1 flex-col gap-1">
             <strong className="font-titulo text-[15px] text-gold-tx">Modo Atraso ligado</strong>
@@ -386,7 +386,7 @@ export function Semana() {
           {ciclo && <FaixaCiclo c={ciclo} onAjustar={() => setAjustando(true)} />}
           <div className="flex flex-wrap items-center gap-1.5">
             {LEGENDA.map((l) => (
-              <span key={`${l.kind}-${l.activityType}`} className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', chipItem(l))}>
+              <span key={`${l.kind}-${l.activityType}`} className={cx('rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(l))}>
                 {rotuloItem({ ...l, nivelReforco: null }, true)}
               </span>
             ))}
@@ -407,12 +407,12 @@ export function Semana() {
                   onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAlvo(null)}
                   onDrop={soltar(d.data)}
                   className={cx(
-                    'flex min-h-[300px] min-w-0 flex-col gap-1.5 rounded-[10px] px-1.5 py-2',
-                    sobreEste ? 'border-2 border-dashed border-gold bg-gold-bg' : hoje ? 'border-2 border-gold bg-bg' : 'border border-bd bg-bg'
+                    'flex min-h-[300px] min-w-0 flex-col gap-1.5 rounded px-1.5 py-2',
+                    sobreEste ? 'border-2 border-dashed border-gold bg-gold-bg' : hoje ? 'border-2 border-gold bg-sf2' : 'border border-bd bg-sf2'
                   )}
                 >
                   <div className="flex items-baseline justify-between gap-1 px-0.5">
-                    <span className={cx('num text-[11px] font-bold tracking-[1px]', hoje ? 'text-gold-tx' : 'text-mu')}>{SIGLAS_DIA[k]}</span>
+                    <span className={cx('num text-[11px] font-bold', hoje ? 'text-gold-tx' : 'text-mu')}>{SIGLAS_DIA[k]}</span>
                     <span className="num text-lg font-bold">{Number(d.data.slice(8))}</span>
                   </div>
                   <span className="num px-0.5 text-[11px] font-medium text-mu">
@@ -454,7 +454,7 @@ export function Semana() {
             onDragOver={sobre('bandeja')}
             onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setAlvo(null)}
             onDrop={soltar(null)}
-            className={cx('flex flex-wrap items-stretch gap-2 rounded-[10px] border p-3', alvo === 'bandeja' && arrastando ? 'border-2 border-dashed border-gold bg-gold-bg' : 'border-bd bg-sf')}
+            className={cx('flex flex-wrap items-stretch gap-2 rounded border p-3', alvo === 'bandeja' && arrastando ? 'border-2 border-dashed border-gold bg-gold-bg' : 'border-bd bg-sf')}
           >
             <div className="flex w-[180px] flex-col gap-1">
               <h2 className="m-0 font-titulo text-[15px] font-bold">Bandeja · {s.bandeja.length}</h2>
@@ -494,7 +494,7 @@ export function Semana() {
       )}
 
       {trava && (
-        <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded-[10px] border border-al bg-al-bg px-4 py-3 shadow-sombra">
+        <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded border border-al bg-al-bg px-4 py-3 shadow-sombra">
           <Lock size={20} className="flex-none text-al-tx" aria-hidden />
           <p className="m-0 text-sm leading-snug">
             <strong className="text-al-tx">Trava didática:</strong> {trava.replace(/^Trava didática:\s*/, '')}

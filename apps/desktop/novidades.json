@@ -1,5 +1,26 @@
 [
   {
+    "versao": "0.7.0",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "Visual novo em todas as telas, no claro e no escuro: fundo grafite, cantos retos, letra nova e uma só cor de destaque."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Você escolhe a cor da interface em Configurações, Aparência: amarelo queimado ou azul escuro. Vale para todos os concursos."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Barra no topo com o concurso aberto, o tempo do bloco, a busca e a troca de tema, em qualquer tela."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "O vermelho agora aparece só no que pede atenção: reforço, prazo, atraso, erro e nota abaixo da régua."
+      }
+    ]
+  },
+  {
     "versao": "0.6.0",
     "data": "2026-12-18",
     "itens": [

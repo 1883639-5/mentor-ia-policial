@@ -665,23 +665,28 @@ Validações no banco: `correct + wrong + blank > 0`; Σ `session_error_causes.c
 
 ## 8. Design system
 
-Mantido da v1, com ajustes.
+Direção **Divisa** (a partir da 0.7.0; prévia em `docs/design/previas/redesign/`): grafite, cantos retos, uma única cor de destaque e títulos em caixa alta na fonte Saira. Os valores ficam só em `apps/desktop/src/renderer/src/estilos.css`.
 
-| Token | Escuro (Operação Noturna) | Claro (Dossiê Oficial) | Uso |
-|---|---|---|---|
-| `--bg-canvas` | `#0B0E14` | `#F6F7F9` | Fundo da janela |
-| `--bg-surface` | `#131822` / borda `#222B3C` | `#FFFFFF` / borda `#E2E8F0` | Cards, timeline, painéis |
-| `--accent-gold` | `#D4AF37` | `#A67C00` | Ação principal, foco, meta batida |
-| `--accent-federal` | `#2563EB` | `#1E3A8A` | Progresso do edital, links, Teoria |
-| `--accent-alert` | `#E11D48` | `#BE123C` | Reforço expirando, Modo Atraso |
-| `--accent-success` | `#10B981` | `#047857` | Acima da régua, sequência ativa |
+**Cor da interface.** A pessoa escolhe em Configurações › Aparência entre **amarelo queimado** (padrão) e **azul escuro**. Cada cor funciona no tema claro e no escuro. A troca vale na hora e, como o tema, acompanha a pessoa ao trocar de concurso (`settings.cor`; `data-cor` e `data-tema` no `<html>`).
 
-- **Contraste:** todo par texto/fundo deve passar WCAG AA (4,5:1 para texto normal; 3:1 para texto grande e ícones). Pares medidos que **não** passam para texto normal: dourado claro `#A67C00` sobre `#F6F7F9` (3,56:1), azul federal `#2563EB` sobre `#131822` (3,44:1) e carmesim `#E11D48` sobre `#131822` (3,78:1). Usá-los como fundo de botão/selo com texto de contraste, em ícones, ou como texto só em tamanho ≥ 18,66 px negrito; para texto pequeno no escuro, clarear o tom (ex.: azul `#60A5FA`, carmesim `#FB7185`). Verificar todos os pares na Fase 1.
+| Token | Amarelo, escuro | Amarelo, claro | Azul, escuro | Azul, claro | Uso |
+|---|---|---|---|---|---|
+| `--bg` | `#141312` | `#eae9e6` | `#101315` | `#e6e9eb` | Fundo da janela, com malha de pontos |
+| `--sf` | `#211f1c` | `#ffffff` | `#1b2026` | `#ffffff` | Cartões, barra lateral e barra do topo |
+| `--sf2` | `#181715` | `#f3f2ef` | `#14181c` | `#f0f2f4` | Campos e blocos dentro de cartões |
+| `--gold` | `#c68d35` | `#b0771f` | `#486f9d` | `#1f3a5f` | Cor escolhida: ação principal, item selecionado, progresso |
+| `--gold-tx` | `#d6a456` | `#77500f` | `#a3bbd6` | `#1f3a5f` | A cor escolhida em texto e no foco |
+| `--al` | `#b5504a` | `#9f3530` | `#ab5543` | `#a3402f` | Tijolo: reforço, prazo, atraso, erro e abaixo da régua |
+
+- **Sem verde, sem neon:** "feito", "certo" e "acima da régua" usam a cor escolhida ou o texto normal, com visto ou palavra ao lado. O nome `--gold` ficou por história: é a cor escolhida, qualquer que seja. `--ok*` e `--fed*` continuam existindo e apontam para ela ou para neutros.
+- **Contraste:** todo texto passa de 4,5:1 (WCAG AA) nas duas cores e nos dois temas; o teste de fumaça mede em cada tela que captura.
 - Cor nunca é o único sinal: reforço expirando também tem ícone e texto ("expira em 14 h").
-- **Stack visual:** Tailwind CSS v4, shadcn/ui (blocos compatíveis de Origin UI e Magic UI são permitidos), `cmdk` (paleta `Ctrl+K`), **Motion** (todas as animações), `@dnd-kit/core`, Apache ECharts, Lucide.
-- **Fontes empacotadas localmente** (`@fontsource`), para funcionar off-line: Plus Jakarta Sans (títulos), Inter (texto), JetBrains Mono (cronômetro, códigos e notas).
-- **Referência Tallo/Tendra:** o Claude Code não conhece esses templates pelo nome. Colocar prints em `docs/design/referencias/` antes da Fase 1. Princípios: bordas de 1 px, alta densidade limpa, bandeja lateral arrastável para a timeline, sem efeitos de vidro ou gradientes genéricos.
-- Respeitar `prefers-reduced-motion` (a virada 3D vira troca simples).
+- **Casca:** barra lateral recolhível (72 ou 248 px) e barra do topo com o concurso aberto, o tempo do bloco, a busca e o tema.
+- O cronômetro mantém o **anel** de progresso.
+- **Stack visual:** Tailwind CSS v4, `cmdk` (paleta `Ctrl+K`), **Motion** (animações), Lucide.
+- **Fontes empacotadas localmente** (`@fontsource`), para funcionar off-line: Saira na interface. O texto do Bizu e os PDFs exportados continuam em Inter e Plus Jakarta Sans, mais as fontes à escolha no editor (4.8).
+- Bordas de 1 px, alta densidade limpa, sem efeitos de vidro nem gradientes. A linha de apoio vem abaixo do título, nunca uma etiqueta em caixa alta acima dele.
+- Respeitar `prefers-reduced-motion`.
 
 ---
 

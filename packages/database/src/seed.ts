@@ -23,6 +23,8 @@ export const CONFIG_PADRAO = {
   /** SPEC 6.21: formato padrão das questões, copiado do perfil ativo a cada abertura */
   formatoPadrao: 'ce' as 'ce' | 'me',
   tema:'escuro' as 'escuro' | 'claro',
+  /** SPEC 8: cor da interface; vale nos dois temas e em todos os perfis */
+  cor: 'amarelo' as 'amarelo' | 'azul',
   barraRecolhida: false,
   onboardingConcluido: false,
   ultimoBackupEm: '' as string,

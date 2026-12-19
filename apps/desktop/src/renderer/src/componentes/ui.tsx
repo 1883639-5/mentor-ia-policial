@@ -15,13 +15,13 @@ export function Botao({ variante = 'secundario', tamanho = 'md', className, type
     <button
       type={type}
       className={cx(
-        'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded font-semibold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         tamanho === 'lg' && 'h-11 px-5 text-[15px]',
         tamanho === 'md' && 'h-9 px-4 text-sm',
         tamanho === 'sm' && 'h-8 px-3 text-[13px]',
-        variante === 'primario' && 'bg-gold font-bold text-sobre-gold hover:brightness-110',
-        variante === 'secundario' && 'border border-bd bg-transparent text-tx hover:bg-bg',
-        variante === 'fantasma' && 'bg-transparent text-mu hover:bg-bg hover:text-tx',
+        variante === 'primario' && 'bg-gold text-sobre-gold hover:bg-gold-h',
+        variante === 'secundario' && 'border border-bd2 bg-transparent text-tx hover:bg-hv',
+        variante === 'fantasma' && 'bg-transparent text-mu hover:bg-hv hover:text-tx',
         variante === 'perigo' && 'border border-bd bg-transparent text-al-tx hover:bg-al-bg',
         className
       )}
@@ -32,18 +32,18 @@ export function Botao({ variante = 'secundario', tamanho = 'md', className, type
 
 export function Cartao({ children, className, ...p }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLElement>) {
   return (
-    <section className={cx('rounded-[10px] border border-bd bg-sf', className)} {...p}>
+    <section className={cx('cartao rounded border bg-sf', className)} {...p}>
       {children}
     </section>
   )
 }
 
-export function Titulo({ sobre, children, acao }: { sobre: string; children: ReactNode; acao?: ReactNode }) {
+export function Titulo({ sub, children, acao }: { sub?: string | undefined; children: ReactNode; acao?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1.5">
-        <span className="num text-xs font-medium tracking-[1.5px] text-mu">{sobre}</span>
-        <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">{children}</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="m-0 font-titulo text-[30px]">{children}</h1>
+        {sub && <span className="num text-[15px] text-mu">{sub}</span>}
       </div>
       {acao}
     </header>
@@ -63,7 +63,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onChange }
               type="button"
               aria-pressed={on}
               onClick={() => onChange(o.v)}
-              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold', on ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-tx hover:bg-bg')}
+              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
             >
               {o.r}
             </button>
@@ -80,4 +80,4 @@ export function lerInteiro(s: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-export const campoBase = 'h-[38px] rounded-md border border-bd bg-bg px-2.5 text-sm text-tx'
+export const campoBase = 'h-[38px] rounded border border-bd2 bg-sf2 px-2.5 text-sm text-tx'

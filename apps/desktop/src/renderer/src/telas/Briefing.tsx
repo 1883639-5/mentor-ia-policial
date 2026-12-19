@@ -7,7 +7,7 @@ import { pf } from '../api'
 import { chipItem, rotuloItem } from '../itens'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas } from '../formato'
+import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas, frase } from '../formato'
 import { registrosDoDia } from '../sessoes'
 import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
 
@@ -51,8 +51,8 @@ function Andamento({ c }: { c: NonNullable<ResumoMentor['andamento']>['itens'][n
     <div className="flex flex-col gap-1 border-t border-bd pt-2">
       <span className="text-[13px] leading-snug">{c.titulo}</span>
       <div className="flex items-center gap-2">
-        <div className="h-1.5 flex-1 rounded-full bg-neutro-bg" aria-hidden>
-          <div className={cx('h-1.5 rounded-full', cor)} style={{ width: `${fracao * 100}%` }} />
+        <div className="h-1.5 flex-1 rounded bg-neutro-bg" aria-hidden>
+          <div className={cx('h-1.5 rounded', cor)} style={{ width: `${fracao * 100}%` }} />
         </div>
         <span className="num text-xs text-mu">{c.real === null ? '—' : textoReal(c)}</span>
       </div>
@@ -140,8 +140,8 @@ export function Briefing() {
     <>
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <span className="num text-xs font-medium tracking-[1.5px] text-mu">{cabecalhoData(new Date())}</span>
           <h1 className="m-0 font-titulo text-[32px] font-extrabold tracking-[-0.6px]">Ordem do dia</h1>
+          <span className="num text-[15px] text-mu">{frase(cabecalhoData(new Date()))}</span>
         </div>
         <Botao variante="primario" tamanho="lg" onClick={iniciar}>
           <Play size={16} fill="currentColor" aria-hidden />
@@ -151,7 +151,7 @@ export function Briefing() {
       </header>
 
       {nova && (
-        <section aria-label="Avaliação da quinzena" className={cx('flex items-center gap-3.5 rounded-[10px] border bg-sf px-[18px] py-4', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
+        <section aria-label="Avaliação da quinzena" className={cx('flex items-center gap-3.5 rounded border bg-sf px-[18px] py-4', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
           <div className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-gold-bg text-gold-tx">
             <Coruja />
           </div>
@@ -173,7 +173,7 @@ export function Briefing() {
       )}
 
       {(!nova || fala.alerta) && (
-      <section aria-label="Recado do Inspetor Coruja" className={cx('flex items-center gap-3.5 rounded-[10px] border px-[18px] py-3.5', fala.alerta ? 'border-al bg-al-bg' : 'border-bd bg-sf')}>
+      <section aria-label="Recado do Inspetor Coruja" className={cx('flex items-center gap-3.5 rounded border px-[18px] py-3.5', fala.alerta ? 'border-al bg-al-bg' : 'border-bd bg-sf')}>
         <div className={cx('flex h-10 w-10 flex-none items-center justify-center rounded-full', fala.alerta ? 'bg-al text-sobre-al' : 'bg-gold-bg text-gold-tx')}>
           <Coruja />
         </div>
@@ -207,7 +207,7 @@ export function Briefing() {
                 <span className="num w-[22px] text-[13px] font-bold text-mu">{k + 1}º</span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', chipItem(b))}>{rotuloItem(b)}</span>
+                    <span className={cx('rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(b))}>{rotuloItem(b)}</span>
                     {nota && <span className={cx('text-[13px]', reforco && b.expiresAt && estadoReforco(b.expiresAt, agora).expirando ? 'text-al-tx' : 'text-mu')}>{nota}</span>}
                   </div>
                   <span className="text-[15px] font-semibold">{b.topico ?? b.disciplina}</span>
@@ -217,7 +217,7 @@ export function Briefing() {
                   type="button"
                   aria-label={`Marcar como feito: ${rotuloItem(b)}, ${b.disciplina}`}
                   onClick={() => concluir(b.id)}
-                  className="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-md border border-bd bg-transparent text-mu hover:bg-bg hover:text-ok-tx"
+                  className="flex h-9 w-9 flex-none cursor-pointer items-center justify-center rounded-md border border-bd bg-transparent text-mu hover:bg-hv hover:text-ok-tx"
                 >
                   <Check size={16} strokeWidth={2.2} aria-hidden />
                 </button>
@@ -292,8 +292,8 @@ export function Briefing() {
                     <span className="num text-[30px] font-bold">{motor.arena.devidos}</span>
                     <span className="text-sm text-mu">{motor.arena.devidos === 1 ? 'card vence hoje' : 'cards vencem hoje'}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-neutro-bg" aria-hidden>
-                    <div className="h-1.5 rounded-full bg-gold" style={{ width: `${Math.min(100, (motor.arena.minutosHoje / motor.arena.metaMin) * 100)}%` }} />
+                  <div className="h-1.5 rounded bg-neutro-bg" aria-hidden>
+                    <div className="h-1.5 rounded bg-gold" style={{ width: `${Math.min(100, (motor.arena.minutosHoje / motor.arena.metaMin) * 100)}%` }} />
                   </div>
                   <span className="text-xs text-mu">
                     {motor.arena.minutosHoje} de {motor.arena.metaMin} min hoje

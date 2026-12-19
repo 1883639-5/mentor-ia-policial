@@ -29,7 +29,7 @@ function PesoNaProva({ r }: { r: ResumoConcurso }) {
       <h2 className="m-0 font-titulo text-base font-bold">Peso na prova</h2>
       {r.blocos.map((b) => (
         <div key={b.id} className="flex flex-col gap-2">
-          <h3 className="num m-0 mt-1 text-[10.5px] font-medium uppercase tracking-[1.5px] text-mu">
+          <h3 className="num m-0 mt-1 text-[10.5px] font-medium uppercase text-mu">
             Bloco {b.id} · {b.itens} {r.prova?.rotulo ?? 'itens'}
           </h3>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -150,7 +150,7 @@ export function Concurso() {
   const doEdital = r.etapas.length > 0 || r.datas.length > 0 || r.observacoes.length > 0
   return (
     <>
-      <Titulo sobre={`CONCURSO · ${r.instituicao.toUpperCase()}`}>{r.titulo}</Titulo>
+      <Titulo sub={r.instituicao}>{r.titulo}</Titulo>
 
       {(r.banca || r.prova || r.duracao || r.conteudo) && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">

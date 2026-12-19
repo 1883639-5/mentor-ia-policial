@@ -1,10 +1,9 @@
-/** Marca do DelogoCon: um D com visto dourado sobre fundo escuro. Os traços são da marca, não do tema. */
+/** Marca do DelogoCon: um D com visto. Na interface segue o texto e a cor do tema; o ícone do Windows tem a sua própria arte. */
 export function Logo({ tamanho = 22 }: { tamanho?: number }) {
   return (
-    <svg width={tamanho} height={tamanho} viewBox="0 0 512 512" aria-hidden className="shrink-0">
-      <rect width="512" height="512" rx="112" fill="#0b0e14" />
-      <path d="M160 128 H256 A128 128 0 0 1 256 384 H160 Z" fill="none" stroke="#e6e8ec" strokeWidth="28" strokeLinejoin="round" />
-      <path d="M206 262 L246 300 L318 214" fill="none" stroke="#d4af37" strokeWidth="30" strokeLinecap="round" strokeLinejoin="round" />
+    <svg width={tamanho} height={tamanho} viewBox="116 84 312 344" fill="none" strokeWidth="36" aria-hidden className="shrink-0">
+      <path d="M160 128 H256 A128 128 0 0 1 256 384 H160 Z" className="stroke-tx" />
+      <path d="M206 262 L246 300 L318 214" className="stroke-gold-tx" />
     </svg>
   )
 }

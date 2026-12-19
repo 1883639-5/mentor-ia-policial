@@ -209,6 +209,9 @@ importers:
       '@fontsource/plus-jakarta-sans':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource/saira':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/source-serif-4':
         specifier: ^5.3.2
         version: 5.3.2
@@ -942,6 +945,9 @@ packages:
 
   '@fontsource/plus-jakarta-sans@5.3.1':
     resolution: {integrity: sha512-69CJHuzGRXTqjLASkPMomwWcv/DBC34jMnQulLyag+2hjfFtcCg8MwRcCgquIVRPx99AZq3rqvKBDOu8a/WCaQ==}
+
+  '@fontsource/saira@5.3.1':
+    resolution: {integrity: sha512-hT5eP/0kSQH+U/XYuUjPgPGTy8fYb3T0wKRFQUdkrPOXxwm73QPaBTt/DYVay/OehS6oUv7vKg3jmfcLzeXxZg==}
 
   '@fontsource/source-serif-4@5.3.2':
     resolution: {integrity: sha512-HA1ODuOAOy/gNDqPIqzFA9R6d0zmqtpHVBnhZzDBfvWVodYSy57CD0V5hHdduZ+67YV6w10tZqJ2ngrUAwuWKQ==}
@@ -3934,6 +3940,8 @@ snapshots:
   '@fontsource/patrick-hand@5.3.1': {}
 
   '@fontsource/plus-jakarta-sans@5.3.1': {}
+
+  '@fontsource/saira@5.3.1': {}
 
   '@fontsource/source-serif-4@5.3.2': {}
 

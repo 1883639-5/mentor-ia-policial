@@ -163,7 +163,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
     return () => window.removeEventListener('keydown', esc)
   }, [onFechar, editando])
 
-  if (!d || !item) return <aside className="sticky top-4 w-[360px] flex-none rounded-[10px] border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
+  if (!d || !item) return <aside className="sticky top-4 w-[360px] flex-none rounded border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
 
   const pendente = item.status === 'pendente' || item.status === 'adiado'
   const reforco = item.kind === 'reinforcement'
@@ -233,10 +233,10 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
   }
 
   const secao = 'flex flex-col gap-2 border-t border-bd pt-3'
-  const sobre = 'num text-[11px] font-medium tracking-[1.5px] text-mu'
+  const sobre = 'num text-[11px] font-medium text-mu'
 
   return (
-    <aside aria-label={`Card: ${titulo}`} className="an-tela sticky top-4 flex max-h-[calc(100vh-48px)] w-[360px] flex-none flex-col gap-3 overflow-y-auto rounded-[10px] border border-bd bg-sf p-4">
+    <aside aria-label={`Card: ${titulo}`} className="an-tela sticky top-4 flex max-h-[calc(100vh-48px)] w-[360px] flex-none flex-col gap-3 overflow-y-auto rounded border border-bd bg-sf p-4">
       <div className="flex items-start justify-between gap-2">
         <span className={sobre}>
           {dia}
@@ -249,15 +249,15 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
       </div>
       <h2 className="m-0 font-titulo text-[19px] leading-tight font-bold">{titulo}</h2>
       <div className="flex flex-wrap gap-1.5">
-        <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', chipItem(item))}>
+        <span className={cx('rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(item))}>
           {rotuloItem(item)} · {item.duracaoMin} min
         </span>
-        {incidencia?.nivel === 'alta' && <span className="rounded-full bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx">Mais cobrado</span>}
-        {incidencia && incidencia.nivel !== 'alta' && <span className="rounded-full bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold text-tx">Incidência {incidencia.nivel === 'media' ? 'média' : 'baixa'}</span>}
-        {item.status === 'concluido' && <span className="rounded-full bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
+        {incidencia?.nivel === 'alta' && <span className="rounded bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx">Mais cobrado</span>}
+        {incidencia && incidencia.nivel !== 'alta' && <span className="rounded bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold text-tx">Incidência {incidencia.nivel === 'media' ? 'média' : 'baixa'}</span>}
+        {item.status === 'concluido' && <span className="rounded bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
       </div>
 
-      <div className="flex flex-col gap-1 rounded-lg border border-bd bg-bg px-3 py-2.5">
+      <div className="flex flex-col gap-1 rounded-lg border border-bd bg-sf2 px-3 py-2.5">
         <strong className="text-[13px]">Por que este bloco</strong>
         <span className="text-[13px] leading-snug text-mu">{motivos.join(' · ') || '—'}</span>
         {incidencia && <span className="text-[11px] text-mu">{incidencia.origem === 'usuario' ? 'Incidência ajustada por você.' : incidencia.fonte ? `Fonte: ${incidencia.fonte}.` : ''}</span>}
@@ -266,7 +266,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
       {/* ---------- registrar ---------- */}
       {pendente && (
         <section aria-label="Registrar estudo" className="flex flex-col gap-2.5">
-          <span className={sobre}>REGISTRAR ESTUDO</span>
+          <span className={sobre}>Registrar estudo</span>
           {feitoAntes > 0 && (
             <span className="text-xs text-mu">
               Já registrado: {horas(feitoAntes)} · faltam {horas(falta)}.
@@ -346,7 +346,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
                       type="button"
                       aria-pressed={minutos === r}
                       onClick={() => setMinutos(r)}
-                      className={cx('num h-7 min-w-[34px] cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold-bg text-gold-tx' : 'border-bd bg-transparent text-tx hover:bg-bg')}
+                      className={cx('num h-7 min-w-[34px] cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
                     >
                       {r}
                     </button>
@@ -367,11 +367,11 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
                       role="radio"
                       aria-checked={fim === o.v}
                       onClick={() => setFim(o.v)}
-                      className={cx('flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left', fim === o.v ? 'border-gold bg-gold-bg' : 'border-bd bg-transparent hover:bg-bg')}
+                      className={cx('flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left', fim === o.v ? 'border-gold bg-gold-bg' : 'border-bd bg-transparent hover:bg-hv')}
                     >
                       <span className="flex items-center gap-2 text-[13px] font-semibold text-tx">
                         <span className={cx('flex h-3.5 w-3.5 items-center justify-center rounded-full border-2', fim === o.v ? 'border-gold' : 'border-mu')}>
-                          {fim === o.v && <span className="h-1.5 w-1.5 rounded-full bg-gold" />}
+                          {fim === o.v && <span className="h-1.5 w-1.5 rounded bg-gold" />}
                         </span>
                         {o.t}
                       </span>
@@ -409,7 +409,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
       {/* ---------- já registrado ---------- */}
       {!pendente && d.registradoMin > 0 && (
         <section aria-label="Registro" className={secao}>
-          <span className={sobre}>REGISTRADO</span>
+          <span className={sobre}>Registrado</span>
           <span className="text-[13px]">
             <strong className="num">{horas(d.registradoMin)}</strong> de {horas(item.duracaoMin)} previstos{item.parcial ? ' · parei no meio' : ''}.
           </span>
@@ -434,7 +434,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
       {!aprofundamento && (
         <section aria-label="Bizu" className={secao}>
           <div className="flex items-center justify-between">
-            <span className={sobre}>BIZU</span>
+            <span className={sobre}>Bizu</span>
             <button type="button" onClick={() => abrirBizu(item.topicoId ? { topicoId: item.topicoId } : { metaItemId: item.id, disciplinaId: item.disciplinaId!, disciplina: item.disciplina ?? '' })} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx">
               <Lightbulb size={12} aria-hidden /> {temBizu ? 'Abrir' : 'Escrever'}
             </button>
@@ -500,7 +500,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
                   disabled={data === item.data || data < hoje}
                   aria-label={`Mover para ${DIAS_LONGOS[k]}`}
                   onClick={() => (mover(item.id, data, 99), setVersao((v) => v + 1))}
-                  className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-bg disabled:cursor-default disabled:opacity-40"
+                  className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40"
                 >
                   {x}
                 </button>

@@ -22,7 +22,7 @@ export function SalvarEm({ destino }: { destino: string }) {
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-mu">Salvar em</span>
       <div className="flex items-center gap-2">
-        <span className={cx('num flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-bd bg-bg px-3 text-[13px]', !pasta && 'text-mu')} title={pasta}>
+        <span className={cx('num flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-bd bg-sf2 px-3 text-[13px]', !pasta && 'text-mu')} title={pasta}>
           <Folder size={15} className="flex-none text-mu" aria-hidden />
           <span className="truncate">{pasta || 'Nenhuma pasta escolhida'}</span>
         </span>
