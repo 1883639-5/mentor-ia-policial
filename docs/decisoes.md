@@ -449,3 +449,8 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Saiu** o editor em Markdown e os canais `bizu:item`, `bizu:ler` e `bizu:salvar`. A coluna `topics.bizu_md` continua, sem uso, como segurança.
 - **Edital** perdeu a coluna lateral do Bizu: a lâmpada abre a janela.
 - **Fontes novas no instalador:** Source Serif 4 e Patrick Hand (`@fontsource`).
+
+## Bizu com páginas: aba Bizus em Materiais (0.6.0, etapa 3 de 6, 2026-12-18)
+- **Aba nova** entre Busca e Cadernos .docx (`telas/Bizus.tsx`), como a prévia b3. O botão **PDF** de cada linha entra na etapa 4, com a exportação.
+- **Filtros** só mostram matérias com assuntos no edital. A busca roda a cada tecla, no banco local.
+- **Cabeçalho de Materiais:** a contagem de arquivos e o "Reindexar" somem nesta aba, porque não valem para os Bizus.

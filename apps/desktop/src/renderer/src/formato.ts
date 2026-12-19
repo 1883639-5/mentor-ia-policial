@@ -41,6 +41,14 @@ export function horaSP(instante: string): string {
   return partesSP(new Date(instante)).hora
 }
 
+/** "hoje, 14:32", "ontem, 21:10" ou "15/12/2026", pelo dia de São Paulo. */
+export function quandoEditado(instante: string, agora = new Date()): string {
+  const dia = hojeISO(new Date(instante))
+  if (dia === hojeISO(agora)) return `hoje, ${horaSP(instante)}`
+  if (dia === hojeISO(new Date(agora.getTime() - 86_400_000))) return `ontem, ${horaSP(instante)}`
+  return dataBR(dia)
+}
+
 /** mm:ss ou h:mm:ss */
 export function relogio(seg: number): string {
   const s = Math.max(0, Math.floor(seg))

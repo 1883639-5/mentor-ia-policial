@@ -186,7 +186,8 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - **Salvamento automático:** cerca de 1 s depois da última tecla, e ao trocar de página, fechar a janela ou sair do app. Se falhar, o erro aparece, o texto fica na tela e há "Tentar de novo".
 - **Bloco sem assunto:** a lâmpada pede o assunto da matéria. O texto antigo daquele bloco, se houver, vira uma página do assunto escolhido.
 - Com a janela aberta, os atalhos globais ficam desligados (Ctrl+B é negrito).
-- Aba Bizus em Materiais e PDF: ver `docs/plano-bizu.md`.
+- **Materiais › Bizus:** lista com matéria, assunto, títulos das páginas, número de páginas e última edição ("hoje, 14:32", "ontem, 21:10" ou a data), do mais recente ao mais antigo. Filtros por matéria e assunto (o assunto libera depois da matéria), busca no texto, sem acento nem maiúscula, e "Novo Bizu".
+- PDF: ver `docs/plano-bizu.md`.
 - Árvore do edital com % concluído por tópico e disciplina (6.10).
 
 ### 4.9 Painéis

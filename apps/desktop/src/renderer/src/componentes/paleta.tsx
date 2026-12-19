@@ -34,7 +34,7 @@ export function Paleta() {
         { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'paineis', nome: 'Painéis', dica: 'benchmark, desempenho, erros, jornada', atalho: 'Ctrl 5', acao: ir('paineis') },
         { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'a quinzena, os compromissos e as orientações', acao: () => abrirAvaliacao() },
-        { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') },
+        { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs, Bizus e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },

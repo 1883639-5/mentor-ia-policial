@@ -405,6 +405,9 @@ Título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito (Ctrl B), itálico (
 ## Salvar
 Não há botão: o texto **salva sozinho** enquanto você escreve, e o aviso **Salvo** aparece no alto. Se não der para salvar, o app mostra o motivo e mantém o texto na tela.
 
+## Todos os Bizus num lugar
+Em **Materiais › Bizus** ficam todos, do editado há menos tempo ao mais antigo, com filtro por matéria e assunto, busca no texto e o botão **Novo Bizu**.
+
 ## Favoritas
 Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, com etiquetas. Use para montar a revisão de véspera.`,
     veja: ['reforcos', 'paineis']

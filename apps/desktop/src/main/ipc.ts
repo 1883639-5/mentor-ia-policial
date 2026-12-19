@@ -50,6 +50,7 @@ import {
   criarPagina,
   duplicarPagina,
   excluirPagina,
+  listarBizus,
   ordenarPaginas,
   salvarPagina,
   criarCard,
@@ -220,6 +221,7 @@ const esquemas = {
   bizuPagina: z.object({ titulo: z.string().max(200), conteudo: z.unknown() }).strict(),
   bizuNova: z.object({ titulo: z.string().max(200).optional() }).strict(),
   bizuOrdem: z.array(z.string().min(1)).max(1000),
+  bizuFiltro: z.object({ disciplinaId: z.string().optional(), topicoId: z.string().optional(), texto: z.string().max(200).optional() }).strict(),
   notaCorte: z.object({ ano: z.number().int(), cargo: z.string().min(1).max(100), notaLiquida: z.number(), obs: z.string().max(500).nullable().optional() }).strict(),
   etiquetas: z.array(z.string().max(40)).max(20),
   busca: z.string().max(200),
@@ -421,6 +423,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.flashcardsPasta, () => pastaDosFlashcards(b))
   lidar(CANAIS.editalProgresso, () => progressoEdital(b))
   lidar(CANAIS.mudancasNivel, () => listarMudancasNivel(b))
+  lidar(CANAIS.bizuListar, (_e, f) => listarBizus(b, esquemas.bizuFiltro.parse(f)))
   lidar(CANAIS.bizuAbrir, (_e, id) => abrirBizu(b, esquemas.id.parse(id)))
   lidar(CANAIS.bizuPaginaCriar, (_e, id, d) => criarPagina(b, esquemas.id.parse(id), esquemas.bizuNova.parse(d), agora()))
   lidar(CANAIS.bizuPaginaSalvar, (_e, id, d) => salvarPagina(b, esquemas.id.parse(id), esquemas.bizuPagina.parse(d) as { titulo: string; conteudo: unknown }, agora()))

@@ -5,8 +5,9 @@ import type { EntradaCaderno, EstadoIndexador, EstadoIndice, ResultadoBusca } fr
 import { pf } from '../api'
 import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { Bizus } from './Bizus'
 
-type Aba = 'busca' | 'caderno'
+type Aba = 'busca' | 'bizus' | 'caderno'
 
 const juntar = (pasta: string, rel: string): string => `${pasta.replace(/[\\/]+$/, '')}\\${rel.replace(/\//g, '\\')}`
 const paginas = (r: { paginaIni: number; paginaFim: number }): string => (r.paginaIni === r.paginaFim ? `p. ${r.paginaIni}` : `p. ${r.paginaIni}–${r.paginaFim}`)
@@ -39,7 +40,8 @@ export function Materiais() {
       <Titulo
         sobre="MATERIAIS · SEUS PDFS E DOCUMENTOS"
         acao={
-          <div className="flex flex-wrap items-center gap-3">
+          // contagem e Reindexar são dos arquivos da pasta: não valem para os Bizus
+          aba === 'bizus' ? undefined : <div className="flex flex-wrap items-center gap-3">
             <span className="text-[13px] text-mu" aria-live="polite">
               {indexador?.rodando
                 ? p && p.total > 0
@@ -64,13 +66,14 @@ export function Materiais() {
       )}
       {indexador?.erro && <Cartao className="border-al px-4 py-3 text-sm text-al-tx">{indexador.erro}</Cartao>}
       <nav aria-label="Materiais" className="flex w-fit rounded-lg border border-bd bg-sf p-[3px]">
-        {([['busca', 'Busca'], ['caderno', 'Cadernos .docx']] as const).map(([id, nome]) => (
+        {([['busca', 'Busca'], ['bizus', 'Bizus'], ['caderno', 'Cadernos .docx']] as const).map(([id, nome]) => (
           <button key={id} type="button" aria-current={aba === id ? 'page' : undefined} onClick={() => setAba(id)} className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', aba === id ? 'bg-gold-bg text-gold-tx' : 'bg-transparent text-mu hover:text-tx')}>
             {nome}
           </button>
         ))}
       </nav>
       {aba === 'busca' && <Busca pasta={config?.pastaMateriais ?? ''} pronto={pronto} indice={indice} />}
+      {aba === 'bizus' && <Bizus />}
       {aba === 'caderno' && <Caderno pronto={pronto} />}
     </>
   )

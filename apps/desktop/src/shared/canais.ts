@@ -2,6 +2,8 @@
 import type { DocBizu } from '@pf/core-engine'
 import type {
   Bizu,
+  FiltroBizus,
+  ResumoBizu,
   PaginaBizu,
   Bloco,
   Config,
@@ -109,6 +111,7 @@ export const CANAIS = {
   flashcardsPasta: 'cards:pasta',
   editalProgresso: 'edital:progresso',
   mudancasNivel: 'edital:mudancas-nivel',
+  bizuListar: 'bizu:listar',
   bizuAbrir: 'bizu:abrir',
   bizuPaginaCriar: 'bizu:pagina:criar',
   bizuPaginaSalvar: 'bizu:pagina:salvar',
@@ -253,6 +256,7 @@ export type ApiPf = {
   editalProgresso(): Promise<Resposta<DisciplinaEdital[]>>
   mudancasNivel(): Promise<Resposta<MudancaNivel[]>>
   /** SPEC 4.8: um Bizu por assunto. Sem páginas = ainda não existe. */
+  bizuListar(filtro: FiltroBizus): Promise<Resposta<ResumoBizu[]>>
   bizuAbrir(topicoId: string): Promise<Resposta<Bizu>>
   bizuPaginaCriar(topicoId: string, d: { titulo?: string }): Promise<Resposta<{ id: string }>>
   bizuPaginaSalvar(id: string, d: { titulo: string; conteudo: DocBizu }): Promise<Resposta<null>>
@@ -324,6 +328,8 @@ export type EstadoIndexador = {
 
 export type {
   Bizu,
+  FiltroBizus,
+  ResumoBizu,
   PaginaBizu,
   AlteracaoCard,
   Card,
