@@ -34,6 +34,10 @@ export function Paleta() {
         { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'paineis', nome: 'Painéis', dica: 'benchmark, desempenho, erros, jornada', atalho: 'Ctrl 5', acao: ir('paineis') },
         { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'a quinzena, os compromissos e as orientações', acao: () => abrirAvaliacao() },
+        { id: 'conquistas', nome: 'Conquistas', dica: 'insígnias, patente e desafios', atalho: '', acao: ir('conquistas') },
+
+        { id: 'perfil', nome: 'Perfil', dica: 'nome, avatar e números', atalho: '', acao: ir('perfil') },
+
         { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs, Bizus e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },

@@ -1,0 +1,78 @@
+// SPEC 4.14 e 4.15 — o mascote, as falas, as insígnias, os brasões e o avatar.
+import { MENTORES, type Expressao, type Fala, type Tecido } from '@pf/core-engine'
+import { useMemo } from 'react'
+import { svgMentor } from '../arte/corujas'
+import { svgAvatar, svgInsignia, svgRemendo } from '../arte/insignias'
+import { useEstado } from '../estado'
+import { cx } from './ui'
+
+/** A arte é SVG em texto, gerada por nós: nada do usuário entra nela. */
+function Arte({ svg, className }: { svg: string; className?: string | undefined }) {
+  return <span className={cx('arte', className)} dangerouslySetInnerHTML={{ __html: svg }} />
+}
+
+export function useNivelMentor() {
+  const { config } = useEstado()
+  return config?.nivelMentor ?? 'medio'
+}
+
+export function Mentor({ expressao = 'neutro', corte = 'busto', nivel, className }: { expressao?: Expressao; corte?: 'busto' | 'corpo'; nivel?: 'facil' | 'medio' | 'dificil' | undefined; className?: string | undefined }) {
+  const atual = useNivelMentor()
+  const especie = MENTORES[nivel ?? atual].especie
+  const svg = useMemo(() => svgMentor(especie, expressao, corte), [especie, expressao, corte])
+  return <Arte svg={svg} className={className} />
+}
+
+/** O Inspetor Coruja falando: retrato, nome e o recado. */
+export function FalaDoMentor({ fala, className }: { fala: Fala; className?: string | undefined }) {
+  const cobra = fala.expressao === 'bravo' || fala.expressao === 'cobrando'
+  return (
+    <section aria-label="Recado do Inspetor Coruja" className={cx('cartao flex min-h-20 items-center gap-5 rounded border bg-sf pr-6', cobra && 'border-al!', className)}>
+      <span className="quadro">
+        <Mentor expressao={fala.expressao} />
+      </span>
+      <div className="min-w-0 flex-1 py-3">
+        <strong className={cx('text-sm', cobra && 'text-al-tx')}>Inspetor Coruja</strong>
+        <p className="m-0 text-base leading-normal text-pretty">{fala.texto}</p>
+      </div>
+    </section>
+  )
+}
+
+export function Insignia({ icone, nivel, nova = false, rotulo, className }: { icone: string; nivel: number; nova?: boolean; rotulo: string; className?: string }) {
+  const svg = useMemo(() => svgInsignia(icone, nivel, nova, rotulo), [icone, nivel, nova, rotulo])
+  return <Arte svg={svg} className={className} />
+}
+
+export function Remendo({ icone, tecido, selo, nome, className }: { icone: string; tecido: Tecido; selo: string; nome: string; className?: string }) {
+  const svg = useMemo(() => svgRemendo(icone, tecido, selo, nome), [icone, tecido, selo, nome])
+  return <Arte svg={svg} className={className} />
+}
+
+export function Avatar({ tamanho = 40, escolha, className }: { tamanho?: number; escolha?: string; className?: string }) {
+  const { config } = useEstado()
+  const id = escolha ?? config?.avatar ?? 'onca'
+  if (id === 'foto' && config?.fotoAvatar) return <img src={config.fotoAvatar} width={tamanho} height={tamanho} alt="Sua foto" className={cx('block flex-none object-cover', className)} />
+  return <Arte svg={svgAvatar(id === 'foto' ? 'onca' : (id as 'onca'), tamanho)} className={cx('flex-none', className)} />
+}
+
+/** Uma divisa por bloco do dia; a que acaba de ser preenchida entra da esquerda. */
+export function Divisas({ feitos, total }: { feitos: number; total: number }) {
+  const n = Math.min(8, total)
+  const cheias = total > 0 ? Math.round((feitos / total) * n) : 0
+  const altura = 76 + n * 40
+  return (
+    <svg viewBox={`0 0 260 ${altura}`} role="img" aria-label={`${feitos} de ${total} blocos feitos`} className="divisas">
+      {Array.from({ length: n }, (_, i) => {
+        const y = altura - 110 - i * 40
+        const pontos = `4,${y + 76} 130,${y + 6} 256,${y + 76} 256,${y + 104} 130,${y + 34} 4,${y + 104}`
+        return (
+          <g key={i}>
+            <polygon className="dv-f" points={pontos} />
+            <polygon className={cx('dv-c', i < cheias && 'on')} points={pontos} />
+          </g>
+        )
+      })}
+    </svg>
+  )
+}

@@ -57,6 +57,8 @@
   --bizu-vermelho: #ffa3b1;
   --bizu-azul: #a3ccff;
   --bizu-verde: #5ee6b0;
+  /* fundo onde o mascote fica de pé (SPEC 4.14): escuro nos dois temas, como o desenho */
+  --ninho: #35312b;
 }
 
 [data-tema='claro'] {
@@ -152,6 +154,10 @@
   --ok-tx: #14181d;
   --ok-bg: #dae0e5;
   --neutro-bg: #dae0e5;
+}
+
+[data-cor='azul'] {
+  --ninho: #2b3540;
 }
 
 /* marca-texto do Bizu: o mesmo tom claro em todo tema, sempre com texto escuro */
@@ -321,6 +327,175 @@ kbd {
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
   }
+}
+
+/* ---------- Mentoria (SPEC 4.14 e 4.15): a arte e as peças que o Tailwind não resume ---------- */
+.arte {
+  display: block;
+}
+.arte > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.quadro {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  align-self: stretch;
+  width: 80px;
+  overflow: hidden;
+  background: var(--ninho);
+}
+.quadro .arte {
+  width: 100%;
+}
+.quadro-corpo {
+  display: flex;
+  align-self: stretch;
+  align-items: flex-end;
+  overflow: hidden;
+  padding: 18px 18px 0;
+  background: var(--ninho);
+}
+.quadro-corpo .arte {
+  width: 100%;
+}
+.quadro .arte,
+.quadro-corpo .arte {
+  animation: an-chega 0.5s var(--ease) both;
+}
+@keyframes an-chega {
+  from { transform: translateY(22%); }
+}
+.desafio {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: center;
+  padding-right: 24px;
+}
+.brasao-do-desafio {
+  width: 120px;
+}
+.brasao-do-desafio.apagado .arte {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+@media (max-width: 1100px) {
+  .desafio { grid-template-columns: 120px minmax(0, 1fr); }
+  .brasao-do-desafio { display: none; }
+}
+
+/* divisas do Briefing: uma por bloco do dia */
+.divisas {
+  width: 100%;
+  max-width: 220px;
+}
+.dv-f {
+  fill: var(--neutro-bg);
+}
+.dv-c {
+  fill: var(--gold);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.55s var(--ease);
+}
+.dv-c.on {
+  clip-path: inset(0);
+}
+
+/* insígnia bloqueada e a divisa que acaba de ser gravada */
+.bloq {
+  color: var(--mu);
+}
+.bloq .in-p {
+  fill: none;
+  stroke: var(--bd2);
+  stroke-width: 2;
+}
+.in-d:not(.on) {
+  fill: rgb(0 0 0 / 0.2);
+}
+.bloq .in-d {
+  fill: var(--neutro-bg);
+}
+.in-d.nova {
+  animation: an-grava 0.6s 0.45s var(--ease) both;
+}
+@keyframes an-grava {
+  from { clip-path: inset(0 50% 0 50%); transform: translateY(-10px); }
+  to { clip-path: inset(0); }
+}
+
+.escada {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.escada li {
+  display: grid;
+  gap: 6px;
+}
+.escada i {
+  position: relative;
+  height: 16px;
+  background: var(--neutro-bg);
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%);
+}
+.escada i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform: scaleX(var(--p));
+  transform-origin: left;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--bd);
+}
+.grade li {
+  border-bottom: 1px solid var(--bd);
+  border-right: 1px solid var(--bd);
+}
+.grade li:nth-child(4n) {
+  border-right: 0;
+}
+.grade button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 22px 18px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--tx);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.grade button:hover {
+  background: var(--hv);
+}
+.grade button .arte {
+  transition: transform 0.3s var(--ease);
+}
+.grade button:hover .arte {
+  transform: translateY(-4px);
+}
+@media (max-width: 1180px) {
+  .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grade li:nth-child(2n) { border-right: 0; }
 }
 
 /* ---------- Bizu (SPEC 4.8): o texto do editor e da prévia ---------- */

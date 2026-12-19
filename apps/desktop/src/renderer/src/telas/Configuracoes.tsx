@@ -1,10 +1,12 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
+import { MENTORES, NIVEIS_MENTOR, regrasDoReforco } from '@pf/core-engine'
 import { Check, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
+import { Mentor } from '../componentes/mentor'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { horas } from '../formato'
+import { dataBR, horas } from '../formato'
 import { DIAS_SEMANA } from './Onboarding'
 
 function quando(iso: string): string {
@@ -34,6 +36,83 @@ function Miniatura({ cor, tema }: { cor: 'amarelo' | 'azul'; tema: 'escuro' | 'c
         </svg>
       </span>
     </span>
+  )
+}
+
+const EXPRESSAO_DO_NIVEL = { facil: 'satisfeito', medio: 'neutro', dificil: 'cobrando' } as const
+
+/** SPEC 4.14 e 6.23: o nível vale a partir da segunda-feira seguinte. */
+function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
+  const { config, avisar, recarregar } = useEstado()
+  if (!config) return null
+  const escolhido = config.nivelMentorProximo || config.nivelMentor
+  const escolher = (n: (typeof NIVEIS_MENTOR)[number]) =>
+    void pf('mentorEscolher', n)
+      .then(() => recarregar())
+      .catch((e: Error) => avisar('erro', e.message))
+  const linhas: [string, (n: (typeof NIVEIS_MENTOR)[number]) => string][] = [
+    ['Reforço abre', (n) => ({ facil: 'Só quando o acerto fica bem abaixo da régua', medio: 'Sempre que o acerto fica abaixo da régua', dificil: 'Também quando você passa raspando' })[n]],
+    ['Questões por reforço', (n) => `${regrasDoReforco(n).leve.questoes} a ${regrasDoReforco(n).intenso.questoes}`],
+    ['Prazo do reforço', (n) => `${regrasDoReforco(n).intenso.horas} a ${regrasDoReforco(n).leve.horas} h`],
+    ['Tempo somado à sua semana', (n) => (MENTORES[n].extraMin ? `Até ${horas(MENTORES[n].extraMin)}` : 'Nenhum')],
+    ...(semanaMin ? [[`Numa semana de ${horas(semanaMin)}`, (n) => `${horas(semanaMin + MENTORES[n].extraMin)} no máximo`] as [string, (n: (typeof NIVEIS_MENTOR)[number]) => string]] : [])
+  ]
+  return (
+    <Cartao aria-label="Nível de mentoria" className="flex flex-col gap-4 p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="m-0 font-titulo text-lg">Mentor</h2>
+        <span className="text-sm text-mu">
+          {config.nivelMentorProximo ? `Hoje: ${MENTORES[config.nivelMentor].nome}. ${MENTORES[config.nivelMentorProximo].nome} começa em ${dataBR(config.nivelMentorDesde)}.` : 'A troca vale a partir da segunda-feira seguinte.'}
+        </span>
+      </div>
+      <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4">
+        {NIVEIS_MENTOR.map((n) => {
+          const on = n === escolhido
+          return (
+            <button key={n} type="button" role="radio" aria-checked={on} onClick={() => escolher(n)} className={cx('flex cursor-pointer flex-col overflow-hidden border-2 bg-sf p-0 text-left text-tx', on ? 'border-gold' : 'border-bd hover:border-bd2')}>
+              <span className="quadro-corpo h-[220px] justify-center">
+                <span className="w-[140px]">
+                  <Mentor nivel={n} expressao={EXPRESSAO_DO_NIVEL[n]} corte="corpo" />
+                </span>
+              </span>
+              <span className={cx('flex flex-col px-5 py-4', on && 'bg-gold text-sobre-gold')}>
+                <strong className="text-xl leading-tight font-semibold uppercase">{MENTORES[n].nome}</strong>
+                <span className="text-sm">{MENTORES[n].nomeEspecie}</span>
+                <span className={cx('text-sm', !on && 'text-mu')}>{MENTORES[n].tom}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <table className="w-full table-fixed border-collapse text-left text-sm">
+        <caption className="sr-only">O que muda em cada nível</caption>
+        <thead>
+          <tr>
+            <td />
+            {NIVEIS_MENTOR.map((n) => (
+              <th key={n} scope="col" className={cx('px-3 py-2 font-semibold', n === escolhido ? 'bg-sf2' : 'text-mu')}>
+                {MENTORES[n].nome}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map(([r, f]) => (
+            <tr key={r}>
+              <th scope="row" className="border-t border-bd py-2.5 pr-3 align-top font-normal text-mu">
+                {r}
+              </th>
+              {NIVEIS_MENTOR.map((n) => (
+                <td key={n} className={cx('border-t border-bd px-3 py-2.5 align-top', n === escolhido && 'bg-sf2 font-semibold')}>
+                  {f(n)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="m-0 text-[13px] text-mu">As horas do mentor aparecem separadas das suas e não contam como atraso. Em Modo Atraso, ele não soma nada.</p>
+    </Cartao>
   )
 }
 
@@ -108,6 +187,8 @@ export function Configuracoes() {
           <p className="m-0 text-[13px] leading-normal text-mu">Cada cor funciona nos dois temas. A troca vale na hora, para todo o app e para todos os concursos.</p>
         </div>
       </Cartao>
+
+      <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
 
       <div className="grid grid-cols-2 items-start gap-4">
         <Cartao className="flex flex-col gap-5 p-5">

@@ -256,7 +256,7 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
       }
     },
 
-    medidas() {
+    medidas: () => {
       return lerRegistroDePerfis(raiz).criados.flatMap((outro) => {
         if (outro === id) return [medidasDoBanco(banco.raw)]
         const caminho = caminhoDoBanco(raiz, outro)

@@ -93,6 +93,12 @@ const statusAntigo = ['coruja-status.json', 'coruja-status.json.tmp'].map((n) =>
 for (const arquivo of statusAntigo) writeFileSync(arquivo, '{"schemaVersion":2}')
 const semStatus = () => !statusAntigo.some((arquivo) => existsSync(arquivo))
 
+/** A janela de conquista (SPEC 4.15) pode abrir a qualquer registro: o teste a fecha, como a pessoa faria. */
+const fecharPremios = async (p) => {
+  const janela = p.getByRole('dialog').filter({ has: p.getByRole('button', { name: 'Ver conquistas' }) })
+  await p.addLocatorHandler(janela, async () => janela.getByRole('button', { name: 'Continuar' }).click(), { noWaitAfter: true })
+}
+
 let app = await electron.launch({ args: argumentos, cwd: raiz })
 try {
   // Diálogos nativos não são automatizáveis: o main devolve a pasta temporária.
@@ -102,6 +108,7 @@ try {
 
   let page = await app.firstWindow()
   await page.setViewportSize({ width: 1280, height: 800 })
+  await fecharPremios(page)
   const erros = []
   page.on('pageerror', (e) => erros.push(e.message))
   page.on('console', (m) => m.type() === 'error' && erros.push(m.text()))
@@ -135,10 +142,13 @@ try {
 
   // real = troca o tema pelo atalho (o app inteiro muda); senão só o atributo (onboarding e paleta não têm o atalho).
   // telas que o README mostra também em azul
-  const emAzul = new Set(['01-briefing-avaliacao', '10-configuracoes'])
+  const emAzul = new Set(['01-briefing-avaliacao', '10-configuracoes', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor'])
   // as outras do README, que também esperam os avisos sumirem
-  const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno'])
+  const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor'])
   const capturar = async (nome, real = true) => {
+    // foto de tela não dispara o fechamento automático da janela de conquista
+    const continuar = page.getByRole('button', { name: 'Ver conquistas' })
+    for (let i = 0; i < 6 && (await continuar.isVisible()); i++) await page.keyboard.press('Escape')
     if (semAvisos.has(nome)) {
       await page.waitForTimeout(4500) // os avisos de "Feito" somem em 4 s
       await page.evaluate(() => document.querySelector('main')?.scrollTo(0, 0))
@@ -710,7 +720,7 @@ try {
   await page.getByRole('heading', { name: 'Foco' }).first().waitFor().catch(() => undefined)
   await page.keyboard.press('Control+1')
   await page.getByRole('region', { name: 'Cronômetro ativo' }).getByRole('button', { name: 'Pausar' }).click()
-  await page.waitForTimeout(400)
+  await page.getByRole('region', { name: 'Cronômetro ativo' }).waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined)
   verificar((await page.getByRole('region', { name: 'Cronômetro ativo' }).count()) === 0, 'o aviso do cronômetro some ao pausar')
   // zera para os passos seguintes começarem do cronômetro limpo
   page.once('dialog', (d) => void d.accept())
@@ -1375,6 +1385,59 @@ try {
   verificar((await migrada.getByText('funciona só no app instalado').count()) === 1, 'sem instalar, a página avisa que não há atualização automática')
   verificar((await migrada.getByText(/sem vínculo com a Polícia Federal/).count()) === 1, 'aviso de app independente em Atualizações')
   await fotografar(migrada, '01-sem-atualizacao')
+
+  // Mentoria (SPEC 4.14, 4.15, 6.23 a 6.25), sobre um histórico cheio
+  page = migrada
+  await fecharPremios(page)
+  saida = resolve(raiz, '../../docs/design/capturas/mentoria')
+  mkdirSync(saida, { recursive: true })
+  await page.getByRole('button', { name: /^Briefing/ }).click()
+  await page.getByRole('img', { name: /blocos feitos$/ }).waitFor()
+  const feitos = async () => Number((await page.getByRole('img', { name: /blocos feitos$/ }).getAttribute('aria-label')).split(' ')[0])
+  const marcar = page.getByRole('button', { name: /^Marcar como feito/ }).first()
+  if (await marcar.count()) {
+    const antes = await feitos()
+    await marcar.click()
+    await page.waitForTimeout(900)
+    verificar((await feitos()) === antes + 1, 'concluir um bloco preenche uma divisa no Briefing')
+  }
+  // as capturas partem sempre do escuro, para o nome do arquivo dizer o tema certo
+  if ((await page.evaluate(() => document.documentElement.dataset.tema)) !== 'escuro') await page.keyboard.press('Control+Shift+L')
+  await page.waitForTimeout(600)
+  await capturar('01-briefing')
+  await page.getByRole('button', { name: /^Conquistas/ }).click()
+  await page.getByRole('heading', { name: 'Conquistas' }).waitFor()
+  await page.locator('.grade button').first().waitFor()
+  verificar((await page.locator('.grade button').count()) === 8, 'Conquistas mostra as oito trilhas de insígnia')
+  await capturar('02-conquistas')
+  await page.getByRole('tab', { name: 'Desafios' }).click()
+  const aceitar = page.getByRole('button', { name: 'Aceitar desafio' })
+  if (await aceitar.count()) {
+    await aceitar.click()
+    await page.getByText(/termina em|termina hoje/).waitFor()
+    verificar(true, 'o desafio da semana pode ser aceito e mostra o progresso')
+  }
+  await capturar('03-desafios')
+  await page.getByRole('button', { name: 'Seu perfil' }).click()
+  await page.getByRole('button', { name: 'Editar perfil' }).click()
+  await page.getByRole('textbox', { name: 'Nome' }).fill('Seu nome')
+  await page.getByRole('textbox', { name: 'Nome' }).press('Enter')
+  await page.getByRole('button', { name: 'Harpia' }).click()
+  await page.getByRole('button', { name: 'Concluir' }).click()
+  verificar(await page.getByRole('heading', { name: 'Seu nome' }).isVisible(), 'o nome do perfil é salvo')
+  await capturar('04-perfil')
+  await page.getByRole('button', { name: 'Configurações', exact: true }).click()
+  await page.getByRole('radio', { name: /Corujão/ }).click()
+  await page.getByText(/começa em/).waitFor()
+  const depois = (await page.evaluate(() => window.pf.configLer())).valor
+  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para a segunda-feira')
+  await capturar('05-mentor')
+  await page.setViewportSize({ width: 1024, height: 700 })
+  for (const tela of [/^Briefing/, /^Conquistas/]) {
+    await page.getByRole('button', { name: tela }).click()
+    await page.waitForTimeout(500)
+    verificar(await page.evaluate(() => document.querySelector('main').scrollWidth <= document.querySelector('main').clientWidth), `${tela.source.slice(1)} não estoura na janela mínima`)
+  }
   await app.close()
 
   const simulada = join(dados, 'atualizacao-teste.json')

@@ -1,10 +1,11 @@
 // Aviso de reforço criado (SPEC 6.2 e 6.8), na Bateria e nos Simulados. Prévia da Fase 2 aprovada.
-import { REGRAS_REFORCO, diaDaSemana } from '@pf/core-engine'
+import { REGRAS_REFORCO, diaDaSemana, falaDaBateria, regrasDoReforco } from '@pf/core-engine'
 import { ArrowRight, X } from 'lucide-react'
 import type { FalsoDominio, ReforcoCriado } from '../../../shared/canais'
 import { useEstado } from '../estado'
 import { hojeISO, prazoBR, prazoCurtoBR } from '../formato'
 import { DIAS_LONGOS } from '../itens'
+import { Mentor, useNivelMentor } from './mentor'
 import { Botao, Cartao, cx } from './ui'
 
 const CHIP = { intenso: 'bg-al text-sobre-al', medio: 'bg-al-bg text-al-tx border border-al', leve: 'bg-neutro-bg text-tx' } as const
@@ -20,11 +21,15 @@ function Fechar({ onFechar }: { onFechar(): void }) {
 /** Depois de salvar uma bateria abaixo da régua. */
 export function AvisoReforco({ r, onFechar }: { r: ReforcoCriado; onFechar(): void }) {
   const { disciplinas, navegar } = useEstado()
-  const regra = REGRAS_REFORCO[r.nivel]
+  const nivel = useNivelMentor()
+  const regra = regrasDoReforco(nivel)[r.nivel]
   const nome = disciplinas.find((d) => d.id === r.disciplinaId)?.nome ?? ''
   return (
     <section aria-label="Reforço gerado" role="status" className="flex flex-col gap-2.5 rounded border border-al bg-al-bg p-[18px]">
       <div className="flex items-center gap-2.5">
+        <span className="quadro h-14 rounded">
+          <Mentor expressao={r.nivel === 'intenso' ? 'bravo' : 'cobrando'} />
+        </span>
         <span className="rounded bg-al px-2 py-0.5 text-[11px] font-semibold text-sobre-al">Reforço {regra.nome}</span>
         <strong className="flex-1 font-titulo text-base">
           {nome} · {regra.duracaoMin} min

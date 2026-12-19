@@ -480,3 +480,9 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Cor como o tema** — é preferência da pessoa, não do concurso: `GerenciadorDePerfis.trocar` copia `tema`, `cor` e `barraRecolhida`.
 - **Bizu e PDFs** — seguem em Inter e Plus Jakarta Sans, para o editor continuar igual ao PDF que sai dele.
 - **Fumaça** — mede o contraste de todo texto visível nas duas cores e nos dois temas, em cada captura, e confere a troca de cor. A checagem do bloco de 2h passou a procurar um bloco inteiro: à tarde, o bloco de hoje sai menor (só cabe o que resta do dia) e a checagem antiga falhava sem haver defeito.
+
+## Mentoria (SPEC 4.14, 4.15, 6.23 a 6.25)
+- **Tempo do mentor separado** — reforços e desafios do mentor entram como `extra` nos itens da semana, até o teto do nível. Não contam como atraso nem como capacidade do usuário.
+- **Nível vale na segunda** — a troca não mexe na semana em andamento.
+- **Conquistas somam os concursos** — a medida é lida de cada banco de perfil; as divisas gravadas acompanham a troca de perfil.
+- **Arte em SVG de texto** — mascote, insígnias, brasões e avatares são desenhados no código, sem imagens externas. A foto do usuário é recortada a 240 px e guardada no banco, como data URL.

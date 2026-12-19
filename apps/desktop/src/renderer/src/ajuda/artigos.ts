@@ -216,6 +216,24 @@ Um tópico não pode ser estudado antes do seu pré-requisito. Se você arrastar
     veja: ['como-monta', 'bateria']
   },
   {
+    id: 'mentor',
+    grupo: 'Acompanhar',
+    titulo: 'Mentor, conquistas e desafios',
+    texto: `## Os três níveis
+- **Suindara (Fácil):** cobra pouco e não soma tempo à sua semana.
+- **Coruja-gavião (Médio):** abre reforço sempre que o acerto fica abaixo da régua e soma até 1 hora por semana.
+- **Corujão-orelhudo (Difícil):** exige mais, com prazos curtos, e soma até 2 horas por semana.
+
+A troca é feita em Configurações e vale a partir da segunda-feira seguinte. Em Modo Atraso o mentor não soma nada.
+
+## Conquistas
+São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua patente. Contam o estudo de todos os concursos.
+
+## Desafio da semana
+Sai um por semana, sorteado entre os que atacam seus pontos fracos. Você pode aceitar, trocar uma vez ou deixar passar. Recusar ou falhar não tira nada.`,
+    veja: ['reforcos']
+  },
+  {
     id: 'reforcos',
     grupo: 'Planejar',
     titulo: 'Reforços e prazos',

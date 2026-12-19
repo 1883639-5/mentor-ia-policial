@@ -64,9 +64,12 @@ import type {
   AvaliacaoGravada,
   AvaliacaoResumo,
   ResumoMentor,
-  Perfil
+  Perfil,
+  ConquistasVisao,
+  DesafiosVisao,
+  DesafioVisao
 } from '@pf/database'
-import type { Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
+import type { NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -165,6 +168,15 @@ export const CANAIS = {
   avaliacaoLida: 'avaliacao:lida',
   avaliacaoRefazer: 'avaliacao:refazer',
   avaliacaoPorNaSemana: 'avaliacao:por-na-semana',
+  // Mentor, conquistas, desafios e perfil (SPEC 6.23 a 6.25)
+  mentorEscolher: 'mentor:escolher',
+  conquistasConferir: 'conquistas:conferir',
+  desafiosLer: 'desafios:ler',
+  desafioAceitar: 'desafios:aceitar',
+  desafioTrocar: 'desafios:trocar',
+  desafioRecusar: 'desafios:recusar',
+  desafioCelebrar: 'desafios:celebrar',
+  fotoEscolher: 'perfil:foto',
   // Perfis por concurso (docs/plano-perfis.md)
   perfisLer: 'perfis:ler',
   perfilTrocar: 'perfis:trocar',
@@ -308,6 +320,17 @@ export type ApiPf = {
   /** null volta a valer a incidência do dossiê. */
   incidenciaDefinir(topicoId: string, nivel: Incidencia | null): Promise<Resposta<null>>
   mentorResumo(): Promise<Resposta<ResumoMentor>>
+  /** A troca vale a partir da segunda-feira seguinte. */
+  mentorEscolher(nivel: NivelMentor): Promise<Resposta<Config>>
+  /** Somam todos os concursos; `novas` vem preenchido uma única vez. */
+  conquistasConferir(): Promise<Resposta<ConquistasVisao>>
+  desafiosLer(): Promise<Resposta<DesafiosVisao>>
+  desafioAceitar(id: string): Promise<Resposta<null>>
+  desafioTrocar(id: string): Promise<Resposta<null>>
+  desafioRecusar(id: string): Promise<Resposta<null>>
+  desafioCelebrar(id: string): Promise<Resposta<null>>
+  /** Abre a escolha de imagem; a foto fica só neste computador. */
+  fotoEscolher(): Promise<Resposta<Config>>
   /** sem id, a mais recente */
   avaliacaoLer(id?: string): Promise<Resposta<AvaliacaoGravada | null>>
   avaliacaoListar(): Promise<Resposta<AvaliacaoResumo[]>>
@@ -332,6 +355,10 @@ export type EstadoIndexador = {
 }
 
 export type {
+  NivelMentor,
+  ConquistasVisao,
+  DesafiosVisao,
+  DesafioVisao,
   Bizu,
   FiltroBizus,
   ResumoBizu,

@@ -5,6 +5,7 @@ import { JanelaBizu } from './componentes/bizu/janela'
 import { BarraTopo } from './componentes/barra-topo'
 import { BarraLateral } from './componentes/navegacao'
 import { Paleta } from './componentes/paleta'
+import { Premios } from './componentes/premio'
 import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
 import { ProvedorPerfis, usePerfis } from './perfil'
@@ -16,6 +17,7 @@ import { Bateria } from './telas/Bateria'
 import { Briefing } from './telas/Briefing'
 import { CadernoErros } from './telas/CadernoErros'
 import { Concurso } from './telas/Concurso'
+import { Conquistas } from './telas/Conquistas'
 import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
 import { Foco } from './telas/Foco'
@@ -23,6 +25,7 @@ import { Historico } from './telas/Historico'
 import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
 import { Paineis } from './telas/Paineis'
+import { Perfil } from './telas/Perfil'
 import { Semana } from './telas/Semana'
 import { Simulados } from './telas/Simulados'
 
@@ -94,10 +97,13 @@ function Conteudo() {
             {tela === 'config' && <Configuracoes />}
             {tela === 'ajuda' && <TelaAjuda />}
             {tela === 'atualizacoes' && <Atualizacoes />}
+            {tela === 'conquistas' && <Conquistas />}
+            {tela === 'perfil' && <Perfil />}
           </div>
         </main>
       </div>
       <Paleta />
+      <Premios />
       {bizu && <JanelaBizu alvo={bizu} onFechar={fecharBizu} />}
     </div>
   )

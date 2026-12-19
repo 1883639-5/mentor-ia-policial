@@ -1,5 +1,38 @@
 [
   {
+    "versao": "0.8.0",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "Inspetor Coruja agora tem rosto e aparece sempre que fala com você: no Briefing, nos reforços, na avaliação e nas conquistas."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Três níveis de mentoria em Configurações: Suindara (Fácil), Coruja-gavião (Médio) e Corujão-orelhudo (Difícil). O tempo que o mentor soma à semana é de no máximo 2 horas, e a troca vale a partir da segunda-feira."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Conquistas: oito insígnias com cinco níveis e uma patente, somando o estudo de todos os concursos."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Desafio da semana, sorteado entre os que atacam seus pontos fracos. Cumprido, rende um brasão."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Perfil com nome, avatar (ou sua foto, que fica só no computador), números, insígnias e brasões."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Briefing redesenhado: uma divisa para cada bloco do dia, preenchida quando você conclui, e um panorama com quatro números clicáveis."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Ícone novo no Windows. Se o antigo continuar na barra de tarefas, desafixe e fixe de novo."
+      }
+    ]
+  },
+  {
     "versao": "0.7.0",
     "data": "2026-12-19",
     "itens": [

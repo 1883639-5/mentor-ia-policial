@@ -4,6 +4,7 @@ import { Check, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { Avaliacao, AvaliacaoGravada, AvaliacaoResumo, TomAvaliacao } from '../../../shared/canais'
 import { pf } from '../api'
+import { Mentor } from '../componentes/mentor'
 import { Botao, Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 
@@ -36,11 +37,12 @@ function partirRecado(texto: string): [string, string] {
 
 const pct = (x: number | null): string => (x === null ? '—' : `${formatarNumero(Math.round(x * 10) / 10)}%`)
 
+const EXPRESSAO_DO_TOM = { reconhecimento: 'satisfeito', ajuste: 'neutro', alerta: 'cobrando', bronca: 'bravo' } as const
+
 function AvatarCoruja({ tom }: { tom: TomAvaliacao }) {
-  const forte = tom === 'alerta' || tom === 'bronca'
   return (
-    <span aria-hidden className={cx('flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border-[1.5px] font-titulo text-[15px] font-extrabold', forte ? 'border-al bg-al-bg text-al-tx' : 'border-gold bg-gold-bg text-gold-tx')}>
-      C
+    <span aria-hidden className="quadro h-16 rounded">
+      <Mentor expressao={EXPRESSAO_DO_TOM[tom]} />
     </span>
   )
 }

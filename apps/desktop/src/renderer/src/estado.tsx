@@ -3,7 +3,7 @@ import type { AlvoJanela } from './componentes/bizu/janela'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing } from '../../shared/canais'
 import { pf } from './api'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
@@ -56,6 +56,8 @@ type Estado = {
   abrirAjuda(id?: string): void
   abaPaineis: AbaPaineis
   setAbaPaineis(a: AbaPaineis): void
+  abaConquistas: 'insignias' | 'desafios'
+  setAbaConquistas(a: 'insignias' | 'desafios'): void
   atualizacao: AtualizacaoVisao | null
   /** "Depois": a versão baixada fica para quando o app fechar. */
   atualizacaoAdiada: boolean
@@ -102,6 +104,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   const [versaoMotor, setVersaoMotor] = useState(0)
   const [avaliacaoId, setAvaliacaoId] = useState<string | null>(null)
   const [abaPaineis, setAbaPaineis] = useState<AbaPaineis>('benchmark')
+  const [abaConquistas, setAbaConquistas] = useState<'insignias' | 'desafios'>('insignias')
   const abrirAvaliacao = useCallback((id?: string) => {
     setAvaliacaoId(id ?? null)
     setTela('avaliacao')
@@ -145,6 +148,10 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       window.pf.aoMudarMotor(() => {
         setVersaoMotor((v) => v + 1)
         void pf('briefing').then(setResumo).catch(() => undefined)
+        // nunca troca de perfil por baixo da tela: quem recarrega para o perfil novo é o main
+        void pf('configLer')
+          .then((novo) => setConfig((atual) => (atual && atual.onboardingConcluido === novo.onboardingConcluido ? novo : atual)))
+          .catch(() => undefined)
       }),
     []
   )
@@ -252,6 +259,8 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       abrirAjuda,
       abaPaineis,
       setAbaPaineis,
+      abaConquistas,
+      setAbaConquistas,
       atualizacao,
       atualizacaoAdiada,
       adiarAtualizacao,
@@ -260,7 +269,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       fecharBizu,
       versaoBizu
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

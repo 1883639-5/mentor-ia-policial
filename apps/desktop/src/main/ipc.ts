@@ -1,5 +1,5 @@
 // Handlers IPC com validação zod (SPEC 11). Toda resposta é { ok, valor } ou { ok: false, erro }.
-import { BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
+import { BrowserWindow, dialog, ipcMain, nativeImage, shell, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import {
   adiarDispensaveis,
@@ -88,9 +88,17 @@ import {
   painelErros,
   painelJornada,
   salvarNotaCorte,
+  escolherNivel,
+  conferirConquistas,
+  lerDesafios,
+  aceitarDesafio,
+  trocarDesafio,
+  recusarDesafio,
+  celebrarDesafio,
+  type Medidas,
   type Banco
 } from '@pf/database'
-import { diaDeEstudo } from '@pf/core-engine'
+import { NIVEIS_MENTOR, diaDeEstudo } from '@pf/core-engine'
 import { CANAIS } from '../shared/canais'
 import { backupDiario } from './backup'
 import { importarFlashcards, pastaDosFlashcards } from './flashcards'
@@ -113,6 +121,8 @@ const esquemas = {
       reguaMe: z.number().min(0.3).max(0.95),
       tema: z.enum(['escuro', 'claro']),
       cor: z.enum(['amarelo', 'azul']),
+      nome: z.string().trim().max(30),
+      avatar: z.enum(['pastor', 'onca', 'lobo', 'harpia', 'capivara', 'foto']),
       barraRecolhida: z.boolean(),
       pastaFlashcards: z.string(),
       pastaExportacao: z.string(),
@@ -259,7 +269,7 @@ function mensagem(e: unknown): string {
  * Registra os canais do perfil ativo (trocando os do anterior). Devolve a função que encerra: recusa chamadas novas
  * e espera as que estão em andamento, para o banco poder ser fechado.
  */
-export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string, perfil: Perfil): () => Promise<void> {
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string, perfil: Perfil, medidas: () => Medidas[]): () => Promise<void> {
   const agora = (): string => new Date().toISOString()
   const emAndamento = new Set<Promise<unknown>>()
   let encerrado = false
@@ -347,6 +357,31 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
     await motor.mudou()
   })
   lidar(CANAIS.mentorResumo, () => resumoMentor(b, agora()))
+  lidar(CANAIS.mentorEscolher, async (_e, nivel) => {
+    await escolherNivel(b, z.enum(NIVEIS_MENTOR).parse(nivel), agora())
+    return lerConfig(b)
+  })
+  lidar(CANAIS.conquistasConferir, () => conferirConquistas(b, medidas(), agora()))
+  lidar(CANAIS.desafiosLer, () => lerDesafios(b, agora()))
+  lidar(CANAIS.desafioAceitar, async (_e, id) => {
+    await aceitarDesafio(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.desafioTrocar, (_e, id) => trocarDesafio(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.desafioRecusar, (_e, id) => recusarDesafio(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.desafioCelebrar, (_e, id) => celebrarDesafio(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.fotoEscolher, async (e) => {
+    const janela = BrowserWindow.fromWebContents(e.sender)
+    const r = await dialog.showOpenDialog(janela!, { title: 'Escolher sua foto', properties: ['openFile'], filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg'] }] })
+    if (r.canceled || !r.filePaths[0]) return lerConfig(b)
+    const imagem = nativeImage.createFromPath(r.filePaths[0])
+    if (imagem.isEmpty()) throw new Error('Não consegui abrir essa imagem. Use um arquivo PNG ou JPG.')
+    // recorte quadrado no centro, pequeno o bastante para caber no banco
+    const { width, height } = imagem.getSize()
+    const lado = Math.min(width, height)
+    const foto = imagem.crop({ x: Math.floor((width - lado) / 2), y: Math.floor((height - lado) / 2), width: lado, height: lado }).resize({ width: 240, height: 240, quality: 'best' })
+    return salvarConfig(b, { avatar: 'foto', fotoAvatar: `data:image/jpeg;base64,${foto.toJPEG(85).toString('base64')}` })
+  })
   lidar(CANAIS.avaliacaoLer, (_e, id) => lerAvaliacao(b, id === undefined ? undefined : esquemas.id.parse(id)))
   lidar(CANAIS.avaliacaoListar, () => listarAvaliacoes(b))
   lidar(CANAIS.avaliacaoLida, async (_e, id) => {

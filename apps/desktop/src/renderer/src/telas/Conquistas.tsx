@@ -1,0 +1,199 @@
+// SPEC 4.15, 6.24 e 6.25 — Conquistas: Insígnias e Desafios (prévia em docs/design/previas/mentoria).
+import { DIVISAS_NO_TOTAL, PATENTES, type TrilhaVisao } from '@pf/core-engine'
+import { X } from 'lucide-react'
+import { useState } from 'react'
+import type { ConquistasVisao } from '../../../shared/canais'
+import { CartaDesafio, useDesafios } from '../componentes/desafio'
+import { Insignia, Remendo } from '../componentes/mentor'
+import { useConquistas } from '../componentes/premio'
+import { Cartao, Titulo, cx } from '../componentes/ui'
+import { useEstado } from '../estado'
+import { dataBR, formatarNumero } from '../formato'
+
+function Barra({ fracao }: { fracao: number }) {
+  return (
+    <span aria-hidden className="block h-1.5 w-full rounded-sm bg-neutro-bg">
+      <span className="an-barra block h-1.5 rounded-sm bg-gold" style={{ width: `${Math.min(100, fracao * 100)}%` }} />
+    </span>
+  )
+}
+
+export function FaixaPatente({ c }: { c: ConquistasVisao }) {
+  const { indice, nome, proxima, faltam } = c.patente
+  const de = PATENTES[indice]!.divisas
+  const ate = PATENTES[indice + 1]?.divisas ?? DIVISAS_NO_TOTAL
+  return (
+    <Cartao aria-label="Patente" className="grid grid-cols-[180px_minmax(0,1fr)] items-center gap-8 p-5">
+      <div className="flex flex-col">
+        <span className="text-xs text-mu">Patente</span>
+        <strong className="text-3xl leading-tight font-semibold">{nome}</strong>
+      </div>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <span className="num">
+            <strong>{c.divisas}</strong> de {DIVISAS_NO_TOTAL} divisas
+          </span>
+          {proxima && (
+            <span className="text-sm text-mu">
+              {faltam === 1 ? 'Falta 1' : `Faltam ${faltam}`} para {proxima}
+            </span>
+          )}
+        </div>
+        <ol aria-label="Escada de patentes" className="escada">
+          {PATENTES.map((p, i) => (
+            <li key={p.nome} aria-current={i === indice ? 'step' : undefined} className={cx(i === indice ? 'font-semibold text-tx' : i < indice ? 'text-tx' : 'text-mu')}>
+              <i style={{ '--p': i < indice ? 1 : i === indice ? Math.max(0.12, (c.divisas - de) / Math.max(1, ate - de)) : 0 } as React.CSSProperties} />
+              <span>{p.nome}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Cartao>
+  )
+}
+
+const faltaTexto = (t: TrilhaVisao): string => `${t.falta === 1 ? 'Falta 1' : `Faltam ${formatarNumero(t.falta)}`} para ${formatarNumero(t.proximo!)} ${t.unidade}.`
+
+function Insignias({ c }: { c: ConquistasVisao }) {
+  const [filtro, setFiltro] = useState<'todas' | 'ganhas' | 'faltam'>('todas')
+  const [aberta, setAberta] = useState<string | null>(null)
+  const lista = c.trilhas.filter((t) => filtro === 'todas' || (filtro === 'ganhas') === t.nivel > 0)
+  const sel = c.trilhas.find((t) => t.id === aberta)
+  const mp = c.maisPerto
+  return (
+    <>
+      <FaixaPatente c={c} />
+      {mp && (
+        <section className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-6 border border-gold bg-sf2 px-6 py-4">
+          <Insignia icone={mp.id} nivel={mp.nivel} rotulo={mp.nome} />
+          <div className="flex flex-col gap-1.5">
+            <h2 className="m-0 font-titulo text-base">
+              Mais perto: {mp.nome}, nível {mp.nivel + 1}
+            </h2>
+            <p className="m-0 text-sm">{faltaTexto(mp)}</p>
+            <Barra fracao={mp.fracao} />
+          </div>
+        </section>
+      )}
+      <Cartao className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 font-titulo text-lg">Insígnias</h2>
+          <div role="group" aria-label="Filtrar insígnias" className="flex gap-1">
+            {(
+              [
+                ['todas', 'Todas'],
+                ['ganhas', 'Conquistadas'],
+                ['faltam', 'Bloqueadas']
+              ] as const
+            ).map(([k, r]) => (
+              <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)} className={cx('cursor-pointer rounded border-0 px-3 py-2 text-sm font-medium', filtro === k ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:bg-hv hover:text-tx')}>
+                {r}
+              </button>
+            ))}
+          </div>
+        </div>
+        {sel && (
+          <div className="an-lista mt-4 bg-sf2 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="m-0 font-titulo text-base">{sel.nome}: os cinco níveis</h3>
+              <button type="button" aria-label="Fechar" onClick={() => setAberta(null)} className="flex size-8 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
+                <X size={16} aria-hidden />
+              </button>
+            </div>
+            <ol className="m-0 mt-2 grid list-none grid-cols-5 gap-4 p-0">
+              {sel.marcas.map((m, i) => (
+                <li key={m} className="flex flex-col items-center text-center">
+                  <Insignia icone={sel.id} nivel={i + 1} rotulo={sel.nome} className={cx('mb-2 w-[72px]', i >= sel.nivel && 'opacity-35')} />
+                  <strong className={cx('num', i >= sel.nivel && 'text-mu')}>{formatarNumero(m)}</strong>
+                  <span className="text-xs text-mu">{sel.unidade}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+        {lista.length === 0 ? (
+          <p className="m-0 pt-4 text-sm text-mu">{filtro === 'ganhas' ? 'Nenhuma insígnia ainda. A primeira está perto: registre um estudo.' : 'Você já abriu todas as trilhas.'}</p>
+        ) : (
+          <ul className="grade">
+            {lista.map((t) => (
+              <li key={t.id}>
+                <button type="button" aria-expanded={aberta === t.id} onClick={() => setAberta(aberta === t.id ? null : t.id)} className={cx(aberta === t.id && 'bg-hv')}>
+                  <Insignia icone={t.id} nivel={t.nivel} rotulo={t.nome} className="mb-2 w-[92px]" />
+                  <strong className="text-[17px] font-semibold">{t.nome}</strong>
+                  <span className="text-xs text-mu">{t.nivel ? `Nível ${t.nivel} de 5` : 'Ainda bloqueada'}</span>
+                  <span className="mt-2 flex w-full flex-col gap-1.5">
+                    <Barra fracao={t.fracao} />
+                    <span className="num text-xs text-mu">
+                      {formatarNumero(t.valor)} de {formatarNumero(t.proximo ?? t.marcas[4]!)} {t.unidade}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Cartao>
+    </>
+  )
+}
+
+function Desafios() {
+  const { dados, agir } = useDesafios()
+  if (!dados) return null
+  return (
+    <>
+      {dados.atual ? (
+        <CartaDesafio d={dados.atual} agir={agir} />
+      ) : (
+        <Cartao className="p-5 text-sm text-mu">Nenhum desafio agora. Ele sai na segunda-feira, quando há um ponto fraco para atacar e o Modo Atraso está desligado.</Cartao>
+      )}
+      <Cartao className="p-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="m-0 font-titulo text-lg">Desafios cumpridos</h2>
+          <span className="num text-sm text-mu">
+            {dados.cumpridos.length} {dados.cumpridos.length === 1 ? 'brasão' : 'brasões'}
+          </span>
+        </div>
+        {dados.cumpridos.length === 0 ? (
+          <p className="m-0 pt-3 text-sm text-mu">O primeiro brasão aparece aqui quando você cumprir um desafio.</p>
+        ) : (
+          <ul className="m-0 mt-5 grid list-none grid-cols-3 gap-7 p-0 max-[1180px]:grid-cols-1">
+            {dados.cumpridos.map((d) => (
+              <li key={d.id} className="grid grid-cols-[84px_minmax(0,1fr)] items-start gap-4">
+                <Remendo icone={d.desafio.icone} tecido={d.desafio.tecido} selo={d.desafio.selo} nome={d.desafio.nome} />
+                <div className="flex flex-col gap-0.5">
+                  <strong className="text-base font-semibold">{d.desafio.nome}</strong>
+                  <span className="num text-xs text-mu">{dataBR(d.encerradoEm!.slice(0, 10))}</span>
+                  <p className="m-0 mt-1.5 text-sm">{d.desafio.texto}.</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Cartao>
+    </>
+  )
+}
+
+export function Conquistas() {
+  const { abaConquistas, setAbaConquistas } = useEstado()
+  const c = useConquistas()
+  return (
+    <>
+      <Titulo sub={abaConquistas === 'insignias' ? 'Somam o estudo de todos os seus concursos' : 'Um desafio por semana, sorteado entre os que atacam os seus pontos fracos'}>Conquistas</Titulo>
+      <div role="tablist" aria-label="Conquistas" className="flex gap-1 border-b border-bd">
+        {(
+          [
+            ['insignias', 'Insígnias'],
+            ['desafios', 'Desafios']
+          ] as const
+        ).map(([k, r]) => (
+          <button key={k} type="button" role="tab" aria-selected={abaConquistas === k} onClick={() => setAbaConquistas(k)} className={cx('cursor-pointer border-0 border-b-2 bg-transparent px-4 py-2.5 text-sm font-semibold uppercase', abaConquistas === k ? 'border-gold text-tx' : 'border-transparent text-mu hover:text-tx')}>
+            {r}
+          </button>
+        ))}
+      </div>
+      {abaConquistas === 'insignias' ? c && <Insignias c={c} /> : <Desafios />}
+    </>
+  )
+}

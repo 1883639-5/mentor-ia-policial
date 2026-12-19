@@ -417,6 +417,7 @@ export function Semana() {
                   </div>
                   <span className="num px-0.5 text-[11px] font-medium text-mu">
                     {horas(d.agendado)} de {horas(d.disponivel)}
+                    {d.mentor > 0 && ` + ${horas(d.mentor)} do mentor`}
                   </span>
                   <div className="mx-0.5 h-[3px] rounded-sm bg-bd" aria-hidden>
                     <div className={cx('h-[3px] rounded-sm', d.agendado > d.disponivel ? 'bg-al' : 'bg-mu')} style={{ width: `${d.disponivel ? Math.min(100, (d.agendado / d.disponivel) * 100) : 0}%` }} />
