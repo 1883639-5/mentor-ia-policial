@@ -107,3 +107,25 @@ describe('lista numerada', () => {
     for (const start of [1, 0, -3, 2.5, '7', null]) expect(normalizarDoc(lista({ start })).content[0]).not.toHaveProperty('attrs')
   })
 })
+
+// SPEC 4.8 — alinhamento do parágrafo e do título
+describe('Bizu: alinhamento', () => {
+  const doc = (...content: unknown[]) => normalizarDoc({ type: 'doc', content })
+  const p = (attrs?: unknown) => ({ type: 'paragraph', ...(attrs ? { attrs } : {}), content: [{ type: 'text', text: 'a' }] })
+
+  it('guarda centralizado e justificado, no texto e no título', () => {
+    expect(doc(p({ alinhar: 'centro' }), p({ alinhar: 'justificado' })).content).toEqual([p({ alinhar: 'centro' }), p({ alinhar: 'justificado' })])
+    expect(doc({ type: 'heading', attrs: { level: 1, alinhar: 'centro' }, content: [{ type: 'text', text: 'T' }] }).content).toEqual([
+      { type: 'heading', attrs: { level: 1, alinhar: 'centro' }, content: [{ type: 'text', text: 'T' }] }
+    ])
+  })
+
+  it('à esquerda é o padrão: não guarda nada, nem valor desconhecido', () => {
+    expect(doc(p({ alinhar: null }), p({ alinhar: 'direita' })).content).toEqual([p(), p()])
+  })
+
+  it('vale dentro das listas', () => {
+    const lista = { type: 'bulletList', content: [{ type: 'listItem', content: [p({ alinhar: 'centro' })] }] }
+    expect(doc(lista).content).toEqual([lista])
+  })
+})

@@ -90,6 +90,15 @@ describe('HTML do Bizu', () => {
     expect(html).toContain('<p><br></p>')
   })
 
+  it('o alinhamento do texto vai para o papel', () => {
+    const alinhado = htmlDoBizu({
+      ...base,
+      paginas: [{ titulo: '', conteudo: doc({ type: 'heading', attrs: { level: 1, alinhar: 'centro' }, content: [{ type: 'text', text: 'T' }] }, { type: 'paragraph', attrs: { alinhar: 'justificado' } }, { type: 'paragraph' }) }]
+    })
+    expect(alinhado).toContain('<h3 data-alinhar="centro">T</h3><p data-alinhar="justificado"><br></p><p><br></p>')
+    expect(alinhado).toContain('[data-alinhar=justificado]{text-align:justify}')
+  })
+
   it('o título padrão da página não sai no papel', () => {
     expect(html).toContain('<h2>Conceito</h2>')
     expect(html).not.toContain('Página 2')

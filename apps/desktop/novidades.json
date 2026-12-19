@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.8.1",
+    "itens": [
+      {
+        "tipo": "melhoria",
+        "texto": "Bizu: agora dá para alinhar o texto à esquerda, centralizar ou justificar, na tela e no PDF."
+      },
+      {
+        "tipo": "correcao",
+        "texto": "Bizu: os botões ligados da barra (negrito, listas e outros) voltaram a aparecer destacados."
+      }
+    ]
+  },
+  {
     "versao": "0.8.0",
     "data": "2026-12-19",
     "itens": [

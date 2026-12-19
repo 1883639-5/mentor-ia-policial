@@ -4,11 +4,14 @@
 export const FONTES_BIZU = ['inter', 'serif', 'mono', 'mao'] as const
 export const CORES_BIZU = ['vermelho', 'azul', 'verde'] as const
 export const MARCAS_BIZU = ['amarelo', 'verde', 'azul', 'rosa', 'laranja'] as const
+/** À esquerda é o padrão e não se guarda. */
+export const ALINHAMENTOS_BIZU = ['centro', 'justificado'] as const
 export const TAMANHO_BIZU = { min: 12, max: 32, padrao: 16 } as const
 
 export type FonteBizu = (typeof FONTES_BIZU)[number]
 export type CorBizu = (typeof CORES_BIZU)[number]
 export type MarcaTextoBizu = (typeof MARCAS_BIZU)[number]
+export type AlinhamentoBizu = (typeof ALINHAMENTOS_BIZU)[number]
 
 export type MarcaBizu =
   | { type: 'bold' | 'italic' | 'underline' }
@@ -17,8 +20,8 @@ export type MarcaBizu =
 export type TrechoBizu = { type: 'text'; text: string; marks?: MarcaBizu[] } | { type: 'hardBreak' }
 export type ItemBizu = { type: 'listItem'; content: BlocoBizu[] }
 export type BlocoBizu =
-  | { type: 'paragraph'; content?: TrechoBizu[] }
-  | { type: 'heading'; attrs: { level: 1 | 2 }; content?: TrechoBizu[] }
+  | { type: 'paragraph'; attrs?: { alinhar: AlinhamentoBizu }; content?: TrechoBizu[] }
+  | { type: 'heading'; attrs: { level: 1 | 2; alinhar?: AlinhamentoBizu }; content?: TrechoBizu[] }
   | { type: 'bulletList'; content: ItemBizu[] }
   | { type: 'orderedList'; attrs?: { start: number }; content: ItemBizu[] }
 export type DocBizu = { type: 'doc'; content: BlocoBizu[] }
@@ -78,7 +81,12 @@ function blocos(nos: No[]): BlocoBizu[] {
     if (n.type === 'paragraph' || n.type === 'heading') {
       const content = trechos(filhos(n))
       const corpo = content.length ? { content } : {}
-      saida.push(n.type === 'heading' ? { type: 'heading', attrs: { level: n.attrs?.level === 1 ? 1 : 2 }, ...corpo } : { type: 'paragraph', ...corpo })
+      const alinhar = umDe(ALINHAMENTOS_BIZU, n.attrs?.alinhar)
+      saida.push(
+        n.type === 'heading'
+          ? { type: 'heading', attrs: { level: n.attrs?.level === 1 ? 1 : 2, ...(alinhar && { alinhar }) }, ...corpo }
+          : { type: 'paragraph', ...(alinhar && { attrs: { alinhar } }), ...corpo }
+      )
     } else if (n.type === 'bulletList' || n.type === 'orderedList') {
       const itens = filhos(n)
         .map((i): ItemBizu => ({ type: 'listItem', content: blocos(i.type === 'listItem' ? filhos(i) : [i]) }))

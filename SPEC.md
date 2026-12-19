@@ -179,7 +179,7 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 ### 4.8 Bizu e rastreamento do edital
 - **Um Bizu por assunto (tópico), com quantas páginas o usuário criar.** Cada página tem título e cresce com o texto, sem limite. É o mesmo Bizu no Edital, na Semana e no painel do bloco. Abrir um assunto sem Bizu não cria nada; excluir a última página apaga o Bizu.
 - Página sem título aparece como "Página N", pela posição.
-- Conteúdo: texto, título, subtítulo e listas; negrito, itálico, sublinhado; 4 fontes; tamanho de 12 a 32; 4 cores de texto (padrão, vermelho, azul, verde); 5 de marca-texto. Cor e fonte são guardadas por nome, e cada tema decide o tom. O que o editor não conhece é retirado ao salvar, sem perder o texto.
+- Conteúdo: texto, título, subtítulo e listas; negrito, itálico, sublinhado; parágrafo e título à esquerda (padrão), centralizado ou justificado (Ctrl+Shift+L, E e J), valendo também no PDF; 4 fontes; tamanho de 12 a 32; 4 cores de texto (padrão, vermelho, azul, verde); 5 de marca-texto. Cor e fonte são guardadas por nome, e cada tema decide o tom. O que o editor não conhece é retirado ao salvar, sem perder o texto.
 - Última edição: muda ao salvar, criar, duplicar, excluir ou reordenar páginas.
 - **Assunto com Bizu ou com erro anotado não é apagado** quando sai do edital.
 - Os Bizus em Markdown (até a 0.5.0) viram a página 1.

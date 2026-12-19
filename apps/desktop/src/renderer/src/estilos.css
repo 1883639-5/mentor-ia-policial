@@ -516,6 +516,13 @@ kbd {
   margin-bottom: 0;
   margin-inline: 0;
 }
+.bizu-doc [data-alinhar='centro'] {
+  text-align: center;
+}
+.bizu-doc [data-alinhar='justificado'] {
+  text-align: justify;
+}
+
 .bizu-doc h1 {
   font: 800 24px/1.25 'Plus Jakarta Sans', 'Inter', sans-serif;
   letter-spacing: -0.4px;

@@ -36,6 +36,18 @@ describe('editor do Bizu', () => {
     expect(trecho!.marks[0]!.type).toBe('marca')
   })
 
+  it('mantém o texto centralizado ou justificado, no parágrafo e no título', () => {
+    const d = {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 1, alinhar: 'centro' }, content: [{ type: 'text', text: 'T' }] },
+        { type: 'paragraph', attrs: { alinhar: 'justificado' }, content: [{ type: 'text', text: 'a' }] },
+        p({ type: 'text', text: 'esquerda' })
+      ]
+    } as unknown as DocBizu
+    expect(idaEVolta(d)).toEqual(d)
+  })
+
   it('não tem o que o banco não guarda', () => {
     for (const nome of ['strike', 'code', 'codeBlock', 'blockquote', 'horizontalRule', 'link']) expect(schema.marks[nome] ?? schema.nodes[nome]).toBeUndefined()
   })

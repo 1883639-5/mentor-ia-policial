@@ -1,7 +1,8 @@
 // SPEC 4.8 — o que o editor sabe fazer. Tem de bater com o documento de `packages/core-engine/src/bizu.ts`.
-import { Mark, mergeAttributes, type Extensions } from '@tiptap/core'
+import { Extension, Mark, mergeAttributes, type Editor, type Extensions } from '@tiptap/core'
 import { Placeholder } from '@tiptap/extensions'
 import StarterKit from '@tiptap/starter-kit'
+import type { AlinhamentoBizu } from '@pf/core-engine'
 
 const dado = (nome: string, extra?: (valor: unknown) => Record<string, string>) => ({
   default: null,
@@ -30,10 +31,28 @@ const MarcaTexto = Mark.create({
   renderHTML: ({ HTMLAttributes }) => ['mark', mergeAttributes(HTMLAttributes), 0]
 })
 
+/** Vale para todos os parágrafos e títulos tocados pela seleção; `null` é à esquerda. */
+export const alinhar = (editor: Editor, valor: AlinhamentoBizu | null): boolean =>
+  editor.chain().focus().updateAttributes('paragraph', { alinhar: valor }).updateAttributes('heading', { alinhar: valor }).run()
+
+/** Alinhamento de parágrafo e título, com os atalhos de editor de texto. */
+const Alinhamento = Extension.create({
+  name: 'alinhamento',
+  addGlobalAttributes: () => [{ types: ['paragraph', 'heading'], attributes: { alinhar: dado('alinhar') } }],
+  addKeyboardShortcuts() {
+    return {
+      'Mod-Shift-l': () => alinhar(this.editor, null),
+      'Mod-Shift-e': () => alinhar(this.editor, 'centro'),
+      'Mod-Shift-j': () => alinhar(this.editor, 'justificado')
+    }
+  }
+})
+
 export const extensoesBizu = (dica = ''): Extensions => [
   // trailingNode fica de fora: ele acrescenta um parágrafo sozinho, e abrir a página contaria como edição
   StarterKit.configure({ strike: false, code: false, codeBlock: false, blockquote: false, horizontalRule: false, link: false, trailingNode: false, heading: { levels: [1, 2] } }),
   Estilo,
   MarcaTexto,
+  Alinhamento,
   Placeholder.configure({ placeholder: dica })
 ]

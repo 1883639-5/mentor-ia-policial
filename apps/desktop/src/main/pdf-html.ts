@@ -33,7 +33,8 @@ function bloco(b: BlocoBizu): string {
   const dentro = b.content?.map(trecho).join('') || '<br>'
   // o título da página é o h2 do papel; os do texto vêm abaixo dele
   const tag = b.type === 'heading' ? (b.attrs.level === 1 ? 'h3' : 'h4') : 'p'
-  return `<${tag}>${dentro}</${tag}>`
+  const alinhar = b.attrs?.alinhar
+  return `<${tag}${alinhar ? ` data-alinhar="${alinhar}"` : ''}>${dentro}</${tag}>`
 }
 
 const LOGO =
@@ -47,7 +48,7 @@ header{border-bottom:2px solid #d4af37;padding-bottom:14px;margin-bottom:22px;di
 dl{display:grid;grid-template-columns:1fr 1fr;gap:7px 34px}dl .larga{grid-column:1/-1}dt{font-size:8.5pt;color:#526071;line-height:1.3}dd{font-weight:600;font-size:10.5pt;line-height:1.35}
 .folha{overflow-wrap:anywhere}.folha>*+*,li>*+*{margin-top:8px}.folha+.folha{margin-top:22px}.novas .folha+.folha{margin-top:0;break-before:page}
 h2,h3,h4{font-family:'Plus Jakarta Sans',Inter,sans-serif;line-height:1.3;break-after:avoid}h2{font-size:18pt;font-weight:800}h3{font-size:15pt;font-weight:800}h4{font-size:13pt;font-weight:700}
-p,h2,h3,h4{white-space:pre-wrap}ul,ol{padding-left:22px}ul{list-style:disc}ol{list-style:decimal}li+li{margin-top:4px}li{break-inside:avoid}
+p,h2,h3,h4{white-space:pre-wrap}[data-alinhar=centro]{text-align:center}[data-alinhar=justificado]{text-align:justify}ul,ol{padding-left:22px}ul{list-style:disc}ol{list-style:decimal}li+li{margin-top:4px}li{break-inside:avoid}
 .f-serif{font-family:'Source Serif 4',Georgia,serif}.f-mono{font-family:'JetBrains Mono',monospace}.f-mao{font-family:'Patrick Hand',cursive}
 .c-vermelho{color:#9f1239}.c-azul{color:#1e40af}.c-verde{color:#065f46}
 mark{color:#0f172a;border-radius:3px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}

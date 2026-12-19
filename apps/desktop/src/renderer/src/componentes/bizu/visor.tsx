@@ -24,8 +24,9 @@ function bloco(b: BlocoBizu, i: number): ReactNode {
   if (b.type === 'bulletList') return <ul key={i}>{b.content.map((x, j) => <li key={j}>{x.content.map(bloco)}</li>)}</ul>
   if (b.type === 'orderedList') return <ol key={i} start={b.attrs?.start}>{b.content.map((x, j) => <li key={j}>{x.content.map(bloco)}</li>)}</ol>
   const dentro = b.content?.map(trecho) ?? <br />
-  if (b.type === 'heading') return b.attrs.level === 1 ? <h1 key={i}>{dentro}</h1> : <h2 key={i}>{dentro}</h2>
-  return <p key={i}>{dentro}</p>
+  const alinhar = b.attrs?.alinhar
+  if (b.type === 'heading') return b.attrs.level === 1 ? <h1 key={i} data-alinhar={alinhar}>{dentro}</h1> : <h2 key={i} data-alinhar={alinhar}>{dentro}</h2>
+  return <p key={i} data-alinhar={alinhar}>{dentro}</p>
 }
 
 export function VisorBizu({ doc, className }: { doc: DocBizu; className?: string }) {

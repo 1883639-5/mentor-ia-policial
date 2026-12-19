@@ -421,7 +421,7 @@ A **lâmpada** abre o Bizu no **Edital**, no menu **…** de um card da **Semana
 Cada Bizu tem quantas **páginas** você quiser, e cada uma cresce com o texto. Na lista à esquerda você cria, renomeia (duplo clique), arrasta, duplica e exclui.
 
 ## Formatação
-Título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito (Ctrl B), itálico (Ctrl I), sublinhado (Ctrl U), 4 cores, 5 marca-textos e listas. **Ctrl Z** desfaz na página aberta.
+Título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito (Ctrl B), itálico (Ctrl I), sublinhado (Ctrl U), 4 cores, 5 marca-textos, listas e alinhamento (à esquerda, centralizado ou justificado). **Ctrl Z** desfaz na página aberta.
 
 ## Salvar
 Não há botão: o texto **salva sozinho** enquanto você escreve, e o aviso **Salvo** aparece no alto. Se não der para salvar, o app mostra o motivo e mantém o texto na tela.

@@ -65,7 +65,7 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 
 **Bizu: as suas anotações de cada assunto**
 - **Um caderno por tópico do edital**, com quantas páginas você quiser. Dê nome às páginas e arraste para mudar a ordem. Abre pela lâmpada no **Edital**, na **Semana** e no painel do bloco.
-- **Editor completo:** título e subtítulo, 4 fontes, tamanho da letra, negrito, itálico, sublinhado, listas, cores de texto e marca-texto. Salva sozinho enquanto você escreve.
+- **Editor completo:** título e subtítulo, 4 fontes, tamanho da letra, negrito, itálico, sublinhado, listas, alinhamento (à esquerda, centralizado ou justificado), cores de texto e marca-texto. Salva sozinho enquanto você escreve.
 - **Todos os Bizus num lugar só**, em **Materiais › Bizus**, com filtro por matéria e assunto e busca no texto.
 - **Exportar em PDF:** escolha as páginas e a pasta. Se a pasta for do Google Drive, você estuda pelo celular. Exportar de novo troca a versão antiga.
 

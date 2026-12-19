@@ -1,10 +1,11 @@
 // SPEC 4.8 — barra de formatação (prévias b1 e b2).
 import type { Editor } from '@tiptap/core'
 import { useEditorState } from '@tiptap/react'
-import { List, ListOrdered, Redo2, RemoveFormatting, Undo2 } from 'lucide-react'
+import { AlignCenter, AlignJustify, AlignLeft, List, ListOrdered, Redo2, RemoveFormatting, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { CORES_BIZU, MARCAS_BIZU, TAMANHO_BIZU, type FonteBizu } from '@pf/core-engine'
+import { CORES_BIZU, MARCAS_BIZU, TAMANHO_BIZU, type AlinhamentoBizu, type FonteBizu } from '@pf/core-engine'
 import { cx } from '../ui'
+import { alinhar } from './extensoes'
 
 export type MenuAberto = 'tipo' | 'fonte' | 'pagina' | null
 
@@ -21,16 +22,18 @@ const TIPOS = [
 ] as const
 const TAMANHOS = [12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32]
 
-const botao = 'flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1.5 text-[14px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40'
-const ligado = 'bg-gold-bg text-gold-tx hover:bg-gold-bg'
-const caixa = 'flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-bd bg-sf2 px-2.5 text-[13px] text-tx'
+const botao = 'flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-md border-0 px-1.5 text-[14px] disabled:cursor-default disabled:opacity-40'
+// as cores ficam só aqui: somadas às do botão, o CSS escolhia as dele e o ligado não aparecia
+const ligado = 'bg-gold-bg text-gold-tx'
+const desligado = 'bg-transparent text-tx hover:bg-hv'
+const caixa = 'flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-[13px]'
 /** Clicar na barra não pode tirar a seleção do texto. */
 const manterSelecao = (e: { preventDefault(): void }) => e.preventDefault()
 
 function Lista({ nome, rotulo, aberto, aoAbrir, children }: { nome: string; rotulo: string; aberto: boolean; aoAbrir(v: boolean): void; children: ReactNode }) {
   return (
     <div className="relative" data-menu>
-      <button type="button" aria-label={`${nome}: ${rotulo}`} aria-haspopup="menu" aria-expanded={aberto} onMouseDown={manterSelecao} onClick={() => aoAbrir(!aberto)} className={cx(caixa, aberto && 'border-gold bg-gold-bg text-gold-tx')}>
+      <button type="button" aria-label={`${nome}: ${rotulo}`} aria-haspopup="menu" aria-expanded={aberto} onMouseDown={manterSelecao} onClick={() => aoAbrir(!aberto)} className={cx(caixa, aberto ? 'border-gold bg-gold-bg text-gold-tx' : 'border-bd bg-sf2 text-tx')}>
         {rotulo} <span aria-hidden className="text-[10px] text-mu">▾</span>
       </button>
       {aberto && (
@@ -44,7 +47,7 @@ function Lista({ nome, rotulo, aberto, aoAbrir, children }: { nome: string; rotu
 
 function Opcao({ marcada, onClick, children }: { marcada: boolean; onClick(): void; children: ReactNode }) {
   return (
-    <button type="button" role="menuitemradio" aria-checked={marcada} onMouseDown={manterSelecao} onClick={onClick} className={cx('flex cursor-pointer items-center justify-between gap-6 rounded-md border-0 bg-transparent px-3 py-2 text-left text-tx hover:bg-hv', marcada && ligado)}>
+    <button type="button" role="menuitemradio" aria-checked={marcada} onMouseDown={manterSelecao} onClick={onClick} className={cx('flex cursor-pointer items-center justify-between gap-6 rounded-md border-0 px-3 py-2 text-left', marcada ? ligado : desligado)}>
       {children}
     </button>
   )
@@ -64,6 +67,7 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
         tamanho: estilo.tamanho ?? null,
         cor: estilo.cor ?? null,
         marca: (ed.getAttributes('marca').cor as string | undefined) ?? null,
+        alinhar: ((ed.getAttributes('paragraph').alinhar ?? ed.getAttributes('heading').alinhar) as AlinhamentoBizu | undefined) ?? null,
         negrito: ed.isActive('bold'),
         italico: ed.isActive('italic'),
         sublinhado: ed.isActive('underline'),
@@ -81,8 +85,8 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
     const novo = passo > 0 ? TAMANHOS.find((x) => x > tamanho) : TAMANHOS.findLast((x) => x < tamanho)
     if (novo) c().setMark('estilo', { tamanho: novo === tipo.tamanho ? null : novo }).run()
   }
-  const simples = (nome: string, ativo: boolean, fazer: () => void, conteudo: ReactNode, desligado = false) => (
-    <button type="button" aria-label={nome} title={nome} aria-pressed={ativo} disabled={desligado} onMouseDown={manterSelecao} onClick={fazer} className={cx(botao, ativo && ligado)}>
+  const simples = (nome: string, ativo: boolean, fazer: () => void, conteudo: ReactNode, inativo = false) => (
+    <button type="button" aria-label={nome} title={nome} aria-pressed={ativo} disabled={inativo} onMouseDown={manterSelecao} onClick={fazer} className={cx(botao, ativo ? ligado : desligado)}>
       {conteudo}
     </button>
   )
@@ -128,10 +132,14 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
         amostra(`Marca-texto ${cor}`, e.marca === cor, `var(--marca-${cor})`, () => void (e.marca === cor ? c().unsetMark('marca').run() : c().setMark('marca', { cor }).run()), true)
       )}
       <Separador />
+      {simples('Alinhar à esquerda (Ctrl+Shift+L)', !e.alinhar, () => void alinhar(editor, null), <AlignLeft size={17} aria-hidden />)}
+      {simples('Centralizar (Ctrl+Shift+E)', e.alinhar === 'centro', () => void alinhar(editor, 'centro'), <AlignCenter size={17} aria-hidden />)}
+      {simples('Justificar (Ctrl+Shift+J)', e.alinhar === 'justificado', () => void alinhar(editor, 'justificado'), <AlignJustify size={17} aria-hidden />)}
+      <Separador />
       {simples('Lista com marcadores', e.marcadores, () => void c().toggleBulletList().run(), <List size={17} aria-hidden />)}
       {simples('Lista numerada', e.numeros, () => void c().toggleOrderedList().run(), <ListOrdered size={17} aria-hidden />)}
       <Separador />
-      {simples('Limpar formatação', false, () => void c().unsetAllMarks().clearNodes().run(), <RemoveFormatting size={16} aria-hidden />)}
+      {simples('Limpar formatação', false, () => void c().unsetAllMarks().clearNodes().updateAttributes('paragraph', { alinhar: null }).run(), <RemoveFormatting size={16} aria-hidden />)}
       {simples('Desfazer (Ctrl+Z)', false, () => void c().undo().run(), <Undo2 size={16} aria-hidden />, !e.desfaz)}
       {simples('Refazer (Ctrl+Y)', false, () => void c().redo().run(), <Redo2 size={16} aria-hidden />, !e.refaz)}
     </div>
