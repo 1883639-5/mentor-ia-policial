@@ -14,7 +14,7 @@
 
 > **🚧 O app ainda não está concluído.** O DelogoCon está em desenvolvimento ativo: telas, regras e textos mudam de uma versão para outra, e pode haver erros. Cada versão nova traz a lista do que mudou na tela **Atualizações** do próprio app. Se achar algo estranho, abra uma [issue](https://github.com/1883639-5/mentor-ia-policial/issues).
 
-O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta a sua semana de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria. Funciona no seu computador, **sem internet e sem conta**: seus dados não saem da sua máquina.
+O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta a sua semana de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria: o **Inspetor Coruja**, o mascote do app. Funciona no seu computador, **sem internet e sem conta**: seus dados não saem da sua máquina.
 
 O nome vem do sobrenome do autor com o **Con** de Concurso.
 
@@ -38,12 +38,12 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 ## O que o app faz
 
 <p align="center">
-  <img src="docs/imagens/briefing.png" alt="Briefing do dia, com os blocos de hoje, reforços e compromissos" width="85%">
+  <img src="docs/imagens/briefing.png" alt="Briefing do dia, com o recado do Inspetor Coruja, os blocos de hoje e uma divisa para cada bloco" width="85%">
 </p>
 
 **Planejar**
 - **Semana:** gera a meta da semana com blocos de estudo (de 1 h a 3 h), respeitando o seu tempo disponível e o limite de matérias por dia. Você arrasta os cards para mudar o dia.
-- **Briefing do dia:** abre com a ordem do dia (os blocos de hoje, os reforços a vencer e os compromissos da quinzena) e um botão para começar.
+- **Briefing do dia:** abre com o recado do Inspetor Coruja e os blocos de hoje, com **uma divisa para cada bloco**, preenchida quando você conclui. Embaixo, o desafio da semana, um panorama de quatro números, os compromissos da quinzena e os reforços a vencer.
 - **Modo Atraso:** se a semana ficar para trás, separa o que é indispensável do que pode ir para a bandeja.
 - **Edital:** todas as matérias e os tópicos, com a incidência de cada um na prova, vinda dos dossiês estratégicos, e o seu progresso.
 - **Concurso:** uma página que resume a prova: banca, número de itens, duração, o peso de cada matéria e o que mais cai.
@@ -77,10 +77,32 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
   <img src="docs/imagens/bizus-materiais.png" alt="Aba Bizus em Materiais, com a lista de todos os Bizus" width="85%">
 </p>
 
+**Mentor, conquistas e desafios**
+- **Três níveis de mentoria**, cada um com a sua coruja: **Suindara** (Fácil), **Coruja-gavião** (Médio) e **Corujão-orelhudo** (Difícil). O nível muda quando o reforço abre, o tamanho e o prazo dele, o tom do recado e quanto o mentor pode somar à sua semana: nada, até 1 h ou até 2 h. A troca, em **Configurações**, vale a partir da segunda-feira.
+- **Conquistas:** oito insígnias com cinco níveis cada e uma patente, de Novato a Guardião, somando o estudo de **todos** os seus concursos.
+- **Desafio da semana:** sorteado entre os que atacam os seus pontos fracos. Dá para aceitar, trocar uma vez ou deixar passar; cumprido, rende um **brasão**.
+- **Perfil:** nome, um avatar (ou a sua foto, que fica só no computador), as horas, as questões, a maior sequência, as insígnias e os brasões.
+
+<p align="center">
+  <img src="docs/imagens/mentor.png" alt="Os três níveis de mentoria, com a coruja de cada um e a tabela do que muda" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/conquistas.png" alt="Conquistas, com a patente e as insígnias" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/desafios.png" alt="Desafio da semana proposto pelo Inspetor Coruja" width="85%">
+</p>
+
+<p align="center">
+  <img src="docs/imagens/perfil.png" alt="Perfil, com avatar, números, patente, insígnias e brasões" width="85%">
+</p>
+
 **Revisar e acompanhar**
 - **Arena:** flashcards com revisão espaçada, para fixar o que você erra.
 - **Painéis:** desempenho por matéria e por semana, padrão de erros, jornada e comparação com as notas de corte.
-- **Avaliação quinzenal:** a cada duas semanas o **Inspetor Coruja**, o personagem mentor do app, avalia o seu desempenho e **compara com a quinzena anterior**: confere, um a um, os compromissos que você assumiu, aponta os assuntos que precisam de revisão e o padrão dos seus erros, e dá o recado, com um tom que muda conforme o resultado (de elogio a bronca).
+- **Avaliação quinzenal:** a cada duas semanas o Inspetor Coruja avalia o seu desempenho e **compara com a quinzena anterior**: confere, um a um, os compromissos que você assumiu, aponta os assuntos que precisam de revisão e o padrão dos seus erros, e dá o recado, com um tom que muda conforme o resultado (de elogio a bronca).
 - **Materiais:** busca no texto dos seus PDFs de estudo.
 
 <p align="center">
@@ -134,7 +156,7 @@ O aviso do Windows aparece só na primeira instalação.
 1. **Escolha o concurso.** Na primeira abertura, o app pergunta qual concurso você vai prestar.
 2. **Indique a pasta dos seus materiais** (os PDFs de estudo, se quiser a busca) e a **pasta do backup**. As duas podem ser mudadas depois em **Configurações**.
 3. **Diga o seu nível em cada matéria** e **quanto tempo você tem por dia da semana.** O app usa isso para montar o plano.
-4. **Confira a régua.** É a nota mínima que você se cobra nas baterias (60% líquido no Certo ou Errado e 70% de acerto na múltipla escolha, por padrão).
+4. **Confira a régua.** É a nota mínima que você se cobra nas baterias (60% líquido no Certo ou Errado e 70% de acerto na múltipla escolha, por padrão). O mentor começa no nível **Médio**; mude em **Configurações** se quiser.
 5. **Comece pelo Briefing.** Ele mostra os blocos de hoje. Clique em **Iniciar missão** e o cronômetro abre no primeiro bloco.
 6. **Ao terminar um bloco de questões**, o app abre o registro da bateria já preenchido. Informe o placar e por que errou.
 7. **Anote no Caderno de erros** (**Ctrl E**) o que valer a pena rever antes da prova.
