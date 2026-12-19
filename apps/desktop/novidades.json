@@ -1,5 +1,42 @@
 [
   {
+    "versao": "0.6.0",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "O Bizu agora é um editor com páginas: crie quantas quiser em cada tópico, dê nome a elas e arraste para mudar a ordem. Abre pela lâmpada, no Edital, na Semana e no painel do bloco."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Formatação no Bizu: título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito, itálico, sublinhado, listas, 4 cores de texto e 5 de marca-texto."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Nova aba Bizus, em Materiais: todos os seus Bizus numa lista, com filtro por matéria e assunto e busca no texto."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Exportar o Bizu em PDF: escolha as páginas e a pasta. Se a pasta for do Google Drive, você estuda pelo celular. Exportar de novo troca a versão antiga."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Exportar o Caderno de erros em PDF, da matéria inteira ou de um assunto só."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "O Bizu salva sozinho enquanto você escreve, e também ao fechar a janela ou o app. O que você já tinha escrito vira a primeira página."
+      },
+      {
+        "tipo": "correcao",
+        "texto": "Quando um assunto sai do edital, o Bizu dele não é mais apagado, e os erros anotados continuam ligados a ele."
+      },
+      {
+        "tipo": "correcao",
+        "texto": "No Cronograma, a sobra de tempo de uma teoria podia ir para as questões de um bloco de outra semana. Agora fica no bloco certo."
+      }
+    ]
+  },
+  {
     "versao": "0.5.0",
     "data": "2026-12-17",
     "itens": [

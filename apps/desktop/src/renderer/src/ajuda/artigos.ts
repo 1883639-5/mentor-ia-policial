@@ -536,8 +536,9 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
 - A indexação roda ao abrir o app, a cada 30 min e pelo botão **Reindexar**, sem travar a tela.
 - PDF escaneado (sem texto) aparece marcado: a busca não o alcança.
 - Atalhos do Google Docs precisam ser baixados como .docx na mesma pasta.
-- Os **Cadernos de Erros em .docx** (aba **Cadernos .docx**) são separados em uma entrada por questão, e cada uma pode virar rascunho de flashcard. Para anotar erros direto no app, use o **Caderno de erros** (Ctrl E).`,
-    veja: ['arena']
+- Os **Cadernos de Erros em .docx** (aba **Cadernos .docx**) são separados em uma entrada por questão, e cada uma pode virar rascunho de flashcard. Para anotar erros direto no app, use o **Caderno de erros** (Ctrl E).
+- A aba **Bizus** reúne o material que você escreveu no app, com filtros, busca e PDF.`,
+    veja: ['bizu', 'arena']
   },
 
   // ───────────── Sistema ─────────────

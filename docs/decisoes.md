@@ -466,3 +466,9 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Mesmo caminho do PDF do Bizu** (cabeçalho, fontes, gravação). A pasta e o botão "Trocar pasta" viraram um só componente (`salvar-em.tsx`), usado nas duas janelas.
 - **A janela não herda o filtro de motivo** da tela: o PDF leva todos os erros da matéria ou do assunto. Só matérias e assuntos com erro aparecem nas listas.
 - **Arquivo por recorte:** a matéria inteira e um assunto dela são arquivos diferentes, para um não apagar o outro.
+
+## Bizu com páginas: revisão e fechamento (0.6.0, etapa 6 de 6, 2026-12-18)
+- **Revisão** — lidos o documento do Bizu, o repositório, a migração, o salvamento, a janela do editor, a exportação em PDF e a ordem de fechamento do app. Nenhum defeito achado; o código das etapas 1 a 5 não mudou.
+- **SPEC** — a seção 7 ganhou as tabelas `bizus`, `bizu_paginas` e `caderno_erros` (esta faltava desde a 0.5.0), e a 2.1, a pasta dos PDFs exportados.
+- **Ajuda** — o artigo de Materiais passou a citar a aba Bizus e a apontar para o artigo do Bizu.
+- **Novidades** — a 0.6.0 está no topo de `novidades.json`, sem data: o `pnpm lancar` põe a do dia. A versão do `package.json` continua 0.5.0 até lá.

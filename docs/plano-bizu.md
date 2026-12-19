@@ -1,6 +1,6 @@
 # Plano — Bizu como material de estudo, e PDFs para o Drive
 
-Status: **aprovado em 2026-12-18**. Etapas 1 a 5 prontas; a 6 por fazer. Prévias em `docs/design/previas/bizu/` (b1 a b5, claro e escuro) e PDFs de exemplo em `docs/design/previas/bizu/pdf/`. Seções do SPEC: 4.8 (Bizu), 4.9 (Materiais), 4.13 (Caderno de erros). Versão prevista: 0.6.0.
+Status: **aprovado em 2026-12-18**. **As 6 etapas estão prontas** (falta publicar a 0.6.0). Prévias em `docs/design/previas/bizu/` (b1 a b5, claro e escuro) e PDFs de exemplo em `docs/design/previas/bizu/pdf/`. Seções do SPEC: 4.8 (Bizu), 4.9 (Materiais), 4.13 (Caderno de erros). Versão prevista: 0.6.0.
 
 ## Para quê
 Montar o material de cada assunto dentro do DelogoCon, sem outro editor de texto, e ler esse material e os erros em PDF, pelo Drive, longe do computador.

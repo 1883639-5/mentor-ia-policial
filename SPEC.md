@@ -104,6 +104,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | Logs | `%APPDATA%\pf-mentor-os\logs\` (rotação de 7 dias) |
 | Materiais | `<pasta de materiais>` |
 | Backups | `<pasta de backup>\` (fora da pasta de materiais) |
+| PDFs exportados (Bizu e Caderno de erros, 4.8 e 4.13) | Sem padrão: escolhida na primeira exportação (`settings.pastaExportacao`, por perfil) |
 | Pasta de mentoria (Claude Code) | `C:\Users\<você>\PF Mentoria\` (instalada pelo app; Seção 9.3) |
 
 Nenhum caminho é fixo no código: todos vêm da tabela `settings`.
@@ -635,16 +636,19 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `blocks` | `id` (I/II/III), `itens`, `minimo_liquido` |
 | `disciplines` | `id`, `block_id`, `nome`, `itens_estimados`, `nivel_declarado` (1–4), `nivel_efetivo` (1–4) |
 | `topics` | `id`, `discipline_id`, `ordem`, `titulo`, `lei_seca`, `concl_pct` (cache) |
+| `bizus` | `topic_id` PK (sem cascata: o tópico não some enquanto houver Bizu), `editado_em` |
+| `bizu_paginas` | `id`, `topic_id`, `ordem`, `titulo` (vazio = "Página N"), `conteudo_json` (documento do editor, 4.8), `texto` (texto puro, para a busca) |
 | `topic_prereqs` | `topic_id`, `prereq_id` (PK composta) |
 | `availability` | `weekday` (0=seg … 6=dom), `minutos` |
 | `weekly_metas` | `id`, `week_start`, `gerada_em`, `modo_atraso` |
-| `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md`, `is_favorite`, `tags_json`, `origem_session_id` |
+| `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md` (só texto antigo de bloco sem assunto, 4.8), `is_favorite`, `tags_json`, `origem_session_id` |
 | `study_sessions` | `id`, `source` (cronometro/manual/simulado), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
 | `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
 | `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `formato` (ce/me, 6.21), `created_at` (o placar fica em `study_sessions`) |
 | `level_changes` | `id`, `discipline_id`, `de`, `para`, `motivo`, `sessions_json`, `created_at` |
 | `alerts` | `id`, `tipo` (reforco_expirando/infracao/falso_dominio/modo_atraso/bloco_abaixo_minimo), `ref_id`, `texto`, `created_at`, `ack_at` |
 | `arena_cards` | `id`, `tipo` (cebraspe/pergunta_resposta), `discipline_id`, `topic_id`, `frente` (afirmativa ou pergunta), `verso` (resposta; nulo no tipo cebraspe), `gabarito` (C/E; nulo no tipo pergunta_resposta), `pegadinha`, `fundamento`, `fonte_chunk_id`, `fonte_texto`, `status`, `criado_por` (ia/manual/importado), `fsrs_json`, `due_at`, `anki_note_id` |
+| `caderno_erros` | `id`, `discipline_id`, `topic_id` (opcional), `motivo` (nao_sabia/confundi/li_errado/falta_tempo/chute), `enunciado`, `resposta_certa`, `anotacao`, `created_at` |
 | `error_notebook_entries` | `id`, `document_id`, `numero`, `banca`, `orgao`, `cargo`, `ano`, `enunciado`, `discipline_id`, `card_id` (se já virou card) |
 | `arena_reviews` | `id`, `card_id`, `reviewed_at`, `resposta` (C/E), `rating` (1–4), `elapsed_ms` |
 | `reports` | `id`, `tipo` (como_estou/o_que_mudou/trajetoria/por_que_erro/pos_edital), `periodo_ini`, `periodo_fim`, `modelo`, `corpo_md`, `metricas_json`, `created_at` |
