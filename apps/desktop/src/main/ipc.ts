@@ -51,6 +51,7 @@ import {
   duplicarPagina,
   excluirPagina,
   listarBizus,
+  errosPorAssunto,
   type Perfil,
   ordenarPaginas,
   salvarPagina,
@@ -95,7 +96,7 @@ import { backupDiario } from './backup'
 import { importarFlashcards, pastaDosFlashcards } from './flashcards'
 import type { Indexador } from './indexador'
 import type { Motor } from './motor'
-import { exportarBizu } from './exportar'
+import { exportarBizu, exportarCaderno } from './exportar'
 
 const inteiro = z.number().int().min(0).max(10_000)
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -455,6 +456,11 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.materiaisReindexar, () => indexador.iniciar())
   lidar(CANAIS.cadernoListar, (_e, d) => listarCaderno(b, { disciplinaId: d === undefined ? undefined : esquemas.id.parse(d) }))
   lidar(CANAIS.cadernoRascunho, (_e, id) => criarRascunhoDoCaderno(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.errosExportarPdf, async (_e, d, t) => {
+    const topicoId = t === null ? null : esquemas.id.parse(t)
+    const erros = await errosPorAssunto(b, esquemas.id.parse(d), topicoId)
+    return exportarCaderno(erros, topicoId !== null, perfil, (await lerConfig(b)).pastaExportacao, agora())
+  })
   lidar(CANAIS.errosListar, (_e, f) => listarErros(b, esquemas.filtroErros.parse(f ?? {}), agora()))
   lidar(CANAIS.erroRegistrar, (_e, d) => registrarErro(b, esquemas.erro.parse(d), agora()))
   lidar(CANAIS.erroEditar, async (_e, id, d) => (await editarErro(b, esquemas.id.parse(id), esquemas.erro.parse(d)), null))

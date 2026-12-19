@@ -138,6 +138,7 @@ export const CANAIS = {
   cadernoListar: 'caderno:listar',
   cadernoRascunho: 'caderno:rascunho',
   // Caderno de erros do app
+  errosExportarPdf: 'erros:exportar-pdf',
   errosListar: 'erros:listar',
   erroRegistrar: 'erros:registrar',
   erroEditar: 'erros:editar',
@@ -285,6 +286,8 @@ export type ApiPf = {
   cadernoListar(disciplinaId?: string): Promise<Resposta<EntradaCaderno[]>>
   cadernoRascunho(entradaId: string): Promise<Resposta<{ cardId: string }>>
   errosListar(f: FiltroErros): Promise<Resposta<ListaErros>>
+  /** `topicoId` null = a matéria inteira. */
+  errosExportarPdf(disciplinaId: string, topicoId: string | null): Promise<Resposta<{ arquivo: string }>>
   erroRegistrar(d: DadosErro): Promise<Resposta<{ id: string }>>
   erroEditar(id: string, d: DadosErro): Promise<Resposta<null>>
   erroExcluir(id: string): Promise<Resposta<null>>

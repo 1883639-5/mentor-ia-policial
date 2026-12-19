@@ -461,3 +461,8 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Escreve por cima do arquivo**, sem apagar e renomear: assim o Drive mantém o mesmo arquivo, e o link compartilhado continua valendo.
 - **Nomes:** caracteres que o Windows recusa viram espaço; corte em 100. Um teste garante que nenhum assunto dos editais atuais cai no mesmo arquivo que outro da mesma matéria.
 - **Pasta por perfil**, como as outras pastas. O nome do concurso no caminho separa os PDFs quando a pasta escolhida é a mesma.
+
+## Bizu com páginas: PDF do caderno de erros (0.6.0, etapa 5 de 6, 2026-12-18)
+- **Mesmo caminho do PDF do Bizu** (cabeçalho, fontes, gravação). A pasta e o botão "Trocar pasta" viraram um só componente (`salvar-em.tsx`), usado nas duas janelas.
+- **A janela não herda o filtro de motivo** da tela: o PDF leva todos os erros da matéria ou do assunto. Só matérias e assuntos com erro aparecem nas listas.
+- **Arquivo por recorte:** a matéria inteira e um assunto dela são arquivos diferentes, para um não apagar o outro.

@@ -102,3 +102,23 @@ export async function listarErros(b: Banco, f: FiltroErros, agora: string): Prom
   const corte = new Date(Date.parse(agora) - 7 * 86_400_000).toISOString()
   return { itens: itens.map((e) => ({ ...e })), total: itens.length, ultimos7Dias: itens.filter((e) => e.criadoEm >= corte).length, porMotivo }
 }
+
+export type ErrosPorAssunto = {
+  materia: string
+  /** na ordem do edital; o grupo sem assunto (`null`) vem por último */
+  grupos: { assunto: string | null; erros: ErroCaderno[] }[]
+}
+
+/** Os erros de uma matéria (ou de um assunto dela), separados por assunto, para o PDF. */
+export async function errosPorAssunto(b: Banco, disciplinaId: string, topicoId?: string | null): Promise<ErrosPorAssunto> {
+  const { itens } = await listarErros(b, { disciplinaId, ...(topicoId && { topicoId }) }, new Date(0).toISOString())
+  if (!itens.length) throw new Error('Nenhum erro anotado para exportar.')
+  const ordem = new Map((b.raw.prepare('select id, ordem from topics where discipline_id = ?').all(disciplinaId) as { id: string; ordem: number }[]).map((t) => [t.id, t.ordem]))
+  const grupos = new Map<string | null, ErroCaderno[]>()
+  for (const e of itens) grupos.set(e.topicoId, [...(grupos.get(e.topicoId) ?? []), e])
+  const posicao = (id: string | null) => (id === null ? Number.POSITIVE_INFINITY : (ordem.get(id) ?? 0))
+  return {
+    materia: itens[0]!.disciplina,
+    grupos: [...grupos].sort(([x], [y]) => posicao(x) - posicao(y)).map(([, erros]) => ({ assunto: erros[0]!.topico, erros }))
+  }
+}

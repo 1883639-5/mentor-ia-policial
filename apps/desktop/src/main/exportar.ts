@@ -2,12 +2,12 @@
 import { app, BrowserWindow } from 'electron'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Bizu, Perfil } from '@pf/database'
+import type { Bizu, ErrosPorAssunto, Perfil } from '@pf/database'
 import type { OpcoesExportarBizu } from '../shared/canais'
-import { segmentosDoPdfBizu } from '../shared/pdf-nomes'
+import { segmentosDoPdfBizu, segmentosDoPdfCaderno } from '../shared/pdf-nomes'
 import { gravarPdf } from './pdf-arquivo'
 import { FONTES_PDF } from './pdf-fontes'
-import { htmlDoBizu, rodapeDoPdf } from './pdf-html'
+import { htmlDoBizu, htmlDoCaderno, rodapeDoPdf } from './pdf-html'
 
 async function gerarPdf(html: string, rodape: string): Promise<Buffer> {
   const pasta = mkdtempSync(join(app.getPath('temp'), 'delogocon-pdf-'))
@@ -45,4 +45,11 @@ export async function exportarBizu(bizu: Bizu, opcoes: OpcoesExportarBizu, perfi
   })
   const pdf = await gerarPdf(html, rodapeDoPdf(`DelogoCon · Bizu · ${bizu.disciplina}`))
   return { arquivo: gravarPdf(base, segmentosDoPdfBizu(perfil, bizu.disciplina, bizu.topico), pdf) }
+}
+
+export async function exportarCaderno(erros: ErrosPorAssunto, umAssunto: boolean, perfil: Perfil, base: string, agora: string): Promise<{ arquivo: string }> {
+  const assunto = umAssunto ? (erros.grupos[0]?.assunto ?? null) : null
+  const html = htmlDoCaderno({ concurso: `${perfil.instituicao} · ${perfil.cargo}`, materia: erros.materia, assunto, geradoEm: agora, fontes: FONTES_PDF, grupos: erros.grupos })
+  const pdf = await gerarPdf(html, rodapeDoPdf(`DelogoCon · Caderno de erros · ${erros.materia}`))
+  return { arquivo: gravarPdf(base, segmentosDoPdfCaderno(perfil, erros.materia, assunto), pdf) }
 }

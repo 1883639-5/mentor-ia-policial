@@ -210,6 +210,8 @@ Página **Concurso** (`docs/plano-perfis.md`, Etapa 4; regra 6.22). Resume o con
 ### 4.13 Caderno de erros
 Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opcional), motivo (não sabia, confundi, li errado, falta de tempo, chute), enunciado ou resumo, resposta certa e anotação (opcionais). Filtros por matéria, tópico (depois da matéria), motivo e ordem; contadores por motivo. Tabela `caderno_erros`, no banco de cada perfil. Não confundir com os Cadernos de Erros em `.docx` de Materiais (6.14). Prévia: `docs/design/previas/caderno-cronometro`.
 
+**PDF:** botão "Exportar PDF" na página. Escolhe-se uma matéria (separada por assunto, na ordem do edital, com os erros sem assunto no fim) ou um assunto dela; o filtro de motivo não vale para o PDF. Cada erro traz motivo, dia, enunciado, resposta certa e anotação, o mais recente primeiro, e não é cortado entre duas folhas quando cabe numa. Cabeçalho e destino como no PDF do Bizu (4.8), em `<pasta dos PDFs>/<sigla - cargo>/Caderno de erros/<matéria>.pdf` ou `<matéria> - <assunto>.pdf`.
+
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
 Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Os quatro perfis têm edital (`pf-agente`, `prf`, `pcpr-delegado` e `pmpr-cadete`; fontes em `docs/decisoes.md`); o que segue usa o do PF como exemplo. Ao lado do edital pode haver um `concurso.json` com `etapas`, `datas` e `observacoes` (cada entrada com `fonte`: documento e página), que alimenta a página Concurso (4.12, 6.22); o `perfil.json` aceita `titulo` para o nome do concurso na página.

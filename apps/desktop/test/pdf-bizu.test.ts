@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DocBizu } from '@pf/core-engine'
 import { gravarPdf } from '../src/main/pdf-arquivo'
-import { dataHoraBR, htmlDoBizu, rodapeDoPdf } from '../src/main/pdf-html'
-import { nomeSeguro, segmentosDoPdfBizu } from '../src/shared/pdf-nomes'
+import { dataHoraBR, htmlDoBizu, htmlDoCaderno, rodapeDoPdf } from '../src/main/pdf-html'
+import { nomeSeguro, segmentosDoPdfBizu, segmentosDoPdfCaderno } from '../src/shared/pdf-nomes'
 
 const doc = (...content: DocBizu['content']): DocBizu => ({ type: 'doc', content })
 
@@ -111,6 +111,33 @@ describe('HTML do Bizu', () => {
     expect(r).toContain('DelogoCon · Bizu · A &lt;b&gt;')
     expect(r).toContain('class="pageNumber"')
     expect(r).toContain('class="totalPages"')
+  })
+})
+
+describe('PDF do caderno de erros', () => {
+  const erro = { motivo: 'li_errado' as const, enunciado: 'Linha um\n<linha> dois', respostaCerta: 'E', anotacao: null, criadoEm: '2026-12-17T02:00:00.000Z' }
+  const base = { concurso: 'Polícia Federal · Agente', materia: 'Português', assunto: null, geradoEm: '2026-12-18T17:40:00.000Z', fontes: '', grupos: [{ assunto: 'Crase & regência', erros: [erro, erro] }, { assunto: null, erros: [{ ...erro, respostaCerta: null, anotacao: 'Atenção' }] }] }
+  const html = htmlDoCaderno(base)
+
+  it('cabeçalho com o total e a data em que foi gerado', () => {
+    expect(html).toContain('Todos os assuntos desta matéria (3 erros)')
+    expect(html).toContain('18/12/2026, 14:40')
+    expect(htmlDoCaderno({ ...base, assunto: 'Crase', grupos: [{ assunto: 'Crase', erros: [erro] }] })).toContain('<dd>Crase (1 erro)</dd>')
+  })
+
+  it('separa por assunto, com motivo, dia de São Paulo, enunciado, resposta e anotação', () => {
+    expect(html).toContain('<h2 class="grupo">Crase &amp; regência<small>2 erros</small></h2>')
+    expect(html).toContain('<h2 class="grupo">Sem assunto<small>1 erro</small></h2>')
+    expect(html).toContain('<b>Li errado</b><span>16/12/2026</span>')
+    expect(html).toContain('Linha um\n&lt;linha&gt; dois')
+    expect(html.match(/Resposta certa:/g)).toHaveLength(2)
+    expect(html.match(/Anotação:/g)).toHaveLength(1)
+  })
+
+  it('o arquivo é o da matéria, ou o da matéria e assunto', () => {
+    const perfil = { sigla: 'PF', cargo: 'Agente' }
+    expect(segmentosDoPdfCaderno(perfil, 'Português', null)).toEqual(['PF - Agente', 'Caderno de erros', 'Português.pdf'])
+    expect(segmentosDoPdfCaderno(perfil, 'Português', 'Crase: casos')).toEqual(['PF - Agente', 'Caderno de erros', 'Português - Crase casos.pdf'])
   })
 })
 

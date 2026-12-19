@@ -317,6 +317,9 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
 - Os contadores mostram quantos erros há de cada motivo com a matéria e o tópico escolhidos. Clique num contador para ver só aquele motivo.
 - O lápis edita um erro; a lixeira exclui.
 
+## PDF para rever fora do computador
+O botão **Exportar PDF** gera o caderno de uma **matéria** inteira, separado por assunto, ou de **um assunto** só, com motivo, data, resposta certa e anotação. O arquivo vai para *concurso › Caderno de erros*, dentro da pasta escolhida (do **Google Drive**, para abrir no celular). Exportar de novo troca a versão antiga; o PDF não se atualiza sozinho.
+
 Cada concurso tem o próprio caderno. Os Cadernos de Erros em .docx que você guarda na pasta de materiais continuam em **Materiais**, na aba **Cadernos .docx**.`,
     veja: ['bateria', 'materiais']
   },

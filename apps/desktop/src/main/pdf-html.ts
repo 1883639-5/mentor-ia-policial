@@ -1,5 +1,7 @@
 // SPEC 4.8 — o documento que vira PDF: sempre claro, em A4, sem nada carregado de fora.
 import { FUSO, type BlocoBizu, type DocBizu, type TrechoBizu } from '@pf/core-engine'
+import type { MotivoErro } from '../shared/canais'
+import { ROTULO_MOTIVO } from '../shared/motivos'
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -49,7 +51,10 @@ p,h2,h3,h4{white-space:pre-wrap}ul,ol{padding-left:22px}ul{list-style:disc}ol{li
 .f-serif{font-family:'Source Serif 4',Georgia,serif}.f-mono{font-family:'JetBrains Mono',monospace}.f-mao{font-family:'Patrick Hand',cursive}
 .c-vermelho{color:#9f1239}.c-azul{color:#1e40af}.c-verde{color:#065f46}
 mark{color:#0f172a;border-radius:3px;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.m-amarelo{background:#fde68a}.m-verde{background:#bbf7d0}.m-azul{background:#bfdbfe}.m-rosa{background:#fbcfe8}.m-laranja{background:#fed7aa}`
+.m-amarelo{background:#fde68a}.m-verde{background:#bbf7d0}.m-azul{background:#bfdbfe}.m-rosa{background:#fbcfe8}.m-laranja{background:#fed7aa}
+.grupo{font-size:13pt;font-weight:700;margin:20px 0 10px}header+.grupo{margin-top:0}.grupo small{font:400 9.5pt Inter,sans-serif;color:#526071;margin-left:8px;white-space:nowrap}
+.erro{break-inside:avoid;border:1px solid #d5dce6;border-radius:8px;padding:12px 14px;margin-bottom:10px;font-size:10.5pt;line-height:1.5;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:7px}
+.erro .topo{display:flex;justify-content:space-between;font-size:9pt;color:#526071}.erro .topo b{color:#9f1239}.erro p{white-space:pre-wrap}.erro .certa{background:#e7f7f0;color:#065f46;border-radius:6px;padding:6px 10px}.erro .nota{color:#3b4757}`
 
 /** Página HTML com o cabeçalho do app. `linhas` são os pares rótulo/valor; o corpo já vem em HTML. */
 export function documentoPdf(d: { tipo: string; linhas: [rotulo: string, valor: string, larga?: boolean][]; corpo: string; fontes: string }): string {
@@ -71,6 +76,34 @@ export function htmlDoBizu(d: { concurso: string; materia: string; assunto: stri
       ['Última edição', dataHoraBR(d.editadoEm), true]
     ],
     corpo: `<main class="folhas${d.folhaNova ? ' novas' : ''}">${folhas}</main>`,
+    fontes: d.fontes
+  })
+}
+
+type ErroDoPdf = { motivo: MotivoErro; enunciado: string; respostaCerta: string | null; anotacao: string | null; criadoEm: string }
+
+const contar = (n: number): string => `${n} ${n === 1 ? 'erro' : 'erros'}`
+
+function cartaoDeErro(e: ErroDoPdf): string {
+  const topo = `<div class="topo"><b>${ROTULO_MOTIVO[e.motivo]}</b><span>${dataHoraBR(e.criadoEm).slice(0, 10)}</span></div>`
+  const certa = e.respostaCerta ? `<p class="certa"><b>Resposta certa:</b> ${esc(e.respostaCerta)}</p>` : ''
+  const nota = e.anotacao ? `<p class="nota"><b>Anotação:</b> ${esc(e.anotacao)}</p>` : ''
+  return `<div class="erro">${topo}<p>${esc(e.enunciado)}</p>${certa}${nota}</div>`
+}
+
+/** `assunto` é o nome do assunto escolhido, ou null para a matéria inteira. */
+export function htmlDoCaderno(d: { concurso: string; materia: string; assunto: string | null; geradoEm: string; fontes: string; grupos: { assunto: string | null; erros: ErroDoPdf[] }[] }): string {
+  const total = d.grupos.reduce((n, g) => n + g.erros.length, 0)
+  const corpo = d.grupos.map((g) => `<h2 class="grupo">${esc(g.assunto ?? 'Sem assunto')}<small>${contar(g.erros.length)}</small></h2>${g.erros.map(cartaoDeErro).join('')}`).join('')
+  return documentoPdf({
+    tipo: 'Caderno de erros',
+    linhas: [
+      ['Concurso', d.concurso],
+      ['Matéria', d.materia],
+      ['Assunto', `${d.assunto ?? 'Todos os assuntos desta matéria'} (${contar(total)})`, true],
+      ['Gerado em', dataHoraBR(d.geradoEm), true]
+    ],
+    corpo,
     fontes: d.fontes
   })
 }

@@ -1,5 +1,5 @@
 // SPEC 4.8 — escolher o que vai no PDF do Bizu e para onde (prévia b4).
-import { Download, Folder } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Bizu } from '../../../../shared/canais'
 import { segmentosDoPdfBizu } from '../../../../shared/pdf-nomes'
@@ -7,12 +7,13 @@ import { pf } from '../../api'
 import { useEstado } from '../../estado'
 import { usePerfis } from '../../perfil'
 import { Modal } from '../modal'
-import { Botao, cx } from '../ui'
+import { SalvarEm } from '../salvar-em'
+import { Botao } from '../ui'
 
 const caixa = 'h-4 w-4 flex-none cursor-pointer accent-gold'
 
 export function ExportarBizu({ topicoId, onFechar }: { topicoId: string; onFechar(): void }) {
-  const { avisar, config, salvarConfig } = useEstado()
+  const { avisar, config } = useEstado()
   const { atual } = usePerfis()
   const [bizu, setBizu] = useState<Bizu | null>(null)
   const [fora, setFora] = useState<ReadonlySet<string>>(new Set())
@@ -29,14 +30,6 @@ export function ExportarBizu({ topicoId, onFechar }: { topicoId: string; onFecha
   const marcadas = bizu?.paginas.filter((p) => !fora.has(p.id)).map((p) => p.id) ?? []
   const destino = bizu ? segmentosDoPdfBizu(atual, bizu.disciplina, bizu.topico).slice(0, -1).join(' › ') : ''
 
-  const trocarPasta = async () => {
-    try {
-      const p = await pf('escolherPasta', 'Pasta dos PDFs exportados')
-      if (p) await salvarConfig({ pastaExportacao: p })
-    } catch (e) {
-      avisar('erro', (e as Error).message)
-    }
-  }
   const exportar = async () => {
     setGerando(true)
     try {
@@ -75,17 +68,7 @@ export function ExportarBizu({ topicoId, onFechar }: { topicoId: string; onFecha
             <input type="checkbox" className={caixa} checked={folhaNova} onChange={(e) => setFolhaNova(e.target.checked)} />
             Começar cada página em folha nova
           </label>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-mu">Salvar em</span>
-            <div className="flex items-center gap-2">
-              <span className={cx('num flex h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-bd bg-bg px-3 text-[13px]', !pasta && 'text-mu')} title={pasta}>
-                <Folder size={15} className="flex-none text-mu" aria-hidden />
-                <span className="truncate">{pasta || 'Nenhuma pasta escolhida'}</span>
-              </span>
-              <Botao onClick={() => void trocarPasta()}>{pasta ? 'Trocar pasta' : 'Escolher pasta'}</Botao>
-            </div>
-            <span className="text-xs leading-relaxed text-mu">Vai para {destino}. Se o PDF já existir, a versão nova fica no lugar dele.</span>
-          </div>
+          <SalvarEm destino={destino} />
         </>
       )}
       <div className="flex justify-end gap-2">

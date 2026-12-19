@@ -2,7 +2,7 @@
 // registra uma bateria e um simulado pela interface e captura cada tela nos dois temas.
 // Uso: pnpm --filter @pf/desktop fumaca   (capturas em docs/design/capturas/, uma pasta por entrega)
 import { _electron as electron } from '@playwright/test'
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -703,6 +703,39 @@ try {
     verificar((await page.getByRole('region', { name: /^Erro de / }).count()) === 1, 'caderno de erros: filtro por tópico mostra o erro')
   }
   await capturar('07d-caderno')
+
+  // PDF do caderno (prévia bizu b5): a matéria inteira separada por assunto, ou um assunto só
+  const pastaErros = join(dados, 'exportados-erros')
+  mkdirSync(pastaErros, { recursive: true })
+  await page.evaluate(async ([pasta, materia]) => {
+    await window.pf.configSalvar({ pastaExportacao: pasta })
+    await window.pf.erroRegistrar({ disciplinaId: materia, topicoId: null, motivo: 'chute', enunciado: 'Questão sem assunto, marcada no chute.', respostaCerta: 'Certo', anotacao: '' })
+  }, [pastaErros, materiaErro])
+  // a tela lê a configuração ao abrir
+  await page.reload()
+  await page.getByRole('button', { name: /^Caderno de erros/ }).click()
+  await page.getByRole('region', { name: /^Erro de / }).first().waitFor()
+  await page.getByRole('button', { name: 'Exportar PDF' }).click()
+  const exportarErros = page.getByRole('dialog', { name: 'Exportar Caderno de erros em PDF' })
+  await exportarErros.getByText('2 erros', { exact: true }).waitFor()
+  verificar((await exportarErros.getByText('(1 sem assunto), separados por assunto', { exact: false }).count()) === (opcoesTopico > 1 ? 1 : 0), 'PDF do caderno: avisa quantos erros e assuntos vão')
+  await capturar('08b-exportar-erros', false)
+  await exportarErros.getByRole('button', { name: 'Exportar PDF' }).click()
+  await page.getByText(/PDF salvo em/).first().waitFor({ timeout: 30_000 })
+  const nomeMateria = errosApi.valor.itens[0].disciplina
+  const pdfMateria = join(pastaErros, 'PF - Agente', 'Caderno de erros', `${nomeMateria}.pdf`)
+  verificar(existsSync(pdfMateria) && readFileSync(pdfMateria, 'latin1').startsWith('%PDF'), 'PDF do caderno: a matéria gravada em concurso, Caderno de erros')
+  mkdirSync(saidas[4], { recursive: true })
+  writeFileSync(join(saidas[4], '08b-caderno.pdf'), readFileSync(pdfMateria))
+  if (opcoesTopico > 1) {
+    await page.getByRole('button', { name: 'Exportar PDF' }).click()
+    await exportarErros.getByLabel('Assunto').selectOption({ index: 1 })
+    await exportarErros.getByText('deste assunto', { exact: false }).waitFor()
+    await exportarErros.getByRole('button', { name: 'Exportar PDF' }).click()
+    await exportarErros.waitFor({ state: 'detached', timeout: 30_000 })
+    const arquivos = readdirSync(join(pastaErros, 'PF - Agente', 'Caderno de erros'))
+    verificar(arquivos.length === 2 && arquivos.some((n) => n.startsWith(`${nomeMateria} - `)), 'PDF do caderno: um assunto só vira outro arquivo')
+  }
 
   // Briefing com dados
   await page.keyboard.press('Control+1')

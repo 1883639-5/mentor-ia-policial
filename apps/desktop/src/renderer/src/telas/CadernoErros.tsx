@@ -1,20 +1,22 @@
 // Caderno de erros do app — prévia aprovada em docs/design/previas/caderno-cronometro (c2 lista, c3 novo erro).
 // Os Cadernos de Erros em .docx continuam em Materiais (SPEC 6.14).
-import { Pencil, Trash2 } from 'lucide-react'
+import { Download, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { ROTULO_MOTIVO } from '../../../shared/motivos'
 import type { DadosErro, DisciplinaEdital, ErroCaderno, FiltroErros, ListaErros, MotivoErro } from '../../../shared/canais'
 import { pf } from '../api'
+import { ExportarErros } from '../componentes/exportar-erros'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataCurta } from '../formato'
 
 export const MOTIVOS: { v: MotivoErro; r: string; cor: string }[] = [
-  { v: 'nao_sabia', r: 'Não sabia', cor: 'bg-neutro-bg text-tx' },
-  { v: 'confundi', r: 'Confundi', cor: 'bg-al-bg text-al-tx' },
-  { v: 'li_errado', r: 'Li errado', cor: 'bg-gold-bg text-gold-tx' },
-  { v: 'falta_tempo', r: 'Falta de tempo', cor: 'bg-fed-bg text-fed-tx' },
-  { v: 'chute', r: 'Chute', cor: 'bg-neutro-bg text-mu' }
+  { v: 'nao_sabia', r: ROTULO_MOTIVO.nao_sabia, cor: 'bg-neutro-bg text-tx' },
+  { v: 'confundi', r: ROTULO_MOTIVO.confundi, cor: 'bg-al-bg text-al-tx' },
+  { v: 'li_errado', r: ROTULO_MOTIVO.li_errado, cor: 'bg-gold-bg text-gold-tx' },
+  { v: 'falta_tempo', r: ROTULO_MOTIVO.falta_tempo, cor: 'bg-fed-bg text-fed-tx' },
+  { v: 'chute', r: ROTULO_MOTIVO.chute, cor: 'bg-neutro-bg text-mu' }
 ]
 const motivo = (m: MotivoErro) => MOTIVOS.find((x) => x.v === m)!
 
@@ -30,6 +32,8 @@ export function CadernoErros() {
   useEffect(() => {
     void pf('editalProgresso').then(setEdital).catch((e) => avisar('erro', (e as Error).message))
   }, [avisar])
+
+  const [exportando, setExportando] = useState(false)
 
   const carregar = useCallback(() => {
     void pf('errosListar', filtro)
@@ -55,9 +59,14 @@ export function CadernoErros() {
       <Titulo
         sobre="CADERNO DE ERROS · CTRL E"
         acao={
-          <Botao variante="primario" onClick={novo} disabled={edital.length === 0}>
-            + Novo erro
-          </Botao>
+          <div className="flex gap-2">
+            <Botao onClick={() => setExportando(true)} disabled={edital.length === 0}>
+              <Download size={15} aria-hidden /> Exportar PDF
+            </Botao>
+            <Botao variante="primario" onClick={novo} disabled={edital.length === 0}>
+              + Novo erro
+            </Botao>
+          </div>
         }
       >
         Caderno de erros
@@ -160,6 +169,7 @@ export function CadernoErros() {
         ))}
       </div>
 
+      {exportando && <ExportarErros edital={edital} inicial={filtro} onFechar={() => setExportando(false)} />}
       {editando && (
         <FormErro
           inicial={editando.dados}

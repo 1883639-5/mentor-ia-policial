@@ -1,7 +1,7 @@
 // Caderno de erros do app (prévia docs/design/previas/caderno-cronometro c2/c3): registro manual de cada erro.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
-import { abrirBanco, aplicarSeed, editarErro, excluirErro, listarErros, migrar, registrarErro, type Banco, type Edital } from '../src/index'
+import { abrirBanco, aplicarSeed, editarErro, errosPorAssunto, excluirErro, listarErros, migrar, registrarErro, type Banco, type Edital } from '../src/index'
 
 let b: Banco
 const AGORA = '2026-12-17T13:00:00.000Z'
@@ -95,5 +95,34 @@ describe('caderno de erros', () => {
     await excluirErro(b, e.id)
     expect((await listarErros(b, {}, AGORA)).itens).toEqual([])
     await expect(excluirErro(b, e.id)).rejects.toThrow('não encontrado')
+  })
+})
+
+describe('caderno de erros em PDF: agrupamento por assunto', () => {
+  beforeEach(async () => {
+    await registrarErro(b, erro({ topicoId: 'pt-regencia', enunciado: 'regência' }), dias(1))
+    await registrarErro(b, erro({ enunciado: 'crase antiga' }), dias(5))
+    await registrarErro(b, erro({ topicoId: null, enunciado: 'solto' }), dias(0))
+    await registrarErro(b, erro({ enunciado: 'crase nova' }), dias(2))
+    await registrarErro(b, erro({ disciplinaId: 'direito-administrativo', topicoId: 'adm-atos', enunciado: 'outra matéria' }), dias(0))
+  })
+
+  it('a matéria inteira, na ordem do edital, o mais recente primeiro, e os sem assunto no fim', async () => {
+    const r = await errosPorAssunto(b, 'portugues')
+    expect(r.materia).toBe('Português')
+    expect(r.grupos.map((g) => [g.assunto, g.erros.map((e) => e.enunciado)])).toEqual([
+      ['Crase', ['crase nova', 'crase antiga']],
+      ['Regência', ['regência']],
+      [null, ['solto']]
+    ])
+  })
+
+  it('um assunto só', async () => {
+    const r = await errosPorAssunto(b, 'portugues', 'pt-regencia')
+    expect(r.grupos.map((g) => g.assunto)).toEqual(['Regência'])
+  })
+
+  it('sem erros, não há o que exportar', async () => {
+    await expect(errosPorAssunto(b, 'portugues', 'adm-atos')).rejects.toThrow(/Nenhum erro/)
   })
 })

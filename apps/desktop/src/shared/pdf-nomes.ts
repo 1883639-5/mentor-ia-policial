@@ -19,3 +19,9 @@ export const segmentosDoPdfBizu = (perfil: { sigla: string; cargo: string }, mat
   nomeSeguro(materia),
   `${nomeSeguro(assunto)}.pdf`
 ]
+
+export const segmentosDoPdfCaderno = (perfil: { sigla: string; cargo: string }, materia: string, assunto: string | null): string[] => [
+  pastaDoConcurso(perfil),
+  'Caderno de erros',
+  `${nomeSeguro(materia)}${assunto ? ` - ${nomeSeguro(assunto)}` : ''}.pdf`
+]
