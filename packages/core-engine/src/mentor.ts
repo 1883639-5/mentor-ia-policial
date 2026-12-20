@@ -1,5 +1,4 @@
 // SPEC 6.23 — níveis de mentoria e as falas do Inspetor Coruja.
-import { inicioDaSemana, somarDias } from './tempo'
 
 export const NIVEIS_MENTOR = ['facil', 'medio', 'dificil'] as const
 export type NivelMentor = (typeof NIVEIS_MENTOR)[number]
@@ -13,8 +12,6 @@ export const MENTORES: Record<NivelMentor, { nome: string; especie: Especie; nom
   dificil: { nome: 'Difícil', especie: 'orelhudo', nomeEspecie: 'Corujão-orelhudo', tom: 'Severo. Dá bronca.', extraMin: 120, margemPp: 5 }
 }
 
-/** A troca de nível vale a partir da segunda-feira seguinte. */
-export const segundaSeguinte = (hoje: string): string => somarDias(inicioDaSemana(hoje), 7)
 
 const I: Record<NivelMentor, 0 | 1 | 2> = { facil: 0, medio: 1, dificil: 2 }
 /** Uma versão por nível: [fácil, médio, difícil]. */

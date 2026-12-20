@@ -89,7 +89,7 @@ describe('6.8 reforços do simulado', () => {
     const s = await lancarSimulado(b, { titulo: 'S', data: '2026-12-13', linhas: placar.map(([disciplinaId, certas, erradas, brancos]) => ({ disciplinaId, certas, erradas, brancos })) }, AGORA)
     const r = await reforcosDoSimuladoGravado(b, s.id, AGORA)
     expect(Object.fromEntries(r.map((x) => [x.disciplinaId, x.nivel]))).toMatchObject({ informatica: 'intenso', contabilidade: 'intenso', 'direito-penal': 'intenso' })
-    expect(r.find((x) => x.disciplinaId === 'informatica')!.expiresAt).toBe('2026-12-23T03:00:00.000Z') // segunda 21/12 00:00 SP + 48 h
+    expect(r.find((x) => x.disciplinaId === 'informatica')!.expiresAt).toBe('2026-12-22T03:00:00.000Z') // domingo 20/12 00:00 SP + 48 h
     const semana = await lerSemana(b, AGORA)
     expect(semana.bandeja.filter((i) => i.kind === 'reinforcement')).toHaveLength(r.length)
   })
@@ -118,12 +118,12 @@ describe('6.4 meta semanal no banco', () => {
     expect((await gerarMetaSemanal(b, AGORA)).gerada).toBe(false)
 
     const semana = await lerSemana(b, AGORA)
-    expect(semana.semanaInicio).toBe('2026-12-14')
+    expect(semana.semanaInicio).toBe('2026-12-13')
     const reforco = semana.itens.find((i) => i.kind === 'reinforcement')!
     expect(reforco).toMatchObject({ disciplina: 'Contabilidade', nivelReforco: 'intenso', data: '2026-12-14' })
     const blocos = semana.itens.filter((i) => i.kind === 'activity')
-    // 6.23: o Intenso entra no tempo do mentor (Médio), sem tirar bloco da segunda: 16 e não 15
-    expect(blocos).toHaveLength(16)
+    // 6.23: o Intenso entra no tempo do mentor (Médio), sem tirar bloco da segunda: 14 (segunda a sábado) e não 13
+    expect(blocos).toHaveLength(14)
     expect(semana.bandeja).toEqual([])
 
     await concluirItem(b, blocos[0]!.id, AGORA)

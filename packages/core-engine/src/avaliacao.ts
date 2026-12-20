@@ -3,7 +3,7 @@ import { NOMES_CAUSAS, CAUSAS, formatarNumero, type Causa } from './cebraspe'
 import { ABERTURAS, CONTRAMEDIDAS, CRITICOS, FECHOS, FORTES } from './frases-coruja'
 import { NOMES_ATIVIDADE, type TipoAtividade } from './parametros'
 import { NOMES_DESEMPENHO, type Formato } from './formato'
-import { inicioDaSemana, somarDias } from './tempo'
+import { diaDaSemana, somarDias } from './tempo'
 
 export const DIAS_QUINZENA = 14
 
@@ -143,7 +143,7 @@ const diasEntre = (a: string, b: string): number => Math.round((Date.parse(`${b}
 
 /** A última quinzena fechada (segunda a domingo), contada a partir da semana de `inicio`; null se nenhuma fechou. */
 export function periodoDaQuinzena(inicio: string, hoje: string): { inicio: string; fim: string } | null {
-  const base = inicioDaSemana(inicio)
+  const base = somarDias(inicio, -diaDaSemana(inicio))
   const fechadas = Math.floor(diasEntre(base, hoje) / DIAS_QUINZENA)
   if (fechadas < 1) return null
   const de = somarDias(base, (fechadas - 1) * DIAS_QUINZENA)

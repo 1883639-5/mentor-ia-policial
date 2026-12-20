@@ -2,7 +2,7 @@
 import type { Parametros } from './parametros'
 import { MENTORES, type NivelMentor } from './mentor'
 import { reguaDoFormato, type Formato } from './formato'
-import { FUSO, inicioDaSemana, somarDias, diaDeEstudo, inicioDoDiaUTC } from './tempo'
+import { FUSO, domingoSeguinte, diaDeEstudo, inicioDoDiaUTC } from './tempo'
 
 export const NIVEIS_REFORCO = ['leve', 'medio', 'intenso'] as const
 export type NivelReforco = (typeof NIVEIS_REFORCO)[number]
@@ -85,9 +85,9 @@ export function textoPrazo(expiresAt: string, agora: string): string {
   return `expira em ${Math.floor(h / 24)} d ${h % 24} h`
 }
 
-/** 6.8: o prazo dos reforços do simulado conta da segunda-feira seguinte, 00:00 no fuso. */
+/** 6.8: o prazo dos reforços do simulado conta do domingo seguinte, 00:00 no fuso. */
 export function inicioDaProximaSemanaUTC(agora: string, fuso = FUSO): string {
-  return inicioDoDiaUTC(somarDias(inicioDaSemana(diaDeEstudo(agora, fuso)), 7), fuso)
+  return inicioDoDiaUTC(domingoSeguinte(diaDeEstudo(agora, fuso)), fuso)
 }
 
 export function reforcosDoSimulado(disciplinas: { disciplinaId: string; N: number; AL: number; w: number; formato?: Formato }[], p: Parametros): { disciplinaId: string; nivel: NivelReforco }[] {

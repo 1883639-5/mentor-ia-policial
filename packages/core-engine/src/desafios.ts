@@ -1,7 +1,6 @@
 // SPEC 6.25 — desafios do Coruja: candidatos pelos pontos fracos, sorteio, medida e blocos do mentor.
 import type { Formato } from './formato'
 import { porNivel, type NivelMentor } from './mentor'
-import { diaDaSemana, somarDias } from './tempo'
 
 export const TIPOS_DESAFIO = ['questoes', 'atencao', 'manha', 'reforcos', 'semana', 'arena', 'terreno'] as const
 export type TipoDesafio = (typeof TIPOS_DESAFIO)[number]
@@ -126,12 +125,11 @@ export function avaliarDesafio(d: Pick<Desafio, 'alvo' | 'acerto'>, m: MedidaDes
 export const BLOCO_DESAFIO_MAX = 40
 export const BLOCO_DESAFIO_MIN = 15
 
-/** Blocos do mentor em dias diferentes desta semana, do aceite até o prazo, dentro do que resta do teto. */
-export function blocosDoDesafio(e: { extraMin: number; restante: number; hoje: string; prazoDias: number; disponibilidade: number[] }): { data: string; duracaoMin: number }[] {
+/** Blocos do mentor em dias diferentes, dentro do que resta do teto. `datas`: do aceite até o menor entre prazo, sábado e fim do cronograma. */
+export function blocosDoDesafio(e: { extraMin: number; restante: number; datas: string[]; minutosPorDia: number[] }): { data: string; duracaoMin: number }[] {
   const total = Math.min(e.extraMin, e.restante)
   if (total < BLOCO_DESAFIO_MIN) return []
-  const dias: string[] = []
-  for (let i = 0; i < e.prazoDias && diaDaSemana(e.hoje) + i < 7; i++) if ((e.disponibilidade[diaDaSemana(e.hoje) + i] ?? 0) > 0) dias.push(somarDias(e.hoje, i))
+  const dias = e.datas.filter((_, i) => (e.minutosPorDia[i] ?? 0) > 0)
   const n = Math.min(Math.ceil(total / BLOCO_DESAFIO_MAX), dias.length)
   if (n === 0) return []
   const cada = Math.min(BLOCO_DESAFIO_MAX, Math.floor(total / n))

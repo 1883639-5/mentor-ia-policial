@@ -372,7 +372,7 @@ describe('SPEC 6.17 — Ciclo', () => {
     expect(c.hoje.length).toBeGreaterThanOrEqual(2)
     expect(c.hoje.every((s) => !!s.itemId)).toBe(true)
     expect(c.hoje[0]!.itemId).toBe(pendentes()[0]!.id)
-    expect(c.futuro.map((d) => d.data)).toEqual(['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'])
+    expect(c.futuro.map((d) => d.data)).toEqual(['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'])
     expect(c.futuro[0]!.sessoes.length).toBeGreaterThan(0)
   })
 

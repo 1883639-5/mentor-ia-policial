@@ -47,11 +47,11 @@ const bateria = async (disciplinaId: string, certas: number, erradas: number, em
 }
 
 describe('6.23 nível do mentor', () => {
-  it('a troca vale a partir da segunda seguinte', async () => {
+  it('a troca vale a partir do domingo seguinte', async () => {
     await escolherNivel(b, 'dificil', AGORA)
-    await promoverNivel(b, mais(24 * 6)) // domingo
+    await promoverNivel(b, mais(24 * 5)) // sábado
     expect((await lerConfig(b)).nivelMentor).toBe('medio')
-    await promoverNivel(b, mais(24 * 7))
+    await promoverNivel(b, mais(24 * 6))
     expect((await lerConfig(b))).toMatchObject({ nivelMentor: 'dificil', nivelMentorProximo: '' })
   })
 
@@ -121,6 +121,16 @@ describe('6.25 desafios', () => {
     expect(fim.atual).toMatchObject({ status: 'cumprido', feito: 48 })
     expect(fim.cumpridos).toHaveLength(1)
     expect(b.raw.prepare("select count(*) as n from meta_items where desafio_id = ? and status = 'pendente'").get(oferta.id)).toEqual({ n: 0 })
+  })
+
+  it('o desafio oferecido na segunda, antes de a semana começar no domingo, continua valendo', async () => {
+    const quarta = '2026-12-23T13:00:00.000Z'
+    await bateria('contabilidade', 4, 16, AGORA) // um ponto fraco, para haver desafio
+    await lerDesafios(b, quarta)
+    b.raw.prepare("update desafios set semana = '2026-12-21'").run()
+    const id = (b.raw.prepare('select id from desafios').get() as { id: string }).id
+    expect((await lerDesafios(b, quarta)).atual!.id).toBe(id)
+    expect(b.raw.prepare('select count(*) as n from desafios').get()).toEqual({ n: 1 })
   })
 
   it('prazo vencido encerra sem punição; recusado não volta na semana', async () => {

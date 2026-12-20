@@ -65,7 +65,7 @@ export function avaliarFalsoDominio(e: EntradaFD, p: Parametros): DecisaoFD | nu
 export type ItemDoDia = { id: string; data: string; kind: 'activity' | 'reinforcement' | 'deepening'; disciplinaId: string | null; status: string; duracaoMin: number }
 
 /**
- * 6.3 passo 3: onde entra o Mapeamento do Falso Domínio, de hoje até domingo.
+ * 6.3 passo 3: onde entra o Mapeamento do Falso Domínio, de hoje em diante.
  * 1) primeiro dia em que cabe, contando aprofundamentos pendentes como espaço livre (eles vão para a bandeja);
  * 2) senão, no lugar do primeiro bloco pendente da mesma disciplina (o bloco vai para a bandeja);
  * 3) senão, null (fica na bandeja).

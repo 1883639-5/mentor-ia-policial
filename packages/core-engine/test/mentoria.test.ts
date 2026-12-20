@@ -137,12 +137,14 @@ describe('6.25 desafios', () => {
   })
 
   it('EX-68 blocos do mentor', () => {
-    const b = (extraMin: number, restante: number) => blocosDoDesafio({ extraMin, restante, hoje: '2026-12-16', prazoDias: 4, disponibilidade: [60, 60, 60, 60, 60, 60, 60] })
+    const b = (extraMin: number, restante: number) => blocosDoDesafio({ extraMin, restante, datas: ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'], minutosPorDia: [60, 60, 60, 60] })
     expect(b(70, 120)).toEqual([
       { data: '2026-12-16', duracaoMin: 35 },
       { data: '2026-12-18', duracaoMin: 35 }
     ])
     expect(b(70, 20)).toEqual([{ data: '2026-12-16', duracaoMin: 20 }])
     expect(b(70, 10)).toEqual([])
+    // dia sem disponibilidade não recebe bloco
+    expect(blocosDoDesafio({ extraMin: 70, restante: 120, datas: ['2026-12-16', '2026-12-17'], minutosPorDia: [0, 60] })).toEqual([{ data: '2026-12-17', duracaoMin: 40 }])
   })
 })

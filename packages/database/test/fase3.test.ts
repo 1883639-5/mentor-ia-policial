@@ -194,7 +194,7 @@ describe('6.9 Arena no banco', () => {
     const r = await resumoArena(b, mais(0.3))
     expect(r).toMatchObject({ revisadosHoje: 2, acertosHoje: 1, minutosHoje: 3, metaMin: 15, ativos: 2 })
     expect((await resumoBriefing(b, mais(0.3))).minutosHoje).toBe(3)
-    expect((await lerSemana(b, mais(0.3))).capacidadeMin).toBe(5 * 135 + 255 + 165)
+    expect((await lerSemana(b, mais(0.3))).capacidadeMin).toBe(5 * 135 + 255) // de segunda a sábado
   })
 
   it('limite de 20 novos por dia e contagem para o Briefing', async () => {

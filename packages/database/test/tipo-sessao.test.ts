@@ -169,10 +169,10 @@ describe('consultas', () => {
       { itemId: depois, disciplinaId: 'portugues', topicoId: 't1', topico: 't1', nivel: 'intenso', faltaMin: 10, expiraEm: mais(72) }
     ])
   })
-  it('tempo por tipo: a semana começa na segunda e o mês passado só entra em tudo', async () => {
+  it('tempo por tipo: a semana começa no domingo e o mês passado só entra em tudo', async () => {
     const em = (iso: string, tipo: 'teoria' | 'revisao' | 'lei_seca') => registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: iso, tipo }, AGORA)
     await em(AGORA.replace('13:00', '12:00'), 'teoria') // hoje, segunda 14/12
-    await em('2026-12-13T13:00:00.000Z', 'revisao') // domingo, semana anterior
+    await em('2026-12-12T13:00:00.000Z', 'revisao') // sábado, semana anterior
     await em('2026-11-30T13:00:00.000Z', 'lei_seca') // mês passado
     const linhas = async (p: PeriodoTipos) => (await painelTipos(b, p, AGORA)).linhas.map((l) => l.linha).sort()
     expect(await linhas('semana')).toEqual(['teoria'])

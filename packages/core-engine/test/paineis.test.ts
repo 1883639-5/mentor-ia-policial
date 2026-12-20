@@ -50,13 +50,13 @@ describe('6.13 Jornada', () => {
 // SPEC 4.9 — Desempenho por semana
 describe('Desempenho', () => {
   const s = (dia: string, chave: string, liquida: number, n: number) => ({ dia, chave, liquida, n })
-  it('agrupa por semana (segunda a domingo) e calcula o acerto líquido por chave', () => {
+  it('agrupa por semana (domingo a sábado) e calcula o acerto líquido por chave', () => {
     const r = serieSemanal(
       [s('2026-12-07', 'I', 10, 20), s('2026-12-09', 'I', 20, 40), s('2026-12-10', 'II', 5, 20), s('2026-12-14', 'I', 30, 40)],
       '2026-12-14',
       3
     )
-    expect(r.map((x) => x.inicio)).toEqual(['2026-11-30', '2026-12-07', '2026-12-14'])
+    expect(r.map((x) => x.inicio)).toEqual(['2026-11-29', '2026-12-06', '2026-12-13'])
     expect(r[0]!.valores).toEqual({})
     expect(r[1]!.valores.I).toBeCloseTo(0.5, 5)
     expect(r[1]!.valores.II).toBeCloseTo(0.25, 5)

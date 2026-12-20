@@ -42,9 +42,26 @@ export function diaDaSemana(data: string): number {
   return (new Date(paraUTC(data)).getUTCDay() + 6) % 7
 }
 
+/** Dias da semana na ordem da tela (domingo a sábado), como índices da disponibilidade. */
+export const ORDEM_SEMANA = [6, 0, 1, 2, 3, 4, 5]
+
+/** O domingo da semana (a própria data, se for domingo). */
 export function inicioDaSemana(data: string): string {
-  return somarDias(data, -diaDaSemana(data))
+  return somarDias(data, -((diaDaSemana(data) + 1) % 7))
 }
+
+/** O primeiro domingo depois de `hoje`: quando valem a troca de nível (6.23) e os reforços do simulado (6.8). */
+export const domingoSeguinte = (hoje: string): string => somarDias(inicioDaSemana(hoje), 7)
+
+/** Datas de `de` a `ate`, inclusive; vazio se `ate` vem antes. */
+export function datasEntre(de: string, ate: string): string[] {
+  const datas: string[] = []
+  for (let d = de; d <= ate; d = somarDias(d, 1)) datas.push(d)
+  return datas
+}
+
+/** Minutos de cada data, a partir da disponibilidade de segunda (0) a domingo (6). */
+export const disponibilidadeDasDatas = (disp: number[], datas: string[]): number[] => datas.map((d) => disp[diaDaSemana(d)] ?? 0)
 
 /** Dias consecutivos com ≥ 30 min até hoje. Hoje ainda abaixo do mínimo não quebra a sequência. */
 export function sequenciaDeEstudo(minutosPorDia: Record<string, number>, hoje: string, minimo = MIN_DIA_ESTUDADO): number {

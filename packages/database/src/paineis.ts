@@ -191,7 +191,7 @@ export type PainelJornada = {
   minutosHoje: number
 }
 
-/** Mapa do ano: 53 semanas fechando na semana de hoje, começando numa segunda-feira. */
+/** Mapa do ano: 53 semanas fechando na semana de hoje, começando num domingo. */
 export async function painelJornada(b: Banco, agora: string): Promise<PainelJornada> {
   const hoje = diaDeEstudo(agora)
   const min = minutosPorDia(b, hoje)

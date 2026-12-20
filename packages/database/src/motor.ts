@@ -9,8 +9,10 @@ import {
   capacidadeRestante,
   desempenho,
   classificarAtraso,
-  diaDaSemana,
+  datasEntre,
   diaDeEstudo,
+  disponibilidadeDasDatas,
+  domingoSeguinte,
   estadoReforco,
   fundirReforco,
   juntarReforcos,
@@ -19,7 +21,6 @@ import {
   inicioDaSemana,
   inicioDoDiaUTC,
   ordenarBriefing,
-  segundaSeguinte,
   reforcosDoSimulado,
   somarDias,
   textoPrazo,
@@ -51,11 +52,11 @@ export async function parametrosDe(b: Banco): Promise<Parametros> {
 
 // ---------- nível de mentoria (6.23) ----------
 
-/** A troca escolhida vale a partir da segunda-feira seguinte; escolher o nível atual cancela a troca. */
+/** A troca escolhida vale a partir do domingo seguinte; escolher o nível atual cancela a troca. */
 export async function escolherNivel(b: Banco, nivel: NivelMentor, agora: string): Promise<void> {
   const c = await lerConfig(b)
   const igual = nivel === c.nivelMentor
-  await salvarConfig(b, { nivelMentorProximo: igual ? '' : nivel, nivelMentorDesde: igual ? '' : segundaSeguinte(diaDeEstudo(agora)) })
+  await salvarConfig(b, { nivelMentorProximo: igual ? '' : nivel, nivelMentorDesde: igual ? '' : domingoSeguinte(diaDeEstudo(agora)) })
 }
 
 export async function promoverNivel(b: Banco, agora: string): Promise<void> {
@@ -249,7 +250,7 @@ export async function reforcoDaBateria(b: Banco, sessionId: string, agora: strin
   return b.transacao(() => aplicarReforco(b, { disciplinaId: s.d, topicoId: s.t, nivel: a.nivel, inicioPrazo: agora, sessionId, agendar: diaDeEstudo(agora) }, agora))
 }
 
-/** 6.8: reforços do simulado entram na semana seguinte (prazo a partir da segunda). */
+/** 6.8: reforços do simulado entram na semana seguinte (prazo a partir do domingo). */
 export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, agora: string): Promise<ReforcoCriado[]> {
   const linhas = b.raw.prepare('select id, discipline_id as d, correct as c, wrong as e, blank as bl, formato as f from study_sessions where simulado_id = ?').all(simuladoId) as { id: string; d: string; c: number; e: number; bl: number; f: Formato }[]
   const p = await parametrosDe(b)
@@ -355,7 +356,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
     : 0
   const extraMin = existente?.modoAtraso ? 0 : Math.max(0, MENTORES[cfg.nivelMentor].extraMin - extraUsado)
 
-  const m = gerarMeta({ extraMin, semanaInicio: semana, aPartirDe: hoje, disponibilidade: await lerDisponibilidade(b), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo, ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}), maxMateriasDia: plano?.maxMateriasDia ?? null, fixos }, p)
+  const m = gerarMeta({ extraMin, semanaInicio: semana, aPartirDe: hoje, disponibilidade: disponibilidadeDasDatas(await lerDisponibilidade(b), datasEntre(semana, somarDias(semana, 6))), disciplinas, reforcos, topicos, semanasDeUso, conteudo: plano?.conteudo, modo: plano?.modo, ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}), maxMateriasDia: plano?.maxMateriasDia ?? null, fixos }, p)
 
   const id = existente?.id ?? uuidv7(Date.parse(agora))
   await b.transacao(async () => {
@@ -432,7 +433,7 @@ export type Semana = {
   hoje: string
   metaId: string | null
   modoAtraso: boolean
-  /** minutos pendentes agendados nesta semana e capacidade até domingo (6.6) */
+  /** minutos pendentes agendados nesta semana e capacidade até sábado (6.6) */
   pendenteMin: number
   capacidadeMin: number
   /** 6.23: minutos somados pelo mentor, fora de `agendado` e `pendenteMin` */
@@ -480,8 +481,9 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
   // Reforços abertos sem meta (ex.: do simulado, para a próxima semana) aparecem na bandeja.
   const soltos = (b.raw.prepare(`${SELECT_ITENS} where m.meta_id is null and m.kind = 'reinforcement' and m.status = 'pendente' order by m.expires_at`).all() as Record<string, unknown>[]).map(normalizar)
   const agendados = itens.filter((i) => i.data)
-  const dias = disp.map((d, i) => {
-    const data = somarDias(semana, i)
+  const datas = datasEntre(semana, somarDias(semana, 6))
+  const dias = datas.map((data) => {
+    const d = disponibilidadeDasDatas(disp, [data])[0]!
     const doDia = agendados.filter((x) => x.data === data && x.status !== 'adiado')
     return {
       data,
@@ -493,7 +495,7 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
   })
   const minutosHoje = minutosDoLimite(b, hoje)
   const pendenteMin = agendados.filter((x) => x.status === 'pendente' && !x.extra).reduce((a, x) => a + x.duracaoMin - (x.concluidoMin ?? 0), 0)
-  const capacidadeMin = capacidadeRestante(disp, diaDaSemana(hoje), minutosHoje, p)
+  const capacidadeMin = capacidadeRestante(disponibilidadeDasDatas(disp, datas.filter((d) => d >= hoje)), minutosHoje, p)
   return { semanaInicio: semana, hoje, metaId: meta?.id ?? null, modoAtraso: meta?.modoAtraso ?? false, pendenteMin, capacidadeMin, mentorMin: dias.reduce((a, d) => a + d.mentor, 0), dias, itens: agendados, bandeja: [...itens.filter((i) => !i.data), ...soltos] }
 }
 
@@ -627,7 +629,7 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
   const prereqs = b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]
   const topicosPendentes = new Set(itens.map((i) => i.t).filter(Boolean))
   const ehPrereq = (t: string | null) => !!t && prereqs.some((x) => x.r === t && topicosPendentes.has(x.t))
-  const capacidade = capacidadeRestante(await lerDisponibilidade(b), diaDaSemana(hoje), minutosDoLimite(b, hoje), p)
+  const capacidade = capacidadeRestante(disponibilidadeDasDatas(await lerDisponibilidade(b), datasEntre(hoje, somarDias(semana, 6))), minutosDoLimite(b, hoje), p)
   const classificar = (semExtra: boolean) => classificarAtraso(
     itens.map((i) => ({
       extra: !semExtra && !!i.extra,
@@ -654,7 +656,7 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
     for (const [id, prio] of Object.entries(r.prioridade)) await b.orm.update(metaItems).set({ priorityDelay: prio }).where(eq(metaItems.id, id))
     if (r.ativo !== meta.modoAtraso) {
       await b.orm.update(weeklyMetas).set({ modoAtraso: r.ativo }).where(eq(weeklyMetas.id, meta.id))
-      if (r.ativo) await criarAlerta(b, 'modo_atraso', meta.id, `Modo Atraso ligado: faltam ${horasTexto(r.pendente)} desta semana e você tem ${horasTexto(r.capacidade)} até domingo.`, agora)
+      if (r.ativo) await criarAlerta(b, 'modo_atraso', meta.id, `Modo Atraso ligado: faltam ${horasTexto(r.pendente)} desta semana e você tem ${horasTexto(r.capacidade)} até sábado.`, agora)
     }
   })
   return { ativo: r.ativo, pendente: r.pendente, capacidade: r.capacidade }

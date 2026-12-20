@@ -41,10 +41,11 @@ describe('6.5 Trava didática', () => {
 
 // SPEC 6.6 — Modo Atraso
 describe('6.6 Modo Atraso', () => {
-  it('capacidade = Σ(disp − Arena) de hoje a domingo − minutos já estudados hoje', () => {
-    // quinta (3): 135 + 135 + 255 + 165 − 90
-    expect(capacidadeRestante([150, 150, 150, 150, 150, 270, 180], 3, 90, P)).toBe(600)
-    expect(capacidadeRestante([0, 0, 0, 0, 0, 0, 10], 6, 30, P)).toBe(0)
+  it('capacidade = Σ(disp − Arena) de hoje ao último dia − minutos já estudados hoje', () => {
+    // 135 + 135 + 255 + 165 − 90
+    expect(capacidadeRestante([150, 150, 270, 180], 90, P)).toBe(600)
+    expect(capacidadeRestante([10], 30, P)).toBe(0)
+    expect(capacidadeRestante([60, 60], 20, P)).toBe(70)
   })
 
   it('EX-14: 360 min pendentes e 300 de capacidade → ativa e classifica', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaDeEstudo, somarDias, inicioDaSemana, sequenciaDeEstudo, notaProjetada, progressoSemana } from '../src/index'
+import { ORDEM_SEMANA, diaDaSemana, diaDeEstudo, disponibilidadeDasDatas, domingoSeguinte, somarDias, inicioDaSemana, sequenciaDeEstudo, notaProjetada, progressoSemana } from '../src/index'
 
 describe('datas no fuso de São Paulo', () => {
   it('converte um instante UTC para o dia de estudo', () => {
@@ -10,10 +10,17 @@ describe('datas no fuso de São Paulo', () => {
     expect(somarDias('2026-12-31', 1)).toBe('2027-01-01')
     expect(somarDias('2026-03-01', -1)).toBe('2026-02-28')
   })
-  it('a semana começa na segunda-feira', () => {
-    expect(inicioDaSemana('2026-12-14')).toBe('2026-12-14') // segunda
-    expect(inicioDaSemana('2026-12-20')).toBe('2026-12-14') // domingo
-    expect(inicioDaSemana('2026-12-17')).toBe('2026-12-14')
+  it('a semana vai de domingo a sábado', () => {
+    expect(inicioDaSemana('2026-12-20')).toBe('2026-12-20') // domingo
+    expect(inicioDaSemana('2026-12-19')).toBe('2026-12-13') // sábado
+    expect(inicioDaSemana('2026-12-14')).toBe('2026-12-13')
+    expect(domingoSeguinte('2026-12-20')).toBe('2026-12-27')
+    expect(domingoSeguinte('2026-12-19')).toBe('2026-12-20')
+  })
+  it('o índice do dia continua 0 = segunda … 6 = domingo; só a ordem da tela muda', () => {
+    expect(diaDaSemana('2026-12-20')).toBe(6)
+    expect(ORDEM_SEMANA).toEqual([6, 0, 1, 2, 3, 4, 5])
+    expect(disponibilidadeDasDatas([1, 2, 3, 4, 5, 6, 7], ['2026-12-20', '2026-12-21'])).toEqual([7, 1])
   })
 })
 

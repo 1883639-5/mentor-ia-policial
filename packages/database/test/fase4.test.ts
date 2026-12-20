@@ -88,11 +88,11 @@ describe('Benchmark e Prontidão (6.12)', () => {
 
 describe('Desempenho (4.9)', () => {
   it('série semanal por bloco e tabela por disciplina com variação contra os 28 dias anteriores', async () => {
-    await bateria('portugues', 60, 20, 20, '2026-12-08T15:00:00.000Z') // semana de 07/12, 40%
+    await bateria('portugues', 60, 20, 20, '2026-12-08T15:00:00.000Z') // semana de 06/12, 40%
     await bateria('portugues', 70, 10, 20, '2026-11-02T15:00:00.000Z') // há mais de 28 dias: 60%
     const d = await painelDesempenho(b, HOJE)
     expect(d.semanas).toHaveLength(8)
-    expect(d.semanas[6]!.inicio).toBe('2026-12-07')
+    expect(d.semanas[6]!.inicio).toBe('2026-12-06')
     expect(d.semanas[6]!.blocos.I).toBeCloseTo(0.4, 5)
     const pt = d.disciplinas.find((x) => x.id === 'portugues')!
     expect(pt).toMatchObject({ bloco: 'I', n: 100 })
@@ -132,7 +132,7 @@ describe('Jornada (6.13)', () => {
     expect(dia).toMatchObject({ minutos: 60, calor: 2 })
     expect(j.dias.at(-1)!.dia).toBe('2026-12-14')
     expect(j.dias[0]!.dia <= '2025-12-15').toBe(true)
-    expect(new Date(j.dias[0]!.dia + 'T12:00:00Z').getUTCDay()).toBe(1) // começa numa segunda
+    expect(new Date(j.dias[0]!.dia + 'T12:00:00Z').getUTCDay()).toBe(0) // começa num domingo
   })
 })
 

@@ -6,7 +6,9 @@ import {
   tamanhosDoDia,
   DURACOES_BLOCO,
   calcularVolta,
+  datasEntre,
   diaDeEstudo,
+  disponibilidadeDasDatas,
   distribuirBlocos,
   estornarRegistro,
   fluxoDeSessoes,
@@ -749,7 +751,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
     status: (l.status === 'concluido' ? 'feita' : l.id === proxima?.id ? 'proxima' : 'pendente') as 'feita' | 'proxima' | 'pendente'
   }))
 
-  // Capacidade líquida de cada dia, de hoje até domingo: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
+  // Capacidade líquida de cada dia, de hoje até sábado: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
   const disp = await lerDisponibilidade(b)
   const minutosHoje = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'").get(hoje) as { m: number }).m
   const reforcosPorDia = new Map(
@@ -759,9 +761,9 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
         .all() as { d: string; m: number }[]
     ).map((r) => [r.d, r.m])
   )
-  const iHoje = Math.round((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${semana}T00:00:00Z`)) / 86_400_000)
-  const datas = disp.map((_, i) => somarDias(semana, i)).slice(iHoje)
-  const caps = datas.map((d, k) => Math.max(0, disp[iHoje + k]! - p.arenaMinDia - (reforcosPorDia.get(d) ?? 0) - (k === 0 ? minutosHoje : 0)))
+  const datas = datasEntre(hoje, somarDias(semana, 6))
+  const livres = disponibilidadeDasDatas(disp, datas)
+  const caps = datas.map((d, k) => Math.max(0, livres[k]! - p.arenaMinDia - (reforcosPorDia.get(d) ?? 0) - (k === 0 ? minutosHoje : 0)))
 
   const seguinte = (await montarVolta(b, plano)).sessoes.map((s) => ({ disciplinaId: s.disciplinaId, previstoMin: s.previstoMin, feitoMin: 0, concluida: false }))
   const lista: SessaoCiclo[] = pendentes.map((l) => ({ disciplinaId: l.discipline_id!, previstoMin: l.duration_min, feitoMin: l.concluido_min ?? 0, concluida: false }))

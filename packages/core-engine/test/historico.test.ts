@@ -3,11 +3,11 @@ import { deslocarPeriodo, periodoDoHistorico, resumirHistorico } from '../src/in
 
 // SPEC 4.10 — Histórico de estudos: períodos (semana, mês, ano, intervalo) e resumo
 describe('4.10 períodos do Histórico', () => {
-  it('semana vai de segunda a domingo (terça 15/12/2026 → 14 a 20 de dez)', () => {
-    expect(periodoDoHistorico('semana', '2026-12-15')).toMatchObject({ de: '2026-12-14', ate: '2026-12-20', rotulo: '14 a 20 de dez' })
+  it('semana vai de domingo a sábado (terça 15/12/2026 → 13 a 19 de dez)', () => {
+    expect(periodoDoHistorico('semana', '2026-12-15')).toMatchObject({ de: '2026-12-13', ate: '2026-12-19', rotulo: '13 a 19 de dez' })
   })
   it('semana que atravessa o mês mostra os dois meses', () => {
-    expect(periodoDoHistorico('semana', '2026-12-30')).toMatchObject({ de: '2026-12-28', ate: '2027-01-03', rotulo: '28 de dez a 3 de jan' })
+    expect(periodoDoHistorico('semana', '2026-12-30')).toMatchObject({ de: '2026-12-27', ate: '2027-01-02', rotulo: '27 de dez a 2 de jan' })
   })
   it('mês e ano cobrem o calendário inteiro', () => {
     expect(periodoDoHistorico('mes', '2026-12-15')).toMatchObject({ de: '2026-12-01', ate: '2026-12-31', rotulo: 'dezembro de 2026' })
@@ -23,7 +23,7 @@ describe('4.10 períodos do Histórico', () => {
     expect(periodoDoHistorico('intervalo', '2026-12-15')).toMatchObject({ de: '2026-12-01', ate: '2026-12-31' })
   })
   it('anterior e próximo: semana ±7 dias, mês e ano pelo calendário, intervalo pelo mesmo tamanho', () => {
-    expect(deslocarPeriodo(periodoDoHistorico('semana', '2026-12-15'), -1)).toMatchObject({ de: '2026-12-07', ate: '2026-12-13' })
+    expect(deslocarPeriodo(periodoDoHistorico('semana', '2026-12-15'), -1)).toMatchObject({ de: '2026-12-06', ate: '2026-12-12' })
     expect(deslocarPeriodo(periodoDoHistorico('mes', '2026-01-15'), -1)).toMatchObject({ de: '2025-12-01', ate: '2025-12-31' })
     expect(deslocarPeriodo(periodoDoHistorico('mes', '2026-12-15'), 1)).toMatchObject({ de: '2027-01-01', ate: '2027-01-31' })
     expect(deslocarPeriodo(periodoDoHistorico('ano', '2026-12-15'), -1)).toMatchObject({ de: '2025-01-01', ate: '2025-12-31' })

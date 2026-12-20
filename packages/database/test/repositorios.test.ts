@@ -192,7 +192,7 @@ describe('Briefing básico', () => {
     const r = await resumoBriefing(b, AGORA)
     expect(r.hoje).toBe('2026-12-14')
     expect(r.minutosHoje).toBe(50)
-    expect(r.minutosSemana).toBe(50)
+    expect(r.minutosSemana).toBe(110) // o domingo já é desta semana
     expect(r.metaSemanaMin).toBe(1200)
     expect(r.sequencia).toBe(3)
     expect(r.projecao.porBloco.find((x) => x.id === 'I')!.AL).toBeCloseTo(0.5, 10)

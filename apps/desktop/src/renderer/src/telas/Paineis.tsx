@@ -578,7 +578,7 @@ function Jornada() {
             </div>
             <div className="flex gap-[3px]">
               <div className="num flex w-[31px] flex-col gap-[3px] text-[10px] text-mu">
-                {['seg', '', 'qua', '', 'sex', '', 'dom'].map((x, i) => (
+                {['dom', '', 'ter', '', 'qui', '', 'sáb'].map((x, i) => (
                   <span key={i} className="h-[13px] leading-[13px]">
                     {x}
                   </span>

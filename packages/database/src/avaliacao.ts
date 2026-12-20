@@ -168,7 +168,8 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
   for (const i of itens) if (i.status === 'concluido' && !i.parcial && i.topico && i.concluidoEm && i.tipo && TIPOS_ESTUDO.includes(i.tipo)) ver(i.topico, diaDeEstudo(i.concluidoEm))
   for (const s of sessoes) if (s.topico && s.C !== null && s.C + s.E! + s.B! >= 10) ver(s.topico, s.dia)
   const primeiro = primeiroDia(b) ?? p.inicio
-  const semanasRitmo = [3, 2, 1, 0].map((k) => somarDias(inicioDaSemana(p.fim), -7 * k)).filter((s) => s >= inicioDaSemana(primeiro))
+  // as quatro últimas "semanas" são trechos de 7 dias que terminam no fim do período
+  const semanasRitmo = [3, 2, 1, 0].map((k) => somarDias(p.fim, -6 - 7 * k)).filter((s) => somarDias(s, 6) >= primeiro)
   const vistosPorSemana = semanasRitmo.map((s) => [...vistoEm.values()].filter((d) => d >= s && d <= somarDias(s, 6)).length)
   const faltam = topicos.size - [...vistoEm.values()].filter((d) => d <= p.fim).length
 

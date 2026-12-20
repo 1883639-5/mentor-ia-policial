@@ -60,9 +60,9 @@ describe('6.2 Reforços', () => {
 
 // SPEC 6.8 — reforços gerados pelo simulado
 describe('6.8 Reforços do simulado', () => {
-  it('o prazo conta a partir da segunda-feira seguinte, 00:00 em São Paulo', () => {
-    expect(inicioDaProximaSemanaUTC('2026-12-14T13:00:00.000Z')).toBe('2026-12-21T03:00:00.000Z')
-    expect(inicioDaProximaSemanaUTC('2026-12-20T23:00:00.000Z')).toBe('2026-12-21T03:00:00.000Z')
+  it('o prazo conta a partir do domingo seguinte, 00:00 em São Paulo', () => {
+    expect(inicioDaProximaSemanaUTC('2026-12-14T13:00:00.000Z')).toBe('2026-12-20T03:00:00.000Z')
+    expect(inicioDaProximaSemanaUTC('2026-12-20T23:00:00.000Z')).toBe('2026-12-27T03:00:00.000Z')
   })
 
   it('EX-19: só disciplinas com N ≥ 8 e AL < régua; Raciocínio Lógico (N 6) fica de fora', () => {

@@ -3,10 +3,9 @@ import { prioridadeP, type KindItem, type Parametros, type TipoAtividade } from 
 
 export type PrioridadeAtraso = 'indispensavel' | 'desejavel' | 'dispensavel'
 
-/** Σ(disp − Arena) de hoje (weekday 0 = segunda) até domingo − minutos já estudados hoje. */
-export function capacidadeRestante(disponibilidade: number[], weekdayHoje: number, minutosHoje: number, p: Parametros): number {
-  let cap = 0
-  for (let i = weekdayHoje; i < 7; i++) cap += Math.max(0, (disponibilidade[i] ?? 0) - p.arenaMinDia)
+/** Σ(disponibilidade − Arena) dos dias recebidos, de hoje em diante, − minutos já estudados hoje. */
+export function capacidadeRestante(minutosPorDia: number[], minutosHoje: number, p: Parametros): number {
+  const cap = minutosPorDia.reduce((a, m) => a + Math.max(0, m - p.arenaMinDia), 0)
   return Math.max(0, cap - minutosHoje)
 }
 

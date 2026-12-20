@@ -60,7 +60,7 @@ export function calorDoDia(minutos: number): 0 | 1 | 2 | 3 | 4 {
 
 export type SessaoPlacar = { dia: string; chave: string; liquida: number; n: number }
 
-/** Acerto líquido por semana (segunda a domingo) e por chave (bloco ou disciplina). Semana sem dados: objeto vazio. */
+/** Acerto líquido por semana (domingo a sábado) e por chave (bloco ou disciplina). Semana sem dados: objeto vazio. */
 export function serieSemanal(sessoes: SessaoPlacar[], hoje: string, semanas: number): { inicio: string; valores: Record<string, number> }[] {
   const ultima = inicioDaSemana(hoje)
   const inicios = Array.from({ length: semanas }, (_, i) => somarDias(ultima, -7 * (semanas - 1 - i)))

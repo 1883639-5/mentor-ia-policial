@@ -223,7 +223,7 @@ export const DESAFIO_STATUS = ['oferta', 'aceito', 'cumprido', 'recusado', 'falh
 
 export const desafios = sqliteTable('desafios', {
   id: text('id').primaryKey(),
-  /** segunda-feira em que foi oferecido; um por semana */
+  /** domingo da semana em que foi oferecido (segunda-feira nos anteriores à 0.10); um por semana */
   semana: text('semana').notNull().unique(),
   dadosJson: text('dados_json').notNull(),
   status: text('status', { enum: DESAFIO_STATUS }).notNull(),

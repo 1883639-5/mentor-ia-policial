@@ -432,11 +432,11 @@ export async function projecaoRecente(b: Banco, hoje: string): Promise<{ formato
 
 export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
   const hoje = diaDeEstudo(agora)
-  const segunda = inicioDaSemana(hoje)
+  const domingo = inicioDaSemana(hoje)
 
   const porDia = b.raw.prepare('select dia_estudo as dia, sum(duration_min) as min from study_sessions where dia_estudo <= ? group by dia_estudo').all(hoje) as { dia: string; min: number }[]
   const minutos: Record<string, number> = Object.fromEntries(porDia.map((r) => [r.dia, r.min]))
-  const minutosSemana = porDia.filter((r) => r.dia >= segunda).reduce((a, r) => a + r.min, 0)
+  const minutosSemana = porDia.filter((r) => r.dia >= domingo).reduce((a, r) => a + r.min, 0)
   const disp = await lerDisponibilidade(b)
 
   const p = await projecaoRecente(b, hoje)
