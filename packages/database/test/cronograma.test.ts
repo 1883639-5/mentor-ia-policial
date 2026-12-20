@@ -7,12 +7,18 @@ import {
   aplicarSeed,
   cronogramaEm,
   desfazerRegistroBloco,
+  encaixarNoDia,
   encerrarCronograma,
   excluirSessao,
+  falsoDominioDaBateria,
   gerarMetaSemanal,
+  lancarSimulado,
   lerSemana,
   migrar,
   moverItem,
+  reforcoDaBateria,
+  reforcosDoSimuladoGravado,
+  registrarBateria,
   registrarBloco,
   salvarConfig,
   salvarDisponibilidade,
@@ -254,5 +260,75 @@ describe('6.6 e 6.23 num cronograma longo', () => {
     expect(await tempoLivreDoMentor(b, '2026-12-26')).toBe(cheio - 20)
     expect(await tempoLivreDoMentor(b, '2026-12-27')).toBe(Math.round((cheio * 3) / 7))
     expect(await tempoLivreDoMentor(b, '2026-12-30')).toBe(0)
+  })
+})
+
+describe('cards que entram depois', () => {
+  const ordemDo = (data: string) => itens(`scheduled_date = '${data}' and status = 'pendente'`)
+  const emSequencia = (data: string) => {
+    const ds = ordemDo(data).map((i) => i.d).filter((d, k, t) => d && d !== t[k - 1])
+    return new Set(ds).size === ds.length
+  }
+
+  it('6.2: o reforço abre o dia junto dos cards da matéria dele', async () => {
+    await salvarConfig(b, { nivelMentor: 'facil' }) // sem tempo do mentor
+    await gerarMetaSemanal(b, em(DOM))
+    const ultima = ordemDo(DOM).filter((i) => i.kind === 'activity').at(-1)!.d!
+    const s = await registrarBateria(b, { disciplinaId: ultima, certas: 4, erradas: 10, brancos: 6, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 10 }, duracaoMin: 30 }, em(DOM))
+    const r = await reforcoDaBateria(b, s.id, em(DOM))
+    const dia = ordemDo(DOM)
+    expect(dia[0]!.id).toBe(r!.id)
+    expect(dia[1]).toMatchObject({ kind: 'activity', d: ultima })
+    expect(emSequencia(DOM)).toBe(true)
+  })
+
+  it('6.8: os reforços do simulado entram nos próximos dias do cronograma em curso, até o prazo', async () => {
+    await salvarConfig(b, { diasCronograma: 30, nivelMentor: 'facil' })
+    await salvarDisponibilidade(b, [60, 60, 60, 60, 60, 60, 60])
+    await gerarMetaSemanal(b, em(DOM))
+    b.raw.exec("delete from meta_items where kind <> 'reinforcement'")
+    const placar = (disciplinaId: string) => ({ disciplinaId, certas: 4, erradas: 12, brancos: 8 })
+    const s = await lancarSimulado(b, { titulo: 'S', data: '2026-12-22', linhas: ['contabilidade', 'informatica', 'portugues'].map(placar) }, em('2026-12-22'))
+    const rs = await reforcosDoSimuladoGravado(b, s.id, em('2026-12-22'))
+    expect(rs.length).toBeGreaterThanOrEqual(2)
+    const datas = rs.map((r) => ({ data: itens(`id = '${r.id}'`)[0]!.data!, vence: r.expiresAt }))
+    expect(datas[0]!.data).toBe('2026-12-27')
+    expect(datas[1]!.data).toBe('2026-12-28') // 30 min livres por dia, 30 por reforço
+    for (const d of datas) expect(Date.parse(`${d.data}T03:00:00Z`)).toBeLessThan(Date.parse(d.vence))
+  })
+
+  it('6.8: cronograma que acaba antes do domingo deixa o reforço na bandeja, para o próximo', async () => {
+    await gerarMetaSemanal(b, em(DOM)) // até sábado, 26/12
+    const s = await lancarSimulado(b, { titulo: 'S', data: '2026-12-22', linhas: [{ disciplinaId: 'contabilidade', certas: 4, erradas: 12, brancos: 8 }] }, em('2026-12-22'))
+    const [r] = await reforcosDoSimuladoGravado(b, s.id, em('2026-12-22'))
+    expect(itens(`id = '${r!.id}'`)[0]!.data).toBeNull()
+    await gerarMetaSemanal(b, em('2026-12-27'))
+    expect(itens(`id = '${r!.id}'`)[0]!.data).toBe('2026-12-27')
+  })
+
+  it('6.3: o Mapeamento procura lugar só nos próximos 7 dias', async () => {
+    await salvarConfig(b, { diasCronograma: 20 })
+    await salvarNiveis(b, { contabilidade: 4 })
+    await gerarMetaSemanal(b, em(DOM))
+    // livre só depois do sétimo dia
+    b.raw.exec("delete from meta_items where scheduled_date > '2026-12-26' or discipline_id = 'contabilidade' or kind = 'deepening'")
+    b.raw.exec("update meta_items set duration_min = 120 where kind = 'activity'")
+    let fd = null
+    for (const h of [10, 11, 12]) {
+      const s = await registrarBateria(b, { disciplinaId: 'contabilidade', certas: 11, erradas: 4, brancos: 5, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 4 }, duracaoMin: 1 }, em(DOM, h))
+      fd ??= await falsoDominioDaBateria(b, s.id, em(DOM, h))
+    }
+    expect(fd).toMatchObject({ tipo: 'rebaixar' })
+    expect(itens(`id = '${fd!.mapeamento!.id}'`)[0]!.data).toBeNull()
+  })
+
+  it('6.19: "Pôr no cronograma" e o desafio entram junto da matéria', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const [primeira] = ordemDo(DOM).filter((i) => i.kind === 'activity')
+    b.raw.prepare("insert into meta_items (id, meta_id, kind, activity_type, discipline_id, duration_min, created_at) select 'novo', id, 'activity', 'questoes', ?, 30, ? from weekly_metas").run(primeira!.d, em(DOM))
+    await encaixarNoDia(b, 'novo', DOM)
+    expect(ordemDo(DOM).map((i) => i.id).indexOf('novo')).toBe(ordemDo(DOM).findLastIndex((i) => i.d === primeira!.d))
+    expect(ordemDo(DOM).at(-1)!.id).not.toBe('novo')
+    expect(emSequencia(DOM)).toBe(true)
   })
 })

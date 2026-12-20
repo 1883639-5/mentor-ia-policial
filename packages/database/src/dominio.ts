@@ -7,9 +7,11 @@ import {
   lugarDoMapeamento,
   diaDaSemana,
   diaDeEstudo,
+  somarDias,
   type DecisaoFD
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
+import { encaixarNoDia } from './cronograma'
 import { uuidv7 } from './ids'
 import { aplicarReforco, avaliarModoAtraso, criarAlerta, gerarMetaSemanal, lerSemana, parametrosDe, type ReforcoCriado } from './motor'
 import { disciplines, levelChanges, metaItems, topics } from './schema'
@@ -53,6 +55,7 @@ export async function falsoDominioDaBateria(b: Banco, sessionId: string, agora: 
   if (decisao.tipo === 'rebaixar') await gerarMetaSemanal(b, agora) // garante a meta da semana para o Mapeamento
   const hoje = diaDeEstudo(agora)
   const semana = decisao.tipo === 'rebaixar' ? await lerSemana(b, agora) : null
+  const limite = somarDias(hoje, 6)
 
   const r = await b.transacao(async () => {
     await b.orm.update(disciplines).set({ nivelEfetivo: decisao.para }).where(eq(disciplines.id, s.d))
@@ -68,8 +71,8 @@ export async function falsoDominioDaBateria(b: Banco, sessionId: string, agora: 
     const out: FalsoDominio = { ...decisao, disciplinaId: s.d, disciplina: d.nome }
     if (decisao.tipo === 'rebaixar' && semana) {
       const lugar = lugarDoMapeamento(
-        semana.dias,
-        semana.itens.map((i) => ({ id: i.id, data: i.data!, kind: i.kind, disciplinaId: i.disciplinaId, status: i.status, duracaoMin: i.duracaoMin })),
+        semana.dias.filter((d) => d.data <= limite),
+        semana.itens.filter((i) => i.data! <= limite).map((i) => ({ id: i.id, data: i.data!, kind: i.kind, disciplinaId: i.disciplinaId, status: i.status, duracaoMin: i.duracaoMin })),
         { hoje, disciplinaId: s.d, duracaoMin: MAPEAMENTO_MIN }
       )
       const data = lugar?.data ?? null
@@ -82,15 +85,15 @@ export async function falsoDominioDaBateria(b: Banco, sessionId: string, agora: 
         activityType: 'mapeamento',
         disciplineId: s.d,
         durationMin: MAPEAMENTO_MIN,
-        scheduledDate: data,
-        dayOrder: 999,
+        scheduledDate: null,
         priorityDelay: 'indispensavel',
         createdAt: agora,
         origemSessionId: sessionId
       })
+      if (data) await encaixarNoDia(b, id, data)
       out.mapeamento = { id, data }
       out.reforco = await aplicarReforco(b, { disciplinaId: s.d, topicoId: null, nivel: 'intenso', inicioPrazo: agora, sessionId, agendar: hoje }, agora)
-      const onde = data ? (data === hoje ? 'hoje' : `${diaDaSemana(data) >= 5 ? 'no' : 'na'} ${DIAS[diaDaSemana(data)]}`) : 'na bandeja (a semana está cheia)'
+      const onde = data ? (data === hoje ? 'hoje' : `${diaDaSemana(data) >= 5 ? 'no' : 'na'} ${DIAS[diaDaSemana(data)]}`) : 'na bandeja (os próximos 7 dias estão cheios)'
       await criarAlerta(
         b,
         'falso_dominio',

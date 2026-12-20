@@ -1,8 +1,8 @@
 // SPEC 6.16 — o cronograma: uma linha de weekly_metas, de 7 a 30 dias, que começa no dia em que foi criado.
-import { desc, eq } from 'drizzle-orm'
-import { diaDeEstudo, somarDias } from '@pf/core-engine'
+import { and, desc, eq, isNull, ne } from 'drizzle-orm'
+import { diaDeEstudo, reordenarDia, somarDias } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { weeklyMetas } from './schema'
+import { metaItems, weeklyMetas } from './schema'
 
 export type Cronograma = {
   id: string
@@ -46,4 +46,17 @@ export function statusReaberto(b: Banco, itemId: string, agora: string): 'penden
     .get(itemId) as { data: string | null; fim: string; geradaEm: string } | undefined
   const hoje = diaDeEstudo(agora)
   return r?.data && r.data < hoje && (r.fim < hoje || diaDeEstudo(r.geradaEm) > r.data) ? 'nao_cumprido' : 'pendente'
+}
+
+/** 6.20: põe o card no dia, junto dos da mesma matéria, e renumera o dia. As sessões do Ciclo têm ordem própria e ficam de fora. */
+export async function encaixarNoDia(b: Banco, itemId: string, data: string): Promise<void> {
+  const colunas = { id: metaItems.id, disciplinaId: metaItems.disciplineId, kind: metaItems.kind }
+  const [item] = await b.orm.select(colunas).from(metaItems).where(eq(metaItems.id, itemId))
+  if (!item) throw new Error('Card não encontrado.')
+  const dia = await b.orm
+    .select(colunas)
+    .from(metaItems)
+    .where(and(eq(metaItems.scheduledDate, data), ne(metaItems.id, itemId), isNull(metaItems.volta)))
+    .orderBy(metaItems.dayOrder)
+  for (const [i, x] of reordenarDia(dia, item, dia.length).entries()) await b.orm.update(metaItems).set({ scheduledDate: data, dayOrder: i }).where(eq(metaItems.id, x.id))
 }

@@ -114,3 +114,11 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
   })
   return { itens, bandeja, dias }
 }
+
+/** 6.8: o primeiro dia de `de` a `ate` em que o reforço cabe; senão o de maior folga em que há estudo (empate: o mais cedo). */
+export function diaDoReforco(dias: { data: string; disponivel: number; agendado: number }[], e: { de: string; ate: string; duracaoMin: number }): string | null {
+  const candidatos = dias.filter((d) => d.data >= e.de && d.data <= e.ate && d.disponivel > 0)
+  const folga = (d: { disponivel: number; agendado: number }) => d.disponivel - d.agendado
+  const cabe = candidatos.find((d) => folga(d) >= e.duracaoMin)
+  return (cabe ?? [...candidatos].sort((a, b) => folga(b) - folga(a))[0])?.data ?? null
+}

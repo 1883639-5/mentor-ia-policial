@@ -96,11 +96,11 @@ describe('6.8 reforços do simulado', () => {
 })
 
 describe('6.2 + 6.8 reforço do simulado fundido com bateria', () => {
-  it('bateria baixa da mesma disciplina encurta o prazo e traz o reforço da bandeja para hoje', async () => {
+  it('bateria baixa da mesma disciplina encurta o prazo e traz o reforço do domingo para hoje', async () => {
     await gerarMetaSemanal(b, AGORA)
     const s = await lancarSimulado(b, { titulo: 'S', data: '2026-12-13', linhas: [{ disciplinaId: 'contabilidade', certas: 10, erradas: 6, brancos: 8 }] }, AGORA)
     const [r] = await reforcosDoSimuladoGravado(b, s.id, AGORA)
-    expect((await lerSemana(b, AGORA)).bandeja.map((i) => i.id)).toContain(r!.id)
+    expect((await lerSemana(b, AGORA)).itens.find((i) => i.id === r!.id)).toMatchObject({ data: '2026-12-20' })
     const bat = await bateria('contabilidade', 9, 5, 6, mais(1))
     const f = await reforcoDaBateria(b, bat.id, mais(1))
     expect(f).toMatchObject({ id: r!.id, nivel: 'intenso', expiresAt: mais(49), novo: false })

@@ -28,7 +28,7 @@ import {
 import { resumoArena } from './arena'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
-import { cronogramaEm } from './cronograma'
+import { cronogramaEm, encaixarNoDia } from './cronograma'
 import { disciplinasComPeso, parametrosDe, tempoLivreDoMentor } from './motor'
 import { lerConfig, lerDisponibilidade, salvarConfig } from './repositorios'
 import { desafios, metaItems } from './schema'
@@ -238,7 +238,9 @@ export async function aceitarDesafio(b: Banco, id: string, agora: string): Promi
   await b.transacao(async () => {
     await b.orm.update(desafios).set({ status: 'aceito', aceitoEm: agora, terminaEm: somarDias(hoje, d.prazoDias - 1) }).where(eq(desafios.id, id))
     for (const bl of blocos) {
-      await b.orm.insert(metaItems).values({ id: uuidv7(Date.parse(agora)), metaId: meta!.id, kind: 'activity', activityType: 'questoes', disciplineId: d.disciplinaId, durationMin: bl.duracaoMin, scheduledDate: bl.data, dayOrder: 99, createdAt: agora, extra: true, desafioId: id })
+      const bloco = uuidv7(Date.parse(agora))
+      await b.orm.insert(metaItems).values({ id: bloco, metaId: meta!.id, kind: 'activity', activityType: 'questoes', disciplineId: d.disciplinaId, durationMin: bl.duracaoMin, createdAt: agora, extra: true, desafioId: id })
+      await encaixarNoDia(b, bloco, bl.data)
     }
   })
 }

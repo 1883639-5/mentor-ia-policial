@@ -11,6 +11,7 @@ import {
   classificarAtraso,
   datasEntre,
   diaDeEstudo,
+  diaDoReforco,
   disponibilidadeDasDatas,
   domingoSeguinte,
   estadoReforco,
@@ -37,7 +38,7 @@ import {
   type TopicoMeta
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { cronogramaEm, statusReaberto } from './cronograma'
+import { cronogramaEm, encaixarNoDia, statusReaberto } from './cronograma'
 import { uuidv7 } from './ids'
 import { lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
 import { alerts, metaItems, weeklyMetas, type ITEM_STATUS } from './schema'
@@ -93,10 +94,13 @@ export async function criarAlerta(b: Banco, tipo: (typeof alerts.$inferInsert)['
 
 export type ReforcoCriado = { id: string; disciplinaId: string; nivel: NivelReforco; expiresAt: string; novo: boolean }
 
-/** Cria ou funde o reforço aberto do tópico (ou da disciplina, sem tópico). */
+/**
+ * Cria ou funde o reforço aberto do tópico (ou da disciplina, sem tópico). `agendar` é o dia em que ele entra, ou
+ * `{ de }` para procurar lugar dali até o prazo; sem dia no cronograma, fica na bandeja.
+ */
 export async function aplicarReforco(
   b: Banco,
-  e: { disciplinaId: string; topicoId: string | null; nivel: NivelReforco; inicioPrazo: string; sessionId: string | null; agendar: string | null },
+  e: { disciplinaId: string; topicoId: string | null; nivel: NivelReforco; inicioPrazo: string; sessionId: string | null; agendar: string | { de: string } },
   agora: string
 ): Promise<ReforcoCriado> {
   const abertos = await b.orm
@@ -116,10 +120,11 @@ export async function aplicarReforco(
   // sem pedido nenhum, a bateria que o sustentava está sendo refeita: vale só o que ela pede agora
   const atual = aberto && anteriores.length ? { nivel: aberto.reinforcementLevel!, duracaoMin: aberto.durationMin, expiresAt: aberto.expiresAt! } : null
   const f = fundirReforco(atual, e.nivel, e.inicioPrazo, mentor)
+  const dia = typeof e.agendar === 'string' ? e.agendar : await procurarDia(b, { de: e.agendar.de, expiresAt: f.expiresAt, duracaoMin: f.duracaoMin }, agora)
+  const meta = dia ? await cronogramaEm(b, dia) : null
   const gatilhosJson = JSON.stringify([...anteriores, { sessao: e.sessionId, ...fundirReforco(null, e.nivel, e.inicioPrazo, mentor) }])
   if (aberto) {
     // Prazo encurtado: se o reforço estava sem dia (ex.: do simulado) ou agendado depois do novo prazo, vai para hoje.
-    const meta = e.agendar ? await cronogramaEm(b, e.agendar) : null
     const reagendar = !!meta && (!aberto.scheduledDate || aberto.scheduledDate > diaDeEstudo(f.expiresAt))
     await b.orm
       .update(metaItems)
@@ -129,14 +134,14 @@ export async function aplicarReforco(
         expiresAt: f.expiresAt,
         origemSessionId: e.sessionId ?? aberto.origemSessionId,
         gatilhosJson,
-        ...(reagendar ? { metaId: meta!.id, scheduledDate: e.agendar, dayOrder: -1 } : {})
+        ...(reagendar ? { metaId: meta!.id } : {})
       })
       .where(eq(metaItems.id, aberto.id))
+    if (reagendar) await encaixarNoDia(b, aberto.id, dia!)
     return { id: aberto.id, disciplinaId: e.disciplinaId, nivel: f.nivel, expiresAt: f.expiresAt, novo: false }
   }
-  const meta = e.agendar ? await cronogramaEm(b, e.agendar) : null
   const id = uuidv7(Date.parse(agora))
-  const extra = !!meta && f.duracaoMin <= (await tempoLivreDoMentor(b, e.agendar!))
+  const extra = !!meta && f.duracaoMin <= (await tempoLivreDoMentor(b, dia!))
   await b.orm.insert(metaItems).values({
     id,
     extra,
@@ -146,14 +151,23 @@ export async function aplicarReforco(
     disciplineId: e.disciplinaId,
     topicId: e.topicoId,
     durationMin: f.duracaoMin,
-    scheduledDate: meta ? e.agendar : null,
-    dayOrder: -1,
+    scheduledDate: null,
     createdAt: agora,
     expiresAt: f.expiresAt,
     origemSessionId: e.sessionId,
     gatilhosJson
   })
+  if (meta) await encaixarNoDia(b, id, dia!)
   return { id, disciplinaId: e.disciplinaId, nivel: f.nivel, expiresAt: f.expiresAt, novo: true }
+}
+
+/** 6.8: onde cabe um reforço no cronograma em curso, até o último dia inteiro antes de vencer. */
+async function procurarDia(b: Banco, e: { de: string; expiresAt: string; duracaoMin: number }, agora: string): Promise<string | null> {
+  const s = await lerSemana(b, agora)
+  if (!s.metaId) return null
+  // o tempo do mentor também conta: os reforços do mesmo simulado se espalham
+  const dias = s.dias.map((d) => ({ data: d.data, disponivel: d.disponivel, agendado: d.agendado + d.mentor }))
+  return diaDoReforco(dias, { de: e.de, ate: diaDeEstudo(new Date(Date.parse(e.expiresAt) - 1)), duracaoMin: e.duracaoMin })
 }
 
 // ---------- pedidos de cada bateria (6.2 / 6.15) ----------
@@ -249,7 +263,7 @@ export async function reforcoDaBateria(b: Banco, sessionId: string, agora: strin
   return b.transacao(() => aplicarReforco(b, { disciplinaId: s.d, topicoId: s.t, nivel: a.nivel, inicioPrazo: agora, sessionId, agendar: diaDeEstudo(agora) }, agora))
 }
 
-/** 6.8: reforços do simulado entram na semana seguinte (prazo a partir do domingo). */
+/** 6.8: reforços do simulado entram a partir do domingo seguinte, de onde o prazo conta. */
 export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, agora: string): Promise<ReforcoCriado[]> {
   const linhas = b.raw.prepare('select id, discipline_id as d, correct as c, wrong as e, blank as bl, formato as f from study_sessions where simulado_id = ?').all(simuladoId) as { id: string; d: string; c: number; e: number; bl: number; f: Formato }[]
   const p = await parametrosDe(b)
@@ -263,7 +277,7 @@ export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, ag
     const r: ReforcoCriado[] = []
     for (const a of avaliados) {
       const sessao = linhas.find((l) => l.d === a.disciplinaId)!
-      r.push(await aplicarReforco(b, { disciplinaId: a.disciplinaId, topicoId: null, nivel: a.nivel, inicioPrazo: inicio, sessionId: sessao.id, agendar: null }, agora))
+      r.push(await aplicarReforco(b, { disciplinaId: a.disciplinaId, topicoId: null, nivel: a.nivel, inicioPrazo: inicio, sessionId: sessao.id, agendar: { de: diaDeEstudo(inicio) } }, agora))
     }
     return r
   })
@@ -554,14 +568,13 @@ export const valeNaTrava = (i: { status: StatusItem }): boolean => i.status !== 
 export async function moverItem(b: Banco, id: string, data: string | null, ordem: number, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
   if ((b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
   const semana = await lerSemana(b, agora)
-  const todos = [...semana.itens, ...semana.bandeja]
-  const item = todos.find((x) => x.id === id)
+  const item = [...semana.itens, ...semana.bandeja].find((x) => x.id === id)
   if (!item) throw new Error('Item não encontrado neste cronograma.')
   if (item.status === 'nao_cumprido') throw new Error('Card não cumprido fica no dia dele, como histórico. Se você estudou, registre o estudo no próprio card.')
   if (data !== null && (data < semana.hoje || data > semana.fim)) throw new Error(`Escolha uma data de hoje até o fim do cronograma (${semana.fim.slice(8)}/${semana.fim.slice(5, 7)}).`)
 
   // 6.20: a matéria fica em sequência; o dia novo inteiro passa pela trava, porque outros cards podem mudar de lugar junto
-  const doDia = data === null ? [] : reordenarDia(semana.itens.filter((x) => x.data === data).sort((a, c) => a.ordem - c.ordem), item, ordem)
+  const doDia = data === null ? [] : reordenarDia(semana.itens.filter((x) => x.data === data && x.volta === null).sort((a, c) => a.ordem - c.ordem), item, ordem)
   if (data !== null) {
     const ctx = contextoTrava(b)
     const paraTrava = (x: ItemSemana) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })

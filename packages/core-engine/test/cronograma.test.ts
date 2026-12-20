@@ -1,6 +1,6 @@
 // SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
 import { describe, expect, it } from 'vitest'
-import { agruparPorMateria, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
+import { agruparPorMateria, diaDoReforco, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
 
 type Card = { id: string; disciplinaId: string | null; kind: 'activity' | 'reinforcement' | 'deepening' }
 /** "A1 rB ·" → cards: a letra é a matéria, r = reforço, · = aprofundamento */
@@ -191,5 +191,24 @@ describe('6.16 trechos de 7 dias', () => {
     const c = gerarCronograma(cron({ fim: '2026-12-26', topicos, disciplinas, disponibilidade }))
     const m = gerarMeta(entrada({ topicos, disciplinas, disponibilidade: [240, 60, 90, 120, 150, 180, 210] }))
     expect({ itens: c.itens, bandeja: c.bandeja, dias: c.dias }).toEqual({ itens: m.itens, bandeja: m.bandeja, dias: m.dias })
+  })
+})
+
+describe('6.8 dia do reforço que entra depois', () => {
+  const d = (data: string, disponivel: number, agendado: number) => ({ data, disponivel, agendado })
+  const dias = [d('2026-12-26', 60, 0), d('2026-12-27', 60, 0), d('2026-12-28', 60, 0), d('2026-12-29', 0, 0), d('2026-12-30', 60, 45)]
+  const e = { de: '2026-12-27', ate: '2026-12-30', duracaoMin: 60 }
+
+  it('primeiro dia em que cabe; com o primeiro já contado, o segundo vai para o dia seguinte', () => {
+    expect(diaDoReforco(dias, e)).toBe('2026-12-27')
+    expect(diaDoReforco(dias.map((x) => (x.data === '2026-12-27' ? { ...x, agendado: 60 } : x)), e)).toBe('2026-12-28')
+  })
+  it('não coube em nenhum: o de maior folga em que há estudo, o mais cedo no empate', () => {
+    expect(diaDoReforco(dias, { ...e, duracaoMin: 90 })).toBe('2026-12-27')
+    expect(diaDoReforco(dias, { ...e, de: '2026-12-29', duracaoMin: 90 })).toBe('2026-12-30')
+  })
+  it('sem dia no intervalo, ou só com dias sem estudo: null', () => {
+    expect(diaDoReforco(dias, { ...e, de: '2026-12-31', ate: '2027-01-02' })).toBeNull()
+    expect(diaDoReforco(dias, { ...e, de: '2026-12-29', ate: '2026-12-29' })).toBeNull()
   })
 })
