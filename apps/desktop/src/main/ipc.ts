@@ -21,6 +21,7 @@ import {
   lerPlanejamento,
   lerSemanaCompleta,
   previaPlanejamento,
+  ligarBateria,
   registrarBloco,
   concluirItem,
   gerarMetaSemanal,
@@ -320,14 +321,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
     const t = agora()
     const { metaItemId, ...entrada } = esquemas.bateria.parse(p)
     const s = await registrarBateria(b, entrada, t)
-    let blocoErro: string | undefined
-    if (metaItemId) {
-      try {
-        await registrarBloco(b, { itemId: metaItemId, minutos: Math.max(1, entrada.duracaoMin), terminou: true, sessaoId: s.id }, t)
-      } catch (e) {
-        blocoErro = e instanceof Error ? e.message : String(e)
-      }
-    }
+    const blocoErro = metaItemId ? await ligarBateria(b, { itemId: metaItemId, minutos: Math.max(1, entrada.duracaoMin), sessaoId: s.id }, t) : undefined
     const reforco = await reforcoDaBateria(b, s.id, t)
     const falsoDominio = await falsoDominioDaBateria(b, s.id, t)
     await motor.mudou()

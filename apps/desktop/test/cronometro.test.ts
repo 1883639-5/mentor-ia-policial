@@ -20,6 +20,10 @@ describe('6 Cronômetro e tipo de estudo', () => {
     expect(espacoLigaRelogio({ tagName: 'INPUT', type: 'radio', checked: false })).toBe(false)
     for (const e of [{ tagName: 'INPUT', type: 'checkbox', checked: true }, { tagName: 'INPUT', type: 'number' }, { tagName: 'SELECT' }, { tagName: 'BUTTON' }, { tagName: 'TEXTAREA' }]) expect(espacoLigaRelogio(e)).toBe(false)
   })
+  it('com uma janela aberta por cima, Espaço não mexe no relógio', () => {
+    expect(espacoLigaRelogio({ tagName: 'INPUT', type: 'radio', checked: true }, true)).toBe(false)
+    expect(espacoLigaRelogio({ tagName: 'DIV' }, true)).toBe(false)
+  })
   it('só Questões e Teste abrem a bateria', () => {
     expect(['questoes', 'teste'].map((t) => abreBateria(t as 'teste'))).toEqual([true, true])
     expect(['teoria', 'lei_seca', 'reforco', 'livre'].map((t) => abreBateria(t as 'livre'))).toEqual([false, false, false, false])

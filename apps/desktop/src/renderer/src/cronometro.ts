@@ -45,8 +45,9 @@ export const reforcoDaTela = (pre: Pre, disciplinaId: string): string | null => 
 /** O tipo vindo do cronômetro; "Reforço" não acompanha a troca de matéria. */
 export const tipoDaTela = (pre: Pre, disciplinaId: string): TipoSessao | undefined => (pre?.tipo === 'reforco' && pre.disciplinaId !== disciplinaId ? undefined : pre?.tipo)
 
-/** Espaço liga e pausa o relógio, menos quando a tecla é do próprio campo. O tipo já marcado não a usa. */
-export function espacoLigaRelogio(alvo: { tagName: string; type?: string; checked?: boolean }): boolean {
+/** Espaço liga e pausa o relógio, menos quando a tecla é do próprio campo (o tipo já marcado não a usa) ou há uma janela por cima. */
+export function espacoLigaRelogio(alvo: { tagName: string; type?: string; checked?: boolean }, janelaAberta = false): boolean {
+  if (janelaAberta) return false
   if (alvo.tagName === 'INPUT') return alvo.type === 'radio' && alvo.checked === true
   return !['SELECT', 'TEXTAREA', 'BUTTON'].includes(alvo.tagName)
 }

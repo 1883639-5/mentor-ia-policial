@@ -333,6 +333,16 @@ export type EntradaBloco = {
 
 export type ResultadoBloco = { sessaoId: string; concluido: boolean; sobraId: string | null; sobraMin: number; pendenteMin: number; contaComoVisto: boolean; voltaFechada: boolean }
 
+/** Liga a bateria já gravada ao card. Se o card recusar, a bateria fica, sem o rótulo de um reforço que não a recebeu; devolve o aviso. */
+export async function ligarBateria(b: Banco, e: { itemId: string; minutos: number; sessaoId: string }, agora: string): Promise<string | undefined> {
+  try {
+    await registrarBloco(b, { ...e, terminou: true }, agora)
+  } catch (erro) {
+    b.raw.prepare("update study_sessions set tipo = 'questoes' where id = ? and tipo = 'reforco'").run(e.sessaoId)
+    return erro instanceof Error ? erro.message : String(erro)
+  }
+}
+
 export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): Promise<ResultadoBloco> {
   const item = exigirLinha(b, e.itemId)
   const reforco = item.kind === 'reinforcement'

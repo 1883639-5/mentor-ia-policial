@@ -4,6 +4,7 @@ import { MIGRACOES } from '../src/migrador'
 import {
   abrirBanco,
   aplicarSeed,
+  ligarBateria,
   listarReforcosAbertos,
   listarSessoesDoDia,
   migrar,
@@ -124,6 +125,19 @@ describe('tipo gravado por quem cria a sessão', () => {
     const c = b.raw.prepare('select status, concluido_min as feito, topic_id as topico, discipline_id as d from meta_items where id = ?').get(id)
     expect(c).toEqual({ status: 'pendente', feito: 20, topico: 't1', d: 'portugues' })
     expect(sessoes()[0]).toMatchObject({ tipo: 'reforco', topico: 't1' })
+  })
+  it('bateria de um reforço vencido fica, com aviso, e sem o rótulo Reforço', async () => {
+    const id = card({ kind: 'reinforcement', min: 30, expira: mais(-1) })
+    const s = await registrarBateria(b, bateria({ duracaoMin: 10, tipo: 'reforco' }), AGORA)
+    expect(await ligarBateria(b, { itemId: id, minutos: 10, sessaoId: s.id }, AGORA)).toBe('Este reforço já expirou.')
+    expect(sessoes()).toHaveLength(1)
+    expect(sessoes()[0]!.tipo).toBe('questoes')
+  })
+  it('bateria ligada a um reforço aberto mantém o rótulo e não devolve aviso', async () => {
+    const id = card({ kind: 'reinforcement', min: 30, expira: mais(24) })
+    const s = await registrarBateria(b, bateria({ duracaoMin: 10, tipo: 'reforco' }), AGORA)
+    expect(await ligarBateria(b, { itemId: id, minutos: 10, sessaoId: s.id }, AGORA)).toBeUndefined()
+    expect(sessoes()[0]!.tipo).toBe('reforco')
   })
   it('bateria num reforço abate o tempo, sem concluir antes da hora (registro parcial)', async () => {
     const id = card({ kind: 'reinforcement' })

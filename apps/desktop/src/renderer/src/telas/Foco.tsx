@@ -90,7 +90,7 @@ export function Foco() {
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       const alvoEl = e.target as HTMLElement
-      if (e.code === 'Space' && espacoLigaRelogio(alvoEl as HTMLInputElement)) {
+      if (e.code === 'Space' && espacoLigaRelogio(alvoEl as HTMLInputElement, !!document.querySelector('[role="dialog"]'))) {
         e.preventDefault()
         iniciarOuPausar()
       }
