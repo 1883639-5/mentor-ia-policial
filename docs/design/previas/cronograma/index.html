@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro" data-cor="azul">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — cronograma e calendário (etapa B)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700;800&display=swap">
+<style>
+  /* tokens copiados de apps/desktop/src/renderer/src/estilos.css */
+  :root,[data-tema='escuro']{color-scheme:dark;--bg:#141312;--ponto:#252320;--sf:#211f1c;--sf2:#181715;--hv:#2d2a26;--bd:#35322d;--bd2:#504b43;--bdc:transparent;--tx:#f1eee9;--mu:#aea89d;--gold:#c68d35;--gold-tx:#d6a456;--sobre-gold:#1a1509;--al-tx:#e4938c;--neutro:#3a3630;
+    --teoria:#79a9f2;--questoes:#5fd0e0;--mapeamento:#cdb4f7;--lei:#e0b04a;--revisao:#ee86c6}
+  [data-tema='claro']{color-scheme:light;--bg:#eae9e6;--ponto:#d4d1ca;--sf:#fff;--sf2:#f3f2ef;--hv:#e8e6e1;--bd:#d9d6cf;--bd2:#aea99d;--bdc:#d9d6cf;--tx:#1b1915;--mu:#5c574d;--gold:#b0771f;--gold-tx:#77500f;--sobre-gold:#1a1509;--al-tx:#96302b;--neutro:#ebe9e4;
+    --teoria:#1b5cae;--questoes:#0a6475;--mapeamento:#50259a;--lei:#7a5200;--revisao:#a02678}
+  [data-cor='azul'][data-tema='escuro']{--bg:#101315;--ponto:#1f2429;--sf:#1b2026;--sf2:#14181c;--hv:#262d35;--bd:#2e363f;--bd2:#48535f;--tx:#eaedf0;--mu:#a2abb4;--gold:#486f9d;--gold-tx:#a3bbd6;--sobre-gold:#fff;--al-tx:#dc9381;--neutro:#272e36}
+  [data-cor='azul'][data-tema='claro']{--bg:#e6eaee;--ponto:#d0d6db;--sf:#fff;--sf2:#f1f4f6;--hv:#e3e8ed;--bd:#d2d8dd;--bd2:#a3adb8;--bdc:#d2d8dd;--tx:#171b20;--mu:#515a64;--gold:#1f3a5f;--gold-tx:#1f3a5f;--sobre-gold:#fff;--neutro:#e6ebf0}
+
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 Saira,system-ui,sans-serif;color:var(--tx);background:radial-gradient(circle at 2px 2px,var(--ponto) 1.5px,transparent 2px) 0 0/44px 44px var(--bg)}
+  button,input{font:inherit;color:inherit}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--gold-tx);outline-offset:2px}
+  .topo{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 24px;background:var(--sf);border-bottom:1px solid var(--bd)}
+  .topo strong{margin-right:auto}
+  main{max-width:1240px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+  h1{margin:0;font-size:28px;line-height:1.2;font-weight:600;text-transform:uppercase}
+  h2{margin:0;font-size:16px;line-height:1.3;font-weight:600;text-transform:uppercase}
+  .mu{color:var(--mu)} .num{font-variant-numeric:tabular-nums}
+  .cartao{background:var(--sf);border:1px solid var(--bdc);border-radius:6px;padding:18px}
+  .cab,.barra{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 20px}
+  .barra{align-items:center}
+  .grupo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf)}
+  .seg button{height:32px;padding:0 13px;border:0;border-radius:6px;background:transparent;color:var(--mu);font-weight:600;font-size:13px;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--gold);color:var(--sobre-gold)}
+  .btn{height:36px;padding:0 14px;border:1px solid var(--bd2);border-radius:5px;background:var(--sf);font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+  .btn.pri{background:var(--gold);border-color:var(--gold);color:var(--sobre-gold)}
+  .btn.ico{width:36px;padding:0;font-size:17px}
+  .prog{width:200px;height:5px;border-radius:2px;background:var(--bd);overflow:hidden}.prog i{display:block;height:100%;background:var(--gold)}
+
+  .t-TEO{--t:var(--teoria)}.t-QUE{--t:var(--questoes)}.t-MAP{--t:var(--mapeamento)}.t-LEI{--t:var(--lei)}.t-REV{--t:var(--revisao)}
+  .t-TES,.t-SIM{--t:var(--tx)}.t-LIV,.t-ARE,.t-APR{--t:var(--mu)}.t-REF{--t:var(--al-tx)}
+  .legenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+  .legenda span{display:inline-flex;align-items:center;gap:6px}
+  .sig{display:inline-block;min-width:32px;font-size:12px;font-weight:700;color:var(--t)}
+  .legenda .sig{padding:0 5px;border-radius:3px;text-align:center;min-width:0;background:color-mix(in srgb,var(--t) 14%,var(--sf))}
+
+  .ent{display:flex;gap:6px;align-items:baseline;width:100%;min-width:0;padding:3px 8px;border:1px solid transparent;border-radius:4px;background:color-mix(in srgb,var(--t) 14%,var(--sf));text-align:left;font-size:12.5px;cursor:pointer}
+  .ent:hover{border-color:var(--t)}
+  .ent .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .ent.t-APR{border:1px dashed var(--bd2);background:transparent}
+  /* histórico: esmaecido por cor, não por opacidade */
+  .passado .ent{background:color-mix(in srgb,var(--t) 6%,var(--sf2))}
+  .passado .ent .n{color:color-mix(in srgb,var(--tx) 78%,var(--sf2))}
+  .ent.falha{border:1px dashed var(--mu);background:transparent!important}
+  .ent.falha .n{text-decoration:line-through;text-decoration-thickness:1px}
+  .marca{font-size:12px;color:var(--mu);font-weight:700}
+
+  .mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+  .mes .ds{font-size:12px;font-weight:700;color:var(--mu);padding:0 4px;text-transform:uppercase}
+  .cel{display:flex;flex-direction:column;gap:4px;min-height:132px;padding:7px 8px 8px;border:1px solid var(--bd);border-radius:5px;background:var(--sf)}
+  .cel.passado{background:var(--sf2)}
+  .cel.dentro{border-top:3px solid var(--gold);padding-top:5px}
+  .cel.hoje{border:2px solid var(--gold);padding:4px 7px 7px}
+  .cel.vazio{background:transparent}
+  .cel header{display:flex;justify-content:space-between;align-items:baseline}
+  .cel header button{border:0;background:none;padding:0 2px;font-weight:700;font-size:15px;cursor:pointer}
+  .cel.outro header button{color:var(--mu);font-weight:500}
+  .cel header small{font-size:12px;color:var(--mu)}
+  .mais{border:0;background:none;text-align:left;padding:0 8px;font-size:12px;font-weight:600;color:var(--mu);cursor:pointer}
+
+  .sem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .sem .cel{min-height:330px;gap:6px}
+  .sem .ent{flex-direction:column;gap:1px;padding:7px 9px}
+  .sem .ent .n{white-space:normal;font-weight:600;font-size:13px;line-height:1.25}
+  .sem .ent small{font-size:12px;color:var(--mu)}
+
+  .dia{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+  .linha{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 10px;border-top:1px solid var(--bd)}
+  .linha b{font-weight:600}.linha small{display:block;font-size:13px;color:var(--mu)}
+  .linha .fim{text-align:right;font-size:13px}
+  .linha .sig{padding:3px 0;text-align:center;border-radius:3px;background:color-mix(in srgb,var(--t) 14%,var(--sf))}
+  dl{margin:10px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:13px}dd{margin:0;font-weight:600}dt{color:var(--mu)}
+  .oculto{display:none!important}
+
+  .extras{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:16px}
+  .opc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .opc button{min-width:84px;height:40px;border:1px solid var(--bd2);border-radius:5px;background:var(--sf);font-weight:600;cursor:pointer}
+  .opc button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--sobre-gold)}
+  .campo{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--mu)}
+  .campo input{width:74px;height:40px;border:1px solid var(--bd2);border-radius:5px;background:var(--sf2);padding:0 10px;color:var(--tx);font-weight:600}
+  @media(max-width:900px){.mes .ent .n{display:none}.mes .ent{padding:3px 5px}.sem{overflow-x:auto;grid-template-columns:repeat(7,150px)}.dia{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="topo">
+  <strong>Etapa B · prévia para aprovar (dados de exemplo)</strong>
+  <span class="seg" role="group" aria-label="Tema" data-attr="tema"><button data-v="claro">Claro</button><button data-v="escuro">Escuro</button></span>
+  <span class="seg" role="group" aria-label="Cor" data-attr="cor"><button data-v="azul">Azul</button><button data-v="amarelo">Amarelo</button></span>
+</div>
+<main>
+  <div class="cab">
+    <div><h1>Cronograma de estudo</h1><span class="mu num">15/12 a 03/01 · dia 6 de 20 · o Mentor escolhe · blocos de 2h · até 3 matérias por dia</span></div>
+    <div class="grupo">
+      <div><span class="mu num" style="font-size:12px">18h20 de 74h feitas · 25%</span><div class="prog"><i style="width:25%"></i></div></div>
+      <button class="btn">Duração: 20 dias</button><button class="btn">Novo planejamento</button><button class="btn">Refazer cronograma</button>
+    </div>
+  </div>
+  <div class="barra">
+    <div class="grupo"><button class="btn ico" id="ant" aria-label="Anterior">‹</button><button class="btn" id="hj">Hoje</button><button class="btn ico" id="prox" aria-label="Próximo">›</button><h2 id="rotulo" style="margin-left:6px" aria-live="polite"></h2></div>
+    <span class="seg" role="group" aria-label="Visão" id="visao"><button data-v="mes">Mês</button><button data-v="semana">Semana</button><button data-v="dia">Dia</button><button data-v="pri" title="Como é hoje">Prioridades</button></span>
+  </div>
+  <div class="legenda" id="legenda"></div>
+  <div id="palco"></div>
+
+  <div class="extras">
+    <section class="cartao">
+      <h2>Novo planejamento · Período</h2>
+      <p class="mu" style="margin:6px 0 0">Quantos dias tem o seu cronograma? A avaliação do Coruja é feita sobre esses dias.</p>
+      <div class="opc" id="opc"><button>7 dias</button><button>15 dias</button><button>20 dias</button><button>30 dias</button><label class="campo">Outro <input id="dias" type="number" min="7" max="30" value="20"> dias</label></div>
+      <p class="num" style="margin:0" id="fimtxt"></p>
+    </section>
+    <section class="cartao">
+      <h2>Mudar a duração</h2>
+      <p class="mu" style="margin:6px 0 12px">O cronograma atual está no dia 6 de 20.</p>
+      <div class="grupo"><button class="btn pri">Valer a partir do próximo</button><button class="btn">Encerrar e começar outro</button></div>
+      <p class="mu" style="margin:12px 0 0;font-size:13px">Se encerrar agora, estes 5 dias não serão avaliados: a avaliação pede 7 dias ou mais.</p>
+    </section>
+  </div>
+</main>
+<script>
+  const raiz=document.documentElement,$=(s)=>document.querySelector(s)
+  const marcar=()=>document.querySelectorAll('.topo .seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(raiz.dataset[s.dataset.attr]===b.dataset.v))))
+  document.querySelectorAll('.topo .seg button').forEach(b=>b.onclick=()=>{raiz.dataset[b.parentElement.dataset.attr]=b.dataset.v;marcar()});marcar()
+
+  const NOME={TEO:'Teoria',QUE:'Questões',MAP:'Mapeamento',LEI:'Lei Seca',REV:'Revisão',TES:'Teste',SIM:'Simulado',LIV:'Estudo livre',ARE:'Arena',APR:'Aprofundamento',REF:'Reforço'}
+  $('#legenda').innerHTML=['TEO','QUE','MAP','LEI','REV','TES','LIV','APR','REF'].map(s=>`<span class="t-${s}"><span class="sig">${s}</span>${NOME[s]}</span>`).join('')+'<span class="mu">✓ feito · tracejado = não cumprido</span>'
+
+  const HOJE='2026-12-20',INI='2026-12-15',FIM='2027-01-03',PRIMEIRO='2026-11-23'
+  const D=s=>new Date(s+'T12:00:00Z'),iso=d=>d.toISOString().slice(0,10),mais=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
+  const sem=s=>D(s).getUTCDay(),dom=s=>mais(s,-sem(s)),br=s=>s.slice(8)+'/'+s.slice(5,7)
+  const DS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],ME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']
+  // cada dia: matérias em sequência (a mesma matéria não volta)
+  const MOD=[
+    [['TEO','Informática','Redes',80],['QUE','Informática','Redes',40],['LEI','Dir. Constitucional','Art. 5º',60]],
+    [['MAP','Português','Crase',60],['TEO','Contabilidade','Escrituração',80],['QUE','Contabilidade','Escrituração',40]],
+    [['REV','Dir. Administrativo','Atos',60],['QUE','Dir. Administrativo','Atos',60],['LIV','Estatística','',30]],
+    [['TEO','Informática','Segurança',80],['QUE','Informática','Segurança',40],['MAP','Raciocínio Lógico','Proposições',60]],
+    [['LEI','Leg. Especial','Lei de Drogas',60],['QUE','Leg. Especial','Lei de Drogas',60],['TEO','Português','Regência',60]],
+    [['TEO','Contabilidade','DRE',80],['QUE','Contabilidade','DRE',40],['REV','Informática','Redes',60],['QUE','Informática','Redes',60],['APR','Aprofundamento','',30]],
+    [['TES','Informática','Bateria mista',120],['TEO','Dir. Penal','Teoria do crime',80],['QUE','Dir. Penal','Teoria do crime',40]]
+  ]
+  const dados=s=>{
+    if(s<PRIMEIRO||s>FIM)return[]
+    const n=Math.round((D(s)-D(PRIMEIRO))/864e5)
+    let l=MOD[n%7].map(([t,m,a,min])=>({t,m,a,min,sit:s<HOJE?'feito':'prog'}))
+    if(s==='2026-12-17')l[2].sit='falha'
+    if(s==='2026-12-08'){l[0].sit='falha';l[1].sit='falha'}
+    if(s==='2026-12-13')l=[{t:'SIM',m:'Simulado 04',a:'Prova completa',min:240,sit:'feito',p:'L 46 em 120'}]
+    if(s==='2026-12-05')l=[]
+    if(s==='2026-12-20')l=[{t:'REF',m:'Contabilidade',a:'Balanço · Intenso · vence em 31 h',min:30,sit:'prog'},...MOD[5].slice(0,2).map(([t,m,a,min])=>({t,m,a,min,sit:'prog'})),{t:'LEI',m:'Dir. Constitucional',a:'Art. 5º',min:60,sit:'feito'}]
+    if(s==='2026-12-23')l=[{t:'REF',m:'Português',a:'Crase · Leve',min:15,sit:'prog'},...l.filter(x=>x.m==='Português'),...l.filter(x=>x.m!=='Português')]
+    if(s==='2026-12-18')l.push({t:'ARE',m:'Arena',a:'24 flashcards',min:15,sit:'feito'})
+    return l.map(x=>({...x,p:x.p||(x.sit==='feito'&&x.t==='QUE'?'14 C · 4 E · 2 B':'')}))
+  }
+  const h=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')
+  const sit=x=>x.sit==='feito'?'<span class="marca" aria-label="feito">✓</span>':''
+  const ent=x=>`<button class="ent t-${x.t} ${x.sit==='falha'?'falha':''}" title="${NOME[x.t]} · ${x.m}${x.a?' · '+x.a:''} · ${h(x.min)}${x.sit==='falha'?' · não cumprido':x.sit==='feito'?' · feito':''}"><span class="sig">${x.t}</span><span class="n">${x.m}</span>${sit(x)}</button>`
+  const classe=(s,m)=>['cel',s<HOJE?'passado':'',s===HOJE?'hoje':'',s>=INI&&s<=FIM?'dentro':'',s>FIM||s<PRIMEIRO?'vazio':'',m!==undefined&&+s.slice(5,7)!==m?'outro':''].join(' ')
+  let visao=new URLSearchParams(location.search).get('v')||'mes',ref=HOJE
+
+  function mes(){
+    const p=ref.slice(0,8)+'01',m=+ref.slice(5,7);let s=dom(p);const u=new Date(Date.UTC(+ref.slice(0,4),m,0,12));const f=mais(iso(u),6-u.getUTCDay())
+    $('#rotulo').textContent=ME[m-1]+' de '+ref.slice(0,4)
+    let o=DS.map(d=>`<span class="ds">${d.slice(0,3)}</span>`).join('')
+    for(;s<=f;s=mais(s,1)){const l=dados(s),v=l.length>4?3:4
+      o+=`<section class="${classe(s,m)}" aria-label="${DS[sem(s)]}, ${br(s)}"><header><button data-dia="${s}">${+s.slice(8)}${s.endsWith('-01')?' '+ME[+s.slice(5,7)-1].slice(0,3):''}</button><small class="num">${l.length?h(l.filter(x=>x.sit!=='falha').reduce((a,x)=>a+x.min,0)):''}</small></header>${l.slice(0,v).map(ent).join('')}${l.length>v?`<button class="mais" data-dia="${s}">+${l.length-v}</button>`:''}${s===mais(FIM,1)?'<small class="mu">O próximo cronograma é montado neste dia.</small>':''}</section>`}
+    return`<div class="mes">${o}</div>`
+  }
+  function semana(){
+    const i=dom(ref);$('#rotulo').textContent=`${br(i)} a ${br(mais(i,6))}`
+    return`<div class="sem">${[0,1,2,3,4,5,6].map(k=>{const s=mais(i,k),l=dados(s);return`<section class="${classe(s)}"><header><button data-dia="${s}">${+s.slice(8)} <span class="mu" style="font-size:12px;text-transform:uppercase">${DS[k].slice(0,3)}</span></button><small class="num">${l.length?h(l.reduce((a,x)=>a+x.min,0)):''}</small></header>${l.map(x=>`<button class="ent t-${x.t} ${x.sit==='falha'?'falha':''}"><span class="sig">${NOME[x.t]}</span><span class="n">${x.m}</span><small>${x.a?x.a+' · ':''}${h(x.min)}${x.sit==='feito'?' · feito ✓':x.sit==='falha'?' · não cumprido':''}</small></button>`).join('')}</section>`}).join('')}</div>`
+  }
+  function dia(){
+    const l=dados(ref),f=l.filter(x=>x.sit==='feito'),n=l.filter(x=>x.sit==='falha'),pas=ref<HOJE
+    $('#rotulo').textContent=`${DS[sem(ref)]}, ${+ref.slice(8)} de ${ME[+ref.slice(5,7)-1]}`
+    return`<div class="dia"><section class="cartao"><h2>${pas?'O que você fez neste dia':ref===HOJE?'Hoje':'Programado'}</h2><div style="margin-top:12px">${l.length?l.map(x=>`<div class="linha t-${x.t}"><span class="sig">${x.t}</span><div><b>${x.m}</b><small>${NOME[x.t]}${x.a?' · '+x.a:''}</small></div><div class="fim num">${x.sit==='feito'?`<b>${h(x.min)} ✓</b><small>${x.p||'feito'}</small>`:x.sit==='falha'?`<b>Não cumprido</b><small>previsto ${h(x.min)}</small>`:`<b>${h(x.min)}</b><small>previsto</small>`}</div></div>`).join(''):'<p class="mu">Nada registrado neste dia.</p>'}</div></section>
+      <aside class="cartao"><h2>Resumo do dia</h2><dl class="num"><dt>Estudado</dt><dd>${h(f.reduce((a,x)=>a+x.min,0))}</dd><dt>Previsto</dt><dd>${h(l.reduce((a,x)=>a+x.min,0))}</dd><dt>Feitos</dt><dd>${f.length} de ${l.length}</dd>${n.length?`<dt>Não cumpridos</dt><dd>${n.length}</dd>`:''}</dl></aside></div>`
+  }
+  function pintar(){
+    document.querySelectorAll('#visao button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===visao)))
+    if(visao==='pri')$('#rotulo').textContent='Prioridades'
+    $('#palco').innerHTML=visao==='mes'?mes():visao==='semana'?semana():visao==='dia'?dia():'<section class="cartao mu">A lista por prioridades continua como é hoje.</section>'
+    document.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>{ref=b.dataset.dia;visao='dia';pintar()})
+  }
+  const andar=p=>{if(visao==='mes'){const d=D(ref.slice(0,8)+'01');d.setUTCMonth(d.getUTCMonth()+p);ref=iso(d)}else ref=mais(ref,visao==='semana'?7*p:p);if(ref<PRIMEIRO)ref=PRIMEIRO;if(ref>FIM)ref=FIM;pintar()}
+  $('#ant').onclick=()=>andar(-1);$('#prox').onclick=()=>andar(1);$('#hj').onclick=()=>{ref=HOJE;pintar()}
+  document.querySelectorAll('#visao button').forEach(b=>b.onclick=()=>{visao=b.dataset.v;pintar()})
+  const dur=n=>{$('#dias').value=n;document.querySelectorAll('#opc button').forEach(b=>b.setAttribute('aria-pressed',String(parseInt(b.textContent)===+n)));const f=mais(HOJE,n-1);$('#fimtxt').textContent=n>=7&&n<=30?`De ${br(HOJE)} a ${br(f)}. Avaliação e próximo cronograma em ${br(mais(f,1))}.`:'O cronograma vai de 7 a 30 dias.'}
+  document.querySelectorAll('#opc button').forEach(b=>b.onclick=()=>dur(parseInt(b.textContent)));$('#dias').oninput=e=>dur(+e.target.value);dur(20)
+  pintar()
+</script>
+</body>
+</html>
