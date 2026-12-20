@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro" data-cor="azul">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia — tipo de estudo e palavra do Coruja (etapa A)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700;800&display=swap">
+<style>
+  /* tokens copiados de apps/desktop/src/renderer/src/estilos.css */
+  :root,[data-tema='escuro']{color-scheme:dark;--bg:#141312;--ponto:#252320;--sf:#211f1c;--sf2:#181715;--hv:#2d2a26;--bd:#35322d;--bd2:#504b43;--bdc:transparent;--tx:#f1eee9;--mu:#aea89d;--gold:#c68d35;--gold-tx:#d6a456;--sobre-gold:#1a1509;--al:#b5504a;--al-tx:#e4938c;--al-bg:#362622;--sobre-al:#fff;--neutro:#3a3630;--veu:rgb(8 8 8/.72);--ninho:#35312b}
+  [data-tema='claro']{color-scheme:light;--bg:#eae9e6;--ponto:#d4d1ca;--sf:#fff;--sf2:#f3f2ef;--hv:#e8e6e1;--bd:#d9d6cf;--bd2:#aea99d;--bdc:#d9d6cf;--tx:#1b1915;--mu:#5c574d;--gold:#b0771f;--gold-tx:#77500f;--sobre-gold:#1a1509;--al:#9f3530;--al-tx:#96302b;--al-bg:#f7efee;--sobre-al:#fff;--neutro:#ebe9e4;--veu:rgb(20 20 20/.45)}
+  [data-cor='azul'][data-tema='escuro']{--bg:#101315;--ponto:#1f2429;--sf:#1b2026;--sf2:#14181c;--hv:#262d35;--bd:#2e363f;--bd2:#48535f;--tx:#eaedf0;--mu:#a2abb4;--gold:#486f9d;--gold-tx:#a3bbd6;--sobre-gold:#fff;--al:#ab5543;--al-tx:#dc9381;--al-bg:#31292b;--neutro:#272e36}
+  [data-cor='azul'][data-tema='claro']{--bg:#e6eaee;--ponto:#d0d6db;--sf:#fff;--sf2:#f1f4f6;--hv:#e3e8ed;--bd:#d2d8dd;--bd2:#a3adb8;--bdc:#d2d8dd;--tx:#171b20;--mu:#515a64;--gold:#1f3a5f;--gold-tx:#1f3a5f;--sobre-gold:#fff;--neutro:#e6ebf0}
+
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 Saira,system-ui,sans-serif;color:var(--tx);background:radial-gradient(circle at 2px 2px,var(--ponto) 1.5px,transparent 2px) 0 0/44px 44px var(--bg)}
+  header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 24px;background:var(--sf);border-bottom:1px solid var(--bd)}
+  header strong{font-size:15px;margin-right:auto}
+  main{max-width:1120px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:40px}
+  .rotulo-previa{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+  .cartao{background:var(--sf);border:1px solid var(--bdc);border-radius:6px;padding:18px}
+  h2{margin:0;font-size:15px;font-weight:600;text-transform:uppercase;line-height:1.2}
+  .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2)}
+  .seg button{height:28px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--mu);font:600 13px Saira,system-ui,sans-serif;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--gold);color:var(--sobre-gold)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold-tx);outline-offset:2px}
+
+  .tipos{display:flex;flex-wrap:wrap;gap:6px}
+  .tipo{height:32px;padding:0 12px;border:1px solid var(--bd2);border-radius:5px;background:var(--sf);color:var(--tx);font:600 13px Saira,system-ui,sans-serif;cursor:pointer}
+  .tipo[aria-checked=true]{background:var(--gold);border-color:var(--gold);color:var(--sobre-gold)}
+  .tipo.ref{border-color:var(--al);color:var(--al-tx)}
+  .tipo.ref[aria-checked=true]{background:var(--al);color:var(--sobre-al)}
+  .tipo:disabled{opacity:.55;cursor:default;border-style:dashed}
+
+  label.campo{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mu)}
+  select,input[type=text]{height:36px;padding:0 10px;border:1px solid var(--bd2);border-radius:5px;background:var(--sf2);color:var(--tx);font:500 14px Saira,system-ui,sans-serif;width:100%}
+  .grade2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .btn{height:36px;padding:0 16px;border:1px solid var(--bd2);border-radius:5px;background:transparent;color:var(--tx);font:700 13px Saira,system-ui,sans-serif;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+  .btn.pri{background:var(--gold);border-color:var(--gold);color:var(--sobre-gold)}
+
+  .modais{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:20px;align-items:start}
+  .veu{background:var(--veu);border-radius:10px;padding:18px}
+  .modal{display:flex;flex-direction:column;gap:16px}
+  .modal p{margin:-6px 0 0;font-size:13px;color:var(--mu)}
+  .fim{display:flex;justify-content:flex-end;gap:8px}
+  .nota{margin:0;font-size:12px;color:var(--mu)}
+
+  .foco{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+  .bloco{flex:3 1 460px;display:flex;flex-direction:column;align-items:center;gap:18px;padding:32px;border-radius:12px;text-align:center}
+  .bloco .dentro{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;align-items:center}
+  .bloco .campo{text-align:left}
+  .etiqueta{padding:3px 10px;border-radius:4px;background:var(--neutro);font-size:12px;font-weight:600}
+  .anel{width:260px;height:260px;border-radius:50%;border:10px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .anel b{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+  .anel span{margin-top:10px;font-size:12px;color:var(--mu)}
+  aside{flex:2 1 300px;display:flex;flex-direction:column;gap:16px}
+  aside .cartao{display:flex;flex-direction:column;gap:12px}
+  .linha{display:flex;gap:12px;align-items:center;border-top:1px solid var(--bd);padding:10px 0 0}
+  .linha time{width:44px;font-size:12px;color:var(--mu)}
+  .linha div{flex:1;display:flex;flex-direction:column}
+  .linha small{font-size:12px;color:var(--mu)}
+  .feito{font-size:12px;font-weight:700}
+
+  .palavra{display:grid!important;grid-template-columns:76px 1fr;gap:14px;align-items:start}
+  .palavra .ninho{background:var(--ninho,#35312b);border-radius:8px;padding:4px}
+  .palavra .ninho svg{display:block;width:100%;height:auto}
+  .palavra h2{margin-bottom:6px}
+  .palavra blockquote{margin:0;font-size:15px;line-height:1.55;text-wrap:pretty}
+  .palavra cite{display:block;margin-top:8px;font-style:normal;font-size:12px;font-weight:600;color:var(--mu)}
+  .duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+
+  .quadro-cab{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .barras{display:grid;grid-template-columns:120px 1fr 64px 44px;gap:10px 14px;align-items:center;font-variant-numeric:tabular-nums}
+  .barras .trilho{height:10px;border-radius:2px;background:var(--neutro);overflow:hidden}
+  .barras .trilho i{display:block;height:100%;background:var(--gold)}
+  .barras .trilho i.ref{background:var(--al)}
+  .barras .n{text-align:right}
+  .barras .p{text-align:right;color:var(--mu);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <strong>Etapa A · prévia para aprovar (dados de exemplo)</strong>
+  <span class="seg" role="group" aria-label="Tema" data-attr="tema"><button data-v="claro">Claro</button><button data-v="escuro">Escuro</button></span>
+  <span class="seg" role="group" aria-label="Cor" data-attr="cor"><button data-v="azul">Azul</button><button data-v="amarelo">Amarelo</button></span>
+</header>
+
+<main>
+  <section>
+    <p class="rotulo-previa">1 · Registrar estudo manual</p>
+    <div class="modais">
+      <div class="veu">
+        <div class="cartao modal">
+          <h2>Registrar estudo manual</h2>
+          <p>Para o que você estudou fora do computador: tablet, papel, aula.</p>
+          <div>
+            <p class="nota" style="margin-bottom:6px;font-size:13px">Tipo de estudo</p>
+            <div class="tipos" data-tipos="manual" data-sel="Teoria"></div>
+          </div>
+          <div class="grade2">
+            <label class="campo">Disciplina<select><option>Informática</option></select></label>
+            <label class="campo">Tópico (opcional)<select><option>Redes de computadores</option></select></label>
+            <label class="campo">Quando estudei (início)<input type="text" value="19/12/2026 19:00"></label>
+            <label class="campo">Duração (min)<input type="text" value="60"></label>
+          </div>
+          <div class="fim"><button class="btn">Cancelar</button><button class="btn pri">Lançar</button></div>
+        </div>
+      </div>
+      <div class="veu">
+        <div class="cartao modal">
+          <h2>Registrar estudo manual</h2>
+          <p>Com “Reforço”, o campo Tópico vira a lista dos reforços abertos da matéria.</p>
+          <div>
+            <p class="nota" style="margin-bottom:6px;font-size:13px">Tipo de estudo</p>
+            <div class="tipos" data-tipos="manual" data-sel="Reforço"></div>
+          </div>
+          <div class="grade2">
+            <label class="campo">Disciplina<select><option>Contabilidade</option></select></label>
+            <label class="campo">Qual reforço<select><option>Balanço patrimonial · faltam 30 min · vence ter 22/12</option></select></label>
+            <label class="campo">Quando estudei (início)<input type="text" value="19/12/2026 20:10"></label>
+            <label class="campo">Duração (min)<input type="text" value="20"></label>
+          </div>
+          <p class="nota">Vão faltar 10 min; o prazo do reforço não muda.</p>
+          <div class="fim"><button class="btn">Cancelar</button><button class="btn pri">Lançar</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="rotulo-previa">2 · Cronômetro, com tipo de estudo e a palavra do Coruja</p>
+    <div class="foco">
+      <div class="cartao bloco">
+        <div class="dentro">
+          <span class="etiqueta">Bloco avulso · alvo de 60 min</span>
+          <div class="grade2" style="width:100%;grid-template-columns:1fr 110px">
+            <label class="campo">Disciplina<select><option>Legislação Especial</option></select></label>
+            <label class="campo">Alvo (min)<input type="text" value="60"></label>
+          </div>
+          <div style="width:100%;text-align:left">
+            <p class="nota" style="margin-bottom:6px">Tipo de estudo</p>
+            <div class="tipos" data-tipos="crono" data-sel="Questões"></div>
+          </div>
+        </div>
+        <div class="anel"><b>00:00</b><span>de 1:00:00 · faltam 1:00:00</span></div>
+        <button class="btn pri" style="height:44px;padding:0 22px">▷ Iniciar · espaço</button>
+        <label style="font-size:13px;color:var(--mu)"><input type="checkbox" id="bat" checked> Ao concluir, abrir o registro de bateria</label>
+      </div>
+      <aside>
+        <div class="cartao"><h2>Material do bloco</h2><span class="nota" style="font-size:13px">Escolha o PDF que você vai estudar neste bloco para abri-lo daqui.</span><button class="btn">Escolher material</button></div>
+        <div class="cartao">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px"><h2>Sessão de hoje</h2><button class="btn" style="height:30px">Lançar estudo manual</button></div>
+          <div class="linha"><time>08:10</time><div><b>Informática</b><small>Lei Seca · 45 min</small></div><span class="feito">Feito</span></div>
+          <div class="linha"><time>09:05</time><div><b>Contabilidade</b><small>Bateria 14 C · 4 E · 2 B · 30 min</small></div><span class="feito">Feito</span></div>
+        </div>
+        <div class="cartao palavra">
+          <div class="ninho" data-coruja></div>
+          <div>
+            <h2>Palavra do Coruja</h2>
+            <blockquote>Olha que te mando que te esforces e sejas valente: não temas nem desmaies, porque o SENHOR teu Deus será contigo onde quer que fores.</blockquote>
+            <cite>Josué 1:9 · Bíblia Livre</cite>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section>
+    <p class="rotulo-previa">3 · A mesma área com uma frase motivacional, e a opção em Configurações</p>
+    <div class="duas">
+      <div class="cartao palavra">
+        <div class="ninho" data-coruja></div>
+        <div>
+          <h2>Palavra do Coruja</h2>
+          <blockquote>Hoje não precisa ser brilhante. Precisa ser feito. Abra o material e comece.</blockquote>
+        </div>
+      </div>
+      <div class="cartao" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Aparência</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+          <span>Versículos no cronômetro<br><span class="nota">Desligado, o Coruja fica só com as frases.</span></span>
+          <span class="seg" role="group" aria-label="Versículos no cronômetro"><button aria-pressed="true">Ligado</button><button aria-pressed="false">Desligado</button></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="rotulo-previa">4 · Painéis › Jornada: tempo por tipo de estudo</p>
+    <div class="cartao">
+      <div class="quadro-cab">
+        <h2>Tempo por tipo de estudo</h2>
+        <span class="seg" role="group" aria-label="Período"><button aria-pressed="true">Semana</button><button aria-pressed="false">Mês</button><button aria-pressed="false">Tudo</button></span>
+      </div>
+      <div class="barras" id="barras"></div>
+      <p class="nota" style="margin-top:14px">Total na semana: 18h00. Na etapa B, “Semana” passa a ser “Cronograma”.</p>
+    </div>
+  </section>
+</main>
+
+<template id="coruja"><svg class="mentor m-busto " viewBox="26 -2 188 188" role="img" aria-label="Coruja-gavião, neutro">
+    <path d="M100 244 L140 244 L134 299 L106 299Z" fill="#40352b"/><path d="M103 270 H137 L136 276 H104Z M104 284 H136 L135 290 H105Z" fill="#cfc5b5"/>
+    <path d="M92 252 L114 252 L110 282 L96 282Z" fill="#ddd3c3"/><path d="M90 280 L114 280 L116 288 L112 294 L108 287 L104 295 L100 287 L95 294 L88 288Z" fill="#7d6c58"/><g transform="matrix(-1 0 0 1 240 0)"><path d="M92 252 L114 252 L110 282 L96 282Z" fill="#ddd3c3"/><path d="M90 280 L114 280 L116 288 L112 294 L108 287 L104 295 L100 287 L95 294 L88 288Z" fill="#7d6c58"/></g>
+    <clipPath id="pg1"><path d="M78 136 C60 178 64 232 92 262 L148 262 C176 232 180 178 162 136Z"/></clipPath><path d="M78 136 C60 178 64 232 92 262 L148 262 C176 232 180 178 162 136Z" fill="#e9e2d6"/>
+    <g clip-path="url(#pg1)" stroke="#75583e" stroke-width="5" fill="none"><path d="M56 176 l18 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 188 l12 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 200 l18 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 212 l12 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 224 l18 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 236 l12 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 248 l18 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/><path d="M56 260 l12 5 22 -5 22 5 22 -5 22 5 22 -5 22 5"/></g>
+    <path d="M74 138 C40 158 28 214 58 278 L72 262 L84 270 C92 226 92 178 84 146Z" fill="#4a3c30"/><path d="M50 176 L60 190 L70 178 L80 192 L88 180 L86 206 L78 196 L70 210 L60 198 L46 210Z" fill="#d5cbbb"/><path d="M46 220 L58 232 L68 220 L78 234 L87 222 L84 254 L74 242 L64 256 L50 246Z" fill="#2f261e"/><path d="M58 278 L72 262 L84 270 L80 284 L70 276Z" fill="#2f261e"/><g transform="matrix(-1 0 0 1 240 0)"><path d="M74 138 C40 158 28 214 58 278 L72 262 L84 270 C92 226 92 178 84 146Z" fill="#4a3c30"/><path d="M50 176 L60 190 L70 178 L80 192 L88 180 L86 206 L78 196 L70 210 L60 198 L46 210Z" fill="#d5cbbb"/><path d="M46 220 L58 232 L68 220 L78 234 L87 222 L84 254 L74 242 L64 256 L50 246Z" fill="#2f261e"/><path d="M58 278 L72 262 L84 270 L80 284 L70 276Z" fill="#2f261e"/></g>
+    <path d="M120 24 C78 20 48 40 46 88 C45 130 80 160 120 166 C160 160 195 130 194 88 C192 40 162 20 120 24Z" fill="#41362c"/>
+    <g fill="#e2d9ca"><path d="M92 34 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M106 30 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M120 33 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M134 30 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M148 34 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M80 44 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M98 45 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M113 44 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M127 44 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M142 45 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M160 44 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M106 56 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M134 56 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M120 58 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M88 55 l3 3.4 -3 3.4 -3 -3.4Z"/><path d="M152 55 l3 3.4 -3 3.4 -3 -3.4Z"/></g>
+    <path d="M120 78 C106 56 70 58 66 92 C65 124 92 146 120 154 C148 146 175 124 174 92 C170 58 134 56 120 78Z" fill="#e8e2d7"/>
+    <path d="M120 78 C134 56 170 58 174 92 C175 124 148 146 120 154Z" fill="#d3cabb"/>
+    <path d="M70 62 C54 78 52 120 78 150 L90 148 C70 124 66 92 78 66Z" fill="#17120e"/><path d="M56 70 C48 92 50 116 62 134 L66 130 C56 110 55 90 62 72Z" fill="#e2d9ca"/><g transform="matrix(-1 0 0 1 240 0)"><path d="M70 62 C54 78 52 120 78 150 L90 148 C70 124 66 92 78 66Z" fill="#17120e"/><path d="M56 70 C48 92 50 116 62 134 L66 130 C56 110 55 90 62 72Z" fill="#e2d9ca"/></g>
+    <path d="M100 146 C110 154 130 154 140 146 L132 164 L120 170 L108 164Z" fill="#2a211a"/>
+    <clipPath id="ol2"><circle cx="94" cy="93" r="17.8"/></clipPath><g clip-path="url(#ol2)"><circle cx="94" cy="93" r="17.8" fill="#17120e"/><circle cx="94" cy="93" r="15" fill="#dfb02c"/><circle cx="95.5" cy="93.5" r="7.800000000000001" fill="#15110d"/><circle cx="90" cy="91.2" r="2.85" fill="#fff"/><path d="M76 63 L76 85.5 L112 87.75 L112 63Z" fill="#8d8071"/></g><path d="M70 83.125 L94 80.625 L114 83.475 L114 91.075 L94 87.585Z" fill="#1b1612"/><clipPath id="ol3"><circle cx="146" cy="93" r="17.8"/></clipPath><g clip-path="url(#ol3)"><circle cx="146" cy="93" r="17.8" fill="#17120e"/><circle cx="146" cy="93" r="15" fill="#dfb02c"/><circle cx="144.5" cy="93.5" r="7.800000000000001" fill="#15110d"/><circle cx="142" cy="91.2" r="2.85" fill="#fff"/><path d="M164 63 L164 85.5 L128 87.75 L128 63Z" fill="#8d8071"/></g><path d="M170 83.125 L146 80.625 L126 83.475 L126 91.075 L146 87.585Z" fill="#1b1612"/>
+    <path d="M108 112 L96 124 L110 126Z M132 112 L144 124 L130 126Z" fill="#f7f3eb"/>
+    <path d="M109 106 L120 98 L131 106 L127 126 L120 140 L113 126Z" fill="#dfb63d"/><path d="M120 98 L131 106 L127 126 L120 140Z" fill="#b98d22"/></svg></template>
+<script>
+  const raiz = document.documentElement
+  const q = new URLSearchParams(location.search)
+  for (const a of ['tema', 'cor']) if (q.get(a)) raiz.dataset[a] = q.get(a)
+  const marcar = () => document.querySelectorAll('header .seg').forEach((s) => s.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(raiz.dataset[s.dataset.attr] === b.dataset.v))))
+  document.querySelectorAll('header .seg button').forEach((b) => (b.onclick = () => ((raiz.dataset[b.parentElement.dataset.attr] = b.dataset.v), marcar())))
+  marcar()
+
+  const MANUAIS = ['Teoria', 'Mapeamento', 'Lei Seca', 'Revisão', 'Teste', 'Estudo livre', 'Reforço']
+  document.querySelectorAll('[data-tipos]').forEach((caixa) => {
+    const crono = caixa.dataset.tipos === 'crono'
+    caixa.setAttribute('role', 'radiogroup')
+    caixa.setAttribute('aria-label', 'Tipo de estudo')
+    for (const nome of crono ? ['Questões', ...MANUAIS] : MANUAIS) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'tipo' + (nome === 'Reforço' ? ' ref' : '')
+      b.textContent = nome
+      b.setAttribute('role', 'radio')
+      b.setAttribute('aria-checked', String(nome === caixa.dataset.sel))
+      b.onclick = () => {
+        caixa.querySelectorAll('.tipo').forEach((x) => x.setAttribute('aria-checked', String(x === b)))
+        if (crono) document.getElementById('bat').checked = nome === 'Questões' || nome === 'Teste'
+      }
+      caixa.append(b)
+    }
+  })
+
+  document.querySelectorAll('[data-coruja]').forEach((el) => (el.innerHTML = document.getElementById('coruja').innerHTML))
+
+  const dados = [['Questões', 372], ['Teoria', 300], ['Lei Seca', 135], ['Mapeamento', 105], ['Revisão', 78], ['Reforço', 60], ['Arena', 30]]
+  const total = dados.reduce((a, [, m]) => a + m, 0)
+  document.getElementById('barras').innerHTML = dados
+    .map(([n, m]) => `<span>${n}</span><span class="trilho"><i class="${n === 'Reforço' ? 'ref' : ''}" style="width:${(100 * m) / dados[0][1]}%"></i></span><span class="n">${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}</span><span class="p">${Math.round((100 * m) / total)}%</span>`)
+    .join('')
+</script>
+</body>
+</html>
