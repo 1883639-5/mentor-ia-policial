@@ -8,6 +8,7 @@ import {
   calcularVolta,
   diaDeEstudo,
   distribuirBlocos,
+  estornarRegistro,
   fluxoDeSessoes,
   inicioDaSemana,
   motivosDoBloco,
@@ -30,7 +31,7 @@ import {
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, metaDaSemana, parametrosDe, topicosParaMeta, type ItemSemana, type Semana } from './motor'
+import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, metaDaSemana, parametrosDe, topicosParaMeta, verificarPrazos, type ItemSemana, type Semana } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { lerConfig, lerDisponibilidade, validarDuracao, validarNaoFuturo } from './repositorios'
 import { metaItems, planejamentos, studySessions } from './schema'
@@ -501,21 +502,102 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
   const sessoes = b.raw.prepare('select id, correct from study_sessions where meta_item_id = ?').all(itemId) as { id: string; correct: number | null }[]
   if (sessoes.length === 0 && !item.concluido_min) throw new Error('Este card não tem registro para desfazer.')
   if (sessoes.some((s) => s.correct !== null)) throw new Error('Este registro veio de uma bateria: exclua a bateria no Histórico.')
-  const sobras = b.raw.prepare('select id, status, scheduled_date as data, concluido_min as feito from meta_items where origem_item_id = ?').all(itemId) as { id: string; status: string; data: string | null; feito: number | null }[]
-  if (sobras.some((s) => s.status !== 'pendente' || s.data !== null || (s.feito ?? 0) > 0)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
+  if (sobraMexida(b, itemId)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
   await b.transacao(async () => {
-    // 6.20: devolve às questões do bloco o tempo que a teoria tinha passado para elas
-    const q = item.status === 'concluido' && !item.parcial && item.activity_type && ESTUDO.includes(item.activity_type) ? questoesDoBloco(b, item) : undefined
-    const falta = item.duration_min - (item.concluido_min ?? 0)
-    if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
-    for (const s of sobras) b.raw.prepare('delete from meta_items where id = ?').run(s.id)
     for (const s of sessoes) b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
-    await b.orm
-      .update(metaItems)
-      .set({ status: 'pendente', completedAt: null, concluidoMin: null, parcial: false, ...(item.volta !== null ? { scheduledDate: null } : {}) })
-      .where(eq(metaItems.id, itemId))
+    reabrirCard(b, item, null)
   })
   await avaliarModoAtraso(b, agora)
+}
+
+/** A continuação (6.15) já saiu da bandeja ou tem registro. */
+const sobraMexida = (b: Banco, itemId: string): boolean =>
+  !!b.raw.prepare("select 1 from meta_items where origem_item_id = ? and (status <> 'pendente' or scheduled_date is not null or coalesce(concluido_min, 0) > 0)").get(itemId)
+
+/** Volta o card a pendente: tira a continuação (que precisa estar intacta) e devolve às questões o tempo da teoria (6.20). */
+function reabrirCard(b: Banco, item: Linha, feitoMin: number | null): void {
+  const q = item.status === 'concluido' && !item.parcial && item.activity_type && ESTUDO.includes(item.activity_type) ? questoesDoBloco(b, item) : undefined
+  const falta = item.duration_min - (item.concluido_min ?? 0)
+  if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
+  b.raw.prepare('delete from meta_items where origem_item_id = ?').run(item.id)
+  b.raw
+    .prepare("update meta_items set status = 'pendente', completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?")
+    .run(feitoMin, item.id)
+}
+
+// ───────────────────────── 6.15 Estorno pelo Histórico ─────────────────────────
+
+export type EfeitoNoCard = 'reabre' | 'expira' | null
+
+/** O que vai acontecer com o card da sessão; `nova` nula = a sessão será excluída. Não grava nada. */
+function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number; iniciadaEm: string } | null, agora: string) {
+  const s = b.raw.prepare('select meta_item_id as item, duration_min as dur, started_at as ini from study_sessions where id = ?').get(sessaoId) as { item: string | null; dur: number; ini: string } | undefined
+  if (!s?.item || nova?.duracaoMin === s.dur) return null
+  const item = b.raw.prepare('select * from meta_items where id = ?').get(s.item) as Linha | undefined
+  if (!item) return null
+  const outras = b.raw.prepare('select count(*) as n, coalesce(sum(duration_min), 0) as m from study_sessions where meta_item_id = ? and id <> ?').get(item.id, sessaoId) as { n: number; m: number }
+  const r = estornarRegistro({
+    kind: item.kind,
+    previstoMin: item.duration_min,
+    feitoMin: item.concluido_min ?? 0,
+    concluido: item.status === 'concluido',
+    outrasMin: outras.m,
+    // o registro de bloco credita pelo menos 1 minuto (bateria sem duração)
+    antesMin: Math.max(1, s.dur),
+    depoisMin: nova ? Math.max(1, nova.duracaoMin) : 0,
+    restamSessoes: !!nova || outras.n > 0
+  })
+
+  let reabre = r.reabre
+  let expira = false
+  if (reabre && item.kind === 'reinforcement') {
+    expira = item.expires_at !== null && estadoReforco(item.expires_at, agora).expirado
+    // 6.2: um reforço aberto por tópico; o que a própria sessão gerou sai junto com ela
+    const outroAberto = b.raw
+      .prepare("select 1 from meta_items where kind = 'reinforcement' and status = 'pendente' and id <> ? and discipline_id = ? and topic_id is ? and origem_session_id is not ?")
+      .get(item.id, item.discipline_id, item.topic_id, sessaoId)
+    if (!expira && outroAberto) reabre = false
+  } else if (reabre && sobraMexida(b, item.id)) reabre = false
+
+  const fim = new Date(Math.min(Date.parse(agora), Date.parse(nova?.iniciadaEm ?? s.ini) + (nova?.duracaoMin ?? 0) * 60_000)).toISOString()
+  const conclui = r.conclui && (item.status === 'pendente' || item.status === 'adiado') && (item.expires_at === null || fim <= item.expires_at)
+  return { item, feitoMin: r.feitoMin, reabre, expira: reabre && expira, conclui, fim }
+}
+
+/**
+ * Chamada antes de excluir ou regravar a sessão, dentro da mesma transação.
+ * Devolve o card mexido, para `depoisDoEstorno`.
+ */
+export function estornarSessao(b: Banco, sessaoId: string, nova: { duracaoMin: number; iniciadaEm: string } | null, agora: string): { volta: number | null } | null {
+  const p = planejarEstorno(b, sessaoId, nova, agora)
+  if (!p) return null
+  const { item, feitoMin } = p
+  if (p.reabre) reabrirCard(b, item, feitoMin || null)
+  else if (p.conclui) {
+    const dia = diaDeEstudo(p.fim)
+    b.raw
+      .prepare("update meta_items set status = 'concluido', completed_at = ?, concluido_min = ?, parcial = 0, scheduled_date = coalesce(case when volta is null then scheduled_date end, ?) where id = ?")
+      .run(p.fim, feitoMin, dia, item.id)
+    passarSobraDoEstudo(b, item.id)
+  } else {
+    // concluído com 0 fica 0: nulo contaria como o previsto inteiro
+    b.raw.prepare('update meta_items set concluido_min = ? where id = ?').run(item.status === 'concluido' ? feitoMin : feitoMin || null, item.id)
+  }
+  return item
+}
+
+/** Depois da transação: prazo vencido do reforço reaberto, volta do Ciclo e Modo Atraso. */
+export async function depoisDoEstorno(b: Banco, card: { volta: number | null }, agora: string): Promise<void> {
+  await verificarPrazos(b, agora)
+  if (card.volta !== null) await avancarSeFechada(b, agora)
+  await avaliarModoAtraso(b, agora)
+}
+
+/** Para a confirmação de exclusão e o aviso da edição. `duracaoMin` nula = excluir. */
+export async function preverEstorno(b: Banco, sessaoId: string, duracaoMin: number | null, agora: string): Promise<{ efeito: EfeitoNoCard }> {
+  const s = b.raw.prepare('select started_at as ini from study_sessions where id = ?').get(sessaoId) as { ini: string } | undefined
+  const p = s && planejarEstorno(b, sessaoId, duracaoMin === null ? null : { duracaoMin, iniciadaEm: s.ini }, agora)
+  return { efeito: !p?.reabre ? null : p.expira ? 'expira' : 'reabre' }
 }
 
 export type DetalheBloco = {

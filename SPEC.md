@@ -528,8 +528,16 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Parei no meio**: card concluído com o tempo real e `parcial = 1` (o tópico **não** conta como visto). Se `previsto − feito ≥ sobraMinima` (15 min, em `settings`), nasce na bandeja um card de **continuação** (`origem_item_id`) com a diferença, do mesmo tipo e tópico. No Ciclo a sobra continua como a próxima sessão da matéria.
 - **Reforço não se divide**: registro parcial acumula `concluido_min`, mantém `duration_min` e o mesmo `expires_at`; o card segue pendente com o que falta.
 - **Desfazer registro**: apaga as sessões do card e a sobra (se ainda intacta) e volta o card a pendente.
+- **Estorno pelo Histórico**: excluir uma sessão ligada a um card tira os minutos dela do tempo feito (`concluido_min`); editar a duração soma ou tira a diferença. No Ciclo, o que tinha transbordado para outras sessões fica onde está.
+  - **Reforço** concluído volta a ficar aberto se não sobrar sessão nele, ou se tinha sido concluído pelo tempo e o que sobrou não cobre mais a duração. O concluído por "Terminei" com menos tempo não reabre enquanto sobrar sessão.
+  - **Reforço que reabriria com o prazo vencido** vira `expirado`, com a infração de 6.2. A confirmação da exclusão (e a edição) avisa isso antes.
+  - Se já houver outro reforço aberto do mesmo tópico (ou da disciplina, sem tópico), o antigo continua concluído.
+  - **Card de atividade** só reabre se não sobrar nenhuma sessão nele. A continuação intacta sai; se ela já foi movida ou registrada, o card continua concluído.
+  - Card pendente cujo tempo, depois de editado, passa a cobrir a duração é concluído (reforço, só se a sessão terminou dentro do prazo).
+  - Divisa e brasão já ganhos não se perdem; o contador das trilhas acompanha o card.
 - **Editar** (duração, tipo, tópico, material) passa pela trava didática (6.5); **excluir** vale só para card do Mentor que não seja reforço, não esteja concluído e não tenha sessão.
 - EX-20: Teoria 60, registra 45 e "Parei no meio" → concluído com 45 e sobra de 15 na bandeja. EX-21: registra 50 → sem sobra (10 < 15). EX-22: Reforço intenso (30 min) registra 20 → pendente com 10 min e o mesmo prazo.
+- EX-69: Reforço intenso (30 min) concluído por uma sessão de 30; exclui a sessão no prazo → pendente, com os 30 min e o mesmo prazo. EX-70: o mesmo com o prazo vencido → `expirado`, com infração. EX-71: registros de 20 e de 10; editar o de 20 para 5 → pendente, faltando 15.
 
 ### 6.16 Planejamento
 

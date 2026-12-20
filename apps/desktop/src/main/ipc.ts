@@ -71,6 +71,7 @@ import {
   editarSessao,
   listarHistorico,
   preverEdicao,
+  preverEstorno,
   criarRascunhoDoCaderno,
   definirEtiquetas,
   estadoDoIndice,
@@ -203,6 +204,7 @@ const esquemas = {
     linhas: z.array(z.object({ disciplinaId: z.string(), certas: inteiro, erradas: inteiro, brancos: inteiro, causas: causas.optional() })).max(50)
   }),
   id: z.string().min(1),
+  duracaoNova: z.number().int().min(0).max(1440).nullable(),
   erro: z
     .object({
       disciplinaId: z.string().min(1),
@@ -328,7 +330,11 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
     return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio, blocoErro }
   })
   lidar(CANAIS.tempoRegistrar, (_e, p) => registrarTempo(b, esquemas.tempo.parse(p), agora()))
-  lidar(CANAIS.sessaoExcluir, (_e, id) => excluirSessao(b, esquemas.id.parse(id)))
+  lidar(CANAIS.sessaoExcluir, async (_e, id) => {
+    await excluirSessao(b, esquemas.id.parse(id), agora())
+    // o card ligado pode ter voltado a ficar pendente ou expirado (6.15)
+    await motor.mudou()
+  })
   lidar(CANAIS.ultimaDisciplina, () => ultimaDisciplina(b))
   lidar(CANAIS.simuladoLancar, async (_e, p) => {
     const t = agora()
@@ -504,6 +510,7 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.erroExcluir, async (_e, id) => (await excluirErro(b, esquemas.id.parse(id)), null))
   lidar(CANAIS.historicoListar, (_e, f) => listarHistorico(b, esquemas.filtroHistorico.parse(f)))
   lidar(CANAIS.sessaoPrever, (_e, id, alt) => preverEdicao(b, esquemas.id.parse(id), esquemas.alteracaoSessao.parse(alt)))
+  lidar(CANAIS.sessaoPreverEstorno, (_e, id, min) => preverEstorno(b, esquemas.id.parse(id), esquemas.duracaoNova.parse(min), agora()))
   lidar(CANAIS.sessaoEditar, async (_e, id, alt) => {
     const t = agora()
     const r = await editarSessao(b, esquemas.id.parse(id), esquemas.alteracaoSessao.parse(alt), t)

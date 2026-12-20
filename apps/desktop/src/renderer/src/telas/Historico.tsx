@@ -279,6 +279,7 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
         <div role="alertdialog" aria-label="Confirmar exclusão" className="an-veu flex flex-wrap items-center gap-2.5 rounded-b-[10px] border-t border-bd bg-al-bg px-3.5 py-2.5">
           <span className="min-w-[240px] flex-1 text-[13px]">
             {i.tipo === 'bateria' ? 'Excluir esta bateria? O reforço pendente e o Falso Domínio que ela gerou também saem.' : i.tipo === 'simulado' ? 'Excluir o simulado? Os reforços pendentes dele também saem.' : 'Excluir este tempo de estudo?'}
+            {i.tipo !== 'simulado' && <AvisoDoCard id={i.id} duracaoMin={null} className="mt-1 block" />}
           </span>
           <Botao tamanho="sm" onClick={aoCancelar}>
             Cancelar
@@ -293,6 +294,22 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
 }
 
 // ---------- edição ----------
+
+/** 6.15: o que muda no card ligado ao excluir (`duracaoMin` nula) ou mudar a duração da sessão. */
+function AvisoDoCard({ id, duracaoMin, className }: { id: string; duracaoMin: number | null; className: string }) {
+  const [efeito, setEfeito] = useState<'reabre' | 'expira' | null>(null)
+  useEffect(() => {
+    void pf('sessaoPreverEstorno', id, duracaoMin)
+      .then((r) => setEfeito(r.efeito))
+      .catch(() => setEfeito(null))
+  }, [id, duracaoMin])
+  if (!efeito) return null
+  return (
+    <span role="status" className={cx('text-[13px] font-semibold text-tx', className)}>
+      {efeito === 'expira' ? 'O reforço deixa de estar feito e o prazo já venceu: ele vira expirado, com infração, e o tópico entra como Indispensável na próxima meta.' : 'O card ligado volta a ficar pendente.'}
+    </span>
+  )
+}
 
 const ZERO = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
 
@@ -452,10 +469,12 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
                 O que muda ao salvar
               </h3>
               {previa && <Mudancas p={previa} reguaMe={config?.reguaMe ?? 0.7} />}
-              <span className="text-xs leading-normal text-mu">Reforço pendente desta bateria é refeito com os números novos; reforço já feito fica como está. Se ela disparou um Falso Domínio, ele é desfeito e avaliado de novo.</span>
+              <span className="text-xs leading-normal text-mu">Reforço pendente desta bateria é refeito com os números novos; reforço já feito só muda se você alterar a duração. Se ela disparou um Falso Domínio, ele é desfeito e avaliado de novo.</span>
             </section>
           </>
         )}
+
+        {duracao !== item.duracaoMin && <AvisoDoCard id={item.id} duracaoMin={duracao} className="rounded-lg border border-al bg-al-bg px-3 py-2" />}
 
         {erro && (
           <p role="alert" className="m-0 rounded-lg border border-al bg-al-bg px-3 py-2 text-[13px] text-tx">

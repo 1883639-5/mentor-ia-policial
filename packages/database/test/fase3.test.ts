@@ -110,7 +110,7 @@ describe('6.3 Falso Domínio no banco', () => {
     await bateria(DC, 20, 13, 4, false, AGORA)
     const s2 = await bateria(DC, 15, 11, 2, false, mais(1))
     const fd = await falsoDominioDaBateria(b, s2.id, mais(1))
-    await excluirSessao(b, s2.id)
+    await excluirSessao(b, s2.id, AGORA)
     expect(nivel(DC)).toEqual({ declarado: 4, efetivo: 4 })
     expect(await listarMudancasNivel(b)).toEqual([])
     expect(b.raw.prepare('select count(*) as n from meta_items where id = ?').get(fd!.mapeamento!.id)).toEqual({ n: 0 })

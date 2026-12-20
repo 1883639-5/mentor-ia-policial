@@ -3,6 +3,7 @@ import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, resumirHistor
 import type { Banco } from './conexao'
 import { disciplinasComPeso, parametrosDe, reforcoDaBateria, type ReforcoCriado } from './motor'
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
+import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { desfazerMudancaDaSessao, validarDuracao, type Gabarito } from './repositorios'
 
 export type TipoHistorico = 'bateria' | 'tempo' | 'simulado'
@@ -233,7 +234,7 @@ const ultimaBateriaDa = (b: Banco, disciplinaId: string): string | null =>
 
 /**
  * Edita uma bateria ou um tempo de estudo. Ao salvar, o que a bateria tinha gerado é desfeito (reforço pendente, rebaixamento
- * de nível e o Mapeamento dele) e avaliado de novo com os números novos. Reforço já feito fica como está.
+ * de nível e o Mapeamento dele) e avaliado de novo com os números novos. Mudar a duração estorna o card ligado (6.15).
  */
 export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, agora: string): Promise<ResultadoEdicao> {
   const s = lerSessao(b, id)
@@ -241,11 +242,13 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
   const geradoReforco = !!b.raw.prepare("select 1 from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id)
   const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
 
+  let card: { volta: number | null } | null = null
   await b.transacao(async () => {
     if (n.bateria) {
       desfazerMudancaDaSessao(b, [id])
       b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
     }
+    card = estornarSessao(b, id, { duracaoMin: n.duracaoMin, iniciadaEm: n.iniciadaEm }, agora)
     b.raw
       .prepare('update study_sessions set discipline_id = ?, topic_id = ?, started_at = ?, dia_estudo = ?, duration_min = ? where id = ?')
       .run(n.disciplinaId, n.topicoId, n.iniciadaEm, diaDeEstudo(n.iniciadaEm), n.duracaoMin, id)
@@ -258,6 +261,9 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
       for (const [cause, count] of Object.entries(n.causas!)) if (count) ins.run(id, cause, count)
     }
   })
+
+  // antes de reavaliar a bateria: um reforço que voltou vencido não recebe o gatilho novo
+  if (card) await depoisDoEstorno(b, card, agora)
 
   if (!n.bateria) return { desfez: { reforco: false, falsoDominio: false }, reforco: null, falsoDominio: null }
   const reforco = await reforcoDaBateria(b, id, agora)

@@ -62,7 +62,7 @@ describe('6.2 reforço gravado depois da bateria', () => {
   it('apagar a bateria apaga o reforço pendente que ela gerou', async () => {
     const s = await bateria('portugues', 6, 2, 12)
     await reforcoDaBateria(b, s.id, AGORA)
-    await excluirSessao(b, s.id)
+    await excluirSessao(b, s.id, AGORA)
     expect(b.raw.prepare("select count(*) as n from meta_items").get()).toEqual({ n: 0 })
   })
 

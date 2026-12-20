@@ -13,6 +13,10 @@
       {
         "tipo": "novidade",
         "texto": "O Coruja tem uma palavra ao lado do cronômetro: uma frase de ânimo ou um versículo da Bíblia Livre. Os versículos podem ser desligados em Configurações."
+      },
+      {
+        "tipo": "correcao",
+        "texto": "Histórico: excluir uma sessão ou mudar a duração dela agora atualiza o card. Um reforço que deixa de estar feito volta a ficar aberto ou, com o prazo vencido, vira expirado; o app avisa antes."
       }
     ]
   },

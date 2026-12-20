@@ -44,6 +44,35 @@ export function registrarParcial(e: EntradaRegistro): ResultadoRegistro {
   return { concluido: true, concluidoMin: e.feitoMin, sobraMin: falta >= minima ? falta : 0, pendenteMin: 0, contaComoVisto: falta === 0 }
 }
 
+export type EntradaEstorno = {
+  kind: KindItem
+  previstoMin: number
+  /** tempo feito do card antes da mudança */
+  feitoMin: number
+  concluido: boolean
+  /** minutos das outras sessões ligadas ao card */
+  outrasMin: number
+  /** duração da sessão antes e depois (0 = excluída) */
+  antesMin: number
+  depoisMin: number
+  restamSessoes: boolean
+}
+
+export type ResultadoEstorno = { feitoMin: number; reabre: boolean; conclui: boolean }
+
+/** 6.15: o que muda no card quando uma sessão dele é excluída ou tem a duração editada. */
+export function estornarRegistro(e: EntradaEstorno): ResultadoEstorno {
+  // no Ciclo parte da sessão pode ter transbordado para outros cards: aqui só sai o que ficou neste
+  const ficouAqui = Math.min(e.antesMin, Math.max(0, e.feitoMin - e.outrasMin))
+  const feitoMin = e.feitoMin - ficouAqui + Math.max(0, e.depoisMin - (e.antesMin - ficouAqui))
+  const perdeuCobertura = e.kind === 'reinforcement' && e.feitoMin >= e.previstoMin && feitoMin < e.previstoMin
+  return {
+    feitoMin,
+    reabre: e.concluido && (!e.restamSessoes || perdeuCobertura),
+    conclui: !e.concluido && feitoMin > e.feitoMin && feitoMin >= e.previstoMin
+  }
+}
+
 // ───────────────────────── 6.16 Matérias do planejamento ─────────────────────────
 
 export type DisciplinaPeso = { id: string; w: number; nivel: number }

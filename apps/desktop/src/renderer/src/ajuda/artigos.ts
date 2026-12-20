@@ -415,6 +415,7 @@ Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`
 
 ## Errou um registro?
 - **Desfazer registro** no card apaga as sessões dele e o devolve a pendente.
+- Excluir uma sessão no **Histórico**, ou mudar a duração dela, tira ou soma o tempo no card. Um reforço que deixa de estar coberto volta a ficar aberto; se o prazo já venceu, vira expirado, e o app avisa antes.
 - Baterias se editam ou se excluem no **Histórico** (Ctrl 7).`,
     veja: ['cronometro', 'edital']
   },

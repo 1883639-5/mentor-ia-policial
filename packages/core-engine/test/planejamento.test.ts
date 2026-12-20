@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PARAMETROS_PADRAO,
   calcularVolta,
+  estornarRegistro,
   fluxoDeSessoes,
   motivosDoBloco,
   tipoEstudo,
@@ -434,5 +435,45 @@ describe('SPEC 6.15 — "por que este bloco"', () => {
   it('reforço e estudo livre', () => {
     expect(m({ kind: 'reinforcement', activityType: null })).toEqual(['Reforço com prazo'])
     expect(m({ activityType: 'livre' })).toEqual(['Estudo livre: você escolhe o assunto'])
+  })
+})
+
+describe('SPEC 6.15 — estorno de sessão excluída ou editada', () => {
+  const reforco = { kind: 'reinforcement', previstoMin: 30, feitoMin: 30, concluido: true, outrasMin: 0, antesMin: 30, depoisMin: 0, restamSessoes: false } as const
+
+  it('EX-69: reforço concluído só pela sessão excluída volta a ficar aberto', () => {
+    expect(estornarRegistro(reforco)).toEqual({ feitoMin: 0, reabre: true, conclui: false })
+  })
+
+  it('EX-71: registros de 20 e 10, editar o de 20 para 5 → reabre com 15 feitos', () => {
+    expect(estornarRegistro({ ...reforco, outrasMin: 10, antesMin: 20, depoisMin: 5, restamSessoes: true })).toEqual({ feitoMin: 15, reabre: true, conclui: false })
+  })
+
+  it('reforço concluído por "Terminei" com menos tempo não reabre enquanto sobrar sessão', () => {
+    expect(estornarRegistro({ ...reforco, feitoMin: 20, outrasMin: 10, antesMin: 10, restamSessoes: true }).reabre).toBe(false)
+    expect(estornarRegistro({ ...reforco, feitoMin: 10, antesMin: 10 }).reabre).toBe(true)
+  })
+
+  it('sobra de tempo acima da duração: o que ainda cobre não reabre', () => {
+    expect(estornarRegistro({ ...reforco, feitoMin: 45, outrasMin: 30, antesMin: 15, restamSessoes: true })).toEqual({ feitoMin: 30, reabre: false, conclui: false })
+  })
+
+  it('card de atividade só reabre sem nenhuma sessão', () => {
+    const card = { ...reforco, kind: 'activity', previstoMin: 60, feitoMin: 60, antesMin: 40 } as const
+    expect(estornarRegistro({ ...card, outrasMin: 20, restamSessoes: true })).toEqual({ feitoMin: 20, reabre: false, conclui: false })
+    expect(estornarRegistro({ ...card, feitoMin: 40 })).toEqual({ feitoMin: 0, reabre: true, conclui: false })
+  })
+
+  it('Ciclo: o que transbordou para outras sessões não sai deste card de novo', () => {
+    // bateria de 50 num card de 30 que já tinha 10: só 20 ficaram aqui
+    const ciclo = { ...reforco, kind: 'activity', outrasMin: 10, antesMin: 50, restamSessoes: true } as const
+    expect(estornarRegistro(ciclo).feitoMin).toBe(10)
+    expect(estornarRegistro({ ...ciclo, depoisMin: 40 }).feitoMin).toBe(20)
+  })
+
+  it('pendente que passa a cobrir a duração é concluído; o que não cobre, não', () => {
+    const aberto = { ...reforco, feitoMin: 10, concluido: false, antesMin: 10, restamSessoes: true } as const
+    expect(estornarRegistro({ ...aberto, depoisMin: 30 })).toEqual({ feitoMin: 30, reabre: false, conclui: true })
+    expect(estornarRegistro({ ...aberto, depoisMin: 25 })).toEqual({ feitoMin: 25, reabre: false, conclui: false })
   })
 })

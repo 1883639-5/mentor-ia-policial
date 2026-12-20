@@ -49,6 +49,7 @@ import type {
   FiltroHistorico,
   ItemHistorico,
   PreviaEdicao,
+  EfeitoNoCard,
   ResultadoEdicao,
   AlteracaoItem,
   CicloVisao,
@@ -155,6 +156,7 @@ export const CANAIS = {
   historicoListar: 'historico:listar',
   sessaoEditar: 'sessao:editar',
   sessaoPrever: 'sessao:prever',
+  sessaoPreverEstorno: 'sessao:prever-estorno',
   // Planejamento (SPEC 6.15 a 6.18)
   planejamentoLer: 'planejamento:ler',
   planejamentoPrevia: 'planejamento:previa',
@@ -315,6 +317,8 @@ export type ApiPf = {
   /** Edita bateria ou tempo; devolve o que foi desfeito e o que foi gerado de novo. */
   sessaoEditar(id: string, alt: AlteracaoSessao): Promise<Resposta<ResultadoEdicao>>
   sessaoPrever(id: string, alt: AlteracaoSessao): Promise<Resposta<PreviaEdicao>>
+  /** o que acontece com o card da sessão (6.15); `duracaoMin` nula = excluir */
+  sessaoPreverEstorno(id: string, duracaoMin: number | null): Promise<Resposta<{ efeito: EfeitoNoCard }>>
   planejamentoLer(): Promise<Resposta<PlanejamentoLido>>
   planejamentoPrevia(e: EntradaPlanejamento): Promise<Resposta<PreviaPlanejamento>>
   planejamentoCriar(e: EntradaPlanejamento): Promise<Resposta<Planejamento>>
@@ -406,6 +410,7 @@ export type {
   FiltroHistorico,
   ItemHistorico,
   PreviaEdicao,
+  EfeitoNoCard,
   ResultadoEdicao,
   ResumoHistorico,
   AlteracaoItem,

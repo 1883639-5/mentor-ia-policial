@@ -21,6 +21,7 @@ import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
 import { CONFIG_PADRAO, type Config } from './seed'
 import { pontosSql } from './formato'
+import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { availability, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
 
 // ---------- configurações ----------
@@ -209,13 +210,16 @@ export function desfazerMudancaDaSessao(b: Banco, sessionIds: string[]): void {
   }
 }
 
-/** Apagar a bateria apaga também o reforço pendente que ela gerou e desfaz a mudança de nível que ela causou (6.3). */
-export async function excluirSessao(b: Banco, id: string): Promise<void> {
+/** Apagar a bateria apaga também o reforço pendente que ela gerou e desfaz a mudança de nível que ela causou (6.3). O card ligado perde o tempo (6.15). */
+export async function excluirSessao(b: Banco, id: string, agora: string): Promise<void> {
+  let card: { volta: number | null } | null = null
   await b.transacao(async () => {
     desfazerMudancaDaSessao(b, [id])
     b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
+    card = estornarSessao(b, id, null, agora)
     await b.orm.delete(studySessions).where(eq(studySessions.id, id))
   })
+  if (card) await depoisDoEstorno(b, card, agora)
 }
 
 export async function ultimaDisciplina(b: Banco): Promise<string | null> {
