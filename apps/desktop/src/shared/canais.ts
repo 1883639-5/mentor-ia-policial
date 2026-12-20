@@ -52,6 +52,7 @@ import type {
   EfeitoNoCard,
   ResultadoEdicao,
   AlteracaoItem,
+  Calendario,
   CicloVisao,
   DetalheBloco,
   EntradaBloco,
@@ -97,6 +98,7 @@ export const CANAIS = {
   abrirArquivo: 'sistema:abrir-arquivo',
   // Fase 2 — motor da mentoria
   semanaLer: 'semana:ler',
+  calendarioLer: 'calendario:ler',
   metaRegerar: 'semana:regerar',
   itemMover: 'item:mover',
   itemConcluir: 'item:concluir',
@@ -254,6 +256,8 @@ export type ApiPf = {
   escolherArquivo(titulo: string): Promise<Resposta<string | null>>
   abrirArquivo(caminho: string): Promise<Resposta<null>>
   semanaLer(): Promise<Resposta<SemanaCompleta>>
+  /** SPEC 4.4: os dias de `de` a `ate` (até 42), com o que foi feito e o que está programado */
+  calendarioLer(de: string, ate: string): Promise<Resposta<Calendario>>
   metaRegerar(): Promise<Resposta<SemanaCompleta>>
   /** data null devolve o item para a bandeja. Recusa com a mensagem da trava didática. */
   itemMover(id: string, data: string | null, ordem: number): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
@@ -414,6 +418,7 @@ export type {
   ResultadoEdicao,
   ResumoHistorico,
   AlteracaoItem,
+  Calendario,
   CicloVisao,
   DetalheBloco,
   EntradaBloco,

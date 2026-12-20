@@ -724,7 +724,6 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
   await avancarSeFechada(b, agora)
   plano = (await planejamentoAtivo(b))!
   const hoje = diaDeEstudo(agora)
-  const semana = inicioDaSemana(hoje)
   const p = await parametrosDe(b)
   const ds = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
   const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
@@ -756,7 +755,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
     status: (l.status === 'concluido' ? 'feita' : l.id === proxima?.id ? 'proxima' : 'pendente') as 'feita' | 'proxima' | 'pendente'
   }))
 
-  // Capacidade líquida de cada dia, de hoje até sábado: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
+  // Capacidade líquida de cada dia, de hoje ao fim do cronograma: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
   const disp = await lerDisponibilidade(b)
   const minutosHoje = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'").get(hoje) as { m: number }).m
   const reforcosPorDia = new Map(
@@ -766,7 +765,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
         .all() as { d: string; m: number }[]
     ).map((r) => [r.d, r.m])
   )
-  const datas = datasEntre(hoje, somarDias(semana, 6))
+  const datas = datasEntre(hoje, (await cronogramaEm(b, hoje))?.fim ?? somarDias(inicioDaSemana(hoje), 6))
   const livres = disponibilidadeDasDatas(disp, datas)
   const caps = datas.map((d, k) => Math.max(0, livres[k]! - p.arenaMinDia - (reforcosPorDia.get(d) ?? 0) - (k === 0 ? minutosHoje : 0)))
 
