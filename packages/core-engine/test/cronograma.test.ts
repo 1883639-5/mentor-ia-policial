@@ -1,6 +1,6 @@
 // SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
 import { describe, expect, it } from 'vitest'
-import { agruparPorMateria, gerarMeta, reordenarDia, type EntradaMeta, type ItemMeta } from '../src/index'
+import { agruparPorMateria, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
 
 type Card = { id: string; disciplinaId: string | null; kind: 'activity' | 'reinforcement' | 'deepening' }
 /** "A1 rB ·" → cards: a letra é a matéria, r = reforço, · = aprofundamento */
@@ -83,5 +83,113 @@ describe('6.4 ordem do dia gerado', () => {
     const m = gerarMeta(entrada({ disciplinas: MATERIAS.slice(0, 2).map((id) => ({ id, w: 0.5, nivel: 2 })), topicos: [t('ta', 'a'), t('tb', 'b', ['ta'])] }))
     const em = (id: string) => m.itens.find((i) => i.topicoId === id && i.activityType === 'teoria')!.data!
     expect(em('tb') > em('ta')).toBe(true)
+  })
+})
+
+const top = (id: string, disciplinaId: string, ordem: number, extra: Partial<TopicoMeta> = {}): TopicoMeta => ({ id, disciplinaId, ordem, leiSeca: false, prereqs: [], teoriaConcluidaEm: null, revisaoEm: null, temBateria: false, infracao: false, ...extra })
+const cron = (extra: Partial<EntradaCronograma> = {}): EntradaCronograma => ({
+  inicio: '2026-12-20',
+  fim: '2027-01-08',
+  aPartirDe: '2026-12-20',
+  inicioUso: '2026-12-20',
+  disponibilidade: Array(7).fill(75) as number[],
+  disciplinas: [{ id: 'a', w: 1, nivel: 1 }],
+  reforcos: [],
+  topicos: [],
+  extraSemanal: 0,
+  extraUsado: [],
+  ...extra
+})
+
+describe('6.16 trechos de 7 dias', () => {
+  it('EX-39: 20 dias viram trechos de 7, 7 e 6', () => {
+    expect(trechosDoCronograma('2026-12-20', '2027-01-08')).toEqual([
+      { inicio: '2026-12-20', fim: '2026-12-26' },
+      { inicio: '2026-12-27', fim: '2027-01-02' },
+      { inicio: '2027-01-03', fim: '2027-01-08' }
+    ])
+    expect(trechoDe('2026-12-20', '2027-01-08', '2027-01-02')).toEqual({ inicio: '2026-12-27', fim: '2027-01-02' })
+    expect(trechoDe('2026-12-20', '2027-01-08', '2027-01-09')).toBeNull()
+    expect(trechoDe('2026-12-20', '2027-01-08', '2026-12-19')).toBeNull()
+  })
+
+  it('EX-40: cadeia de pré-requisitos atravessa os trechos sem repetir estudo', () => {
+    const topicos = [top('t1', 'a', 1), top('t2', 'a', 2, { prereqs: ['t1'] }), top('t3', 'a', 3, { prereqs: ['t2'] })]
+    // 1 bloco em cada domingo: cada trecho só tem lugar para um tópico
+    const c = gerarCronograma(cron({ topicos, inicioUso: '2026-12-27', disponibilidade: [0, 0, 0, 0, 0, 0, 75] }))
+    expect(c.itens.filter((i) => i.kind === 'activity').map((i) => [i.data, i.activityType, i.topicoId])).toEqual([
+      ['2026-12-20', 'teoria', 't1'],
+      ['2026-12-27', 'revisao', 't1'],
+      ['2027-01-03', 'questoes', 't1']
+    ])
+    const cheio = gerarCronograma(cron({ topicos })).itens.filter((i) => i.activityType === 'teoria')
+    expect(cheio.map((i) => i.topicoId)).toEqual(['t1', 't2', 't3'])
+    expect(cheio.map((i) => i.data)).toEqual([...cheio.map((i) => i.data)].sort())
+  })
+
+  it('no máximo 1 revisão por matéria e 1 teste por trecho', () => {
+    const vistos = [1, 2, 3, 4].map((k) => top(`v${k}`, 'a', k, { teoriaConcluidaEm: '2026-11-01', temBateria: true }))
+    const c = gerarCronograma(cron({ topicos: vistos, inicioUso: '2026-12-06' }))
+    for (const t of trechosDoCronograma('2026-12-20', '2027-01-08')) {
+      const daqui = c.itens.filter((i) => i.data! >= t.inicio && i.data! <= t.fim)
+      expect(daqui.filter((i) => i.activityType === 'revisao')).toHaveLength(1)
+      expect(daqui.filter((i) => i.activityType === 'teste')).toHaveLength(1)
+    }
+    const revisados = c.itens.filter((i) => i.activityType === 'revisao').map((i) => i.topicoId)
+    expect(new Set(revisados).size).toBe(3)
+  })
+
+  it('o teste só entra a partir da terceira semana de uso, contada no início do trecho', () => {
+    const testes = gerarCronograma(cron()).itens.filter((i) => i.activityType === 'teste')
+    expect(testes).toHaveLength(1)
+    expect(testes[0]!.data! >= '2027-01-03').toBe(true)
+  })
+
+  it('reforço que não cabe num trecho tenta no seguinte e sai uma vez só', () => {
+    const r = { id: 'r', disciplinaId: 'a', topicoId: null, nivel: 'leve' as const, duracaoMin: 30, expiresAt: '2026-12-30T02:00:00.000Z' } // dia 10 = 29/12
+    const c = gerarCronograma(cron({ reforcos: [r], aPartirDe: '2026-12-21', disponibilidade: [0, 0, 0, 0, 0, 0, 75] }))
+    const meus = c.itens.filter((i) => i.reforcoId === 'r')
+    expect(meus.map((i) => i.data)).toEqual(['2026-12-27'])
+    expect(c.bandeja.filter((i) => i.reforcoId === 'r')).toEqual([])
+    const cedo = gerarCronograma(cron({ reforcos: [r] })).itens.filter((i) => i.reforcoId === 'r')
+    expect(cedo.map((i) => i.data)).toEqual(['2026-12-20'])
+  })
+
+  it('só a bandeja do último trecho volta, com o reforço que não coube em nenhum', () => {
+    const r = { id: 'r', disciplinaId: 'a', topicoId: null, nivel: 'leve' as const, duracaoMin: 30, expiresAt: '2026-12-30T02:00:00.000Z' }
+    const c = gerarCronograma(cron({ reforcos: [r], disponibilidade: Array(7).fill(0) as number[] }))
+    expect(c.itens).toEqual([])
+    expect(c.bandeja.map((i) => i.reforcoId)).toEqual(['r'])
+  })
+
+  it('do dia 9 em diante: nada antes, e o extra do trecho desconta o que já foi usado', () => {
+    const rs = ['r1', 'r2', 'r3', 'r4'].map((id) => ({ id, disciplinaId: 'a', topicoId: null, nivel: 'leve' as const, duracaoMin: 30, expiresAt: '2027-01-20T02:00:00.000Z' }))
+    const c = gerarCronograma(cron({ reforcos: rs, aPartirDe: '2026-12-28', extraSemanal: 70, extraUsado: [{ data: '2026-12-27', minutos: 40 }, { data: '2026-12-21', minutos: 60 }] }))
+    expect(c.itens.every((i) => i.data! >= '2026-12-28')).toBe(true)
+    const extraNo = (de: string, ate: string) => c.itens.filter((i) => i.extra && i.data! >= de && i.data! <= ate).reduce((a, i) => a + i.duracaoMin, 0)
+    expect(extraNo('2026-12-27', '2027-01-02')).toBe(30) // 70 − 40
+  })
+
+  it('trecho de 6 dias tem extra proporcional', () => {
+    const r = { id: 'r', disciplinaId: 'a', topicoId: null, nivel: 'leve' as const, duracaoMin: 61, expiresAt: '2027-01-20T02:00:00.000Z' }
+    const no3 = (duracaoMin: number) => gerarCronograma(cron({ reforcos: [{ ...r, duracaoMin }], aPartirDe: '2027-01-03', extraSemanal: 70 })).itens.find((i) => i.reforcoId === 'r')?.extra ?? false
+    expect([no3(60), no3(61)]).toEqual([true, false]) // round(70 × 6 / 7) = 60
+  })
+
+  it('o número do bloco não se repete entre trechos', () => {
+    const c = gerarCronograma(cron({ blocoMin: 60 }))
+    const blocos = c.itens.flatMap((i) => (i.bloco ? [`${i.bloco}`] : []))
+    expect(blocos.length).toBeGreaterThan(14)
+    expect(new Set(blocos).size).toBe(blocos.length)
+    expect(new Set(c.itens.map((i) => i.chave)).size).toBe(c.itens.length)
+  })
+
+  it('7 dias dão o mesmo resultado de gerarMeta', () => {
+    const topicos = [top('t1', 'a', 1), top('t2', 'b', 1, { prereqs: ['t1'] })]
+    const disciplinas = MATERIAS.map((id, i) => ({ id, w: 0.4 - i / 10, nivel: 2 }))
+    const disponibilidade = [60, 90, 120, 150, 180, 210, 240] // segunda a domingo
+    const c = gerarCronograma(cron({ fim: '2026-12-26', topicos, disciplinas, disponibilidade }))
+    const m = gerarMeta(entrada({ topicos, disciplinas, disponibilidade: [240, 60, 90, 120, 150, 180, 210] }))
+    expect({ itens: c.itens, bandeja: c.bandeja, dias: c.dias }).toEqual({ itens: m.itens, bandeja: m.bandeja, dias: m.dias })
   })
 })

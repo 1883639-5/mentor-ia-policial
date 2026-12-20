@@ -34,11 +34,11 @@ export type TopicoMeta = {
 }
 
 export type EntradaMeta = {
-  /** segunda-feira da semana */
+  /** primeiro dia do período (de 1 a 7 dias, contados por `disponibilidade`) */
   semanaInicio: string
   /** primeiro dia com capacidade (geração no meio da semana) */
   aPartirDe: string
-  /** minutos por dia, segunda (0) a domingo (6) */
+  /** minutos de cada dia do período, na ordem dos dias */
   disponibilidade: number[]
   disciplinas: DisciplinaMeta[]
   reforcos: ReforcoMeta[]

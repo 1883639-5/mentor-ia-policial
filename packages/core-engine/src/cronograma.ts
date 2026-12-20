@@ -1,5 +1,7 @@
-// SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia.
-import type { KindItem } from './parametros'
+// SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
+import { gerarMeta, type DiaMeta, type EntradaMeta, type ItemMeta, type TopicoMeta } from './meta'
+import { PARAMETROS_PADRAO, type KindItem, type Parametros } from './parametros'
+import { datasEntre, disponibilidadeDasDatas, somarDias } from './tempo'
 
 export type ItemDeMateria = { disciplinaId: string | null; kind: KindItem }
 
@@ -31,4 +33,84 @@ export function reordenarDia<T extends ItemDeMateria & { id: string }>(dia: T[],
   const outras = resto.filter((x) => x.disciplinaId !== item.disciplinaId)
   const em = resto.slice(0, pos).filter((x) => x.disciplinaId !== item.disciplinaId).length
   return agruparPorMateria(inserir(outras, em, dia.filter((x) => x.disciplinaId === item.disciplinaId)))
+}
+
+/** SPEC 6.16: quantos dias um cronograma pode ter. */
+export const DIAS_CRONOGRAMA = { min: 7, max: 30, padrao: 7 } as const
+
+export type Trecho = { inicio: string; fim: string }
+
+/** Trechos de 7 dias contados do início do cronograma; o último fica com o que sobra. */
+export function trechosDoCronograma(inicio: string, fim: string): Trecho[] {
+  const r: Trecho[] = []
+  for (let de = inicio; de <= fim; de = somarDias(de, 7)) {
+    const ate = somarDias(de, 6)
+    r.push({ inicio: de, fim: ate < fim ? ate : fim })
+  }
+  return r
+}
+
+export const trechoDe = (inicio: string, fim: string, data: string): Trecho | null =>
+  trechosDoCronograma(inicio, fim).find((t) => t.inicio <= data && data <= t.fim) ?? null
+
+/** Os tópicos como ficarão depois dos itens datados: o trecho seguinte continua de onde este parou. */
+export function avancarTopicos(topicos: TopicoMeta[], itens: ItemMeta[]): TopicoMeta[] {
+  const novos = new Map(topicos.map((t) => [t.id, { ...t }]))
+  for (const i of itens) {
+    const t = i.kind === 'activity' && i.topicoId ? novos.get(i.topicoId) : undefined
+    if (!t || !i.data) continue
+    if (i.activityType === 'questoes') Object.assign(t, { temBateria: true, infracao: false })
+    else if (i.activityType === 'revisao') t.revisaoEm = i.data
+    else if (i.activityType && ['teoria', 'mapeamento', 'lei_seca'].includes(i.activityType)) t.teoriaConcluidaEm ??= i.data
+  }
+  return [...novos.values()]
+}
+
+export type EntradaCronograma = Omit<EntradaMeta, 'semanaInicio' | 'disponibilidade' | 'semanasDeUso' | 'extraMin'> & {
+  inicio: string
+  fim: string
+  /** minutos por dia da semana, segunda (0) a domingo (6) */
+  disponibilidade: number[]
+  /** dia em que a pessoa começou a usar o plano: conta as semanas de uso */
+  inicioUso: string
+  /** 6.23: minutos que o mentor pode somar a cada 7 dias */
+  extraSemanal: number
+  extraUsado: { data: string; minutos: number }[]
+}
+
+/** SPEC 6.16: um `gerarMeta` por trecho de 7 dias, cada um partindo do que o anterior deixou agendado. */
+export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS_PADRAO): { itens: ItemMeta[]; bandeja: ItemMeta[]; dias: DiaMeta[] } {
+  const { inicio, fim, inicioUso, extraSemanal, extraUsado, ...comum } = e
+  const itens: ItemMeta[] = []
+  const dias: DiaMeta[] = []
+  let bandeja: ItemMeta[] = []
+  let { topicos, reforcos } = e
+  let blocos = 0
+  trechosDoCronograma(inicio, fim).forEach((t, k) => {
+    if (t.fim < e.aPartirDe) return
+    const datas = datasEntre(t.inicio, t.fim)
+    const usado = extraUsado.filter((x) => x.data >= t.inicio && x.data <= t.fim).reduce((a, x) => a + x.minutos, 0)
+    const m = gerarMeta(
+      {
+        ...comum,
+        topicos,
+        reforcos,
+        semanaInicio: t.inicio,
+        disponibilidade: disponibilidadeDasDatas(e.disponibilidade, datas),
+        semanasDeUso: Math.floor((datasEntre(inicioUso, t.inicio).length - 1) / 7) + 1,
+        extraMin: Math.max(0, Math.round((extraSemanal * datas.length) / 7) - usado)
+      },
+      p
+    )
+    const numerar = (i: ItemMeta): ItemMeta => ({ ...i, chave: k === 0 ? i.chave : `${k}:${i.chave}`, ...(i.bloco ? { bloco: i.bloco + blocos } : {}) })
+    const doTrecho = m.itens.map(numerar)
+    bandeja = m.bandeja.map(numerar)
+    blocos = Math.max(blocos, ...[...doTrecho, ...bandeja].map((i) => i.bloco ?? 0))
+    itens.push(...doTrecho)
+    dias.push(...m.dias)
+    const alocados = new Set(doTrecho.map((i) => i.reforcoId))
+    reforcos = reforcos.filter((r) => !alocados.has(r.id))
+    topicos = avancarTopicos(topicos, doTrecho)
+  })
+  return { itens, bandeja, dias }
 }
