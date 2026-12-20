@@ -336,6 +336,8 @@ export type ResultadoBloco = { sessaoId: string; concluido: boolean; sobraId: st
 export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): Promise<ResultadoBloco> {
   const item = exigirLinha(b, e.itemId)
   const reforco = item.kind === 'reinforcement'
+  // uma bateria num reforço é tempo gasto nele: só conclui quando cobre o que falta (6.15)
+  const terminou = reforco && e.sessaoId ? false : e.terminou
   if (reforco && (item.status === 'expirado' || (item.status === 'pendente' && item.expires_at !== null && estadoReforco(item.expires_at, agora).expirado))) throw new Error('Este reforço já expirou.')
   if (item.status !== 'pendente' && item.status !== 'adiado') throw new Error('Este card já foi concluído.')
   validarDuracao(e.minutos)
@@ -429,7 +431,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
       return
     }
 
-    const r = registrarParcial({ kind: item.kind, previstoMin: item.duration_min - (item.concluido_min ?? 0), feitoMin: e.minutos, terminou: e.terminou, sobraMinima: cfg.sobraMinima })
+    const r = registrarParcial({ kind: item.kind, previstoMin: item.duration_min - (item.concluido_min ?? 0), feitoMin: e.minutos, terminou, sobraMinima: cfg.sobraMinima })
     if (e.sessaoId) ligarSessao(item)
     else sessaoId = await gravarSessao(item.id, e.minutos, 0, tipoSessao(item))
     const sobraMin = item.kind === 'activity' ? r.sobraMin : 0
@@ -466,13 +468,13 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   return { sessaoId, ...resultado, voltaFechada }
 }
 
-export type ReforcoAberto = { itemId: string; disciplinaId: string; topico: string | null; nivel: NivelReforco; faltaMin: number; expiraEm: string }
+export type ReforcoAberto = { itemId: string; disciplinaId: string; topicoId: string | null; topico: string | null; nivel: NivelReforco; faltaMin: number; expiraEm: string }
 
 /** Reforços que ainda podem receber tempo (6.15), o que vence primeiro na frente. */
 export async function listarReforcosAbertos(b: Banco, agora: string): Promise<ReforcoAberto[]> {
   const linhas = b.raw
     .prepare(
-      `select m.id as itemId, m.discipline_id as disciplinaId, t.titulo as topico, m.reinforcement_level as nivel,
+      `select m.id as itemId, m.discipline_id as disciplinaId, m.topic_id as topicoId, t.titulo as topico, m.reinforcement_level as nivel,
               m.duration_min - coalesce(m.concluido_min, 0) as faltaMin, m.expires_at as expiraEm
          from meta_items m left join topics t on t.id = m.topic_id
         where m.kind = 'reinforcement' and m.status in ('pendente', 'adiado')

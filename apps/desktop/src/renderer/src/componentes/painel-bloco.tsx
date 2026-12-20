@@ -12,6 +12,7 @@ import { VisorBizu } from './bizu/visor'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
+import { doCard } from '../cronometro'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
   { v: 'teoria', r: 'Teoria' },
@@ -216,7 +217,7 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
   }
 
   const abrirNoCronometro = () => {
-    setCrono((c) => ({ ...c, disciplinaId, alvoMin: Math.max(1, falta) }))
+    setCrono((c) => ({ ...c, disciplinaId, alvoMin: Math.max(1, falta), ...doCard(item) }))
     navegar('foco')
   }
 

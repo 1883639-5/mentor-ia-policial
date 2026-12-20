@@ -9,6 +9,7 @@ import { CRONOMETRO_VAZIO, useEstado } from '../estado'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
+import { reforcoDaTela, tipoDaTela } from '../cronometro'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
@@ -94,6 +95,8 @@ export function Bateria() {
     }
     setSalvando(true)
     try {
+      const metaItemId = reforcoDaTela(preBateria, disciplinaId)
+      const tipo = tipoDaTela(preBateria, disciplinaId)
       const res = await pf('bateriaRegistrar', {
         disciplinaId,
         ...(topicoId ? { topicoId } : {}),
@@ -106,7 +109,8 @@ export function Bateria() {
         duracaoMin: duracao,
         formato,
         ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: preBateria.source } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) }),
-        ...(preBateria?.metaItemId ? { metaItemId: preBateria.metaItemId } : {})
+        ...(tipo ? { tipo } : {}),
+        ...(metaItemId ? { metaItemId } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       avisar('ok', res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
@@ -116,7 +120,7 @@ export function Bateria() {
       if (preBateria) {
         setPreBateria(null)
         if (preBateria.source === 'cronometro') setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
-        if (preBateria.metaItemId && !res.blocoErro) navegar('semana')
+        if (metaItemId && preBateria.source !== 'cronometro' && !res.blocoErro) navegar('semana')
       }
       setC(0)
       setE(0)
@@ -148,7 +152,7 @@ export function Bateria() {
 
   return (
     <>
-      <Titulo sub={`${dataCurta(new Date())}${preBateria ? (preBateria.metaItemId ? ' · do calendário' : ' · do cronômetro') : ''}`}>Registrar bateria</Titulo>
+      <Titulo sub={`${dataCurta(new Date())}${preBateria ? (preBateria.source === 'cronometro' ? ' · do cronômetro' : ' · do calendário') : ''}`}>Registrar bateria</Titulo>
       {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
       {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
 

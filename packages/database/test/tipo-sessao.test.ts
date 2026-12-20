@@ -125,6 +125,12 @@ describe('tipo gravado por quem cria a sessão', () => {
     expect(c).toEqual({ status: 'pendente', feito: 20, topico: 't1', d: 'portugues' })
     expect(sessoes()[0]).toMatchObject({ tipo: 'reforco', topico: 't1' })
   })
+  it('bateria num reforço abate o tempo, sem concluir antes da hora (registro parcial)', async () => {
+    const id = card({ kind: 'reinforcement' })
+    const s = await registrarBateria(b, bateria({ duracaoMin: 10, tipo: 'reforco' }), AGORA)
+    await registrarBloco(b, { itemId: id, minutos: 10, terminou: true, sessaoId: s.id }, AGORA)
+    expect(b.raw.prepare('select status, concluido_min as feito from meta_items where id = ?').get(id)).toEqual({ status: 'pendente', feito: 10 })
+  })
   it.each([
     ['marcado como expirado', { status: 'expirado' }],
     ['com o prazo já vencido', { expira: mais(-1) }]
@@ -145,8 +151,8 @@ describe('consultas', () => {
     card()
     await registrarBloco(b, { itemId: depois, minutos: 20, terminou: false }, AGORA)
     expect(await listarReforcosAbertos(b, AGORA)).toEqual([
-      { itemId: antes, disciplinaId: 'portugues', topico: null, nivel: 'intenso', faltaMin: 30, expiraEm: mais(24) },
-      { itemId: depois, disciplinaId: 'portugues', topico: 't1', nivel: 'intenso', faltaMin: 10, expiraEm: mais(72) }
+      { itemId: antes, disciplinaId: 'portugues', topicoId: null, topico: null, nivel: 'intenso', faltaMin: 30, expiraEm: mais(24) },
+      { itemId: depois, disciplinaId: 'portugues', topicoId: 't1', topico: 't1', nivel: 'intenso', faltaMin: 10, expiraEm: mais(72) }
     ])
   })
   it('tempo por tipo: a semana começa na segunda e o mês passado só entra em tudo', async () => {

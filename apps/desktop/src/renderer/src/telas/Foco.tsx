@@ -1,8 +1,11 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { EstudoManual } from '../componentes/estudo-manual'
+import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
+import { destino, escolherTipo, trocarMateria } from '../cronometro'
 import { Botao, Cartao, Kbd, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, decorridoMs, useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
@@ -15,6 +18,7 @@ export function Foco() {
   const { crono, setCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
   const [agora, setAgora] = useState(Date.now())
   const [manual, setManual] = useState(false)
+  const { reforcos, reler } = useReforcosAbertos()
   const correndo = crono.correndoDesde !== null
   const comecou = crono.iniciadaEm !== null
 
@@ -33,6 +37,11 @@ export function Foco() {
   const fracao = alvo ? Math.min(1, seg / alvo) : 0
   const passou = seg > alvo
   const disciplina = disciplinas.find((d) => d.id === crono.disciplinaId)
+  const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === crono.disciplinaId)
+  const semReforco = reforcos !== null && daMateria.length === 0
+
+  // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
+  const zerado = (c: typeof crono) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin, abrirBateria: c.abrirBateria, tipo: c.tipo, reforcoId: c.reforcoId })
 
   const iniciarOuPausar = () => {
     const t = Date.now()
@@ -48,19 +57,32 @@ export function Foco() {
     const minutos = Math.round(decorridoMs(crono, Date.now()) / 60_000)
     if (!crono.iniciadaEm) return
     if (minutos < 1) return avisar('erro', 'Menos de 1 minuto: nada a registrar. Use "Zerar" para descartar.')
-    if (crono.abrirBateria) {
-      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro' })
+    const para = destino(crono)
+    if (para === 'falta_reforco') return avisar('erro', 'Escolha o reforço antes de concluir o bloco.')
+    if (para === 'bateria') {
+      const reforco = crono.tipo === 'reforco' ? daMateria.find((r) => r.itemId === crono.reforcoId) : undefined
+      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
       setCrono((c) => ({ ...c, correndoDesde: null, acumuladoMs: decorridoMs(c, Date.now()) }))
       navegar('bateria')
       return
     }
     try {
-      await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm })
-      avisar('ok', `${horas(minutos)} de ${disciplina?.nome ?? ''} registrados.`)
-      setCrono((c) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin, abrirBateria: c.abrirBateria }))
+      if (para === 'reforco') {
+        const r = await pf('blocoRegistrar', { itemId: crono.reforcoId!, minutos, terminou: false, iniciadaEm: crono.iniciadaEm, source: 'cronometro' })
+        avisar('ok', `${horas(minutos)} no reforço de ${disciplina?.nome ?? ''}.${r.concluido ? ' Reforço concluído.' : ` Faltam ${r.pendenteMin} min.`}`)
+        // o próximo bloco não herda o reforço: volta ao padrão
+        setCrono((c) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin }))
+        reler()
+      } else {
+        await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo })
+        avisar('ok', `${horas(minutos)} de ${disciplina?.nome ?? ''} registrados.`)
+        setCrono(zerado)
+      }
       await recarregar()
     } catch (e) {
+      // o tempo continua no cronômetro: a pessoa escolhe outro reforço ou outro tipo
       avisar('erro', (e as Error).message)
+      reler()
     }
   }
 
@@ -90,7 +112,7 @@ export function Foco() {
             <div className="grid w-full grid-cols-[1fr_110px] gap-3 text-left">
               <label className="flex flex-col gap-1.5 text-xs text-mu">
                 Disciplina
-                <select value={crono.disciplinaId} onChange={(e) => setCrono((c) => ({ ...c, disciplinaId: e.target.value }))} className={cx(campoBase, 'font-medium')}>
+                <select value={crono.disciplinaId} onChange={(e) => setCrono((c) => ({ ...c, ...trocarMateria(c, e.target.value, reforcos ?? []) }))} className={cx(campoBase, 'font-medium')}>
                   {disciplinas.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.nome}
@@ -105,6 +127,8 @@ export function Foco() {
             </div>
           )}
           {disciplina && <span className="text-sm text-mu">Bloco {disciplina.bloco}</span>}
+          <SeletorTipo tipos={TIPOS_CRONOMETRO} valor={crono.tipo} onChange={(t) => setCrono((c) => ({ ...c, ...escolherTipo(t, c.disciplinaId, reforcos ?? []) }))} desligados={semReforco ? ['reforco'] : []} />
+          {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
 
         <div className="relative h-[300px] w-[300px]">
@@ -138,7 +162,7 @@ export function Foco() {
               variante="fantasma"
               tamanho="lg"
               onClick={() => {
-                if (window.confirm('Zerar o cronômetro? O tempo não será registrado.')) setCrono((c) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin, abrirBateria: c.abrirBateria }))
+                if (window.confirm('Zerar o cronômetro? O tempo não será registrado.')) setCrono(zerado)
               }}
             >
               <RotateCcw size={14} aria-hidden /> Zerar

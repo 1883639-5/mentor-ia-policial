@@ -12,6 +12,7 @@ import { useEstado } from '../estado'
 import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas, frase } from '../formato'
 import { registrosDoDia } from '../sessoes'
 import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
+import { doCard } from '../cronometro'
 
 const nomeDoBloco = (b: ItemSemana): string => b.topico ?? b.disciplina ?? rotuloItem(b)
 
@@ -122,7 +123,7 @@ export function Briefing() {
   /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia. */
   const iniciar = useCallback(() => {
     const primeiro = motor?.blocosHoje.find((b) => b.disciplinaId)
-    if (primeiro?.disciplinaId && !crono.iniciadaEm) setCrono((c) => ({ ...c, disciplinaId: primeiro.disciplinaId! }))
+    if (primeiro?.disciplinaId && !crono.iniciadaEm) setCrono((c) => ({ ...c, disciplinaId: primeiro.disciplinaId!, ...doCard(primeiro) }))
     navegar('foco')
   }, [motor, crono.iniciadaEm, setCrono, navegar])
 

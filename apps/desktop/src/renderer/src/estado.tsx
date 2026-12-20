@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AlvoJanela } from './componentes/bizu/janela'
-import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing } from '../../shared/canais'
+import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
+import { tipoInicial } from './cronometro'
 
 export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null }
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; tipo?: TipoSessao }
 
 export type Cronometro = {
   disciplinaId: string
@@ -20,6 +21,9 @@ export type Cronometro = {
   iniciadaEm: string | null
   arquivo: string | null
   abrirBateria: boolean
+  tipo: TipoSessao
+  /** card de reforço que recebe o tempo, quando o tipo é Reforço */
+  reforcoId: string | null
 }
 
 export type Aviso = { id: number; tipo: 'ok' | 'erro'; texto: string }
@@ -75,7 +79,7 @@ const Ctx = createContext<Estado | null>(null)
 /** Vale só até a janela recarregar na troca de perfil: quem acabou de escolher o concurso não o escolhe de novo. */
 export const CHAVE_ESCOLHIDO = 'pf.concurso-escolhido'
 
-const CRONO_VAZIO: Cronometro = { disciplinaId: '', alvoMin: 60, correndoDesde: null, acumuladoMs: 0, iniciadaEm: null, arquivo: null, abrirBateria: true }
+const CRONO_VAZIO: Cronometro = { disciplinaId: '', alvoMin: 60, correndoDesde: null, acumuladoMs: 0, iniciadaEm: null, arquivo: null, abrirBateria: true, tipo: 'questoes', reforcoId: null }
 const CHAVE_CRONO = 'pf.cronometro'
 
 /** Um cronômetro por perfil; o do PF continua na chave de antes. */
@@ -84,7 +88,10 @@ const chaveDoCrono = (perfil: string): string => (perfil === 'pf-agente' ? CHAVE
 function lerCrono(chave: string): Cronometro {
   try {
     const s = localStorage.getItem(chave)
-    return s ? { ...CRONO_VAZIO, ...(JSON.parse(s) as Partial<Cronometro>) } : CRONO_VAZIO
+    if (!s) return CRONO_VAZIO
+    const salvo = JSON.parse(s) as Partial<Cronometro>
+    const tipo = tipoInicial({ ...(salvo.tipo ? { tipo: salvo.tipo } : {}), abrirBateria: salvo.abrirBateria ?? CRONO_VAZIO.abrirBateria })
+    return { ...CRONO_VAZIO, ...salvo, tipo }
   } catch {
     return CRONO_VAZIO
   }
