@@ -67,9 +67,12 @@ import type {
   Perfil,
   ConquistasVisao,
   DesafiosVisao,
-  DesafioVisao
+  DesafioVisao,
+  PainelTipos,
+  PeriodoTipos,
+  ReforcoAberto
 } from '@pf/database'
-import type { NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
+import type { NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, TipoSessao, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -129,6 +132,8 @@ export const CANAIS = {
   painelDesempenho: 'paineis:desempenho',
   painelErros: 'paineis:erros',
   painelJornada: 'paineis:jornada',
+  painelTipos: 'paineis:tipos',
+  reforcosAbertos: 'reforcos:abertos',
   notasCorteListar: 'corte:listar',
   notaCorteSalvar: 'corte:salvar',
   notaCorteExcluir: 'corte:excluir',
@@ -235,7 +240,7 @@ export type ApiPf = {
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
   /** Com `metaItemId`, a bateria também conclui o card do calendário (Questões e Teste). */
   bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null }): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
-  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual' }): Promise<Resposta<{ id: string }>>
+  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao }): Promise<Resposta<{ id: string }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>
   simuladoLancar(e: EntradaSimulado): Promise<Resposta<{ id: string; resultado: ResultadoSimulado; reforcos: ReforcoCriado[] }>>
@@ -286,6 +291,9 @@ export type ApiPf = {
   painelDesempenho(formato?: 'ce' | 'me'): Promise<Resposta<PainelDesempenho>>
   painelErros(): Promise<Resposta<PainelErros>>
   painelJornada(): Promise<Resposta<PainelJornada>>
+  painelTipos(periodo: PeriodoTipos): Promise<Resposta<PainelTipos>>
+  /** Reforços que ainda podem receber tempo, o que vence primeiro na frente. */
+  reforcosAbertos(): Promise<Resposta<ReforcoAberto[]>>
   notasCorteListar(): Promise<Resposta<NotaCorte[]>>
   notaCorteSalvar(e: { ano: number; cargo: string; notaLiquida: number; obs?: string | null }): Promise<Resposta<{ id: string }>>
   notaCorteExcluir(id: string): Promise<Resposta<null>>
@@ -389,6 +397,10 @@ export type {
   PainelDesempenho,
   PainelErros,
   PainelJornada,
+  PainelTipos,
+  PeriodoTipos,
+  ReforcoAberto,
+  TipoSessao,
   ResultadoBusca,
   AlteracaoSessao,
   FiltroHistorico,

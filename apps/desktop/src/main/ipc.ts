@@ -87,6 +87,8 @@ import {
   painelDesempenho,
   painelErros,
   painelJornada,
+  painelTipos,
+  listarReforcosAbertos,
   salvarNotaCorte,
   escolherNivel,
   conferirConquistas,
@@ -98,7 +100,7 @@ import {
   type Medidas,
   type Banco
 } from '@pf/database'
-import { NIVEIS_MENTOR, diaDeEstudo } from '@pf/core-engine'
+import { NIVEIS_MENTOR, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
 import { CANAIS } from '../shared/canais'
 import { backupDiario } from './backup'
 import { importarFlashcards, pastaDosFlashcards } from './flashcards'
@@ -152,6 +154,7 @@ const esquemas = {
     iniciadaEm: instante.optional(),
     source: z.enum(['cronometro', 'manual']).optional(),
     formato: formato.optional(),
+    tipo: z.enum(TIPOS_SESSAO).optional(),
     metaItemId: z.string().min(1).nullable().optional()
   }),
   planejamento: z
@@ -187,7 +190,8 @@ const esquemas = {
     .partial()
     .strict(),
   incidencia: z.enum(['alta', 'media', 'baixa']).nullable(),
-  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional() }),
+  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional() }),
+  tiposPeriodo: z.enum(['semana', 'mes', 'tudo']),
   simulado: z.object({
     titulo: z.string().max(200),
     data: dia,
@@ -481,6 +485,8 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   lidar(CANAIS.painelDesempenho, (_e, f) => painelDesempenho(b, agora(), f === undefined || f === null ? undefined : formato.parse(f)))
   lidar(CANAIS.painelErros, () => painelErros(b, agora()))
   lidar(CANAIS.painelJornada, () => painelJornada(b, agora()))
+  lidar(CANAIS.painelTipos, (_e, p) => painelTipos(b, esquemas.tiposPeriodo.parse(p), agora()))
+  lidar(CANAIS.reforcosAbertos, () => listarReforcosAbertos(b, agora()))
   lidar(CANAIS.notasCorteListar, () => listarNotasCorte(b))
   lidar(CANAIS.notaCorteSalvar, (_e, p) => salvarNotaCorte(b, esquemas.notaCorte.parse(p), agora()))
   lidar(CANAIS.notaCorteExcluir, (_e, id) => excluirNotaCorte(b, esquemas.id.parse(id)))

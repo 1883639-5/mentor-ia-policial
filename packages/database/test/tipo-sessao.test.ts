@@ -1,7 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import { MIGRACOES } from '../src/migrador'
-import { abrirBanco, aplicarSeed, migrar, registrarBateria, registrarBloco, registrarTempo, type Banco, type Edital, type EntradaBateria } from '../src/index'
+import {
+  abrirBanco,
+  aplicarSeed,
+  listarReforcosAbertos,
+  listarSessoesDoDia,
+  migrar,
+  painelTipos,
+  registrarBateria,
+  registrarBloco,
+  registrarTempo,
+  type Banco,
+  type Edital,
+  type EntradaBateria,
+  type PeriodoTipos
+} from '../src/index'
 
 // Desenho 2026-12-19, seção 6: o tipo de estudo é gravado em toda sessão
 let b: Banco
@@ -118,6 +132,37 @@ describe('tipo gravado por quem cria a sessão', () => {
     const id = card({ kind: 'reinforcement', ...o })
     await expect(registrarBloco(b, { itemId: id, minutos: 20, terminou: false }, AGORA)).rejects.toThrow(/já expirou/)
     expect(sessoes()).toHaveLength(0)
+  })
+})
+
+describe('consultas', () => {
+  it('só os reforços abertos, por prazo, com o que falta', async () => {
+    const depois = card({ kind: 'reinforcement', expira: mais(72), topicoId: 't1' })
+    const antes = card({ kind: 'reinforcement', expira: mais(24), status: 'adiado' })
+    card({ kind: 'reinforcement', status: 'concluido' })
+    card({ kind: 'reinforcement', status: 'expirado' })
+    card({ kind: 'reinforcement', expira: mais(-1) })
+    card()
+    await registrarBloco(b, { itemId: depois, minutos: 20, terminou: false }, AGORA)
+    expect(await listarReforcosAbertos(b, AGORA)).toEqual([
+      { itemId: antes, disciplinaId: 'portugues', topico: null, nivel: 'intenso', faltaMin: 30, expiraEm: mais(24) },
+      { itemId: depois, disciplinaId: 'portugues', topico: 't1', nivel: 'intenso', faltaMin: 10, expiraEm: mais(72) }
+    ])
+  })
+  it('tempo por tipo: a semana começa na segunda e o mês passado só entra em tudo', async () => {
+    const em = (iso: string, tipo: 'teoria' | 'revisao' | 'lei_seca') => registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: iso, tipo }, AGORA)
+    await em(AGORA.replace('13:00', '12:00'), 'teoria') // hoje, segunda 14/12
+    await em('2026-12-13T13:00:00.000Z', 'revisao') // domingo, semana anterior
+    await em('2026-11-30T13:00:00.000Z', 'lei_seca') // mês passado
+    const linhas = async (p: PeriodoTipos) => (await painelTipos(b, p, AGORA)).linhas.map((l) => l.linha).sort()
+    expect(await linhas('semana')).toEqual(['teoria'])
+    expect(await linhas('mes')).toEqual(['revisao', 'teoria'])
+    expect(await linhas('tudo')).toEqual(['lei_seca', 'revisao', 'teoria'])
+    expect((await painelTipos(b, 'tudo', AGORA)).totalMin).toBe(90)
+  })
+  it('a sessão do dia traz o tipo', async () => {
+    await registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: mais(-1), tipo: 'mapeamento' }, AGORA)
+    expect((await listarSessoesDoDia(b, '2026-12-14'))[0]!.tipo).toBe('mapeamento')
   })
 })
 

@@ -24,6 +24,7 @@ import {
   type ModoPlano,
   type SessaoCiclo,
   estadoReforco,
+  type NivelReforco,
   type TipoAtividade,
   type TipoSessao
 } from '@pf/core-engine'
@@ -463,6 +464,23 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   const voltaFechada = item.volta !== null ? await avancarSeFechada(b, agora) : false
   await avaliarModoAtraso(b, agora)
   return { sessaoId, ...resultado, voltaFechada }
+}
+
+export type ReforcoAberto = { itemId: string; disciplinaId: string; topico: string | null; nivel: NivelReforco; faltaMin: number; expiraEm: string }
+
+/** Reforços que ainda podem receber tempo (6.15), o que vence primeiro na frente. */
+export async function listarReforcosAbertos(b: Banco, agora: string): Promise<ReforcoAberto[]> {
+  const linhas = b.raw
+    .prepare(
+      `select m.id as itemId, m.discipline_id as disciplinaId, t.titulo as topico, m.reinforcement_level as nivel,
+              m.duration_min - coalesce(m.concluido_min, 0) as faltaMin, m.expires_at as expiraEm
+         from meta_items m left join topics t on t.id = m.topic_id
+        where m.kind = 'reinforcement' and m.status in ('pendente', 'adiado')
+        order by m.expires_at, m.id`
+    )
+    .all() as ReforcoAberto[]
+  // as linhas do node:sqlite não têm protótipo; a cópia deixa o objeto comum
+  return linhas.filter((r) => !estadoReforco(r.expiraEm, agora).expirado).map((r) => ({ ...r }))
 }
 
 /** Desfaz o registro de um card: apaga as sessões e a sobra e devolve o card a pendente. */

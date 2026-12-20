@@ -236,6 +236,7 @@ export type SessaoListada = {
   formato: Formato
   simuladoId: string | null
   simuladoTitulo: string | null
+  tipo: TipoSessao | null
 }
 
 export async function listarSessoesDoDia(b: Banco, dia: string): Promise<SessaoListada[]> {
@@ -252,7 +253,8 @@ export async function listarSessoesDoDia(b: Banco, dia: string): Promise<SessaoL
       brancos: studySessions.blank,
       formato: studySessions.formato,
       simuladoId: studySessions.simuladoId,
-      simuladoTitulo: simulados.titulo
+      simuladoTitulo: simulados.titulo,
+      tipo: studySessions.tipo
     })
     .from(studySessions)
     .innerJoin(disciplines, eq(disciplines.id, studySessions.disciplineId))

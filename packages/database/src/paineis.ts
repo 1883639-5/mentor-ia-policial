@@ -11,8 +11,10 @@ import {
   sequenciaDeEstudo,
   serieSemanal,
   somarDias,
+  tempoPorTipo,
   variacaoPP,
   type Causa,
+  type TipoSessao,
   type Formato,
   type PadraoDeErros,
   type Prontidao
@@ -210,7 +212,21 @@ export async function painelJornada(b: Banco, agora: string): Promise<PainelJorn
 
 // ---------- Favoritas (4.9) ----------
 
-export type Favorita = { id: string; tipo: string; disciplina: string; topico: string | null; bizu: string | null; etiquetas: string[]; data: string }
+// ---------- tempo por tipo de estudo ----------
+
+export type PeriodoTipos = 'semana' | 'mes' | 'tudo'
+
+export type PainelTipos = { periodo: PeriodoTipos; totalMin: number; linhas: ReturnType<typeof tempoPorTipo> }
+
+export async function painelTipos(b: Banco, periodo: PeriodoTipos, agora: string): Promise<PainelTipos> {
+  const hoje = diaDeEstudo(agora)
+  const desde = periodo === 'semana' ? inicioDaSemana(hoje) : periodo === 'mes' ? `${hoje.slice(0, 7)}-01` : ''
+  const sessoes = b.raw.prepare('select source, tipo, duration_min as minutos, correct from study_sessions where dia_estudo >= ?').all(desde) as { source: string; tipo: TipoSessao | null; minutos: number; correct: number | null }[]
+  const linhas = tempoPorTipo(sessoes.map((s) => ({ source: s.source, tipo: s.tipo, minutos: s.minutos, temPlacar: s.correct !== null })))
+  return { periodo, totalMin: linhas.reduce((a, l) => a + l.minutos, 0), linhas }
+}
+
+export type Favorita ={ id: string; tipo: string; disciplina: string; topico: string | null; bizu: string | null; etiquetas: string[]; data: string }
 
 const limparEtiquetas = (xs: string[]) => [...new Set(xs.map((x) => x.trim().toLowerCase().replace(/^#/, '')).filter(Boolean))]
 
