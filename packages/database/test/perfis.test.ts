@@ -185,6 +185,14 @@ describe('troca de perfil', () => {
     expect(cfg).toMatchObject({ tema: 'claro', cor: 'azul', barraRecolhida: true, onboardingConcluido: false, pastaBackup: '', regua: 0.6 })
   })
 
+  it('versículos ligados por padrão; desligados num concurso, continuam desligados no outro', async () => {
+    const g = await abrir()
+    expect((await lerConfig(g.ativo().banco)).versiculos).toBe(true)
+    await salvarConfig(g.ativo().banco, { versiculos: false })
+    await g.trocar('prf')
+    expect((await lerConfig(g.ativo().banco)).versiculos).toBe(false)
+  })
+
   it('abre de novo no último perfil usado', async () => {
     const g = await abrir()
     await g.trocar('prf')

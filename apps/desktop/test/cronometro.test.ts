@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, destino, doCard, escolherTipo, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 
 // Desenho 2026-12-19, seção 6: o cronômetro também pede o tipo de estudo
 const reforcos = [
@@ -13,6 +13,12 @@ describe('6 Cronômetro e tipo de estudo', () => {
     expect(tipoInicial({ abrirBateria: false })).toBe('teoria')
     expect(tipoInicial({ abrirBateria: true })).toBe('questoes')
     expect(tipoInicial({ tipo: 'revisao', abrirBateria: true })).toBe('revisao')
+  })
+  it('Espaço continua ligando o relógio depois de clicar num tipo, mas não rouba a tecla de campos e botões', () => {
+    expect(espacoLigaRelogio({ tagName: 'DIV' })).toBe(true)
+    expect(espacoLigaRelogio({ tagName: 'INPUT', type: 'radio', checked: true })).toBe(true)
+    expect(espacoLigaRelogio({ tagName: 'INPUT', type: 'radio', checked: false })).toBe(false)
+    for (const e of [{ tagName: 'INPUT', type: 'checkbox', checked: true }, { tagName: 'INPUT', type: 'number' }, { tagName: 'SELECT' }, { tagName: 'BUTTON' }, { tagName: 'TEXTAREA' }]) expect(espacoLigaRelogio(e)).toBe(false)
   })
   it('só Questões e Teste abrem a bateria', () => {
     expect(['questoes', 'teste'].map((t) => abreBateria(t as 'teste'))).toEqual([true, true])

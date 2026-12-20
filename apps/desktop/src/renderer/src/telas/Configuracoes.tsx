@@ -185,6 +185,16 @@ export function Configuracoes() {
             ]}
           />
           <p className="m-0 text-[13px] leading-normal text-mu">Cada cor funciona nos dois temas. A troca vale na hora, para todo o app e para todos os concursos.</p>
+          <Segmentado
+            rotulo="Versículos no cronômetro"
+            valor={config.versiculos ? 'ligado' : 'desligado'}
+            onChange={(v) => void salvarConfig({ versiculos: v === 'ligado' })}
+            opcoes={[
+              { v: 'ligado', r: 'Ligado' },
+              { v: 'desligado', r: 'Desligado' }
+            ]}
+          />
+          <p className="m-0 text-[13px] leading-normal text-mu">Desligado, o Coruja fica só com as frases.</p>
         </div>
       </Cartao>
 

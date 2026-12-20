@@ -123,6 +123,7 @@ const esquemas = {
       reguaMe: z.number().min(0.3).max(0.95),
       tema: z.enum(['escuro', 'claro']),
       cor: z.enum(['amarelo', 'azul']),
+      versiculos: z.boolean(),
       nome: z.string().trim().max(30),
       avatar: z.enum(['pastor', 'onca', 'lobo', 'harpia', 'capivara', 'foto']),
       barraRecolhida: z.boolean(),

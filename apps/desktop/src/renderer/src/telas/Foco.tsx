@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import { TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { EstudoManual } from '../componentes/estudo-manual'
+import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
-import { destino, escolherTipo, trocarMateria } from '../cronometro'
+import { destino, escolherTipo, espacoLigaRelogio, trocarMateria } from '../cronometro'
 import { Botao, Cartao, Kbd, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, decorridoMs, useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
@@ -89,7 +90,7 @@ export function Foco() {
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       const alvoEl = e.target as HTMLElement
-      if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(alvoEl.tagName)) {
+      if (e.code === 'Space' && espacoLigaRelogio(alvoEl as HTMLInputElement)) {
         e.preventDefault()
         iniciarOuPausar()
       }
@@ -243,6 +244,8 @@ export function Foco() {
             </div>
           ))}
         </Cartao>
+
+        <PalavraDoCoruja registros={resumo?.sessoesHoje.length} />
       </aside>
       {manual && <EstudoManual onFechar={() => setManual(false)} onSalvo={() => setManual(false)} />}
     </div>

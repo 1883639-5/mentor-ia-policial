@@ -26,6 +26,8 @@ export const CONFIG_PADRAO = {
   /** SPEC 8: cor da interface; vale nos dois temas e em todos os perfis */
   cor: 'amarelo' as 'amarelo' | 'azul',
   barraRecolhida: false,
+  /** da pessoa: a palavra do Coruja no cronômetro também traz versículos (Bíblia Livre) */
+  versiculos: true,
   // SPEC 4.14 e 4.15 — da pessoa: acompanham a troca de concurso
   nome: '',
   avatar: 'onca' as 'pastor' | 'onca' | 'lobo' | 'harpia' | 'capivara' | 'foto',
