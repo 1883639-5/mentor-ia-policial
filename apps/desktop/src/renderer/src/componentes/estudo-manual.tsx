@@ -1,10 +1,13 @@
-// Lançamento manual de estudo feito fora do computador (tablet, papel, aula). Só tempo; para questões, use "Registrar bateria".
+// Lançamento manual de estudo feito fora do computador (tablet, papel, aula). Só tempo, com o tipo de estudo;
+// para questões, use "Registrar bateria".
 import { useEffect, useMemo, useState } from 'react'
+import { TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
 import type { DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { deCampo, horas, paraCampo } from '../formato'
 import { useEstado } from '../estado'
 import { Modal } from './modal'
+import { CampoReforco, SeletorTipo, useReforcosAbertos } from './seletor-tipo'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 
 const RAPIDOS = [30, 45, 60, 90, 120]
@@ -19,23 +22,38 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const [tipo, setTipo] = useState<TipoSessao>('teoria')
+  const [reforcoId, setReforcoId] = useState('')
+  const { reforcos, reler } = useReforcosAbertos()
+  const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === disciplinaId)
+  const reforco = tipo === 'reforco' ? (daMateria.find((r) => r.itemId === reforcoId) ?? daMateria[0]) : undefined
+  const semReforco = reforcos !== null && daMateria.length === 0
+
+  // o reforço é de uma matéria: ao trocar de matéria (ou se ele expirar), o tipo volta a Teoria
+  useEffect(() => {
+    if (semReforco && tipo === 'reforco') setTipo('teoria')
+  }, [semReforco, tipo])
 
   useEffect(() => {
     void pf('editalProgresso').then((ds) => setTopicos(ds.find((d) => d.id === disciplinaId)?.topicos ?? []))
   }, [disciplinaId])
 
-  const valido = !!disciplinaId && duracao >= 1 && !!quando
+  const valido = !!disciplinaId && duracao >= 1 && !!quando && (tipo !== 'reforco' || !!reforco)
   const salvar = () => {
     if (salvando || !valido) return
     setSalvando(true)
     setErro(null)
-    pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm: deCampo(quando), source: 'manual' })
+    const iniciadaEm = deCampo(quando)
+    const gravar: Promise<unknown> = reforco
+      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual' })
+      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo })
+    gravar
       .then(() => {
         avisar('ok', `Estudo de ${horas(duracao)} lançado.`)
         void recarregar()
         onSalvo()
       })
-      .catch((e: Error) => (setErro(e.message), setSalvando(false)))
+      .catch((e: Error) => (setErro(e.message), setSalvando(false), reler()))
   }
   const rotulo = 'flex flex-col gap-1.5 text-[13px] text-mu'
 
@@ -48,10 +66,11 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         className="flex flex-col gap-4"
       >
         <p className="m-0 -mt-1 text-[13px] leading-normal text-mu">Para o que você estudou fora do computador: tablet, papel, aula. Entra no tempo do dia e da semana, na data em que aconteceu.</p>
+        <SeletorTipo tipos={TIPOS_MANUAIS} valor={tipo} onChange={setTipo} desligados={semReforco ? ['reforco'] : []} />
         <div className="grid grid-cols-2 gap-3">
           <label className={rotulo}>
             Disciplina
-            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'h-[38px]')}>
+            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''), setReforcoId(''), tipo === 'reforco' && setTipo('teoria'))} className={cx(campoBase, 'h-[38px]')}>
               {disciplinas.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nome}
@@ -59,17 +78,21 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
               ))}
             </select>
           </label>
-          <label className={rotulo}>
-            Tópico (opcional)
-            <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px] disabled:opacity-60')}>
-              <option value="">Sem tópico</option>
-              {topicos.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.titulo}
-                </option>
-              ))}
-            </select>
-          </label>
+          {reforco ? (
+            <CampoReforco reforcos={daMateria} valor={reforco.itemId} onChange={setReforcoId} />
+          ) : (
+            <label className={rotulo}>
+              Tópico (opcional)
+              <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px] disabled:opacity-60')}>
+                <option value="">Sem tópico</option>
+                {topicos.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.titulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className={rotulo}>
             Quando estudei (início)
             <input type="datetime-local" value={quando} max={agora} onChange={(e) => e.target.value && setQuando(e.target.value)} className={cx(campoBase, 'num')} />
@@ -86,6 +109,9 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
             </button>
           ))}
         </div>
+        {reforco && (
+          <p className="m-0 text-xs text-mu">{duracao < reforco.faltaMin ? `Vão faltar ${reforco.faltaMin - duracao} min; o prazo do reforço não muda.` : 'Com este tempo, o reforço fica concluído.'}</p>
+        )}
         <button type="button" onClick={() => (onFechar(), navegar('bateria'))} className="cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-fed-tx underline">
           Resolveu questões? Registre como bateria, com placar e causas dos erros.
         </button>
