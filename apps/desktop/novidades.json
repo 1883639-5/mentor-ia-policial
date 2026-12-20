@@ -17,6 +17,10 @@
       {
         "tipo": "correcao",
         "texto": "Histórico: excluir uma sessão ou mudar a duração dela agora atualiza o card. Um reforço que deixa de estar feito volta a ficar aberto ou, com o prazo vencido, vira expirado; o app avisa antes."
+      },
+      {
+        "tipo": "correcao",
+        "texto": "Excluir ou corrigir uma bateria ou um simulado não apaga mais o reforço que você já tinha: ele volta a ser como era, com o tempo que você já registrou."
       }
     ]
   },

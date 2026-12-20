@@ -31,7 +31,7 @@ import {
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, metaDaSemana, parametrosDe, topicosParaMeta, verificarPrazos, type ItemSemana, type Semana } from './motor'
+import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, metaDaSemana, parametrosDe, semASessao, topicosParaMeta, verificarPrazos, type ItemSemana, type Semana } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { lerConfig, lerDisponibilidade, validarDuracao, validarNaoFuturo } from './repositorios'
 import { metaItems, planejamentos, studySessions } from './schema'
@@ -531,7 +531,7 @@ export type EfeitoNoCard = 'reabre' | 'expira' | null
 
 /** O que vai acontecer com o card da sessão; `nova` nula = a sessão será excluída. Não grava nada. */
 function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number; iniciadaEm: string } | null, agora: string) {
-  const s = b.raw.prepare('select meta_item_id as item, duration_min as dur, started_at as ini from study_sessions where id = ?').get(sessaoId) as { item: string | null; dur: number; ini: string } | undefined
+  const s = b.raw.prepare('select meta_item_id as item, duration_min as dur, started_at as ini, correct from study_sessions where id = ?').get(sessaoId) as { item: string | null; dur: number; ini: string; correct: number | null } | undefined
   if (!s?.item || nova?.duracaoMin === s.dur) return null
   const item = b.raw.prepare('select * from meta_items where id = ?').get(s.item) as Linha | undefined
   if (!item) return null
@@ -551,16 +551,20 @@ function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number;
   let reabre = r.reabre
   let expira = false
   if (reabre && item.kind === 'reinforcement') {
-    expira = item.expires_at !== null && estadoReforco(item.expires_at, agora).expirado
-    // 6.2: um reforço aberto por tópico; o que a própria sessão gerou sai junto com ela
-    const outroAberto = b.raw
-      .prepare("select 1 from meta_items where kind = 'reinforcement' and status = 'pendente' and id <> ? and discipline_id = ? and topic_id is ? and origem_session_id is not ?")
-      .get(item.id, item.discipline_id, item.topic_id, sessaoId)
-    if (!expira && outroAberto) reabre = false
+    // o prazo que vale é o que sobra sem o pedido desta sessão
+    const prazo = semASessao(b, item.id, sessaoId).expiresAt
+    expira = prazo !== null && estadoReforco(prazo, agora).expirado
+    // 6.2: um reforço aberto por tópico; o que só a própria sessão pediu sai junto com ela
+    const outros = b.raw
+      .prepare("select id from meta_items where kind = 'reinforcement' and status = 'pendente' and id <> ? and discipline_id = ? and topic_id is ?")
+      .all(item.id, item.discipline_id, item.topic_id) as { id: string }[]
+    if (!expira && outros.some((o) => semASessao(b, o.id, sessaoId).resta)) reabre = false
   } else if (reabre && sobraMexida(b, item.id)) reabre = false
 
   const fim = new Date(Math.min(Date.parse(agora), Date.parse(nova?.iniciadaEm ?? s.ini) + (nova?.duracaoMin ?? 0) * 60_000)).toISOString()
-  const conclui = r.conclui && (item.status === 'pendente' || item.status === 'adiado') && (item.expires_at === null || fim <= item.expires_at)
+  // o reforço de uma bateria editada só se fecha depois de reavaliada (fecharReforcos)
+  const depoisDaBateria = item.kind === 'reinforcement' && s.correct !== null
+  const conclui = r.conclui && !depoisDaBateria && (item.status === 'pendente' || item.status === 'adiado') && (item.expires_at === null || fim <= item.expires_at)
   return { item, feitoMin: r.feitoMin, reabre, expira: reabre && expira, conclui, fim }
 }
 
@@ -568,7 +572,7 @@ function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number;
  * Chamada antes de excluir ou regravar a sessão, dentro da mesma transação.
  * Devolve o card mexido, para `depoisDoEstorno`.
  */
-export function estornarSessao(b: Banco, sessaoId: string, nova: { duracaoMin: number; iniciadaEm: string } | null, agora: string): { volta: number | null } | null {
+export function estornarSessao(b: Banco, sessaoId: string, nova: { duracaoMin: number; iniciadaEm: string } | null, agora: string): { id: string; volta: number | null } | null {
   const p = planejarEstorno(b, sessaoId, nova, agora)
   if (!p) return null
   const { item, feitoMin } = p

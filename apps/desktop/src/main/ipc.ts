@@ -344,7 +344,10 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
     return { ...s, reforcos }
   })
   lidar(CANAIS.simuladoListar, () => listarSimulados(b))
-  lidar(CANAIS.simuladoExcluir, (_e, id) => excluirSimulado(b, esquemas.id.parse(id)))
+  lidar(CANAIS.simuladoExcluir, async (_e, id) => {
+    await excluirSimulado(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+  })
   lidar(CANAIS.briefing, () => resumoBriefing(b, agora()))
   lidar(CANAIS.semanaLer, () => lerSemanaCompleta(b, agora()))
   lidar(CANAIS.metaRegerar, async () => {

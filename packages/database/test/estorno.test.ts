@@ -5,6 +5,10 @@ import {
   aplicarSeed,
   editarSessao,
   excluirSessao,
+  excluirSimulado,
+  lancarSimulado,
+  reforcoDaBateria,
+  reforcosDoSimuladoGravado,
   ligarBateria,
   migrar,
   preverEstorno,
@@ -190,5 +194,143 @@ describe('preverEstorno avisa antes, sem gravar', () => {
     expect(await preverEstorno(b, s, 10, mais(49))).toEqual({ efeito: 'expira' })
     expect(ler(id)).toMatchObject({ status: 'concluido', feito: 30 })
     expect(infracoes()).toBe(0)
+  })
+})
+
+// 6.2 e 6.15: excluir ou editar a bateria desfaz só o que ela pediu ao reforço
+describe('reforço fundido sobrevive à bateria excluída', () => {
+  // 50%: reforço brando, prazo longo; 0%: intenso, prazo curto
+  const fraca = { certas: 13, erradas: 3, brancos: 4 }
+  const pessima = { certas: 5, erradas: 5, brancos: 10 }
+  const placar = (p: { certas: number; erradas: number; brancos: number }) => ({ disciplinaId: 'portugues', topicoId: 't1', ...p, revisouAntes: false, gabarito: 'ao_final' as const, causas: p.erradas ? { desconhecimento: p.erradas } : {}, duracaoMin: 20 })
+  const bateria = async (p: { certas: number; erradas: number; brancos: number }, quando: string, duracaoMin = 20) => {
+    const s = await registrarBateria(b, { ...placar(p), duracaoMin, iniciadaEm: quando }, quando)
+    await reforcoDaBateria(b, s.id, quando)
+    return s.id
+  }
+  const reforcos = () =>
+    b.raw.prepare("select id, reinforcement_level as nivel, duration_min as previsto, expires_at as expira, concluido_min as feito, status, origem_session_id as origem from meta_items where kind = 'reinforcement'").all() as {
+      id: string
+      nivel: string
+      previsto: number
+      expira: string
+      feito: number | null
+      status: string
+      origem: string | null
+    }[]
+  const unico = () => {
+    const r = reforcos()
+    expect(r).toHaveLength(1)
+    return { ...r[0]! }
+  }
+
+  it('EX-72: excluir a bateria nova devolve o reforço antigo como era, com o tempo registrado', async () => {
+    const a = await bateria(fraca, AGORA)
+    await registrar(unico().id, 5)
+    const antes = unico()
+    const nova = await bateria(pessima, mais(1))
+    expect(unico().nivel).not.toBe(antes.nivel)
+    await excluirSessao(b, nova, mais(1))
+    expect(unico()).toEqual(antes)
+    expect(antes.origem).toBe(a)
+  })
+
+  it('excluir a bateria antiga deixa o reforço só com o que a nova pediu', async () => {
+    const antiga = await bateria(pessima, AGORA)
+    const nova = await bateria(fraca, mais(1))
+    const intenso = unico()
+    await excluirSessao(b, antiga, mais(1))
+    const r = unico()
+    expect(r).toMatchObject({ id: intenso.id, origem: nova, status: 'pendente' })
+    expect(r.nivel).not.toBe(intenso.nivel)
+    expect(r.expira > intenso.expira).toBe(true)
+  })
+
+  it('a única bateria leva o reforço junto, mesmo com tempo registrado', async () => {
+    const a = await bateria(fraca, AGORA)
+    await registrar(unico().id, 5)
+    await excluirSessao(b, a, AGORA)
+    expect(reforcos()).toHaveLength(0)
+  })
+
+  it('bateria feita no próprio reforço, que o agrava, também volta atrás', async () => {
+    await bateria(fraca, AGORA)
+    const antes = unico()
+    const nova = await bateria(pessima, mais(1))
+    await ligarBateria(b, { itemId: antes.id, minutos: 20, sessaoId: nova }, mais(1))
+    await excluirSessao(b, nova, mais(1))
+    expect(unico()).toEqual(antes)
+  })
+
+  it('se o tempo já cobre o reforço que voltou ao normal, ele é concluído', async () => {
+    await bateria(fraca, AGORA)
+    const antes = unico()
+    const nova = await bateria(pessima, mais(1))
+    await registrar(antes.id, antes.previsto)
+    expect(unico().status).toBe('pendente')
+    await excluirSessao(b, nova, mais(1))
+    expect(unico()).toMatchObject({ status: 'concluido', feito: antes.previsto, previsto: antes.previsto })
+  })
+
+  it('reforço fundido antes desta versão não some', async () => {
+    await bateria(fraca, AGORA)
+    const nova = await bateria(pessima, mais(1))
+    b.raw.prepare('update meta_items set gatilhos_json = null').run()
+    await excluirSessao(b, nova, mais(1))
+    expect(unico()).toMatchObject({ status: 'pendente', origem: null })
+  })
+
+  it('editar a bateria nova para um bom placar devolve o reforço como era', async () => {
+    await bateria(fraca, AGORA)
+    await registrar(unico().id, 5)
+    const antes = unico()
+    const nova = await bateria(pessima, mais(1))
+    await editarSessao(b, nova, { certas: 20, erradas: 0, brancos: 0, causas: {} }, mais(1))
+    expect(unico()).toEqual(antes)
+  })
+
+  it('editar a única bateria mantém o tempo já registrado no reforço refeito', async () => {
+    const a = await bateria(fraca, AGORA)
+    await registrar(unico().id, 5)
+    await editarSessao(b, a, pessima.erradas ? { certas: 5, erradas: 5, brancos: 10, causas: { desconhecimento: 5 } } : {}, mais(1))
+    expect(unico()).toMatchObject({ status: 'pendente', feito: 5, origem: a })
+  })
+
+  it('editar a única bateria para um bom placar tira o reforço', async () => {
+    const a = await bateria(fraca, AGORA)
+    await editarSessao(b, a, { certas: 20, erradas: 0, brancos: 0, causas: {} }, mais(1))
+    expect(reforcos()).toHaveLength(0)
+  })
+
+  it('o aviso olha o prazo que sobra sem a bateria excluída', async () => {
+    await bateria(fraca, AGORA)
+    const antes = unico()
+    const nova = await bateria(pessima, mais(1), 30)
+    await ligarBateria(b, { itemId: antes.id, minutos: 30, sessaoId: nova }, mais(1))
+    // venceu o prazo curto da bateria nova, mas não o do reforço que já existia
+    const depoisDoCurto = new Date(Date.parse(unico().expira) + H).toISOString()
+    expect(await preverEstorno(b, nova, null, depoisDoCurto)).toEqual({ efeito: 'reabre' })
+    await excluirSessao(b, nova, depoisDoCurto)
+    expect(unico()).toEqual(antes)
+    expect(infracoes()).toBe(0)
+  })
+
+  it('aumentar a duração da bateria feita no reforço não cria um segundo', async () => {
+    await bateria(fraca, AGORA)
+    const nova = await bateria(pessima, mais(1), 10)
+    const { id, previsto } = unico()
+    await ligarBateria(b, { itemId: id, minutos: 10, sessaoId: nova }, mais(1))
+    await editarSessao(b, nova, { duracaoMin: previsto }, mais(1))
+    expect(unico()).toMatchObject({ id, status: 'concluido', feito: previsto })
+  })
+
+  it('excluir um simulado não leva o reforço que já existia', async () => {
+    const s = await registrarBateria(b, { ...placar(fraca), topicoId: null }, AGORA)
+    await reforcoDaBateria(b, s.id, AGORA)
+    const antes = unico()
+    const sim = await lancarSimulado(b, { titulo: 'S1', data: '2026-12-14', linhas: [{ disciplinaId: 'portugues', certas: 2, erradas: 8, brancos: 0 }] }, mais(1))
+    await reforcosDoSimuladoGravado(b, sim.id, mais(1))
+    await excluirSimulado(b, sim.id, mais(1))
+    expect(unico()).toEqual(antes)
   })
 })

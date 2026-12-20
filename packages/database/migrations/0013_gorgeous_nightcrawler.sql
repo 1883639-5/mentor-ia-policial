@@ -1,0 +1,1 @@
+ALTER TABLE `meta_items` ADD `gatilhos_json` text;

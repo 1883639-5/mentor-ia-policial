@@ -189,7 +189,9 @@ export const metaItems = sqliteTable(
     /** SPEC 6.23: tempo somado pelo mentor, fora do limite da semana */
     extra: integer('extra', { mode: 'boolean' }).notNull().default(false),
     /** SPEC 6.25: bloco criado por um desafio */
-    desafioId: text('desafio_id')
+    desafioId: text('desafio_id'),
+    /** SPEC 6.2: reforço — o que cada bateria pediu; nulo nos criados antes desta coluna */
+    gatilhosJson: text('gatilhos_json')
   },
   (t) => [
     index('meta_items_meta').on(t.metaId),

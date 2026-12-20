@@ -94,7 +94,7 @@ export function Historico() {
   const excluir = (i: ItemHistorico) => {
     const p = i.tipo === 'simulado' ? pf('simuladoExcluir', i.id) : pf('sessaoExcluir', i.id)
     void p
-      .then(() => (avisar('ok', i.tipo === 'simulado' ? 'Simulado excluído.' : i.tipo === 'bateria' ? 'Bateria excluída. O reforço e o Falso Domínio que ela gerou também saíram.' : 'Tempo de estudo excluído.'), setExcluindo(null), carregar(), recarregar()))
+      .then(() => (avisar('ok', i.tipo === 'simulado' ? 'Simulado excluído.' : i.tipo === 'bateria' ? 'Bateria excluída. O que ela tinha gerado de reforço e Falso Domínio foi desfeito.' : 'Tempo de estudo excluído.'), setExcluindo(null), carregar(), recarregar()))
       .catch((e: Error) => avisar('erro', e.message))
   }
 
@@ -242,7 +242,7 @@ function textoEdicao(r: ResultadoEdicao): string {
   if (r.falsoDominio) partes.push(r.falsoDominio.tipo === 'rebaixar' ? `Falso Domínio em ${r.falsoDominio.disciplina}: nível ${r.falsoDominio.de} → ${r.falsoDominio.para}.` : `Nível de ${r.falsoDominio.disciplina} recuperado (${r.falsoDominio.de} → ${r.falsoDominio.para}).`)
   else if (r.desfez.falsoDominio) partes.push('O Falso Domínio dessa bateria foi desfeito.')
   if (r.reforco) partes.push(`Reforço ${NOME_NIVEL[r.reforco.nivel].toLowerCase()} na Semana.`)
-  else if (r.desfez.reforco) partes.push('O reforço pendente saiu.')
+  else if (r.desfez.reforco) partes.push('O reforço que ela pedia foi desfeito.')
   return partes.join(' ')
 }
 
@@ -278,7 +278,7 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
       {confirmando && (
         <div role="alertdialog" aria-label="Confirmar exclusão" className="an-veu flex flex-wrap items-center gap-2.5 rounded-b-[10px] border-t border-bd bg-al-bg px-3.5 py-2.5">
           <span className="min-w-[240px] flex-1 text-[13px]">
-            {i.tipo === 'bateria' ? 'Excluir esta bateria? O reforço pendente e o Falso Domínio que ela gerou também saem.' : i.tipo === 'simulado' ? 'Excluir o simulado? Os reforços pendentes dele também saem.' : 'Excluir este tempo de estudo?'}
+            {i.tipo === 'bateria' ? 'Excluir esta bateria? O reforço que ela pediu e o Falso Domínio que ela gerou são desfeitos.' : i.tipo === 'simulado' ? 'Excluir o simulado? O que ele pediu de reforço é desfeito.' : 'Excluir este tempo de estudo?'}
             {i.tipo !== 'simulado' && <AvisoDoCard id={i.id} duracaoMin={null} className="mt-1 block" />}
           </span>
           <Botao tamanho="sm" onClick={aoCancelar}>
@@ -469,7 +469,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
                 O que muda ao salvar
               </h3>
               {previa && <Mudancas p={previa} reguaMe={config?.reguaMe ?? 0.7} />}
-              <span className="text-xs leading-normal text-mu">Reforço pendente desta bateria é refeito com os números novos; reforço já feito só muda se você alterar a duração. Se ela disparou um Falso Domínio, ele é desfeito e avaliado de novo.</span>
+              <span className="text-xs leading-normal text-mu">O que esta bateria pediu de reforço é refeito com os números novos; reforço já feito só muda se você alterar a duração. Se ela disparou um Falso Domínio, ele é desfeito e avaliado de novo.</span>
             </section>
           </>
         )}

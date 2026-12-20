@@ -1,7 +1,7 @@
 // SPEC 4.10 — Histórico de estudos: listagem com filtros e edição de baterias e tempos.
 import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, resumirHistorico, validarCausas, type Causa, type Formato, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { disciplinasComPeso, parametrosDe, reforcoDaBateria, type ReforcoCriado } from './motor'
+import { disciplinasComPeso, fecharReforcos, parametrosDe, reforcoDaBateria, retirarPedidos, type ReforcoCriado } from './motor'
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
 import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { desfazerMudancaDaSessao, validarDuracao, type Gabarito } from './repositorios'
@@ -243,12 +243,15 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
   const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
 
   let card: { volta: number | null } | null = null
+  const reforcos: string[] = []
   await b.transacao(async () => {
-    if (n.bateria) {
-      desfazerMudancaDaSessao(b, [id])
-      b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
-    }
+    if (n.bateria) desfazerMudancaDaSessao(b, [id])
     card = estornarSessao(b, id, { duracaoMin: n.duracaoMin, iniciadaEm: n.iniciadaEm }, agora)
+    if (n.bateria) {
+      reforcos.push(...retirarPedidos(b, id, agora))
+      const ligado = b.raw.prepare('select meta_item_id as item from study_sessions where id = ?').get(id) as { item: string | null }
+      if (ligado.item) reforcos.push(ligado.item)
+    }
     b.raw
       .prepare('update study_sessions set discipline_id = ?, topic_id = ?, started_at = ?, dia_estudo = ?, duration_min = ? where id = ?')
       .run(n.disciplinaId, n.topicoId, n.iniciadaEm, diaDeEstudo(n.iniciadaEm), n.duracaoMin, id)
@@ -274,6 +277,8 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
     const fd = ultima ? await falsoDominioDaBateria(b, ultima, agora) : null
     if (d === n.disciplinaId) falsoDominio = fd
   }
+  // só agora: o reforço que a bateria ainda pede foi reaproveitado, com o tempo que já tinha
+  await b.transacao(async () => fecharReforcos(b, reforcos, agora))
   return { desfez: { reforco: geradoReforco, falsoDominio: geradoFD }, reforco: falsoDominio?.reforco ?? reforco, falsoDominio }
 }
 

@@ -177,7 +177,7 @@ describe('6.8 lançamento de simulado', () => {
 
   it('excluir o simulado apaga as sessões dele', async () => {
     const r = await lancarSimulado(b, { titulo: 'X', data: '2026-12-13', linhas }, AGORA)
-    await excluirSimulado(b, r.id)
+    await excluirSimulado(b, r.id, AGORA)
     expect(b.raw.prepare('select count(*) as n from study_sessions').get()).toEqual({ n: 0 })
   })
 })

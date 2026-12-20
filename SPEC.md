@@ -535,9 +535,10 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
   - **Card de atividade** só reabre se não sobrar nenhuma sessão nele. A continuação intacta sai; se ela já foi movida ou registrada, o card continua concluído.
   - Card pendente cujo tempo, depois de editado, passa a cobrir a duração é concluído (reforço, só se a sessão terminou dentro do prazo).
   - Divisa e brasão já ganhos não se perdem; o contador das trilhas acompanha o card.
+- **Bateria excluída ou editada e o reforço** (`meta_items.gatilhos_json` guarda o que cada bateria pediu, como se fosse o único pedido): o que ela pediu sai do reforço aberto, que volta a ter o maior nível, a duração dele e o menor prazo dos pedidos que restam, mantendo o tempo registrado; ajuste feito no card pelo usuário fica. Sem pedido nenhum, o reforço sai (na edição, só se os números novos não pedirem outro). O que volta a caber no tempo registrado é concluído. Reforço feito ou expirado não muda. Vale também para excluir simulado. Reforço criado antes desta regra e já fundido não é apagado: fica como está.
 - **Editar** (duração, tipo, tópico, material) passa pela trava didática (6.5); **excluir** vale só para card do Mentor que não seja reforço, não esteja concluído e não tenha sessão.
 - EX-20: Teoria 60, registra 45 e "Parei no meio" → concluído com 45 e sobra de 15 na bandeja. EX-21: registra 50 → sem sobra (10 < 15). EX-22: Reforço intenso (30 min) registra 20 → pendente com 10 min e o mesmo prazo.
-- EX-69: Reforço intenso (30 min) concluído por uma sessão de 30; exclui a sessão no prazo → pendente, com os 30 min e o mesmo prazo. EX-70: o mesmo com o prazo vencido → `expirado`, com infração. EX-71: registros de 20 e de 10; editar o de 20 para 5 → pendente, faltando 15.
+- EX-69: Reforço intenso (30 min) concluído por uma sessão de 30; exclui a sessão no prazo → pendente, com os 30 min e o mesmo prazo. EX-70: o mesmo com o prazo vencido → `expirado`, com infração. EX-71: registros de 20 e de 10; editar o de 20 para 5 → pendente, faltando 15. EX-72: reforço Leve com 5 min feitos; uma segunda bateria o leva a Intenso; excluída essa bateria, volta a Leve, com os 5 min e o prazo de antes.
 
 ### 6.16 Planejamento
 

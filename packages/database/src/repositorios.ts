@@ -22,6 +22,7 @@ import { uuidv7 } from './ids'
 import { CONFIG_PADRAO, type Config } from './seed'
 import { pontosSql } from './formato'
 import { depoisDoEstorno, estornarSessao } from './planejamento'
+import { fecharReforcos, retirarPedidos } from './motor'
 import { availability, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
 
 // ---------- configurações ----------
@@ -210,14 +211,15 @@ export function desfazerMudancaDaSessao(b: Banco, sessionIds: string[]): void {
   }
 }
 
-/** Apagar a bateria apaga também o reforço pendente que ela gerou e desfaz a mudança de nível que ela causou (6.3). O card ligado perde o tempo (6.15). */
+/** Apagar a bateria desfaz o que ela pediu de reforço (o que só ela pediu sai) e desfaz a mudança de nível que ela causou (6.3). O card ligado perde o tempo (6.15). */
 export async function excluirSessao(b: Banco, id: string, agora: string): Promise<void> {
   let card: { volta: number | null } | null = null
   await b.transacao(async () => {
     desfazerMudancaDaSessao(b, [id])
-    b.raw.prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").run(id)
     card = estornarSessao(b, id, null, agora)
+    const reforcos = retirarPedidos(b, id, agora)
     await b.orm.delete(studySessions).where(eq(studySessions.id, id))
+    fecharReforcos(b, reforcos, agora)
   })
   if (card) await depoisDoEstorno(b, card, agora)
 }
@@ -368,12 +370,12 @@ export async function listarSimulados(b: Banco): Promise<SimuladoListado[]> {
     .orderBy(desc(simulados.data), desc(simulados.createdAt))
 }
 
-export async function excluirSimulado(b: Banco, id: string): Promise<void> {
+export async function excluirSimulado(b: Banco, id: string, agora: string): Promise<void> {
   await b.transacao(async () => {
-    b.raw
-      .prepare("delete from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id in (select id from study_sessions where simulado_id = ?)")
-      .run(id)
+    const sessoes = b.raw.prepare('select id from study_sessions where simulado_id = ?').all(id) as { id: string }[]
+    const reforcos = sessoes.flatMap((s) => retirarPedidos(b, s.id, agora))
     await b.orm.delete(studySessions).where(eq(studySessions.simuladoId, id))
+    fecharReforcos(b, reforcos, agora)
     await b.orm.delete(simulados).where(eq(simulados.id, id))
   })
 }

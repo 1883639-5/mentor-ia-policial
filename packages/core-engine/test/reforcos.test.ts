@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avaliarReforco, fundirReforco, estadoReforco, reforcosDoSimulado, inicioDaProximaSemanaUTC, PARAMETROS_PADRAO } from '../src/index'
+import { avaliarReforco, fundirReforco, juntarReforcos, estadoReforco, reforcosDoSimulado, inicioDaProximaSemanaUTC, PARAMETROS_PADRAO } from '../src/index'
 
 const P = PARAMETROS_PADRAO
 const H = 3_600_000
@@ -90,5 +90,23 @@ describe('6.8 Reforços do simulado', () => {
       informatica: 'intenso',
       contabilidade: 'intenso'
     })
+  })
+})
+
+describe('SPEC 6.2 — o reforço é a soma do que cada bateria pediu', () => {
+  const leve = { nivel: 'leve', duracaoMin: 15, expiresAt: '2026-12-18T13:00:00.000Z' } as const
+  const intenso = { nivel: 'intenso', duracaoMin: 30, expiresAt: '2026-12-17T13:00:00.000Z' } as const
+
+  it('fica o maior nível, a duração dele e o menor prazo', () => {
+    expect(juntarReforcos([leve, intenso])).toEqual(intenso)
+    expect(juntarReforcos([{ ...leve, expiresAt: '2026-12-16T13:00:00.000Z' }, intenso])).toEqual({ ...intenso, expiresAt: '2026-12-16T13:00:00.000Z' })
+  })
+
+  it('tirando um pedido, sobra o dos outros', () => {
+    expect(juntarReforcos([leve])).toEqual(leve)
+  })
+
+  it('no mesmo nível fica a maior duração', () => {
+    expect(juntarReforcos([intenso, { ...intenso, duracaoMin: 45 }]).duracaoMin).toBe(45)
   })
 })

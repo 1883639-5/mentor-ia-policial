@@ -668,7 +668,7 @@ try {
   verificar((await page.getByText('2 de 2 erros classificados').count()) === 1, 'edição: causas somam as erradas')
   await capturar('02-editar-bateria', false)
   await page.keyboard.press('Control+Enter')
-  await page.getByText('O reforço pendente saiu.').waitFor()
+  await page.getByText('O reforço que ela pedia foi desfeito.').waitFor()
   verificar((await reforcosDe('rlm')) === 0, 'edição: o reforço pendente da bateria saiu')
   const edit = await page.evaluate(() => window.pf.historicoListar({ de: '2020-01-01', ate: '2099-12-31', disciplinaId: 'rlm', tipo: 'bateria' }))
   verificar(edit.ok && edit.valor.itens[0].certas === 17 && edit.valor.itens[0].causas.desconhecimento === 2, 'edição: placar e causas gravados')

@@ -58,6 +58,15 @@ export function fundirReforco(aberto: Reforco | null, novo: NivelReforco, inicio
   return { nivel, duracaoMin: Math.max(aberto.nivel === nivel ? aberto.duracaoMin : 0, regras[nivel].duracaoMin), expiresAt }
 }
 
+/** O reforço que resulta do que cada bateria pediu (cada pedido como se fosse o único): maior nível, a duração dele e o menor prazo. */
+export function juntarReforcos(pedidos: Reforco[]): Reforco {
+  return pedidos.reduce((a, p) => {
+    const nivel = ordem(p.nivel) > ordem(a.nivel) ? p.nivel : a.nivel
+    const duracaoMin = Math.max(...[a, p].filter((x) => x.nivel === nivel).map((x) => x.duracaoMin))
+    return { nivel, duracaoMin, expiresAt: Date.parse(p.expiresAt) < Date.parse(a.expiresAt) ? p.expiresAt : a.expiresAt }
+  })
+}
+
 export type EstadoReforco = { horasRestantes: number; expirando: boolean; noBriefing: boolean; expirado: boolean }
 
 export function estadoReforco(expiresAt: string, agora: string): EstadoReforco {

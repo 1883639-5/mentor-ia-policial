@@ -13,6 +13,7 @@ import {
   diaDeEstudo,
   estadoReforco,
   fundirReforco,
+  juntarReforcos,
   gerarMeta,
   inicioDaProximaSemanaUTC,
   inicioDaSemana,
@@ -26,6 +27,7 @@ import {
   type Formato,
   type NivelMentor,
   type NivelReforco,
+  type Reforco,
   type Parametros,
   type PrioridadeAtraso,
   type TipoAtividade,
@@ -108,7 +110,12 @@ export async function aplicarReforco(
       )
     )
   const aberto = abertos[0]
-  const f = fundirReforco(aberto ? { nivel: aberto.reinforcementLevel!, duracaoMin: aberto.durationMin, expiresAt: aberto.expiresAt! } : null, e.nivel, e.inicioPrazo, (await lerConfig(b)).nivelMentor)
+  const mentor = (await lerConfig(b)).nivelMentor
+  const anteriores = aberto ? pedidosDe(b, lerReforco(b, aberto.id)!) : []
+  // sem pedido nenhum, a bateria que o sustentava está sendo refeita: vale só o que ela pede agora
+  const atual = aberto && anteriores.length ? { nivel: aberto.reinforcementLevel!, duracaoMin: aberto.durationMin, expiresAt: aberto.expiresAt! } : null
+  const f = fundirReforco(atual, e.nivel, e.inicioPrazo, mentor)
+  const gatilhosJson = JSON.stringify([...anteriores, { sessao: e.sessionId, ...fundirReforco(null, e.nivel, e.inicioPrazo, mentor) }])
   if (aberto) {
     // Prazo encurtado: se o reforço estava sem dia (ex.: do simulado) ou agendado depois do novo prazo, vai para hoje.
     const meta = e.agendar ? await metaDaSemana(b, inicioDaSemana(e.agendar)) : null
@@ -120,6 +127,7 @@ export async function aplicarReforco(
         durationMin: f.duracaoMin,
         expiresAt: f.expiresAt,
         origemSessionId: e.sessionId ?? aberto.origemSessionId,
+        gatilhosJson,
         ...(reagendar ? { metaId: meta!.id, scheduledDate: e.agendar, dayOrder: -1 } : {})
       })
       .where(eq(metaItems.id, aberto.id))
@@ -142,9 +150,88 @@ export async function aplicarReforco(
     dayOrder: -1,
     createdAt: agora,
     expiresAt: f.expiresAt,
-    origemSessionId: e.sessionId
+    origemSessionId: e.sessionId,
+    gatilhosJson
   })
   return { id, disciplinaId: e.disciplinaId, nivel: f.nivel, expiresAt: f.expiresAt, novo: true }
+}
+
+// ---------- pedidos de cada bateria (6.2 / 6.15) ----------
+
+/** O que uma bateria pediu a um reforço, como se fosse o único pedido. */
+type Pedido = Reforco & { sessao: string | null }
+
+type LinhaReforco = { id: string; nivel: NivelReforco; duracaoMin: number; expiresAt: string; origem: string | null; status: string; criadoEm: string; gatilhos: string | null }
+
+const COLUNAS_REFORCO = 'id, reinforcement_level as nivel, duration_min as duracaoMin, expires_at as expiresAt, origem_session_id as origem, status, created_at as criadoEm, gatilhos_json as gatilhos'
+
+const lerReforco = (b: Banco, id: string): LinhaReforco | undefined =>
+  b.raw.prepare(`select ${COLUNAS_REFORCO} from meta_items where id = ? and kind = 'reinforcement'`).get(id) as LinhaReforco | undefined
+
+function pedidosDe(b: Banco, r: LinhaReforco): Pedido[] {
+  if (r.gatilhos !== null) return JSON.parse(r.gatilhos) as Pedido[]
+  // anterior à coluna: card que já existia antes da bateria de origem foi fundido, e não dá para separar o que era dela
+  const origem = r.origem ? (b.raw.prepare('select created_at as criadoEm from study_sessions where id = ?').get(r.origem) as { criadoEm: string } | undefined) : undefined
+  const fundido = !!origem && r.criadoEm < origem.criadoEm
+  return [{ sessao: fundido ? null : r.origem, nivel: r.nivel, duracaoMin: r.duracaoMin, expiresAt: r.expiresAt }]
+}
+
+/** Se o reforço se sustenta sem a sessão, e com que prazo. */
+export function semASessao(b: Banco, id: string, sessaoId: string): { resta: boolean; expiresAt: string | null } {
+  const r = lerReforco(b, id)!
+  const antes = pedidosDe(b, r)
+  const depois = antes.filter((p) => p.sessao !== sessaoId)
+  if (!depois.length) return { resta: false, expiresAt: r.expiresAt }
+  const novo = juntarReforcos(depois).expiresAt
+  return { resta: true, expiresAt: novo === juntarReforcos(antes).expiresAt ? r.expiresAt : novo }
+}
+
+/**
+ * A bateria vai ser excluída ou refeita: o que ela pediu sai dos reforços. Roda dentro da transação, antes de apagar a sessão.
+ * Reforço feito ou expirado fica como está. Devolve os cards mexidos, para `fecharReforcos`.
+ */
+export function retirarPedidos(b: Banco, sessaoId: string, agora: string): string[] {
+  const linhas = b.raw
+    .prepare(`select ${COLUNAS_REFORCO} from meta_items where kind = 'reinforcement' and (origem_session_id = ? or gatilhos_json like ?)`)
+    .all(sessaoId, `%"${sessaoId}"%`) as LinhaReforco[]
+  for (const r of linhas) {
+    const antes = pedidosDe(b, r)
+    const depois = antes.filter((p) => p.sessao !== sessaoId)
+    const origem = r.origem === sessaoId ? (depois.findLast((p) => p.sessao)?.sessao ?? null) : r.origem
+    b.raw.prepare('update meta_items set gatilhos_json = ?, origem_session_id = ? where id = ?').run(JSON.stringify(depois), origem, r.id)
+    if (r.status !== 'pendente' || depois.length === antes.length) continue
+    if (!depois.length) {
+      // vencido não serve para a reavaliação: sai já, sem infração
+      if (estadoReforco(r.expiresAt, agora).expirado) b.raw.prepare('delete from meta_items where id = ?').run(r.id)
+      continue
+    }
+    // só muda o que era da bateria retirada: o que o usuário ajustou no card fica
+    const a = juntarReforcos(antes)
+    const d = juntarReforcos(depois)
+    b.raw
+      .prepare('update meta_items set reinforcement_level = ?, duration_min = ?, expires_at = ? where id = ?')
+      .run(a.nivel === d.nivel ? r.nivel : d.nivel, a.duracaoMin === d.duracaoMin ? r.duracaoMin : d.duracaoMin, a.expiresAt === d.expiresAt ? r.expiresAt : d.expiresAt, r.id)
+  }
+  return linhas.map((r) => r.id)
+}
+
+/** Depois de retirar (e, na edição, reavaliar): sai o reforço que ficou sem pedido e conclui o que o tempo registrado já cobre. */
+export function fecharReforcos(b: Banco, ids: string[], agora: string): void {
+  for (const id of new Set(ids)) {
+    const r = b.raw
+      .prepare("select gatilhos_json as gatilhos, duration_min as previsto, concluido_min as feito, expires_at as expiresAt from meta_items where id = ? and kind = 'reinforcement' and status = 'pendente'")
+      .get(id) as { gatilhos: string | null; previsto: number; feito: number | null; expiresAt: string | null } | undefined
+    if (!r) continue
+    if (r.gatilhos === '[]') {
+      b.raw.prepare('delete from meta_items where id = ?').run(id)
+      continue
+    }
+    if ((r.feito ?? 0) < r.previsto) continue
+    const sessoes = b.raw.prepare('select started_at as inicio, duration_min as min from study_sessions where meta_item_id = ?').all(id) as { inicio: string; min: number }[]
+    const fim = new Date(Math.min(Date.parse(agora), ...(sessoes.length ? [Math.max(...sessoes.map((s) => Date.parse(s.inicio) + s.min * 60_000))] : []))).toISOString()
+    if (r.expiresAt !== null && fim > r.expiresAt) continue
+    b.raw.prepare("update meta_items set status = 'concluido', completed_at = ?, scheduled_date = coalesce(scheduled_date, ?) where id = ?").run(fim, diaDeEstudo(fim), id)
+  }
 }
 
 /** 6.2: avaliado depois de gravar uma bateria. */
