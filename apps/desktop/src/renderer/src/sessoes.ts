@@ -1,3 +1,4 @@
+import { NOMES_LINHA, linhaDoTipo } from '@pf/core-engine'
 import type { SessaoListada } from '../../shared/canais'
 
 export type RegistroDoDia = { id: string; iniciadaEm: string; titulo: string; detalhe: string; duracaoMin: number }
@@ -24,11 +25,12 @@ export function registrosDoDia(sessoes: SessaoListada[]): RegistroDoDia[] {
       }
       continue
     }
+    const linha = linhaDoTipo({ source: s.source, tipo: s.tipo, temPlacar: s.certas !== null })
     r.push({
       id: s.id,
       iniciadaEm: s.iniciadaEm,
       titulo: s.disciplina,
-      detalhe: s.certas !== null ? `Bateria ${s.certas} C · ${s.erradas} E · ${s.brancos} B` : 'Cronômetro',
+      detalhe: s.certas !== null ? `${linha === 'questoes' ? 'Bateria' : NOMES_LINHA[linha]} ${s.certas} C · ${s.erradas} E · ${s.brancos} B` : linha === 'sem_tipo' ? 'Cronômetro' : NOMES_LINHA[linha],
       duracaoMin: s.duracaoMin
     })
   }

@@ -3,14 +3,14 @@
 import { NOMES_CAUSAS, formatarNumero, type Causa, type Formato } from '@pf/core-engine'
 import { Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErros, PainelJornada } from '../../../shared/canais'
+import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErros, PainelJornada, PainelTipos, PeriodoTipos } from '../../../shared/canais'
 import { pf } from '../api'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado, type AbaPaineis as Aba } from '../estado'
 import { HistoricoAvaliacoes } from './Avaliacao'
 import { useContador } from '../componentes/animacao'
-import { dataBR } from '../formato'
+import { dataBR, horas } from '../formato'
 import { usePerfis } from '../perfil'
 import { nomeDoBloco } from '../textos'
 
@@ -610,7 +610,63 @@ function Jornada() {
           </span>
         </div>
       </Cartao>
+      <TempoPorTipo />
     </>
+  )
+}
+
+const PERIODOS: { v: PeriodoTipos; r: string }[] = [
+  { v: 'semana', r: 'Semana' },
+  { v: 'mes', r: 'Mês' },
+  { v: 'tudo', r: 'Tudo' }
+]
+
+/** Desenho 2026-12-19, seção 6: quanto de cada tipo de estudo, na semana (de segunda a domingo), no mês ou desde o começo. */
+function TempoPorTipo() {
+  const { avisar, versaoMotor } = useEstado()
+  const [periodo, setPeriodo] = useState<PeriodoTipos>('semana')
+  const [dados, setDados] = useState<PainelTipos | null>(null)
+  useEffect(() => {
+    let vivo = true
+    pf('painelTipos', periodo)
+      .then((d) => vivo && setDados(d))
+      .catch((e: Error) => avisar('erro', e.message))
+    return () => {
+      vivo = false
+    }
+  }, [periodo, versaoMotor, avisar])
+  const maior = dados?.linhas[0]?.minutos ?? 0
+
+  return (
+    <Cartao aria-labelledby="h-tipos" className="flex flex-col gap-4 px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="h-tipos" className="m-0 font-titulo text-[15px] font-bold">
+          Tempo por tipo de estudo
+        </h2>
+        <Segmentado rotulo="Período" opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />
+      </div>
+      {!dados ? (
+        <div aria-busy="true" className="h-24" />
+      ) : dados.linhas.length === 0 ? (
+        <p className="m-0 text-[13px] text-mu">Nada registrado neste período.</p>
+      ) : (
+        <>
+          <ul className="m-0 grid list-none grid-cols-[minmax(90px,130px)_1fr_auto_auto] items-center gap-x-3.5 gap-y-2.5 p-0 text-[13px]">
+            {dados.linhas.map((l) => (
+              <li key={l.linha} className="contents">
+                <span>{l.nome}</span>
+                <span aria-hidden className="h-2.5 overflow-hidden rounded bg-neutro-bg">
+                  <span className={cx('block h-full', l.linha === 'reforco' ? 'bg-al' : 'bg-gold')} style={{ width: `${(100 * l.minutos) / maior}%` }} />
+                </span>
+                <span className="num text-right font-semibold">{horas(l.minutos)}</span>
+                <span className="num min-w-9 text-right text-xs text-mu">{l.pct}%</span>
+              </li>
+            ))}
+          </ul>
+          <p className="m-0 text-xs text-mu">Total no período: {horas(dados.totalMin)}.</p>
+        </>
+      )}
+    </Cartao>
   )
 }
 
