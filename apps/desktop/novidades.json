@@ -1,5 +1,22 @@
 [
   {
+    "versao": "0.9.0",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "Tipo de estudo em todo registro: no cronômetro e no lançamento manual você diz se foi Teoria, Lei Seca, Revisão e os outros, e dá para lançar o tempo num reforço aberto."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Painéis › Jornada mostra o tempo por tipo de estudo, na semana, no mês ou desde o começo."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "O Coruja tem uma palavra ao lado do cronômetro: uma frase de ânimo ou um versículo da Bíblia Livre. Os versículos podem ser desligados em Configurações."
+      }
+    ]
+  },
+  {
     "versao": "0.8.1",
     "data": "2026-12-19",
     "itens": [

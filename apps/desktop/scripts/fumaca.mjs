@@ -42,7 +42,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis'), 10: resolve(raiz, '../../docs/design/capturas/formato') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis'), 10: resolve(raiz, '../../docs/design/capturas/formato'), 11: resolve(raiz, '../../docs/design/capturas/tipo-e-animo') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -144,7 +144,7 @@ try {
   // telas que o README mostra também em azul
   const emAzul = new Set(['01-briefing-avaliacao', '10-configuracoes', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor'])
   // as outras do README, que também esperam os avisos sumirem
-  const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor'])
+  const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor', 'tipo-cronometro', 'tipo-manual-reforco', 'tipo-paineis', 'tipo-versiculo'])
   const capturar = async (nome, real = true) => {
     // foto de tela não dispara o fechamento automático da janela de conquista
     const continuar = page.getByRole('button', { name: 'Ver conquistas' })
@@ -1489,6 +1489,139 @@ try {
     verificar(true, 'Bizu: bloco sem assunto pede o assunto antes de abrir')
     await janela.getByRole('button', { name: 'Fechar' }).click()
   } else verificar(false, 'havia um bloco sem assunto para o Bizu')
+
+  // ---------- Tipo de estudo e palavra do Coruja (desenho 2026-12-19, seções 6 e 9) ----------
+  // Fica no fim: os reforços e as sessões criados aqui não entram nas contagens de antes.
+  page = nova
+  saida = saidas[11]
+  await fecharPremios(page)
+  page.on('pageerror', (e) => erros.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && erros.push(m.text()))
+  await page.setViewportSize({ width: 1280, height: 1100 })
+  // capturar() parte do tema escuro; a parte de antes pode ter deixado o claro
+  if ((await page.evaluate(() => document.documentElement.dataset.tema)) !== 'escuro') await page.keyboard.press('Control+Shift+L')
+  await page.waitForFunction(() => document.documentElement.dataset.tema === 'escuro')
+  const abertos = () => page.evaluate(() => window.pf.reforcosAbertos().then((r) => r.valor))
+  await page.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'contabilidade', certas: 2, erradas: 18, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 18 }, duracaoMin: 20, source: 'manual' }))
+  const reforco = (await abertos()).find((r) => r.disciplinaId === 'contabilidade')
+  verificar(!!reforco, 'há um reforço aberto de Contabilidade para os tipos de estudo')
+
+  await page.keyboard.press('Control+2')
+  const zerar = page.getByRole('button', { name: /Zerar/ })
+  if (await zerar.count()) {
+    page.once('dialog', (d) => void d.accept())
+    await zerar.click()
+  }
+  const tipos = page.getByRole('group', { name: 'Tipo de estudo' })
+  const tipo = (nome) => tipos.getByRole('radio', { name: nome, exact: true })
+  const escolher = (nome) => tipos.getByText(nome, { exact: true }).click()
+  const caixa = page.getByRole('checkbox', { name: 'Ao concluir, abrir o registro de bateria' })
+  await page.getByRole('combobox', { name: 'Disciplina' }).selectOption('contabilidade')
+  await escolher('Questões')
+  verificar((await tipo('Questões').isChecked()) && (await caixa.isChecked()), 'cronômetro: Questões marca a caixa de bateria')
+  await escolher('Lei Seca')
+  verificar(!(await caixa.isChecked()), 'cronômetro: Lei Seca desmarca a caixa de bateria')
+  await escolher('Reforço')
+  verificar((await page.getByRole('combobox', { name: 'Qual reforço' }).inputValue()) === reforco.itemId, 'cronômetro: Reforço já traz o reforço aberto da matéria')
+
+  const palavra = page.locator('blockquote')
+  await palavra.waitFor()
+  const palavraAntes = await palavra.innerText()
+  await capturar('tipo-cronometro')
+
+  // o relógio adiantado faz o bloco ter 70 s sem o teste esperar
+  const adiantar = () => page.evaluate(() => ((window.__agora ??= Date.now.bind(Date)), (Date.now = () => window.__agora() + 70_000)))
+  const acertar = () => page.evaluate(() => (Date.now = window.__agora))
+  await page.getByRole('button', { name: /^Iniciar/ }).click()
+  await adiantar()
+  await page.waitForTimeout(1500)
+  verificar((await palavra.innerText()) === palavraAntes, 'a palavra do Coruja não muda com o cronômetro correndo')
+  await page.getByRole('button', { name: 'Concluir bloco' }).click()
+  await page.getByText(/no reforço de Contabilidade/).waitFor()
+  await acertar()
+  verificar((await abertos()).find((r) => r.itemId === reforco.itemId)?.faltaMin === reforco.faltaMin - 1, 'cronômetro: o reforço abate o tempo e continua aberto')
+  await page.waitForFunction((t) => document.querySelector('blockquote')?.textContent !== t, palavraAntes, { timeout: 5000 }).catch(() => undefined)
+  verificar((await palavra.innerText()) !== palavraAntes, 'a palavra do Coruja muda ao concluir um bloco')
+  verificar(await tipo('Questões').isChecked(), 'depois do reforço, o tipo volta a Questões')
+
+  await escolher('Revisão')
+  // o foco ficou na opção escolhida: Espaço ainda liga o relógio
+  await page.keyboard.press('Space')
+  verificar((await page.getByRole('button', { name: /^Pausar/ }).count()) === 1, 'depois de escolher o tipo, Espaço ainda liga o cronômetro')
+  await adiantar()
+  await page.waitForTimeout(400)
+  await page.getByRole('button', { name: 'Concluir bloco' }).click()
+  await page.getByText(/de Contabilidade registrados/).waitFor()
+  await acertar()
+  verificar(await page.getByText('Revisão · 1 min').waitFor({ timeout: 5000 }).then(() => true, () => false), 'cronômetro: a sessão de hoje diz o tipo')
+
+  // lançamento manual, com e sem reforço
+  await page.getByRole('button', { name: 'Lançar estudo manual' }).click()
+  const manual = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+  await manual.waitFor()
+  await manual.getByRole('combobox', { name: 'Disciplina' }).selectOption('contabilidade')
+  verificar(await manual.getByRole('radio', { name: 'Teoria' }).isChecked(), 'manual: o tipo começa em Teoria')
+  verificar((await manual.getByRole('radio', { name: 'Questões' }).count()) === 0, 'manual: Questões não é oferecido')
+  await capturar('tipo-manual', false)
+  await manual.getByRole('group', { name: 'Tipo de estudo' }).getByText('Reforço', { exact: true }).click()
+  await manual.getByRole('combobox', { name: 'Qual reforço' }).waitFor()
+  await manual.getByLabel('Duração (min)').fill('10')
+  await capturar('tipo-manual-reforco', false)
+  const faltava = (await abertos()).find((r) => r.itemId === reforco.itemId).faltaMin
+  await manual.getByRole('button', { name: 'Lançar estudo' }).click()
+  await manual.waitFor({ state: 'detached' })
+  verificar((await abertos()).find((r) => r.itemId === reforco.itemId)?.faltaMin === faltava - 10, 'manual: o reforço abate o tempo lançado')
+  verificar(await page.getByText('Reforço · 10 min').waitFor({ timeout: 5000 }).then(() => true, () => false), 'manual: a sessão de hoje diz Reforço')
+  await page.getByRole('button', { name: 'Lançar estudo manual' }).click()
+  await manual.waitFor()
+  const semReforco = await page.evaluate(async () => {
+    const [e, r] = await Promise.all([window.pf.editalLer(), window.pf.reforcosAbertos()])
+    return e.valor.disciplinas.find((d) => !r.valor.some((x) => x.disciplinaId === d.id))?.id
+  })
+  await manual.getByRole('combobox', { name: 'Disciplina' }).selectOption(semReforco)
+  verificar((await manual.getByRole('radio', { name: 'Reforço' }).isDisabled()) && (await manual.getByText('Sem reforço aberto nesta matéria').count()) === 1, 'manual: sem reforço aberto, a opção fica desligada')
+  await manual.getByRole('button', { name: 'Cancelar' }).click()
+
+  // versículos desligados: só frases, sem referência
+  await page.getByRole('button', { name: 'Configurações' }).click()
+  await page.getByRole('group', { name: 'Versículos no cronômetro' }).getByRole('button', { name: 'Desligado' }).click()
+  let referencias = 0
+  for (let n = 0; n < 6; n++) {
+    // sair e voltar sorteia de novo; o laço termina no Cronômetro, para a captura
+    await page.keyboard.press('Control+1')
+    await page.keyboard.press('Control+2')
+    await palavra.waitFor()
+    referencias += await page.locator('cite').count()
+  }
+  verificar(referencias === 0, 'versículos desligados: o Coruja fica só com as frases')
+  await capturar('tipo-so-frases')
+  await page.getByRole('button', { name: 'Configurações' }).click()
+  await page.getByRole('group', { name: 'Versículos no cronômetro' }).getByRole('button', { name: 'Ligado', exact: true }).click()
+  await capturar('tipo-configuracoes')
+  // ligados, um versículo aparece em poucas aberturas da tela
+  let comReferencia = false
+  for (let n = 0; n < 30 && !comReferencia; n++) {
+    await page.keyboard.press('Control+2')
+    await palavra.waitFor()
+    comReferencia = (await page.locator('cite').count()) === 1
+    if (!comReferencia) await page.keyboard.press('Control+1')
+  }
+  verificar(comReferencia, 'versículos ligados: a referência aparece com o texto')
+  await capturar('tipo-versiculo')
+
+  // Painéis › Jornada: tempo por tipo
+  await page.keyboard.press('Control+5')
+  await page.getByRole('navigation', { name: 'Painéis' }).getByRole('button', { name: 'Jornada', exact: true }).click()
+  await page.getByRole('heading', { name: 'Tempo por tipo de estudo' }).waitFor()
+  const quadro = page.getByRole('region', { name: 'Tempo por tipo de estudo' })
+  await quadro.getByRole('listitem').first().waitFor()
+  const linhasTipos = (await quadro.locator('li > span:first-child').allInnerTexts()).map((t) => t.trim())
+  verificar(linhasTipos.includes('Reforço') && linhasTipos.includes('Revisão') && linhasTipos.includes('Questões'), `tempo por tipo mostra Reforço, Revisão e Questões (${linhasTipos.join(', ')})`)
+  await quadro.scrollIntoViewIfNeeded()
+  await capturar('tipo-paineis')
+  await quadro.getByRole('button', { name: 'Tudo' }).click()
+  await page.waitForTimeout(400)
+  await capturar('tipo-paineis-tudo')
 
   verificar(baixos.size === 0, `contraste ≥ 4,5:1 nas duas cores e nos dois temas${baixos.size ? ':\n        ' + [...baixos].join('\n        ') : ''}`)
   verificar(erros.length === 0, `sem erros no console${erros.length ? ': ' + erros.join(' | ') : ''}`)

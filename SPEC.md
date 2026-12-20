@@ -160,6 +160,8 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - Ao fechar uma bateria: disciplina, tópico (opcional), C, E, B, "revisei antes?" (sim/não), "quando vi o gabarito?" (após cada questão / ao final / não consultei) e **classificação das E erradas** nas 6 causas: Desconhecimento, Esquecimento, Confusão Conceitual, Interpretação, Falta de Atenção, Falta de Tempo. Validação: a soma das causas = E.
 - Meta de usabilidade: registrar uma bateria em até 15 segundos (atalhos de teclado, último tópico pré-selecionado).
 - Mostra na hora a Calculadora Cebraspe (6.1).
+- **Tipo de estudo:** o cronômetro pede o tipo (Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço; padrão Questões). Questões e Teste marcam "Ao concluir, abrir o registro de bateria"; a pessoa pode mudar a caixa, e o tipo escolhido é o gravado. Aberto a partir de um card, o cronômetro vem com o tipo do card. O lançamento manual oferece os mesmos, menos Questões (padrão Teoria). **Reforço** lista os reforços abertos da matéria e abate o escolhido (6.15); sem reforço aberto, fica desligado.
+- **Palavra do Coruja:** cartão abaixo de "Sessão de hoje" com uma frase ou um versículo (Bíblia Livre, com a referência; crédito na Ajuda). Muda quando a tela abre e quando entra um registro no dia, nunca com o relógio correndo. Em Configurações › Aparência dá para desligar os versículos.
 
 ### 4.4 Meta semanal e calendário
 - Gerada toda segunda-feira (ou sob demanda) pela regra 6.4.
@@ -194,6 +196,8 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 
 ### 4.9 Painéis
 Desempenho (AL por disciplina e bloco ao longo do tempo), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
+
+A aba Jornada tem o quadro **Tempo por tipo de estudo**: horas e % por tipo, na semana (segunda a domingo), no mês ou desde o começo. Simulado e Arena têm linha própria, e o que não tem tipo aparece como "Sem tipo".
 
 ### 4.10 Avaliação quinzenal
 Regra em 6.19. O Briefing avisa até a avaliação ser lida e mostra o andamento dos compromissos; **Painéis › Avaliações** guarda o histórico com o tom de cada uma; o `Ctrl+K` abre a mais recente.
@@ -518,6 +522,8 @@ Prontidão  = 0,4 · cobertura + 0,4 · desempenho + 0,2 · constância
 Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tópico, tipo, previsto, "Por que este bloco" (incidência e fonte, tópico novo, prazo do reforço, pré-requisito), Bizu, material, última bateria do tópico, favoritar, editar, mover e excluir.
 
 - **Registrar estudo** no painel: minutos (atalhos 15/30/45/60 e o que falta) e, se foi em outro momento, a data de início. Teoria, Mapeamento, Lei Seca, Revisão e Estudo livre geram uma sessão de tempo ligada ao card (`study_sessions.meta_item_id`). **Questões** e **Teste** abrem o registro de bateria preenchido; salvar a bateria conclui o card (`metaItemId`). "Registrar só o tempo" também existe.
+- **Tipo da sessão** (`study_sessions.tipo`): card de reforço grava Reforço; os demais, o tipo informado ou o do card. Bateria sem card conta como Questões. Sessões antigas herdam o tipo do card ligado; bateria antiga conta como Questões.
+- **Reforço pelo lançamento manual, cronômetro ou bateria:** é registro parcial, sem trocar o assunto nem a matéria do reforço; reforço expirado é recusado.
 - **Terminei o conteúdo**: card concluído com o tempo real; Teoria e Mapeamento contam como visto (6.10); sem sobra, mesmo com menos tempo que o previsto.
 - **Parei no meio**: card concluído com o tempo real e `parcial = 1` (o tópico **não** conta como visto). Se `previsto − feito ≥ sobraMinima` (15 min, em `settings`), nasce na bandeja um card de **continuação** (`origem_item_id`) com a diferença, do mesmo tipo e tópico. No Ciclo a sobra continua como a próxima sessão da matéria.
 - **Reforço não se divide**: registro parcial acumula `concluido_min`, mantém `duration_min` e o mesmo `expires_at`; o card segue pendente com o que falta.
@@ -713,7 +719,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `availability` | `weekday` (0=seg … 6=dom), `minutos` |
 | `weekly_metas` | `id`, `week_start`, `gerada_em`, `modo_atraso` |
 | `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md` (só texto antigo de bloco sem assunto, 4.8), `is_favorite`, `tags_json`, `origem_session_id` |
-| `study_sessions` | `id`, `source` (cronometro/manual/simulado), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
+| `study_sessions` | `id`, `source` (cronometro/manual/simulado/arena), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `tipo` (tipo de estudo, 4.3; pode ser nulo), `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
 | `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
 | `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `formato` (ce/me, 6.21), `created_at` (o placar fica em `study_sessions`) |
 | `level_changes` | `id`, `discipline_id`, `de`, `para`, `motivo`, `sessions_json`, `created_at` |

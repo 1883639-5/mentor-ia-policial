@@ -486,3 +486,12 @@ O app instalado na 0.2.0 atualizou pelo GitHub Releases até a 0.4.0, com os dad
 - **Nível vale na segunda** — a troca não mexe na semana em andamento.
 - **Conquistas somam os concursos** — a medida é lida de cada banco de perfil; as divisas gravadas acompanham a troca de perfil.
 - **Arte em SVG de texto** — mascote, insígnias, brasões e avatares são desenhados no código, sem imagens externas. A foto do usuário é recortada a 240 px e guardada no banco, como data URL.
+
+## Tipo de estudo e palavra do Coruja (etapa A, 0.9.0, 2026-12-19)
+
+Desenho em `docs/superpowers/specs/2026-12-19-cronograma-calendario-design.md` (seções 6 e 9), plano em `docs/superpowers/plans/`, prévia em `docs/design/previas/tipo-e-animo/`. A semana ainda começa na segunda; domingo, cronograma de 7 a 30 dias e calendário são a etapa B.
+
+- **Coluna na sessão** — `study_sessions.tipo`, gravada por quem cria a sessão. A migração 0012 preenche o passado: card ligado, depois placar (Questões). Simulado e Arena ficam nulos e têm linha própria pelo `source`.
+- **Cronômetro de um card** — vem com o tipo do card (reforço leva o próprio card), também pela "Iniciar missão".
+- **Reforço** — registro parcial pelo mesmo caminho do card (6.15), inclusive quando vem pela bateria: só conclui se o tempo cobrir o que falta. Reforço vencido é recusado, mesmo antes de a verificação de prazos marcá-lo, e o tempo continua no cronômetro.
+- **Versículos** — Bíblia Livre (eBible `porbr2018`, CC BY 3.0 Brasil), copiados das páginas e conferidos um a um. Ficam com a pontuação da fonte; saíram só notas, referências cruzadas e os espaços em volta das palavras em itálico, e Mateus 22:37-39 ganhou o fecha-aspas. A escolha de desligá-los é da pessoa e acompanha a troca de concurso.

@@ -311,8 +311,18 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
     texto: `O cronômetro de foco (Ctrl 2) mede o tempo de um bloco da semana ou de um estudo avulso.
 
 - Ao terminar um bloco de teoria, mapeamento, lei seca ou revisão, registre o tempo e escolha **Terminei o conteúdo** ou **Parei no meio**.
-- Num bloco de questões, o fim do cronômetro abre o registro da bateria já preenchido com a matéria, o tópico e o tempo.
+- Em **Questões** e **Teste**, o fim do cronômetro abre o registro da bateria já preenchido com a matéria e o tempo. A caixa **Ao concluir, abrir o registro de bateria** pode ser marcada ou desmarcada à mão.
 - Com o tempo correndo, se você for para outra tela, um cartão **Cronômetro ativo** aparece no canto inferior direito com a matéria, o tempo e os botões **Pausar** e **Voltar ao Foco**. No Foco ele não aparece, e pausado também não.
+
+## Tipo de estudo
+Escolha o que vai estudar: Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou **Reforço**. O tipo vai junto com o tempo e aparece em **Painéis › Jornada**. Aberto a partir de um card, o cronômetro já vem com o tipo dele.
+
+Com **Reforço**, escolha qual dos reforços abertos da matéria recebe o tempo. Ele só é concluído quando o tempo cobre o que faltava, e o prazo não muda.
+
+## Palavra do Coruja
+Abaixo da sessão de hoje, o Coruja deixa uma frase de ânimo ou um versículo. Muda quando a tela abre e ao concluir um bloco. Para ficar só com as frases, desligue os versículos em **Configurações › Aparência**.
+
+Versículos: Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, 2018. Licença Creative Commons Atribuição 3.0 Brasil. http://sites.google.com/site/biblialivre/
 
 ## Terminei ou parei no meio?
 - **Terminei o conteúdo**: o card é concluído com o tempo real, mesmo que menor que o previsto, e o tópico conta como visto. Num bloco de teoria e questões, o tempo que sobrou da teoria passa para as questões.
@@ -400,7 +410,7 @@ Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`
     titulo: 'Registrar só o tempo e estudo fora do app',
     texto: `- No card aberto da Semana, **Registrar estudo** grava minutos (atalhos de 15, 30, 45 e 60 ou o que falta) e, se foi em outro momento, a data de início.
 - **Registrar só o tempo** serve para um bloco de questões em que você não quer lançar o placar.
-- Estudou algo fora do plano? Use **Registrar estudo manual**, no Cronômetro ou no Histórico.
+- Estudou algo fora do plano? Use **Registrar estudo manual**, no Cronômetro ou no Histórico, e diga o tipo: Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço (abate um reforço aberto da matéria). Questões entram pela bateria.
 - Uma bateria pode ser lançada depois, com a data em que você a fez.
 
 ## Errou um registro?
