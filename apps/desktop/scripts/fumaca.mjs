@@ -8,7 +8,27 @@ import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
-const JSZip = createRequire(import.meta.url)('jszip')
+const require = createRequire(import.meta.url)
+const JSZip = require('jszip')
+
+// O roteiro "roda" sempre numa quarta-feira, 10h de São Paulo: é o meio da semana, comece ela na segunda ou no
+// domingo, então há dia para onde mover um bloco, o bloco de hoje é sempre o mesmo e nada vira a meia-noite.
+const HOJE = '2026-12-16'
+const relogio = join(import.meta.dirname, 'relogio-fumaca.cjs')
+const desvio = Date.parse(`${HOJE}T13:00:00Z`) - Date.now()
+process.env.FUMACA_DESVIO_MS = String(desvio) // o app herda o ambiente
+const { deslocarRelogio } = require(relogio)
+
+/** Abre o app com o mesmo relógio no processo principal (-r) e na tela. */
+async function abrirApp(args) {
+  const app = await electron.launch({ args: ['-r', relogio, ...args], cwd: raiz })
+  await app.context().addInitScript(deslocarRelogio, desvio)
+  const janela = await app.firstWindow()
+  await janela.waitForLoadState()
+  // a janela pode ter carregado antes de o addInitScript valer
+  if (!(await janela.evaluate(() => 'desvioMs' in Date))) await janela.reload()
+  return app
+}
 
 /** PDF mínimo: um título e uma linha de corpo por página (Helvetica, WinAnsi). */
 function pdfMinimo(paginas) {
@@ -74,7 +94,7 @@ const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
 // Como o app instalado: só os perfis com edital aparecem em "Qual concurso?"
 {
   const limpa = mkdtempSync(join(tmpdir(), 'pf-fumaca-limpa-'))
-  const real = await electron.launch({ args: [raiz, `--dados=${limpa}`], cwd: raiz })
+  const real = await abrirApp([raiz, `--dados=${limpa}`])
   try {
     const page = await real.firstWindow()
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -99,7 +119,7 @@ const fecharPremios = async (p) => {
   await p.addLocatorHandler(janela, async () => janela.getByRole('button', { name: 'Continuar' }).click(), { noWaitAfter: true })
 }
 
-let app = await electron.launch({ args: argumentos, cwd: raiz })
+let app = await abrirApp(argumentos)
 try {
   // Diálogos nativos não são automatizáveis: o main devolve a pasta temporária.
   await app.evaluate(({ dialog }, pasta) => {
@@ -277,16 +297,19 @@ try {
   const hojeSem = await page.evaluate(() => window.pf.semanaLer())
   const reforcoHoje = hojeSem.valor.itens.some((i) => i.kind === 'reinforcement' && i.disciplinaId === 'contabilidade' && i.data === hojeSem.valor.hoje)
   verificar(reforcoHoje, 'reforço de Contabilidade (fundido com o do simulado) agendado para hoje')
+  const naTela = await page.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()))
+  verificar(hojeSem.valor.hoje === HOJE && naTela === HOJE, `o app e a tela estão no dia fixo do teste, ${HOJE} (app ${hojeSem.valor.hoje}, tela ${naTela})`)
   await capturar('03-semana')
-  const domingo = hojeSem.valor.dias[6].data
-  const movivel = hojeSem.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data !== domingo)
+  const ultimo = hojeSem.valor.dias[6].data
+  const nomeUltimo = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${ultimo}T12:00:00Z`)).replace('-feira', '')
+  const movivel = hojeSem.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data !== ultimo)
   if (movivel) {
     const nome = `Ações: ${({ teoria: 'Teoria', questoes: 'Questões', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca', revisao: 'Revisão', teste: 'Teste' })[movivel.activityType]}, ${movivel.disciplina}`
     await page.getByRole('button', { name: nome, exact: true }).first().click()
-    await page.getByRole('menuitem', { name: 'Mover para domingo' }).click()
+    await page.getByRole('menuitem', { name: `Mover para ${nomeUltimo}` }).click()
     await page.waitForTimeout(400)
     const depois = await page.evaluate(() => window.pf.semanaLer())
-    verificar(depois.valor.itens.some((i) => i.disciplinaId === movivel.disciplinaId && i.activityType === movivel.activityType && i.data === domingo), 'bloco movido para domingo pelo menu')
+    verificar(depois.valor.itens.some((i) => i.disciplinaId === movivel.disciplinaId && i.activityType === movivel.activityType && i.data === ultimo), `bloco movido para ${nomeUltimo} pelo menu`)
   } else verificar(false, 'havia um bloco pendente para mover')
 
   // Modo Atraso (6.6): menos disponibilidade do que a semana pede
@@ -1347,7 +1370,7 @@ try {
   await page.getByRole('dialog', { name: 'Bizu' }).getByRole('textbox', { name: 'Texto da página' }).click()
   await page.keyboard.type('escrito na hora de fechar')
   await app.close()
-  app = await electron.launch({ args: argumentos, cwd: raiz })
+  app = await abrirApp(argumentos)
   page = await app.firstWindow()
   await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
   const salvoAoSair = await page.evaluate((id) => window.pf.bizuAbrir(id), assuntoEdital.id)
@@ -1362,7 +1385,7 @@ try {
   }
   rmSync(join(dados, 'perfis'), { recursive: true, force: true })
   rmSync(join(dados, 'perfis.json'))
-  app = await electron.launch({ args: argumentos, cwd: raiz })
+  app = await abrirApp(argumentos)
   const migrada = await app.firstWindow()
   await migrada.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
   verificar((await registros(migrada)) === antesDeMudar, `dados antigos abrem intactos no perfil PF (${antesDeMudar} registros)`)
@@ -1395,12 +1418,13 @@ try {
   await page.getByRole('img', { name: /blocos feitos$/ }).waitFor()
   const feitos = async () => Number((await page.getByRole('img', { name: /blocos feitos$/ }).getAttribute('aria-label')).split(' ')[0])
   const marcar = page.getByRole('button', { name: /^Marcar como feito/ }).first()
-  if (await marcar.count()) {
+  // as divisas aparecem antes da lista de blocos: espera o botão, em vez de só contar
+  if (await marcar.waitFor({ timeout: 10_000 }).then(() => true, () => false)) {
     const antes = await feitos()
     await marcar.click()
     await page.waitForTimeout(900)
     verificar((await feitos()) === antes + 1, 'concluir um bloco preenche uma divisa no Briefing')
-  }
+  } else verificar(false, 'havia um bloco de hoje para marcar no Briefing')
   // as capturas partem sempre do escuro, para o nome do arquivo dizer o tema certo
   if ((await page.evaluate(() => document.documentElement.dataset.tema)) !== 'escuro') await page.keyboard.press('Control+Shift+L')
   await page.waitForTimeout(600)
@@ -1448,7 +1472,7 @@ try {
       { versao: '0.1.0', data: '2026-12-20', itens: [{ tipo: 'correcao', texto: 'O bloco menor não some mais ao arrastar.' }] }
     ])
   )
-  app = await electron.launch({ args: [...argumentos, `--atualizacao-teste=${simulada}`], cwd: raiz })
+  app = await abrirApp([...argumentos, `--atualizacao-teste=${simulada}`])
   const nova = await app.firstWindow()
   await nova.setViewportSize({ width: 1280, height: 800 })
   await nova.getByText('Versão 0.2.0 pronta para instalar: veja em Atualizações.').waitFor()
