@@ -23,7 +23,9 @@ import {
   type Incidencia,
   type ModoPlano,
   type SessaoCiclo,
-  type TipoAtividade
+  estadoReforco,
+  type TipoAtividade,
+  type TipoSessao
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
@@ -53,6 +55,7 @@ type Linha = {
   grupo: number | null
   infracao: number
   completed_at: string | null
+  expires_at: string | null
 }
 
 const exigirLinha = (b: Banco, id: string): Linha => {
@@ -331,6 +334,8 @@ export type ResultadoBloco = { sessaoId: string; concluido: boolean; sobraId: st
 
 export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): Promise<ResultadoBloco> {
   const item = exigirLinha(b, e.itemId)
+  const reforco = item.kind === 'reinforcement'
+  if (reforco && (item.status === 'expirado' || (item.status === 'pendente' && item.expires_at !== null && estadoReforco(item.expires_at, agora).expirado))) throw new Error('Este reforço já expirou.')
   if (item.status !== 'pendente' && item.status !== 'adiado') throw new Error('Este card já foi concluído.')
   validarDuracao(e.minutos)
   if (e.minutos <= 0) throw new Error('O tempo estudado precisa ser maior que zero.')
@@ -340,14 +345,19 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   if (!sessaoExistente) validarNaoFuturo(iniciadaEm, agora)
   const disciplinaId = item.discipline_id ?? e.disciplinaId ?? sessaoExistente?.d
   if (!disciplinaId) throw new Error('Escolha a disciplina estudada.')
-  const topicoId = e.topicoId !== undefined ? e.topicoId : item.topic_id
+  // o reforço é do assunto e da matéria para os quais nasceu: o que vier de fora não vale
+  const topicoEscolhido = reforco ? undefined : e.topicoId
+  const topicoId = topicoEscolhido !== undefined ? topicoEscolhido : item.topic_id
   const tipo = item.kind === 'activity' ? (e.tipo ?? item.activity_type) : null
+  const tipoSessao = (card: { kind: string; activity_type: TipoAtividade | null }): TipoSessao | null => (card.kind === 'reinforcement' ? 'reforco' : (e.tipo ?? card.activity_type))
+  const ligarSessao = (card: { id: string; kind: string; activity_type: TipoAtividade | null }) =>
+    b.raw.prepare('update study_sessions set meta_item_id = ?, tipo = coalesce(?, tipo) where id = ?').run(card.id, tipoSessao(card), e.sessaoId!)
   const fim = new Date(Math.min(Date.parse(agora), Date.parse(iniciadaEm) + e.minutos * 60_000)).toISOString()
   const diaFim = diaDeEstudo(fim)
   const cfg = await lerConfig(b)
   const novoId = (n: number) => uuidv7(Date.parse(agora) + n)
 
-  const gravarSessao = async (itemId: string, minutos: number, n: number): Promise<string> => {
+  const gravarSessao = async (itemId: string, minutos: number, n: number, tipoDaSessao: TipoSessao | null): Promise<string> => {
     const id = novoId(n)
     await b.orm.insert(studySessions).values({
       id,
@@ -355,6 +365,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
       disciplineId: disciplinaId,
       topicId: topicoId ?? null,
       metaItemId: itemId,
+      tipo: tipoDaSessao,
       startedAt: iniciadaEm,
       diaEstudo: diaDeEstudo(iniciadaEm),
       durationMin: minutos,
@@ -369,13 +380,15 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
     // O que o estudo real mudou no card (blocos livres e aprofundamentos).
     const ajustes: Partial<typeof metaItems.$inferInsert> = {}
     if (item.kind === 'activity' && e.tipo) ajustes.activityType = e.tipo
-    if (e.topicoId !== undefined) ajustes.topicId = e.topicoId
+    if (topicoEscolhido !== undefined) ajustes.topicId = topicoEscolhido
     if (!item.discipline_id && e.disciplinaId) ajustes.disciplineId = e.disciplinaId
 
     if (item.volta !== null && item.kind === 'activity') {
       // 6.17: o tempo abate a sessão clicada e transborda para as seguintes da mesma matéria
-      const todas = b.raw.prepare('select id, discipline_id, duration_min, concluido_min, status, day_order from meta_items where volta = ? order by day_order').all(item.volta) as {
+      const todas = b.raw.prepare('select id, kind, activity_type, discipline_id, duration_min, concluido_min, status, day_order from meta_items where volta = ? order by day_order').all(item.volta) as {
         id: string
+        kind: string
+        activity_type: TipoAtividade | null
         discipline_id: string
         duration_min: number
         concluido_min: number | null
@@ -394,9 +407,11 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
         if (delta === 0 && nova.concluida === antes.concluida) continue
         const ehClicado = nova.id === item.id
         if (ehClicado) concluidoClicado = nova.concluida
-        if (delta > 0 && ehClicado && e.sessaoId) b.raw.prepare('update study_sessions set meta_item_id = ? where id = ?').run(item.id, e.sessaoId)
+        if (delta > 0 && ehClicado && e.sessaoId) ligarSessao(item)
         else if (delta > 0 && !e.sessaoId) {
-          const id = await gravarSessao(nova.id, delta, n++)
+          // o excedente leva o tipo do card que o recebe
+          const card = todas.find((x) => x.id === nova.id)!
+          const id = await gravarSessao(nova.id, delta, n++, ehClicado ? tipoSessao(card) : card.activity_type)
           if (ehClicado) sessaoId = id
         }
         await b.orm
@@ -414,8 +429,8 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
     }
 
     const r = registrarParcial({ kind: item.kind, previstoMin: item.duration_min - (item.concluido_min ?? 0), feitoMin: e.minutos, terminou: e.terminou, sobraMinima: cfg.sobraMinima })
-    if (e.sessaoId) b.raw.prepare('update study_sessions set meta_item_id = ? where id = ?').run(item.id, e.sessaoId)
-    else sessaoId = await gravarSessao(item.id, e.minutos, 0)
+    if (e.sessaoId) ligarSessao(item)
+    else sessaoId = await gravarSessao(item.id, e.minutos, 0, tipoSessao(item))
     const sobraMin = item.kind === 'activity' ? r.sobraMin : 0
     await b.orm
       .update(metaItems)

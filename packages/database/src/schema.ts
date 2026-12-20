@@ -87,6 +87,8 @@ export const simulados = sqliteTable('simulados', {
 
 /** arena: tempo de revisão na Arena, uma linha por disciplina e dia (6.13: a Arena conta no dia estudado) */
 export const SOURCES = ['cronometro', 'manual', 'simulado', 'arena'] as const
+/** mesma lista de TIPOS_SESSAO do core: os tipos de atividade e o reforço */
+const TIPOS_DE_SESSAO = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre', 'reforco'] as const
 export const GABARITO_TIMINGS = ['apos_cada', 'ao_final', 'nao_consultou'] as const
 
 /** Sessão de estudo. Com C/E/B é uma bateria; sem (todos nulos) é só tempo de estudo (ex.: Teoria no cronômetro). */
@@ -99,6 +101,8 @@ export const studySessions = sqliteTable(
     topicId: text('topic_id').references(() => topics.id),
     metaItemId: text('meta_item_id'),
     simuladoId: text('simulado_id').references(() => simulados.id),
+    /** tipo de estudo; nulo nas sessões antigas sem card, em simulado e na Arena */
+    tipo: text('tipo', { enum: TIPOS_DE_SESSAO }),
     startedAt: text('started_at').notNull(),
     diaEstudo: text('dia_estudo').notNull(),
     durationMin: integer('duration_min').notNull(),

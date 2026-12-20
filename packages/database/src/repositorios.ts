@@ -14,7 +14,8 @@ import {
   type Formato,
   type LinhaPlacar,
   type ResultadoBateria,
-  type ResultadoSimulado
+  type ResultadoSimulado,
+  type TipoSessao
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
@@ -113,6 +114,8 @@ export type EntradaBateria = {
   source?: 'cronometro' | 'manual'
   /** 6.21: sem formato, vale o padrão do perfil */
   formato?: Formato
+  /** sem tipo, a bateria conta como Questões */
+  tipo?: TipoSessao
 }
 
 /** Estudo lançado depois pode ter qualquer data passada, mas não futura (folga de 5 min para relógios diferentes). */
@@ -147,6 +150,7 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
       source: e.source ?? 'manual',
       disciplineId: e.disciplinaId,
       topicId: e.topicoId ?? null,
+      tipo: e.tipo ?? 'questoes',
       startedAt: iniciadaEm,
       diaEstudo: diaDeEstudo(iniciadaEm),
       durationMin: e.duracaoMin,
@@ -166,7 +170,7 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
 /** Tempo de estudo sem placar (ex.: bloco de Teoria no cronômetro). */
 export async function registrarTempo(
   b: Banco,
-  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual' },
+  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao },
   agora: string
 ): Promise<{ id: string }> {
   validarDuracao(e.duracaoMin)
@@ -178,6 +182,7 @@ export async function registrarTempo(
     source: e.source ?? 'cronometro',
     disciplineId: e.disciplinaId,
     topicId: e.topicoId ?? null,
+    tipo: e.tipo ?? null,
     startedAt: e.iniciadaEm,
     diaEstudo: diaDeEstudo(e.iniciadaEm),
     durationMin: e.duracaoMin,
