@@ -1,4 +1,5 @@
 // SPEC 6.4 — Geração da Meta Semanal.
+import { agruparPorMateria } from './cronograma'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDeEstudo, somarDias, FUSO } from './tempo'
@@ -322,6 +323,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
     if (!algum) break
   }
   const prereqs = new Map(e.topicos.map((t) => [t.id, t.prereqs]))
+  const materiaDo = new Map(e.topicos.map((t) => [t.id, t.disciplinaId]))
   const estudosDo = (b: BlocoP) => b.partes.filter((x) => x.topicoId && ehEstudo(x.activityType)).map((x) => x.topicoId!)
   const estudoNaSemana = new Set(sequencia.flatMap(estudosDo))
   const diaDoEstudo = new Map<string, number>()
@@ -343,7 +345,8 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
         if (proprios.has(r) || !estudoNaSemana.has(r)) continue
         const dia = diaDoEstudo.get(r)
         if (dia === undefined) return null
-        min = Math.max(min, dia)
+        // no mesmo dia as matérias são reagrupadas: só dentro da própria matéria a ordem é garantida
+        min = Math.max(min, materiaDo.get(r) === b.disciplinaId ? dia : dia + 1)
       }
     }
     return min
@@ -395,11 +398,10 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
       if (vago >= APROFUNDAMENTO_MIN) aprofundamentos[i]!.push({ chave: chave('a'), kind: 'deepening', activityType: null, disciplinaId: '', topicoId: null, duracaoMin: vago, data: d.data, ordem: 0 })
     })
 
-  // Ordem no dia: reforços, blocos, aprofundamento.
+  // Ordem no dia: uma matéria de cada vez, a que tem reforço primeiro; aprofundamento no fim.
   const itens: ItemMeta[] = []
   porDia.forEach((lista, i) => {
-    const doDia = [...lista.filter((x) => x.kind === 'reinforcement'), ...lista.filter((x) => x.kind === 'activity'), ...aprofundamentos[i]!]
-    doDia.forEach((x, ordem) => itens.push({ ...x, ordem }))
+    agruparPorMateria([...lista, ...aprofundamentos[i]!]).forEach((x, ordem) => itens.push({ ...x, ordem }))
   })
   bandeja.forEach((x, ordem) => (x.ordem = ordem))
   return { dias, itens, bandeja, n, porDisciplina }
