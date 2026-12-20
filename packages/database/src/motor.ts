@@ -328,7 +328,7 @@ export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMe
 }
 
 /** Cards que a regeração não refaz: continuação (6.15), os que nasceram de uma sessão (6.3) e os de desafio (6.25). */
-const PROTEGIDO = '(origem_item_id is not null or origem_session_id is not null or desafio_id is not null)'
+export const PROTEGIDO = '(origem_item_id is not null or origem_session_id is not null or desafio_id is not null)'
 const ABERTO = "status = 'pendente' and kind in ('activity', 'deepening') and volta is null"
 
 /**

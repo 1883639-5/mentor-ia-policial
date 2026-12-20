@@ -163,6 +163,8 @@ export const CANAIS = {
   planejamentoLer: 'planejamento:ler',
   planejamentoPrevia: 'planejamento:previa',
   planejamentoCriar: 'planejamento:criar',
+  cronogramaDuracao: 'cronograma:duracao',
+  cronogramaEncerrar: 'cronograma:encerrar',
   cicloAjustar: 'ciclo:ajustar',
   blocoRegistrar: 'bloco:registrar',
   blocoDesfazer: 'bloco:desfazer',
@@ -326,6 +328,10 @@ export type ApiPf = {
   planejamentoLer(): Promise<Resposta<PlanejamentoLido>>
   planejamentoPrevia(e: EntradaPlanejamento): Promise<Resposta<PreviaPlanejamento>>
   planejamentoCriar(e: EntradaPlanejamento): Promise<Resposta<Planejamento>>
+  /** 6.16: dias do próximo cronograma (7 a 30); o atual não muda */
+  cronogramaDuracao(dias: number): Promise<Resposta<void>>
+  /** encerra o cronograma em curso e começa outro hoje, com `dias` dias */
+  cronogramaEncerrar(dias: number): Promise<Resposta<SemanaCompleta>>
   /** Minutos por matéria na volta do ciclo; refaz as sessões pendentes. */
   cicloAjustar(voltaMin: Record<string, number>): Promise<Resposta<null>>
   blocoRegistrar(e: EntradaBloco): Promise<Resposta<ResultadoBloco>>

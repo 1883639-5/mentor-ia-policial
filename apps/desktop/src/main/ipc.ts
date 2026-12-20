@@ -19,6 +19,8 @@ import {
   editarItem,
   excluirItem,
   lerPlanejamento,
+  definirDuracaoCronograma,
+  encerrarEComecar,
   lerCalendario,
   lerSemanaCompleta,
   previaPlanejamento,
@@ -168,7 +170,9 @@ const esquemas = {
       disciplinas: z.array(z.string().min(1)).min(1).max(40),
       voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)).optional(),
       blocoMin: z.number().int().min(60).max(180).nullable().optional(),
-      maxMateriasDia: z.number().int().min(1).max(5).nullable().optional()
+      maxMateriasDia: z.number().int().min(1).max(5).nullable().optional(),
+      // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa
+      dias: z.number().optional()
     })
     .strict(),
   voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)),
@@ -409,6 +413,12 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
   })
   lidar(CANAIS.planejamentoLer, () => lerPlanejamento(b, agora()))
   lidar(CANAIS.planejamentoPrevia, (_e, e) => previaPlanejamento(b, esquemas.planejamento.parse(e), agora()))
+  lidar(CANAIS.cronogramaDuracao, (_e, dias) => definirDuracaoCronograma(b, z.number().parse(dias)))
+  lidar(CANAIS.cronogramaEncerrar, async (_e, dias) => {
+    await encerrarEComecar(b, z.number().parse(dias), agora())
+    await motor.mudou()
+    return lerSemanaCompleta(b, agora())
+  })
   lidar(CANAIS.planejamentoCriar, async (_e, e) => {
     const r = await criarPlanejamento(b, esquemas.planejamento.parse(e), agora())
     await motor.mudou()

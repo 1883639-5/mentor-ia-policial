@@ -4,6 +4,7 @@ import {
   blocosDoFluxo,
   duracoesDoBloco,
   tamanhosDoDia,
+  DIAS_CRONOGRAMA,
   DURACOES_BLOCO,
   calcularVolta,
   datasEntre,
@@ -32,11 +33,12 @@ import {
   type TipoSessao
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { cronogramaEm, statusReaberto } from './cronograma'
+import { gerarAvaliacaoPendente } from './avaliacao'
+import { cronogramaEm, encerrarCronograma, statusReaberto } from './cronograma'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, parametrosDe, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
+import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, parametrosDe, PROTEGIDO, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
-import { lerConfig, lerDisponibilidade, validarDuracao, validarNaoFuturo } from './repositorios'
+import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
 import { metaItems, planejamentos, studySessions } from './schema'
 
 
@@ -99,7 +101,8 @@ export type DisciplinaPlano = { id: string; nome: string; itens: number; nivel: 
 export type PlanejamentoLido = {
   ativo: Planejamento | null
   disciplinas: DisciplinaPlano[]
-  padrao: { modo: ModoPlano; conteudo: ConteudoPlano }
+  /** `dias`: a duração guardada, que vale para o próximo cronograma */
+  padrao: { modo: ModoPlano; conteudo: ConteudoPlano; dias: number }
   /** minutos por dia (seg–dom) e a reserva da Arena, para o exemplo do passo Blocos (6.20) */
   disponibilidade: number[]
   arenaMinDia: number
@@ -112,7 +115,7 @@ export async function lerPlanejamento(b: Banco, _agora: string): Promise<Planeja
   const itens = new Map((b.raw.prepare('select id, itens_estimados as n from disciplines').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
   return {
     ativo,
-    padrao: { modo: 'cronograma', conteudo: 'mentor' },
+    padrao: { modo: 'cronograma', conteudo: 'mentor', dias: (await lerConfig(b)).diasCronograma },
     disponibilidade: await lerDisponibilidade(b),
     arenaMinDia: p.arenaMinDia,
     disciplinas: ds
@@ -130,6 +133,12 @@ export type EntradaPlanejamento = {
   blocoMin?: number | null
   /** 6.20: máximo de matérias por dia; ausente/null = sem limite */
   maxMateriasDia?: number | null
+  /** 6.16: dias do cronograma (7 a 30); ausente = a duração guardada */
+  dias?: number
+}
+
+function validarDias(dias: number): void {
+  if (!Number.isInteger(dias) || dias < DIAS_CRONOGRAMA.min || dias > DIAS_CRONOGRAMA.max) throw new Error(`O cronograma vai de ${DIAS_CRONOGRAMA.min} a ${DIAS_CRONOGRAMA.max} dias.`)
 }
 
 async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
@@ -137,6 +146,7 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   const conhecidas = new Set((await disciplinasComPeso(b)).map((d) => d.id))
   const desconhecida = e.disciplinas.find((d) => !conhecidas.has(d))
   if (desconhecida) throw new Error(`Matéria desconhecida: ${desconhecida}.`)
+  if (e.dias !== undefined) validarDias(e.dias)
   if (e.blocoMin != null && !(DURACOES_BLOCO as readonly number[]).includes(e.blocoMin)) throw new Error('Duração do bloco inválida: use 1h, 1h20, 1h30, 2h, 2h30 ou 3h.')
   if (e.maxMateriasDia != null && (!Number.isInteger(e.maxMateriasDia) || e.maxMateriasDia < 1 || e.maxMateriasDia > 5)) throw new Error('O limite de matérias por dia vai de 1 a 5 (ou sem limite).')
   for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
@@ -198,6 +208,11 @@ async function montarVolta(
 
 export type PreviaPlanejamento = {
   modo: ModoPlano
+  /** o cronograma novo */
+  inicio: string
+  fim: string
+  /** o atual, encerrado ontem, teve dias bastantes para uma avaliação (6.19) */
+  avaliaEncerrado: boolean
   /** minutos por semana para estudo (disponibilidade − Arena) */
   totalSemanalMin: number
   arenaSemanalMin: number
@@ -205,7 +220,7 @@ export type PreviaPlanejamento = {
   volta: { id: string; nome: string; s: number; minutos: number; sessoes: number }[]
   /** Ciclo: as primeiras sessões, na ordem */
   primeirasSessoes: { disciplina: string; topico: string | null; tipo: TipoAtividade; minutos: number }[]
-  /** Cronograma: blocos por matéria nesta semana (do tamanho escolhido; o último do dia pode ser menor) */
+  /** Cronograma: blocos por matéria no período (do tamanho escolhido; o último do dia pode ser menor) */
   blocosPorDisciplina: { id: string; nome: string; blocos: number }[]
   /** cards pendentes do Mentor que saem ao criar */
   cardsQueSaem: number
@@ -218,15 +233,18 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   const ds = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
   const nomes = new Map(ds.map((d) => [d.id, d.nome]))
   const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
-  const meta = await cronogramaEm(b, diaDeEstudo(agora))
+  const hoje = diaDeEstudo(agora)
+  const fim = somarDias(hoje, (e.dias ?? (await lerConfig(b)).diasCronograma) - 1)
+  const meta = await cronogramaEm(b, hoje)
+  const avaliaEncerrado = !!meta && somarDias(meta.inicio, DIAS_CRONOGRAMA.min) <= hoje
   const cardsQueSaem = (
     b.raw
-      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and origem_item_id is null and (volta is not null ${meta ? 'or meta_id = ?' : ''})`)
-      .get(...(meta ? [meta.id] : [])) as { n: number }
+      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and not ${PROTEGIDO} and (volta is not null or (meta_id = ? and (scheduled_date is null or scheduled_date >= ?)))`)
+      .get(meta?.id ?? '', hoje) as { n: number }
   ).n
   const reforcosQueFicam = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
   const total = await totalSemanalMin(b)
-  const base = { modo: e.modo, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
+  const base = { modo: e.modo, inicio: hoje, fim, avaliaEncerrado, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
   if (e.modo === 'ciclo') {
     const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null })
     return {
@@ -237,7 +255,7 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
     }
   }
   const cap = (d: number) => Math.max(0, d - p.arenaMinDia)
-  const nBlocos = (await lerDisponibilidade(b)).reduce((a, d) => a + (e.blocoMin ? tamanhosDoDia(cap(d), e.blocoMin).length : Math.floor(cap(d) / BLOCO_MIN)), 0)
+  const nBlocos = disponibilidadeDasDatas(await lerDisponibilidade(b), datasEntre(hoje, fim)).reduce((a, d) => a + (e.blocoMin ? tamanhosDoDia(cap(d), e.blocoMin).length : Math.floor(cap(d) / BLOCO_MIN)), 0)
   const blocos = distribuirBlocos(nBlocos, ds, p)
   return { ...base, volta: [], primeirasSessoes: [], blocosPorDisciplina: ds.map((d) => ({ id: d.id, nome: d.nome, blocos: blocos[d.id] ?? 0 })).sort((x, y) => y.blocos - x.blocos) }
 }
@@ -282,8 +300,30 @@ async function avancarSeFechada(b: Banco, agora: string): Promise<boolean> {
   return tem > 0
 }
 
+/** 6.16: vale a partir do próximo cronograma; o atual não muda. */
+export async function definirDuracaoCronograma(b: Banco, dias: number): Promise<void> {
+  validarDias(dias)
+  await salvarConfig(b, { diasCronograma: dias })
+}
+
+/** O cronograma em curso termina ontem e, se durou o bastante, é avaliado antes de o próximo nascer (6.19). */
+async function fecharAtual(b: Banco, dias: number | undefined, agora: string): Promise<void> {
+  if (dias !== undefined) await definirDuracaoCronograma(b, dias)
+  await encerrarCronograma(b, agora)
+  await gerarAvaliacaoPendente(b, agora)
+}
+
+/** "Encerrar e começar outro": vale na hora, com o mesmo planejamento. */
+export async function encerrarEComecar(b: Banco, dias: number, agora: string): Promise<{ id: string }> {
+  await fecharAtual(b, dias, agora)
+  const { id } = await gerarMetaSemanal(b, agora)
+  return { id }
+}
+
+/** Grava o planejamento, encerra o cronograma atual e começa outro hoje. */
 export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<Planejamento> {
   await validarEntrada(b, e)
+  await fecharAtual(b, e.dias, agora)
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
     await b.orm.update(planejamentos).set({ ativo: false }).where(eq(planejamentos.ativo, true))
@@ -303,7 +343,7 @@ export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora:
     // As sessões pendentes de um ciclo anterior saem; o que já foi estudado fica.
     b.raw.prepare("delete from meta_items where volta is not null and status = 'pendente'").run()
   })
-  await gerarMetaSemanal(b, agora, true)
+  await gerarMetaSemanal(b, agora)
   await gerarVolta(b, agora)
   return (await planejamentoAtivo(b))!
 }

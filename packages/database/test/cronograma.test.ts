@@ -5,17 +5,22 @@ import { MIGRACOES } from '../src/migrador'
 import {
   abrirBanco,
   aplicarSeed,
+  criarPlanejamento,
   cronogramaEm,
+  definirDuracaoCronograma,
   desfazerRegistroBloco,
   encaixarNoDia,
   encerrarCronograma,
+  encerrarEComecar,
   excluirSessao,
   falsoDominioDaBateria,
   gerarMetaSemanal,
   lancarSimulado,
+  lerConfig,
   lerSemana,
   migrar,
   moverItem,
+  previaPlanejamento,
   reforcoDaBateria,
   reforcosDoSimuladoGravado,
   registrarBateria,
@@ -331,4 +336,59 @@ describe('cards que entram depois', () => {
     expect(ordemDo(DOM).at(-1)!.id).not.toBe('novo')
     expect(emSequencia(DOM)).toBe(true)
   })
+})
+
+describe('6.16 duração no planejamento', () => {
+  const plano = { modo: 'cronograma' as const, conteudo: 'mentor' as const, disciplinas: ['portugues', 'contabilidade'] }
+
+  it('a duração é um inteiro de 7 a 30', async () => {
+    for (const dias of [6, 31, 7.5]) {
+      await expect(criarPlanejamento(b, { ...plano, dias }, em(DOM))).rejects.toThrow('O cronograma vai de 7 a 30 dias.')
+      await expect(previaPlanejamento(b, { ...plano, dias }, em(DOM))).rejects.toThrow('7 a 30')
+      await expect(definirDuracaoCronograma(b, dias)).rejects.toThrow('7 a 30')
+      await expect(encerrarEComecar(b, dias, em(DOM))).rejects.toThrow('7 a 30')
+    }
+    expect(linhas()).toEqual([])
+  })
+
+  it('criar encerra o atual e começa outro hoje, com a duração pedida', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const previa = await previaPlanejamento(b, { ...plano, dias: 20 }, em('2026-12-23'))
+    expect(previa).toMatchObject({ inicio: '2026-12-23', fim: '2027-01-11', avaliaEncerrado: false })
+    expect(previa.cardsQueSaem).toBe(itens("status = 'pendente' and kind <> 'reinforcement' and (scheduled_date >= '2026-12-23' or scheduled_date is null)").length)
+    expect(previa.blocosPorDisciplina.reduce((a, d) => a + d.blocos, 0)).toBe(40) // 2 blocos de 60 por dia, 20 dias
+    await criarPlanejamento(b, { ...plano, dias: 20 }, em('2026-12-23'))
+    expect((await lerConfig(b)).diasCronograma).toBe(20)
+    expect(linhas()).toEqual([
+      { inicio: DOM, fim: '2026-12-22', legado: 0 },
+      { inicio: '2026-12-23', fim: '2027-01-11', legado: 0 }
+    ])
+    expect(itens("scheduled_date < '2026-12-23'").every((i) => i.status === 'nao_cumprido')).toBe(true)
+    expect(new Set(itens("scheduled_date >= '2026-12-23' and kind = 'activity'").map((i) => i.d))).toEqual(new Set(plano.disciplinas))
+  })
+
+  it('sem duração pedida, vale a que está guardada', async () => {
+    await definirDuracaoCronograma(b, 10)
+    await criarPlanejamento(b, plano, em(DOM))
+    expect(linhas()).toEqual([{ inicio: DOM, fim: '2026-12-29', legado: 0 }])
+  })
+
+  it('mudar a duração só vale para o próximo', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    await definirDuracaoCronograma(b, 15)
+    await gerarMetaSemanal(b, em('2026-12-22'))
+    await gerarMetaSemanal(b, em('2026-12-27'))
+    expect(linhas().map((l) => (l as { fim: string }).fim)).toEqual(['2026-12-26', '2027-01-10'])
+  })
+
+  it('encerrar e começar outro vale na hora', async () => {
+    await salvarConfig(b, { diasCronograma: 20 })
+    await gerarMetaSemanal(b, em(DOM))
+    expect((await previaPlanejamento(b, { ...plano, dias: 7 }, em('2026-12-29'))).avaliaEncerrado).toBe(true)
+    const r = await encerrarEComecar(b, 12, em('2026-12-29'))
+    expect(await cronogramaEm(b, '2026-12-29')).toMatchObject({ id: r.id, inicio: '2026-12-29', fim: '2027-01-09' })
+    expect((await lerConfig(b)).diasCronograma).toBe(12)
+  })
+
+  it.todo('encerrar no dia 10 gera a avaliação dos 9 dias, e no dia 4 não gera')
 })
