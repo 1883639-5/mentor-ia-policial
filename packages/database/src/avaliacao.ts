@@ -24,7 +24,8 @@ import {
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
-import { gerarMetaSemanal, metaDaSemana, parametrosDe } from './motor'
+import { cronogramaEm } from './cronograma'
+import { gerarMetaSemanal, parametrosDe } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { lerConfig, lerDisponibilidade } from './repositorios'
 
@@ -394,8 +395,7 @@ export async function porNaSemana(b: Banco, avaliacaoId: string, chave: string, 
   if (atual && b.raw.prepare('select 1 from meta_items where id = ?').get(atual)) return { itemId: atual, criado: false }
 
   const hoje = diaDeEstudo(agora)
-  const semana = inicioDaSemana(hoje)
-  const meta = (await metaDaSemana(b, semana)) ?? (await gerarMetaSemanal(b, agora))
+  const meta = (await cronogramaEm(b, hoje)) ?? (await gerarMetaSemanal(b, agora))
   const ordem = (b.raw.prepare('select coalesce(max(day_order), -1) + 1 as o from meta_items where scheduled_date = ?').get(hoje) as { o: number }).o
   const itemId = uuidv7(Date.parse(agora))
   await b.transacao(async () => {

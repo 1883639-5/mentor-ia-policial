@@ -11,7 +11,12 @@ describe('6.5 Trava didática', () => {
 
   it('EX-13: DRE para a terça, antes de Escrituração na quarta → bloqueado', () => {
     const r = verificarTrava({ id: 'd', topicoId: 'dre', activityType: 'teoria', data: '2026-12-15', ordem: 1 }, [escrituracaoQuarta], { prereqs, concluidos: [], nomes })
-    expect(r).toEqual({ ok: false, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração está na quarta.' })
+    expect(r).toEqual({ ok: false, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração está na quarta, 16/12.' })
+  })
+
+  it('6.16: pré-requisito fora do cronograma é avisado como tal', () => {
+    const r = verificarTrava({ id: 'd', topicoId: 'dre', activityType: 'teoria', data: '2026-12-15', ordem: 1 }, [], { prereqs, concluidos: [], nomes })
+    expect(r).toEqual({ ok: false, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração não está agendado neste cronograma.' })
   })
 
   it('EX-13: DRE para a quinta → permitido', () => {
@@ -27,7 +32,7 @@ describe('6.5 Trava didática', () => {
   it('EX-13: Escrituração para a sexta com DRE na quinta → bloqueado', () => {
     const dreQuinta: ItemAgendado = { id: 'd', topicoId: 'dre', activityType: 'teoria', data: '2026-12-17', ordem: 1 }
     const r = verificarTrava({ ...escrituracaoQuarta, data: '2026-12-18' }, [escrituracaoQuarta, dreQuinta], { prereqs, concluidos: [], nomes })
-    expect(r).toEqual({ ok: false, mensagem: 'Trava didática: DRE depende de Escrituração e está na quinta. Escrituração precisa vir antes.' })
+    expect(r).toEqual({ ok: false, mensagem: 'Trava didática: DRE depende de Escrituração e está na quinta, 17/12. Escrituração precisa vir antes.' })
   })
 
   it('EX-13: Escrituração concluída na semana anterior → DRE vai para qualquer dia', () => {

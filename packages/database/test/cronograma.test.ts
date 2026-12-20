@@ -1,0 +1,258 @@
+// SPEC 6.4 a 6.6 e 6.16 — cronograma de 7 a 30 dias no banco.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import edital from './edital-teste.json'
+import { MIGRACOES } from '../src/migrador'
+import {
+  abrirBanco,
+  aplicarSeed,
+  cronogramaEm,
+  desfazerRegistroBloco,
+  encerrarCronograma,
+  excluirSessao,
+  gerarMetaSemanal,
+  lerSemana,
+  migrar,
+  moverItem,
+  registrarBloco,
+  salvarConfig,
+  salvarDisponibilidade,
+  salvarNiveis,
+  tempoLivreDoMentor,
+  ultimoCronograma,
+  type Banco,
+  type Edital,
+  type ItemSemana
+} from '../src/index'
+
+let b: Banco
+const em = (dia: string, hora = 13) => `${dia}T${String(hora).padStart(2, '0')}:00:00.000Z`
+const DOM = '2026-12-20'
+
+beforeEach(async () => {
+  b = abrirBanco(':memory:')
+  migrar(b.raw)
+  await aplicarSeed(b, edital as Edital)
+  await salvarNiveis(b, Object.fromEntries((edital as Edital).disciplinas.map((d) => [d.id, 3])))
+  await salvarDisponibilidade(b, [150, 150, 150, 150, 150, 150, 150])
+  await salvarConfig(b, { inicioUso: DOM, arenaMinDia: 30 })
+})
+afterEach(() => b.fechar())
+
+type Item = { id: string; meta: string | null; kind: string; status: string; data: string | null; d: string | null }
+const itens = (onde = '1 = 1') => (b.raw.prepare(`select id, meta_id as meta, kind, status, scheduled_date as data, discipline_id as d from meta_items where ${onde} order by scheduled_date, day_order`).all() as Item[]).map((x) => ({ ...x }))
+const linhas = () => (b.raw.prepare('select week_start as inicio, fim, legado from weekly_metas order by week_start').all() as object[]).map((x) => ({ ...x }))
+const status = (id: string) => itens(`id = '${id}'`)[0]!.status
+const atividadeDe = (data: string) => itens(`kind = 'activity' and scheduled_date = '${data}'`)[0]!
+
+describe('migração 0014', () => {
+  it('a meta antiga vira um cronograma legado até o domingo, com os cards intactos', () => {
+    const velho = abrirBanco(':memory:')
+    const antes = MIGRACOES.filter((m) => m.nome < '0014')
+    velho.raw.exec('create table _migracoes (nome text primary key, aplicada_em text not null)')
+    for (const m of antes) {
+      for (const c of m.sql.split('--> statement-breakpoint')) if (c.trim()) velho.raw.exec(c)
+      velho.raw.prepare('insert into _migracoes values (?, ?)').run(m.nome, em(DOM))
+    }
+    velho.raw.exec("insert into weekly_metas (id, week_start, gerada_em, modo_atraso) values ('m1', '2026-12-07', '2026-12-07T10:00:00Z', 0), ('m2', '2026-12-28', '2026-12-28T10:00:00Z', 1)")
+    velho.raw.exec("insert into meta_items (id, meta_id, kind, duration_min, scheduled_date, created_at) values ('i1', 'm1', 'deepening', 30, '2026-12-08', '2026-12-07T10:00:00Z')")
+    expect(migrar(velho.raw)).toHaveLength(1)
+    expect((velho.raw.prepare('select id, week_start as i, fim, legado, modo_atraso as a from weekly_metas order by id').all() as object[]).map((x) => ({ ...x }))).toEqual([
+      { id: 'm1', i: '2026-12-07', fim: '2026-12-13', legado: 1, a: 0 },
+      { id: 'm2', i: '2026-12-28', fim: '2027-01-03', legado: 1, a: 1 }
+    ])
+    expect(velho.raw.prepare("select meta_id as m, status from meta_items where id = 'i1'").get()).toMatchObject({ m: 'm1', status: 'pendente' })
+    velho.fechar()
+  })
+})
+
+describe('6.16 criar o cronograma', () => {
+  it('padrão de 7 dias a partir de hoje; com 20, há itens depois do dia 14', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    expect(linhas()).toEqual([{ inicio: DOM, fim: '2026-12-26', legado: 0 }])
+    await encerrarCronograma(b, em('2026-12-22'))
+    await salvarConfig(b, { diasCronograma: 20 })
+    await gerarMetaSemanal(b, em('2026-12-22'))
+    expect(await cronogramaEm(b, '2026-12-22')).toMatchObject({ inicio: '2026-12-22', fim: '2027-01-10', legado: false })
+    const s = await lerSemana(b, em('2026-12-22'))
+    expect([s.semanaInicio, s.fim, s.dias.length]).toEqual(['2026-12-22', '2027-01-10', 20])
+    expect(s.itens.some((i) => i.data! > '2027-01-05')).toBe(true)
+  })
+
+  it('aberto 10 dias depois do fim: começa hoje, sem programação no intervalo, e o que sobrou vira não cumprido', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    await gerarMetaSemanal(b, em('2027-01-05'))
+    expect(linhas()).toEqual([
+      { inicio: DOM, fim: '2026-12-26', legado: 0 },
+      { inicio: '2027-01-05', fim: '2027-01-11', legado: 0 }
+    ])
+    expect(itens("scheduled_date > '2026-12-26' and scheduled_date < '2027-01-05'")).toEqual([])
+    expect(itens("scheduled_date < '2027-01-05'").every((i) => i.status === 'nao_cumprido')).toBe(true)
+    expect(await ultimoCronograma(b)).toMatchObject({ inicio: '2027-01-05' })
+  })
+
+  it('a semana de segunda a domingo em curso na atualização segue até o domingo', async () => {
+    b.raw.exec("insert into weekly_metas (id, week_start, fim, legado, gerada_em) values ('m1', '2026-12-14', '2026-12-20', 1, '2026-12-14T10:00:00Z')")
+    expect(await gerarMetaSemanal(b, em('2026-12-16'))).toEqual({ id: 'm1', gerada: false })
+    expect(await gerarMetaSemanal(b, em(DOM))).toEqual({ id: 'm1', gerada: false })
+    expect((await lerSemana(b, em(DOM))).semanaInicio).toBe('2026-12-14')
+    await gerarMetaSemanal(b, em('2026-12-21'))
+    expect(await cronogramaEm(b, '2026-12-21')).toMatchObject({ inicio: '2026-12-21', fim: '2026-12-27', legado: false })
+  })
+
+  it('a continuação que estava na bandeja passa para o cronograma novo', async () => {
+    const { id } = await gerarMetaSemanal(b, em(DOM))
+    const bloco = atividadeDe(DOM)
+    const r = await registrarBloco(b, { itemId: bloco.id, minutos: 20, terminou: false, iniciadaEm: em(DOM, 12) }, em(DOM))
+    expect(itens(`id = '${r.sobraId}'`)[0]).toMatchObject({ meta: id, data: null })
+    const novo = await gerarMetaSemanal(b, em('2026-12-27'))
+    expect(itens(`id = '${r.sobraId}'`)[0]).toMatchObject({ meta: novo.id, data: null, status: 'pendente' })
+  })
+})
+
+describe('6.16 refazer e encerrar', () => {
+  it('refazer no dia 5 deixa o pendente do dia 2 como não cumprido, fora do Modo Atraso e da trava', async () => {
+    const { id } = await gerarMetaSemanal(b, em(DOM))
+    const perdido = atividadeDe('2026-12-21')
+    const antes = (await lerSemana(b, em('2026-12-24'))).pendenteMin
+    expect(await gerarMetaSemanal(b, em('2026-12-24'), true)).toEqual({ id, gerada: true })
+    expect(linhas()).toEqual([{ inicio: DOM, fim: '2026-12-26', legado: 0 }])
+    expect(status(perdido.id)).toBe('nao_cumprido')
+    const s = await lerSemana(b, em('2026-12-24'))
+    expect(s.pendenteMin).toBeLessThan(antes)
+    expect(s.pendenteMin).toBe(s.itens.filter((i) => i.data! >= '2026-12-24' && !i.extra).reduce((a, i) => a + i.duracaoMin, 0))
+    expect(s.itens.filter((i) => i.data! < '2026-12-24').every((i) => i.status === 'nao_cumprido')).toBe(true)
+  })
+
+  it('refazer preserva a continuação atrasada: ela não volta a ser programada', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const r = await registrarBloco(b, { itemId: atividadeDe(DOM).id, minutos: 20, terminou: false, iniciadaEm: em(DOM, 12) }, em(DOM))
+    expect(await moverItem(b, r.sobraId!, '2026-12-21', 0, em(DOM))).toEqual({ ok: true })
+    await gerarMetaSemanal(b, em('2026-12-23'), true)
+    expect(itens(`id = '${r.sobraId}'`)[0]).toMatchObject({ status: 'pendente', data: '2026-12-21' })
+  })
+
+  it('encerrar no mesmo dia reaproveita a linha', async () => {
+    const { id } = await gerarMetaSemanal(b, em(DOM))
+    await encerrarCronograma(b, em(DOM))
+    expect(await cronogramaEm(b, DOM)).toBeNull()
+    await salvarConfig(b, { diasCronograma: 10 })
+    expect(await gerarMetaSemanal(b, em(DOM, 14))).toEqual({ id, gerada: true })
+    expect(linhas()).toEqual([{ inicio: DOM, fim: '2026-12-29', legado: 0 }])
+    expect(itens("status = 'nao_cumprido'")).toEqual([])
+    const blocosHoje = itens(`kind = 'activity' and scheduled_date = '${DOM}'`)
+    expect(blocosHoje).toHaveLength(2)
+  })
+
+  it('encerrar no meio: o que já passou fica como não cumprido e o que viria some', async () => {
+    const { id } = await gerarMetaSemanal(b, em(DOM))
+    await encerrarCronograma(b, em('2026-12-22'))
+    const novo = await gerarMetaSemanal(b, em('2026-12-22'))
+    expect(linhas().map((l) => (l as { fim: string }).fim)).toEqual(['2026-12-21', '2026-12-28'])
+    const velhos = itens(`meta_id = '${id}' and kind <> 'reinforcement' and scheduled_date is not null`)
+    expect(velhos.length).toBeGreaterThan(0)
+    expect(velhos.every((i) => i.status === 'nao_cumprido' && i.data! < '2026-12-22')).toBe(true)
+    expect(itens("scheduled_date >= '2026-12-22'").every((i) => i.meta === novo.id)).toBe(true)
+  })
+})
+
+describe('não cumprido', () => {
+  const perder = async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const card = atividadeDe('2026-12-21')
+    await gerarMetaSemanal(b, em('2026-12-24'), true)
+    expect(status(card.id)).toBe('nao_cumprido')
+    return card
+  }
+
+  it('registrar estudo conclui; desfazer devolve a não cumprido', async () => {
+    const card = await perder()
+    const r = await registrarBloco(b, { itemId: card.id, minutos: 60, terminou: true, iniciadaEm: em('2026-12-24', 12) }, em('2026-12-24'))
+    expect(r.concluido).toBe(true)
+    expect(status(card.id)).toBe('concluido')
+    await desfazerRegistroBloco(b, card.id, em('2026-12-24', 14))
+    expect(status(card.id)).toBe('nao_cumprido')
+  })
+
+  it('excluir a sessão pelo Histórico também devolve a não cumprido', async () => {
+    const card = await perder()
+    const r = await registrarBloco(b, { itemId: card.id, minutos: 60, terminou: true, iniciadaEm: em('2026-12-24', 12) }, em('2026-12-24'))
+    await excluirSessao(b, r.sessaoId, em('2026-12-24', 14))
+    expect(status(card.id)).toBe('nao_cumprido')
+  })
+
+  it('feito antes de refazer e desfeito depois: não cumprido; sem refazer, volta a pendente', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const [x, y] = [atividadeDe('2026-12-20'), atividadeDe('2026-12-21')]
+    for (const i of [x, y]) await registrarBloco(b, { itemId: i.id, minutos: 60, terminou: true, iniciadaEm: em(i.data!, 12) }, em(i.data!))
+    await desfazerRegistroBloco(b, x.id, em('2026-12-22'))
+    expect(status(x.id)).toBe('pendente')
+    await gerarMetaSemanal(b, em('2026-12-22'), true)
+    await desfazerRegistroBloco(b, y.id, em('2026-12-22', 14))
+    expect(status(y.id)).toBe('nao_cumprido')
+  })
+
+  it('a continuação de um card de cronograma encerrado nasce no atual', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const card = atividadeDe('2026-12-21')
+    const novo = await gerarMetaSemanal(b, em('2026-12-27'))
+    const r = await registrarBloco(b, { itemId: card.id, minutos: 20, terminou: false, iniciadaEm: em('2026-12-27', 12) }, em('2026-12-27'))
+    expect(itens(`id = '${r.sobraId}'`)[0]).toMatchObject({ meta: novo.id, status: 'pendente' })
+  })
+
+  it('não volta ao calendário por arrasto', async () => {
+    const card = await perder()
+    await expect(moverItem(b, card.id, '2026-12-25', 0, em('2026-12-24'))).rejects.toThrow('não cumprido')
+  })
+})
+
+describe('6.5 mover no cronograma', () => {
+  it('só de hoje ao fim', async () => {
+    await salvarConfig(b, { diasCronograma: 10 })
+    await gerarMetaSemanal(b, em(DOM))
+    const livre = async (data: string) => moverItem(b, itens("kind = 'activity'").at(-1)!.id, data, 0, em('2026-12-22'))
+    await expect(livre('2026-12-21')).rejects.toThrow('hoje')
+    await expect(livre('2026-12-30')).rejects.toThrow('29/12')
+  })
+
+  it('o card entra junto dos da mesma matéria', async () => {
+    await gerarMetaSemanal(b, em(DOM))
+    const poe = (id: string, d: string, ordem: number) =>
+      b.raw.prepare(`insert into meta_items (id, meta_id, kind, activity_type, discipline_id, duration_min, scheduled_date, day_order, created_at) select ?, id, 'activity', 'livre', ?, 30, '2026-12-25', ?, ? from weekly_metas`).run(id, d, ordem, em(DOM))
+    b.raw.exec("delete from meta_items where scheduled_date = '2026-12-25'")
+    poe('p1', 'portugues', 0), poe('p2', 'portugues', 1), poe('c1', 'contabilidade', 2)
+    b.raw.prepare(`insert into meta_items (id, meta_id, kind, activity_type, discipline_id, duration_min, created_at) select 'p3', id, 'activity', 'livre', 'portugues', 30, ? from weekly_metas`).run(em(DOM))
+    expect(await moverItem(b, 'p3', '2026-12-25', 3, em(DOM))).toEqual({ ok: true })
+    expect(itens("scheduled_date = '2026-12-25'").map((i) => i.id)).toEqual(['p1', 'p2', 'p3', 'c1'])
+  })
+})
+
+describe('6.6 e 6.23 num cronograma longo', () => {
+  const soma = (xs: ItemSemana[]) => xs.reduce((a, i) => a + i.duracaoMin, 0)
+
+  it('o Modo Atraso olha até sábado, com os atrasados somados', async () => {
+    await salvarConfig(b, { diasCronograma: 20 })
+    await gerarMetaSemanal(b, em(DOM))
+    const s = await lerSemana(b, em('2026-12-23'))
+    expect(s.capacidadeMin).toBe(4 * 120)
+    expect(s.pendenteMin).toBe(soma(s.itens.filter((i) => i.data! <= '2026-12-26' && !i.extra)))
+    expect(s.pendenteMin).toBeLessThan(soma(s.itens.filter((i) => !i.extra)))
+  })
+
+  it('perto do fim, a conta para no último dia do cronograma', async () => {
+    await salvarConfig(b, { diasCronograma: 10 }) // 20/12 a 29/12, terça
+    await gerarMetaSemanal(b, em(DOM))
+    expect((await lerSemana(b, em('2026-12-28'))).capacidadeMin).toBe(2 * 120)
+  })
+
+  it('o tempo do mentor é por trecho de 7 dias', async () => {
+    await salvarConfig(b, { diasCronograma: 10, nivelMentor: 'dificil' })
+    await gerarMetaSemanal(b, em(DOM))
+    const cheio = await tempoLivreDoMentor(b, DOM)
+    expect(cheio).toBeGreaterThan(0)
+    expect(await tempoLivreDoMentor(b, '2026-12-27')).toBe(Math.round((cheio * 3) / 7))
+    b.raw.prepare("update meta_items set extra = 1, duration_min = 20 where id = ?").run(atividadeDe('2026-12-22').id)
+    expect(await tempoLivreDoMentor(b, '2026-12-26')).toBe(cheio - 20)
+    expect(await tempoLivreDoMentor(b, '2026-12-27')).toBe(Math.round((cheio * 3) / 7))
+    expect(await tempoLivreDoMentor(b, '2026-12-30')).toBe(0)
+  })
+})

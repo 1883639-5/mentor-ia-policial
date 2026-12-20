@@ -1,5 +1,5 @@
 // SPEC 6.4 (meta semanal), 6.5 (trava ao mover) e 6.6 (Modo Atraso). Prévia da Fase 2 aprovada.
-import { diaDaSemana, somarDias } from '@pf/core-engine'
+import { diaDaSemana } from '@pf/core-engine'
 import { useBrilho } from '../componentes/animacao'
 import { Check, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
@@ -51,8 +51,7 @@ function QuadroBloco({ materia, minutos, children }: { materia: string; minutos:
   )
 }
 
-function intervalo(inicio: string): string {
-  const fim = somarDias(inicio, 6)
+function intervalo(inicio: string, fim: string): string {
   const [, m1, d1] = inicio.split('-').map(Number)
   const [, m2, d2] = fim.split('-').map(Number)
   return m1 === m2 ? `${d1}–${d2} ${MESES[m2! - 1]}` : `${d1} ${MESES[m1! - 1]}–${d2} ${MESES[m2! - 1]}`
@@ -159,19 +158,19 @@ function CartaoItem({ i, s, agora, acoes, indice, arrastando, setArrastando, abe
           )}
           <span className="px-2 pt-1 text-[11px] text-mu">Mover para</span>
           <div className="grid grid-cols-4 gap-1 px-1">
-            {DIAS_CURTOS.map((d, k) => {
-              const data = somarDias(s.semanaInicio, k)
+            {s.dias.filter((d) => d.data >= s.hoje).map(({ data }) => {
+              const k = diaDaSemana(data)
               return (
                 <button
-                  key={d}
+                  key={data}
                   role="menuitem"
                   type="button"
                   disabled={data === i.data}
-                  aria-label={`Mover para ${DIAS_LONGOS[k]}`}
+                  aria-label={`Mover para ${DIAS_LONGOS[k]}, ${Number(data.slice(8))}`}
                   onClick={() => (setMenu(false), acoes.mover(i.id, data, 99))}
                   className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40"
                 >
-                  {d}
+                  {DIAS_CURTOS[k]} {Number(data.slice(8))}
                 </button>
               )
             })}
@@ -327,7 +326,7 @@ export function Semana() {
         <div className="flex flex-col gap-1">
           <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Meta da semana</h1>
           <span className="num text-[15px] text-mu">
-            Semana {intervalo(s.semanaInicio)}
+            Semana {intervalo(s.semanaInicio, s.fim)}
             {ciclo && ` · ciclo, volta ${ciclo.volta}`}
             {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'livre' : 'o Mentor escolhe'}`}
             {s.planejamento?.blocoMin && ` · blocos de ${duracaoCurta(s.planejamento.blocoMin)}`}
@@ -395,7 +394,8 @@ export function Semana() {
 
           <div className="overflow-x-auto">
           <div className={cx('grid grid-cols-7 gap-2', aberto && 'min-w-[720px]')}>
-            {s.dias.map((d, k) => {
+            {s.dias.map((d) => {
+              const k = diaDaSemana(d.data)
               const doDia = s.itens.filter((i) => i.data === d.data).sort((a, b) => a.ordem - b.ordem)
               const hoje = d.data === s.hoje
               const sobreEste = alvo === d.data && arrastando !== null
@@ -471,7 +471,7 @@ export function Semana() {
         {aberto && (
           <PainelBloco
             itemId={aberto}
-            semanaInicio={s.semanaInicio}
+            fim={s.fim}
             hoje={s.hoje}
             agora={agora}
             onFechar={() => setAberto(null)}

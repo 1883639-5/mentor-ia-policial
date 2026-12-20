@@ -28,7 +28,8 @@ import {
 import { resumoArena } from './arena'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
-import { disciplinasComPeso, metaDaSemana, parametrosDe, tempoLivreDoMentor } from './motor'
+import { cronogramaEm } from './cronograma'
+import { disciplinasComPeso, parametrosDe, tempoLivreDoMentor } from './motor'
 import { lerConfig, lerDisponibilidade, salvarConfig } from './repositorios'
 import { desafios, metaItems } from './schema'
 
@@ -204,7 +205,7 @@ export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisa
   // por intervalo: o que foi oferecido na segunda, antes de a semana começar no domingo, continua valendo
   const daSemana = () => b.raw.prepare(`${SELECT} where semana between ? and ? order by semana desc`).get(semana, somarDias(semana, 6)) as Linha | undefined
   let atual = emAndamento ?? daSemana()
-  if (!atual && (await lerConfig(b)).onboardingConcluido && !(await metaDaSemana(b, semana))?.modoAtraso) {
+  if (!atual && (await lerConfig(b)).onboardingConcluido && !(await cronogramaEm(b, hoje))?.modoAtraso) {
     const anterior = b.raw.prepare(`${SELECT} order by semana desc`).get() as Linha | undefined
     const d = sortearDesafio(candidatosDesafio(await entradaDosDesafios(b, agora)), `${semana}:0`, anterior ? (JSON.parse(anterior.dados) as Desafio).chave : null)
     if (d) {
@@ -228,11 +229,11 @@ function oferta(b: Banco, id: string): Linha {
 export async function aceitarDesafio(b: Banco, id: string, agora: string): Promise<void> {
   const d = JSON.parse(oferta(b, id).dados) as Desafio
   const hoje = diaDeEstudo(agora)
-  const meta = await metaDaSemana(b, inicioDaSemana(hoje))
-  const datas = datasEntre(hoje, [somarDias(hoje, d.prazoDias - 1), somarDias(inicioDaSemana(hoje), 6)].sort()[0]!)
+  const meta = await cronogramaEm(b, hoje)
+  const datas = datasEntre(hoje, [somarDias(hoje, d.prazoDias - 1), somarDias(inicioDaSemana(hoje), 6), meta?.fim ?? hoje].sort()[0]!)
   const blocos =
     meta && d.disciplinaId && d.extraMin
-      ? blocosDoDesafio({ extraMin: d.extraMin, restante: await tempoLivreDoMentor(b, meta.id), datas, minutosPorDia: disponibilidadeDasDatas(await lerDisponibilidade(b), datas) })
+      ? blocosDoDesafio({ extraMin: d.extraMin, restante: await tempoLivreDoMentor(b, hoje), datas, minutosPorDia: disponibilidadeDasDatas(await lerDisponibilidade(b), datas) })
       : []
   await b.transacao(async () => {
     await b.orm.update(desafios).set({ status: 'aceito', aceitoEm: agora, terminaEm: somarDias(hoje, d.prazoDias - 1) }).where(eq(desafios.id, id))

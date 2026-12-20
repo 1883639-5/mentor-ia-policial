@@ -48,6 +48,7 @@ export function detalheItem(i: ItemSemana, agora: string, hoje: string): string 
   }
   if (i.status === 'pendente' && (i.concluidoMin ?? 0) > 0) partes.push(`restam ${i.duracaoMin - (i.concluidoMin ?? 0)} min`)
   if (i.status === 'concluido') partes.push(i.parcial ? `parei · ${i.concluidoMin ?? i.duracaoMin} min` : 'feito')
+  else if (i.status === 'nao_cumprido') partes.push('não cumprido')
   else if (i.data && i.data < hoje) partes.push(`atrasado de ${DIAS_CURTOS[diaDaSemana(i.data)]}`)
   return partes.join(' · ')
 }

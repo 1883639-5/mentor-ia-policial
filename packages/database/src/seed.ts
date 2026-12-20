@@ -1,5 +1,6 @@
 // SPEC 5 — o edital é dado. O seed é idempotente: atualiza nomes e itens sem apagar níveis nem sessões.
 import { sql } from 'drizzle-orm'
+import { DIAS_CRONOGRAMA } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { availability, blocks, disciplines, settings, topics } from './schema'
 
@@ -50,6 +51,8 @@ export const CONFIG_PADRAO = {
   pesoAlto: 0.2,
   /** SPEC 6.15: sobra mínima (min) para o registro parcial gerar um card de continuação */
   sobraMinima: 15,
+  /** 6.16: dias do próximo cronograma (7 a 30) */
+  diasCronograma: DIAS_CRONOGRAMA.padrao as number,
   /** SPEC 6.19: até quando fechar a primeira passada pelo edital */
   fimPrimeiraPassada: '2027-12-31',
   /** SPEC 6.19: rotina do usuário, levada em conta pelo Coruja */

@@ -118,12 +118,12 @@ describe('6.4 meta semanal no banco', () => {
     expect((await gerarMetaSemanal(b, AGORA)).gerada).toBe(false)
 
     const semana = await lerSemana(b, AGORA)
-    expect(semana.semanaInicio).toBe('2026-12-13')
+    expect(semana.semanaInicio).toBe('2026-12-14')
     const reforco = semana.itens.find((i) => i.kind === 'reinforcement')!
     expect(reforco).toMatchObject({ disciplina: 'Contabilidade', nivelReforco: 'intenso', data: '2026-12-14' })
     const blocos = semana.itens.filter((i) => i.kind === 'activity')
-    // 6.23: o Intenso entra no tempo do mentor (Médio), sem tirar bloco da segunda: 14 (segunda a sábado) e não 13
-    expect(blocos).toHaveLength(14)
+    // 6.23: o Intenso entra no tempo do mentor (Médio), sem tirar bloco da segunda: 16 nos 7 dias e não 15
+    expect(blocos).toHaveLength(16)
     expect(semana.bandeja).toEqual([])
 
     await concluirItem(b, blocos[0]!.id, AGORA)
@@ -160,7 +160,7 @@ describe('6.5 trava ao mover', () => {
     const d = item('dre', '2026-12-17')
     await b.orm.insert(metaItems).values([e, d])
 
-    expect(await moverItem(b, d.id, '2026-12-15', 0, AGORA)).toEqual({ ok: false, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração está na quarta.' })
+    expect(await moverItem(b, d.id, '2026-12-15', 0, AGORA)).toEqual({ ok: false, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração está na quarta, 16/12.' })
     expect(await moverItem(b, e.id, '2026-12-18', 0, AGORA)).toMatchObject({ ok: false })
     expect(await moverItem(b, d.id, '2026-12-18', 0, AGORA)).toEqual({ ok: true })
     const s = await lerSemana(b, AGORA)
@@ -203,7 +203,7 @@ describe('6.6 Modo Atraso no banco', () => {
     expect(r.ativo).toBe(true)
     const s = await lerSemana(b, AGORA)
     expect(s.modoAtraso).toBe(true)
-    expect(s.itens.filter((i) => i.kind === 'deepening').every((i) => i.prioridade === 'dispensavel')).toBe(true)
+    expect(s.itens.filter((i) => i.kind === 'deepening' && i.data! <= '2026-12-19').every((i) => i.prioridade === 'dispensavel')).toBe(true)
     expect(s.itens.some((i) => i.prioridade === 'indispensavel')).toBe(true)
     expect((await listarAlertas(b)).map((a) => a.tipo)).toContain('modo_atraso')
     expect(s.pendenteMin).toBeGreaterThan(s.capacidadeMin)

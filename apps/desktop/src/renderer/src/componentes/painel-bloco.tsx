@@ -7,7 +7,7 @@ import { pf } from '../api'
 import { useEstado } from '../estado'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
 import { chipItem, DIAS_CURTOS, DIAS_LONGOS, rotuloItem } from '../itens'
-import { somarDias } from '@pf/core-engine'
+import { datasEntre, diaDaSemana } from '@pf/core-engine'
 import { VisorBizu } from './bizu/visor'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
@@ -25,7 +25,8 @@ const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
 
 type Props = {
   itemId: string
-  semanaInicio: string
+  /** último dia do cronograma */
+  fim: string
   hoje: string
   agora: string
   onFechar(): void
@@ -101,7 +102,7 @@ function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topico
   )
 }
 
-export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMudou, mover }: Props) {
+export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover }: Props) {
   const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, abrirBizu, versaoBizu } = useEstado()
   const [d, setD] = useState<DetalheBloco | null>(null)
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
@@ -166,7 +167,8 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
 
   if (!d || !item) return <aside className="sticky top-4 w-[360px] flex-none rounded border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
 
-  const pendente = item.status === 'pendente' || item.status === 'adiado'
+  const naoCumprido = item.status === 'nao_cumprido'
+  const pendente = item.status === 'pendente' || item.status === 'adiado' || naoCumprido
   const reforco = item.kind === 'reinforcement'
   const aprofundamento = item.kind === 'deepening'
   const livre = item.activityType === 'livre'
@@ -488,22 +490,22 @@ export function PainelBloco({ itemId, semanaInicio, hoje, agora, onFechar, onMud
           </Botao>
         )}
       </div>
-      {pendente && !emCiclo && (
+      {pendente && !naoCumprido && !emCiclo && (
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-mu">Mover para</span>
           <div className="grid grid-cols-7 gap-1">
-            {DIAS_CURTOS.map((x, k) => {
-              const data = somarDias(semanaInicio, k)
+            {datasEntre(hoje, ultimoDia).map((data) => {
+              const k = diaDaSemana(data)
               return (
                 <button
-                  key={x}
+                  key={data}
                   type="button"
-                  disabled={data === item.data || data < hoje}
-                  aria-label={`Mover para ${DIAS_LONGOS[k]}`}
+                  disabled={data === item.data}
+                  aria-label={`Mover para ${DIAS_LONGOS[k]}, ${Number(data.slice(8))}`}
                   onClick={() => (mover(item.id, data, 99), setVersao((v) => v + 1))}
                   className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40"
                 >
-                  {x}
+                  {DIAS_CURTOS[k]} {Number(data.slice(8))}
                 </button>
               )
             })}

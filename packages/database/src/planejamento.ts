@@ -32,8 +32,9 @@ import {
   type TipoSessao
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
+import { cronogramaEm, statusReaberto } from './cronograma'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, metaDaSemana, parametrosDe, semASessao, topicosParaMeta, verificarPrazos, type ItemSemana, type Semana } from './motor'
+import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, parametrosDe, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { lerConfig, lerDisponibilidade, validarDuracao, validarNaoFuturo } from './repositorios'
 import { metaItems, planejamentos, studySessions } from './schema'
@@ -51,7 +52,7 @@ type Linha = {
   duration_min: number
   scheduled_date: string | null
   day_order: number
-  status: 'pendente' | 'concluido' | 'adiado' | 'expirado'
+  status: StatusItem
   concluido_min: number | null
   parcial: number
   origem_item_id: string | null
@@ -61,6 +62,9 @@ type Linha = {
   completed_at: string | null
   expires_at: string | null
 }
+
+/** O card ainda pode receber estudo: o não cumprido também (6.16). */
+const aberto = (l: Linha): boolean => l.status === 'pendente' || l.status === 'adiado' || l.status === 'nao_cumprido'
 
 const exigirLinha = (b: Banco, id: string): Linha => {
   const l = b.raw.prepare('select * from meta_items where id = ?').get(id) as Linha | undefined
@@ -214,7 +218,7 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   const ds = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
   const nomes = new Map(ds.map((d) => [d.id, d.nome]))
   const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
-  const meta = await metaDaSemana(b, inicioDaSemana(diaDeEstudo(agora)))
+  const meta = await cronogramaEm(b, diaDeEstudo(agora))
   const cardsQueSaem = (
     b.raw
       .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and origem_item_id is null and (volta is not null ${meta ? 'or meta_id = ?' : ''})`)
@@ -352,7 +356,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   // uma bateria num reforço é tempo gasto nele: só conclui quando cobre o que falta (6.15)
   const terminou = reforco && e.sessaoId ? false : e.terminou
   if (reforco && (item.status === 'expirado' || (item.status === 'pendente' && item.expires_at !== null && estadoReforco(item.expires_at, agora).expirado))) throw new Error('Este reforço já expirou.')
-  if (item.status !== 'pendente' && item.status !== 'adiado') throw new Error('Este card já foi concluído.')
+  if (!aberto(item)) throw new Error('Este card já foi concluído.')
   validarDuracao(e.minutos)
   if (e.minutos <= 0) throw new Error('O tempo estudado precisa ser maior que zero.')
   const sessaoExistente = e.sessaoId ? (b.raw.prepare('select started_at as q, discipline_id as d from study_sessions where id = ?').get(e.sessaoId) as { q: string; d: string } | undefined) : undefined
@@ -461,7 +465,8 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
       sobraId = novoId(1)
       await b.orm.insert(metaItems).values({
         id: sobraId,
-        metaId: item.meta_id,
+        // o que falta é para agora: num card de cronograma que já acabou, a continuação nasce no atual
+        metaId: (await cronogramaEm(b, diaDeEstudo(agora)))?.id ?? item.meta_id,
         kind: 'activity',
         activityType: tipo,
         disciplineId: disciplinaId,
@@ -507,7 +512,7 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
   if (sobraMexida(b, itemId)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
   await b.transacao(async () => {
     for (const s of sessoes) b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
-    reabrirCard(b, item, null)
+    reabrirCard(b, item, null, agora)
   })
   await avaliarModoAtraso(b, agora)
 }
@@ -516,15 +521,15 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
 const sobraMexida = (b: Banco, itemId: string): boolean =>
   !!b.raw.prepare("select 1 from meta_items where origem_item_id = ? and (status <> 'pendente' or scheduled_date is not null or coalesce(concluido_min, 0) > 0)").get(itemId)
 
-/** Volta o card a pendente: tira a continuação (que precisa estar intacta) e devolve às questões o tempo da teoria (6.20). */
-function reabrirCard(b: Banco, item: Linha, feitoMin: number | null): void {
+/** Volta o card a pendente (ou a não cumprido, `statusReaberto`): tira a continuação (que precisa estar intacta) e devolve às questões o tempo da teoria (6.20). */
+function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agora: string): void {
   const q = item.status === 'concluido' && !item.parcial && item.activity_type && ESTUDO.includes(item.activity_type) ? questoesDoBloco(b, item) : undefined
   const falta = item.duration_min - (item.concluido_min ?? 0)
   if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
   b.raw.prepare('delete from meta_items where origem_item_id = ?').run(item.id)
   b.raw
-    .prepare("update meta_items set status = 'pendente', completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?")
-    .run(feitoMin, item.id)
+    .prepare('update meta_items set status = ?, completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?')
+    .run(statusReaberto(b, item.id, agora), feitoMin, item.id)
 }
 
 // ───────────────────────── 6.15 Estorno pelo Histórico ─────────────────────────
@@ -566,7 +571,7 @@ function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number;
   const fim = new Date(Math.min(Date.parse(agora), Date.parse(nova?.iniciadaEm ?? s.ini) + (nova?.duracaoMin ?? 0) * 60_000)).toISOString()
   // o reforço de uma bateria editada só se fecha depois de reavaliada (fecharReforcos)
   const depoisDaBateria = item.kind === 'reinforcement' && s.correct !== null
-  const conclui = r.conclui && !depoisDaBateria && (item.status === 'pendente' || item.status === 'adiado') && (item.expires_at === null || fim <= item.expires_at)
+  const conclui = r.conclui && !depoisDaBateria && aberto(item) && (item.expires_at === null || fim <= item.expires_at)
   return { item, feitoMin: r.feitoMin, reabre, expira: reabre && expira, conclui, fim }
 }
 
@@ -578,7 +583,7 @@ export function estornarSessao(b: Banco, sessaoId: string, nova: { duracaoMin: n
   const p = planejarEstorno(b, sessaoId, nova, agora)
   if (!p) return null
   const { item, feitoMin } = p
-  if (p.reabre) reabrirCard(b, item, feitoMin || null)
+  if (p.reabre) reabrirCard(b, item, feitoMin || null, agora)
   else if (p.conclui) {
     const dia = diaDeEstudo(p.fim)
     b.raw
@@ -672,7 +677,7 @@ export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora
     const semana = await lerSemana(b, agora)
     const r = verificarTrava(
       { id, topicoId: topicoNovo, activityType: tipoNovo, data: item.scheduled_date, ordem: item.day_order },
-      semana.itens.filter((x) => x.status !== 'adiado' && x.data).map((x) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })),
+      semana.itens.filter(valeNaTrava).map((x) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })),
       contextoTrava(b)
     )
     if (!r.ok) return r

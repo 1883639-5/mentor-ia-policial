@@ -207,7 +207,7 @@ export function desfazerMudancaDaSessao(b: Banco, sessionIds: string[]): void {
     if (!ultimo || !(JSON.parse(ultimo.s) as string[]).includes(sid)) continue
     b.raw.prepare('update disciplines set nivel_efetivo = ? where id = ?').run(ultimo.de, disc.d)
     b.raw.prepare('delete from level_changes where id = ?').run(ultimo.id)
-    b.raw.prepare("delete from meta_items where kind = 'activity' and status = 'pendente' and origem_session_id = ?").run(sid)
+    b.raw.prepare("delete from meta_items where kind = 'activity' and status in ('pendente', 'nao_cumprido') and origem_session_id = ?").run(sid)
   }
 }
 

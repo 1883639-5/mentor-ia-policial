@@ -39,11 +39,11 @@ export function iniciarMotor(b: Banco): Motor {
     const t = agora()
     const cfg = await lerConfig(b)
     if (cfg.onboardingConcluido) {
-      await gerarMetaSemanal(b, t)
-      // 6.19: a avaliação sai na primeira abertura depois que a quinzena fecha.
+      // 6.19: a avaliação sai na primeira abertura depois que o período fecha, antes de o próximo cronograma começar.
       if (await gerarAvaliacaoPendente(b, t)) {
         notificar('Avaliação da quinzena', 'O Coruja terminou a sua avaliação. Abra o DelogoCon para ler.')
       }
+      await gerarMetaSemanal(b, t)
       // Disponibilidade, sessões e a hora mudam a capacidade: o Modo Atraso é reavaliado a cada ciclo (6.6).
       await avaliarModoAtraso(b, t)
       for (const a of await verificarPrazos(b, t)) notificar(a.tipo === 'infracao' ? 'Infração de reforço' : 'Reforço nas últimas 24 h', a.texto)

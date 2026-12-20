@@ -138,9 +138,13 @@ export const sessionErrorCauses = sqliteTable(
 
 // ---------- Fase 2: meta semanal, reforços e alertas (SPEC 6.2, 6.4–6.7) ----------
 
+/** Um cronograma (SPEC 6.16): de `weekStart` a `fim`, inclusive, de 7 a 30 dias. */
 export const weeklyMetas = sqliteTable('weekly_metas', {
   id: text('id').primaryKey(),
   weekStart: text('week_start').notNull().unique(),
+  fim: text('fim').notNull().default(''),
+  /** meta de segunda a domingo, de antes dos cronogramas */
+  legado: integer('legado', { mode: 'boolean' }).notNull().default(false),
   geradaEm: text('gerada_em').notNull(),
   modoAtraso: integer('modo_atraso', { mode: 'boolean' }).notNull().default(false)
 })
@@ -149,7 +153,8 @@ export const KINDS = ['activity', 'reinforcement', 'deepening'] as const
 export const ACTIVITY_TYPES = ['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre'] as const
 export const REINFORCEMENT_LEVELS = ['leve', 'medio', 'intenso'] as const
 export const PRIORITY_DELAY = ['indispensavel', 'desejavel', 'dispensavel'] as const
-export const ITEM_STATUS = ['pendente', 'concluido', 'adiado', 'expirado'] as const
+/** nao_cumprido: ficou para trás num cronograma refeito ou encerrado (6.16) */
+export const ITEM_STATUS = ['pendente', 'concluido', 'adiado', 'expirado', 'nao_cumprido'] as const
 
 /** Itens da meta. Reforço é um item com kind = reinforcement; pode existir sem meta (meta_id nulo) até a próxima geração. */
 export const metaItems = sqliteTable(

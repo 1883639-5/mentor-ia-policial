@@ -13,6 +13,8 @@ export type ContextoTrava = {
 
 const ESTUDO = new Set<TipoAtividade>(['teoria', 'mapeamento', 'lei_seca'])
 const DIA = ['na segunda', 'na terça', 'na quarta', 'na quinta', 'na sexta', 'no sábado', 'no domingo']
+/** "na quarta, 23/12" */
+export const naData = (data: string): string => `${DIA[diaDaSemana(data)]}, ${data.slice(8)}/${data.slice(5, 7)}`
 const antes = (a: { data: string; ordem: number }, b: { data: string; ordem: number }) => a.data < b.data || (a.data === b.data && a.ordem < b.ordem)
 
 /** Pode colocar `movido` (com a nova data/ordem) junto aos `agendados`? */
@@ -28,7 +30,7 @@ export function verificarTrava(movido: ItemAgendado, agendados: ItemAgendado[], 
     if (concluidos.has(r)) continue
     const estudos = outros.filter((x) => x.topicoId === r && x.activityType && ESTUDO.has(x.activityType))
     if (estudos.some((x) => antes(x, movido))) continue
-    const onde = estudos[0] ? ` ${nome(r)} está ${DIA[diaDaSemana(estudos[0].data)]}.` : ` ${nome(r)} não está agendado nesta semana.`
+    const onde = estudos[0] ? ` ${nome(r)} está ${naData(estudos[0].data)}.` : ` ${nome(r)} não está agendado neste cronograma.`
     return { ok: false, mensagem: `Trava didática: ${nome(t)} exige ${nome(r)} antes.${onde}` }
   }
 
@@ -39,7 +41,7 @@ export function verificarTrava(movido: ItemAgendado, agendados: ItemAgendado[], 
       const doDependente = outros.filter((x) => x.topicoId === dep)
       const primeiro = doDependente.sort((a, b) => (antes(a, b) ? -1 : 1))[0]
       if (primeiro && !antes(movido, primeiro)) {
-        return { ok: false, mensagem: `Trava didática: ${nome(dep)} depende de ${nome(t)} e está ${DIA[diaDaSemana(primeiro.data)]}. ${nome(t)} precisa vir antes.` }
+        return { ok: false, mensagem: `Trava didática: ${nome(dep)} depende de ${nome(t)} e está ${naData(primeiro.data)}. ${nome(t)} precisa vir antes.` }
       }
     }
   }
