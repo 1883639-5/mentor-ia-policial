@@ -48,11 +48,18 @@ export const topics = sqliteTable('topics', {
   conclPct: real('concl_pct').notNull().default(0),
   /** Bizu antigo, em Markdown (até a 0.5.0). Hoje o Bizu fica em `bizus` e `bizu_paginas` (SPEC 4.8). */
   bizuMd: text('bizu_md'),
-  /** SPEC 6.18: incidência na prova, extraída dos dossiês (vem do edital) */
+  /** SPEC 6.18: incidência na prova, do dossiê importado (6.26) */
   incidencia: text('incidencia', { enum: INCIDENCIAS }),
   incidenciaFonte: text('incidencia_fonte'),
   /** ajuste do usuário; prevalece sobre `incidencia` */
   incidenciaUsuario: text('incidencia_usuario', { enum: INCIDENCIAS })
+})
+
+/** SPEC 6.26: o dossiê importado neste concurso. Uma linha só (id 1); fora de `settings`, que vai inteira para as telas. */
+export const dossie = sqliteTable('dossie', {
+  id: integer('id').primaryKey(),
+  dadosJson: text('dados_json').notNull(),
+  guardadoEm: text('guardado_em').notNull()
 })
 
 export const topicPrereqs = sqliteTable(
