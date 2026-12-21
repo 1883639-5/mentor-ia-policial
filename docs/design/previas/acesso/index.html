@@ -44,6 +44,8 @@
   #tela{flex:1;min-height:0;position:relative;display:flex}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:4px 16px;border:1px solid var(--bd2);border-radius:2px;background:transparent;font-size:14px;line-height:1.25;font-weight:600;text-transform:uppercase;text-align:center;cursor:pointer}
   .btn:hover{background:var(--hv)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btn:disabled:hover{background:transparent}
   .btn.pri{border-color:var(--gold);background:var(--gold);color:var(--sobre-gold)}
   .btn.pri:hover{background:var(--gold-h);border-color:var(--gold-h)}
   .btn.per{border-color:var(--bd);color:var(--al-tx)}
@@ -252,15 +254,15 @@ const app = (atual, miolo, sobre = '', admin = true) => `
     <main class="rolar"><div class="conteudo">${miolo}</div></main></div>${sobre}`
 
 const modal = (titulo, miolo, volta, larga) => `<div class="veu"><div class="modal${larga ? ' larga' : ''}" role="dialog" aria-modal="true" aria-label="${titulo}" tabindex="-1"><div class="entre"><h2>${titulo}</h2><button type="button" class="fechar" aria-label="Fechar" data-ir="${volta}" data-esc>${ico('x')}</button></div>${miolo}</div></div>`
-const toast = (itens) => `<div class="toasts">${itens.map(([tipo, t]) => `<div class="toast${tipo === 'erro' ? ' erro' : ''}" role="${tipo === 'erro' ? 'alert' : 'status'}"><strong>${tipo === 'erro' ? 'Não deu certo. ' : 'Feito. '}</strong>${t}</div>`).join('')}</div>`
+const toast = (itens) => `<div class="toasts">${itens.map(([tipo, t]) => `<div class="toast${tipo === 'ok' ? '' : ' erro'}" role="${tipo === 'ok' ? 'status' : 'alert'}"><strong>${{ erro: 'Não deu certo. ', 'sem-resposta': 'Sem resposta. ', ok: 'Feito. ' }[tipo]}</strong>${t}</div>`).join('')}</div>`
 
 const abas = (qual) => `<h1 class="solto" tabindex="-1">Administração</h1><div class="seg abas" role="group" aria-label="Seções da administração"><button type="button" aria-pressed="${qual === 'p'}" data-ir="4a">Pessoas</button><button type="button" aria-pressed="${qual === 'd'}" data-ir="5a">Dossiês</button></div>`
 
 /* ---- Pessoas ---- */
 const BOTOES = {
-  aguardando: [['Liberar', 'pri'], ['Bloquear', '', '4e']],
+  aguardando: [['Liberar', 'pri'], ['Bloquear', '', '4i']],
   liberadas: [['Bloquear', '', '4e'], ['Remover', 'per', '4f']],
-  bloqueadas: [['Liberar', ''], ['Remover', 'per', '4f']]
+  bloqueadas: [['Liberar', ''], ['Remover', 'per', '4j']]
 }
 const grupo = (titulo, tipo, lista, vazio) => `<section class="cartao pad" style="gap:8px" aria-label="${titulo}"><h2 class="num">${titulo} (${lista.length})</h2>
   ${lista.length ? `<ul class="lista">${lista.map(([n, e, d]) => `<li class="pessoa"><span><b>${n}</b><small>${e}</small></span><span class="quando num">${tipo === 'aguardando' ? 'pediu em' : 'desde'} ${d}</span><span class="acoes">${BOTOES[tipo].map(([r, c, ir]) => `<button type="button" class="btn sm ${c}" aria-label="${r} ${n}"${ir ? ` data-ir="${ir}"` : ''}>${r}</button>`).join('')}</span></li>`).join('')}</ul>` : `<p class="vazio">${vazio}</p>`}</section>`
@@ -270,19 +272,23 @@ const pessoas = ({ ag = AGUARDANDO, li = LIBERADAS, bl = BLOQUEADAS, sobre = '' 
   ${grupo('Aguardando', 'aguardando', ag, 'Ninguém aguardando. Quem entrar com Google aparece aqui.')}
   ${grupo('Liberadas', 'liberadas', li, 'Ninguém liberado ainda.')}
   ${grupo('Bloqueadas', 'bloqueadas', bl, 'Ninguém bloqueado.')}`, sobre)
-const confirmar = (titulo, texto, acao, volta = '4a') => modal(titulo, `<p>${texto}</p><div class="fim"><button type="button" class="btn" data-ir="${volta}">Cancelar</button><button type="button" class="btn per" data-ir="${volta}">${acao}</button></div>`, volta)
+const confirmar = (titulo, texto, acao, volta = '4a', feito = volta) => modal(titulo, `<p>${texto}</p><div class="fim"><button type="button" class="btn" data-ir="${volta}">Cancelar</button><button type="button" class="btn per" data-ir="${feito}">${acao}</button></div>`, volta)
+
+const semLista = (miolo) => app('administracao', `${abas('p')}<section class="cartao pad">${miolo}</section>`)
 
 /* ---- Dossiês ---- */
 const CONCURSOS = [['pf-agente', 'PF · Agente'], ['prf', 'PRF · Policial'], ['pcpr-delegado', 'PC-PR · Delegado'], ['pmpr-cadete', 'PM-PR · Cadete']]
-const dossies = ({ tem, sobre = '' }) => app('administracao', `${abas('d')}
+const dossies = ({ tem, leitura, sobre = '' }) => app('administracao', `${abas('d')}
   <fieldset><legend class="sr">Concurso</legend><div class="concursos">${CONCURSOS.map(([id, n], i) => `<label><input type="radio" name="concurso" value="${id}"${i === 0 ? ' checked' : ''}><img src="${BRASOES[id]}" alt=""><span>${n}</span><span class="ok" aria-hidden="true">${ico('check')}</span></label>`).join('')}</div></fieldset>
   <section class="cartao pad" aria-label="Dossiê publicado"><h2>Dossiê publicado</h2>
-    ${tem ? `<div class="publicado"><p class="num"><b>48 tópicos com incidência</b><span class="mu p13">Publicado em 21/12/2026</span></p><button type="button" class="btn per" data-ir="5f">Retirar do ar</button></div>`
+    ${leitura === 'lendo' ? '<p class="mu" role="status">Lendo o dossiê publicado…</p>'
+      : leitura === 'falha' ? '<p class="alerta" role="alert">Não consegui ler o dossiê publicado. Sem ele não dá para comparar, e por isso não dá para publicar. Confira a internet e tente de novo.</p><button type="button" class="btn sm" style="align-self:flex-start" data-ir="5g">Tentar de novo</button>'
+      : tem ? `<div class="publicado"><p class="num"><b>48 tópicos com incidência</b><span class="mu p13">Publicado em 21/12/2026</span></p><button type="button" class="btn per" data-ir="5f">Retirar do ar</button></div>`
       : `<div><p style="font-weight:600">Nenhum dossiê publicado para este concurso.</p><p class="mu p13">Sem dossiê, os tópicos contam como incidência média para quem não ajustou em Edital.</p></div>`}</section>
   <section class="cartao pad" style="gap:8px" aria-label="Publicar"><h2>${tem ? 'Trocar o dossiê' : 'Publicar um dossiê'}</h2>
     <ol class="passos">
       <li><span class="n num" aria-hidden="true">1</span><div><h3>Baixe a lista de tópicos</h3><p>Traz os tópicos do edital, os campos a preencher e a instrução para colar no Gemini.</p></div><button type="button" class="btn">${ico('download')}Baixar lista de tópicos</button></li>
-      <li><span class="n num" aria-hidden="true">2</span><div><h3>Escolha o arquivo preenchido</h3><p>Você confere as mudanças antes. Nada é publicado sem a sua confirmação.</p></div><button type="button" class="btn ${tem ? '' : 'pri'}" data-ir="${tem ? '5d' : '5c'}">${ico('upload')}Escolher arquivo</button></li>
+      <li><span class="n num" aria-hidden="true">2</span><div><h3>Escolha o arquivo preenchido</h3><p>Você confere as mudanças antes. Nada é publicado sem a sua confirmação.</p></div><button type="button" class="btn ${tem || leitura ? '' : 'pri'}" data-ir="${tem ? '5d' : '5c'}"${leitura ? ' disabled' : ''}>${ico('upload')}Escolher arquivo</button></li>
     </ol></section>`, sobre)
 
 const lista = (t, itens, aberta) => `<details${aberta ? ' open' : ''}><summary class="num">${t} (${itens.length})</summary><ul>${itens.map(([a, b]) => `<li>${a}<small>${b}</small></li>`).join('')}</ul></details>`
@@ -316,18 +322,26 @@ const TELAS = {
   '3a': ['Bloqueado e sem internet', 'Acesso bloqueado', 'Entrar de novo não muda nada. Nunca aparece por falha de rede.', () => barrado('Acesso bloqueado', BLOQ)],
   '3b': ['Bloqueado e sem internet', 'bloqueado, com texto por copiar', 'O bloqueio chegou com o app aberto e o texto do Bizu não conseguiu gravar.', () => barrado('Acesso bloqueado', BLOQ, COPIAR)],
   '3c': ['Bloqueado e sem internet', 'Precisa de internet', 'Depois de 7 dias sem conferir. Sair funciona sem internet.', () => barrado('Precisa de internet', 'Não consegui conferir o seu acesso, e a última conferência tem mais de 7 dias. Conecte-se e confira de novo. Os seus registros continuam aqui.')],
+  '3d': ['Bloqueado e sem internet', 'novo · Precisa de internet, nunca conferido', 'Primeiro login neste navegador com a rede ruim.', () => barrado('Precisa de internet', 'Não consegui conferir o seu acesso. Conecte-se à internet e confira de novo.')],
   '4a': ['Pessoas', 'as três listas', 'Menu "Administração", só para o administrador. Você não aparece na lista.', () => pessoas()],
   '4b': ['Pessoas', 'sem ninguém', 'Antes do primeiro pedido.', () => pessoas({ ag: [], li: [], bl: [] })],
   '4c': ['Pessoas', 'acima de 10 liberadas', 'Só avisa: os botões continuam funcionando.', () => pessoas({ li: MUITAS })],
-  '4d': ['Pessoas', 'sem resposta do servidor', 'Os dois avisos possíveis, juntos só para comparar: o de cima quando nada foi enviado, o de baixo quando a gravação saiu e não houve resposta.', () => pessoas({ sobre: toast([['erro', 'Não consegui falar com o servidor. Nada foi mudado.'], ['erro', 'Não sei se foi salvo. Atualize para conferir.']]) })],
+  '4d': ['Pessoas', 'sem resposta do servidor', 'Os dois avisos possíveis, juntos só para comparar: o de cima quando nada foi enviado, o de baixo quando a gravação saiu e não houve resposta.', () => pessoas({ sobre: toast([['erro', 'Não consegui falar com o servidor. Nada foi mudado.'], ['sem-resposta', 'Não sei se foi salvo. Atualize para conferir.']]) })],
   '4e': ['Pessoas', 'confirmar Bloquear', 'O foco fica na janela; Esc cancela.', () => pessoas({ sobre: confirmar('Bloquear Carla Modelo?', 'Carla Modelo deixa de usar o app e não consegue pedir de novo. Para desfazer, use Liberar. Os registros no navegador da pessoa não são apagados.', 'Bloquear') })],
   '4f': ['Pessoas', 'confirmar Remover', 'Diz o que apaga e o que não apaga.', () => pessoas({ sobre: confirmar('Remover Davi Ensaio?', 'Apaga o cadastro de Davi Ensaio, que pode pedir acesso de novo. Os registros no navegador da pessoa não são apagados. Para impedir a volta, use Bloquear.', 'Remover') })],
+  '4g': ['Pessoas', 'novo · lendo', 'Sem contagem e sem listas vazias enquanto lê.', () => semLista('<p class="mu" role="status">Lendo a lista de pessoas…</p>')],
+  '4h': ['Pessoas', 'novo · falha ao ler', 'Nunca mostra listas vazias nem "0 de 10" quando não leu.', () => semLista('<p class="alerta" role="alert">Não consegui ler a lista de pessoas. Confira a internet e atualize.</p><button type="button" class="btn sm" style="align-self:flex-start" data-ir="4g">' + ico('refresh-cw') + 'Atualizar</button>')],
+  '4i': ['Pessoas', 'novo · confirmar Bloquear quem aguarda', 'Quem aguarda ainda não usa o app.', () => pessoas({ sobre: confirmar('Bloquear Bruno Amostra?', 'Bruno Amostra não vai poder usar o app nem pedir de novo. Para desfazer, use Liberar.', 'Bloquear') })],
+  '4j': ['Pessoas', 'novo · confirmar Remover uma bloqueada', 'Remover também desfaz o bloqueio.', () => pessoas({ sobre: confirmar('Remover Elisa Rascunho?', 'Apaga o cadastro de Elisa Rascunho e desfaz o bloqueio: a pessoa pode pedir acesso de novo. Os registros no navegador da pessoa não são apagados.', 'Remover') })],
   '5a': ['Dossiês', 'concurso sem dossiê', 'Escolha o concurso, baixe a lista e envie o arquivo preenchido.', () => dossies({ tem: false })],
   '5b': ['Dossiês', 'concurso com dossiê', 'Publicar de novo substitui o anterior.', () => dossies({ tem: true })],
   '5c': ['Dossiês', 'arquivo recusado', 'Mostra todos os erros de uma vez.', () => dossies({ tem: false, sobre: modal('Publicar dossiê', RECUSADO, '5a', true) })],
   '5d': ['Dossiês', 'conferência antes de publicar', 'A mesma conferência do Windows, com outro rodapé e o botão "Publicar". Nada é gravado antes. Role a janela para ver o rodapé e os botões.', () => dossies({ tem: true, sobre: modal('Publicar dossiê', conferencia('5b'), '5b', true) })],
   '5e': ['Dossiês', 'publicado (aviso)', 'Aviso no canto, como os outros do app.', () => dossies({ tem: true, sobre: toast([['ok', 'Dossiê publicado: 48 tópicos com incidência.']]) })],
-  '5f': ['Dossiês', 'confirmar Retirar do ar', 'Vale para todas as pessoas.', () => dossies({ tem: true, sobre: confirmar('Retirar do ar?', 'O concurso volta a funcionar sem dossiê para todas as pessoas. O arquivo não fica guardado aqui.', 'Retirar do ar', '5b') })],
+  '5f': ['Dossiês', 'confirmar Retirar do ar', 'Vale para todas as pessoas.', () => dossies({ tem: true, sobre: confirmar('Retirar do ar?', 'O concurso volta a funcionar sem dossiê para todas as pessoas. O arquivo não fica guardado aqui.', 'Retirar do ar', '5b', '5i') })],
+  '5g': ['Dossiês', 'novo · lendo o publicado', '"Escolher arquivo" espera a leitura.', () => dossies({ leitura: 'lendo' })],
+  '5h': ['Dossiês', 'novo · falha ao ler o publicado', 'Não deixa publicar, porque a comparação estaria errada. Baixar a lista continua funcionando.', () => dossies({ leitura: 'falha' })],
+  '5i': ['Dossiês', 'novo · retirado (aviso)', 'Depois de confirmar "Retirar do ar".', () => dossies({ tem: false, sobre: toast([['ok', 'Dossiê retirado.']]) })],
   '6a': ['Conta e menu', 'Configurações do administrador', 'Cartão Conta no lugar onde o Windows tem Pastas e Backup. No menu, "Administração" fica logo antes de "Configurações".', () => config(true)],
   '6b': ['Conta e menu', 'Configurações de quem não é administrador', 'Mesmo cartão; o menu não tem "Administração".', () => config(false)]
 }
