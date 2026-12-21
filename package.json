@@ -9,6 +9,7 @@
     "build:web": "pnpm --filter @pf/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "regras:web": "pnpm --filter @pf/web regras",
     "dist": "pnpm --filter @pf/desktop dist",
     "lancar": "pnpm --filter @pf/desktop lancar"
   }

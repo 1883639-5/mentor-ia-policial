@@ -1,0 +1,178 @@
+// Quem lê e escreve no Firestore (desenho da etapa 2, 3 e 6.1), no emulador: rode com `pnpm regras:web`.
+import { readFileSync } from 'node:fs'
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore } from 'firebase/firestore'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+const LIMITE = 921_600
+
+let ambiente: RulesTestEnvironment
+
+beforeAll(async () => {
+  ambiente = await initializeTestEnvironment({
+    projectId: 'demo-delogocon',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') }
+  })
+})
+
+afterAll(() => ambiente.cleanup())
+
+/** O banco visto por quem entrou com Google, salvo se o teste disser outra coisa. */
+function como(uid: string, { verificado = true, provedor = 'google.com' as 'google.com' | 'password' } = {}): Firestore {
+  const login = { email: `${uid}@exemplo.com`, email_verified: verificado, firebase: { sign_in_provider: provedor, identities: {} } }
+  return ambiente.authenticatedContext(uid, login).firestore() as unknown as Firestore
+}
+const semLogin = (): Firestore => ambiente.unauthenticatedContext().firestore() as unknown as Firestore
+
+const pedido = (uid: string) => ({ nome: `Pessoa ${uid}`, email: `${uid}@exemplo.com`, situacao: 'pendente', pedidoEm: serverTimestamp() })
+const decisao = (situacao: string) => ({ situacao, decididoEm: serverTimestamp() })
+const dossie = (arquivo: unknown = '{"versao":1}') => ({ arquivo, publicadoEm: serverTimestamp() })
+
+const ler = (banco: Firestore, caminho: string) => getDoc(doc(banco, caminho))
+const listar = (banco: Firestore, colecao: string) => getDocs(collection(banco, colecao))
+const gravar = (banco: Firestore, caminho: string, dados: object) => setDoc(doc(banco, caminho), dados)
+const mudar = (banco: Firestore, caminho: string, dados: object) => updateDoc(doc(banco, caminho), dados)
+const apagar = (banco: Firestore, caminho: string) => deleteDoc(doc(banco, caminho))
+
+// ana administra e não tem cadastro; nina entrou e ainda não pediu.
+beforeEach(async () => {
+  await ambiente.clearFirestore()
+  await ambiente.withSecurityRulesDisabled(async (livre) => {
+    const banco = livre.firestore() as unknown as Firestore
+    await gravar(banco, 'administradores/ana', {})
+    await gravar(banco, 'pessoas/lia', { ...pedido('lia'), ...decisao('liberada') })
+    await gravar(banco, 'pessoas/beto', { ...pedido('beto'), ...decisao('bloqueada') })
+    await gravar(banco, 'pessoas/pia', pedido('pia'))
+    await gravar(banco, 'dossies/pf-agente', dossie())
+  })
+})
+
+describe('sem login', () => {
+  it.each(['pessoas/lia', 'administradores/ana', 'dossies/pf-agente'])('não lê %s', (caminho) => assertFails(ler(semLogin(), caminho)))
+})
+
+describe('nina, sem cadastro', () => {
+  it('pode ler o próprio cadastro, que não existe', async () => {
+    expect((await assertSucceeds(ler(como('nina'), 'pessoas/nina'))).exists()).toBe(false)
+  })
+  it('pode conferir se é administradora', async () => {
+    expect((await assertSucceeds(ler(como('nina'), 'administradores/nina'))).exists()).toBe(false)
+  })
+  it('pode criar o próprio pedido, pendente', () => assertSucceeds(gravar(como('nina'), 'pessoas/nina', pedido('nina'))))
+  it('pode usar um nome de 100 letras', () => assertSucceeds(gravar(como('nina'), 'pessoas/nina', { ...pedido('nina'), nome: 'n'.repeat(100) })))
+
+  it.each<[string, object]>([
+    ['já liberada', { situacao: 'liberada' }],
+    ['com e-mail de outra pessoa', { email: 'lia@exemplo.com' }],
+    ['com campo a mais', { apelido: 'Nina' }],
+    ['com nome vazio', { nome: '' }],
+    ['com nome de 101 letras', { nome: 'n'.repeat(101) }],
+    ['com nome que não é texto', { nome: ['Nina'] }],
+    ['com a data do próprio relógio', { pedidoEm: Timestamp.now() }]
+  ])('não se cria %s', (_caso, troca) => assertFails(gravar(como('nina'), 'pessoas/nina', { ...pedido('nina'), ...troca })))
+
+  it('não se cria sem nome', () => {
+    const { nome: _, ...semNome } = pedido('nina')
+    return assertFails(gravar(como('nina'), 'pessoas/nina', semNome))
+  })
+  it('não cria o cadastro de outra pessoa', async () => {
+    await ambiente.withSecurityRulesDisabled((livre) => apagar(livre.firestore() as unknown as Firestore, 'pessoas/lia'))
+    // com o e-mail da própria nina: só o endereço do documento está errado
+    await assertFails(gravar(como('nina'), 'pessoas/lia', pedido('nina')))
+  })
+  it('não se torna administradora', () => assertFails(gravar(como('nina'), 'administradores/nina', {})))
+})
+
+describe.each([
+  ['e-mail não verificado', { verificado: false }],
+  ['provedor password', { provedor: 'password' as const }]
+])('nina com %s', (_caso, login) => {
+  it('não cria o próprio cadastro', () => assertFails(gravar(como('nina', login), 'pessoas/nina', pedido('nina'))))
+  it('não lê o próprio cadastro', () => assertFails(ler(como('nina', login), 'pessoas/nina')))
+})
+
+describe('pia, pendente', () => {
+  it('pode ler o próprio cadastro', () => assertSucceeds(ler(como('pia'), 'pessoas/pia')))
+  it('não lê dossiê', () => assertFails(ler(como('pia'), 'dossies/pf-agente')))
+  it('não muda a própria situação', () => assertFails(mudar(como('pia'), 'pessoas/pia', decisao('liberada'))))
+  it('não apaga o próprio cadastro', () => assertFails(apagar(como('pia'), 'pessoas/pia')))
+  it('não lista as pessoas', () => assertFails(listar(como('pia'), 'pessoas')))
+})
+
+describe('beto, bloqueado', () => {
+  it('pode ler o próprio cadastro', () => assertSucceeds(ler(como('beto'), 'pessoas/beto')))
+  it('não lê dossiê', () => assertFails(ler(como('beto'), 'dossies/pf-agente')))
+  it('não pede de novo por cima', () => assertFails(gravar(como('beto'), 'pessoas/beto', pedido('beto'))))
+  it('não apaga o próprio cadastro', () => assertFails(apagar(como('beto'), 'pessoas/beto')))
+})
+
+describe('lia, liberada', () => {
+  it('pode ler o próprio cadastro', () => assertSucceeds(ler(como('lia'), 'pessoas/lia')))
+  it('pode ler um dossiê', () => assertSucceeds(ler(como('lia'), 'dossies/pf-agente')))
+  it('não lê o cadastro de outra pessoa', () => assertFails(ler(como('lia'), 'pessoas/pia')))
+  it.each(['pessoas', 'administradores', 'dossies'])('não lista %s', (colecao) => assertFails(listar(como('lia'), colecao)))
+  it('não publica dossiê novo', () => assertFails(gravar(como('lia'), 'dossies/prf', dossie())))
+  it('não troca dossiê', () => assertFails(gravar(como('lia'), 'dossies/pf-agente', dossie())))
+  it('não apaga dossiê', () => assertFails(apagar(como('lia'), 'dossies/pf-agente')))
+  it('não confere se outra pessoa é administradora', () => assertFails(ler(como('lia'), 'administradores/ana')))
+})
+
+describe('ana, administradora', () => {
+  it('pode conferir que é administradora', async () => {
+    expect((await assertSucceeds(ler(como('ana'), 'administradores/ana'))).exists()).toBe(true)
+  })
+  it('pode listar as pessoas', async () => {
+    expect((await assertSucceeds(listar(como('ana'), 'pessoas'))).size).toBe(3)
+  })
+  it('pode ler o cadastro de alguém', () => assertSucceeds(ler(como('ana'), 'pessoas/pia')))
+  it('pode liberar', () => assertSucceeds(mudar(como('ana'), 'pessoas/pia', decisao('liberada'))))
+  it('pode bloquear', () => assertSucceeds(mudar(como('ana'), 'pessoas/pia', decisao('bloqueada'))))
+  it('pode remover', () => assertSucceeds(apagar(como('ana'), 'pessoas/pia')))
+
+  it('pode ler dossiê, mesmo sem cadastro', () => assertSucceeds(ler(como('ana'), 'dossies/pf-agente')))
+  it('pode publicar dossiê novo', () => assertSucceeds(gravar(como('ana'), 'dossies/prf', dossie())))
+  it('pode trocar dossiê', () => assertSucceeds(gravar(como('ana'), 'dossies/pf-agente', dossie('{"versao":2}'))))
+  it('pode apagar dossiê', () => assertSucceeds(apagar(como('ana'), 'dossies/pf-agente')))
+  it('pode publicar um arquivo do tamanho do limite', () => assertSucceeds(gravar(como('ana'), 'dossies/prf', dossie('x'.repeat(LIMITE)))))
+
+  describe('com cadastro próprio', () => {
+    beforeEach(() =>
+      ambiente.withSecurityRulesDisabled((livre) => gravar(livre.firestore() as unknown as Firestore, 'pessoas/ana', { ...pedido('ana'), ...decisao('liberada') }))
+    )
+    it('não bloqueia a si mesma', () => assertFails(mudar(como('ana'), 'pessoas/ana', decisao('bloqueada'))))
+    it('não remove a si mesma', () => assertFails(apagar(como('ana'), 'pessoas/ana')))
+  })
+
+  it.each<[string, object]>([
+    ['o e-mail de alguém', { email: 'outra@exemplo.com' }],
+    ['o nome de alguém', { nome: 'Outra pessoa' }],
+    ['a situação para pendente', { situacao: 'pendente' }],
+    ['a situação para um valor desconhecido', { situacao: 'outra' }],
+    ['a situação com a data do próprio relógio', { decididoEm: Timestamp.now() }]
+  ])('não muda %s', (_caso, troca) => assertFails(mudar(como('ana'), 'pessoas/pia', { ...decisao('liberada'), ...troca })))
+
+  it('não cria administrador', () => assertFails(gravar(como('ana'), 'administradores/pia', {})))
+
+  it.each<[string, object]>([
+    ['com campo a mais', { ...dossie(), autor: 'ana' }],
+    ['sem a data', { arquivo: '{}' }],
+    ['com a data do próprio relógio', { ...dossie(), publicadoEm: Timestamp.now() }],
+    ['com arquivo que não é texto', dossie({ versao: 1 })],
+    ['com arquivo acima do limite', dossie('x'.repeat(LIMITE + 1))]
+  ])('não publica dossiê %s', (_caso, dados) => assertFails(gravar(como('ana'), 'dossies/prf', dados)))
+  it('não publica dossiê com nome de concurso fora do padrão', () => assertFails(gravar(como('ana'), 'dossies/PRF 2026', dossie())))
+})
+
+describe('fora das três coleções', () => {
+  it.each<[string, () => Firestore]>([
+    ['sem login', semLogin],
+    ['nina', () => como('nina')],
+    ['pia', () => como('pia')],
+    ['beto', () => como('beto')],
+    ['lia', () => como('lia')],
+    ['ana', () => como('ana')]
+  ])('%s não lê nem escreve', async (_quem, banco) => {
+    await assertFails(ler(banco(), 'outra/coisa'))
+    await assertFails(gravar(banco(), 'outra/coisa', { a: 1 }))
+  })
+})

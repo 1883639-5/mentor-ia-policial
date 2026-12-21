@@ -18,3 +18,7 @@ docs/design/previas/avaliacao/a5-*.png
 .impeccable/
 .claude/
 .env*
+
+# Firebase: cache do CLI e o apelido do projeto real
+.firebase/
+.firebaserc

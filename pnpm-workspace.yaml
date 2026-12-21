@@ -7,10 +7,14 @@ minimumReleaseAgeExclude:
 
 # Scripts de instalação permitidos (pnpm 12 bloqueia por padrão).
 # electron e esbuild baixam binários; electron-winstaller só serve ao instalador Squirrel, que não usamos (o instalador é NSIS).
+# @firebase/util, protobufjs e re2 vêm com o Firebase; o emulador e os testes das regras funcionam sem os scripts deles.
 allowBuilds:
   electron: true
   esbuild: true
   electron-winstaller: false
+  "@firebase/util": false
+  protobufjs: false
+  re2: false
 
 # node_modules "achatado": o electron-builder empacota as dependências com mais segurança assim.
 nodeLinker: hoisted
