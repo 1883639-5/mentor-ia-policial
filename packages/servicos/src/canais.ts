@@ -264,6 +264,8 @@ export type Recursos = {
   abrirArquivo: boolean
   /** procurar e instalar versão nova */
   atualizacao: boolean
+  /** a tela pode fechar o app com window.close(); no navegador, isso fecharia a aba da pessoa */
+  fechaJanela: boolean
   /** começo das chaves do localStorage */
   prefixoLocal: string
 }

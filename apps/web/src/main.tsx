@@ -3,6 +3,7 @@ import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { App } from '../../desktop/src/renderer/src/App'
+import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { criarPonte } from './ponte'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import './estilos-web.css'
@@ -24,13 +25,22 @@ const naoAbriu = (e: Error): void =>
       {e.message} Recarregue a página para tentar de novo.
     </p>
   )
-const mostrarAvisoDeAba = (): void => mostrar(<AvisoDeAba aoUsar={() => void abrir(true)} />)
+/** O que não deu para gravar ao perder a vez: fica no aviso até o app abrir de novo aqui. */
+let naoSalvos: string[] = []
+/** As duas perdas podem se cruzar (cedendo devagar, a outra aba toma): o mesmo texto entra uma vez só. */
+async function gravarOuGuardar(): Promise<void> {
+  const perdidos = await gravarPendencias()
+  naoSalvos = [...new Set([...naoSalvos, ...perdidos])]
+}
+const mostrarAvisoDeAba = (): void => mostrar(<AvisoDeAba aoUsar={() => void abrir(true)} naoSalvos={naoSalvos} />)
 
 async function abrir(tomar: boolean): Promise<void> {
   try {
     const estado = await ponte.iniciar(tomar)
-    if (estado.fase === 'pronto') mostrar(<App />)
-    else if (estado.fase === 'outra-aba') mostrarAvisoDeAba()
+    if (estado.fase === 'pronto') {
+      naoSalvos = []
+      mostrar(<App />)
+    } else if (estado.fase === 'outra-aba') mostrarAvisoDeAba()
     else {
       const { perfil } = estado
       mostrar(
@@ -49,16 +59,22 @@ async function abrir(tomar: boolean): Promise<void> {
   }
 }
 
-/** Outra aba pediu a vez: tira o app da tela, o que faz a janela do Bizu gravar, e só então fecha o banco. */
+/** Outra aba pediu a vez: grava o que falta, tira o app da tela e só então fecha o banco. */
 async function ceder(): Promise<void> {
+  await gravarOuGuardar()
   flushSync(() => raiz.render(null))
   await ponte.ociosa()
-  // se não der para gravar, não há mais tela para dizer; o banco fecha do mesmo jeito
+  // cada chamada já gravou a sua parte, ou avisou que não deu: uma falha aqui não perde nada que a tela tenha confirmado
   await ponte.encerrar().catch((e: unknown) => console.error(e))
   mostrarAvisoDeAba()
 }
 ponte.quando('pediram', () => void ceder())
-ponte.quando('perdeu', mostrarAvisoDeAba)
+/** Outra aba tomou a vez sem esperar: aqui já não se grava, só se mostra o que ficou por gravar. */
+async function perder(): Promise<void> {
+  await gravarOuGuardar()
+  mostrarAvisoDeAba()
+}
+ponte.quando('perdeu', () => void perder())
 
 document.addEventListener('visibilitychange', () => {
   // se não der para gravar, o motor tenta de novo no próximo ciclo

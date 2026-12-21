@@ -172,7 +172,7 @@ O app procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, 
 Tudo fica no seu computador, em `%APPDATA%\pf-mentor-os` (o nome da pasta vem das primeiras versões e não mudou, para não perder o seu histórico). O app não envia seus estudos para nenhum servidor. A pasta do backup é escolhida em **Configurações**.
 
 ## No navegador (em teste)
-O mesmo app roda no Chrome e no Edge, com os dados guardados no próprio navegador (sem Materiais, pastas nem backup em pasta). Ainda não está publicado: para usar, `pnpm dev:web` e abra o endereço que ele mostrar.
+O mesmo app roda no Chrome e no Edge, com os dados guardados no próprio navegador (sem busca nos materiais, pastas nem backup: limpar os dados do site apaga tudo). Ainda não está publicado: para usar, `pnpm dev:web` e abra o endereço que ele mostrar.
 
 ## Para quem programa
 

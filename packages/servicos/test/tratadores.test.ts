@@ -89,6 +89,20 @@ describe('foto do perfil', () => {
 })
 
 describe('importação de flashcards', () => {
+  it('arquivo que não é CSV nem JSON é recusado, e os outros entram', async () => {
+    const texto = 'Crase é fusão, sempre\n'
+    const r = await importarTextos(
+      b,
+      [
+        { arquivo: 'anotações.txt', disciplinaId: 'portugues', texto },
+        { arquivo: 'crase.CSV', disciplinaId: 'portugues', texto }
+      ],
+      AGORA
+    )
+    expect(r[0]).toMatchObject({ arquivo: 'anotações.txt', novos: 0, erros: ['Este arquivo não é CSV nem JSON.'] })
+    expect(r[1]).toMatchObject({ arquivo: 'crase.CSV', novos: 1 })
+  })
+
   it('um JSON ruim não impede os outros arquivos', async () => {
     const r = await importarTextos(
       b,

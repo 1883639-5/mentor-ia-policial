@@ -1,11 +1,14 @@
 // Versão web, tarefa 7 — as telas leem window.pf.recursos, sem perguntar "é web?".
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Recursos } from '../src/shared/canais'
-import { artigosDisponiveis } from '../src/renderer/src/ajuda/artigos'
+import type { Perfil } from '@pf/database'
+import pf from '../../../data/perfis/pf-agente/perfil.json'
+import { artigosDaAjuda, artigosDisponiveis } from '../src/renderer/src/ajuda/artigos'
+import { itensNav } from '../src/renderer/src/componentes/navegacao'
 import { chaveLocal, etapasDoComeco } from '../src/renderer/src/recursos'
 
-const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, prefixoLocal: '' }
-const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, prefixoLocal: 'local/' }
+const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, prefixoLocal: '' }
+const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, prefixoLocal: 'local/' }
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -42,5 +45,44 @@ describe('artigosDisponiveis', () => {
   })
   it('com o recurso, tudo fica', () => {
     expect(artigosDisponiveis([...artigos] as never, windows)).toHaveLength(3)
+  })
+})
+
+describe('itensNav', () => {
+  const doMateriais = (r: Recursos) => itensNav(r).find((i) => i.id === 'materiais')
+  it('sem a pasta de materiais, a lista de Bizus continua no menu, no mesmo atalho', () => {
+    expect(doMateriais(web)).toMatchObject({ nome: 'Bizus', atalho: 'Ctrl 6' })
+    expect(itensNav(web)).toHaveLength(itensNav(windows).length)
+  })
+  it('no Windows o item é Materiais', () => {
+    expect(doMateriais(windows)).toMatchObject({ nome: 'Materiais', atalho: 'Ctrl 6' })
+  })
+})
+
+describe('Ajuda da web', () => {
+  const lista = (r: Recursos) => artigosDisponiveis(artigosDaAjuda(pf as Perfil, r), r)
+  const texto = (r: Recursos, id: string) => lista(r).find((a) => a.id === id)!.texto
+  it('não ensina pastas, backup nem Materiais', () => {
+    const tudo = lista(web).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
+    expect(tudo).not.toMatch(/pasta de (backup|materiais)|pasta escolhida|a pasta\b|\*\*Pastas\*\*|\bMateriais\b|\.docx|Google Drive/)
+  })
+  it('diz que os dados ficam só no navegador, sem cópia', () => {
+    expect(texto(web, 'configuracoes')).toContain('só neste navegador')
+    expect(texto(web, 'configuracoes')).toContain('Não há cópia de segurança')
+  })
+  it('numera o primeiro uso sem a etapa das pastas', () => {
+    expect(texto(web, 'primeiro-uso').match(/^## .*$/gm)).toEqual(['## 1. Seu nível em cada matéria', '## 2. Tempo disponível por dia', '## 3. Régua'])
+    expect(texto(web, 'primeiro-uso')).toContain('pede três coisas')
+  })
+  it('leva à lista de Bizus e ao PDF pela impressão', () => {
+    expect(texto(web, 'atalhos')).toContain('| Ctrl 6 | Bizus |')
+    expect(texto(web, 'bizu')).toContain('No menu **Bizus** (Ctrl 6)')
+    for (const id of ['bizu', 'caderno-erros']) expect(texto(web, id)).toContain('Salvar como PDF')
+  })
+  it('no Windows continua com pastas, backup e Materiais', () => {
+    expect(texto(windows, 'configuracoes')).toContain('pasta de backup')
+    expect(texto(windows, 'atalhos')).toContain('| Ctrl 6 | Materiais |')
+    expect(texto(windows, 'primeiro-uso')).toContain('## 4. Régua')
+    expect(texto(windows, 'bizu')).toContain('**Materiais › Bizus**')
   })
 })

@@ -13,9 +13,10 @@ const PRF = prf as Perfil
 const PCPR = pcpr as Perfil
 const PMPR = pmpr as Perfil
 const TODOS = [PF, PRF, PCPR, PMPR]
+const WINDOWS = { pastas: true, materiais: true }
 
-const tudo = (p: Perfil) => artigosDaAjuda(p).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
-const artigo = (p: Perfil, id: string) => artigosDaAjuda(p).find((a) => a.id === id)!
+const tudo = (p: Perfil) => artigosDaAjuda(p, WINDOWS).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
+const artigo = (p: Perfil, id: string) => artigosDaAjuda(p, WINDOWS).find((a) => a.id === id)!
 
 describe('Ajuda lê o perfil', () => {
   it('apresenta o app com o nome novo e o concurso do perfil aberto', () => {
@@ -46,10 +47,10 @@ describe('Ajuda lê o perfil', () => {
 
   it('não tem mais o Coruja no Escritório, e todo "Veja também" existe', () => {
     for (const p of TODOS) {
-      const ids = artigosDaAjuda(p).map((a) => a.id)
+      const ids = artigosDaAjuda(p, WINDOWS).map((a) => a.id)
       expect(ids).not.toContain('coruja')
       expect(tudo(p)).not.toContain('Escritório')
-      expect(artigosDaAjuda(p).flatMap((a) => a.veja ?? []).filter((id) => !ids.includes(id))).toEqual([])
+      expect(artigosDaAjuda(p, WINDOWS).flatMap((a) => a.veja ?? []).filter((id) => !ids.includes(id))).toEqual([])
     }
   })
 })

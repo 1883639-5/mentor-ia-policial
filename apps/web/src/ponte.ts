@@ -87,7 +87,7 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
   }
   const api = {
     ...Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, (...args: unknown[]) => chamar(canal, args)])),
-    recursos: { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, prefixoLocal: 'local/' },
+    recursos: { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, prefixoLocal: 'local/' },
     // o seletor de arquivo abre antes de qualquer await: o navegador só deixa dentro do clique
     fotoEscolher: async () => {
       const [arquivo] = await escolherArquivos({ aceitar: 'image/png,image/jpeg', varios: false })

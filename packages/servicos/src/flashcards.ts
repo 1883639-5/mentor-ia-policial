@@ -7,6 +7,11 @@ export type ArquivoDeCards = { arquivo: string; disciplinaId: string | null; tex
 export async function importarTextos(b: Banco, arquivos: ArquivoDeCards[], agora: string): Promise<ResultadoImportacao[]> {
   const resultados: ResultadoImportacao[] = []
   for (const { arquivo, disciplinaId, texto } of arquivos) {
+    // na web a pessoa pode escolher qualquer arquivo: um texto solto viraria card a cada linha com vírgula
+    if (!/\.(csv|json)$/i.test(arquivo)) {
+      resultados.push({ arquivo, disciplinaId: null, novos: 0, repetidos: 0, ignoradas: [], erros: ['Este arquivo não é CSV nem JSON.'] })
+      continue
+    }
     if (!arquivo.toLowerCase().endsWith('.json')) {
       resultados.push(await importarCsv(b, { arquivo, disciplinaId, texto }, agora))
       continue

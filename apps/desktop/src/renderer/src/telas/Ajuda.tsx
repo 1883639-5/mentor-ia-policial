@@ -23,7 +23,7 @@ export function TelaAjuda() {
   const [busca, setBusca] = useState('')
   const campo = useRef<HTMLInputElement>(null)
   const { atual } = usePerfis()
-  const artigos = useMemo(() => artigosDisponiveis(artigosDaAjuda(atual), recursos()), [atual])
+  const artigos = useMemo(() => artigosDisponiveis(artigosDaAjuda(atual, recursos()), recursos()), [atual])
   const porId = useMemo(() => new Map(artigos.map((a) => [a.id, a])), [artigos])
   const artigo = porId.get(artigoAjuda ?? '') ?? artigos[0]!
 

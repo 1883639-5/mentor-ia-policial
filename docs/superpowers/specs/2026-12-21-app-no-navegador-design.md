@@ -85,7 +85,7 @@ As telas continuam onde estão, para o diff ficar pequeno. Elas leem `window.pf.
 |---|---|
 | Pastas no começo do uso | A etapa das pastas some; restam concurso, nível e horas, e régua |
 | Pastas e backup em Configurações | Somem |
-| Materiais e busca nos PDFs | Some do menu e do `Ctrl+K` |
+| Materiais e busca nos PDFs | Some; no lugar, o menu, o `Ctrl+K` e o `Ctrl 6` abrem a lista de Bizus |
 | Caderno de Erros em `.docx` | Some junto com Materiais; o **Caderno de erros** próprio continua |
 | Ligar um PDF ao bloco ou ao simulado | Some |
 | Importar flashcards de uma pasta | Botão que abre a escolha de arquivos `.csv` e `.json`; para `.csv`, a pessoa escolhe a matéria |

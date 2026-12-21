@@ -40,7 +40,7 @@ export function Paleta() {
 
         { id: 'perfil', nome: 'Perfil', dica: 'nome, avatar e números', atalho: '', acao: ir('perfil') },
 
-        ...(r.materiais ? [{ id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs, Bizus e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') }] : []),
+        { id: 'materiais', ...(r.materiais ? { nome: 'Materiais', dica: 'busca nos PDFs, Bizus e Cadernos .docx' } : { nome: 'Bizus', dica: 'todos os seus Bizus, com busca no texto' }), atalho: 'Ctrl 6', acao: ir('materiais') },
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
@@ -50,7 +50,7 @@ export function Paleta() {
     },
     {
       nome: 'Ajuda',
-      itens: artigosDisponiveis(artigosDaAjuda(atual), r).map((a) => ({ id: `ajuda-${a.id}`, nome: a.titulo, dica: `Ajuda · ${a.grupo}`, ...(a.id === 'o-que-e' ? { atalho: 'F1' } : {}), acao: () => abrirAjuda(a.id) }))
+      itens: artigosDisponiveis(artigosDaAjuda(atual, r), r).map((a) => ({ id: `ajuda-${a.id}`, nome: a.titulo, dica: `Ajuda · ${a.grupo}`, ...(a.id === 'o-que-e' ? { atalho: 'F1' } : {}), acao: () => abrirAjuda(a.id) }))
     },
     {
       nome: 'Aparência',

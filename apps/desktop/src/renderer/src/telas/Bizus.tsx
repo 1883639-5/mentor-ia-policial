@@ -1,11 +1,11 @@
-// SPEC 4.9 — aba Bizus de Materiais (prévia b3).
+// SPEC 4.9 — aba Bizus de Materiais (prévia b3); na web, que não tem Materiais, é uma tela própria.
 import { Download, Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { DisciplinaEdital, FiltroBizus, ResumoBizu } from '../../../shared/canais'
 import { pf } from '../api'
 import { ExportarBizu } from '../componentes/bizu/exportar'
 import { Modal } from '../componentes/modal'
-import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
+import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { quandoEditado } from '../formato'
 
@@ -56,6 +56,15 @@ function NovoBizu({ materias, inicial, onFechar }: { materias: DisciplinaEdital[
 }
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
+
+export function TelaBizus() {
+  return (
+    <>
+      <Titulo sub="O material que você escreveu, por assunto">Bizus</Titulo>
+      <Bizus />
+    </>
+  )
+}
 
 export function Bizus() {
   const { avisar, abrirBizu, versaoBizu } = useEstado()

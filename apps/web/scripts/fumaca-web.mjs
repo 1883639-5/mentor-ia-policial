@@ -186,6 +186,45 @@ try {
     await page.getByRole('button', { name: 'Fechar', exact: true }).first().click()
   })
 
+  /** Abre o Bizu do primeiro assunto pela lista de Bizus e escreve no fim da página. */
+  const escreverNoBizu = async (texto) => {
+    await page.keyboard.press('Control+6')
+    await page.getByRole('button', { name: `Abrir o Bizu de ${topico.topicos[0].titulo}`, exact: true }).click()
+    await page.getByRole('textbox', { name: 'Texto da página' }).click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(texto)
+  }
+
+  await parada('lista de Bizus no menu e no Ctrl 6, com busca no texto', async () => {
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Bizus/ }).waitFor()
+    await page.keyboard.press('Control+6')
+    await page.getByRole('heading', { name: 'Bizus' }).waitFor()
+    const abrir = page.getByRole('button', { name: `Abrir o Bizu de ${topico.topicos[0].titulo}`, exact: true })
+    await abrir.waitFor()
+    const busca = page.getByRole('searchbox', { name: 'Buscar no texto dos Bizus' })
+    await busca.fill('palavra que não existe')
+    await page.getByText('Nenhum Bizu com esses filtros.').waitFor()
+    await busca.fill('escondido antes')
+    await abrir.waitFor()
+    await capturar(page, '4-bizus')
+    await page.keyboard.press('F1')
+    await capturar(page, '4-ajuda')
+  })
+
+  await parada('recarregar com texto por gravar e desistir: grava e a aba continua aberta', async () => {
+    await page.evaluate(() => (window.close = () => (window.__fechou = true)))
+    await escreverNoBizu(' e depois')
+    const aviso = page.waitForEvent('dialog', { timeout: 5000 })
+    await page.evaluate(() => void setTimeout(() => location.reload(), 0))
+    const d = await aviso
+    afirmar(d.type() === 'beforeunload', `aviso inesperado: ${d.type()}`)
+    await d.dismiss()
+    await page.waitForTimeout(500)
+    afirmar(!(await page.evaluate(() => window.__fechou)), 'a página tentou fechar a aba')
+    afirmar(JSON.stringify((await pf(page, 'bizuAbrir', topico.topicos[0].id)).paginas).includes('e depois'), 'o texto não foi gravado')
+    await page.getByRole('button', { name: 'Fechar', exact: true }).first().click()
+  })
+
   await parada('PDF do Bizu e do caderno: print é chamado e o HTML tem o texto', async () => {
     const t = topico.topicos[0]
     const bizu = await pf(page, 'bizuAbrir', t.id)
@@ -235,6 +274,23 @@ try {
     await page.getByRole('button', { name: 'Usar aqui' }).click()
     await esperarApp(page)
     await outra.getByText('O DelogoCon já está aberto em outra aba').waitFor({ timeout: 20_000 })
+    await outra.close()
+  })
+
+  await parada('ceder a vez sem conseguir gravar: o texto do Bizu aparece no aviso', async () => {
+    await page.evaluate(() => (window.pf.bizuPaginaSalvar = async () => ({ ok: false, erro: 'Não consegui salvar neste navegador: o espaço acabou.' })))
+    await escreverNoBizu(' TEXTO SEM ESPAÇO')
+    const outra = await contexto.newPage()
+    vigiar(outra)
+    await outra.goto(base)
+    await outra.getByRole('button', { name: 'Usar aqui' }).click({ timeout: 20_000 })
+    await esperarApp(outra)
+    await page.getByText('Não consegui salvar o que você estava escrevendo').waitFor({ timeout: 20_000 })
+    const guardado = await page.getByRole('textbox').inputValue()
+    afirmar(guardado.includes('TEXTO SEM ESPAÇO'), 'o texto não gravado não está no aviso')
+    await page.screenshot({ path: join(capturas, '8-texto-nao-salvo.png') })
+    await page.getByRole('button', { name: 'Usar aqui' }).click()
+    await esperarApp(page)
     await outra.close()
   })
 

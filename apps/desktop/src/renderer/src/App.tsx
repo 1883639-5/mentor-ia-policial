@@ -14,6 +14,7 @@ import { Atualizacoes } from './telas/Atualizacoes'
 import { TelaAvaliacao } from './telas/Avaliacao'
 import { TelaAjuda } from './telas/Ajuda'
 import { Bateria } from './telas/Bateria'
+import { TelaBizus } from './telas/Bizus'
 import { Briefing } from './telas/Briefing'
 import { CadernoErros } from './telas/CadernoErros'
 import { Concurso } from './telas/Concurso'
@@ -53,7 +54,7 @@ function Atalhos() {
       else if (k === '3') navegar('semana')
       else if (k === '4') navegar('arena')
       else if (k === '5') navegar('paineis')
-      else if (k === '6' && recursos().materiais) navegar('materiais')
+      else if (k === '6') navegar('materiais')
       else if (k === '7') navegar('historico')
       else if (k === 'b') navegar('bateria')
       else if (k === 'e') navegar('caderno')
@@ -88,7 +89,7 @@ function Conteudo() {
             {tela === 'arena' && <Arena />}
             {tela === 'paineis' && <Paineis />}
             {tela === 'avaliacao' && <TelaAvaliacao />}
-            {tela === 'materiais' && <Materiais />}
+            {tela === 'materiais' && (recursos().materiais ? <Materiais /> : <TelaBizus />)}
             {tela === 'historico' && <Historico />}
             {tela === 'bateria' && <Bateria />}
             {tela === 'caderno' && <CadernoErros />}

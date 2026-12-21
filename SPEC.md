@@ -96,7 +96,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
 | IA | `pf-mentor-mcp` (stdio) + Claude Code, usado manualmente na pasta de mentoria | Relatórios, Bizus, rascunhos de flashcards |
 
-**Segundo caminho: o navegador.** `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta.
+**Segundo caminho: o navegador.** `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta. No lugar de Materiais, o menu e o Ctrl 6 abrem a lista de **Bizus** (4.9).
 
 **Por que `node:sqlite`:** é o mesmo que o Escritório de Agentes já usa (em `financas.js`); não precisa recompilar módulo nativo para o Electron.
 
