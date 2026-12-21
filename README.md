@@ -45,8 +45,8 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 - **Cronograma:** monta de 7 a 30 dias de estudo, com blocos de 1 h a 3 h, respeitando o seu tempo disponível e o limite de matérias por dia, com a mesma matéria em sequência no dia. Você vê tudo em **Mês**, **Semana** (de domingo a sábado) ou **Dia**, com uma cor para cada tipo de estudo, e arrasta os cards para mudar o dia. O passado fica, esmaecido, como histórico: o que foi feito com ✓, o que ficou para trás como não cumprido.
 - **Briefing do dia:** abre com o recado do Inspetor Coruja e os blocos de hoje, com **uma divisa para cada bloco**, preenchida quando você conclui. Embaixo, o desafio da semana, um panorama de quatro números, os compromissos da quinzena e os reforços a vencer.
 - **Modo Atraso:** se a semana ficar para trás, separa o que é indispensável do que pode ir para a bandeja.
-- **Edital:** todas as matérias e os tópicos, com a incidência de cada um na prova, vinda dos dossiês estratégicos, e o seu progresso.
-- **Concurso:** uma página que resume a prova: banca, número de itens, duração, o peso de cada matéria e o que mais cai.
+- **Edital:** todas as matérias e os tópicos, com a incidência de cada um na prova (alta, média ou baixa), que você ajusta ou importa de um arquivo de dossiê, e o seu progresso. O app não traz nenhum dossiê.
+- **Concurso:** uma página que resume a prova: banca, número de itens, duração, o peso de cada matéria e o que mais cai, segundo o dossiê que você importar.
 
 <p align="center">
   <img src="docs/imagens/semana.png" alt="Cronograma de estudo em calendário" width="85%">

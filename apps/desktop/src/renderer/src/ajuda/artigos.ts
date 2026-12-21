@@ -13,8 +13,8 @@ export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
 /** Alguns textos mudam sem pastas ou sem Materiais (web); quem some por inteiro usa `requer`. */
-export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais'>): ArtigoAjuda[] {
-  const { pastas, materiais } = recursos
+export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie'>): ArtigoAjuda[] {
+  const { pastas, materiais, importarDossie } = recursos
   const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
   const bancaCE = bancaDoCertoOuErrado(perfil)
@@ -201,14 +201,14 @@ Se você terminar a teoria antes do previsto e marcar **Terminei o conteúdo**, 
     titulo: 'O Mentor escolhe ou Livre',
     texto: `## O Mentor escolhe
 Cada bloco já vem com o tópico, nesta ordem de prioridade:
-1. **Mais cobrado**: a incidência do tópico nas provas, tirada dos dossiês da matéria (alta, média ou baixa). Tópico sem dado conta como média.
+1. **Mais cobrado**: a incidência do tópico nas provas (alta, média ou baixa), que vem do dossiê importado ou do seu ajuste. Tópico sem dado conta como média.
 2. **Necessário**: ainda não visto vem antes do já visto.
 3. **Introdutório**: se um tópico depende de outro, o pré-requisito entra logo antes.
 4. **Reforço**: revisões e questões de tópicos já vistos, no último bloco da matéria na semana.
 
 Reforços com prazo e tópicos em infração continuam na frente.
 
-A incidência pode ser ajustada na tela **Edital**. O seu ajuste vale mais que o do dossiê e pode ser limpo para voltar ao original.
+A incidência pode ser ajustada na tela **Edital**. O seu ajuste vale mais que o dossiê. Para limpar o ajuste, clique de novo na opção marcada.
 
 ## Livre
 Os blocos têm só a matéria e o tempo. Você decide o assunto na hora e, ao registrar, informa o tipo (teoria, mapeamento, lei seca, questões ou revisão) e, se quiser, o tópico. Não há Teste da semana.`,
@@ -573,7 +573,10 @@ Quando as **três últimas baterias válidas** ficam na régua de domínio ou ac
     grupo: 'Acompanhar',
     titulo: 'Edital, incidência e Histórico',
     texto: `## Concurso
-A página **Concurso**, na barra lateral, resume o concurso do perfil aberto: banca, itens e duração da prova, o peso de cada matéria e o que mais cai segundo os dossiês, com a fonte de cada dado. Concurso sem edital no app mostra só o que já existe.
+A página **Concurso**, na barra lateral, resume o concurso do perfil aberto: banca, itens e duração da prova, o peso de cada matéria e o que mais cai segundo o dossiê importado, com a fonte de cada dado. Concurso sem edital no app mostra só o que já existe.
+
+## Dossiê
+O **dossiê** é um arquivo que diz quais tópicos do edital mais caem. O app usa essa incidência para escolher a ordem dos tópicos. Sem dossiê, todos contam como média, a não ser os que você ajustar.${importarDossie ? '\n\nEm **Concurso**, use **Importar dossiê** e escolha o arquivo. O app mostra o que muda antes de gravar e recusa o arquivo de outro concurso. **Retirar dossiê** desfaz a importação. Os seus ajustes em Edital continuam nos dois casos.' : ''}
 
 ## Edital
 A árvore do edital mostra o progresso de cada tópico e de cada matéria (a média dos tópicos), o seu nível e o Bizu. É também onde você ajusta a **incidência** de um tópico (alta, média ou baixa).

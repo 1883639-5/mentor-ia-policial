@@ -12,13 +12,14 @@ export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: s
   fechar.current = onFechar
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null
-    caixa.current?.querySelector<HTMLElement>('textarea, input, select')?.focus()
+    // sem campo, o foco vai para a caixa: senão o Tab continuaria na página de trás
+    ;(caixa.current?.querySelector<HTMLElement>('textarea, input, select') ?? caixa.current)?.focus()
     const f = (e: KeyboardEvent) => {
       if (e.key === 'Escape') fechar.current()
       if (e.key !== 'Tab' || !caixa.current) return
       const foco = [...caixa.current.querySelectorAll<HTMLElement>('button, input, select, textarea, [href]')].filter((x) => !x.hasAttribute('disabled'))
       const [primeiro, ultimo] = [foco[0], foco.at(-1)]
-      if (e.shiftKey && document.activeElement === primeiro) (e.preventDefault(), ultimo?.focus())
+      if (e.shiftKey && (document.activeElement === primeiro || document.activeElement === caixa.current)) (e.preventDefault(), ultimo?.focus())
       else if (!e.shiftKey && document.activeElement === ultimo) (e.preventDefault(), primeiro?.focus())
     }
     window.addEventListener('keydown', f)
@@ -29,7 +30,7 @@ export function Modal({ titulo, onFechar, children, largura = 640 }: { titulo: s
   }, [])
   return createPortal(
     <div className="an-veu fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-veu p-10" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
-      <div ref={caixa} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: largura }} className="an-caixa flex max-w-full flex-col gap-3.5 rounded-xl border border-bd bg-sf p-5 shadow-sombra">
+      <div ref={caixa} tabIndex={-1} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: largura }} className="an-caixa flex max-w-full flex-col gap-3.5 rounded-xl border border-bd bg-sf p-5 shadow-sombra outline-none">
         <div className="flex items-center justify-between gap-3">
           <h2 className="m-0 font-titulo text-[17px] font-bold">{titulo}</h2>
           <button type="button" aria-label="Fechar" onClick={onFechar} className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">

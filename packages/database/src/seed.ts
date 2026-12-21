@@ -68,52 +68,53 @@ export const CONFIG_PADRAO = {
 }
 export type Config = typeof CONFIG_PADRAO
 
-export async function aplicarSeed(b: Banco, edital: Edital): Promise<void> {
-  await b.transacao(async () => {
-    for (const bl of edital.blocos) {
-      await b.orm
-        .insert(blocks)
-        .values({ id: bl.id, itens: bl.itens, minimoLiquido: bl.minimoLiquido })
-        .onConflictDoUpdate({ target: blocks.id, set: { itens: bl.itens, minimoLiquido: bl.minimoLiquido } })
-    }
-    for (const [ordem, d] of edital.disciplinas.entries()) {
-      await b.orm
-        .insert(disciplines)
-        .values({ id: d.id, blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados, pasta: d.pasta ?? null })
-        .onConflictDoUpdate({ target: disciplines.id, set: { blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados, pasta: d.pasta ?? null } })
-    }
-    for (const [ordem, t] of edital.topicos.entries()) {
-      await b.orm
-        .insert(topics)
-        .values({ id: t.id, disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null })
-        .onConflictDoUpdate({ target: topics.id, set: { disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null } })
-    }
-    // Tópicos que saíram do edital: os blocos pendentes perdem o tópico; o tópico some se nada mais o usa
-    // (bateria, bloco feito, card, Bizu ou erro anotado ficam com o tópico antigo, para não perder histórico nem material).
-    const ids = JSON.stringify(edital.topicos.map((t) => t.id))
-    const fora = `select id from topics where id not in (select value from json_each(?))`
-    b.raw.prepare(`update meta_items set topic_id = null where status = 'pendente' and topic_id in (${fora})`).run(ids)
-    const sobra = `${fora}
-      and id not in (select topic_id from study_sessions where topic_id is not null)
-      and id not in (select topic_id from meta_items where topic_id is not null)
-      and id not in (select topic_id from arena_cards where topic_id is not null)
-      and id not in (select topic_id from caderno_erros where topic_id is not null)
-      and id not in (select topic_id from bizus)
-      and trim(coalesce(bizu_md, '')) = ''`
-    b.raw.prepare(`delete from topic_prereqs where topic_id in (${sobra}) or prereq_id in (${sobra})`).run(ids, ids)
-    b.raw.prepare(`delete from topics where id in (${sobra})`).run(ids)
-    for (let weekday = 0; weekday < 7; weekday++) {
-      await b.orm.insert(availability).values({ weekday, minutos: 0 }).onConflictDoNothing()
-    }
-    for (const [key, valor] of Object.entries(CONFIG_PADRAO)) {
-      await b.orm.insert(settings).values({ key, valueJson: JSON.stringify(valor) }).onConflictDoNothing()
-    }
+export const aplicarSeed = (b: Banco, edital: Edital): Promise<void> => b.transacao(() => semear(b, edital))
+
+/** O trabalho de `aplicarSeed`, para quem já está numa transação: `b.transacao` é uma fila, e uma dentro da outra espera para sempre. */
+export async function semear(b: Banco, edital: Edital): Promise<void> {
+  for (const bl of edital.blocos) {
     await b.orm
-      .insert(settings)
-      .values([
-        { key: 'editalVersao', valueJson: JSON.stringify(edital.versao) },
-        { key: 'itensProva', valueJson: JSON.stringify(edital.itensProva) }
-      ])
-      .onConflictDoUpdate({ target: settings.key, set: { valueJson: sql`excluded.value_json` } })
-  })
+      .insert(blocks)
+      .values({ id: bl.id, itens: bl.itens, minimoLiquido: bl.minimoLiquido })
+      .onConflictDoUpdate({ target: blocks.id, set: { itens: bl.itens, minimoLiquido: bl.minimoLiquido } })
+  }
+  for (const [ordem, d] of edital.disciplinas.entries()) {
+    await b.orm
+      .insert(disciplines)
+      .values({ id: d.id, blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados, pasta: d.pasta ?? null })
+      .onConflictDoUpdate({ target: disciplines.id, set: { blockId: d.bloco, nome: d.nome, ordem, itensEstimados: d.itensEstimados, pasta: d.pasta ?? null } })
+  }
+  for (const [ordem, t] of edital.topicos.entries()) {
+    await b.orm
+      .insert(topics)
+      .values({ id: t.id, disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null })
+      .onConflictDoUpdate({ target: topics.id, set: { disciplineId: t.disciplina, ordem, titulo: t.titulo, leiSeca: t.leiSeca ?? false, incidencia: t.incidencia ?? null, incidenciaFonte: t.incidenciaFonte ?? null } })
+  }
+  // Tópicos que saíram do edital: os blocos pendentes perdem o tópico; o tópico some se nada mais o usa
+  // (bateria, bloco feito, card, Bizu ou erro anotado ficam com o tópico antigo, para não perder histórico nem material).
+  const ids = JSON.stringify(edital.topicos.map((t) => t.id))
+  const fora = `select id from topics where id not in (select value from json_each(?))`
+  b.raw.prepare(`update meta_items set topic_id = null where status = 'pendente' and topic_id in (${fora})`).run(ids)
+  const sobra = `${fora}
+    and id not in (select topic_id from study_sessions where topic_id is not null)
+    and id not in (select topic_id from meta_items where topic_id is not null)
+    and id not in (select topic_id from arena_cards where topic_id is not null)
+    and id not in (select topic_id from caderno_erros where topic_id is not null)
+    and id not in (select topic_id from bizus)
+    and trim(coalesce(bizu_md, '')) = ''`
+  b.raw.prepare(`delete from topic_prereqs where topic_id in (${sobra}) or prereq_id in (${sobra})`).run(ids, ids)
+  b.raw.prepare(`delete from topics where id in (${sobra})`).run(ids)
+  for (let weekday = 0; weekday < 7; weekday++) {
+    await b.orm.insert(availability).values({ weekday, minutos: 0 }).onConflictDoNothing()
+  }
+  for (const [key, valor] of Object.entries(CONFIG_PADRAO)) {
+    await b.orm.insert(settings).values({ key, valueJson: JSON.stringify(valor) }).onConflictDoNothing()
+  }
+  await b.orm
+    .insert(settings)
+    .values([
+      { key: 'editalVersao', valueJson: JSON.stringify(edital.versao) },
+      { key: 'itensProva', valueJson: JSON.stringify(edital.itensProva) }
+    ])
+    .onConflictDoUpdate({ target: settings.key, set: { valueJson: sql`excluded.value_json` } })
 }

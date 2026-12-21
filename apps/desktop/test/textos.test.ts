@@ -6,17 +6,42 @@ import prf from '../../../data/perfis/prf/perfil.json'
 import pcpr from '../../../data/perfis/pcpr-delegado/perfil.json'
 import pmpr from '../../../data/perfis/pmpr-cadete/perfil.json'
 import { artigosDaAjuda } from '../src/renderer/src/ajuda/artigos'
-import { exemploDeSimulado, nomeDaCalculadora, nomeDoBloco } from '../src/renderer/src/textos'
+import { exemploDeSimulado, nomeDaCalculadora, nomeDoBloco, resumoDasMudancas } from '../src/renderer/src/textos'
 
 const PF = pf as Perfil
 const PRF = prf as Perfil
 const PCPR = pcpr as Perfil
 const PMPR = pmpr as Perfil
 const TODOS = [PF, PRF, PCPR, PMPR]
-const WINDOWS = { pastas: true, materiais: true }
+const WINDOWS = { pastas: true, materiais: true, importarDossie: true }
 
 const tudo = (p: Perfil) => artigosDaAjuda(p, WINDOWS).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
 const artigo = (p: Perfil, id: string) => artigosDaAjuda(p, WINDOWS).find((a) => a.id === id)!
+
+describe('resumoDasMudancas (SPEC 6.26)', () => {
+  const lista = (n: number) => Array.from({ length: n }, (_, i) => ({ id: String(i), titulo: 'T', antes: 'a', depois: 'd' }))
+  const resumo = (novos: number, alterados: number, retirados: number, semMudanca: number) =>
+    resumoDasMudancas({ novos: lista(novos), alterados: lista(alterados), retirados: lista(retirados), semMudanca, itens: [] }).map((p) => `${p.n} ${p.rotulo}`)
+
+  it('conta cada tipo, no singular e no plural', () => {
+    expect(resumo(3, 1, 2, 40)).toEqual(['3 novos', '1 alterado', '2 retirados', '40 sem mudança'])
+    expect(resumo(1, 2, 1, 1)).toEqual(['1 novo', '2 alterados', '1 retirado', '1 sem mudança'])
+  })
+  it('parte zerada some', () => {
+    expect(resumo(3, 0, 0, 0)).toEqual(['3 novos'])
+    expect(resumo(0, 0, 0, 0)).toEqual([])
+  })
+})
+
+describe('Ajuda explica o dossiê', () => {
+  const edital = (importarDossie: boolean) => artigosDaAjuda(PF, { ...WINDOWS, importarDossie }).find((a) => a.id === 'edital')!.texto
+  it('onde dá para importar, diz como', () => {
+    expect(edital(true)).toContain('**Importar dossiê**')
+  })
+  it('onde não dá, não cita o botão', () => {
+    expect(edital(false)).not.toContain('Importar dossiê')
+  })
+})
 
 describe('Ajuda lê o perfil', () => {
   it('apresenta o app com o nome novo e o concurso do perfil aberto', () => {

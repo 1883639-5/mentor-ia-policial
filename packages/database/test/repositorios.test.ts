@@ -205,7 +205,7 @@ describe('Briefing básico', () => {
 
 describe('cards da IA em arquivo (6.9)', () => {
   const e = edital as Edital
-  const arquivo = (cards: object[], extra: object = {}) => JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê de Informática', cards, ...extra })
+  const arquivo = (cards: object[], extra: object = {}) => JSON.stringify({ disciplina: 'informatica', fonte: 'Apostila de Informática', cards, ...extra })
   const c1 = { tipo: 'cebraspe', frente: 'A chave estrangeira não aceita nulo.', gabarito: 'E', pegadinha: 'Só a primária.', pagina: 2, topico: '9.4 e 21.1' }
   const c2 = { tipo: 'pergunta_resposta', frente: 'O que é DORA?', verso: 'Discover, Offer, Request, Acknowledge.', pagina: 3, topico: '99.9' }
 
@@ -215,7 +215,7 @@ describe('cards da IA em arquivo (6.9)', () => {
     expect(r.avisos).toEqual(['Card 2: o tópico "99.9" não existe no edital; o card ficou sem tópico.'])
     const lista = await listarCards(b, { status: 'rascunho' })
     expect(lista).toHaveLength(2)
-    expect(lista[0]).toMatchObject({ criadoPor: 'ia', status: 'rascunho', fonteTexto: 'Dossiê de Informática, p. 2', topicoId: 'informatica-9-4-e-21-1', gabarito: 'E', origem: 'IA/info.json' })
+    expect(lista[0]).toMatchObject({ criadoPor: 'ia', status: 'rascunho', fonteTexto: 'Apostila de Informática, p. 2', topicoId: 'informatica-9-4-e-21-1', gabarito: 'E', origem: 'IA/info.json' })
     expect(lista[1]!.topicoId).toBeNull()
     expect(await listarCards(b, { status: 'ativo' })).toHaveLength(0)
   })

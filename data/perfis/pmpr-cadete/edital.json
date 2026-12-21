@@ -1,6 +1,6 @@
 {
   "versao": "cadete-pmpr-2025-edital-01",
-  "observacao": "Tópicos do Anexo IV (Conteúdo Programático) do Edital nº 01 – Cadete PMPR-2025 (Polícia Militar do Paraná, Instituto AOCP). Cada subitem virou um tópico; itens que são só título de grupo (ex.: \"3. Das penas\") não viraram tópico, e o título do subitem leva o nome do grupo quando fica vago sozinho. O campo numero guarda os números do edital, inclusive os saltos da Legislação Institucional (sem 5 e 9). Em Informática, o item 3 repete o 1.1 e virou um tópico só. Questões por disciplina: as do quadro do item 8.1.1 do edital (80 questões de 5 alternativas; Conhecimentos Básicos 27 e Específicos 53; aprovação com 40 pontos no total). Incidência: dos dossiês estratégicos (Máximo e Altíssimo = alta; Alto e Médio-Alto = média). Inglês, Informática, Direito Penal e Processual Penal comuns não têm dossiê.",
+  "observacao": "Tópicos do Anexo IV (Conteúdo Programático) do Edital nº 01 – Cadete PMPR-2025 (Polícia Militar do Paraná, Instituto AOCP). Cada subitem virou um tópico; itens que são só título de grupo (ex.: \"3. Das penas\") não viraram tópico, e o título do subitem leva o nome do grupo quando fica vago sozinho. O campo numero guarda os números do edital, inclusive os saltos da Legislação Institucional (sem 5 e 9). Em Informática, o item 3 repete o 1.1 e virou um tópico só. Questões por disciplina: as do quadro do item 8.1.1 do edital (80 questões de 5 alternativas; Conhecimentos Básicos 27 e Específicos 53; aprovação com 40 pontos no total).",
   "itensProva": 80,
   "duracaoMin": 300,
   "blocos": [
@@ -100,17 +100,13 @@
       "id": "portugues-1",
       "disciplina": "portugues",
       "numero": "1",
-      "titulo": "Compreensão e interpretação de texto",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão de Textos, Coesão e Tipologia Textual"
+      "titulo": "Compreensão e interpretação de texto"
     },
     {
       "id": "portugues-2",
       "disciplina": "portugues",
       "numero": "2",
-      "titulo": "Tipologia e gêneros textuais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão de Textos, Coesão e Tipologia Textual"
+      "titulo": "Tipologia e gêneros textuais"
     },
     {
       "id": "portugues-3",
@@ -134,57 +130,43 @@
       "id": "portugues-6",
       "disciplina": "portugues",
       "numero": "6",
-      "titulo": "Ortografia",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Acentuação Gráfica, Ortografia e Colocação Pronominal"
+      "titulo": "Ortografia"
     },
     {
       "id": "portugues-7",
       "disciplina": "portugues",
       "numero": "7",
-      "titulo": "Acentuação gráfica",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Acentuação Gráfica, Ortografia e Colocação Pronominal"
+      "titulo": "Acentuação gráfica"
     },
     {
       "id": "portugues-8",
       "disciplina": "portugues",
       "numero": "8",
-      "titulo": "Uso da crase",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+      "titulo": "Uso da crase"
     },
     {
       "id": "portugues-9",
       "disciplina": "portugues",
       "numero": "9",
-      "titulo": "Morfologia: classes de palavras variáveis e invariáveis e seus empregos no texto",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+      "titulo": "Morfologia: classes de palavras variáveis e invariáveis e seus empregos no texto"
     },
     {
       "id": "portugues-10",
       "disciplina": "portugues",
       "numero": "10",
-      "titulo": "Locuções verbais (perífrases verbais)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+      "titulo": "Locuções verbais (perífrases verbais)"
     },
     {
       "id": "portugues-11",
       "disciplina": "portugues",
       "numero": "11",
-      "titulo": "Funções do \"que\" e do \"se\"",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+      "titulo": "Funções do \"que\" e do \"se\""
     },
     {
       "id": "portugues-12",
       "disciplina": "portugues",
       "numero": "12",
-      "titulo": "Formação de palavras",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfologia (Verbos, Pronomes e Formação de Palavras)"
+      "titulo": "Formação de palavras"
     },
     {
       "id": "portugues-13",
@@ -196,49 +178,37 @@
       "id": "portugues-14",
       "disciplina": "portugues",
       "numero": "14",
-      "titulo": "Sintaxe: relações sintático-semânticas entre orações, períodos ou parágrafos (período simples e período composto por coordenação e subordinação)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Sintaxe do Período Composto"
+      "titulo": "Sintaxe: relações sintático-semânticas entre orações, períodos ou parágrafos (período simples e período composto por coordenação e subordinação)"
     },
     {
       "id": "portugues-15",
       "disciplina": "portugues",
       "numero": "15",
-      "titulo": "Concordância verbal e nominal",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+      "titulo": "Concordância verbal e nominal"
     },
     {
       "id": "portugues-16",
       "disciplina": "portugues",
       "numero": "16",
-      "titulo": "Regência verbal e nominal",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+      "titulo": "Regência verbal e nominal"
     },
     {
       "id": "portugues-17",
       "disciplina": "portugues",
       "numero": "17",
-      "titulo": "Colocação pronominal",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Acentuação Gráfica, Ortografia e Colocação Pronominal"
+      "titulo": "Colocação pronominal"
     },
     {
       "id": "portugues-18",
       "disciplina": "portugues",
       "numero": "18",
-      "titulo": "Emprego dos sinais de pontuação e sua função no texto",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Pontuação"
+      "titulo": "Emprego dos sinais de pontuação e sua função no texto"
     },
     {
       "id": "portugues-19",
       "disciplina": "portugues",
       "numero": "19",
-      "titulo": "Elementos de coesão",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão de Textos, Coesão e Tipologia Textual"
+      "titulo": "Elementos de coesão"
     },
     {
       "id": "portugues-20",
@@ -274,17 +244,13 @@
       "id": "rlm-1-4",
       "disciplina": "rlm",
       "numero": "1.4",
-      "titulo": "Razão, proporção, regra de três",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Porcentagem, Razão, Proporção e Regra de Três"
+      "titulo": "Razão, proporção, regra de três"
     },
     {
       "id": "rlm-1-5",
       "disciplina": "rlm",
       "numero": "1.5",
-      "titulo": "Porcentagem, juros simples e compostos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Porcentagem, Razão, Proporção e Regra de Três"
+      "titulo": "Porcentagem, juros simples e compostos"
     },
     {
       "id": "rlm-1-6",
@@ -302,9 +268,7 @@
       "id": "rlm-1-8",
       "disciplina": "rlm",
       "numero": "1.8",
-      "titulo": "Noções de análise combinatória e probabilidade",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Análise Combinatória e Probabilidade"
+      "titulo": "Noções de análise combinatória e probabilidade"
     },
     {
       "id": "rlm-1-9",
@@ -316,17 +280,13 @@
       "id": "rlm-1-10",
       "disciplina": "rlm",
       "numero": "1.10",
-      "titulo": "Equações e sistemas de equações de 1º grau",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Funções (1º e 2º Grau) e Equações/Sistemas"
+      "titulo": "Equações e sistemas de equações de 1º grau"
     },
     {
       "id": "rlm-1-11",
       "disciplina": "rlm",
       "numero": "1.11",
-      "titulo": "Funções de primeiro grau",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Funções (1º e 2º Grau) e Equações/Sistemas"
+      "titulo": "Funções de primeiro grau"
     },
     {
       "id": "rlm-2-1",
@@ -350,25 +310,19 @@
       "id": "rlm-2-4",
       "disciplina": "rlm",
       "numero": "2.4",
-      "titulo": "Raciocínio lógico: processo lógico que, a partir de um conjunto de hipóteses, conduz de forma válida a conclusões determinadas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Lógica Proposicional (Tabelas, Equivalências e Negações)"
+      "titulo": "Raciocínio lógico: processo lógico que, a partir de um conjunto de hipóteses, conduz de forma válida a conclusões determinadas"
     },
     {
       "id": "rlm-2-5",
       "disciplina": "rlm",
       "numero": "2.5",
-      "titulo": "Quantificadores",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Lógica Proposicional (Tabelas, Equivalências e Negações)"
+      "titulo": "Quantificadores"
     },
     {
       "id": "rlm-2-6",
       "disciplina": "rlm",
       "numero": "2.6",
-      "titulo": "Equivalências lógicas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Raciocínio Lógico e Matemático, p. 1: Lógica Proposicional (Tabelas, Equivalências e Negações)"
+      "titulo": "Equivalências lógicas"
     },
     {
       "id": "ingles-1",
@@ -668,17 +622,13 @@
       "id": "direito-constitucional-7",
       "disciplina": "direito-constitucional",
       "numero": "7",
-      "titulo": "Direitos e garantias fundamentais: individuais e coletivos; tutela constitucional das liberdades; direitos sociais; nacionalidade; direitos políticos; partidos políticos; remédios constitucionais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos e Garantias Fundamentais (Art. 5º e Remédios)"
+      "titulo": "Direitos e garantias fundamentais: individuais e coletivos; tutela constitucional das liberdades; direitos sociais; nacionalidade; direitos políticos; partidos políticos; remédios constitucionais"
     },
     {
       "id": "direito-constitucional-8",
       "disciplina": "direito-constitucional",
       "numero": "8",
-      "titulo": "Organização político-administrativa da República Federativa do Brasil: regras de organização; repartição de competências e intervenção",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Organização do Estado, Defesa do Estado e Controle"
+      "titulo": "Organização político-administrativa da República Federativa do Brasil: regras de organização; repartição de competências e intervenção"
     },
     {
       "id": "direito-constitucional-9",
@@ -696,9 +646,7 @@
       "id": "direito-constitucional-11",
       "disciplina": "direito-constitucional",
       "numero": "11",
-      "titulo": "Poder Judiciário: disposições gerais; STF; STJ; tribunais regionais federais e juízes federais; tribunais e juízes dos Estados; tribunais e juízes militares",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Justiça Militar Estadual e Poder Judiciário"
+      "titulo": "Poder Judiciário: disposições gerais; STF; STJ; tribunais regionais federais e juízes federais; tribunais e juízes dos Estados; tribunais e juízes militares"
     },
     {
       "id": "direito-constitucional-12",
@@ -710,17 +658,13 @@
       "id": "direito-constitucional-13",
       "disciplina": "direito-constitucional",
       "numero": "13",
-      "titulo": "Controle de constitucionalidade: conceito; sistemas; sistema brasileiro; inconstitucionalidade por ação e por omissão; arguição de descumprimento de preceito fundamental",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Organização do Estado, Defesa do Estado e Controle"
+      "titulo": "Controle de constitucionalidade: conceito; sistemas; sistema brasileiro; inconstitucionalidade por ação e por omissão; arguição de descumprimento de preceito fundamental"
     },
     {
       "id": "direito-constitucional-14",
       "disciplina": "direito-constitucional",
       "numero": "14",
-      "titulo": "Defesa do Estado e das instituições democráticas: estado de defesa e estado de sítio; forças armadas; segurança pública; organização da segurança pública",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Militares dos Estados (Art. 42) e Segurança Pública (Art. 144)"
+      "titulo": "Defesa do Estado e das instituições democráticas: estado de defesa e estado de sítio; forças armadas; segurança pública; organização da segurança pública"
     },
     {
       "id": "direito-constitucional-15",
@@ -746,27 +690,21 @@
       "disciplina": "direito-constitucional",
       "numero": "18",
       "titulo": "Declaração Universal dos Direitos Humanos de 1948 (arts. 1º a 30)",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos Humanos (DUDH, Pacto de São José e Uso da Força)"
+      "leiSeca": true
     },
     {
       "id": "direito-constitucional-19",
       "disciplina": "direito-constitucional",
       "numero": "19",
       "titulo": "Convenção Americana sobre Direitos Humanos de 1969 – Pacto de São José da Costa Rica (arts. 1º a 32)",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos Humanos (DUDH, Pacto de São José e Uso da Força)"
+      "leiSeca": true
     },
     {
       "id": "direito-constitucional-20",
       "disciplina": "direito-constitucional",
       "numero": "20",
       "titulo": "Código de conduta para os funcionários responsáveis pela aplicação da lei (ONU, Resolução nº 34/169, de 17/12/1979, arts. 1º a 8º)",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Constitucional e Direitos Humanos, p. 1: Direitos Humanos (DUDH, Pacto de São José e Uso da Força)"
+      "leiSeca": true
     },
     {
       "id": "direito-administrativo-1",
@@ -778,51 +716,39 @@
       "id": "direito-administrativo-2",
       "disciplina": "direito-administrativo",
       "numero": "2",
-      "titulo": "Poderes e deveres da Administração pública: poder regulamentar; hierárquico; disciplinar; de polícia; uso e abuso de poder; discricionariedade e vinculação",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Poderes da Administração (Hierárquico, Disciplinar e Polícia)"
+      "titulo": "Poderes e deveres da Administração pública: poder regulamentar; hierárquico; disciplinar; de polícia; uso e abuso de poder; discricionariedade e vinculação"
     },
     {
       "id": "direito-administrativo-3",
       "disciplina": "direito-administrativo",
       "numero": "3",
-      "titulo": "Organização administrativa: princípios; centralização e descentralização; concentração e desconcentração; Administração direta e indireta",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Licitações (Lei nº 14.133/21) e Organização Administrativa"
+      "titulo": "Organização administrativa: princípios; centralização e descentralização; concentração e desconcentração; Administração direta e indireta"
     },
     {
       "id": "direito-administrativo-4",
       "disciplina": "direito-administrativo",
       "numero": "4",
-      "titulo": "Atos administrativos: conceito; requisitos; atributos; classificações; espécies; extinção e convalidação",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Atos Administrativos (Elementos, Atributos e Extinção)"
+      "titulo": "Atos administrativos: conceito; requisitos; atributos; classificações; espécies; extinção e convalidação"
     },
     {
       "id": "direito-administrativo-5",
       "disciplina": "direito-administrativo",
       "numero": "5",
-      "titulo": "Responsabilidade civil do Estado",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Responsabilidade Civil do Estado (Art. 37, § 6º, CF/88)"
+      "titulo": "Responsabilidade civil do Estado"
     },
     {
       "id": "direito-administrativo-6",
       "disciplina": "direito-administrativo",
       "numero": "6",
       "titulo": "Improbidade administrativa (Lei nº 8.429/1992)",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Improbidade Administrativa (Lei nº 8.429/92 atualizada)"
+      "leiSeca": true
     },
     {
       "id": "direito-administrativo-7",
       "disciplina": "direito-administrativo",
       "numero": "7",
       "titulo": "Licitações e contratos administrativos (Lei nº 14.133/2021)",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Administrativo, p. 1: Licitações (Lei nº 14.133/21) e Organização Administrativa"
+      "leiSeca": true
     },
     {
       "id": "direito-administrativo-8",
@@ -1322,41 +1248,31 @@
       "id": "direito-penal-militar-1-1",
       "disciplina": "direito-penal-militar",
       "numero": "1.1",
-      "titulo": "CPM, Parte Geral: da aplicação da lei penal militar",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Aplicação da Lei Penal Militar e Crime Militar (Arts. 1º a 28)"
+      "titulo": "CPM, Parte Geral: da aplicação da lei penal militar"
     },
     {
       "id": "direito-penal-militar-1-2",
       "disciplina": "direito-penal-militar",
       "numero": "1.2",
-      "titulo": "CPM, Parte Geral: do crime",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Teoria do Crime no CPM (Arts. 29 a 54)"
+      "titulo": "CPM, Parte Geral: do crime"
     },
     {
       "id": "direito-penal-militar-1-3",
       "disciplina": "direito-penal-militar",
       "numero": "1.3",
-      "titulo": "CPM, Parte Geral: da imputabilidade penal",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Teoria do Crime no CPM (Arts. 29 a 54)"
+      "titulo": "CPM, Parte Geral: da imputabilidade penal"
     },
     {
       "id": "direito-penal-militar-1-4",
       "disciplina": "direito-penal-militar",
       "numero": "1.4",
-      "titulo": "CPM, Parte Geral: do concurso de agentes",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Teoria do Crime no CPM (Arts. 29 a 54)"
+      "titulo": "CPM, Parte Geral: do concurso de agentes"
     },
     {
       "id": "direito-penal-militar-1-5",
       "disciplina": "direito-penal-militar",
       "numero": "1.5",
-      "titulo": "CPM, Parte Geral: das penas",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Penas Principais, Acessórias e Extinção da Punibilidade"
+      "titulo": "CPM, Parte Geral: das penas"
     },
     {
       "id": "direito-penal-militar-1-6",
@@ -1368,25 +1284,19 @@
       "id": "direito-penal-militar-1-7",
       "disciplina": "direito-penal-militar",
       "numero": "1.7",
-      "titulo": "CPM, Parte Geral: da extinção da punibilidade",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Penas Principais, Acessórias e Extinção da Punibilidade"
+      "titulo": "CPM, Parte Geral: da extinção da punibilidade"
     },
     {
       "id": "direito-penal-militar-2-1",
       "disciplina": "direito-penal-militar",
       "numero": "2.1",
-      "titulo": "CPM, Parte Especial: crimes contra a autoridade ou disciplina militar",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Crimes contra a Autoridade ou Disciplina Militar"
+      "titulo": "CPM, Parte Especial: crimes contra a autoridade ou disciplina militar"
     },
     {
       "id": "direito-penal-militar-2-2",
       "disciplina": "direito-penal-militar",
       "numero": "2.2",
-      "titulo": "CPM, Parte Especial: crimes contra o serviço militar e o dever militar",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Penal Militar, p. 1: Crimes contra o Serviço e o Dever Militar"
+      "titulo": "CPM, Parte Especial: crimes contra o serviço militar e o dever militar"
     },
     {
       "id": "direito-processual-penal-militar-1",
@@ -1398,25 +1308,19 @@
       "id": "direito-processual-penal-militar-2",
       "disciplina": "direito-processual-penal-militar",
       "numero": "2",
-      "titulo": "CPPM: da polícia judiciária militar",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Polícia Judiciária Militar e IPM (Arts. 7º a 28)"
+      "titulo": "CPPM: da polícia judiciária militar"
     },
     {
       "id": "direito-processual-penal-militar-3",
       "disciplina": "direito-processual-penal-militar",
       "numero": "3",
-      "titulo": "CPPM: do inquérito policial militar",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Polícia Judiciária Militar e IPM (Arts. 7º a 28)"
+      "titulo": "CPPM: do inquérito policial militar"
     },
     {
       "id": "direito-processual-penal-militar-4",
       "disciplina": "direito-processual-penal-militar",
       "numero": "4",
-      "titulo": "CPPM: da ação penal militar e do seu exercício",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Ação Penal Militar e Competência (Arts. 29 a 120)"
+      "titulo": "CPPM: da ação penal militar e do seu exercício"
     },
     {
       "id": "direito-processual-penal-militar-5",
@@ -1440,17 +1344,13 @@
       "id": "direito-processual-penal-militar-8",
       "disciplina": "direito-processual-penal-militar",
       "numero": "8",
-      "titulo": "CPPM: do foro militar",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Ação Penal Militar e Competência (Arts. 29 a 120)"
+      "titulo": "CPPM: do foro militar"
     },
     {
       "id": "direito-processual-penal-militar-9",
       "disciplina": "direito-processual-penal-militar",
       "numero": "9",
-      "titulo": "CPPM: da competência",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Processual Penal Militar, p. 1: Ação Penal Militar e Competência (Arts. 29 a 120)"
+      "titulo": "CPPM: da competência"
     },
     {
       "id": "direito-processual-penal-militar-10",
@@ -1463,49 +1363,37 @@
       "disciplina": "direito-civil",
       "numero": "1",
       "titulo": "LINDB (Decreto-Lei nº 4.657/1942): vigência; aplicação, conflito e efeitos da lei no tempo e no espaço; interpretação e integração das leis",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: LINDB (Decreto-Lei nº 4.657/1942, Arts. 1º a 6º)"
+      "leiSeca": true
     },
     {
       "id": "direito-civil-2-1",
       "disciplina": "direito-civil",
       "numero": "2.1",
-      "titulo": "Código Civil: pessoa natural e pessoa jurídica",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Pessoas Naturais, Personalidade, Incapacidade e Domicílio"
+      "titulo": "Código Civil: pessoa natural e pessoa jurídica"
     },
     {
       "id": "direito-civil-2-2",
       "disciplina": "direito-civil",
       "numero": "2.2",
-      "titulo": "Código Civil: personalidade, capacidade, domicílio e residência",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Pessoas Naturais, Personalidade, Incapacidade e Domicílio"
+      "titulo": "Código Civil: personalidade, capacidade, domicílio e residência"
     },
     {
       "id": "direito-civil-2-3",
       "disciplina": "direito-civil",
       "numero": "2.3",
-      "titulo": "Código Civil: bens (classificação)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Bens Públicos e Negócio Jurídico (Defeitos e Invalidade)"
+      "titulo": "Código Civil: bens (classificação)"
     },
     {
       "id": "direito-civil-2-4",
       "disciplina": "direito-civil",
       "numero": "2.4",
-      "titulo": "Código Civil: fato jurídico; atos jurídicos lícitos e ilícitos; negócio jurídico",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Bens Públicos e Negócio Jurídico (Defeitos e Invalidade)"
+      "titulo": "Código Civil: fato jurídico; atos jurídicos lícitos e ilícitos; negócio jurídico"
     },
     {
       "id": "direito-civil-2-5",
       "disciplina": "direito-civil",
       "numero": "2.5",
-      "titulo": "Código Civil: prescrição e decadência",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Prescrição, Decadência e Responsabilidade Civil"
+      "titulo": "Código Civil: prescrição e decadência"
     },
     {
       "id": "direito-civil-2-6",
@@ -1517,9 +1405,7 @@
       "id": "direito-civil-2-7",
       "disciplina": "direito-civil",
       "numero": "2.7",
-      "titulo": "Código Civil: responsabilidade civil (obrigação de indenizar, indenização, teoria da culpa e do risco, responsabilidade objetiva e subjetiva)",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direito Civil, p. 1: Prescrição, Decadência e Responsabilidade Civil"
+      "titulo": "Código Civil: responsabilidade civil (obrigação de indenizar, indenização, teoria da culpa e do risco, responsabilidade objetiva e subjetiva)"
     },
     {
       "id": "direito-civil-2-8",
@@ -1558,9 +1444,7 @@
       "disciplina": "legislacao-institucional",
       "numero": "3",
       "titulo": "Código da Polícia Militar do Paraná (Lei nº 1.943/1954): Título II, Capítulos IV (Da Hierarquia) e XI (Do Compromisso); Título V, Capítulos I (Dos Deveres) e II (Das Responsabilidades)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Institucional PMPR, p. 1: Código da Polícia Militar do Paraná (Lei nº 1.943/1954)"
+      "leiSeca": true
     },
     {
       "id": "legislacao-institucional-4",
@@ -1595,17 +1479,13 @@
       "disciplina": "legislacao-institucional",
       "numero": "10",
       "titulo": "Lei Orgânica Nacional das Polícias Militares e Corpos de Bombeiros Militares (Lei Federal nº 14.751/2023): Capítulo I (Disposições Gerais)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Institucional PMPR, p. 1: Lei Orgânica Nacional das PMs e CBMs (Lei nº 14.751/2023)"
+      "leiSeca": true
     },
     {
       "id": "eca-1",
       "disciplina": "eca",
       "numero": "1",
-      "titulo": "Introdução ao Estatuto da Criança e do Adolescente (ECA)",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Disposições Preliminares, Conselho Tutelar e Autorização de Viagem"
+      "titulo": "Introdução ao Estatuto da Criança e do Adolescente (ECA)"
     },
     {
       "id": "eca-2",
@@ -1623,41 +1503,31 @@
       "id": "eca-4",
       "disciplina": "eca",
       "numero": "4",
-      "titulo": "O Conselho Tutelar e o papel da Polícia Militar",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Disposições Preliminares, Conselho Tutelar e Autorização de Viagem"
+      "titulo": "O Conselho Tutelar e o papel da Polícia Militar"
     },
     {
       "id": "eca-5",
       "disciplina": "eca",
       "numero": "5",
-      "titulo": "Ato infracional e responsabilidade do adolescente",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Ato Infracional, Apreensão e Garantias (Arts. 103 a 111)"
+      "titulo": "Ato infracional e responsabilidade do adolescente"
     },
     {
       "id": "eca-6",
       "disciplina": "eca",
       "numero": "6",
-      "titulo": "Crimes e infrações administrativas no ECA",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Crimes em Espécie e Infrações Administrativas (Arts. 225 a 258-C)"
+      "titulo": "Crimes e infrações administrativas no ECA"
     },
     {
       "id": "eca-7",
       "disciplina": "eca",
       "numero": "7",
-      "titulo": "Medidas socioeducativas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Medidas Socioeducativas e Internação (Arts. 112 a 125)"
+      "titulo": "Medidas socioeducativas"
     },
     {
       "id": "eca-8",
       "disciplina": "eca",
       "numero": "8",
-      "titulo": "Da apuração de ato infracional atribuído a adolescente",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatuto da Criança e do Adolescente (ECA), p. 1: Ato Infracional, Apreensão e Garantias (Arts. 103 a 111)"
+      "titulo": "Da apuração de ato infracional atribuído a adolescente"
     },
     {
       "id": "eca-9",

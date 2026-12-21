@@ -146,7 +146,7 @@ describe('6.9 Arena: quando o card volta em cada nota', () => {
 })
 
 describe('6.9 cards da IA em arquivo JSON', () => {
-  const arquivo = (cards: unknown[], extra: object = {}) => JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê de Informática', cards, ...extra })
+  const arquivo = (cards: unknown[], extra: object = {}) => JSON.stringify({ disciplina: 'informatica', fonte: 'Apostila de Informática', cards, ...extra })
   const ce = { tipo: 'cebraspe', frente: 'A chave estrangeira não aceita valor nulo.', gabarito: 'E', pegadinha: 'Quem não aceita nulo é a chave primária.', fundamento: 'Integridade referencial.', pagina: 2, topico: '9.4 e 21.1' }
 
   it('lê os cards e monta a fonte com documento e página', () => {
@@ -154,8 +154,8 @@ describe('6.9 cards da IA em arquivo JSON', () => {
     expect(r.disciplinaId).toBe('informatica')
     expect(r.erros).toEqual([])
     expect(r.cards).toHaveLength(2)
-    expect(r.cards[0]).toMatchObject({ tipo: 'cebraspe', gabarito: 'E', criadoPor: 'ia', fonteTexto: 'Dossiê de Informática, p. 2', topico: '9.4 e 21.1' })
-    expect(r.cards[1]).toMatchObject({ tipo: 'pergunta_resposta', verso: 'Discover, Offer, Request, Acknowledge.', fonteTexto: 'Dossiê de Informática, p. 3' })
+    expect(r.cards[0]).toMatchObject({ tipo: 'cebraspe', gabarito: 'E', criadoPor: 'ia', fonteTexto: 'Apostila de Informática, p. 2', topico: '9.4 e 21.1' })
+    expect(r.cards[1]).toMatchObject({ tipo: 'pergunta_resposta', verso: 'Discover, Offer, Request, Acknowledge.', fonteTexto: 'Apostila de Informática, p. 3' })
   })
   it('card sem fonte, sem gabarito ou de tipo desconhecido vira erro com o número do card; os outros seguem', () => {
     const sem = { ...ce, frente: 'Outra afirmativa.' }

@@ -1,5 +1,6 @@
 // Os canais comuns ao Windows e à web, com validação zod (SPEC 11). Toda resposta é { ok, valor } ou { ok: false, erro }.
 import { z } from 'zod'
+import { compararDossies, lerDossie, type LeituraDoDossie } from '@pf/core-engine'
 import {
   adiarDispensaveis,
   adiarItem,
@@ -13,6 +14,10 @@ import {
   briefingDoMotor,
   criarPlanejamento,
   definirIncidencia,
+  type Edital,
+  guardarDossie,
+  lerDossieGuardado,
+  retirarDossie,
   desfazerRegistroBloco,
   detalheDoBloco,
   editarItem,
@@ -100,7 +105,7 @@ import {
   type Config
 } from '@pf/database/web'
 import { NIVEIS_MENTOR, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
-import { CANAIS, type Canal, type Resposta, type Tratador, type Tratadores } from './canais'
+import { CANAIS, type Canal, type ConferenciaDoDossie, type Resposta, type Tratador, type Tratadores } from './canais'
 import type { Motor } from './motor'
 
 // as mensagens que o zod monta sozinho também aparecem na tela
@@ -296,6 +301,8 @@ export type OpcoesDosTratadores = {
   motor: Motor
   /** números de todos os concursos da pessoa, para as conquistas */
   medidas(): Medidas[] | Promise<Medidas[]>
+  /** o concurso aberto; o dossiê importado é conferido com o edital dele (6.26) */
+  concurso: { id: string; edital: Edital }
   exigePastaDeBackup: boolean
   /** roda com o começo do uso já gravado, antes do ciclo do motor (no Windows, o primeiro backup) */
   depoisDoOnboarding?(): Promise<void>
@@ -303,7 +310,7 @@ export type OpcoesDosTratadores = {
 }
 
 /** Todos os canais que funcionam igual nos dois apps, para o banco dado. */
-export function criarTratadores({ b, motor, medidas, exigePastaDeBackup, depoisDoOnboarding, agora = () => new Date().toISOString() }: OpcoesDosTratadores): Tratadores {
+export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBackup, depoisDoOnboarding, agora = () => new Date().toISOString() }: OpcoesDosTratadores): Tratadores {
   const t: Tratadores = {}
   const lidar = (canal: Canal, fn: Tratador): void => {
     t[canal] = fn
@@ -440,6 +447,23 @@ export function criarTratadores({ b, motor, medidas, exigePastaDeBackup, depoisD
   })
   lidar(CANAIS.incidenciaDefinir, async (id, nivel) => {
     await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
+    await motor.mudou()
+  })
+  const lerArquivo = (texto: unknown): LeituraDoDossie => lerDossie(z.string().parse(texto), concurso.id, concurso.edital)
+  lidar(CANAIS.dossieConferir, (texto): ConferenciaDoDossie => {
+    const r = lerArquivo(texto)
+    if (!r.ok) return r
+    const { dossie, semCorrespondencia, editalDiferente } = r
+    return { ok: true, topicos: dossie.topicos.length, semCorrespondencia, editalDiferente, mudancas: compararDossies(lerDossieGuardado(b)?.dossie ?? null, dossie, concurso.edital) }
+  })
+  lidar(CANAIS.dossieGuardar, async (texto) => {
+    const r = lerArquivo(texto)
+    if (!r.ok) throw new Error(r.erros.join(' '))
+    await guardarDossie(b, concurso.edital, r.dossie, agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.dossieRetirar, async () => {
+    await retirarDossie(b, concurso.edital)
     await motor.mudou()
   })
   lidar(CANAIS.itemAdiar, async (id) => {

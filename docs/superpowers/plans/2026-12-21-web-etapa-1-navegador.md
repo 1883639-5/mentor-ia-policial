@@ -376,7 +376,7 @@ Modelo: **Sonnet**, esforço médio.
 
 | Concurso | `notaDoPeso` |
 |---|---|
-| `pf-agente` | `Itens por matéria da prova de 2025, aproximados pelos dossiês.` |
+| `pf-agente` | `O edital só diz os itens de cada bloco; aqui eles estão divididos por igual entre as matérias.` (texto trocado na etapa 2A) |
 | `prf` | `O edital só diz os itens de cada bloco; aqui eles estão divididos por igual entre as matérias.` |
 | `pcpr-delegado` | `Questões por matéria do edital de 2026, item 9.5.` |
 | `pmpr-cadete` | `Questões por matéria do edital de 2025, item 8.1.1.` |

@@ -22,7 +22,7 @@ Mesa de estudo, sessões de 1 a 4 horas, muitas vezes à noite. Fluxo diário: B
 - App desktop Electron, off-line, dados locais em SQLite; sem nuvem, sem multiusuário.
 - Telas: Briefing, Semana, Cronômetro, Arena, Painéis, Materiais, Histórico, Registrar bateria, Simulados, Edital, Configurações; paleta Ctrl K e atalhos Ctrl 1–7.
 - Termos do produto: bloco, bateria, simulado, reforço (leve, médio, intenso), Falso Domínio, Modo Atraso, trava didática, régua, Bizu, Arena, Inspetor Coruja, Caderno de Erros.
-- Edital 2025 com 195 tópicos; pesos por disciplina vêm dos dossiês estratégicos; incidência por tópico ainda não existe (será extraída dos dossiês e revisada pelo usuário).
+- Edital 2025 com 195 tópicos; o edital só diz os itens de cada bloco, divididos por igual entre as matérias; a incidência por tópico vem do dossiê que a pessoa importa ou do ajuste dela (SPEC 6.26).
 - Interface em português do Brasil, números com vírgula decimal; instantes em UTC, dia de estudo em America/Sao_Paulo.
 - Simulados guardam só o placar por disciplina (sem gabaritos).
 
@@ -31,7 +31,7 @@ Mesa de estudo, sessões de 1 a 4 horas, muitas vezes à noite. Fluxo diário: B
 - Nome do produto: DelogoCon (sobrenome do autor + "Con" de Concurso); personagem Inspetor Coruja.
 
 ## Evidence on Hand
-- Edital oficial 2025 em `data/perfis/pf-agente/edital.json`; dossiês estratégicos e aulas na pasta de materiais do usuário.
+- Edital oficial 2025 em `data/perfis/pf-agente/edital.json`; aulas na pasta de materiais do usuário.
 - Sem depoimentos, métricas de terceiros ou números de aprovação: não inventar.
 
 ## Product Principles

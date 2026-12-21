@@ -1,6 +1,6 @@
 // O que o main faz no Windows, dentro do Worker: concurso aberto, motor, canais e gravação (desenho da versão web, 4.1 e 4.2).
 // Tudo passa por uma fila só. Cada chamada ocupa a fila inteira: tratador, gravação, resposta.
-import type { Banco, MotorSqlite, Perfil } from '@pf/database/web'
+import { lerDossieGuardado, type Banco, type MotorSqlite, type Perfil } from '@pf/database/web'
 import {
   CANAIS,
   CANAIS_DO_WINDOWS,
@@ -118,7 +118,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       agora,
       cicloInicial
     })
-    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, exigePastaDeBackup: false, agora }), ...doApp(g, id) }, internos: internosDoApp(banco, motor, id, agora) }
+    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital: EDITAIS[id]! }, exigePastaDeBackup: false, agora }), ...doApp(g, id) }, internos: internosDoApp(banco, motor, id, agora) }
   }
 
   async function fechar(): Promise<void> {
@@ -135,7 +135,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       disponiveis: await Promise.all(PERFIS.filter((p) => EDITAIS[p.id]).map(async (p) => ({ ...p, diasDeEstudo: await g.diasDeEstudo(p.id) }))),
       instituicoes: PERFIS.map((p) => p.instituicao)
     }),
-    [CANAIS.concursoLer]: () => resumoDoConcurso(ativo, EDITAIS[ativo] ?? null, complementoEmbutido(ativo)),
+    [CANAIS.concursoLer]: () => resumoDoConcurso(ativo, EDITAIS[ativo] ?? null, complementoEmbutido(ativo), lerDossieGuardado(g.ativo().banco)?.dossie ?? null),
     [CANAIS.perfilTrocar]: async (id) => {
       try {
         // sem ciclo inicial: a página recarrega em seguida

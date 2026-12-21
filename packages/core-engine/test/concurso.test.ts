@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dataPorExtenso, duracaoEmTexto, resumirConcurso, separarFonte, tempoPorItem, type EditalDoConcurso, type PerfilDoConcurso } from '../src'
+import { dataPorExtenso, duracaoEmTexto, resumirConcurso, separarFonte, tempoPorItem, type Dossie, type EditalDoConcurso, type PerfilDoConcurso } from '../src'
 
 // SPEC 6.22 — página Concurso: o resumo vem só do perfil.json, do edital.json e do concurso.json; nada é inventado.
 
@@ -30,22 +30,22 @@ const editalPf: EditalDoConcurso = {
     { id: 'III', itens: 24 }
   ],
   disciplinas: [
-    { id: 'portugues', nome: 'Português', bloco: 'I', itensEstimados: 10 },
-    { id: 'dir-adm', nome: 'Direito Administrativo', bloco: 'I', itensEstimados: 5 },
+    { id: 'portugues', nome: 'Português', bloco: 'I', itensEstimados: 8 },
+    { id: 'dir-adm', nome: 'Direito Administrativo', bloco: 'I', itensEstimados: 7 },
     { id: 'informatica', nome: 'Informática', bloco: 'II', itensEstimados: 36 },
     { id: 'contabilidade', nome: 'Contabilidade', bloco: 'III', itensEstimados: 24 }
   ],
   topicos: [
-    topico('p1', 'portugues', 'alta', 'Dossiê Português, p. 1: Compreensão, Interpretação e Tipologia'),
-    topico('p2', 'portugues', 'alta', 'Dossiê Português, p. 1: Compreensão, Interpretação e Tipologia'),
-    topico('p3', 'portugues', 'alta', 'Dossiê Português, p. 1: Coesão (Pronomes e Conjunções)'),
-    topico('p4', 'portugues', 'media', 'Dossiê Português, p. 1: Pontuação'),
+    topico('p1', 'portugues', 'alta', 'Dossiê Exemplo A, p. 1: Leitura (Textos)'),
+    topico('p2', 'portugues', 'alta', 'Dossiê Exemplo A, p. 1: Leitura (Textos)'),
+    topico('p3', 'portugues', 'alta', 'Dossiê Exemplo A, p. 1: Escrita'),
+    topico('p4', 'portugues', 'media', 'Dossiê Exemplo A, p. 1: Sinais'),
     topico('p5', 'portugues'),
     topico('a1', 'dir-adm'),
-    topico('i1', 'informatica', 'alta', 'Dossiê Informática, p. 1: Redes de Computadores e Protocolos'),
-    topico('i2', 'informatica', 'alta', 'Dossiê Informática, p. 1: Sistemas Operacionais (Linux/Windows)'),
-    topico('i3', 'informatica', 'alta', 'Dossiê Informática, p. 1: Sistemas Operacionais (Linux/Windows)'),
-    topico('c1', 'contabilidade', 'alta', 'Dossiê Contabilidade, p. 1: Balanço Patrimonial')
+    topico('i1', 'informatica', 'alta', 'Dossiê Exemplo B, p. 1: Tema menor'),
+    topico('i2', 'informatica', 'alta', 'Dossiê Exemplo B, p. 1: Tema maior (Um/Dois)'),
+    topico('i3', 'informatica', 'alta', 'Dossiê Exemplo B, p. 1: Tema maior (Um/Dois)'),
+    topico('c1', 'contabilidade', 'alta', 'Dossiê Exemplo C, p. 1: Tema único')
   ]
 }
 
@@ -72,8 +72,8 @@ describe('datas e fontes', () => {
   })
 
   it('separa documento, página e tema da fonte de uma incidência', () => {
-    expect(separarFonte('Dossiê Informática, p. 1: Sistemas Operacionais (Linux/Windows)')).toEqual({ documento: 'Dossiê Informática, p. 1', tema: 'Sistemas Operacionais (Linux/Windows)' })
-    expect(separarFonte('Dossiê RLM, p. 3')).toEqual({ documento: 'Dossiê RLM, p. 3', tema: null })
+    expect(separarFonte('Dossiê Exemplo B, p. 1: Tema maior (Um/Dois)')).toEqual({ documento: 'Dossiê Exemplo B, p. 1', tema: 'Tema maior (Um/Dois)' })
+    expect(separarFonte('Dossiê Exemplo D, p. 3')).toEqual({ documento: 'Dossiê Exemplo D, p. 3', tema: null })
   })
 })
 
@@ -99,20 +99,20 @@ describe('resumirConcurso', () => {
     const barras = Object.fromEntries(r.blocos.flatMap((b) => b.materias).map((m) => [m.id, m.largura]))
     expect(barras.informatica).toBe(1)
     expect(barras.contabilidade).toBeCloseTo(24 / 36, 10)
-    expect(barras.portugues).toBeCloseTo(10 / 36, 10)
+    expect(barras.portugues).toBeCloseTo(8 / 36, 10)
   })
 
   it('EX-50: o que mais cai agrupa os tópicos de incidência alta pelo tema do dossiê, na ordem das matérias de mais itens', () => {
     const r = resumirConcurso({ perfil: perfilPf, edital: editalPf })
     expect(r.incidencias.map((i) => i.nome)).toEqual(['Informática', 'Contabilidade', 'Português'])
     const info = r.incidencias[0]!
-    // "Sistemas Operacionais" tem 2 tópicos altos e "Redes" 1: o mais frequente vem primeiro
+    // "Tema maior" tem 2 tópicos altos e "Tema menor" 1: o mais frequente vem primeiro
     expect(info.temas).toEqual([
-      { tema: 'Sistemas Operacionais (Linux/Windows)', topicos: 2, fonte: 'Dossiê Informática, p. 1' },
-      { tema: 'Redes de Computadores e Protocolos', topicos: 1, fonte: 'Dossiê Informática, p. 1' }
+      { tema: 'Tema maior (Um/Dois)', topicos: 2, fonte: 'Dossiê Exemplo B, p. 1' },
+      { tema: 'Tema menor', topicos: 1, fonte: 'Dossiê Exemplo B, p. 1' }
     ])
     // incidência média não entra
-    expect(r.incidencias[2]!.temas.map((t) => t.tema)).toEqual(['Compreensão, Interpretação e Tipologia', 'Coesão (Pronomes e Conjunções)'])
+    expect(r.incidencias[2]!.temas.map((t) => t.tema)).toEqual(['Leitura (Textos)', 'Escrita'])
   })
 
   it('EX-51: matéria sem incidência alta aparece à parte, sem inventar tema', () => {
@@ -209,5 +209,50 @@ describe('notaDoPeso (web, tarefa 9)', () => {
   it('é null quando o perfil não tem', () => {
     expect(resumirConcurso({ perfil: perfilPf, edital: editalPf }).notaDoPeso).toBeNull()
     expect(resumirConcurso({ perfil: perfilPf, edital: null }).notaDoPeso).toBeNull()
+  })
+})
+
+describe('SPEC 6.26 — resumo com dossiê importado', () => {
+  const semDados: EditalDoConcurso = {
+    ...editalPf,
+    blocos: [{ id: 'I', itens: 15 }, ...editalPf.blocos.slice(1)],
+    topicos: editalPf.topicos.map(({ id, disciplina, titulo }) => ({ id, disciplina, titulo }))
+  }
+  const perfil = { ...perfilPf, notaDoPeso: 'Nota do perfil.' }
+  const dossie: Dossie = {
+    formato: 'delogocon-dossie/1',
+    concurso: 'pf-agente',
+    editalVersao: 'v1',
+    topicos: [
+      { id: 'i1', incidencia: 'alta', documento: 'Dossiê Novo', pagina: '4', tema: 'Tema novo' },
+      { id: 'p1', incidencia: 'media', documento: 'Dossiê Novo' },
+      { id: 'sumiu', incidencia: 'alta', documento: 'Dossiê Novo' }
+    ]
+  }
+
+  it('a incidência vem do dossiê, e só contam os tópicos do edital', () => {
+    const r = resumirConcurso({ perfil, edital: semDados, dossie })
+    expect(r.dossie).toEqual({ topicos: 2 })
+    expect(r.incidencias.map((i) => [i.nome, i.temas])).toEqual([['Informática', [{ tema: 'Tema novo', topicos: 1, fonte: 'Dossiê Novo, p. 4' }]]])
+    expect(r.notaDoPeso).toBe('Nota do perfil.')
+  })
+
+  it('com itens por matéria, o peso e a nota são os do dossiê', () => {
+    const itensPorMateria = { portugues: 11, 'dir-adm': 4, informatica: 36, contabilidade: 24 }
+    const r = resumirConcurso({ perfil, edital: semDados, dossie: { ...dossie, itensPorMateria, notaDoPeso: 'Nota do dossiê.' } })
+    expect(r.blocos[0]!.materias.map((m) => m.itens)).toEqual([11, 4])
+    expect(r.notaDoPeso).toBe('Nota do dossiê.')
+  })
+
+  it('itens que não fecham mais não valem, nem a nota deles', () => {
+    const itensPorMateria = { portugues: 1, 'dir-adm': 1, informatica: 36, contabilidade: 24 }
+    const r = resumirConcurso({ perfil, edital: semDados, dossie: { ...dossie, itensPorMateria, notaDoPeso: 'Nota do dossiê.' } })
+    expect(r.blocos[0]!.materias.map((m) => m.itens)).toEqual([8, 7])
+    expect(r.notaDoPeso).toBe('Nota do perfil.')
+  })
+
+  it('sem dossiê, diz que não há nenhum', () => {
+    expect(resumirConcurso({ perfil, edital: semDados }).dossie).toBeNull()
+    expect(resumirConcurso({ perfil, edital: null, dossie }).dossie).toBeNull()
   })
 })

@@ -43,7 +43,7 @@ describe('concurso.json', () => {
 })
 
 describe('página Concurso com os dados reais', () => {
-  it('PF: tudo sai do edital.json e dos dossiês, sem dado a mais', () => {
+  it('PF: tudo sai do edital.json; sem dossiê importado, nada em "o que mais cai"', () => {
     const edital = JSON.parse(readFileSync(join(pasta, 'pf-agente/edital.json'), 'utf8')) as Edital
     const r = resumirConcurso({ perfil: perfilDe('pf-agente'), edital: edital as EditalDoConcurso })
     expect(r.titulo).toBe('Agente de Polícia Federal')
@@ -52,9 +52,9 @@ describe('página Concurso com os dados reais', () => {
     expect(r.duracao).toEqual({ texto: '4h30', porItem: '2 min e 15 s por item' })
     expect(r.conteudo).toEqual({ materias: 10, topicos: 195 })
     expect(r.blocos.map((b) => b.itens)).toEqual([60, 36, 24])
-    expect(r.incidencias[0]?.nome).toBe('Informática')
-    expect(r.incidencias[0]?.temas[0]?.fonte).toBe('Dossiê Informática, p. 1')
-    expect(r.semIncidencia).toEqual(['Direito Penal e Processual Penal', 'Direito Administrativo', 'Direito Constitucional'])
+    expect(r.blocos[0]?.materias.map((m) => m.itens)).toEqual([8, 8, 8, 8, 7, 7, 7, 7])
+    expect(r.incidencias).toEqual([])
+    expect(r.dossie).toBeNull()
   })
 
   it('PRF, PC-PR e PM-PR ainda não têm edital: a página mostra só o perfil', () => {

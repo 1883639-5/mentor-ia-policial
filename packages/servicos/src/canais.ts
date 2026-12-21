@@ -1,5 +1,5 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
-import type { DocBizu } from '@pf/core-engine'
+import type { DocBizu, MudancasDoDossie } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -191,8 +191,13 @@ export const CANAIS = {
   // Perfis por concurso (docs/plano-perfis.md)
   perfisLer: 'perfis:ler',
   perfilTrocar: 'perfis:trocar',
-  /** Página Concurso: resumo do perfil aberto, a partir de perfil.json, edital.json e concurso.json */
+  /** Página Concurso: resumo do perfil aberto, a partir de perfil.json, edital.json, concurso.json e do dossiê importado */
   concursoLer: 'concurso:ler',
+  // Dossiê do concurso (SPEC 6.26): conferir não grava
+  dossieEscolher: 'dossie:escolher',
+  dossieConferir: 'dossie:conferir',
+  dossieGuardar: 'dossie:guardar',
+  dossieRetirar: 'dossie:retirar',
   // Atualizações
   atualizacaoLer: 'atualizacao:ler',
   atualizacaoProcurar: 'atualizacao:procurar',
@@ -208,6 +213,7 @@ export const CANAIS_DO_WINDOWS = [
   CANAIS.backupAgora,
   CANAIS.escolherPasta,
   CANAIS.escolherArquivo,
+  CANAIS.dossieEscolher,
   CANAIS.abrirArquivo,
   CANAIS.flashcardsImportar,
   CANAIS.flashcardsPasta,
@@ -240,6 +246,11 @@ export type AtualizacaoVisao = {
   versoes: VersaoListada[]
 }
 
+/** 6.26: o que o arquivo escolhido mudaria no concurso aberto, ou por que ele não serve. */
+export type ConferenciaDoDossie =
+  | { ok: false; erros: string[] }
+  | { ok: true; topicos: number; /** ids fora do edital, que ficam de fora */ semCorrespondencia: string[]; editalDiferente: boolean; mudancas: MudancasDoDossie }
+
 export type Onboarding = {
   pastaMateriais: string
   pastaBackup: string
@@ -266,6 +277,8 @@ export type Recursos = {
   atualizacao: boolean
   /** a tela pode fechar o app com window.close(); no navegador, isso fecharia a aba da pessoa */
   fechaJanela: boolean
+  /** importar um dossiê de um arquivo (SPEC 6.26) */
+  importarDossie: boolean
   /** começo das chaves do localStorage */
   prefixoLocal: string
 }
@@ -275,6 +288,11 @@ export type ApiPf = {
   recursos: Recursos
   perfisLer(): Promise<Resposta<PerfisVisao>>
   concursoLer(): Promise<Resposta<ResumoConcurso>>
+  /** Só no Windows; null se a pessoa cancelar. */
+  dossieEscolher(): Promise<Resposta<{ nome: string; texto: string } | null>>
+  dossieConferir(texto: string): Promise<Resposta<ConferenciaDoDossie>>
+  dossieGuardar(texto: string): Promise<Resposta<null>>
+  dossieRetirar(): Promise<Resposta<null>>
   atualizacaoLer(): Promise<Resposta<AtualizacaoVisao>>
   atualizacaoProcurar(): Promise<Resposta<null>>
   /** Faz o backup, fecha o app, instala a versão baixada e abre de novo. */

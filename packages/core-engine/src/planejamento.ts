@@ -318,6 +318,8 @@ export type EntradaMotivo = {
   kind: KindItem
   activityType: TipoAtividade | null
   incidencia: Incidencia | null
+  /** 'usuario': a pessoa ajustou em Edital */
+  incidenciaOrigem?: 'dossie' | 'usuario'
   visto: boolean
   infracao: boolean
   /** títulos dos tópicos pendentes que este tópico destrava (pré-requisito) */
@@ -339,7 +341,7 @@ export function motivosDoBloco(e: EntradaMotivo): string[] {
   else if (e.activityType === 'revisao') m.push('Revisão do que você já estudou')
   else if (e.activityType === 'teste') m.push('Teste da semana')
   else {
-    if (e.incidencia) m.push(`Incidência ${NOME_INCIDENCIA[e.incidencia]} nos dossiês`)
+    if (e.incidencia) m.push(`Incidência ${NOME_INCIDENCIA[e.incidencia]}${e.incidenciaOrigem === 'usuario' ? ', ajustada por você' : ' nos dossiês'}`)
     if (!e.visto) m.push('Ainda não visto')
   }
   if (e.abre.length > 0) m.push(`Abre ${e.abre.join(', ')}`)

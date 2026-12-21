@@ -688,7 +688,7 @@ export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): 
   return {
     id: itemId,
     item: lerItemSemana(b, itemId)!,
-    motivos: motivosDoBloco({ kind: item.kind, activityType: item.activity_type, incidencia: nivel, visto, infracao: !!item.infracao, abre, continuacao: item.origem_item_id !== null }),
+    motivos: motivosDoBloco({ kind: item.kind, activityType: item.activity_type, incidencia: nivel, incidenciaOrigem: t?.u ? 'usuario' : 'dossie', visto, infracao: !!item.infracao, abre, continuacao: item.origem_item_id !== null }),
     incidencia: nivel ? { nivel, origem: t?.u ? 'usuario' : 'dossie', fonte: t?.u ? null : (t?.fonte ?? null) } : null,
     registradoMin: item.concluido_min ?? 0,
     sessoes: sessoes.map((s) => ({ id: s.id, quando: s.quando, minutos: s.minutos })),

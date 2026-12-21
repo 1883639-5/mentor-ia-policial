@@ -220,7 +220,7 @@ Os 5 relatórios (Seção 9.4), gerados no Claude Code e gravados no app pela fe
 ---
 
 ### 4.12 Concurso
-Página **Concurso** (`docs/plano-perfis.md`, Etapa 4; regra 6.22). Resume o concurso do perfil aberto: cargo, banca e forma de correção, itens e duração da prova, matérias com o peso de cada uma por bloco, o que mais cai em cada matéria (pelos dossiês) e, quando o perfil as tem, etapas, datas e observações do edital, cada uma com a fonte (documento e página). Perfil sem edital mostra só o que o `perfil.json` tem e diz que o edital ainda não entrou; nada é inventado. Prévia: `docs/design/previas/perfis/p3-concurso.html`.
+Página **Concurso** (`docs/plano-perfis.md`, Etapa 4; regra 6.22). Resume o concurso do perfil aberto: cargo, banca e forma de correção, itens e duração da prova, matérias com o peso de cada uma por bloco, o que mais cai em cada matéria (pelo dossiê importado, 6.26) e, quando o perfil as tem, etapas, datas e observações do edital, cada uma com a fonte (documento e página). Perfil sem edital mostra só o que o `perfil.json` tem e diz que o edital ainda não entrou; nada é inventado. Sem dossiê, o cartão "O que mais cai" diz que todos os tópicos contam como incidência média. No Windows, é ali que se importa, troca e retira o dossiê; a janela mostra o que muda antes de gravar. Prévias: `docs/design/previas/perfis/p3-concurso.html` e `docs/design/previas/dossie/`.
 
 ---
 
@@ -579,7 +579,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 
 - **Livre**: blocos do tipo `livre` ("Estudo livre") com disciplina e tempo, sem tópico e sem Teste. Ao registrar, o usuário informa o tipo (teoria, mapeamento, lei seca, questões, revisão) e o tópico, opcional.
 - **Mentor**: o próximo tópico segue esta prioridade: 1) **mais cobrado** (incidência alta > média > baixa; sem dado conta como média); 2) **necessário** = ainda não visto antes dos já vistos; 3) **introdutório**: se o tópico está travado por pré-requisito, o pré-requisito entra logo antes; 4) **reforço**: revisão e questões de tópicos já vistos por último, com o último bloco da matéria reservado a elas. Reforço com prazo e tópico em infração continuam na frente. No Ciclo, cada tópico novo vira Teoria e depois Questões; questões de tópicos vistos sem bateria vêm primeiro; tópico com continuação pendente não é repetido.
-- **Incidência**: `topics.incidencia` e `incidencia_fonte` vêm dos dossiês (ex.: "Dossiê Contabilidade, p. 4: macroassunto"); `topics.incidencia_usuario` prevalece e pode ser limpo para voltar ao dossiê. Disciplinas sem dossiê (Constitucional, Administrativo, Penal) ficam sem dado e contam como média.
+- **Incidência**: `topics.incidencia` e `incidencia_fonte` vêm do dossiê importado (6.26; ex.: "Dossiê Exemplo, p. 4: tema"); `topics.incidencia_usuario` prevalece e pode ser limpo para voltar ao dossiê. Tópico sem dado conta como média. No motivo do bloco, a incidência que veio da pessoa aparece como "ajustada por você".
 - EX-26: Escrituração (alta, não visto), DRE (alta, exige Escrituração), Balanço (média) → Escrituração, DRE, Balanço.
 
 ### 6.19 Avaliação do cronograma
@@ -642,20 +642,20 @@ régua de domínio(me) = reguaMe + 10 pontos
 ---
 
 ### 6.22 Resumo do concurso
-Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edital.json` (ou nada) e `concurso.json` (opcional). Nenhum dado é criado: o que não está nos arquivos não aparece.
+Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edital.json` (ou nada), `concurso.json` (opcional) e o dossiê importado (opcional, 6.26). Nenhum dado é criado: o que não está nos arquivos não aparece.
 
 1. **Título** = `titulo` do perfil; sem ele, `cargoCompleto`. A linha de cima é `CONCURSO · <instituição>`.
 2. **Banca** só aparece com banca definida. A correção é "Certo ou Errado · erro anula acerto" (`ce`) ou "Múltipla escolha · sem desconto por erro" (`me`).
 3. **Prova** = `itensProva` (rótulo "itens" em `ce`, "questões" em `me`) e "em N blocos". **Duração** = `duracaoMin` em horas e minutos ("4h30"), com o tempo médio por item arredondado ao segundo ("2 min e 15 s").
 4. **Conteúdo** = número de disciplinas e de tópicos do edital.
-5. **Peso na prova**: as matérias de cada bloco, na ordem do edital, com os itens estimados. A barra é proporcional à matéria de mais itens da prova inteira.
-6. **O que mais cai**: só tópicos com incidência **alta** (o dado do dossiê no `edital.json`, não o ajuste feito pelo usuário). Cada matéria agrupa seus tópicos altos pelo tema que está na fonte da incidência ("Dossiê X, p. N: <tema>"), o tema com mais tópicos primeiro. Tópico alto sem fonte entra com o próprio título e sem fonte. As matérias vêm da de mais itens para a de menos; as que não têm tópico alto ficam numa linha à parte.
+5. **Peso na prova**: as matérias de cada bloco, na ordem do edital, com os itens estimados (ou os do dossiê, se ele os traz). A barra é proporcional à matéria de mais itens da prova inteira.
+6. **O que mais cai**: só tópicos com incidência **alta** (a do dossiê importado, não o ajuste feito pelo usuário). Cada matéria agrupa seus tópicos altos pelo tema que está na fonte da incidência ("Dossiê X, p. N: <tema>"), o tema com mais tópicos primeiro. Tópico alto sem fonte entra com o próprio título e sem fonte. As matérias vêm da de mais itens para a de menos; as que não têm tópico alto ficam numa linha à parte.
 7. **Etapas, datas e observações** vêm do `concurso.json`, cada entrada com `fonte` obrigatória (o arquivo é recusado sem ela); datas são de calendário (AAAA-MM-DD, sem fuso) e saem em ordem cronológica.
 
 - **EX-48** PF (`ce`, 120 itens, 270 min, 3 blocos, 10 matérias, 195 tópicos): "Agente de Polícia Federal", Cebraspe, "120 itens em 3 blocos", "4h30", "2 min e 15 s por item", "10 matérias · 195 tópicos".
-- **EX-49** Peso: Informática (36) tem barra 100%; Contabilidade (24), 24/36; Português (10), 10/36.
-- **EX-50** Informática com 3 tópicos altos, 2 do tema "Sistemas Operacionais" e 1 de "Redes": o tema com 2 vem primeiro. Tópico de incidência média não entra.
-- **EX-51** Direito Administrativo sem tópico alto: aparece em "sem incidência registrada", sem tema.
+- **EX-49** Peso: Informática (36) tem barra 100%; Contabilidade (24), 24/36; Português (8), 8/36.
+- **EX-50** Informática com 3 tópicos altos, 2 do "Tema maior" e 1 do "Tema menor": o tema com 2 vem primeiro. Tópico de incidência média não entra.
+- **EX-51** Direito Administrativo sem tópico alto: aparece em "Sem incidência alta no dossiê", sem tema.
 - **EX-52** O PF real não tem `concurso.json`: sem etapas, datas nem observações na página.
 - **EX-53** Perfil sem edital (hoje só em teste: os quatro perfis têm edital): só título, instituição e banca; sem prova, duração, conteúdo, matérias nem incidência.
 - **EX-54** Perfil com `banca: null`: sem o cartão da banca.
@@ -729,6 +729,37 @@ Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se nã
 - **EX-67** 45 questões com 58%: não cumpriu. 60 questões com 60%: cumpriu.
 - **EX-68** 70 min do mentor aceitos na quarta, prazo de 4 dias: dois blocos de 35 min, em dias diferentes. Com 20 min de teto, um bloco de 20. Com 10, nenhum.
 
+### 6.26 Dossiê
+O dossiê diz quais tópicos do edital mais caem. É um arquivo que a pessoa importa, um por concurso: **nenhum vem com o app nem fica no repositório**, e os editais embutidos não têm incidência. Regra pura em `core-engine` (`dossie.ts`); o arquivo guardado fica no banco do concurso (tabela `dossie`). Prévia: `docs/design/previas/dossie/`. Exemplo abreviado:
+
+```json
+{
+  "formato": "delogocon-dossie/1",
+  "concurso": "pf-agente",
+  "editalVersao": "agente-pf-2025-verticalizado",
+  "topicos": [
+    { "id": "informatica-1", "incidencia": "alta", "documento": "Dossiê Exemplo", "pagina": "1", "tema": "Tema exemplo" }
+  ],
+  "itensPorMateria": { "informatica": 36 },
+  "notaDoPeso": "De onde vêm os itens por matéria."
+}
+```
+
+1. **Ler**: até 900 KB em UTF-8. Aceita BOM e o JSON dentro de uma cerca de código, com ou sem texto em volta dela. "Média", maiúsculas e página como número são normalizados. O arquivo com erro é recusado inteiro, com todos os erros de uma vez, e nada muda.
+2. **Tópico**: `id`, `incidencia` (`alta`, `media` ou `baixa`) e `documento` são obrigatórios; `pagina` e `tema`, opcionais. Documento e página não podem ter dois-pontos seguidos de espaço, que separam o tema na fonte ("Dossiê Exemplo, p. 1: Tema exemplo"). Tópico repetido é erro; tópico que não existe no edital é listado e fica de fora.
+3. **Itens por matéria** (opcional): cobrem todas as matérias, são inteiros de 0 em diante e fecham com os itens de cada bloco; pedem `notaDoPeso`. Sem eles valem os do edital.
+4. **Versão do edital** diferente da do app é só um aviso.
+5. **Conferir** compara com o dossiê guardado (novos, alterados, retirados, sem mudança e itens por matéria) e não grava. Mudar só a fonte conta como alterado.
+6. **Guardar** confere de novo e troca o dossiê inteiro, a incidência e os itens numa transação só. **Retirar** desfaz. Nos dois casos, `incidencia_usuario` não muda.
+7. **Ao abrir o concurso**, o dossiê guardado é aplicado sobre o edital do app. O que não serve mais (tópico que sumiu, itens que não fecham, linha estragada) é ignorado: o concurso sempre abre.
+
+- **EX-75** Arquivo válido do concurso aberto: aceito, sem avisos.
+- **EX-76** Dossiê de "conc-y" com "conc-x" aberto: "Este dossiê é do concurso "conc-y", e o aberto é "conc-x".".
+- **EX-77** Tópico fora do edital: descartado e listado; os outros valem.
+- **EX-78** Bloco I de 10 itens com 7 + 4: "Bloco I: os itens somam 11, e o edital tem 10.". Com 7 + 3, aceito.
+- **EX-79** Aplicar troca a incidência inteira: o tópico que o dossiê não cita fica sem dado, e o resto do edital não muda.
+- **EX-80** Antes a1 alta, a2 alta e b1 média; depois a1 baixa, b1 média e c1 alta: 1 novo, 1 alterado, 1 retirado, 1 sem mudança.
+
 ---
 
 ## 7. Modelo de dados
@@ -738,6 +769,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | Tabela | Colunas principais |
 |---|---|
 | `settings` | `key` PK, `value_json` |
+| `dossie` | `id` (sempre 1), `dados_json`, `guardado_em` |
 | `edital_versions` | `id`, `versao`, `importado_em`, `ativo` |
 | `blocks` | `id` (I/II/III), `itens`, `minimo_liquido` |
 | `disciplines` | `id`, `block_id`, `nome`, `itens_estimados`, `nivel_declarado` (1–4), `nivel_efetivo` (1–4) |

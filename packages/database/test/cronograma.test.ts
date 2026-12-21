@@ -70,7 +70,7 @@ describe('migração 0014', () => {
     }
     velho.raw.exec("insert into weekly_metas (id, week_start, gerada_em, modo_atraso) values ('m1', '2026-12-07', '2026-12-07T10:00:00Z', 0), ('m2', '2026-12-28', '2026-12-28T10:00:00Z', 1)")
     velho.raw.exec("insert into meta_items (id, meta_id, kind, duration_min, scheduled_date, created_at) values ('i1', 'm1', 'deepening', 30, '2026-12-08', '2026-12-07T10:00:00Z')")
-    expect(migrar(velho.raw)).toHaveLength(1)
+    expect(migrar(velho.raw)).toEqual(MIGRACOES.slice(antes.length).map((m) => m.nome))
     expect((velho.raw.prepare('select id, week_start as i, fim, legado, modo_atraso as a from weekly_metas order by id').all() as object[]).map((x) => ({ ...x }))).toEqual([
       { id: 'm1', i: '2026-12-07', fim: '2026-12-13', legado: 1, a: 0 },
       { id: 'm2', i: '2026-12-28', fim: '2027-01-03', legado: 1, a: 1 }

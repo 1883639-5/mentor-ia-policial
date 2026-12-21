@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { abrirGerenciadorDePerfis, apagarStatusDoEscritorio, lerConfig, type GerenciadorDePerfis } from '@pf/database'
+import { abrirGerenciadorDePerfis, apagarStatusDoEscritorio, lerConfig, lerDossieGuardado, type GerenciadorDePerfis } from '@pf/database'
 import { iniciarMotor, PERFIS, responder, resumoDoConcurso } from '@pf/servicos'
 import { z } from 'zod'
 import { CANAIS, type PerfisVisao } from '../shared/canais'
@@ -85,7 +85,7 @@ app.whenReady().then(async () => {
     const { banco, pasta, id } = perfis.ativo()
     const motor = iniciarMotor(banco, PLATAFORMA_DO_MOTOR)
     const indexador = criarIndexador(banco, pasta, () => undefined)
-    const encerrarIpc = registrarIpc(banco, motor, indexador, perfis.pastaDeBackup, PERFIS.find((p) => p.id === id)!, perfis.medidas)
+    const encerrarIpc = registrarIpc(banco, motor, indexador, perfis.pastaDeBackup, PERFIS.find((p) => p.id === id)!, editais[id]!, perfis.medidas)
 
     // varredura dos materiais ao abrir (SPEC 6.14); só se a pasta estiver configurada e fora do teste de fumaça
     if (!argDados) void indexador.iniciar().catch((e) => registrar('erro', `indexação: ${(e as Error).message}`))
@@ -106,11 +106,11 @@ app.whenReady().then(async () => {
     }))
   )
 
-  // Página Concurso (SPEC 6.22): fica fora do perfil porque só lê os arquivos do perfil aberto, não o banco.
+  // Página Concurso (SPEC 6.22): fica fora do perfil porque quase tudo vem dos arquivos do perfil aberto; do banco, só o dossiê importado.
   ipcMain.handle(CANAIS.concursoLer, () =>
     responder(async () => {
-      const id = perfis.ativo().id
-      return resumoDoConcurso(id, editais[id] ?? null, complementoDoPerfil(id, pastaDeTeste))
+      const { id, banco } = perfis.ativo()
+      return resumoDoConcurso(id, editais[id] ?? null, complementoDoPerfil(id, pastaDeTeste), lerDossieGuardado(banco)?.dossie ?? null)
     })
   )
 

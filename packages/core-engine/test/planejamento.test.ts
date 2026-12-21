@@ -419,6 +419,12 @@ describe('SPEC 6.15 — "por que este bloco"', () => {
     expect(m({ incidencia: 'alta' })).toEqual(['Incidência alta nos dossiês', 'Ainda não visto'])
   })
 
+  it('incidência ajustada pela pessoa não é atribuída ao dossiê', () => {
+    expect(m({ incidencia: 'alta', incidenciaOrigem: 'usuario' })).toEqual(['Incidência alta, ajustada por você', 'Ainda não visto'])
+    expect(m({ incidencia: 'alta', incidenciaOrigem: 'dossie' })).toEqual(['Incidência alta nos dossiês', 'Ainda não visto'])
+    expect(m()).toEqual(['Ainda não visto'])
+  })
+
   it('mostra o que o tópico destrava', () => {
     expect(m({ incidencia: 'media', abre: ['DRE'] })).toEqual(['Incidência média nos dossiês', 'Ainda não visto', 'Abre DRE'])
   })

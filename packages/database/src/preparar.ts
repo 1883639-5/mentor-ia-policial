@@ -1,7 +1,8 @@
 // O que todo banco de concurso precisa ao abrir ou ao trocar, no Windows e na web. Sem node:*.
-import { diaDeEstudo } from '@pf/core-engine'
+import { aplicarDossie, diaDeEstudo } from '@pf/core-engine'
 import type { Banco } from './banco'
 import { converterBizusAntigos } from './bizu'
+import { lerDossieGuardado } from './dossie'
 import { migrar } from './migrador'
 import { lerConfig, salvarConfig } from './repositorios'
 import { aplicarSeed, type Edital } from './seed'
@@ -10,10 +11,10 @@ import type { SqliteBruto } from './sqlite'
 /** O concurso que abre quando ainda não há um último usado. */
 export const PERFIL_PADRAO = 'pf-agente'
 
-/** Deixa o banco pronto para uso: migrações, edital, Bizus antigos e o formato padrão das questões (6.21). */
+/** Deixa o banco pronto para uso: migrações, edital com o dossiê importado (6.26), Bizus antigos e o formato padrão das questões (6.21). */
 export async function prepararBanco(b: Banco, { edital, formato, agora }: { edital: Edital; formato?: 'ce' | 'me'; agora: string }): Promise<{ migracoes: string[]; bizusConvertidos: number }> {
   const migracoes = migrar(b.raw)
-  await aplicarSeed(b, edital)
+  await aplicarSeed(b, aplicarDossie(edital, lerDossieGuardado(b)?.dossie ?? null))
   const bizusConvertidos = await converterBizusAntigos(b, agora)
   if (formato && (await lerConfig(b)).formatoPadrao !== formato) await salvarConfig(b, { formatoPadrao: formato })
   return { migracoes, bizusConvertidos }

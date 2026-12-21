@@ -31,7 +31,7 @@ import {
 const EDITAL: Edital = {
   ...(edital as Edital),
   topicos: [
-    { id: 'cont-1', disciplina: 'contabilidade', numero: '1', titulo: 'Escrituração', incidencia: 'alta', incidenciaFonte: 'Dossiê Contabilidade, p. 1' },
+    { id: 'cont-1', disciplina: 'contabilidade', numero: '1', titulo: 'Escrituração', incidencia: 'alta', incidenciaFonte: 'Dossiê Exemplo, p. 1' },
     { id: 'cont-2', disciplina: 'contabilidade', numero: '2', titulo: 'Balanço', incidencia: 'media' },
     { id: 'cont-3', disciplina: 'contabilidade', numero: '3', titulo: 'DRE', incidencia: 'alta' },
     { id: 'inf-1', disciplina: 'informatica', numero: '1', titulo: 'Redes', incidencia: 'alta' },
@@ -68,7 +68,7 @@ const primeiroDeContabilidade = () => itens(`kind = 'activity' and status = 'pen
 describe('SPEC 6.18 — incidência e conteúdo do Mentor', () => {
   it('o seed grava a incidência e a fonte vindas do edital', () => {
     const t = b.raw.prepare("select incidencia, incidencia_fonte as fonte from topics where id = 'cont-1'").get() as { incidencia: string; fonte: string }
-    expect(t).toEqual({ incidencia: 'alta', fonte: 'Dossiê Contabilidade, p. 1' })
+    expect(t).toEqual({ incidencia: 'alta', fonte: 'Dossiê Exemplo, p. 1' })
   })
 
   it('o ajuste do usuário prevalece e voltar a null restaura a do dossiê', async () => {
@@ -283,7 +283,7 @@ describe('SPEC 6.15 — registrar o bloco', () => {
       const d = await detalheDoBloco(b, it0.id, AGORA)
       expect(d.item).toMatchObject({ id: it0.id, kind: 'activity', activityType: 'teoria', disciplina: 'Contabilidade', topico: 'Escrituração', duracaoMin: 60, status: 'pendente' })
       expect(d.motivos).toEqual(['Incidência alta nos dossiês', 'Ainda não visto'])
-      expect(d.incidencia).toMatchObject({ nivel: 'alta', origem: 'dossie', fonte: 'Dossiê Contabilidade, p. 1' })
+      expect(d.incidencia).toMatchObject({ nivel: 'alta', origem: 'dossie', fonte: 'Dossiê Exemplo, p. 1' })
       expect(d.registradoMin).toBe(0)
       expect(d.podeDesfazer).toBe(false)
       await registrarBloco(b, { itemId: it0.id, minutos: 45, terminou: false }, AGORA)
