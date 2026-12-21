@@ -134,7 +134,7 @@ Modelo: **Sonnet**, esforço alto. Pode andar em paralelo com as Tarefas 3 a 6.
 
 **Files:** Create: `docs/design/previas/web/index.html`
 
-- [ ] **Passo 1:** uma página com os tokens de `estilos.css` e um seletor de tema e cor, com dados realistas, mostrando:
+- [x] **Passo 1:** uma página com os tokens de `estilos.css` e um seletor de tema e cor, com dados realistas, mostrando:
   1. Começo do uso com três etapas: `Concurso`, `Diagnóstico`, `Régua e revisão`; o resumo sem Materiais e Backup.
   2. Configurações sem os cartões Pastas e Backup.
   3. Importar flashcards: botão **Escolher arquivos** e, ao lado, a lista **Matéria dos arquivos CSV**.
