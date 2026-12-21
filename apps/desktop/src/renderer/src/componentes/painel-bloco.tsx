@@ -6,11 +6,11 @@ import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canai
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
-import { chipItem, DIAS_CURTOS, DIAS_LONGOS, rotuloItem } from '../itens'
-import { datasEntre, diaDaSemana } from '@pf/core-engine'
+import { chipItem, DIAS_CURTOS, rotuloItem } from '../itens'
 import { VisorBizu } from './bizu/visor'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
+import { MoverPara } from './mover-para'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { doCard } from '../cronometro'
 
@@ -260,6 +260,12 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         {item.status === 'concluido' && <span className="rounded bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
       </div>
 
+      {pendente && !!item.data && item.data < hoje && (
+        <p className="m-0 rounded-md border border-dashed border-mu px-3 py-2 text-[13px] leading-snug">
+          <strong>Não cumprido</strong> no dia previsto{naoCumprido ? '.' : ', mas ainda dá para remarcar: escolha um dia abaixo ou registre o estudo agora.'}
+        </p>
+      )}
+
       <div className="flex flex-col gap-1 rounded-lg border border-bd bg-sf2 px-3 py-2.5">
         <strong className="text-[13px]">Por que este bloco</strong>
         <span className="text-[13px] leading-snug text-mu">{motivos.join(' · ') || '—'}</span>
@@ -491,26 +497,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         )}
       </div>
       {pendente && !naoCumprido && !emCiclo && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-xs text-mu">Mover para</span>
-          <div className="grid grid-cols-7 gap-1">
-            {datasEntre(hoje, ultimoDia).map((data) => {
-              const k = diaDaSemana(data)
-              return (
-                <button
-                  key={data}
-                  type="button"
-                  disabled={data === item.data}
-                  aria-label={`Mover para ${DIAS_LONGOS[k]}, ${Number(data.slice(8))}`}
-                  onClick={() => (mover(item.id, data, 99), setVersao((v) => v + 1))}
-                  className="h-7 cursor-pointer rounded border border-bd bg-transparent text-[12px] text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40"
-                >
-                  {DIAS_CURTOS[k]} {Number(data.slice(8))}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <MoverPara key={`${item.id}-${item.data ?? 'bandeja'}`} min={hoje} max={ultimoDia} atual={item.data} nome={titulo} onMover={(data) => (mover(item.id, data, 99), setVersao((v) => v + 1))} />
       )}
 
       {editando && (

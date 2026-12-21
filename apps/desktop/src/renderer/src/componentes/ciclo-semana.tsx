@@ -1,35 +1,11 @@
 // SPEC 6.17 — a Semana em modo Ciclo: faixa das matérias, sequência da volta, sugestão de hoje e projeção.
-import type { CicloVisao, SessaoVisao } from '../../../shared/canais'
+import type { CicloVisao } from '../../../shared/canais'
 import { useState } from 'react'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
-import { NOMES_ATIVIDADE } from '@pf/core-engine'
 import { Modal } from './modal'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
-
-/** Uma sessão do ciclo (sugestão de hoje ou projeção) como card do calendário. */
-export function CartaoSessao({ s, hoje, aberto, onAbrir }: { s: SessaoVisao; hoje: boolean; aberto: boolean; onAbrir(id: string): void }) {
-  const titulo = `${s.disciplina}${s.topico ? ` · ${s.topico}` : ''}`
-  const detalhe = `${s.tipo ? NOMES_ATIVIDADE[s.tipo] : 'Livre'} · ${s.minutos}`
-  const corpo = (
-    <>
-      <b className={cx('text-xs leading-tight font-semibold', !hoje && 'text-mu')}>{titulo}</b>
-      <span className="num text-[10.5px] text-mu">
-        {detalhe}
-        {s.voltaNova ? ' · volta nova' : ''}
-      </span>
-    </>
-  )
-  const base = cx('flex min-w-0 flex-col gap-[3px] rounded border px-1.5 py-[7px] text-left', hoje ? 'border-gold bg-sf' : 'border-dashed border-bd bg-transparent', aberto && 'ring-1 ring-gold')
-  return s.itemId ? (
-    <button type="button" aria-label={`${hoje ? 'Sugestão de hoje' : 'Projeção'}: ${titulo}, ${detalhe} min`} aria-pressed={aberto} onClick={() => onAbrir(s.itemId!)} className={cx(base, 'cursor-pointer text-tx')}>
-      {corpo}
-    </button>
-  ) : (
-    <div className={base}>{corpo}</div>
-  )
-}
 
 export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void }) {
   const feitas = c.sequencia.filter((x) => x.status === 'feita').length

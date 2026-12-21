@@ -1,0 +1,146 @@
+// Etapa B, tarefa 10: uma entrada do calendário (card, estudo avulso, simulado ou Arena), no Mês e na Semana.
+import type { DiaCal, EntradaCal, PlacarCal } from '@pf/core-engine'
+import type { DragEvent } from 'react'
+import type { Calendario } from '../../../../shared/canais'
+import { horas } from '../../formato'
+import { TIPOS_UI } from '../../tipos-estudo'
+import { cx } from '../ui'
+
+/** Atrasado e não cumprido aparecem iguais no calendário: "Não cumprido". */
+export const naoCumprida = (e: EntradaCal): boolean => e.situacao === 'atrasado' || e.situacao === 'nao_cumprido'
+
+/** Só se arrasta o que ainda está pendente num card: programado ou atrasado (a projeção do Ciclo e o feito não). */
+export const arrastavel = (e: EntradaCal): boolean => e.origem === 'card' && !!e.itemId && (e.situacao === 'programado' || e.situacao === 'atrasado')
+
+export const nomeDaEntrada = (e: EntradaCal): string => e.disciplina ?? e.titulo ?? TIPOS_UI[e.tipo].nome
+
+export const placarTexto = (p: PlacarCal): string => `${p.certas} C · ${p.erradas} E${p.brancos > 0 ? ` · ${p.brancos} B` : ''}`
+
+/** "Feito", "Parei no meio · 40 min", "Não cumprido", "Projeção do ciclo" ou nada. */
+export function situacaoTexto(e: EntradaCal): string {
+  switch (e.situacao) {
+    case 'feito':
+      return 'feito'
+    case 'parcial':
+      return `parei · ${horas(e.feitoMin)}`
+    case 'atrasado':
+    case 'nao_cumprido':
+      return 'não cumprido'
+    case 'projecao':
+      return 'projeção'
+    default:
+      return ''
+  }
+}
+
+/** "Teoria · Informática · Redes · 1h20 · feito": o nome acessível e a dica. */
+export function descricaoDaEntrada(e: EntradaCal): string {
+  const min = e.situacao === 'feito' || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)
+  return [TIPOS_UI[e.tipo].nome, nomeDaEntrada(e), e.disciplina ? e.topico : null, min > 0 ? horas(min) : null, situacaoTexto(e) || null].filter(Boolean).join(' · ')
+}
+
+type Props = {
+  e: EntradaCal
+  modo: 'mes' | 'semana'
+  aberto: boolean
+  arrastando: boolean
+  onAbrir(e: EntradaCal): void
+  onArrastar(id: string | null): void
+}
+
+export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar }: Props) {
+  const tipo = TIPOS_UI[e.tipo]
+  const pode = arrastavel(e)
+  const falha = naoCumprida(e)
+  const feito = e.situacao === 'feito'
+  const min = feito || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)
+  const assunto = e.disciplina ? e.topico : null
+  const detalhe = [min > 0 ? horas(min) : null, feito ? 'feito ✓' : situacaoTexto(e) || null].filter(Boolean).join(' · ')
+  const nome = nomeDaEntrada(e)
+  return (
+    <button
+      type="button"
+      aria-label={descricaoDaEntrada(e)}
+      aria-pressed={aberto}
+      title={descricaoDaEntrada(e)}
+      draggable={pode}
+      onDragStart={(ev) => {
+        ev.dataTransfer.setData('text/plain', e.itemId!)
+        ev.dataTransfer.effectAllowed = 'move'
+        onArrastar(e.itemId)
+      }}
+      onDragEnd={() => onArrastar(null)}
+      onClick={() => onAbrir(e)}
+      className={cx('cal-ent', tipo.cor, falha && 'falha', arrastando && 'cal-arrastando')}
+    >
+      {modo === 'mes' ? (
+        <>
+          <span className="cal-sig" aria-hidden>
+            {tipo.sigla}
+          </span>
+          <span className="n">{nomeDaEntrada(e)}</span>
+          {feito && (
+            <span className="cal-marca" aria-hidden>
+              ✓
+            </span>
+          )}
+        </>
+      ) : (
+        <>
+          <span className="cal-sig" aria-hidden>
+            {tipo.nome}
+          </span>
+          {nome !== tipo.nome && <span className="n">{nome}</span>}
+          {assunto && <small className="assunto">{assunto}</small>}
+          {detalhe && <small className="num">{detalhe}</small>}
+          {e.placar && <small className="num">{placarTexto(e.placar)}</small>}
+        </>
+      )}
+    </button>
+  )
+}
+
+/** Tudo o que Mês e Semana recebem de quem os monta (a tela do cronograma). */
+export type PropsGrade = {
+  cal: Calendario
+  /** card aberto no painel */
+  aberto: string | null
+  /** card sendo arrastado */
+  arrastando: string | null
+  /** dia sob o arrasto */
+  alvo: string | null
+  onAbrirEntrada(e: EntradaCal, data: string): void
+  onAbrirDia(data: string): void
+  onArrastar(id: string | null): void
+  onAlvo(data: string | null): void
+  onSoltar(data: string, id: string): void
+}
+
+/** Do primeiro dia estudado ao fim do cronograma; o resto fica vazio. */
+export const diaVazio = (d: DiaCal, cal: Calendario): boolean => d.data < cal.primeiroDia || (d.estado === 'futuro' && !d.noCronograma)
+
+/** Só se solta de hoje até o fim do cronograma. */
+export const diaSoltavel = (d: DiaCal): boolean => d.noCronograma && d.estado !== 'passado'
+
+/** Total do dia: o estudado no passado, o previsto de hoje em diante. */
+export const totalDoDia = (d: DiaCal): number => (d.estado === 'passado' ? d.feitoMin : d.previstoMin)
+
+/** Eventos de arrastar e soltar de um dia. */
+export function alvoDoDia(d: DiaCal, p: Pick<PropsGrade, 'alvo' | 'arrastando' | 'onAlvo' | 'onSoltar'>) {
+  if (!diaSoltavel(d)) return {}
+  return {
+    onDragOver: (ev: DragEvent) => {
+      ev.preventDefault()
+      ev.dataTransfer.dropEffect = 'move'
+      if (p.alvo !== d.data) p.onAlvo(d.data)
+    },
+    onDragLeave: (ev: DragEvent) => {
+      if (!(ev.currentTarget as HTMLElement).contains(ev.relatedTarget as Node)) p.onAlvo(null)
+    },
+    onDrop: (ev: DragEvent) => {
+      ev.preventDefault()
+      const id = ev.dataTransfer.getData('text/plain')
+      if (id) p.onSoltar(d.data, id)
+    }
+  }
+}

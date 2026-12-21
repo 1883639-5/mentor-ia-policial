@@ -303,6 +303,262 @@ kbd {
   background: var(--t);
 }
 
+/* ---------- Calendário do cronograma (etapa B): mês, semana e dia. Reproduz a prévia aprovada em 20/12/2026. ---------- */
+.cal-sig {
+  display: inline-block;
+  min-width: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--t);
+}
+.cal-ent {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--t) 14%, var(--sf));
+  color: var(--tx);
+  text-align: left;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cal-ent:hover,
+.cal-ent[aria-pressed='true'] {
+  border-color: var(--t);
+}
+.cal-ent[aria-pressed='true'] {
+  box-shadow: 0 0 0 1px var(--t);
+}
+.cal-ent[draggable='true'] {
+  cursor: grab;
+}
+.cal-ent .n {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-ent.tipo-aprofundamento {
+  border: 1px dashed var(--bd2);
+  background: transparent;
+}
+/* histórico: esmaecido por cor, nunca por opacity (a prévia mede ≥ 4,5:1 nos quatro temas) */
+.cal-passado .cal-ent {
+  background: color-mix(in srgb, var(--t) 6%, var(--sf2));
+}
+.cal-passado .cal-ent .n {
+  color: color-mix(in srgb, var(--tx) 78%, var(--sf2));
+}
+/* atrasado e não cumprido: borda tracejada neutra e o texto da situação, nunca o vermelho */
+.cal-ent.falha {
+  border: 1px dashed var(--mu);
+  background: transparent !important;
+}
+.cal-ent.falha .n {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.cal-marca {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mu);
+}
+.cal-arrastando {
+  opacity: 0.5;
+}
+
+.cal-mes,
+.cal-sem {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.cal-sem {
+  gap: 8px;
+}
+.cal-ds {
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--mu);
+  text-transform: uppercase;
+}
+.cal-cel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 132px;
+  min-width: 0;
+  padding: 7px 8px 8px;
+  border: 1px solid var(--bd);
+  border-radius: 5px;
+  background: var(--sf);
+}
+.cal-sem .cal-cel {
+  min-height: 330px;
+  gap: 6px;
+}
+.cal-cel.cal-passado {
+  background: var(--sf2);
+}
+.cal-cel.dentro {
+  border-top: 3px solid var(--gold);
+  padding-top: 5px;
+}
+.cal-cel.hoje {
+  border: 2px solid var(--gold);
+  padding: 4px 7px 7px;
+}
+.cal-cel.vazio {
+  background: transparent;
+}
+.cal-cel.alvo {
+  border: 2px dashed var(--gold);
+  background: var(--gold-bg);
+  padding: 4px 7px 7px;
+}
+.cal-cel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+}
+.cal-cel header button {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cal-cel.outro header button {
+  color: var(--mu);
+  font-weight: 500;
+}
+.cal-cel header small {
+  font-size: 12px;
+  color: var(--mu);
+}
+.cal-mais {
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--mu);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cal-sem .cal-ent {
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 9px;
+}
+.cal-sem .cal-ent .n {
+  white-space: normal;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.cal-sem .cal-ent small {
+  font-size: 12px;
+  color: var(--mu);
+}
+/* o assunto pode ser comprido: duas linhas bastam, o resto vai na dica e no painel */
+.cal-sem .cal-ent small.assunto {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cal-dia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 16px;
+  align-items: start;
+}
+.cal-dia.estreito {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cal-linha {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  border-top: 1px solid var(--bd);
+  background: transparent;
+  color: var(--tx);
+  text-align: left;
+}
+button.cal-linha {
+  cursor: pointer;
+}
+button.cal-linha:hover,
+button.cal-linha[aria-pressed='true'] {
+  background: var(--hv);
+}
+.cal-linha small {
+  display: block;
+  font-size: 13px;
+  color: var(--mu);
+}
+.cal-linha .fim {
+  text-align: right;
+  font-size: 13px;
+}
+.cal-linha .cal-sig {
+  padding: 3px 0;
+  border-radius: 3px;
+  text-align: center;
+  background: color-mix(in srgb, var(--t) 14%, var(--sf));
+}
+.cal-passado .cal-linha .cal-sig {
+  background: color-mix(in srgb, var(--t) 6%, var(--sf2));
+}
+.cal-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+}
+.cal-legenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-legenda .cal-sig {
+  min-width: 0;
+  padding: 0 5px;
+  border-radius: 3px;
+  text-align: center;
+  background: color-mix(in srgb, var(--t) 14%, var(--sf));
+}
+@media (max-width: 900px) {
+  .cal-mes .cal-ent .n {
+    display: none;
+  }
+  .cal-mes .cal-ent {
+    padding: 3px 5px;
+  }
+  .cal-sem {
+    overflow-x: auto;
+    grid-template-columns: repeat(7, 150px);
+  }
+  .cal-dia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .placar {
   border-collapse: separate;
   border-spacing: 0;
