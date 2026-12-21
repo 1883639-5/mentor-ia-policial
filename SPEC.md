@@ -745,7 +745,7 @@ O dossiê diz quais tópicos do edital mais caem. É um arquivo que a pessoa imp
 }
 ```
 
-1. **Ler**: até 900 KB em UTF-8. Aceita BOM e o JSON dentro de uma cerca de código. "Média", maiúsculas e página como número são normalizados. O arquivo com erro é recusado inteiro, com todos os erros de uma vez, e nada muda.
+1. **Ler**: até 900 KB em UTF-8. Aceita BOM e o JSON dentro de uma cerca de código, com ou sem texto em volta dela. "Média", maiúsculas e página como número são normalizados. O arquivo com erro é recusado inteiro, com todos os erros de uma vez, e nada muda.
 2. **Tópico**: `id`, `incidencia` (`alta`, `media` ou `baixa`) e `documento` são obrigatórios; `pagina` e `tema`, opcionais. Documento e página não podem ter dois-pontos seguidos de espaço, que separam o tema na fonte ("Dossiê Exemplo, p. 1: Tema exemplo"). Tópico repetido é erro; tópico que não existe no edital é listado e fica de fora.
 3. **Itens por matéria** (opcional): cobrem todas as matérias, são inteiros de 0 em diante e fecham com os itens de cada bloco; pedem `notaDoPeso`. Sem eles valem os do edital.
 4. **Versão do edital** diferente da do app é só um aviso.

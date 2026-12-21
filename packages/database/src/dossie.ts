@@ -1,5 +1,5 @@
 // SPEC 6.26 — o dossiê importado fica no banco do concurso; o edital embutido continua sem incidência.
-import { aplicarDossie, type Dossie } from '@pf/core-engine'
+import { abrirDossieGuardado, aplicarDossie, type Dossie } from '@pf/core-engine'
 import type { Banco } from './banco'
 import { dossie as tabela } from './schema'
 import { semear, type Edital } from './seed'
@@ -10,12 +10,8 @@ export type DossieGuardado = { dossie: Dossie; guardadoEm: string }
 export function lerDossieGuardado(b: Banco): DossieGuardado | null {
   const l = b.raw.prepare('select dados_json as dados, guardado_em as em from dossie where id = 1').get() as { dados: string; em: string } | undefined
   if (!l) return null
-  try {
-    const dossie = JSON.parse(l.dados) as Dossie | null
-    return Array.isArray(dossie?.topicos) ? { dossie, guardadoEm: l.em } : null
-  } catch {
-    return null
-  }
+  const dossie = abrirDossieGuardado(l.dados)
+  return dossie && { dossie, guardadoEm: l.em }
 }
 
 /** Troca o dossiê do concurso. O ajuste da pessoa (`incidencia_usuario`) não muda. */

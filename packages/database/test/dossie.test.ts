@@ -105,7 +105,7 @@ describe('SPEC 6.26 — dossiê guardado no banco', () => {
   })
 
   it('dado estragado conta como sem dossiê, e o banco abre', async () => {
-    for (const ruim of ['{', 'null', '{"topicos":3}']) {
+    for (const ruim of ['{', 'null', '{"topicos":3}', '{"topicos":[null]}', '{"topicos":[{"id":"a1"}]}', '{"topicos":[{"id":"a1","incidencia":"x","documento":"D"}]}']) {
       b.raw.prepare("insert or replace into dossie (id, dados_json, guardado_em) values (1, ?, 'x')").run(ruim)
       expect(lerDossieGuardado(b), ruim).toBeNull()
       await abrir()

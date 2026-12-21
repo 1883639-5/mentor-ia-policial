@@ -52,6 +52,14 @@ describe('SPEC 6.26 — ler o arquivo', () => {
     expect(ler('```\r\n' + JSON.stringify(base()) + '\r\n```').ok).toBe(true)
   })
 
+  it('aceita a resposta copiada inteira, com texto antes e depois da cerca', () => {
+    const cerca = '```json\n' + JSON.stringify(base(), null, 2) + '\n```'
+    expect(ler(`Aqui está o arquivo:\n\n${cerca}`).ok).toBe(true)
+    expect(ler(`${cerca}\n\nQuer que eu ajuste algo?`).ok).toBe(true)
+    expect(ler(`Pronto.\r\n\r\n${cerca.replace('\n', '\n\uFEFF')}\r\nFim.`).ok).toBe(true)
+    expect(ler('Aqui está o arquivo:\n```json\n{\n```')).toEqual({ ok: false, erros: ['O arquivo não é um JSON válido.'] })
+  })
+
   it('normaliza acento, maiúsculas e página numérica', () => {
     const r = ler({ ...base(), topicos: [{ id: 'a1', incidencia: 'Média', documento: ' Dossiê Exemplo ', pagina: 3 }] })
     expect(r.ok && r.dossie.topicos).toEqual([{ id: 'a1', incidencia: 'media', documento: 'Dossiê Exemplo', pagina: '3' }])

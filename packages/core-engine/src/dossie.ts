@@ -38,15 +38,18 @@ export type MudancasDoDossie = {
 const texto = (v: unknown): string => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '')
 const objeto = (v: unknown): Record<string, unknown> | null => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
 
-/** O Gemini costuma devolver o JSON dentro de uma cerca de código. */
-function abrirJson(bruto: string): Record<string, unknown> | null {
-  const limpo = bruto.replace(/^\uFEFF/, '').trim()
-  const cerca = /^```[a-z]*\s*\n([\s\S]*?)\n\s*```$/i.exec(limpo)
+function jsonOuNulo(bruto: string): Record<string, unknown> | null {
   try {
-    return objeto(JSON.parse(cerca ? cerca[1]! : limpo))
+    return objeto(JSON.parse(bruto.trim())) // trim também tira o BOM
   } catch {
     return null
   }
+}
+
+/** O Gemini costuma devolver o JSON dentro de uma cerca de código, às vezes com uma frase antes ou depois. */
+function abrirJson(bruto: string): Record<string, unknown> | null {
+  const cerca = /```[a-z]*\s*\n([\s\S]*?)\n\s*```/i.exec(bruto)
+  return jsonOuNulo(bruto) ?? (cerca ? jsonOuNulo(cerca[1]!) : null)
 }
 
 /** "Média" → "media"; o que não for uma das três volta como null. */
@@ -139,6 +142,15 @@ export function lerDossie(bruto: string, concurso: string, edital: EditalDoDossi
     semCorrespondencia: [...lidos.keys()].filter((id) => !doEdital.has(id)),
     editalDiferente: editalVersao !== edital.versao
   }
+}
+
+/** O dossiê já conferido que está no banco; null se a linha estragou, para o concurso abrir sem ele. */
+export function abrirDossieGuardado(bruto: string): Dossie | null {
+  const j = jsonOuNulo(bruto)
+  if (!j || !Array.isArray(j.topicos)) return null
+  const erros: string[] = []
+  j.topicos.forEach((x, i) => lerTopico(x, i + 1, erros))
+  return erros.length === 0 ? (j as Dossie) : null
 }
 
 /** "Dossiê X, p. 1: Tema"; `separarFonte` desfaz. */
