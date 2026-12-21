@@ -656,7 +656,7 @@ function TempoPorTipo() {
               <li key={l.linha} className="contents">
                 <span>{l.nome}</span>
                 <span aria-hidden className="h-2.5 overflow-hidden rounded bg-neutro-bg">
-                  <span className={cx('block h-full', l.linha === 'reforco' ? 'bg-al' : 'bg-gold')} style={{ width: `${(100 * l.minutos) / maior}%` }} />
+                  <span className={cx('barra-tipo block h-full', `tipo-${l.linha}`)} style={{ width: `${(100 * l.minutos) / maior}%` }} />
                 </span>
                 <span className="num text-right font-semibold">{horas(l.minutos)}</span>
                 <span className="num min-w-9 text-right text-xs text-mu">{l.pct}%</span>

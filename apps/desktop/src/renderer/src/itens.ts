@@ -1,6 +1,8 @@
 // Como um item da meta aparece na interface (prévia da Fase 2 aprovada).
 import { NOMES_ATIVIDADE, REGRAS_REFORCO, diaDaSemana, textoPrazo } from '@pf/core-engine'
+import type { TipoCalendario } from '@pf/core-engine'
 import type { ItemSemana } from '../../shared/canais'
+import { TIPOS_UI } from './tipos-estudo'
 
 export const SIGLAS_DIA = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM']
 export const DIAS_CURTOS = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
@@ -13,23 +15,16 @@ export function rotuloItem(i: Pick<ItemSemana, 'kind' | 'activityType' | 'nivelR
   return NOMES_ATIVIDADE[i.activityType ?? 'questoes']
 }
 
-/** Classes do chip de tipo (só tokens de tema). */
+/** O tipo de estudo de um card, na mesma lista do calendário. */
+export function tipoDoItem(i: Pick<ItemSemana, 'kind' | 'activityType'>): TipoCalendario {
+  if (i.kind === 'reinforcement') return 'reforco'
+  if (i.kind === 'deepening') return 'aprofundamento'
+  return i.activityType ?? 'sem_tipo'
+}
+
+/** Classes do chip de tipo: a cor vem do token do tipo (estilos.css) e o nome vai sempre junto. */
 export function chipItem(i: Pick<ItemSemana, 'kind' | 'activityType'>): string {
-  if (i.kind === 'reinforcement') return 'bg-al text-sobre-al'
-  if (i.kind === 'deepening') return 'border border-dashed border-mu text-mu'
-  switch (i.activityType) {
-    case 'teoria':
-      return 'bg-fed-bg text-fed-tx'
-    case 'questoes':
-      return 'bg-ok-bg text-ok-tx'
-    case 'livre':
-      return 'bg-neutro-bg text-tx'
-    case 'mapeamento':
-    case 'lei_seca':
-      return 'bg-gold-bg text-gold-tx'
-    default:
-      return 'bg-neutro-bg text-tx'
-  }
+  return `chip-tipo ${TIPOS_UI[tipoDoItem(i)].cor}`
 }
 
 /** Linha de detalhe do cartão. */

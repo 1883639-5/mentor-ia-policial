@@ -59,6 +59,12 @@
   --bizu-verde: #5ee6b0;
   /* fundo onde o mascote fica de pé (SPEC 4.14): escuro nos dois temas, como o desenho */
   --ninho: #35312b;
+  /* cor por tipo de estudo (etapa B): não muda com o destaque escolhido; sem verde */
+  --teoria: #79a9f2;
+  --questoes: #5fd0e0;
+  --mapeamento: #cdb4f7;
+  --lei: #e0b04a;
+  --revisao: #ee86c6;
 }
 
 [data-tema='claro'] {
@@ -94,6 +100,11 @@
   --bizu-vermelho: #9f1239;
   --bizu-azul: #1e40af;
   --bizu-verde: #065f46;
+  --teoria: #1b5cae;
+  --questoes: #0a6475;
+  --mapeamento: #50259a;
+  --lei: #7a5200;
+  --revisao: #a02678;
 }
 
 [data-cor='azul'][data-tema='escuro'] {
@@ -261,6 +272,35 @@ kbd {
 
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Cores por tipo de estudo (etapa B, prévia docs/design/previas/cronograma). `.tipo-<id>` define --t; o resto deriva dele.
+   Só o reforço usa o vermelho. O esmaecido do passado é feito por cor (nunca por opacity), com contraste ≥ 4,5:1. */
+.tipo-teoria { --t: var(--teoria); }
+.tipo-questoes { --t: var(--questoes); }
+.tipo-mapeamento { --t: var(--mapeamento); }
+.tipo-lei_seca { --t: var(--lei); }
+.tipo-revisao { --t: var(--revisao); }
+.tipo-teste,
+.tipo-simulado { --t: var(--tx); }
+.tipo-livre,
+.tipo-arena,
+.tipo-sem_tipo,
+.tipo-sos,
+.tipo-aprofundamento { --t: var(--mu); }
+.tipo-reforco { --t: var(--al-tx); }
+
+/* a sigla ou o nome do tipo, sobre o seu tom a 14% */
+.chip-tipo {
+  background: color-mix(in srgb, var(--t) 14%, var(--sf));
+  color: var(--t);
+}
+.chip-tipo.tipo-aprofundamento {
+  background: transparent;
+  border: 1px dashed var(--bd2);
+}
+.barra-tipo {
+  background: var(--t);
 }
 
 .placar {
