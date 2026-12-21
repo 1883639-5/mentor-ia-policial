@@ -1,10 +1,12 @@
 // SPEC 6.22 — página Concurso (prévia p3-concurso): a prova, o peso de cada matéria e o que mais cai, com a fonte de cada dado.
-// Tudo vem do perfil aberto (perfil.json, edital.json e concurso.json); sem edital, mostra só o que o perfil tem.
-import { useEffect, useState, type ReactNode } from 'react'
+// Vem do perfil aberto (perfil.json, edital.json e concurso.json) e do dossiê importado (6.26); sem edital, mostra só o que o perfil tem.
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { ResumoConcurso } from '@pf/core-engine'
 import { pf } from '../api'
+import { ImportarDossie, RetirarDossie } from '../componentes/importar-dossie'
 import { Botao, Cartao, Titulo } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { recursos } from '../recursos'
 
 /** Quantos temas de cada matéria aparecem em "O que mais cai"; o detalhe completo fica em Edital. */
 const TEMAS_VISIVEIS = 3
@@ -50,15 +52,23 @@ function PesoNaProva({ r }: { r: ResumoConcurso }) {
   )
 }
 
-function OQueMaisCai({ r }: { r: ResumoConcurso }) {
+function OQueMaisCai({ r, aoMudar }: { r: ResumoConcurso; aoMudar(): void }) {
   const { navegar } = useEstado()
+  const [janela, setJanela] = useState<'importar' | 'retirar' | null>(null)
+  const fechar = () => setJanela(null)
+  const terminar = () => (fechar(), aoMudar())
   return (
     <Cartao className="flex min-w-0 flex-col gap-2.5 px-[17px] py-[15px]">
       <h2 className="m-0 font-titulo text-base font-bold">O que mais cai</h2>
-      <p className="m-0 -mt-1 text-[12.5px] text-mu">Temas com mais tópicos de incidência alta nos dossiês. O detalhe e o ajuste ficam em Edital.</p>
-      {r.incidencias.length === 0 ? (
-        <p className="m-0 text-[13px] text-mu">Nenhum tópico deste edital tem incidência alta registrada nos dossiês.</p>
-      ) : (
+      {r.incidencias.length > 0 && <p className="m-0 -mt-1 text-[12.5px] text-mu">Temas com mais tópicos de incidência alta no dossiê importado. O detalhe e o ajuste ficam em Edital.</p>}
+      {r.incidencias.length === 0 && r.dossie && <p className="m-0 text-[13px] text-mu">Nenhum tópico tem incidência alta no dossiê importado. O detalhe e o ajuste ficam em Edital.</p>}
+      {r.incidencias.length === 0 && !r.dossie && (
+        <>
+          <p className="m-0 text-sm">Nenhum dossiê neste concurso.</p>
+          <p className="m-0 text-[13px] text-mu">Sem ele, todos os tópicos contam como incidência média, a não ser os que você ajustar em Edital.</p>
+        </>
+      )}
+      {r.incidencias.length > 0 && (
         <ul className="m-0 flex list-none flex-col p-0">
           {r.incidencias.map((i) => {
             const vistos = i.temas.slice(0, TEMAS_VISIVEIS)
@@ -77,12 +87,29 @@ function OQueMaisCai({ r }: { r: ResumoConcurso }) {
           })}
         </ul>
       )}
-      {r.incidencias.length > 0 && r.semIncidencia.length > 0 && <p className="m-0 border-t border-bd pt-2 text-[12.5px] text-mu">Sem incidência registrada nos dossiês: {r.semIncidencia.join(', ')}.</p>}
-      <div className="mt-auto">
+      {r.incidencias.length > 0 && r.semIncidencia.length > 0 && <p className="m-0 border-t border-bd pt-2 text-[12.5px] text-mu">Sem incidência alta no dossiê: {r.semIncidencia.join(', ')}.</p>}
+      <div className="flex flex-wrap gap-2 pt-1">
+        {recursos().importarDossie && !r.dossie && (
+          <Botao tamanho="sm" variante="primario" onClick={() => setJanela('importar')}>
+            Importar dossiê
+          </Botao>
+        )}
         <Botao tamanho="sm" onClick={() => navegar('edital')}>
           Abrir o Edital
         </Botao>
+        {recursos().importarDossie && r.dossie && (
+          <>
+            <Botao tamanho="sm" onClick={() => setJanela('importar')}>
+              Trocar dossiê
+            </Botao>
+            <Botao tamanho="sm" variante="perigo" onClick={() => setJanela('retirar')}>
+              Retirar dossiê
+            </Botao>
+          </>
+        )}
       </div>
+      {janela === 'importar' && <ImportarDossie aoTerminar={terminar} aoFechar={fechar} />}
+      {janela === 'retirar' && <RetirarDossie aoTerminar={terminar} aoFechar={fechar} />}
     </Cartao>
   )
 }
@@ -136,13 +163,17 @@ function DoEdital({ r }: { r: ResumoConcurso }) {
 }
 
 export function Concurso() {
+  const { recarregar } = useEstado()
   const [r, setR] = useState<ResumoConcurso | null>(null)
   const [erro, setErro] = useState('')
-  useEffect(() => {
-    pf('concursoLer')
-      .then(setR)
-      .catch((e) => setErro((e as Error).message))
-  }, [])
+  const ler = useCallback(
+    () =>
+      void pf('concursoLer')
+        .then(setR)
+        .catch((e) => setErro((e as Error).message)),
+    []
+  )
+  useEffect(ler, [ler])
 
   if (erro) return <p role="alert" className="m-0 rounded-lg bg-al-bg px-3.5 py-2.5 text-[13px] text-al-tx">{erro}</p>
   if (!r) return <div aria-busy="true" />
@@ -164,11 +195,12 @@ export function Concurso() {
       {r.temEdital ? (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-3.5">
           <PesoNaProva r={r} />
-          <OQueMaisCai r={r} />
+          {/* o dossiê também muda os itens das matérias, que outras telas leem do estado */}
+          <OQueMaisCai r={r} aoMudar={() => (ler(), void recarregar())} />
         </div>
       ) : (
         <Cartao className="px-[17px] py-[15px]">
-          <p className="m-0 text-[13.5px]">O edital deste concurso ainda não entrou no app. As matérias, o peso de cada uma e o que mais cai vão aparecer aqui quando ele entrar, sempre a partir do edital oficial e dos dossiês.</p>
+          <p className="m-0 text-[13.5px]">O edital deste concurso ainda não entrou no app. As matérias e o peso de cada uma vão aparecer aqui quando ele entrar, sempre a partir do edital oficial.</p>
         </Cartao>
       )}
 

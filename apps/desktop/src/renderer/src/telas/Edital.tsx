@@ -22,10 +22,10 @@ function Marca({ on, nome }: { on: boolean; nome: string }) {
 const NOMES_INC: Record<Incidencia, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' }
 type Filtro = 'todos' | 'cobrados' | 'naoVistos'
 
-/** Incidência: o que os dossiês mostram, com o ajuste do usuário por cima (SPEC 6.18). */
+/** Incidência: a do dossiê importado (6.26), com o ajuste do usuário por cima (SPEC 6.18). */
 function origemIncidencia(t: TopicoEdital): string {
   if (t.incidenciaUsuario) return `Você${t.incidenciaDossie ? ` · era ${NOMES_INC[t.incidenciaDossie].toLowerCase()}` : ''}`
-  if (!t.incidenciaDossie) return 'sem dado do dossiê'
+  if (!t.incidenciaDossie) return 'sem dado'
   return (t.incidenciaFonte ?? 'Dossiê').split(':')[0]!
 }
 
@@ -39,7 +39,7 @@ function SeletorIncidencia({ t, onMudar }: { t: TopicoEdital; onMudar(n: Inciden
             key={n}
             type="button"
             aria-pressed={on}
-            title={on && t.incidenciaUsuario ? 'Clique para voltar ao valor do dossiê' : `Marcar como ${NOMES_INC[n].toLowerCase()}`}
+            title={on && t.incidenciaUsuario ? (t.incidenciaDossie ? 'Clique para voltar ao valor do dossiê' : 'Clique para limpar o seu ajuste') : `Marcar como ${NOMES_INC[n].toLowerCase()}`}
             onClick={() => onMudar(on && t.incidenciaUsuario ? null : n)}
             className={cx('h-[26px] min-w-[44px] cursor-pointer border-0 px-1.5', on ? (n === 'alta' ? 'bg-gold text-sobre-gold' : 'bg-neutro-bg text-tx') : 'bg-transparent text-mu hover:text-tx')}
           >
@@ -65,7 +65,7 @@ function Conclusao() {
   const visivel = (t: TopicoEdital) => (filtro === 'cobrados' ? t.incidencia === 'alta' : filtro === 'naoVistos' ? !t.estudo : true)
   const mudarIncidencia = (t: TopicoEdital, n: Incidencia | null) =>
     void pf('incidenciaDefinir', t.id, n)
-      .then(() => (avisar('ok', n ? `Incidência de “${t.titulo}” ajustada para ${NOMES_INC[n].toLowerCase()}. O Mentor passa a usar a sua.` : 'Voltou ao valor do dossiê.'), ler()))
+      .then(() => (avisar('ok', n ? `Incidência de “${t.titulo}” ajustada para ${NOMES_INC[n].toLowerCase()}. O Mentor passa a usar a sua.` : t.incidenciaDossie ? 'Voltou ao valor do dossiê.' : 'Ajuste limpo: o tópico volta a contar como média.'), ler()))
       .catch((e: Error) => avisar('erro', e.message))
 
   const alternar = (id: string) =>
@@ -99,7 +99,7 @@ function Conclusao() {
           <span><strong className="text-tx">Ajustados por você</strong> {ajustados}</span>
         </div>
       </div>
-      <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">Clique em Alta, Média ou Baixa para corrigir: o seu ajuste prevalece sobre o dossiê e muda a ordem que o Mentor usa. Tópicos sem dado do dossiê entram como média.</p>
+      <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">Clique em Alta, Média ou Baixa para ajustar: o seu ajuste vale mais que o dossiê e muda a ordem que o Mentor usa. Tópico sem dado conta como média.</p>
       <Cartao className="flex flex-col overflow-hidden">
         {lista.map((d) => {
           const aberta = abertas.has(d.id)

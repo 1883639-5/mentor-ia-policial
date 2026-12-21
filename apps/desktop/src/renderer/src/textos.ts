@@ -1,4 +1,5 @@
 // Rótulos que mudam com o concurso (docs/plano-perfis.md, Etapa 2). Sem React: o que varia vem do perfil.json.
+import type { MudancasDoDossie } from '@pf/core-engine'
 import type { Perfil } from '@pf/database'
 
 export const NOME_DO_APP = 'DelogoCon'
@@ -12,3 +13,14 @@ export const exemploDeSimulado = (p: Perfil): string => `Ex.: Simulado 4 · ${p.
 export const bancaDoCertoOuErrado = (p: Perfil): string | null => (p.formato === 'ce' ? p.banca : null)
 
 export const nomeDaCalculadora = (p: Perfil): string => `Calculadora ${bancaDoCertoOuErrado(p) ?? 'de nota líquida'}`
+
+/** 6.26: quantos tópicos o dossiê muda, por tipo; o que não aconteceu fica de fora. */
+export function resumoDasMudancas(m: MudancasDoDossie): { n: number; rotulo: string }[] {
+  const parte = (n: number, um: string, varios: string) => ({ n, rotulo: n === 1 ? um : varios })
+  return [
+    parte(m.novos.length, 'novo', 'novos'),
+    parte(m.alterados.length, 'alterado', 'alterados'),
+    parte(m.retirados.length, 'retirado', 'retirados'),
+    parte(m.semMudanca, 'sem mudança', 'sem mudança')
+  ].filter((p) => p.n > 0)
+}

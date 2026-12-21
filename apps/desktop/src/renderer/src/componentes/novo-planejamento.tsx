@@ -228,7 +228,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
             <Opcao
               on={conteudo === 'mentor'}
               titulo="O Mentor escolhe"
-              texto="Cada matéria avança pelos tópicos nesta prioridade: 1) mais cobrados nos dossiês, 2) necessários (ainda não vistos), 3) introdutórios (pré-requisitos de outros tópicos), 4) reforço dos já vistos, com os prazos de sempre. Cada tópico tem Teoria e depois Questões."
+              texto="Cada matéria avança pelos tópicos nesta prioridade: 1) mais cobrados (incidência do dossiê importado ou a que você ajustou em Edital), 2) necessários (ainda não vistos), 3) introdutórios (pré-requisitos de outros tópicos), 4) reforço dos já vistos, com os prazos de sempre. Cada tópico tem Teoria e depois Questões."
               onClick={() => setConteudo('mentor')}
             />
             <Opcao
