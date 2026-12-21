@@ -47,7 +47,7 @@
 
 ---
 
-### Tarefa 1: Regras do dossiê
+### Task 1: Regras do dossiê
 
 Modelo: **Opus**, esforço alto.
 
@@ -166,7 +166,7 @@ it('EX-80: comparar separa novos, alterados, retirados e itens', () => {
 - [ ] **Passo 6: motivo do bloco.** Teste: `incidencia: 'alta', incidenciaOrigem: 'usuario'` → `Incidência alta, ajustada por você`; sem origem ou `dossie` → `Incidência alta nos dossiês`; `incidencia: null` → nenhuma frase. Em `packages/database/src/planejamento.ts`, passe a origem que já é calculada ali.
 - [ ] **Passo 7:** `pnpm --filter @pf/core-engine test`, `pnpm --filter @pf/database test` e `pnpm typecheck`. Esperado: tudo passa. Commit: `Regras do dossiê: ler, comparar e aplicar (web 2A, tarefa 1)`.
 
-### Tarefa 2: Dossiê guardado no banco do concurso
+### Task 2: Dossiê guardado no banco do concurso
 
 Modelo: **Opus**, esforço alto.
 
@@ -201,7 +201,7 @@ export function semear(b: Banco, edital: Edital): Promise<void>
 - [ ] **Passo 4: implementar.** `b.transacao` é uma fila: **chamar uma transação dentro de outra trava para sempre**. Por isso o corpo de `aplicarSeed` vira `semear`, `aplicarSeed` passa a ser `b.transacao(() => semear(b, edital))`, e `guardarDossie` e `retirarDossie` abrem uma transação só, com a linha da tabela e `semear`. `prepararBanco` usa `aplicarSeed(b, aplicarDossie(edital, lerDossieGuardado(b)?.dossie ?? null))`, depois de migrar.
 - [ ] **Passo 5:** `pnpm --filter @pf/database test` (os dois SQLite) e `pnpm typecheck`. Esperado: tudo passa. Commit: `Dossiê guardado no banco do concurso (web 2A, tarefa 2)`.
 
-### Tarefa 3: Canais
+### Task 3: Canais
 
 Modelo: **Opus**, esforço médio.
 
@@ -235,7 +235,7 @@ resumoDoConcurso(id: string, edital: Edital | null, complemento: ComplementoDoCo
 - [ ] **Passo 3: implementar.** `dossieEscolher` no `ipc.ts`, no molde de `escolherArquivo`, com filtro `json`; confere o tamanho com `stat` **antes** de ler e lança `O arquivo passa de 900 KB.`. Em `index.ts`, `ligar()` passa o edital do perfil a `registrarIpc`, e `concursoLer` lê o dossiê do banco ativo. Na web, `concursoLer` faz o mesmo.
 - [ ] **Passo 4:** `pnpm test` e `pnpm typecheck`. Esperado: tudo passa. Commit: `Canais para conferir, guardar e retirar o dossiê (web 2A, tarefa 3)`.
 
-### Tarefa 4: Prévia de design (aprovação do usuário)
+### Task 4: Prévia de design (aprovação do usuário)
 
 Modelo: **Sonnet**, esforço alto.
 
@@ -252,7 +252,7 @@ Modelo: **Sonnet**, esforço alto.
 - [ ] **Passo 2: parar e pedir a aprovação do usuário.** Sem ela, a tarefa 5 não começa.
 - [ ] **Passo 3:** commit: `Prévia do dossiê aprovada (web 2A, tarefa 4)`.
 
-### Tarefa 5: Telas
+### Task 5: Telas
 
 Modelo: **Sonnet**, esforço alto.
 
@@ -282,7 +282,7 @@ Textos fixos:
 - [ ] **Passo 3: implementar** conforme a prévia aprovada, com `modal.tsx` e `ui.tsx`. A janela segue: escolher → conferir → usar. Cancelar a escolha do arquivo fecha sem aviso. Durante a gravação, os botões ficam desativados. Ao terminar, a página Concurso relê os dados.
 - [ ] **Passo 4:** `pnpm --filter @pf/desktop test`, `pnpm typecheck` e conferir as telas nos dois temas com `pnpm dev`, comparando com a prévia item a item. Commit: `Importar e retirar o dossiê na página Concurso (web 2A, tarefa 5)`.
 
-### Tarefa 6: Gerar os três arquivos (confirmação do usuário)
+### Task 6: Gerar os três arquivos (confirmação do usuário)
 
 Modelo: **Opus**, esforço alto. Nada desta tarefa entra no git.
 
@@ -295,7 +295,7 @@ Modelo: **Opus**, esforço alto. Nada desta tarefa entra no git.
 - [ ] **Passo 4:** importe o arquivo da PF pelo app e confira a página Concurso. Como os editais ainda têm a incidência, ela deve ficar igual.
 - [ ] **Passo 5: parar.** Peça ao usuário que confirme que guardou uma cópia dos três arquivos. Sem o sim, a tarefa 7 não começa.
 
-### Tarefa 7: Tirar a incidência do projeto
+### Task 7: Tirar a incidência do projeto
 
 Modelo: **Opus**, esforço alto.
 

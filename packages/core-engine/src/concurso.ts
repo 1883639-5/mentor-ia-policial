@@ -1,5 +1,6 @@
 // SPEC 6.22 — página Concurso. Regra pura: monta o resumo a partir do perfil.json, do edital.json e do concurso.json.
 // Nada daqui lê arquivo nem relógio; o que não existe nos arquivos não aparece (nunca se inventa dado).
+import { aplicarDossie, itensDoDossie, type Dossie } from './dossie'
 import { NOMES_FORMATO, type Formato } from './formato'
 
 export type PerfilDoConcurso = {
@@ -37,6 +38,8 @@ export type EntradaConcurso = {
   /** null: o edital do concurso ainda não entrou no app */
   edital: EditalDoConcurso | null
   complemento?: ComplementoDoConcurso | null
+  /** 6.26: o que a pessoa importou para este concurso */
+  dossie?: Dossie | null
 }
 
 export type MateriaDoPeso = { id: string; nome: string; itens: number; largura: number }
@@ -57,6 +60,8 @@ export type ResumoConcurso = {
   datas: { rotulo: string; data: string; texto: string; fonte: string }[]
   observacoes: { texto: string; fonte: string }[]
   temEdital: boolean
+  /** 6.26: tópicos deste edital com incidência no dossiê importado; null = sem dossiê */
+  dossie: { topicos: number } | null
   /** de onde vem o peso das matérias; null se o perfil não diz */
   notaDoPeso: string | null
 }
@@ -114,7 +119,8 @@ function temasDaMateria(topicos: EditalDoConcurso['topicos'], disciplina: string
   return [...temas.values()].sort((a, b) => b.topicos - a.topicos)
 }
 
-export function resumirConcurso({ perfil, edital, complemento }: EntradaConcurso): ResumoConcurso {
+export function resumirConcurso({ perfil, edital: original, complemento, dossie = null }: EntradaConcurso): ResumoConcurso {
+  const edital = original && aplicarDossie(original, dossie)
   const rotulo = perfil.formato === 'me' ? 'questões' : 'itens'
   const unidade = perfil.formato === 'me' ? 'questão' : 'item'
 
@@ -134,9 +140,15 @@ export function resumirConcurso({ perfil, edital, complemento }: EntradaConcurso
       .map((d) => ({ rotulo: d.rotulo, data: d.data, texto: dataPorExtenso(d.data), fonte: d.fonte })),
     observacoes: (complemento?.observacoes ?? []).map((o) => ({ ...o })),
     temEdital: edital !== null,
+    dossie: null,
     notaDoPeso: perfil.notaDoPeso ?? null
   }
   if (!edital) return resumo
+  if (dossie) {
+    const doEdital = new Set(edital.topicos.map((t) => t.id))
+    resumo.dossie = { topicos: dossie.topicos.filter((t) => doEdital.has(t.id)).length }
+    if (itensDoDossie(edital, dossie)) resumo.notaDoPeso = dossie.notaDoPeso ?? null
+  }
 
   const porItem = tempoPorItem(edital.duracaoMin, edital.itensProva)
   resumo.prova = {
