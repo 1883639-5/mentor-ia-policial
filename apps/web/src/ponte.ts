@@ -1,7 +1,10 @@
 // window.pf na web: cada chamada vira uma mensagem para o Worker, e a resposta volta pelo número do pedido.
 import { juntarNovidades, lerNovidades } from '@pf/core-engine'
-import { CANAIS, type ApiPf, type AtualizacaoVisao, type Resposta } from '@pf/servicos/canais'
+import type { Documento } from '@pf/servicos'
+import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type Resposta } from '@pf/servicos/canais'
 import novidades from '../../desktop/novidades.json'
+import { escolherArquivos, fotoQuadrada } from './arquivos'
+import { imprimir } from './imprimir'
 import type { EstadoInicial } from './worker/sessao'
 
 export type TipoDePedido = 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar'
@@ -69,9 +72,47 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
   const atualizacao: AtualizacaoVisao = { versaoAtual, estado: { fase: 'em-dia', procuradoEm: null }, versoes: juntarNovidades(doApp, [], versaoAtual) }
 
   const semAvisos = () => () => undefined
+  const mensagem = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+
+  /** O Worker monta o documento; a página abre a impressão. Não há pasta nem arquivo gravado. */
+  const exportar = async (canal: string, args: unknown[]): Promise<Resposta<{ arquivo: string }>> => {
+    const r = await chamar(canal, args)
+    if (!r.ok) return r
+    try {
+      await imprimir(r.valor as Documento)
+    } catch (e) {
+      return { ok: false, erro: mensagem(e) }
+    }
+    return { ok: true, valor: { arquivo: '' } }
+  }
   const api = {
     ...Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, (...args: unknown[]) => chamar(canal, args)])),
     recursos: { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, prefixoLocal: 'local/' },
+    // o seletor de arquivo abre antes de qualquer await: o navegador só deixa dentro do clique
+    fotoEscolher: async () => {
+      const [arquivo] = await escolherArquivos({ aceitar: 'image/png,image/jpeg', varios: false })
+      if (!arquivo) return chamar(CANAIS.configLer, [])
+      try {
+        return await chamar(INTERNOS.foto, [await fotoQuadrada(arquivo)])
+      } catch (e) {
+        return { ok: false, erro: mensagem(e) }
+      }
+    },
+    flashcardsImportar: async (disciplinaId: string | null = null) => {
+      const escolhidos = await escolherArquivos({ aceitar: '.csv,.json', varios: true })
+      if (!escolhidos.length) return { ok: true, valor: { pasta: '', resultados: [] } }
+      try {
+        const arquivos = await Promise.all(
+          escolhidos.map(async (f) => ({ arquivo: f.name, disciplinaId: f.name.toLowerCase().endsWith('.json') ? null : disciplinaId, texto: await f.text() }))
+        )
+        const r = await chamar(INTERNOS.cards, [arquivos])
+        return r.ok ? { ok: true, valor: { pasta: '', resultados: r.valor } } : r
+      } catch (e) {
+        return { ok: false, erro: mensagem(e) }
+      }
+    },
+    bizuExportarPdf: (topicoId: string, opcoes: unknown) => exportar(INTERNOS.bizu, [topicoId, opcoes]),
+    errosExportarPdf: (disciplinaId: string, topicoId: string | null) => exportar(INTERNOS.erros, [disciplinaId, topicoId]),
     // recarregar a página já traz a versão nova: não há o que procurar
     atualizacaoLer: async () => ({ ok: true, valor: atualizacao }),
     perfilTrocar: async (id: string) => {

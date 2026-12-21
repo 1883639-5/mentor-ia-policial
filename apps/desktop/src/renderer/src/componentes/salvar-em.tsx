@@ -1,7 +1,8 @@
 // Pasta dos PDFs exportados (Bizu e caderno de erros), dentro da janela de exportar.
-import { Folder } from 'lucide-react'
+import { Folder, Printer } from 'lucide-react'
 import { pf } from '../api'
 import { useEstado } from '../estado'
+import { recursos } from '../recursos'
 import { Botao, cx } from './ui'
 
 /** `destino` é o caminho dentro da pasta escolhida, para a pessoa saber onde procurar. */
@@ -16,6 +17,16 @@ export function SalvarEm({ destino }: { destino: string }) {
     } catch (e) {
       avisar('erro', (e as Error).message)
     }
+  }
+
+  // sem pasta (web): o PDF sai pela impressão do navegador
+  if (!recursos().pastas) {
+    return (
+      <div className="flex items-start gap-2.5 rounded-sm border border-bd bg-sf2 px-3.5 py-3 text-[13.5px]">
+        <Printer size={16} className="mt-0.5 flex-none text-mu" aria-hidden />
+        <span>O navegador abre a impressão. Em Destino, escolha "Salvar como PDF".</span>
+      </div>
+    )
   }
 
   return (

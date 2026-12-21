@@ -1,6 +1,6 @@
 // A sessão do Worker: canais, motor e gravação numa fila só (desenho da versão web, 4.2).
 import { carregarSqlite, type Config } from '@pf/database/web'
-import { CANAIS, CANAIS_DO_WINDOWS, type PerfisVisao, type Resposta } from '@pf/servicos'
+import { CANAIS, CANAIS_DO_WINDOWS, INTERNOS, type PerfisVisao, type Resposta } from '@pf/servicos'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Armazem } from '../src/worker/armazem'
 import { criarSessao, type Sessao } from '../src/worker/sessao'
@@ -264,4 +264,67 @@ it('depois de encerrar, recusa chamadas e não grava mais', async () => {
   expect(await registrar(s, 17)).toMatchObject({ ok: false })
   await s.acordar()
   expect(gravar).not.toHaveBeenCalled()
+})
+
+describe('foto, flashcards e PDF (tarefa 8)', () => {
+  it('foto: guarda o JPEG recortado pela página', async () => {
+    const s = await abrir()
+    const jpeg = `data:image/jpeg;base64,${'/9j/4AAQ'.repeat(10)}`
+    const cfg = await valor<Config>(s.chamar(INTERNOS.foto, [jpeg]))
+    expect(cfg).toMatchObject({ avatar: 'foto', fotoAvatar: jpeg })
+    expect((await valor<Config>(s.chamar(CANAIS.configLer, []))).fotoAvatar).toBe(jpeg)
+  })
+
+  it('cards: o CSV vai para a matéria escolhida e o JSON pela matéria de dentro do arquivo', async () => {
+    const s = await abrir()
+    const json = JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê', cards: [{ tipo: 'pergunta_resposta', frente: 'O que é DORA?', verso: 'Discover, Offer, Request, Acknowledge.', pagina: 3 }] })
+    const r = await valor<{ arquivo: string; disciplinaId: string | null; novos: number }[]>(
+      s.chamar(INTERNOS.cards, [[{ arquivo: 'redes.csv', disciplinaId: 'portugues', texto: 'O que é crase?,Fusão da preposição a com o artigo a\n' }, { arquivo: 'ia.json', disciplinaId: null, texto: json }]])
+    )
+    expect(r).toMatchObject([{ arquivo: 'redes.csv', disciplinaId: 'portugues', novos: 1 }, { arquivo: 'ia.json', disciplinaId: 'informatica', novos: 1 }])
+    const todos = await valor<{ disciplinaId: string }[]>(s.chamar(CANAIS.cardsListar, [{ status: 'ativo' }]))
+    expect(todos).toHaveLength(1)
+  })
+
+  it('cards: CSV sem matéria escolhida fica de fora e a tela explica', async () => {
+    const s = await abrir()
+    const [r] = await valor<{ novos: number; erros?: string[] }[]>(s.chamar(INTERNOS.cards, [[{ arquivo: 'x.csv', disciplinaId: null, texto: 'A?,a\n' }]]))
+    expect(r).toMatchObject({ novos: 0, erros: ['Escolha a matéria dos arquivos CSV e importe de novo.'] })
+  })
+
+  it('cards: argumento que não é lista de arquivos é recusado', async () => {
+    const s = await abrir()
+    expect(await s.chamar(INTERNOS.cards, ['x'])).toMatchObject({ ok: false })
+  })
+
+  async function bizuComTexto(s: Sessao): Promise<string> {
+    const disciplinas = await valor<{ topicos: { id: string }[] }[]>(s.chamar(CANAIS.editalProgresso, []))
+    const topico = disciplinas[0]!.topicos[0]!.id
+    const { id } = await valor<{ id: string }>(s.chamar(CANAIS.bizuPaginaCriar, [topico, { titulo: 'Conceitos' }]))
+    await valor(s.chamar(CANAIS.bizuPaginaSalvar, [id, { titulo: 'Conceitos', conteudo: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Texto da página do Bizu' }] }] } }]))
+    return topico
+  }
+
+  it('bizu: devolve o HTML com o texto da página, sem tocar em pasta', async () => {
+    const s = await abrir()
+    const topico = await bizuComTexto(s)
+    const bizu = await valor<{ paginas: { id: string }[] }>(s.chamar(CANAIS.bizuAbrir, [topico]))
+    const d = await valor<{ html: string; rodape: string; segmentos: string[] }>(s.chamar(INTERNOS.bizu, [topico, { paginas: bizu.paginas.map((p) => p.id), folhaNova: true }]))
+    expect(d.html).toContain('Texto da página do Bizu')
+    expect(d.html).toContain('@font-face')
+    expect(d.segmentos.length).toBeGreaterThan(0)
+  })
+
+  it('erros: devolve o documento do caderno', async () => {
+    const s = await abrir()
+    const disciplinas = await valor<{ id: string; topicos: { id: string }[] }[]>(s.chamar(CANAIS.editalProgresso, []))
+    await valor(s.chamar(CANAIS.erroRegistrar, [{ disciplinaId: disciplinas[0]!.id, topicoId: disciplinas[0]!.topicos[0]!.id, motivo: 'confundi', enunciado: 'Enunciado do erro anotado', respostaCerta: 'C', anotacao: '' }]))
+    const d = await valor<{ html: string }>(s.chamar(INTERNOS.erros, [disciplinas[0]!.id, null]))
+    expect(d.html).toContain('Enunciado do erro anotado')
+  })
+
+  it('os canais internos não aparecem em ApiPf nem respondem a quem não existe', async () => {
+    const s = await abrir()
+    expect(await s.chamar('web:nada', [])).toMatchObject({ ok: false })
+  })
 })

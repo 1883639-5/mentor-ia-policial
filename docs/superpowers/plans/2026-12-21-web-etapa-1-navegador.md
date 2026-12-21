@@ -360,10 +360,10 @@ export function paginaDeImpressao(d: Documento): string
 export function imprimir(d: Documento): Promise<void>
 ```
 
-- [ ] **Passo 1: testes que falham.** `paginaDeImpressao` põe no HTML `@page { size: A4; margin: 0.65in 0.71in 0.75in }`, o rodapé em `@bottom-left` e o número da página em `@bottom-right`; matéria chamada `</style><script>` não sai do bloco de estilo. Em `sessao.test.ts`: `INTERNOS.cards` importa um CSV para a matéria escolhida e um JSON pela matéria de dentro do arquivo; `INTERNOS.bizu` devolve `html` com o texto da página.
-- [ ] **Passo 2: implementar.** O seletor de arquivo abre na página, antes de qualquer `await`, porque o navegador exige o clique. Foto que não abre: `Não consegui abrir essa imagem. Use um arquivo PNG ou JPG.` `imprimir` usa um `iframe` escondido com `srcdoc` e `sandbox="allow-same-origin allow-modals"`, espera as fontes, chama `print()` e se remove no `afterprint`; o título da página vira o nome do arquivo durante a impressão. As fontes entram no Worker por `import()` só na hora de exportar.
-- [ ] **Passo 3: telas**, conforme a prévia: `Cards` com a lista **Matéria dos arquivos CSV** quando `pastas` é `false`; `SalvarEm` dá lugar à frase da impressão; o botão não exige pasta; sem o aviso "PDF salvo em".
-- [ ] **Passo 4:** testes; conferir foto, CSV, JSON e os dois PDFs no Chrome; fumaça do Windows; commit: `Foto, flashcards e PDF pelo navegador (web, tarefa 8)`.
+- [x] **Passo 1: testes que falham.** `paginaDeImpressao` põe no HTML `@page { size: A4; margin: 0.65in 0.71in 0.75in }`, o rodapé em `@bottom-left` e o número da página em `@bottom-right`; matéria chamada `</style><script>` não sai do bloco de estilo. Em `sessao.test.ts`: `INTERNOS.cards` importa um CSV para a matéria escolhida e um JSON pela matéria de dentro do arquivo; `INTERNOS.bizu` devolve `html` com o texto da página.
+- [x] **Passo 2: implementar.** O seletor de arquivo abre na página, antes de qualquer `await`, porque o navegador exige o clique. Foto que não abre: `Não consegui abrir essa imagem. Use um arquivo PNG ou JPG.` `imprimir` usa um `iframe` escondido com `srcdoc` e `sandbox="allow-same-origin allow-modals"`, espera as fontes, chama `print()` e se remove no `afterprint`; o título da página vira o nome do arquivo durante a impressão. As fontes entram no Worker por `import()` só na hora de exportar.
+- [x] **Passo 3: telas**, conforme a prévia: `Cards` com a lista **Matéria dos arquivos CSV** quando `pastas` é `false`; `SalvarEm` dá lugar à frase da impressão; o botão não exige pasta; sem o aviso "PDF salvo em".
+- [x] **Passo 4:** testes; conferir foto, CSV, JSON e os dois PDFs no Chrome; fumaça do Windows; commit: `Foto, flashcards e PDF pelo navegador (web, tarefa 8)`.
 
 ### Tarefa 9: De onde vem o peso de cada matéria
 

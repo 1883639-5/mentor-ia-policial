@@ -252,6 +252,9 @@ export type Onboarding = {
 
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
+/** Canais que só a web usa, atendidos pela sessão do Worker e fora de `ApiPf`: a página escolhe o arquivo e manda o conteúdo. */
+export const INTERNOS = { foto: 'web:foto', cards: 'web:cards', bizu: 'web:bizu-doc', erros: 'web:erros-doc' } as const
+
 /** O que existe só em um dos apps. As telas leem daqui o que mostrar; nenhuma pergunta "é web?". */
 export type Recursos = {
   /** Materiais, busca nos PDFs e caderno em .docx */
@@ -317,7 +320,8 @@ export type ApiPf = {
   cardEditar(id: string, alt: AlteracaoCard): Promise<Resposta<null>>
   cardStatus(id: string, status: 'ativo' | 'suspenso'): Promise<Resposta<null>>
   cardExcluir(id: string): Promise<Resposta<null>>
-  flashcardsImportar(): Promise<Resposta<{ pasta: string; resultados: ResultadoImportacao[] }>>
+  /** `disciplinaId`: a matéria dos CSVs escolhidos. Só a web usa; o Windows lê as pastas e ignora o argumento. */
+  flashcardsImportar(disciplinaId?: string | null): Promise<Resposta<{ pasta: string; resultados: ResultadoImportacao[] }>>
   flashcardsPasta(): Promise<Resposta<string | null>>
   editalProgresso(): Promise<Resposta<DisciplinaEdital[]>>
   mudancasNivel(): Promise<Resposta<MudancaNivel[]>>

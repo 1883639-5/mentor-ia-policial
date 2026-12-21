@@ -1,11 +1,12 @@
 // SPEC 4.8 — escolher o que vai no PDF do Bizu e para onde (prévia b4).
-import { Download } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { Bizu } from '../../../../shared/canais'
 import { segmentosDoPdfBizu } from '../../../../shared/pdf-nomes'
 import { pf } from '../../api'
 import { useEstado } from '../../estado'
 import { usePerfis } from '../../perfil'
+import { recursos } from '../../recursos'
 import { Modal } from '../modal'
 import { SalvarEm } from '../salvar-em'
 import { Botao } from '../ui'
@@ -34,7 +35,7 @@ export function ExportarBizu({ topicoId, onFechar }: { topicoId: string; onFecha
     setGerando(true)
     try {
       const { arquivo } = await pf('bizuExportarPdf', topicoId, { paginas: marcadas, folhaNova })
-      avisar('ok', `PDF salvo em ${arquivo}`)
+      if (arquivo) avisar('ok', `PDF salvo em ${arquivo}`)
       onFechar()
     } catch (e) {
       avisar('erro', (e as Error).message)
@@ -73,8 +74,8 @@ export function ExportarBizu({ topicoId, onFechar }: { topicoId: string; onFecha
       )}
       <div className="flex justify-end gap-2">
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao variante="primario" disabled={!pasta || !marcadas.length || gerando} onClick={() => void exportar()}>
-          <Download size={15} aria-hidden /> {gerando ? 'Gerando…' : 'Exportar PDF'}
+        <Botao variante="primario" disabled={(recursos().pastas && !pasta) || !marcadas.length || gerando} onClick={() => void exportar()}>
+          {recursos().pastas ? <Download size={15} aria-hidden /> : <Printer size={15} aria-hidden />} {gerando ? 'Gerando…' : recursos().pastas ? 'Exportar PDF' : 'Abrir impressão'}
         </Botao>
       </div>
     </Modal>

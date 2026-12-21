@@ -9,6 +9,7 @@ import { Modal } from '../componentes/modal'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { usePerfis } from '../perfil'
+import { recursos } from '../recursos'
 import { bancaDoCertoOuErrado } from '../textos'
 
 const LIMITE = 100
@@ -94,6 +95,9 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
   const [pasta, setPasta] = useState<string | null>(null)
   const [importacao, setImportacao] = useState<ResultadoImportacao[] | null>(null)
   const [importando, setImportando] = useState(false)
+  // sem pastas (web), a pessoa escolhe os arquivos e a matéria dos CSVs
+  const dePastas = recursos().pastas
+  const [materiaDosCsv, setMateriaDosCsv] = useState('')
   const [editando, setEditando] = useState<Card | null>(null)
 
   const ler = useCallback(
@@ -104,7 +108,9 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
     [status, disciplinaId, busca, avisar]
   )
   useEffect(() => void ler(), [ler])
-  useEffect(() => void pf('flashcardsPasta').then(setPasta).catch(() => undefined), [])
+  useEffect(() => {
+    if (dePastas) void pf('flashcardsPasta').then(setPasta).catch(() => undefined)
+  }, [dePastas])
 
   const mudou = () => void Promise.all([ler(), aoMudar()])
 
@@ -117,8 +123,10 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
 
   const importar = () => {
     setImportando(true)
-    void pf('flashcardsImportar')
+    void pf('flashcardsImportar', materiaDosCsv || null)
       .then((r) => {
+        // a pessoa fechou o seletor sem escolher nada
+        if (!dePastas && !r.resultados.length) return
         setImportacao(r.resultados)
         setPasta(r.pasta)
         const novos = r.resultados.reduce((a, x) => a + x.novos, 0)
@@ -205,12 +213,29 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
       <aside className="flex flex-col gap-3.5">
         <Cartao aria-label="Importação" className="flex flex-col gap-2.5 px-[18px] py-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="m-0 font-titulo text-[15px] font-bold">Importar CSVs</h2>
+            <h2 className="m-0 font-titulo text-[15px] font-bold">{dePastas ? 'Importar CSVs' : 'Importar flashcards'}</h2>
             <Botao variante="primario" tamanho="sm" disabled={importando} onClick={importar}>
-              {importando ? 'Importando…' : 'Importar'}
+              {importando ? 'Importando…' : dePastas ? 'Importar' : 'Escolher arquivos'}
             </Botao>
           </div>
-          <span className={cx('num text-[11px] break-all text-mu', !pasta && 'font-sans text-[13px]')}>{pasta ?? 'Escolha a pasta de materiais em Configurações.'}</span>
+          {dePastas ? (
+            <span className={cx('num text-[11px] break-all text-mu', !pasta && 'font-sans text-[13px]')}>{pasta ?? 'Escolha a pasta de materiais em Configurações.'}</span>
+          ) : (
+            <>
+              <label className="flex flex-col gap-1 text-xs text-mu">
+                Matéria dos arquivos CSV
+                <select value={materiaDosCsv} onChange={(e) => setMateriaDosCsv(e.target.value)} className={cx(campoBase, 'h-8 text-[13px]')}>
+                  <option value="">Escolha</option>
+                  {disciplinas.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="m-0 text-xs leading-normal text-mu">Aceita .csv e .json. O .json já traz a matéria dentro dele.</p>
+            </>
+          )}
           {importacao && (
             <div role="status" aria-label="Resultado da importação" className="flex flex-col gap-2">
               {importacao.length === 0 && <span className="border-t border-bd pt-2 text-[13px] text-mu">Nenhum arquivo .csv ou .json na pasta.</span>}
