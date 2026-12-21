@@ -1,4 +1,4 @@
-// SPEC 6.19 / 4.10 — Avaliação quinzenal do Coruja e o histórico (prévia aprovada em docs/design/previas/avaliacao).
+// SPEC 6.19 / 4.10 — Avaliação do cronograma do Coruja e o histórico (prévia aprovada em docs/design/previas/avaliacao).
 import { NOMES_CAUSAS, NOMES_TOM, chaveDoAssunto, formatarNumero, horasTexto, somarDias } from '@pf/core-engine'
 import { Check, RotateCw } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'

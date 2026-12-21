@@ -65,7 +65,7 @@ const porData = (itens: ItemMeta[]): Map<string, ItemMeta[]> => {
 }
 
 describe('6.4 ordem do dia gerado', () => {
-  it('EX-38: com 4 matérias e 4 blocos por dia, nenhuma matéria reaparece depois de outra', () => {
+  it('EX-70: com 4 matérias e 4 blocos por dia, nenhuma matéria reaparece depois de outra', () => {
     const r = { id: 'r', disciplinaId: 'a', topicoId: null, nivel: 'leve' as const, duracaoMin: 15, expiresAt: '2026-12-24T02:00:00.000Z' }
     const m = gerarMeta(entrada({ reforcos: [r] }))
     const dias = porData(m.itens)
@@ -102,7 +102,7 @@ const cron = (extra: Partial<EntradaCronograma> = {}): EntradaCronograma => ({
 })
 
 describe('6.16 trechos de 7 dias', () => {
-  it('EX-39: 20 dias viram trechos de 7, 7 e 6', () => {
+  it('EX-71: 20 dias viram trechos de 7, 7 e 6', () => {
     expect(trechosDoCronograma('2026-12-20', '2027-01-08')).toEqual([
       { inicio: '2026-12-20', fim: '2026-12-26' },
       { inicio: '2026-12-27', fim: '2027-01-02' },
@@ -113,7 +113,7 @@ describe('6.16 trechos de 7 dias', () => {
     expect(trechoDe('2026-12-20', '2027-01-08', '2026-12-19')).toBeNull()
   })
 
-  it('EX-40: cadeia de pré-requisitos atravessa os trechos sem repetir estudo', () => {
+  it('EX-72: cadeia de pré-requisitos atravessa os trechos sem repetir estudo', () => {
     const topicos = [top('t1', 'a', 1), top('t2', 'a', 2, { prereqs: ['t1'] }), top('t3', 'a', 3, { prereqs: ['t2'] })]
     // 1 bloco em cada domingo: cada trecho só tem lugar para um tópico
     const c = gerarCronograma(cron({ topicos, inicioUso: '2026-12-27', disponibilidade: [0, 0, 0, 0, 0, 0, 75] }))

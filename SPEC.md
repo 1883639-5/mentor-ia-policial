@@ -37,13 +37,13 @@ Data desta versão: 2026-12-14.
 
 App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o concurso de **Agente da Polícia Federal (Cebraspe)**. Ele:
 
-1. monta a **meta semanal** a partir do edital, do seu nível em cada disciplina e das suas horas disponíveis;
+1. monta o **cronograma de estudo** (de 7 a 30 dias) a partir do edital, do seu nível em cada disciplina e das suas horas disponíveis;
 2. registra **baterias de questões** e **simulados** com a nota líquida Cebraspe e as 6 causas de erro;
 3. gera **reforços com prazo de validade** quando o desempenho fica abaixo da régua;
 4. detecta **falso domínio**, ativa o **Modo Atraso** e impede estudar um tópico antes do pré-requisito (**trava didática**);
 5. tem uma **Arena de flashcards** com FSRS;
 6. indexa os materiais em `<pasta de materiais>` para busca e para a IA;
-7. fala com você pelo personagem **Inspetor Coruja**: avaliação quinzenal, recados no Briefing e notificações;
+7. fala com você pelo personagem **Inspetor Coruja**: avaliação do cronograma, recados no Briefing e notificações;
 8. permite pedir ao Claude Code (Haiku) os **5 relatórios** da mentoria.
 
 **Fora do escopo:** uso por outras pessoas, sincronização em nuvem, app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
@@ -66,6 +66,9 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | Reforço | Tarefa curta (15–30 min) com prazo, criada por desempenho abaixo da régua |
 | Aprofundamento | Tarefa opcional de 30 min, usada para preencher sobras |
 | Dia de estudo | Data no fuso `America/Sao_Paulo` |
+| Cronograma | Período de 7 a 30 dias corridos, a partir do dia em que é criado, com os cards de cada dia; antes era a "meta da semana" (6.4, 6.16) |
+| Trecho | Pedaço de até 7 dias do cronograma, a unidade em que o motor gera os cards (6.4) |
+| Semana | De domingo a sábado, em todo o app (o dia da semana continua gravado de 0 = segunda a 6 = domingo) |
 
 ---
 
@@ -143,7 +146,7 @@ Gerenciador: **pnpm workspaces**. Node LTS atual. Testes: **Vitest**.
 ### 4.1 Onboarding
 - Qual concurso (o perfil, `docs/plano-perfis.md`), com o aviso de que o app é independente. Os itens abaixo valem para cada perfil.
 - Nível declarado (1–4) por disciplina.
-- Minutos disponíveis por dia da semana (seg–dom). As horas semanais **são a soma** desses minutos.
+- Minutos disponíveis por dia da semana (a tela mostra de domingo a sábado; a gravação continua de 0 = segunda a 6 = domingo, sem migração). As horas semanais **são a soma** desses minutos.
 - Pasta de materiais e pasta de backup.
 - Régua (padrão 60%).
 
@@ -161,12 +164,16 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - Meta de usabilidade: registrar uma bateria em até 15 segundos (atalhos de teclado, último tópico pré-selecionado).
 - Mostra na hora a Calculadora Cebraspe (6.1).
 - **Tipo de estudo:** o cronômetro pede o tipo (Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço; padrão Questões). Questões e Teste marcam "Ao concluir, abrir o registro de bateria"; a pessoa pode mudar a caixa, e o tipo escolhido é o gravado. Aberto a partir de um card, o cronômetro vem com o tipo do card. O lançamento manual oferece os mesmos, menos Questões (padrão Teoria). **Reforço** lista os reforços abertos da matéria e abate o escolhido (6.15); sem reforço aberto, fica desligado.
+- **Cor do tipo:** o tipo gravado também dá a cor da entrada no calendário (4.4, Seção 8). O lançamento manual entra no tempo do dia e do cronograma, na data em que aconteceu.
 - **Palavra do Coruja:** cartão abaixo de "Sessão de hoje" com uma frase ou um versículo (Bíblia Livre, com a referência; crédito na Ajuda). Muda quando a tela abre e quando entra um registro no dia, nunca com o relógio correndo. Em Configurações › Aparência dá para desligar os versículos.
 
-### 4.4 Meta semanal e calendário
-- Gerada toda segunda-feira (ou sob demanda) pela regra 6.4.
-- Grade de 7 dias com arrastar e soltar (`@dnd-kit/core`), bandeja lateral com itens não alocados.
-- Trava didática (6.5) ao soltar.
+### 4.4 Cronograma de estudo e calendário
+Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da semana" é o **Cronograma de estudo** (menu, título e textos), com duração de **7 a 30 dias** (padrão 7), definida no passo **Período** do assistente de planejamento e mudada depois pelo botão **Duração** (6.16). Os dias depois do fim aparecem vazios, com "o próximo é montado em DD/MM".
+- **Três visões:** **Mês**, **Semana** e **Dia**, com Anterior, Próximo e Hoje, mais a lista por **Prioridades**. A visão escolhida é lembrada por concurso (`localStorage`). A semana vai de domingo a sábado. O Mês mostra os dias com as entradas coloridas por tipo, a matéria abreviada e, no que não couber, "+N"; os dias do cronograma atual têm uma barra que marca o período, e hoje tem borda. A Semana é a grade de 7 colunas; o Dia é a lista na ordem, com matéria, assunto, tipo, previsto, feito e placar.
+- **Histórico:** o passado nunca some; vai até o primeiro dia estudado (o mês anterior aparece no Mês). Fica levemente esmaecido, com ✓ no que foi feito, e o clique abre o que foi estudado, inclusive lançamento manual, cronômetro avulso, bateria e simulado fora do programado. Programado e não feito aparece como **não cumprido** (borda tracejada âmbar e texto, nunca vermelho). O esmaecido é feito por cor, com contraste mínimo de 4,5:1.
+- **Arrastar** (`@dnd-kit/core`) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
+- **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
+- **Encerrar e começar outro** vale na hora; o encerrado só é avaliado se durou 7 dias ou mais (6.19).
 - Modo Atraso (6.6) ativado automaticamente.
 
 ### 4.5 Reforços
@@ -195,12 +202,12 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - Árvore do edital com % concluído por tópico e disciplina (6.10).
 
 ### 4.9 Painéis
-Desempenho (AL por disciplina e bloco ao longo do tempo), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
+Desempenho (AL por disciplina e bloco ao longo do tempo, por semana fechada de domingo a sábado), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
 
-A aba Jornada tem o quadro **Tempo por tipo de estudo**: horas e % por tipo, na semana (segunda a domingo), no mês ou desde o começo. Simulado e Arena têm linha própria, e o que não tem tipo aparece como "Sem tipo".
+A aba Jornada tem o quadro **Tempo por tipo de estudo**: horas e % por tipo, no cronograma atual, no mês ou desde o começo. Simulado e Arena têm linha própria, e o que não tem tipo aparece como "Sem tipo".
 
-### 4.10 Avaliação quinzenal
-Regra em 6.19. O Briefing avisa até a avaliação ser lida e mostra o andamento dos compromissos; **Painéis › Avaliações** guarda o histórico com o tom de cada uma; o `Ctrl+K` abre a mais recente.
+### 4.10 Avaliação do cronograma
+Antes quinzenal; regra em 6.19. O Briefing avisa até a avaliação ser lida e mostra o andamento dos compromissos; **Painéis › Avaliações** guarda o histórico com o tom de cada uma; o `Ctrl+K` abre a mais recente.
 
 ### 4.11 Relatórios de IA
 Os 5 relatórios (Seção 9.4), gerados no Claude Code e gravados no app pela ferramenta `save_report`. O app lista e exibe; não gera.
@@ -218,7 +225,7 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 **PDF:** botão "Exportar PDF" na página. Escolhe-se uma matéria (separada por assunto, na ordem do edital, com os erros sem assunto no fim) ou um assunto dela; o filtro de motivo não vale para o PDF. Cada erro traz motivo, dia, enunciado, resposta certa e anotação, o mais recente primeiro, e não é cortado entre duas folhas quando cabe numa. Cabeçalho e destino como no PDF do Bizu (4.8), em `<pasta dos PDFs>/<sigla - cargo>/Caderno de erros/<matéria>.pdf` ou `<matéria> - <assunto>.pdf`.
 
 ### 4.14 Mentor Coruja: três níveis
-Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação da quinzena, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir da segunda-feira seguinte (6.23).
+Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
 Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só no computador), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
@@ -347,9 +354,9 @@ Não dispara de novo para as mesmas duas baterias.
 - **EX-09** Mesmo caso, mas a bateria 2 teve `revisei antes = sim` → **não** dispara.
 - **EX-10** Efetivo 3, declarado 4. Últimas três baterias com AL 72%, 80%, 70% → efetivo volta para **4**.
 
-### 6.4 Geração da Meta Semanal
+### 6.4 Geração do cronograma
 
-Semana = segunda a domingo. Entradas: minutos por dia (`disp[dia]`), disciplinas com w e ℓ efetivo, reforços abertos, tópicos e grafo.
+O cronograma tem de 7 a 30 dias (6.16) e é gerado em **trechos de 7 dias** (o último pode ser menor; `trechosDoCronograma`). Cada trecho roda os passos abaixo considerando como já programado o que os anteriores programaram; por isso "1 revisão por matéria" e "1 teste" valem **por trecho**. Refazer só troca o que é de hoje em diante; card pendente de dia passado fica como histórico "não cumprido". A semana do app vai de domingo a sábado, mas a regra é a mesma para qualquer dia de início. Entradas: minutos por dia (`disp[dia]`), disciplinas com w e ℓ efetivo, reforços abertos, tópicos e grafo.
 
 **Passo 1 — capacidade por dia**
 ```
@@ -380,12 +387,14 @@ Empate de resto: maior w primeiro; persistindo, ordem alfabética do id.
 
 **Passo 6 — alocar nos dias.** Percorre os blocos intercalando disciplinas (a de maior n(d) primeiro) e coloca cada um no primeiro dia com bloco livre, respeitando: máximo 2 blocos da mesma disciplina por dia; Teoria/Mapeamento de um tópico antes das Questões dele; pré-requisito antes do dependente (6.5). O que não couber fica na bandeja lateral.
 
+**Passo 7 — matéria em sequência no dia.** Num mesmo dia, os cards de uma matéria ficam juntos (Teoria e depois Questões de Informática, por exemplo); depois de passar para outra matéria, ela não volta. O reforço fica junto dos blocos da mesma matéria, e a matéria com reforço abre o dia. Vale na geração e ao arrastar: o card solto num dia que já tem a matéria entra logo depois dos dela. Continuam os limites de 2 blocos por matéria por dia e de matérias por dia.
+
 - **EX-11** Disponibilidade: seg–sex 150 min, sáb 270, dom 180 (total 1200 min = 20 h). Reforços abertos: Intenso 30 min (expira terça) e Leve 15 min (expira quinta). Disciplinas (exemplo simplificado com 4): Informática w 0,30 ℓ2; Contabilidade w 0,20 ℓ1; Português w 0,15 ℓ3; Direito w 0,35 ℓ3.
   - Passo 1: seg–sex cap 135 → 2 blocos, sobra 15; sáb cap 255 → 4 blocos, sobra 15; dom cap 165 → 2 blocos, sobra 45.
   - Passo 2: Intenso (30) não cabe em sobra até terça → segunda perde 1 bloco (seg: 1 bloco, sobra 75) → Intenso na segunda (sobra 45). Leve (15) → segunda (sobra 30).
   - Passo 3: aprofundamento na segunda (sobra 30) e no domingo (sobra 45).
   - Passo 4: n = 1+2+2+2+2+4+2 = **15**. s: Inf 0,375; Cont 0,300; Port 0,150; Dir 0,350; Σ = 1,175. q: Inf 4,787; Cont 3,830; Port 1,915; Dir 4,468. Pisos 4+3+1+4 = 12; os 3 restantes vão para os maiores restos (Port 0,915; Cont 0,830; Inf 0,787) → **Inf 5, Cont 4, Port 2, Dir 4**.
-  - Conferência da segunda: 15 (Arena) + 60 (bloco) + 30 (Intenso) + 15 (Leve) + 30 (aprofundamento) = 150 ✓.
+  - Conferência da segunda (o exemplo é de um trecho que começa na segunda): 15 (Arena) + 60 (bloco) + 30 (Intenso) + 15 (Leve) + 30 (aprofundamento) = 150 ✓.
 
 ### 6.5 Trava didática
 
@@ -403,8 +412,8 @@ Ao bloquear: o card volta à posição de origem com animação de "rejeição" 
 
 **Ativação** (avaliada ao abrir o app e a cada conclusão/adiamento):
 ```
-pendente   = Σ duração dos itens não concluídos da semana (vencidos + de hoje em diante)
-capacidade = Σ (disp[dia] − arenaMinDia) de hoje até domingo − minutos já estudados hoje
+pendente   = Σ duração dos itens não concluídos da semana corrente, de domingo a sábado (vencidos + de hoje em diante), somando os atrasados do cronograma
+capacidade = Σ (disp[dia] − arenaMinDia) de hoje até sábado (ou o fim do cronograma, se vier antes) − minutos já estudados hoje
 Ativa se pendente > capacidade.   Desativa quando pendente ≤ capacidade.
 ```
 
@@ -432,7 +441,7 @@ Dispensáveis ficam ocultos e voltam como candidatos na próxima meta. Desempate
 - **Validação:** Σ N das disciplinas de um bloco ≤ itens do bloco; Σ N total ≤ `itensProva`. Disciplina com C + E + B = 0 é ignorada.
 - **Cálculo:** por disciplina, por bloco e no total: C, E, B, L, AL (fórmulas de 6.1).
 - **Gravação:** um `simulados` + uma `study_sessions` por disciplina (`source = simulado`, `simulado_id` preenchido, `revisei antes = não`).
-- **Depois de gravar:** cada disciplina com N ≥ `nMinSimuladoDisciplina` passa pelas regras 6.2 e 6.3 como se fosse uma bateria. Os reforços entram na semana seguinte (prazo contado a partir da segunda-feira).
+- **Depois de gravar:** cada disciplina com N ≥ `nMinSimuladoDisciplina` passa pelas regras 6.2 e 6.3 como se fosse uma bateria. Os reforços entram na semana seguinte (prazo contado a partir do domingo).
 
 - **EX-19** Placar lançado (uma linha por disciplina do edital): Português 10 C / 3 E / 2 B; Direito Administrativo 5 / 2 / 1; Direito Constitucional 5 / 1 / 2; Direito Penal e Processual Penal 4 / 2 / 2; Legislação Especial 3 / 1 / 1; Direitos Humanos 2 / 1 / 1; Raciocínio Lógico 4 / 1 / 1; Estatística 5 / 1 / 0; Informática 18 / 10 / 8; Contabilidade 10 / 6 / 8.
   - Bloco I (as 8 primeiras): C 38, E 12, B 10, N 60 → L **26**, AL 43,3%.
@@ -496,6 +505,8 @@ Prontidão  = 0,4 · cobertura + 0,4 · desempenho + 0,2 · constância
 
 ### 6.13 Jornada e sequência
 
+O mapa do ano e o desafio semanal contam a semana de domingo a sábado.
+
 - Dia conta como estudado se a soma das sessões do dia ≥ 30 min (Arena incluída).
 - Sequência (streak) = dias estudados consecutivos até hoje (hoje ainda não estudado não quebra a sequência até 23:59).
 - Heatmap: valor = minutos do dia.
@@ -544,11 +555,14 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 
 - Uma linha ativa em `planejamentos`: modo (`cronograma` ou `ciclo`), conteúdo (`mentor` ou `livre`), disciplinas ativas, ajustes da volta, volta atual e início. Sem linha, vale o comportamento anterior (cronograma, todas as matérias, ordem do edital).
 - **Matérias**: o usuário marca as que entram. "Começar com N" sugere as N de maior `s(d) = w(d) · fatorNivel(ℓ(d))`, desempate pelo peso e depois pelo id. As demais ficam em espera: saem da meta e do ciclo e mantêm histórico, nível e reforços.
-- **Criar** um planejamento tira os cards pendentes do Mentor da semana e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
+- **Duração**: de 7 a 30 dias corridos (`diasCronograma`, padrão 7), escolhida no passo **Período** do assistente (atalhos 7, 15, 20 e 30, ou outro valor). O cronograma começa no dia em que é criado (`weekly_metas.week_start`) e termina em `fim`. Ao terminar, na primeira abertura do app, gera-se a avaliação do que fechou (6.19) e depois o próximo, com a mesma duração, a partir de hoje; se a pessoa ficou dias sem abrir, o intervalo fica sem programação. **Mudar a duração** vale a partir do próximo; **Encerrar e começar outro** vale na hora, e o encerrado só é avaliado se durou 7 dias ou mais. O que era a meta semanal em curso na atualização continua até o seu domingo (`legado`).
+- **Criar** um planejamento tira os cards pendentes do Mentor do cronograma e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
+- EX-71: um cronograma de 20 dias (de 20/12/2026 a 08/01/2027) vira três trechos, de 7, 7 e 6 dias; o trecho de uma data fora do período não existe.
 - EX-23: com 4 de N matérias, são as 4 de maior s(d), e os blocos do 6.4 se distribuem só entre elas.
 
 ### 6.17 Modo Ciclo
 
+- O Ciclo continua: o cronograma define o período, a projeção das sessões vai até o último dia e a avaliação segue esse período; a volta continua independente.
 - **Volta**: `V = Σ máx(0, disponibilidade − Arena)` dos 7 dias. Cada matéria recebe `arredondar_para_30(V · s / Σ s)`, mínimo 30 min, com ajuste manual por matéria (`voltaMin`).
 - A volta vira **sessões de até 60 min intercaladas**: a matéria de maior saldo relativo vai primeiro; empate pela ordem de s(d). Cada sessão é uma linha de `meta_items` com `volta` preenchida, sem `meta_id` e sem data enquanto pendente; a ordem é `day_order`.
 - **Registrar** abate a sessão clicada e, se o tempo passar dela, as próximas da mesma matéria; "Terminei" fecha a sessão mesmo curta; "Parei no meio" deixa o saldo. Ao concluir, o card ganha a data do dia de estudo. Fechadas todas as sessões, `volta_atual` sobe e a volta seguinte é gerada.
@@ -563,17 +577,18 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Incidência**: `topics.incidencia` e `incidencia_fonte` vêm dos dossiês (ex.: "Dossiê Contabilidade, p. 4: macroassunto"); `topics.incidencia_usuario` prevalece e pode ser limpo para voltar ao dossiê. Disciplinas sem dossiê (Constitucional, Administrativo, Penal) ficam sem dado e contam como média.
 - EX-26: Escrituração (alta, não visto), DRE (alta, exige Escrituração), Balanço (média) → Escrituração, DRE, Balanço.
 
-### 6.19 Avaliação quinzenal
+### 6.19 Avaliação do cronograma
 
-- **Quando**: quinzenas de segunda a domingo, contadas da semana do primeiro estudo. A avaliação da última quinzena fechada é gerada na primeira abertura do app; é um retrato (edições posteriores não a mudam), com o botão **Refazer avaliação** para recalcular os mesmos dias.
-- **Desempenho**: atividades feitas e previstas, ignoradas, horas × plano (disponibilidade menos a Arena), frequência, sequência, acerto líquido e variação, metas semanais em dia ou com atraso.
+- **Quando**: sobre os dias do cronograma que fechou (de 7 a 30; `periodoAAvaliar`), na primeira abertura do app depois do fim. A meta semanal em curso na atualização (`legado`) é avaliada do dia seguinte à última avaliação até o seu fim, no máximo nos últimos 30 dias. Cronograma com menos de 7 dias não é avaliado. A avaliação do último cronograma fechado é gerada na primeira abertura do app; é um retrato (edições posteriores não a mudam), com o botão **Refazer avaliação** para recalcular os mesmos dias.
+- **Desempenho**: atividades feitas e previstas, ignoradas, horas × plano (disponibilidade menos a Arena, somada dia a dia), frequência, sequência, acerto líquido e variação, trechos de 7 dias em dia ou com atraso. Períodos de tamanhos diferentes só se comparam por dia ("3h10 por dia, contra 2h40").
 - **Assuntos**: acerto < 60% crítico, < 70% atenção, < 80% ajuste fino, ≥ 80% com 20 questões ou mais é destaque; menos de 10 questões é amostra pequena, sem cor. Cada um traz o pior tópico (5 questões ou mais).
 - **Padrão de erros**: com 5 erradas ou mais numa matéria e uma causa acima de 40%, a contramedida da causa; o mesmo erro 3 vezes num tópico é apontado.
 - **Eficiência**: minutos reais sobre previstos por tipo; acima de 1,3 gera orientação de duração; questões abaixo de 25% do tempo, orientação de 30%.
-- **Ritmo**: tópicos vistos por semana nas últimas 4 e previsão do fim da primeira passada contra a data das Configurações (padrão 31/12/2027). No Ciclo, voltas fechadas na quinzena e andamento da atual.
+- **Ritmo**: tópicos vistos por semana nas últimas 4 e previsão do fim da primeira passada contra a data das Configurações (padrão 31/12/2027). No Ciclo, voltas fechadas no cronograma e andamento da atual.
 - **Tom** (pelas regras, nunca escolhido): **Alerta** com horas < 70% do plano, acerto caindo 5 pontos ou reforço vencido; **Bronca** no terceiro alerta seguido, com frequência < 50% ou com a maioria de 3 ou mais compromissos sem cumprir; **Reconhecimento** com frequência ≥ 85% e horas ≥ 90%; senão **Ajuste**. O contexto pessoal só entra no texto nos dois tons calmos.
-- **Orientações e compromissos**: de 3 a 7 por avaliação, cada uma com um número conferido na seguinte (✓ cumprido, ◐ a partir de 70%, ✕). As de acerto têm **Pôr na semana**, assim como qualquer assunto para revisão.
+- **Orientações e compromissos**: de 3 a 7 por avaliação, cada uma com um número conferido na seguinte (✓ cumprido, ◐ a partir de 70%, ✕). As de acerto têm **Pôr no cronograma**, assim como qualquer assunto para revisão. Cada compromisso guarda os dias do cronograma em que vale e de horas ou de dias é medido na proporção dos dias que o período teve (`alvoProporcional`). O alvo de horas do próximo cronograma é o ritmo por dia medido + 20%, vezes os dias do próximo, arredondado a 30 min e limitado ao plano dele (EX-74).
 - **Texto**: montado no próprio app com um banco de frases, sem IA; o relatório com IA fica para a Fase 5.
+- EX-73: um cronograma de 20 dias avalia exatamente os 20, com o plano somado dia a dia. EX-74: 10 h em 10 dias e o próximo de 20 → alvo de **24 h** (nunca acima do plano do próximo).
 - EX-27: 13 de 14 dias → frequência 93%, tom conforme as horas × plano. EX-28: Informática 50% em 24 → crítico com o pior tópico; Português 75% em 8 → amostra pequena. EX-29: 7 de 12 erradas por falta de atenção → contramedida de ler o comando. EX-30: mapeamento de 60 levando 95 → 1,6 vez e orientação de parar em 60 min. EX-31: compromisso de 32 h com 27 h → parcial (84%); com 18 h → não cumprido. EX-32: duas avaliações em Alerta → a terceira, ainda em alerta, é Bronca. EX-33: 120 tópicos a 6 por semana, em 15/12/2026 → fecham em maio/2027; a 2 por semana passam de dez/2027 e a orientação pede 2,3 por semana.
 
 ### 6.20 Blocos do planejamento
@@ -645,7 +660,7 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 - **EX-58** Tópico alto sem fonte do dossiê: tema = título do tópico, sem fonte.
 
 ### 6.23 Níveis de mentoria
-`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. A troca grava `nivelMentorProximo` e vale na segunda-feira seguinte.
+`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. A troca grava `nivelMentorProximo` e vale no domingo seguinte.
 
 | | Fácil | Médio | Difícil |
 |---|---|---|---|
@@ -685,7 +700,7 @@ Oito trilhas com cinco níveis; cada nível vale uma **divisa** (40 no total). O
 - **EX-64** Com o nível 2 de Questões já gravado e 1.600 questões: a única divisa nova é Questões 3. Se o histórico for apagado e o total cair, as divisas gravadas ficam.
 
 ### 6.25 Desafios do Coruja
-Um por semana e por concurso, a partir da segunda-feira, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brasão.
+Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brasão.
 
 1. **Candidatos**, só os que atacam um ponto fraco dos últimos 28 dias:
 
@@ -726,7 +741,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `bizu_paginas` | `id`, `topic_id`, `ordem`, `titulo` (vazio = "Página N"), `conteudo_json` (documento do editor, 4.8), `texto` (texto puro, para a busca) |
 | `topic_prereqs` | `topic_id`, `prereq_id` (PK composta) |
 | `availability` | `weekday` (0=seg … 6=dom), `minutos` |
-| `weekly_metas` | `id`, `week_start`, `gerada_em`, `modo_atraso` |
+| `weekly_metas` | `id`, `week_start` (início do cronograma), `fim` (último dia), `legado` (meta de segunda a domingo, de antes dos cronogramas), `gerada_em`, `modo_atraso` |
 | `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md` (só texto antigo de bloco sem assunto, 4.8), `is_favorite`, `tags_json`, `origem_session_id` |
 | `study_sessions` | `id`, `source` (cronometro/manual/simulado/arena), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `tipo` (tipo de estudo, 4.3; pode ser nulo), `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
 | `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
@@ -764,6 +779,7 @@ Direção **Divisa** (a partir da 0.7.0; prévia em `docs/design/previas/redesig
 | `--gold-tx` | `#d6a456` | `#77500f` | `#a3bbd6` | `#1f3a5f` | A cor escolhida em texto e no foco |
 | `--al` | `#b5504a` | `#9f3530` | `#ab5543` | `#a3402f` | Tijolo: reforço, prazo, atraso, erro e abaixo da régua |
 
+- **Cores por tipo de estudo** (4.4): `--teoria`, `--questoes`, `--mapeamento`, `--lei` e `--revisao` (escuro `#79a9f2`, `#5fd0e0`, `#cdb4f7`, `#e0b04a`, `#ee86c6`; claro `#1b5cae`, `#0a6475`, `#50259a`, `#7a5200`, `#a02678`), iguais nas duas cores de destaque. Teste e Simulado usam o texto normal; Estudo livre, Arena, Sem tipo, SOS e Aprofundamento, o cinza de apoio; **só o Reforço usa o tijolo `--al`**. Entrada e legenda usam as classes `.tipo-<id>` (cor do texto e da marca em 14% sobre o cartão); o passado esmaecido mistura a cor a 6% do fundo, sem `opacity`. O teste `tipos-estudo.test.ts` mede o contraste (≥ 4,5:1) nos quatro temas.
 - **Sem verde, sem neon:** "feito", "certo" e "acima da régua" usam a cor escolhida ou o texto normal, com visto ou palavra ao lado. O nome `--gold` ficou por história: é a cor escolhida, qualquer que seja. `--ok*` e `--fed*` continuam existindo e apontam para ela ou para neutros.
 - **Contraste:** todo texto passa de 4,5:1 (WCAG AA) nas duas cores e nos dois temas; o teste de fumaça mede em cada tela que captura.
 - Cor nunca é o único sinal: reforço expirando também tem ícone e texto ("expira em 14 h").

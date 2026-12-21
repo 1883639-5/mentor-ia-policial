@@ -48,7 +48,7 @@ const base = (p: Partial<EntradaAvaliacao> = {}): EntradaAvaliacao => ({
 describe('SPEC 6.19 — período da avaliação', () => {
   const crono = (inicio: string, fim: string, legado = false) => ({ inicio, fim, legado })
 
-  it('EX-41: um cronograma de 20 dias avalia exatamente os 20', () => {
+  it('EX-73: um cronograma de 20 dias avalia exatamente os 20', () => {
     expect(periodoAAvaliar({ fechado: crono('2026-12-20', '2027-01-08'), ultimaFim: '2026-12-19', primeiroDia: '2026-11-01' })).toEqual({ inicio: '2026-12-20', fim: '2027-01-08' })
   })
 
@@ -72,7 +72,7 @@ describe('SPEC 6.19 — período da avaliação', () => {
 describe('SPEC 6.19 — alvos proporcionais aos dias', () => {
   const horas = { tipo: 'horas' as const, titulo: 't', alvo: 20 * 60, sentido: 'min' as const, unidade: 'min' }
 
-  it('EX-42: 10 h em 10 dias e o próximo de 20 → alvo de 24 h', () => {
+  it('EX-74: 10 h em 10 dias e o próximo de 20 → alvo de 24 h', () => {
     const r = montarAvaliacao(base({ dias: 10, minutos: 600, planoMin: 1000, proximoDias: 20, proximoPlanoMin: 4000 }))
     const o = r.orientacoes.find((x) => x.id === 'horas')!
     expect(o.compromisso).toMatchObject({ alvo: 24 * 60, dias: 20 })

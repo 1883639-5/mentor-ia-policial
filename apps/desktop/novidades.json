@@ -1,5 +1,39 @@
 [
   {
+    "versao": "0.10.0",
+    "data": "2026-12-20",
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "A meta da semana virou o Cronograma de estudo: você escolhe de 7 a 30 dias no assistente de planejamento (padrão 7) e muda depois no botão Duração, ou encerra o atual e começa outro na hora."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Calendário em Mês, Semana e Dia, com o passado esmaecido como histórico: o que você fez aparece com ✓, o que ficou para trás aparece como não cumprido, e dá para abrir um dia passado e ver o que foi estudado."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Cada tipo de estudo tem a sua cor, com legenda, nos quatro temas. O vermelho é só do Reforço."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "Num mesmo dia, as matérias ficam em sequência (teoria e depois questões da mesma matéria) e não voltam depois de outra. Vale ao gerar e ao arrastar."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "A avaliação do Coruja passa a ser feita sobre os dias do cronograma, com os compromissos medidos na proporção dos dias."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "A semana começa no domingo em todo o app. O tempo disponível aparece de domingo a sábado, sem perder o que você já cadastrou, e o nível do mentor e o desafio da semana passam a valer a partir do domingo."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "A meta semanal que estiver em andamento ao atualizar continua até o domingo, e o mês passado já aparece no calendário."
+      }
+    ]
+  },
+  {
     "versao": "0.9.0",
     "data": "2026-12-20",
     "itens": [

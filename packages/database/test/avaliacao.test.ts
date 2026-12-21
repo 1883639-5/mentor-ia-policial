@@ -162,7 +162,7 @@ describe('SPEC 6.19 — avaliação por cronograma', () => {
     compromissos.forEach((c, k) => b.raw.prepare("insert into compromissos (id, avaliacao_id, chave, ordem, compromisso_json, meta_item_id) values (?, 'velha', ?, ?, ?, null)").run(`c${k}`, `k${k}`, k, JSON.stringify(c)))
   }
 
-  it('EX-41: cronograma de 20 dias avalia exatamente os 20, com o plano somado dia a dia', async () => {
+  it('EX-73: cronograma de 20 dias avalia exatamente os 20, com o plano somado dia a dia', async () => {
     await salvarConfig(b, { diasCronograma: 20 })
     await cronograma()
     await tempo(1)

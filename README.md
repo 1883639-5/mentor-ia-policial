@@ -14,7 +14,7 @@
 
 > **🚧 O app ainda não está concluído.** O DelogoCon está em desenvolvimento ativo: telas, regras e textos mudam de uma versão para outra, e pode haver erros. Cada versão nova traz a lista do que mudou na tela **Atualizações** do próprio app. Se achar algo estranho, abra uma [issue](https://github.com/1883639-5/mentor-ia-policial/issues).
 
-O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta a sua semana de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria: o **Inspetor Coruja**, o mascote do app. Funciona no seu computador, **sem internet e sem conta**: seus dados não saem da sua máquina.
+O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta o seu cronograma de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria: o **Inspetor Coruja**, o mascote do app. Funciona no seu computador, **sem internet e sem conta**: seus dados não saem da sua máquina.
 
 O nome vem do sobrenome do autor com o **Con** de Concurso.
 
@@ -42,14 +42,14 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 </p>
 
 **Planejar**
-- **Semana:** gera a meta da semana com blocos de estudo (de 1 h a 3 h), respeitando o seu tempo disponível e o limite de matérias por dia. Você arrasta os cards para mudar o dia.
+- **Cronograma:** monta de 7 a 30 dias de estudo, com blocos de 1 h a 3 h, respeitando o seu tempo disponível e o limite de matérias por dia, com a mesma matéria em sequência no dia. Você vê tudo em **Mês**, **Semana** (de domingo a sábado) ou **Dia**, com uma cor para cada tipo de estudo, e arrasta os cards para mudar o dia. O passado fica, esmaecido, como histórico: o que foi feito com ✓, o que ficou para trás como não cumprido.
 - **Briefing do dia:** abre com o recado do Inspetor Coruja e os blocos de hoje, com **uma divisa para cada bloco**, preenchida quando você conclui. Embaixo, o desafio da semana, um panorama de quatro números, os compromissos da quinzena e os reforços a vencer.
 - **Modo Atraso:** se a semana ficar para trás, separa o que é indispensável do que pode ir para a bandeja.
 - **Edital:** todas as matérias e os tópicos, com a incidência de cada um na prova, vinda dos dossiês estratégicos, e o seu progresso.
 - **Concurso:** uma página que resume a prova: banca, número de itens, duração, o peso de cada matéria e o que mais cai.
 
 <p align="center">
-  <img src="docs/imagens/semana.png" alt="Meta da semana em calendário" width="85%">
+  <img src="docs/imagens/semana.png" alt="Cronograma de estudo em calendário" width="85%">
 </p>
 
 **Estudar e registrar**
@@ -64,7 +64,7 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 </p>
 
 **Bizu: as suas anotações de cada assunto**
-- **Um caderno por tópico do edital**, com quantas páginas você quiser. Dê nome às páginas e arraste para mudar a ordem. Abre pela lâmpada no **Edital**, na **Semana** e no painel do bloco.
+- **Um caderno por tópico do edital**, com quantas páginas você quiser. Dê nome às páginas e arraste para mudar a ordem. Abre pela lâmpada no **Edital**, no **Cronograma** e no painel do bloco.
 - **Editor completo:** título e subtítulo, 4 fontes, tamanho da letra, negrito, itálico, sublinhado, listas, alinhamento (à esquerda, centralizado ou justificado), cores de texto e marca-texto. Salva sozinho enquanto você escreve.
 - **Todos os Bizus num lugar só**, em **Materiais › Bizus**, com filtro por matéria e assunto e busca no texto.
 - **Exportar em PDF:** escolha as páginas e a pasta. Se a pasta for do Google Drive, você estuda pelo celular. Exportar de novo troca a versão antiga.
@@ -102,11 +102,11 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
 **Revisar e acompanhar**
 - **Arena:** flashcards com revisão espaçada, para fixar o que você erra.
 - **Painéis:** desempenho por matéria e por semana, padrão de erros, jornada e comparação com as notas de corte.
-- **Avaliação quinzenal:** a cada duas semanas o Inspetor Coruja avalia o seu desempenho e **compara com a quinzena anterior**: confere, um a um, os compromissos que você assumiu, aponta os assuntos que precisam de revisão e o padrão dos seus erros, e dá o recado, com um tom que muda conforme o resultado (de elogio a bronca).
+- **Avaliação do cronograma:** quando o cronograma termina, o Inspetor Coruja avalia o seu desempenho e **compara com o cronograma anterior**: confere, um a um, os compromissos que você assumiu, aponta os assuntos que precisam de revisão e o padrão dos seus erros, e dá o recado, com um tom que muda conforme o resultado (de elogio a bronca).
 - **Materiais:** busca no texto dos seus PDFs de estudo.
 
 <p align="center">
-  <img src="docs/imagens/avaliacao.png" alt="Avaliação da quinzena pelo Inspetor Coruja, com os compromissos da quinzena anterior" width="85%">
+  <img src="docs/imagens/avaliacao.png" alt="Avaliação do cronograma pelo Inspetor Coruja, com os compromissos do cronograma anterior" width="85%">
 </p>
 
 <p align="center">

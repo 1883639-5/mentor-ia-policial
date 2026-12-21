@@ -495,3 +495,17 @@ Desenho em `docs/superpowers/specs/2026-12-19-cronograma-calendario-design.md` (
 - **Cronômetro de um card** — vem com o tipo do card (reforço leva o próprio card), também pela "Iniciar missão".
 - **Reforço** — registro parcial pelo mesmo caminho do card (6.15), inclusive quando vem pela bateria: só conclui se o tempo cobrir o que falta. Reforço vencido é recusado, mesmo antes de a verificação de prazos marcá-lo, e o tempo continua no cronômetro.
 - **Versículos** — Bíblia Livre (eBible `porbr2018`, CC BY 3.0 Brasil), copiados das páginas e conferidos um a um. Ficam com a pontuação da fonte; saíram só notas, referências cruzadas e os espaços em volta das palavras em itálico, e Mateus 22:37-39 ganhou o fecha-aspas. A escolha de desligá-los é da pessoa e acompanha a troca de concurso.
+
+## Cronograma de estudo e calendário (etapa B, 0.10.0, 2026-12-20)
+
+Desenho em `docs/superpowers/specs/2026-12-19-cronograma-calendario-design.md`, plano em `docs/superpowers/plans/2026-12-20-etapa-b-cronograma-calendario.md`, prévia aprovada em `docs/design/previas/cronograma/`. SPEC 1.1, 4.3, 4.4, 4.9, 4.10, 6.4 a 6.6, 6.8, 6.13, 6.16 a 6.20, 6.23, 7 e 8.
+
+- **Nomes internos ficam.** `weekly_metas`, `lerSemana`, `metaRegerar`, a tela `semana` e o canal de IPC mantêm o nome; só os textos visíveis mudaram para "Cronograma". Trocar nomes internos pediria migração e mexeria em canais e testes sem ganho para a pessoa.
+- **Semana de domingo a sábado sem migrar a disponibilidade.** O índice gravado segue 0 = segunda … 6 = domingo; a tela ordena com `paraOrdemDaTela` e grava com `paraIndice` (testes no core). A meta semanal em curso na atualização ganhou `legado = 1` e continua até o seu fim.
+- **Cronograma em trechos de 7 dias.** O motor semanal é reaproveitado por trecho, e cada trecho vê o que os anteriores programaram. "1 revisão por matéria" e "1 teste" passaram a valer por trecho; é a escolha que não muda o resultado de quem fica nos 7 dias padrão.
+- **Matéria em sequência no dia.** Vale na geração e ao arrastar; o reforço fica junto da matéria e a matéria com reforço abre o dia.
+- **Avaliação por dias do cronograma.** Alvos de horas e de dias são proporcionais aos dias do período; horas de períodos diferentes só se comparam por dia (`comparacaoPorDia`). Cronograma com menos de 7 dias encerrado antes da hora não é avaliado.
+- **Cores por tipo.** Cinco tokens novos por tema (teoria, questões, mapeamento, lei seca, revisão), iguais nas duas cores de destaque; só o reforço é vermelho. O passado esmaecido é `color-mix` sobre o fundo, nunca `opacity` (que derrubaria o contraste). `apps/desktop/test/tipos-estudo.test.ts` lê o `estilos.css` e mede ≥ 4,5:1 nos quatro temas (55 testes).
+- **Numeração dos exemplos.** O plano chamava os exemplos novos de EX-38 a EX-42, mas esses números já eram da múltipla escolha (6.21). Os do cronograma ficaram **EX-70 a EX-74** (70 a 72 no motor, 73 e 74 na avaliação), com os testes renomeados.
+- **Calendário.** Três visões e a lista de Prioridades; a visão escolhida é lembrada por concurso. O Mês usa a grade de 6 semanas (`gradeDoMes`) e o canal `calendarioLer(de, ate)` devolve no máximo 42 dias. O histórico vai até o primeiro dia estudado. Arrastar só de hoje até o fim do cronograma; o painel do bloco move por um campo de data.
+- **Fumaça com relógio fixo.** O teste de fumaça fixa o dia em 16/12/2026 (quarta) e não depende do dia da semana em que roda. As capturas novas ficam em `docs/design/capturas/cronograma/`.

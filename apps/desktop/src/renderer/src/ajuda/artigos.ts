@@ -27,12 +27,12 @@ export function artigosDaAjuda(perfil: Perfil): ArtigoAjuda[] {
     texto: `O ${NOME_DO_APP} é um mentor de estudos para concursos policiais. O perfil aberto é ${concurso}. Ele monta o seu plano, acompanha o que você estuda e cobra o combinado, sem depender de internet nem de IA.
 
 ## O que ele faz por você
-- Monta a **semana de estudo** a partir do edital, do seu nível em cada matéria e das horas que você tem.
+- Monta o **cronograma de estudo** (de 7 a 30 dias) a partir do edital, do seu nível em cada matéria e das horas que você tem.
 - Registra **baterias de questões** e **simulados** com a nota líquida ${daConta} (cada erro anula um acerto).
 - Cria **reforços com prazo** quando o desempenho fica abaixo da régua.
 - Percebe o **falso domínio**: quando você acha que sabe uma matéria, mas as questões mostram o contrário.
 - Revisa o conteúdo com **flashcards** na Arena.
-- A cada quinzena, faz uma **avaliação** com orientações, compromissos e, se for o caso, uma bronca.
+- A cada cronograma que termina, faz uma **avaliação** com orientações, compromissos e, se for o caso, uma bronca.
 
 ## Como pensar no sistema
 Você só precisa fazer duas coisas: **estudar o que está no plano** e **registrar o que fez**. O resto (prioridades, reforços, níveis, avaliação) o Mentor calcula a partir dos seus registros. Quanto mais fiel o registro, melhor o conselho.
@@ -56,7 +56,7 @@ De 1 a 4:
 O nível muda o peso da matéria no plano: quanto mais baixo, mais tempo ela recebe. Ele também decide o tipo de estudo: nível 1 e 2 começam pela **Teoria**; nível 3 e 4 vão direto ao **Mapeamento** (revisar o conteúdo já visto).
 
 ## 2. Tempo disponível por dia
-Minutos de segunda a domingo. A soma é o seu tempo semanal. Desse tempo, 15 minutos por dia ficam reservados para a Arena de flashcards.
+Minutos de domingo a sábado. A soma é o seu tempo semanal. Desse tempo, 15 minutos por dia ficam reservados para a Arena de flashcards.
 
 ## 3. Pastas
 A pasta dos seus materiais (PDFs e documentos), para a busca, e a pasta de backup.
@@ -83,7 +83,7 @@ O cronômetro abre no primeiro bloco do dia. Estude até o fim do tempo ou pare 
 Os flashcards do dia levam de 10 a 15 minutos.
 
 ## 5. Siga para o próximo bloco
-Repita até o fim do tempo do dia. O que ficar para trás o Mentor reorganiza: se a semana apertar, ele entra no Modo Atraso e diz o que é indispensável.
+Repita até o fim do tempo do dia. O que ficar para trás o Mentor reorganiza: se o cronograma apertar, ele entra no Modo Atraso e diz o que é indispensável.
 
 > Estudou fora do app? Use **Registrar só o tempo** ou lance a bateria depois, com a data em que você estudou.`,
     veja: ['briefing', 'bateria', 'registrar-tempo']
@@ -94,10 +94,10 @@ Repita até o fim do tempo do dia. O que ficar para trás o Mentor reorganiza: s
     id: 'cronograma-ou-ciclo',
     grupo: 'Planejar',
     titulo: 'Cronograma ou Ciclo',
-    texto: `Em **Semana › Novo planejamento** você escolhe como o Mentor organiza o estudo.
+    texto: `Em **Cronograma › Novo planejamento** você escolhe como o Mentor organiza o estudo.
 
-## Cronograma
-Cada bloco tem **dia marcado**. Toda segunda-feira a semana é refeita. Você pode arrastar os cards para outro dia, respeitando a trava didática. É bom para quem tem rotina fixa.
+## Por dia
+Cada bloco tem **dia marcado**, e o cronograma dura de **7 a 30 dias**, que você escolhe no passo **Período**. Ao terminar, o Coruja avalia o que fechou e o próximo começa com a mesma duração. Você pode arrastar os cards para outro dia, respeitando a trava didática. É bom para quem tem rotina fixa.
 
 ## Ciclo
 Não há datas: há uma **sequência de sessões** que você segue na ordem. Uma volta do ciclo equivale a mais ou menos uma semana do seu tempo. Faltou um dia? Nada atrasa: você continua de onde parou. É bom para quem tem horários que mudam.
@@ -105,20 +105,40 @@ Não há datas: há uma **sequência de sessões** que você segue na ordem. Uma
 No Ciclo, cada matéria recebe na volta um tempo proporcional à prioridade dela, arredondado em meias horas (mínimo de 30 min). Você pode ajustar esses minutos em **Ajustar a volta**; o que já foi estudado na volta é descontado.
 
 ## Os passos do assistente
-1. **Modo**: Cronograma ou Ciclo.
+1. **Modo**: Por dia ou Ciclo.
 2. **Matérias**: quais entram agora. O Mentor sugere as de maior prioridade; as outras ficam em espera, sem perder histórico.
 3. **Conteúdo**: o Mentor escolhe o assunto ou você estuda livre.
-4. **Blocos**: a duração de cada bloco e o máximo de matérias por dia.
-5. **Resumo**: quanto cada matéria recebe, antes de criar.
+4. **Período**: quantos dias dura o cronograma, de 7 a 30 (atalhos de 7, 15, 20 e 30), e quando ele termina.
+5. **Blocos**: a duração de cada bloco e o máximo de matérias por dia.
+6. **Resumo**: quanto cada matéria recebe, antes de criar.
 
 > Criar um planejamento novo tira os cards pendentes do plano anterior. O que você já registrou, os reforços e as continuações ficam.`,
-    veja: ['como-monta', 'blocos', 'mentor-ou-livre']
+    veja: ['como-monta', 'blocos', 'mentor-ou-livre', 'calendario']
+  },
+  {
+    id: 'calendario',
+    grupo: 'Planejar',
+    titulo: 'O calendário do cronograma',
+    texto: `Em **Cronograma** você vê tudo o que está programado em três visões: **Mês**, **Semana** (de domingo a sábado) e **Dia**. Os botões **Anterior**, **Hoje** e **Próximo** andam pelo calendário, e **Prioridades** mostra a mesma lista por urgência. O app lembra a visão que você usou por último.
+
+## Cores
+Cada tipo de estudo tem a sua cor, sempre com o nome ao lado: Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre e Aprofundamento. O **vermelho é só do Reforço**. A legenda fica acima do calendário.
+
+## O passado fica
+Os dias que já passaram aparecem esmaecidos, com ✓ no que foi feito. Clique num dia passado para ver o que você estudou nele, inclusive o que lançou à mão, o cronômetro avulso, baterias e simulados fora do programado. O que estava programado e não foi feito aparece como **não cumprido** (borda tracejada), e ainda dá para remarcar um card pendente para hoje ou para um dia à frente.
+
+## Mover cards
+Arraste um card para outro dia, de hoje até o fim do cronograma, ou use o campo de data **Mover para** no painel do bloco. A trava didática vale no período inteiro. Num mesmo dia, as matérias ficam em sequência: o card solto num dia que já tem a matéria entra logo depois dos blocos dela.
+
+## Duração
+O botão **Duração** muda o tamanho do próximo cronograma (7 a 30 dias) ou **encerra o atual e começa outro** na hora. O encerrado só é avaliado pelo Coruja se durou 7 dias ou mais. Depois do último dia, o calendário mostra "o próximo é montado em" e a data.`,
+    veja: ['cronograma-ou-ciclo', 'como-monta', 'avaliacao']
   },
   {
     id: 'como-monta',
     grupo: 'Planejar',
-    titulo: 'Como o Mentor monta a semana',
-    texto: `Toda segunda-feira (ou quando você pede **Regerar semana**), o Mentor calcula a semana sozinho, sem IA, seguindo sempre a mesma ordem.
+    titulo: 'Como o Mentor monta o cronograma',
+    texto: `Quando um cronograma começa (ou quando você pede **Refazer cronograma**), o Mentor calcula os dias sozinho, sem IA, seguindo sempre a mesma ordem. Ele trabalha em **trechos de 7 dias**: cada trecho já enxerga o que os anteriores programaram. Só muda o que é de hoje em diante; o que ficou para trás em dia passado continua no calendário como **não cumprido**.
 
 ## 1. Tempo de cada dia
 A disponibilidade do dia, menos os 15 minutos da Arena.
@@ -135,7 +155,7 @@ A prioridade da matéria é o **peso dela na prova** (a fração das questões) 
 ## 5. O que estudar em cada bloco
 Na ordem de prioridade:
 1. tópico com reforço vencido (infração): **questões** dele;
-2. no máximo uma **revisão** por matéria na semana, de um tópico estudado há 7 dias ou mais;
+2. no máximo uma **revisão** por matéria em cada trecho de 7 dias, de um tópico estudado há 7 dias ou mais;
 3. tópico já estudado e ainda sem bateria: **questões**;
 4. o próximo tópico **liberado** (com os pré-requisitos já vistos): teoria, mapeamento ou lei seca, conforme o seu nível;
 5. a partir da 3ª semana, o último bloco da matéria com mais blocos vira um **Teste** (bateria mista de 30 itens ou mais).
@@ -168,7 +188,7 @@ Cada matéria tem no máximo **2 blocos por dia**. Com blocos de 2h30, isso dá 
 ## Teoria que acaba antes
 Se você terminar a teoria antes do previsto e marcar **Terminei o conteúdo**, o tempo que sobrou passa para as questões do mesmo bloco.
 
-> Na Semana, os cards do mesmo bloco aparecem juntos num quadro com a matéria e a duração.`,
+> No calendário, os cards do mesmo bloco aparecem em seguida, um depois do outro, com a mesma matéria e as cores dos seus tipos.`,
     veja: ['cronograma-ou-ciclo', 'teoria-questoes']
   },
   {
@@ -224,7 +244,7 @@ Um tópico não pode ser estudado antes do seu pré-requisito. Se você arrastar
 - **Coruja-gavião (Médio):** abre reforço sempre que o acerto fica abaixo da régua e soma até 1 hora por semana.
 - **Corujão-orelhudo (Difícil):** exige mais, com prazos curtos, e soma até 2 horas por semana.
 
-A troca é feita em Configurações e vale a partir da segunda-feira seguinte. Em Modo Atraso o mentor não soma nada.
+A troca é feita em Configurações e vale a partir do domingo seguinte. Em Modo Atraso o mentor não soma nada.
 
 ## Conquistas
 São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua patente. Contam o estudo de todos os concursos.
@@ -272,7 +292,7 @@ O reforço não se divide: se você fizer só parte, ele continua pendente com o
     grupo: 'Planejar',
     titulo: 'Modo Atraso e bandeja',
     texto: `## Modo Atraso
-O Mentor compara o que falta da semana com o tempo que você ainda tem até domingo. Se não couber, ele entra no **Modo Atraso** e classifica cada card:
+O Mentor compara o que falta da semana (de domingo a sábado) com o tempo que você ainda tem até sábado ou até o fim do cronograma. Se não couber, ele entra no **Modo Atraso** e classifica cada card:
 - **Indispensável**: reforços, pré-requisitos de outros cards e infrações, e o que for mais importante até o seu tempo acabar;
 - **Desejável**: o que caberia com 30% a mais de tempo;
 - **Dispensável**: aprofundamentos e o resto. Ficam ocultos e voltam como candidatos na semana seguinte.
@@ -297,7 +317,7 @@ Um card opcional para o tempo que sobra no dia: você escolhe a matéria.`,
 2. quantos **flashcards** vencem hoje na Arena;
 3. os **reforços** que expiram em menos de 48 h.
 
-Também aparecem os avisos do Inspetor Coruja, a avaliação da quinzena quando fica pronta e o andamento dos compromissos.
+Também aparecem os avisos do Inspetor Coruja, a avaliação do cronograma quando fica pronta e o andamento dos compromissos.
 
 **Iniciar missão** (Enter) abre o cronômetro no primeiro bloco.
 
@@ -308,7 +328,7 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
     id: 'cronometro',
     grupo: 'Estudar e registrar',
     titulo: 'Cronômetro',
-    texto: `O cronômetro de foco (Ctrl 2) mede o tempo de um bloco da semana ou de um estudo avulso.
+    texto: `O cronômetro de foco (Ctrl 2) mede o tempo de um bloco do cronograma ou de um estudo avulso.
 
 - Ao terminar um bloco de teoria, mapeamento, lei seca ou revisão, registre o tempo e escolha **Terminei o conteúdo** ou **Parei no meio**.
 - Em **Questões** e **Teste**, o fim do cronômetro abre o registro da bateria já preenchido com a matéria e o tempo. A caixa **Ao concluir, abrir o registro de bateria** pode ser marcada ou desmarcada à mão.
@@ -401,14 +421,14 @@ Bateria com 10 questões ou mais é **válida**: conta para o edital, os reforç
 | Falta de atenção | Sabia, mas errou por descuido | Sublinhar o comando (CERTO, ERRADO, EXCETO) antes de marcar |
 | Falta de tempo | Chutou ou correu | Treinar com tempo e deixar em branco o que não sabe |
 
-Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`,
+Os painéis e a avaliação do cronograma mostram a causa que domina cada matéria.`,
     veja: ['bateria', 'paineis', 'avaliacao']
   },
   {
     id: 'registrar-tempo',
     grupo: 'Estudar e registrar',
     titulo: 'Registrar só o tempo e estudo fora do app',
-    texto: `- No card aberto da Semana, **Registrar estudo** grava minutos (atalhos de 15, 30, 45 e 60 ou o que falta) e, se foi em outro momento, a data de início.
+    texto: `- No card aberto do Cronograma, **Registrar estudo** grava minutos (atalhos de 15, 30, 45 e 60 ou o que falta) e, se foi em outro momento, a data de início.
 - **Registrar só o tempo** serve para um bloco de questões em que você não quer lançar o placar.
 - Estudou algo fora do plano? Use **Registrar estudo manual**, no Cronômetro ou no Histórico, e diga o tipo: Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço (abate um reforço aberto da matéria). Questões entram pela bateria.
 - Uma bateria pode ser lançada depois, com a data em que você a fez.
@@ -426,7 +446,7 @@ Os painéis e a avaliação quinzenal mostram a causa que domina cada matéria.`
     texto: `O **Bizu** é o seu material de um tópico: o resumo, a pegadinha, a regra que você sempre esquece. Os reforços pedem para reler o Bizu, então vale escrever logo depois da teoria.
 
 ## Onde abrir
-A **lâmpada** abre o Bizu no **Edital**, no menu **…** de um card da **Semana** e no painel do bloco. É um Bizu por tópico, o mesmo nos três lugares. Se o bloco não tiver tópico, o app pede um antes.
+A **lâmpada** abre o Bizu no **Edital**, no menu **…** de um card do **Cronograma** e no painel do bloco. É um Bizu por tópico, o mesmo nos três lugares. Se o bloco não tiver tópico, o app pede um antes.
 
 ## Páginas
 Cada Bizu tem quantas **páginas** você quiser, e cada uma cresce com o texto. Na lista à esquerda você cria, renomeia (duplo clique), arrasta, duplica e exclui.
@@ -483,17 +503,17 @@ Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, 
   {
     id: 'avaliacao',
     grupo: 'Acompanhar',
-    titulo: 'Avaliação quinzenal',
-    texto: `A cada duas semanas (segunda a domingo), o Inspetor Coruja avalia a quinzena que fechou. A avaliação fica pronta na primeira abertura do app depois do fechamento, e o Briefing avisa até você ler. O histórico fica em **Painéis › Avaliações**.
+    titulo: 'Avaliação do cronograma',
+    texto: `Quando o cronograma termina (7 a 30 dias), o Inspetor Coruja avalia os dias que fecharam. Um cronograma encerrado antes só é avaliado se durou 7 dias ou mais. A avaliação fica pronta na primeira abertura do app depois do fechamento, e o Briefing avisa até você ler. O histórico fica em **Painéis › Avaliações**.
 
 ## O que ela traz
 1. **Desempenho**: atividades feitas, horas contra o plano, frequência, sequência e acerto no formato do concurso (líquido no Certo ou Errado, acerto na múltipla escolha).
-2. **Compromissos** da quinzena anterior: cumprido, em parte (70% ou mais) ou não cumprido, com o número real.
+2. **Compromissos** do cronograma anterior: cumprido, em parte (70% ou mais) ou não cumprido, com o número real.
 3. **Assuntos para revisão**, pela régua do formato: crítico abaixo da régua, atenção até régua + 10, ajuste fino até régua + 20. No Certo ou Errado (régua 60%), isso dá 60, 70 e 80%; na múltipla escolha (régua 70%), 70, 80 e 90%. Uma matéria com baterias nos dois formatos aparece uma vez em cada. Menos de 10 questões é amostra pequena.
 4. **Padrão de erros**: a causa que domina cada matéria e a contramedida.
 5. **Eficiência**: tempo real contra o previsto por tipo de estudo, e quanto do tempo foi em questões (o ideal é 30% ou mais).
-6. **Ritmo**: tópicos vistos por semana e quando a primeira passada pelo edital termina nesse ritmo.
-7. **Orientações**: de 3 a 7, cada uma com um número que será conferido. As de acerto têm **Pôr na semana**.
+6. **Ritmo**: tópicos vistos a cada 7 dias e quando a primeira passada pelo edital termina nesse ritmo.
+7. **Orientações**: de 3 a 7, cada uma com um número que será conferido. As de acerto têm **Pôr no cronograma**.
 8. **Recado do Coruja**.
 
 ## O tom
@@ -516,7 +536,7 @@ Em Configurações › Mentoria você define a data-alvo da primeira passada e u
 - **Padrão de Erros**: as 6 causas por matéria.
 - **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59.
 - **Favoritas**: os cards marcados com estrela.
-- **Avaliações**: o histórico das avaliações quinzenais.`,
+- **Avaliações**: o histórico das avaliações dos cronogramas.`,
     veja: ['avaliacao', 'causas']
   },
   {
@@ -580,8 +600,8 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
 - **Backup**: uma cópia do banco de dados na pasta de backup. Guarde essa pasta num lugar sincronizado.
 - **Aparência**: a cor da interface (amarelo queimado ou azul escuro) e o tema claro ou escuro (Ctrl Shift L). Valem para todos os concursos
 - **Réguas**: a de Certo ou Errado (aproveitamento líquido, padrão 60%) e a da múltipla escolha (acerto, padrão 70%).
-- **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação quinzenal.
-- **Tempo disponível por dia**: os minutos de segunda a domingo, usados sempre que a semana é gerada.`,
+- **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação do cronograma.
+- **Tempo disponível por dia**: os minutos de domingo a sábado, usados sempre que o cronograma é gerado.`,
     veja: ['primeiro-uso']
   },
   {
@@ -594,7 +614,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
 | F1 | Abre esta Ajuda |
 | Ctrl 1 | Briefing |
 | Ctrl 2 | Cronômetro |
-| Ctrl 3 | Semana |
+| Ctrl 3 | Cronograma |
 | Ctrl 4 | Arena |
 | Ctrl 5 | Painéis |
 | Ctrl 6 | Materiais |
@@ -629,11 +649,11 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
 | Acerto | Na múltipla escolha: certas ÷ total de questões, em %; o erro não desconta |
 | Acerto líquido (AL) | Nota líquida ÷ total de questões, em % (Certo ou Errado) |
 | Aprofundamento | Tempo opcional que sobra no dia; você escolhe a matéria |
-| Bandeja | Cards sem dia: não couberam na semana ou são continuações |
+| Bandeja | Cards sem dia: não couberam no cronograma ou são continuações |
 | Bateria | Questões de uma matéria resolvidas de uma vez; válida com 10 ou mais |
 | Bloco (do plano) | Tempo contínuo de uma matéria, de 1h a 3h |
 | Bloco (da prova) | Uma das partes da prova, com número de itens próprio |
-| Card | Uma tarefa da semana: um tipo de estudo, um tópico e um tempo |
+| Card | Uma tarefa do cronograma: um tipo de estudo, um tópico e um tempo |
 | Continuação | Card com o que faltou de um "Parei no meio" |
 | Formato | Certo ou Errado ou Múltipla escolha; escolhido em cada bateria e simulado, com o padrão do concurso |
 | Infração | Reforço que venceu sem ser feito |

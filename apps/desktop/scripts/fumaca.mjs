@@ -11,8 +11,7 @@ import { DatabaseSync } from 'node:sqlite'
 const require = createRequire(import.meta.url)
 const JSZip = require('jszip')
 
-// O roteiro "roda" sempre numa quarta-feira, 10h de São Paulo: é o meio da semana, comece ela na segunda ou no
-// domingo, então há dia para onde mover um bloco, o bloco de hoje é sempre o mesmo e nada vira a meia-noite.
+// O roteiro "roda" sempre numa quarta-feira, 10h de São Paulo: é o meio da semana (que começa no domingo), então há dia para onde mover um bloco, o bloco de hoje é sempre o mesmo e nada vira a meia-noite.
 const HOJE = '2026-12-16'
 const relogio = join(import.meta.dirname, 'relogio-fumaca.cjs')
 const desvio = Date.parse(`${HOJE}T13:00:00Z`) - Date.now()
@@ -62,7 +61,7 @@ async function docxMinimo(paragrafos) {
 }
 
 const raiz = resolve(import.meta.dirname, '..')
-const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis'), 10: resolve(raiz, '../../docs/design/capturas/formato'), 11: resolve(raiz, '../../docs/design/capturas/tipo-e-animo') }
+const saidas = { 1: resolve(raiz, '../../docs/design/capturas/fase-1'), 2: resolve(raiz, '../../docs/design/capturas/fase-2'), 3: resolve(raiz, '../../docs/design/capturas/fase-3'), 4: resolve(raiz, '../../docs/design/capturas/fase-4'), 5: resolve(raiz, '../../docs/design/capturas/historico'), 6: resolve(raiz, '../../docs/design/capturas/planejamento'), 7: resolve(raiz, '../../docs/design/capturas/avaliacao'), 8: resolve(raiz, '../../docs/design/capturas/blocos-ajuda'), 9: resolve(raiz, '../../docs/design/capturas/perfis'), 10: resolve(raiz, '../../docs/design/capturas/formato'), 11: resolve(raiz, '../../docs/design/capturas/tipo-e-animo'), 12: resolve(raiz, '../../docs/design/capturas/cronograma') }
 let saida = saidas[1]
 const dados = mkdtempSync(join(tmpdir(), 'pf-fumaca-'))
 const pastaBackup = join(dados, 'backup')
@@ -162,7 +161,7 @@ try {
 
   // real = troca o tema pelo atalho (o app inteiro muda); senão só o atributo (onboarding e paleta não têm o atalho).
   // telas que o README mostra também em azul
-  const emAzul = new Set(['01-briefing-avaliacao', '10-configuracoes', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor'])
+  const emAzul = new Set(['01-mes', '02-semana', '04-dia-passado', '01-briefing-avaliacao', '10-configuracoes', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor'])
   // as outras do README, que também esperam os avisos sumirem
   const semAvisos = new Set([...emAzul, '02-arena-errou', '07-bizus-materiais', '07d-caderno', '01-briefing', '02-conquistas', '03-desafios', '04-perfil', '05-mentor', 'tipo-cronometro', 'tipo-manual-reforco', 'tipo-paineis', 'tipo-versiculo'])
   const capturar = async (nome, real = true) => {
@@ -290,9 +289,9 @@ try {
   verificar((await page.getByText('Reforço Intenso').count()) >= 1, 'bateria de Contabilidade com AL 20% gera Reforço Intenso')
   await capturar('02-bateria-reforco')
 
-  // Semana (6.4) e mover pelo menu (6.5)
+  // Cronograma (6.4) e mover pelo painel do bloco (6.5)
   await page.keyboard.press('Control+3')
-  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
   await page.waitForTimeout(300)
   const hojeSem = await page.evaluate(() => window.pf.semanaLer())
   const reforcoHoje = hojeSem.valor.itens.some((i) => i.kind === 'reinforcement' && i.disciplinaId === 'contabilidade' && i.data === hojeSem.valor.hoje)
@@ -300,16 +299,20 @@ try {
   const naTela = await page.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()))
   verificar(hojeSem.valor.hoje === HOJE && naTela === HOJE, `o app e a tela estão no dia fixo do teste, ${HOJE} (app ${hojeSem.valor.hoje}, tela ${naTela})`)
   await capturar('03-semana')
-  const ultimo = hojeSem.valor.dias[6].data
-  const nomeUltimo = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${ultimo}T12:00:00Z`)).replace('-feira', '')
-  const movivel = hojeSem.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data !== ultimo)
+  const visao = page.getByRole('group', { name: 'Visão' })
+  await visao.getByRole('button', { name: 'Semana', exact: true }).click()
+  const ultimo = hojeSem.valor.dias[hojeSem.valor.dias.length - 1].data
+  const diaMesBR = (d) => `${d.slice(8)}/${d.slice(5, 7)}`
+  const NOME_TIPO = { teoria: 'Teoria', questoes: 'Questões', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca', revisao: 'Revisão', teste: 'Teste' }
+  const movivel = hojeSem.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data && i.data !== ultimo && i.data >= HOJE)
   if (movivel) {
-    const nome = `Ações: ${({ teoria: 'Teoria', questoes: 'Questões', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca', revisao: 'Revisão', teste: 'Teste' })[movivel.activityType]}, ${movivel.disciplina}`
-    await page.getByRole('button', { name: nome, exact: true }).first().click()
-    await page.getByRole('menuitem', { name: `Mover para ${nomeUltimo}` }).click()
+    const coluna = page.getByRole('region', { name: new RegExp(`, ${diaMesBR(movivel.data)}$`) })
+    await coluna.getByRole('button', { name: new RegExp(`^${NOME_TIPO[movivel.activityType]} · ${movivel.disciplina}`) }).first().click()
+    await page.getByLabel(/^Mover para: /).fill(ultimo)
+    await page.getByRole('button', { name: new RegExp(`^Mover .* para ${diaMesBR(ultimo)}$`) }).click()
     await page.waitForTimeout(400)
     const depois = await page.evaluate(() => window.pf.semanaLer())
-    verificar(depois.valor.itens.some((i) => i.disciplinaId === movivel.disciplinaId && i.activityType === movivel.activityType && i.data === ultimo), `bloco movido para ${nomeUltimo} pelo menu`)
+    verificar(depois.valor.itens.some((i) => i.disciplinaId === movivel.disciplinaId && i.activityType === movivel.activityType && i.data === ultimo), `bloco movido para ${diaMesBR(ultimo)} pelo campo de data do painel`)
   } else verificar(false, 'havia um bloco pendente para mover')
 
   // Modo Atraso (6.6): menos disponibilidade do que a semana pede
@@ -319,7 +322,7 @@ try {
   await page.getByRole('button', { name: 'Prioridades' }).click()
   await page.getByRole('heading', { name: 'Indispensável' }).waitFor()
   await capturar('04-modo-atraso')
-  await page.getByRole('button', { name: 'Calendário' }).click()
+  await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana', exact: true }).click()
 
   // Briefing com o motor
   await page.keyboard.press('Control+1')
@@ -415,17 +418,45 @@ try {
   verificar((await page.getByText(/Tópicos do edital de Agente de 2025/).count()) === 1, 'Edital mostra a nota do perfil PF')
   await capturar('06-edital')
 
-  // Bizu com páginas (4.8): janela aberta pela lâmpada
+  // Bizu com páginas (4.8): janela aberta pela lâmpada do painel do bloco (o card se abre pelo calendário)
+  const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  /** Põe o calendário na visão Semana, na semana que tem o dia, e devolve a coluna dele. */
+  const irParaODia = async (pg, data) => {
+    await pg.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana', exact: true }).click()
+    await pg.getByRole('button', { name: 'Hoje', exact: true }).click()
+    const coluna = pg.getByRole('region', { name: new RegExp(`, ${data.slice(8)}/${data.slice(5, 7)}$`) })
+    await pg.getByRole('button', { name: 'Hoje', exact: true }).waitFor()
+    await pg.waitForTimeout(300) // os dias da semana chegam do main logo depois do clique
+    for (let k = 0; k < 6 && (await coluna.count()) === 0; k++) {
+      await pg.getByRole('button', { name: 'Próximo' }).click()
+      await coluna.waitFor({ timeout: 3000 }).catch(() => undefined)
+    }
+    return coluna
+  }
+  /** Abre o card pelo calendário (visão Semana); o painel do bloco abre ao lado. */
+  const abrirCardPeloCalendario = async (pg, item, nomeTipo) => {
+    const coluna = await irParaODia(pg, item.data)
+    const nomeCard = new RegExp(`^${nomeTipo} · ${reEsc(item.disciplina)}${item.topico ? ` · ${reEsc(item.topico)}` : ''}`)
+    // clicar de novo no card aberto fecha o painel: só se abre o que ainda não está aberto
+    const aberto = coluna.getByRole('button', { name: nomeCard, pressed: true })
+    if ((await aberto.count()) === 0) await coluna.getByRole('button', { name: nomeCard }).first().click()
+  }
+  /** Abre o card e, no painel, a lâmpada do Bizu. */
+  const abrirBizuDoCard = async (pg, item, nomeTipo) => {
+    await abrirCardPeloCalendario(pg, item, nomeTipo)
+    await pg.getByRole('region', { name: 'Bizu' }).getByRole('button', { name: /^(Abrir|Escrever)/ }).click()
+  }
   await page.keyboard.press('Control+3')
-  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
   await page.waitForTimeout(300)
   const sem3 = await page.evaluate(() => window.pf.semanaLer())
-  const alvo = sem3.valor.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data && i.topicoId)
+  // o resto do roteiro (Materiais › Bizus, PDF) espera o primeiro assunto de Contabilidade: "Conceitos, objetivos e finalidades"
+  const pendentesComAssunto = sem3.valor.itens.filter((i) => i.kind === 'activity' && i.status === 'pendente' && i.data && i.data >= HOJE && i.topicoId)
+  const alvo = pendentesComAssunto.find((i) => i.disciplinaId === 'contabilidade' && /^Conceitos/.test(i.topico ?? '')) ?? pendentesComAssunto[0]
   if (alvo) {
     const nomeAtiv = { teoria: 'Teoria', questoes: 'Questões', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca', revisao: 'Revisão', teste: 'Teste' }[alvo.activityType]
     const abrirPeloCard = async () => {
-      await page.getByRole('button', { name: `Ações: ${nomeAtiv}, ${alvo.disciplina}`, exact: true }).first().click()
-      await page.getByRole('menuitem', { name: 'Bizu' }).click()
+      await abrirBizuDoCard(page, alvo, nomeAtiv)
     }
     await abrirPeloCard()
     const janela = page.getByRole('dialog', { name: 'Bizu' })
@@ -441,7 +472,7 @@ try {
     await page.keyboard.press('Control+b')
     await page.keyboard.type('Pegadinha: ')
     await page.keyboard.press('Control+b')
-    verificar((await janela.count()) === 1 && (await page.getByRole('heading', { name: 'Meta da semana' }).count()) === 1, 'Bizu: Ctrl+B faz negrito e não troca de tela')
+    verificar((await janela.count()) === 1 && (await page.getByRole('heading', { name: 'Cronograma de estudo' }).count()) === 1, 'Bizu: Ctrl+B faz negrito e não troca de tela')
     await janela.getByRole('button', { name: 'Marca-texto amarelo' }).click()
     await janela.getByRole('button', { name: 'Cor vermelho' }).click()
     await page.keyboard.type('líquida vem depois das deduções.')
@@ -495,7 +526,7 @@ try {
     verificar((await lerBizu()).paginas.length === 1, 'Bizu: excluir a página pede confirmação')
     await janela.getByRole('button', { name: 'Fechar' }).click()
 
-    await page.getByRole('button', { name: `Abrir card: ${nomeAtiv}, ${alvo.disciplina}`, exact: true }).first().click()
+    await abrirCardPeloCalendario(page, alvo, nomeAtiv)
     const previa = page.locator('aside[aria-label^="Card:"]').getByRole('region', { name: 'Bizu' })
     await previa.getByText('aviso ≠ autorização').waitFor()
     verificar(true, 'Bizu: o painel do bloco mostra a prévia da página')
@@ -856,7 +887,9 @@ try {
   // Fase 2: meta da semana gerada e reforços do simulado
   const sem = await page.evaluate(() => window.pf.semanaLer())
   verificar(sem.ok && sem.valor.metaId !== null && sem.valor.itens.length > 0, `meta da semana gerada (${sem.ok ? sem.valor.itens.length : 0} itens)`)
-  verificar(sem.ok && sem.valor.bandeja.some((i) => i.kind === 'reinforcement'), 'reforços do simulado na bandeja')
+  // o simulado de quarta manda os reforços para o domingo seguinte (6.8): na bandeja ou nos dias do cronograma que passam dele
+  const domingoSeguinte = new Date(Date.parse(`${HOJE}T12:00:00Z`) + 4 * 86_400_000).toISOString().slice(0, 10)
+  verificar(sem.ok && [...sem.valor.itens, ...sem.valor.bandeja].some((i) => i.kind === 'reinforcement' && (!i.data || i.data >= domingoSeguinte)), 'reforços do simulado só a partir do domingo seguinte (ou na bandeja)')
   verificar(semStatus(), 'o app não grava mais o coruja-status.json')
 
   // ───────── Planejamento (SPEC 6.15–6.18): card aberto, assistente, Ciclo e incidência no Edital ─────────
@@ -866,14 +899,14 @@ try {
 
   // Card aberto: registra 30 min de um bloco de estudo ("parei no meio") e a sobra vira card
   await page.keyboard.press('Control+3')
-  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
   await page.waitForTimeout(300)
   const antes = (await page.evaluate(() => window.pf.semanaLer())).valor
-  const estudo = antes.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data && ['teoria', 'mapeamento', 'lei_seca'].includes(i.activityType) && i.duracaoMin >= 45)
+  const estudo = antes.itens.find((i) => i.kind === 'activity' && i.status === 'pendente' && i.data && ['teoria', 'mapeamento', 'lei_seca'].includes(i.activityType) && i.duracaoMin >= 45 && i.data >= HOJE)
   verificar(!!estudo, 'havia um bloco de estudo pendente para abrir')
   if (estudo) {
     const rotulos = { teoria: 'Teoria', mapeamento: 'Mapeamento', lei_seca: 'Lei Seca' }
-    await page.getByRole('button', { name: `Abrir card: ${rotulos[estudo.activityType]}, ${estudo.disciplina}`, exact: true }).first().click()
+    await abrirCardPeloCalendario(page, estudo, rotulos[estudo.activityType])
     const painel = page.locator('aside[aria-label^="Card:"]')
     await painel.waitFor()
     verificar((await painel.getByText('Por que este bloco').count()) === 1, 'painel do card mostra "Por que este bloco"')
@@ -902,6 +935,8 @@ try {
   await assistente.getByRole('button', { name: 'Continuar' }).click()
   await capturar('05-assistente-conteudo', false)
   await assistente.getByRole('button', { name: 'Continuar' }).click()
+  await assistente.getByText('Quantos dias tem o seu cronograma?').waitFor() // passo Período, também no Ciclo
+  await assistente.getByRole('button', { name: 'Continuar' }).click()
   await assistente.getByText('Quanto tempo tem cada bloco?').waitFor()
   await assistente.getByRole('button', { name: 'Continuar' }).click()
   await assistente.getByRole('table', { name: 'Minutos por matéria' }).waitFor()
@@ -916,7 +951,9 @@ try {
 
   // Registrar a sugestão de hoje no Ciclo
   // Hoje pode estar cheio (reforço + estudo já registrado): então a primeira projeção também serve.
-  const sugestao = page.getByRole('button', { name: /^(Sugestão de hoje|Projeção):/ }).first()
+  await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana', exact: true }).click()
+  await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+  const sugestao = page.getByRole('button', { name: / · projeção$/ }).first()
   if ((await sugestao.count()) > 0) {
     await sugestao.click()
     const painelCiclo = page.locator('aside[aria-label^="Card:"]')
@@ -945,12 +982,16 @@ try {
   const t = ed.flatMap((d) => d.topicos).find((x) => x.titulo === nomeTopico)
   verificar(t?.incidencia === 'baixa' && t.incidenciaUsuario === 'baixa' && t.incidenciaDossie === 'alta', 'ajuste do usuário prevalece sobre o dossiê (e o dossiê continua guardado)')
 
-  // ───────── Avaliação quinzenal (SPEC 6.19): duas semanas lançadas no passado, a anterior com compromissos ─────────
+  // ───────── Avaliação do cronograma (SPEC 6.19): um cronograma de 14 dias fechado no passado, o anterior com compromissos ─────────
   saida = saidas[7]
   const somar = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
-  const segunda = somar(hoje, -((new Date(`${hoje}T12:00:00Z`).getUTCDay() + 6) % 7))
-  const inicio = somar(segunda, -14)
+  // o cronograma anterior (14 dias, fechado na véspera do atual) é semeado direto no banco
+  const inicio = somar(hoje, -14)
+  const semente = new DatabaseSync(join(dados, 'perfis', 'pf-agente', 'pf-mentor.db'))
+  semente.exec('pragma busy_timeout = 4000')
+  semente.prepare('insert into weekly_metas (id, week_start, fim, legado, gerada_em, modo_atraso) values (?, ?, ?, 0, ?, 0)').run('cron-anterior', inicio, somar(inicio, 13), new Date().toISOString())
+  semente.close()
   const lancados = await page.evaluate(
     async ({ dias }) => {
       const semCausas = { desconhecimento: 0, esquecimento: 0, confusao_conceitual: 0, interpretacao: 0, falta_atencao: 0, falta_tempo: 0 }
@@ -967,11 +1008,11 @@ try {
     },
     { dias: Array.from({ length: 14 }, (_, k) => somar(inicio, k)) }
   )
-  verificar(lancados, 'quinzena passada lançada')
+  verificar(lancados, 'cronograma anterior lançado')
   const atual = (await page.evaluate(() => window.pf.avaliacaoLer())).valor
-  verificar(atual?.avaliacao.periodo.inicio === inicio, `avaliação gerada sozinha para a quinzena de ${inicio}`)
+  verificar(atual?.avaliacao.periodo.inicio === inicio, `avaliação gerada sozinha para o cronograma de ${inicio}`)
 
-  // A avaliação anterior é semeada direto no banco (pela interface só nasce a da última quinzena).
+  // A avaliação anterior é semeada direto no banco (pela interface só nasce a do último cronograma).
   const db = new DatabaseSync(join(dados, 'perfis', 'pf-agente', 'pf-mentor.db'))
   db.exec('pragma busy_timeout = 4000')
   await page.evaluate((id) => window.pf.avaliacaoRefazer(id), atual.id)
@@ -989,17 +1030,17 @@ try {
   await page.waitForTimeout(400)
   await capturar('01-briefing-avaliacao')
   await page.getByRole('button', { name: 'Ler avaliação' }).click()
-  await page.getByRole('heading', { name: 'Avaliação da quinzena', exact: true }).waitFor()
-  await page.getByRole('heading', { name: /Desempenho da quinzena/ }).waitFor()
+  await page.getByRole('heading', { name: 'Avaliação do cronograma', exact: true }).waitFor()
+  await page.getByRole('heading', { name: /Desempenho do cronograma/ }).waitFor()
   await page.waitForTimeout(4500) // os avisos de "Feito" somem em 4 s: a captura da avaliação sai limpa (vai para o README)
   await capturar('02-avaliacao-topo')
   for (const [id, nome] of [['assuntos', '03-avaliacao-diagnostico'], ['ritmo', '04-avaliacao-orientacoes'], ['recado', '05-avaliacao-recado']]) {
     await page.evaluate((x) => document.getElementById(x).scrollIntoView({ block: 'start' }), id)
     await capturar(nome)
   }
-  await page.getByRole('button', { name: 'Pôr na semana' }).first().click()
+  await page.getByRole('button', { name: 'Pôr no cronograma' }).first().click()
   await page.getByText('Card criado nos blocos de hoje.').waitFor()
-  verificar((await page.getByText('Na semana', { exact: true }).count()) > 0, '"Pôr na semana" cria o card e marca a orientação')
+  verificar((await page.getByText('No cronograma', { exact: true }).count()) > 0, '"Pôr no cronograma" cria o card e marca a orientação')
 
   await page.keyboard.press('Control+5')
   await page.getByRole('navigation', { name: 'Painéis' }).getByRole('button', { name: 'Avaliações' }).click()
@@ -1019,14 +1060,19 @@ try {
   // ───────── Blocos do planejamento (SPEC 6.20) e Ajuda ─────────
   saida = saidas[8]
   await page.keyboard.press('Control+3')
-  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
   await page.getByRole('button', { name: 'Novo planejamento' }).click()
   const as2 = page.getByRole('dialog', { name: 'Novo planejamento' })
   await as2.waitFor()
-  await as2.getByRole('radio', { name: /^Cronograma/ }).click()
+  await as2.getByRole('radio', { name: /^Por dia/ }).click()
   await as2.getByRole('button', { name: 'Continuar' }).click()
   await as2.getByText('Começar com').waitFor()
   await as2.getByRole('button', { name: 'Continuar' }).click()
+  await as2.getByRole('button', { name: 'Continuar' }).click()
+  // passo Período (6.16): 20 dias pelo atalho
+  await as2.getByText('Quantos dias tem o seu cronograma?').waitFor()
+  await as2.getByRole('group', { name: 'Duração do cronograma' }).getByRole('button', { name: '20 dias', exact: true }).click()
+  await capturar('00-assistente-periodo', false)
   await as2.getByRole('button', { name: 'Continuar' }).click()
   await as2.getByText('Quanto tempo tem cada bloco?').waitFor()
   await as2.getByRole('group', { name: 'Duração do bloco' }).getByRole('button', { name: '2h', exact: true }).click()
@@ -1034,7 +1080,8 @@ try {
   await as2.getByText(/^Como fica a /).waitFor()
   await capturar('01-assistente-blocos', false)
   await as2.getByRole('button', { name: 'Continuar' }).click()
-  await as2.getByText(/Blocos de 2h desta semana/).waitFor()
+  await as2.getByText(/Blocos de 2h nos 20 dias/).waitFor()
+  await as2.getByText(/Cronograma de 20 dias: de /).waitFor()
   await capturar('02-assistente-resumo', false)
   await as2.getByRole('button', { name: 'Criar planejamento' }).click()
   await page.getByText(/Planejamento criado/).waitFor()
@@ -1050,14 +1097,49 @@ try {
   const par = [...grupos.values()].find((g) => g.length === 2 && g[0].duracaoMin + g[1].duracaoMin === 120 && g[1].activityType === 'questoes' && g[0].topicoId === g[1].topicoId)
   if (par?.[0].duracaoMin !== 80) console.log('      blocos:', JSON.stringify([...grupos.values()].map((g) => g.map((i) => `${i.data} ${i.activityType} ${i.duracaoMin} ${i.topicoId}`))))
   verificar(!!par && par[0].duracaoMin === 80 && par[1].duracaoMin === 40, 'bloco de 2h com teoria (1h20) e questões (40 min) do mesmo tópico')
-  verificar((await page.getByRole('group', { name: /^Bloco de / }).count()) > 0, 'a Semana mostra o quadro do bloco')
+  verificar(crono.dias.length === 20, 'o cronograma novo tem 20 dias')
+  await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana', exact: true }).click()
+  const diaDoPar = new RegExp(`, ${par[0].data.slice(8)}/${par[0].data.slice(5, 7)}$`)
+  verificar((await page.getByRole('region', { name: diaDoPar }).getByRole('button', { name: /^(Teoria|Questões) · / }).count()) >= 2, 'o calendário mostra a teoria e as questões do bloco no mesmo dia')
   await page.getByText(/blocos de 2h/i).waitFor()
   await capturar('03-semana-blocos')
 
+  // ───────── Cronograma de 20 dias: Mês, Semana e Dia, com o histórico (SPEC 4.4) ─────────
+  saida = saidas[12]
+  await page.setViewportSize({ width: 1280, height: 1100 }) // o Mês tem seis linhas: a de hoje precisa caber na foto
+  await page.waitForTimeout(300)
+  const dMes = (d) => `${d.slice(8)}/${d.slice(5, 7)}`
+  const visaoCal = page.getByRole('group', { name: 'Visão' })
+  await visaoCal.getByRole('button', { name: 'Mês', exact: true }).click()
+  await page.getByText('dezembro de 2026', { exact: true }).waitFor()
+  const celula = (d) => page.getByRole('region', { name: new RegExp(`, ${dMes(d)}$`) })
+  const apareceu = (loc) => loc.waitFor({ timeout: 8000 }).then(() => true, () => false) // os dias chegam do main depois do rótulo
+  verificar(await apareceu(celula('2026-12-16').getByRole('button', { name: /^(Teoria|Questões|Mapeamento|Lei Seca|Revisão|Teste|Reforço|Aprofundamento) · / }).first()), 'Mês: o dia de hoje traz entradas do cronograma')
+  verificar(await apareceu(celula('2026-12-10').getByRole('button', { name: / · / }).first()), 'Mês: o passado fica no calendário (dia 10/12 com o que foi estudado)')
+  await capturar('01-mes')
+  await visaoCal.getByRole('button', { name: 'Semana', exact: true }).click()
+  await celula('2026-12-16').waitFor()
+  await capturar('02-semana')
+  await visaoCal.getByRole('button', { name: 'Dia', exact: true }).click()
+  await page.getByRole('region', { name: 'Resumo do dia' }).waitFor()
+  await capturar('03-dia-hoje')
+  await visaoCal.getByRole('button', { name: 'Mês', exact: true }).click()
+  await page.getByRole('button', { name: /^Abrir o dia .*, 10\/12$/ }).click()
+  await page.getByText('O que você fez neste dia', { exact: true }).waitFor()
+  await capturar('04-dia-passado')
+  await visaoCal.getByRole('button', { name: 'Mês', exact: true }).click()
+  await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+  await page.getByRole('button', { name: 'Próximo' }).click()
+  await page.getByText('janeiro de 2027', { exact: true }).waitFor()
+  verificar(true, 'Mês: o Próximo chega a janeiro, onde o cronograma de 20 dias termina')
+  await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  saida = saidas[8]
+
   await page.keyboard.press('F1')
   await page.getByRole('navigation', { name: 'Artigos da ajuda' }).waitFor()
-  await page.getByRole('navigation', { name: 'Artigos da ajuda' }).getByRole('button', { name: 'Como o Mentor monta a semana' }).click()
-  await page.getByRole('heading', { name: 'Como o Mentor monta a semana' }).waitFor()
+  await page.getByRole('navigation', { name: 'Artigos da ajuda' }).getByRole('button', { name: 'Como o Mentor monta o cronograma' }).click()
+  await page.getByRole('heading', { name: 'Como o Mentor monta o cronograma' }).waitFor()
   await capturar('04-ajuda-artigo')
   await page.getByLabel('Buscar na ajuda').fill('reforço')
   await page.getByText(/\d+ resultados?/i).waitFor()
@@ -1181,7 +1263,7 @@ try {
   verificar((await page.getByRole('cell', { name: /Gerais e Direitos|Contabilidade/ }).count()) === 0, 'no PRF, os blocos não levam os nomes da PF')
   await capturar('10-benchmark-prf')
   await page.keyboard.press('Control+3')
-  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
   await page.waitForTimeout(300)
   verificar(true, 'Planejamento da PRF abre')
   await capturar('11-planejamento-prf')
@@ -1349,7 +1431,7 @@ try {
   verificar((await page.getByRole('cell', { name: /^II · Específicos/ }).count()) === 1, 'no Cadete, o Benchmark mostra Básicos e Específicos')
   await capturar('13-benchmark-cadete')
   await page.keyboard.press('Control+3')
-  await page.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+  await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
   await page.waitForTimeout(300)
   verificar(true, 'Planejamento do Cadete abre')
   await capturar('14-planejamento-cadete')
@@ -1454,7 +1536,7 @@ try {
   await page.getByRole('radio', { name: /Corujão/ }).click()
   await page.getByText(/começa em/).waitFor()
   const depois = (await page.evaluate(() => window.pf.configLer())).valor
-  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para a segunda-feira')
+  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para o domingo')
   await capturar('05-mentor')
   await page.setViewportSize({ width: 1024, height: 700 })
   for (const tela of [/^Briefing/, /^Conquistas/]) {
@@ -1492,17 +1574,18 @@ try {
 
   // Bloco sem assunto (4.8): a lâmpada pede o assunto. Fica no fim: a bateria abaixo cria um reforço sem tópico.
   await nova.evaluate(() => window.pf.bateriaRegistrar({ disciplinaId: 'informatica', certas: 2, erradas: 18, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 18 }, duracaoMin: 20, source: 'manual' }))
-  const semAssunto = await nova.evaluate(() => window.pf.semanaLer().then((r) => r.valor.itens.find((i) => i.disciplinaId && !i.topicoId && i.kind !== 'deepening' && i.status === 'pendente' && i.data)))
+  const semAssunto = await nova.evaluate(() => window.pf.semanaLer().then((r) => r.valor.itens.find((i) => i.disciplinaId && !i.topicoId && i.kind === 'reinforcement' && i.status === 'pendente' && i.data && i.data >= r.valor.hoje)))
   if (semAssunto) {
     await nova.keyboard.press('Control+3')
-    await nova.getByRole('heading', { name: 'Meta da semana' }).waitFor()
+    await nova.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
     // o reforço sem tópico pode dividir o nome do botão com outros da mesma matéria: abre um a um até achar
-    const botoes = nova.getByRole('button', { name: new RegExp(`^Ações: Reforço .*, ${semAssunto.disciplina}$`) })
+    await irParaODia(nova, semAssunto.data)
+    const botoes = nova.getByRole('button', { name: new RegExp(`^Reforço · ${reEsc(semAssunto.disciplina)}`) })
     await botoes.first().waitFor()
     const janela = nova.getByRole('dialog', { name: 'Bizu' })
     for (let n = 0; n < (await botoes.count()); n++) {
       await botoes.nth(n).click()
-      await nova.getByRole('menuitem', { name: 'Bizu' }).click()
+      await nova.getByRole('region', { name: 'Bizu' }).getByRole('button', { name: /^(Abrir|Escrever)/ }).click()
       await janela.getByRole('button', { name: 'Fechar' }).waitFor()
       if (await janela.getByRole('combobox', { name: 'Assunto' }).count()) break
       await janela.getByRole('button', { name: 'Fechar' }).click()
