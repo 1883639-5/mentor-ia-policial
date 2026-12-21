@@ -1,12 +1,14 @@
-// SPEC 6.19 — Avaliação quinzenal: coleta os números do período, grava o retrato e mede os compromissos.
+// SPEC 6.19 — Avaliação ao fim de cada cronograma: coleta os números do período, grava o retrato e mede os compromissos.
 import {
-  DIAS_QUINZENA,
   MIN_DIA_ESTUDADO,
+  alvoProporcional,
+  datasEntre,
+  periodoAAvaliar,
+  trechosDoCronograma,
   diaDeEstudo,
   diaDaSemana,
   inicioDaSemana,
   montarAvaliacao,
-  periodoDaQuinzena,
   sequenciaDeEstudo,
   somarDias,
   type Avaliacao,
@@ -61,19 +63,43 @@ function acerto(ss: Sessao[]): { n: number; al: number | null; erradas: number }
   return { n, al: n ? (liquida / n) * 100 : null, erradas }
 }
 
-/** Primeiro dia estudado: âncora fixa das quinzenas. */
+/** Primeiro dia estudado: sem nenhum estudo, não há o que avaliar. */
 function primeiroDia(b: Banco): string | null {
   return (b.raw.prepare('select min(dia_estudo) as d from study_sessions').get() as { d: string | null }).d
 }
 
-function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: number, cfg: { fimPrimeiraPassada: string; contextoPessoal: string; formatoPadrao: Formato; reguaMe: number }, anteriores: Compromisso[], tonsAnteriores: TomAvaliacao[], plano: Planejamento | null = null): EntradaAvaliacao {
+/** Minutos de estudo previstos para as datas: disponibilidade menos a Arena, dia a dia. */
+const planoDe = (datas: string[], disp: number[], arenaMin: number): number => datas.reduce((a, d) => a + Math.max(0, (disp[diaDaSemana(d)] ?? 0) - arenaMin), 0)
+
+/** O próximo cronograma: o que já começou depois do período ou, se ainda não há, a duração guardada. */
+async function proximoDe(b: Banco, p: Periodo, diasCronograma: number, disp: number[], arenaMin: number): Promise<{ dias: number; planoMin: number }> {
+  const de = somarDias(p.fim, 1)
+  const c = await cronogramaEm(b, de)
+  const ate = c && c.inicio === de ? c.fim : somarDias(de, diasCronograma - 1)
+  const datas = datasEntre(de, ate)
+  return { dias: datas.length, planoMin: planoDe(datas, disp, arenaMin) }
+}
+
+function coletar(
+  b: Banco,
+  p: Periodo,
+  agora: string,
+  disp: number[],
+  arenaMin: number,
+  cfg: { fimPrimeiraPassada: string; contextoPessoal: string; formatoPadrao: Formato; reguaMe: number },
+  anteriores: Compromisso[],
+  tonsAnteriores: TomAvaliacao[],
+  proximo: { dias: number; planoMin: number },
+  periodoAnterior: Periodo | null,
+  plano: Planejamento | null = null
+): EntradaAvaliacao {
   const hoje = diaDeEstudo(agora)
   const sessoes = lerSessoes(b)
   const itens = lerItens(b)
   const doPeriodo = sessoes.filter((s) => noPeriodo(s.dia, p))
   const estudo = doPeriodo.filter((s) => s.source !== 'arena')
 
-  const dias = Array.from({ length: DIAS_QUINZENA }, (_, k) => somarDias(p.inicio, k))
+  const dias = datasEntre(p.inicio, p.fim)
   const minutosDia: Record<string, number> = {}
   for (const s of sessoes) minutosDia[s.dia] = (minutosDia[s.dia] ?? 0) + s.min
   const diasEstudados = dias.filter((d) => (minutosDia[d] ?? 0) >= MIN_DIA_ESTUDADO).length
@@ -107,22 +133,24 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
   const reforcos = itens.filter((i) => i.kind === 'reinforcement')
   const vencidos = reforcos.filter((i) => i.expira && noPeriodo(diaDeEstudo(i.expira), p) && (i.status === 'expirado' || (i.status === 'pendente' && i.expira < agora))).length
 
-  // Metas semanais: em dia quando tudo foi feito até o domingo.
+  // Trechos de 7 dias: em dia quando todas as atividades do trecho foram feitas até o último dia dele.
+  // O que ficou por fazer (pendente ou não cumprido) conta como feito hoje, isto é, com atraso.
   let emDia = 0
   let comAtraso = 0
   let diasAtraso = 0
-  const semanas = b.raw.prepare('select id, week_start as semana from weekly_metas').all() as { id: string; semana: string }[]
-  for (const m of semanas) {
-    if (m.semana < p.inicio || m.semana > p.fim) continue
-    const doCard = b.raw.prepare("select status, completed_at as em from meta_items where meta_id = ? and kind = 'activity'").all(m.id) as { status: string; em: string | null }[]
-    if (doCard.length === 0) continue
-    const domingo = somarDias(m.semana, 6)
-    const fins = doCard.map((i) => (i.status === 'concluido' && i.em ? diaDeEstudo(i.em) : hoje))
-    const ultimo = fins.sort().at(-1)!
-    if (ultimo <= domingo) emDia++
-    else {
-      comAtraso++
-      diasAtraso += Math.round((Date.parse(ultimo) - Date.parse(domingo)) / 86_400_000)
+  const cronogramas = b.raw.prepare('select id, week_start as inicio, fim from weekly_metas where week_start <= ? and fim >= ? and fim >= week_start').all(p.fim, p.inicio) as { id: string; inicio: string; fim: string }[]
+  const doTrecho = b.raw.prepare("select status, completed_at as em from meta_items where meta_id = ? and kind = 'activity' and scheduled_date between ? and ?")
+  for (const m of cronogramas) {
+    for (const t of trechosDoCronograma(m.inicio, m.fim)) {
+      if (!noPeriodo(t.fim, p)) continue
+      const doCard = doTrecho.all(m.id, t.inicio, t.fim) as { status: string; em: string | null }[]
+      if (doCard.length === 0) continue
+      const ultimo = doCard.map((i) => (i.status === 'concluido' && i.em ? diaDeEstudo(i.em) : hoje)).sort().at(-1)!
+      if (ultimo <= t.fim) emDia++
+      else {
+        comAtraso++
+        diasAtraso += Math.round((Date.parse(ultimo) - Date.parse(t.fim)) / 86_400_000)
+      }
     }
   }
 
@@ -177,13 +205,15 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
   // 6.21: o acerto geral (e a queda de 5 pontos do tom) usa o formato padrão do perfil
   const doPadrao = (s: Sessao) => s.f === cfg.formatoPadrao
   const atual = acerto(estudo.filter(doPadrao))
-  const anterior = acerto(sessoes.filter((s) => doPadrao(s) && noPeriodo(s.dia, { inicio: somarDias(p.inicio, -DIAS_QUINZENA), fim: somarDias(p.inicio, -1) })))
+  // "anterior" é o período da avaliação anterior; sem ela, os mesmos dias logo antes
+  const antes = periodoAnterior ?? { inicio: somarDias(p.inicio, -dias.length), fim: somarDias(p.inicio, -1) }
+  const anterior = acerto(sessoes.filter((s) => doPadrao(s) && noPeriodo(s.dia, antes)))
   const minutos = estudo.reduce((a, s) => a + s.min, 0)
 
   const entrada: EntradaAvaliacao = {
     periodo: p,
-    dias: DIAS_QUINZENA,
-    planoMin: dias.reduce((a, d) => a + Math.max(0, dispDe(d) - arenaMin), 0),
+    dias: dias.length,
+    planoMin: planoDe(dias, disp, arenaMin),
     minutos,
     diasEstudados,
     diasComDisponibilidade: Math.max(diasEstudados, dias.filter((d) => dispDe(d) > 0).length),
@@ -202,10 +232,13 @@ function coletar(b: Banco, p: Periodo, agora: string, disp: number[], arenaMin: 
     anteriores: [],
     tonsAnteriores,
     contexto: cfg.contextoPessoal,
-    ciclo: cicloDe(b, plano, p)
+    ciclo: cicloDe(b, plano, p),
+    proximoDias: proximo.dias,
+    proximoPlanoMin: proximo.planoMin
   }
   const reforcosNoPrazo = reforcos.filter((i) => i.status === 'concluido' && i.concluidoEm && noPeriodo(diaDeEstudo(i.concluidoEm), p) && (!i.expira || i.concluidoEm <= i.expira)).length
-  entrada.anteriores = anteriores.map((c) => ({ ...c, real: medir(c, entrada, causas, doPeriodo, reforcosNoPrazo) }))
+  // horas e dias: o alvo vira proporcional aos dias que o período teve de fato
+  entrada.anteriores = anteriores.map((c) => ({ ...c, alvo: alvoProporcional(c, entrada.dias), real: medir(c, entrada, causas, doPeriodo, reforcosNoPrazo) }))
   return entrada
 }
 
@@ -284,9 +317,11 @@ export async function gerarAvaliacao(b: Banco, agora: string, p: Periodo): Promi
   const anteriores = antes[0]
     ? (b.raw.prepare('select compromisso_json as j from compromissos where avaliacao_id = ? order by ordem').all(antes[0].id) as { j: string }[]).map((x) => JSON.parse(x.j) as Compromisso)
     : []
-  const avaliacao = montarAvaliacao(coletar(b, p, agora, disp, arena, cfg, anteriores, antes.map((a) => a.tom), await planejamentoAtivo(b)))
+  const proximo = await proximoDe(b, p, cfg.diasCronograma, disp, arena)
+  const periodoAnterior = antes[0] ? { inicio: antes[0].inicio, fim: antes[0].fim } : null
+  const avaliacao = montarAvaliacao(coletar(b, p, agora, disp, arena, cfg, anteriores, antes.map((a) => a.tom), proximo, periodoAnterior, await planejamentoAtivo(b)))
 
-  // Refazer a mesma quinzena mantém o "já li" e os cards que viraram da anterior.
+  // Refazer o mesmo período mantém o "já li" e os cards que viraram da anterior.
   const velha = b.raw.prepare(`${SELECT} where inicio = ?`).get(p.inicio) as Linha | undefined
   const cards = new Map(
     velha ? (b.raw.prepare('select chave, meta_item_id as m from compromissos where avaliacao_id = ? and meta_item_id is not null').all(velha.id) as { chave: string; m: string }[]).map((x) => [x.chave, x.m]) : []
@@ -309,11 +344,16 @@ export async function gerarAvaliacao(b: Banco, agora: string, p: Periodo): Promi
   return id
 }
 
-/** Gera a avaliação da última quinzena fechada, se ainda não existir. Devolve o id da nova, ou null. */
+/** Gera a avaliação do último cronograma fechado, se ainda não existir. Devolve o id da nova, ou null. */
 export async function gerarAvaliacaoPendente(b: Banco, agora: string): Promise<string | null> {
-  const inicio = primeiroDia(b)
-  if (!inicio) return null
-  const p = periodoDaQuinzena(inicio, diaDeEstudo(agora))
+  const primeiro = primeiroDia(b)
+  if (!primeiro) return null
+  // o último que terminou antes de hoje; um encerrado no próprio dia em que começou não tem dias
+  const f = b.raw.prepare('select week_start as inicio, fim, legado from weekly_metas where fim < ? and fim >= week_start order by fim desc limit 1').get(diaDeEstudo(agora)) as
+    | { inicio: string; fim: string; legado: number }
+    | undefined
+  const ultimaFim = (b.raw.prepare('select max(fim) as f from avaliacoes').get() as { f: string | null }).f
+  const p = periodoAAvaliar({ fechado: f ? { inicio: f.inicio, fim: f.fim, legado: !!f.legado } : null, ultimaFim, primeiroDia: primeiro })
   if (!p || b.raw.prepare('select 1 from avaliacoes where inicio = ?').get(p.inicio)) return null
   return gerarAvaliacao(b, agora, p)
 }
@@ -351,7 +391,7 @@ export function marcarAvaliacaoLida(b: Banco, id: string, agora: string): void {
 export type ResumoMentor = {
   /** a avaliação mais recente, para o Briefing */
   ultima: { id: string; periodo: Periodo; tom: TomAvaliacao; lida: boolean; recadoCurto: string; cumpridos: number; total: number; orientacoes: number } | null
-  /** compromissos da quinzena em curso, medidos até agora */
+  /** compromissos do cronograma em curso, medidos até agora */
   andamento: { dia: number; de: number; confereEm: string; itens: CompromissoMedido[] } | null
 }
 
@@ -370,14 +410,18 @@ export async function resumoMentor(b: Banco, agora: string): Promise<ResumoMento
     total: medidos.length,
     orientacoes: a.orientacoes.length
   }
-  const inicio = somarDias(a.periodo.inicio, DIAS_QUINZENA)
-  const fim = somarDias(inicio, DIAS_QUINZENA - 1)
+  // o cronograma em curso, se começou depois do período avaliado
   const hoje = diaDeEstudo(agora)
-  if (hoje < inicio || hoje > fim) return { ultima, andamento: null }
+  const atual = await cronogramaEm(b, hoje)
+  if (!atual || atual.inicio <= a.periodo.fim) return { ultima, andamento: null }
+  const { inicio, fim } = atual
   const anteriores = (b.raw.prepare('select compromisso_json as j from compromissos where avaliacao_id = ? order by ordem').all(g.id) as { j: string }[]).map((x) => JSON.parse(x.j) as Compromisso)
-  const e = coletar(b, { inicio, fim }, agora, await lerDisponibilidade(b), (await parametrosDe(b)).arenaMinDia, await lerConfig(b), anteriores, [])
+  const disp = await lerDisponibilidade(b)
+  const arena = (await parametrosDe(b)).arenaMinDia
+  const cfg = await lerConfig(b)
+  const e = coletar(b, { inicio, fim }, agora, disp, arena, cfg, anteriores, [], await proximoDe(b, atual, cfg.diasCronograma, disp, arena), a.periodo)
   const dia = Math.round((Date.parse(hoje) - Date.parse(inicio)) / 86_400_000) + 1
-  return { ultima, andamento: { dia, de: DIAS_QUINZENA, confereEm: somarDias(fim, 1), itens: e.anteriores } }
+  return { ultima, andamento: { dia, de: datasEntre(inicio, fim).length, confereEm: somarDias(fim, 1), itens: e.anteriores } }
 }
 
 /** "Pôr na semana": cria o card da orientação (ou do assunto) no dia de hoje; chamar de novo não duplica. */

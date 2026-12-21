@@ -109,7 +109,9 @@ describe('6.21 Formato de questão', () => {
       ritmo: { vistosPorSemana: [6, 6, 6, 6], faltam: 120, hoje: '2026-12-15', fimPrimeiraPassada: '2027-12-31' },
       anteriores: [],
       tonsAnteriores: [],
-      contexto: ''
+      contexto: '',
+      proximoDias: 14,
+      proximoPlanoMin: 2880
     }
     const r = montarAvaliacao(e)
     const nivel = Object.fromEntries([...r.assuntos.revisar, ...r.assuntos.destaques].map((a) => [a.nome, a.nivel]))

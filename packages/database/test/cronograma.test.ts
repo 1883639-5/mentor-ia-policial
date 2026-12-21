@@ -17,6 +17,8 @@ import {
   gerarMetaSemanal,
   lancarSimulado,
   lerConfig,
+  listarAvaliacoes,
+  registrarTempo,
   lerSemana,
   migrar,
   moverItem,
@@ -390,5 +392,13 @@ describe('6.16 duração no planejamento', () => {
     expect((await lerConfig(b)).diasCronograma).toBe(12)
   })
 
-  it.todo('encerrar no dia 10 gera a avaliação dos 9 dias, e no dia 4 não gera')
+  it('encerrar no dia 10 gera a avaliação dos 9 dias, e no dia 4 não gera', async () => {
+    await salvarConfig(b, { diasCronograma: 20 })
+    await gerarMetaSemanal(b, em(DOM))
+    await registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 60, iniciadaEm: em(DOM), source: 'manual' }, em(DOM))
+    await encerrarEComecar(b, 20, em('2026-12-23')) // dia 4: 3 dias
+    expect(listarAvaliacoes(b)).toEqual([])
+    await encerrarEComecar(b, 20, em('2027-01-01')) // dia 10 do segundo: 9 dias
+    expect(listarAvaliacoes(b).map((r) => [r.inicio, r.fim])).toEqual([['2026-12-23', '2026-12-31']])
+  })
 })

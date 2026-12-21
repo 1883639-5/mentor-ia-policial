@@ -16,7 +16,7 @@ export const CONTRAMEDIDAS: Record<Causa, (alvo: string) => string> = {
 export const ABERTURAS: Record<TomAvaliacao, string[]> = {
   reconhecimento: [
     'Regularidade de quem passa: {freq} de {dias} dias e {horas} estudadas.',
-    'Quinzena de quem leva a sério: {freq} de {dias} dias, {horas} no relógio.',
+    'Cronograma de quem leva a sério: {freq} de {dias} dias, {horas} no relógio.',
     'Você fez o combinado: {freq} de {dias} dias e {horas} de estudo.'
   ],
   ajuste: [
@@ -26,7 +26,7 @@ export const ABERTURAS: Record<TomAvaliacao, string[]> = {
   ],
   alerta: [
     'Sinal amarelo: {horas} de {plano} no período.',
-    'Atenção: a quinzena ficou abaixo do que a prova pede. {horas} de {plano}.',
+    'Atenção: o cronograma ficou abaixo do que a prova pede. {horas} de {plano}.',
     'Vou ser direto: assim a prova chega antes do edital. {horas} de {plano}.'
   ],
   bronca: [
@@ -45,7 +45,7 @@ export const FECHOS: Record<TomAvaliacao, string[]> = {
 
 export const FORTES = {
   semIgnoradas: ['Nada ficou pulado.', 'Nenhuma atividade ignorada, e isso conta.'],
-  alSubiu: ['O acerto subiu {delta} pontos.', 'Acerto {delta} pontos acima da quinzena anterior.'],
+  alSubiu: ['O acerto subiu {delta} pontos.', 'Acerto {delta} pontos acima da avaliação anterior.'],
   reforcos: ['Os reforços saíram no prazo.', 'Nenhum reforço venceu.']
 }
 

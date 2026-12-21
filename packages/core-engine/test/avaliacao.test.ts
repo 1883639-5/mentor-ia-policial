@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   montarAvaliacao,
-  periodoDaQuinzena,
+  alvoProporcional,
+  comparacaoPorDia,
+  periodoAAvaliar,
   resultadoCompromisso,
   type DisciplinaAvaliada,
   type EntradaAvaliacao
@@ -37,15 +39,71 @@ const base = (p: Partial<EntradaAvaliacao> = {}): EntradaAvaliacao => ({
   anteriores: [],
   tonsAnteriores: [],
   contexto: '',
+  proximoDias: 14,
+  proximoPlanoMin: 48 * 60,
   ...p
 })
 
 describe('SPEC 6.19 — período da avaliação', () => {
-  it('quinzenas de segunda a domingo a partir do início; só a fechada conta', () => {
-    // 2026-12-02 é quarta: a primeira quinzena vai de 30/11 a 13/12
-    expect(periodoDaQuinzena('2026-12-02', '2026-12-13')).toBeNull()
-    expect(periodoDaQuinzena('2026-12-02', '2026-12-14')).toEqual({ inicio: '2026-11-30', fim: '2026-12-13' })
-    expect(periodoDaQuinzena('2026-12-02', '2026-12-29')).toEqual({ inicio: '2026-12-14', fim: '2026-12-27' })
+  const crono = (inicio: string, fim: string, legado = false) => ({ inicio, fim, legado })
+
+  it('EX-41: um cronograma de 20 dias avalia exatamente os 20', () => {
+    expect(periodoAAvaliar({ fechado: crono('2026-12-20', '2027-01-08'), ultimaFim: '2026-12-19', primeiroDia: '2026-11-01' })).toEqual({ inicio: '2026-12-20', fim: '2027-01-08' })
+  })
+
+  it('cronograma de menos de 7 dias, já avaliado ou nenhum fechado → nenhuma', () => {
+    expect(periodoAAvaliar({ fechado: crono('2026-12-20', '2026-12-25'), ultimaFim: null, primeiroDia: '2026-12-20' })).toBeNull()
+    expect(periodoAAvaliar({ fechado: crono('2026-12-20', '2026-12-26'), ultimaFim: '2026-12-26', primeiroDia: '2026-12-20' })).toBeNull()
+    expect(periodoAAvaliar({ fechado: null, ultimaFim: null, primeiroDia: '2026-12-20' })).toBeNull()
+    expect(periodoAAvaliar({ fechado: crono('2026-12-20', '2026-12-26'), ultimaFim: null, primeiroDia: null })).toEqual({ inicio: '2026-12-20', fim: '2026-12-26' })
+  })
+
+  it('legado: do dia seguinte à última avaliação até o fim dele', () => {
+    expect(periodoAAvaliar({ fechado: crono('2026-12-21', '2026-12-27', true), ultimaFim: '2026-12-13', primeiroDia: '2026-11-30' })).toEqual({ inicio: '2026-12-14', fim: '2026-12-27' })
+    // sobram 4 dias: nenhuma
+    expect(periodoAAvaliar({ fechado: crono('2026-12-21', '2026-12-27', true), ultimaFim: '2026-12-23', primeiroDia: '2026-11-30' })).toBeNull()
+    // sem avaliação, do primeiro dia de estudo, no máximo os últimos 30
+    expect(periodoAAvaliar({ fechado: crono('2026-12-21', '2026-12-27', true), ultimaFim: null, primeiroDia: '2026-12-10' })).toEqual({ inicio: '2026-12-10', fim: '2026-12-27' })
+    expect(periodoAAvaliar({ fechado: crono('2026-12-21', '2026-12-27', true), ultimaFim: null, primeiroDia: '2026-06-01' })).toEqual({ inicio: '2026-11-28', fim: '2026-12-27' })
+  })
+})
+
+describe('SPEC 6.19 — alvos proporcionais aos dias', () => {
+  const horas = { tipo: 'horas' as const, titulo: 't', alvo: 20 * 60, sentido: 'min' as const, unidade: 'min' }
+
+  it('EX-42: 10 h em 10 dias e o próximo de 20 → alvo de 24 h', () => {
+    const r = montarAvaliacao(base({ dias: 10, minutos: 600, planoMin: 1000, proximoDias: 20, proximoPlanoMin: 4000 }))
+    const o = r.orientacoes.find((x) => x.id === 'horas')!
+    expect(o.compromisso).toMatchObject({ alvo: 24 * 60, dias: 20 })
+    expect(o.titulo).toBe('24h no cronograma')
+    // nunca acima do plano do próximo
+    expect(montarAvaliacao(base({ dias: 10, minutos: 600, planoMin: 1000, proximoDias: 20, proximoPlanoMin: 1200 })).orientacoes.find((x) => x.id === 'horas')!.compromisso.alvo).toBe(1200)
+  })
+
+  it('compromisso de 20 h para 20 dias, medido num período de 10 → 10 h; sem dias, vale 14', () => {
+    expect(alvoProporcional({ ...horas, dias: 20 }, 10)).toBe(600)
+    expect(alvoProporcional({ ...horas, alvo: 14 * 60 }, 7)).toBe(420)
+    expect(alvoProporcional({ tipo: 'dias', titulo: 'd', alvo: 12, sentido: 'min', unidade: 'dias' }, 7)).toBe(6)
+    expect(alvoProporcional({ tipo: 'al_geral', titulo: 'a', alvo: 75, sentido: 'min', unidade: '%', dias: 20 }, 10)).toBe(75)
+  })
+
+  it('o alvo de dias acompanha a duração do próximo', () => {
+    const r = montarAvaliacao(base({ diasEstudados: 9, proximoDias: 28 }))
+    expect(r.orientacoes.find((x) => x.id === 'dias')!.compromisso).toMatchObject({ alvo: 20, dias: 28 })
+    expect(montarAvaliacao(base({ proximoDias: 7, minutos: 3000 })).orientacoes.find((x) => x.id === 'dias')?.compromisso).toMatchObject({ alvo: 6, dias: 7 })
+  })
+
+  it('a comparação de horas com a anterior é por dia', () => {
+    expect(comparacaoPorDia({ minutos: 1900, dias: 10 }, { minutos: 2240, dias: 14 })).toBe('3h10 por dia, contra 2h40')
+  })
+
+  it('os textos falam em cronograma, e não em quinzena', () => {
+    const r = montarAvaliacao(base({ minutos: 1800, tonsAnteriores: ['alerta', 'alerta'] }))
+    expect(r.motivoTom).toMatch(/terceira avaliação seguida em alerta/)
+    for (let k = 0; k < 20; k++) {
+      const x = montarAvaliacao(base({ periodo: { inicio: `2026-0${1 + (k % 9)}-1${k % 10}`, fim: '2026-12-13' }, minutos: 1000 + k * 100, planoMin: 2000, questoes: { total: 100, al: 60 + k, alAnterior: 60 } }))
+      expect(JSON.stringify(x)).not.toMatch(/uinzena/)
+    }
   })
 })
 
@@ -204,7 +262,7 @@ describe('SPEC 6.19 — orientações e recado', () => {
     expect(r.orientacoes.some((o) => o.id === 'horas')).toBe(true)
   })
 
-  it('o recado cita o número do problema, fecha com a data da conferência e não repete entre quinzenas', () => {
+  it('o recado cita o número do problema, fecha com a data da conferência e não repete entre cronogramas', () => {
     const r = montarAvaliacao(cheia)
     expect(r.recado).toMatch(/Informática/)
     expect(r.recado).toMatch(/50%/)

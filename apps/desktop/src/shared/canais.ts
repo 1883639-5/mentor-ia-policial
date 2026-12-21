@@ -172,7 +172,7 @@ export const CANAIS = {
   itemEditar: 'item:editar',
   itemExcluir: 'item:excluir',
   incidenciaDefinir: 'edital:incidencia',
-  // Avaliação quinzenal (SPEC 6.19)
+  // Avaliação ao fim do cronograma (SPEC 6.19)
   mentorResumo: 'mentor:resumo',
   avaliacaoLer: 'avaliacao:ler',
   avaliacaoListar: 'avaliacao:listar',

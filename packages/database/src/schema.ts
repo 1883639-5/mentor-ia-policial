@@ -437,9 +437,9 @@ export const planejamentos = sqliteTable('planejamentos', {
   criadoEm: text('criado_em').notNull()
 })
 
-// ---------- Avaliação quinzenal (SPEC 6.19) ----------
+// ---------- Avaliação do cronograma (SPEC 6.19); até a etapa B era quinzenal ----------
 
-/** Retrato de uma quinzena avaliada: o texto e os números ficam como eram no dia. */
+/** Retrato de um período avaliado: o texto e os números ficam como eram no dia. */
 export const avaliacoes = sqliteTable('avaliacoes', {
   id: text('id').primaryKey(),
   inicio: text('inicio').notNull().unique(),

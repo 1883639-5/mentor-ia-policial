@@ -1,11 +1,15 @@
-// SPEC 6.19 — Avaliação quinzenal do Coruja: números, semáforo, padrão de erros, eficiência, ritmo, tom e orientações.
+// SPEC 6.19 — Avaliação do Coruja ao fim de cada cronograma: números, semáforo, padrão de erros, eficiência, ritmo, tom e orientações.
 import { NOMES_CAUSAS, CAUSAS, formatarNumero, type Causa } from './cebraspe'
 import { ABERTURAS, CONTRAMEDIDAS, CRITICOS, FECHOS, FORTES } from './frases-coruja'
 import { NOMES_ATIVIDADE, type TipoAtividade } from './parametros'
 import { NOMES_DESEMPENHO, type Formato } from './formato'
-import { diaDaSemana, somarDias } from './tempo'
+import { somarDias } from './tempo'
 
-export const DIAS_QUINZENA = 14
+/** Avaliação só sai de um período com pelo menos estes dias; um legado olha no máximo os últimos 30. */
+export const DIAS_MIN_AVALIACAO = 7
+const DIAS_MAX_LEGADO = 30
+/** Duração para a qual foram pensados os compromissos gravados antes de existir `Compromisso.dias`. */
+const DIAS_ANTIGOS = 14
 
 export type TomAvaliacao = 'reconhecimento' | 'ajuste' | 'alerta' | 'bronca'
 export const NOMES_TOM: Record<TomAvaliacao, string> = { reconhecimento: 'Reconhecimento', ajuste: 'Ajuste', alerta: 'Alerta', bronca: 'Bronca' }
@@ -25,6 +29,8 @@ export type Compromisso = {
   causa?: Causa
   /** 6.21: formato em que o acerto é medido (sem formato, Certo ou Errado) */
   formato?: Formato
+  /** horas e dias: duração do cronograma para a qual o alvo foi pensado; ausente = 14 */
+  dias?: number
 }
 export type CompromissoMedido = Compromisso & { real: number | null }
 export type ResultadoCompromisso = 'cumprido' | 'parcial' | 'nao' | 'sem_medida'
@@ -72,9 +78,12 @@ export type EntradaAvaliacao = {
   tonsAnteriores: TomAvaliacao[]
   contexto: string
   /** só no modo Ciclo: voltas fechadas no período e o andamento da atual */
-  ciclo?: CicloNaQuinzena | null
+  ciclo?: CicloNoPeriodo | null
+  /** dias do próximo cronograma e os minutos que ele prevê: os alvos novos são pensados para ele */
+  proximoDias: number
+  proximoPlanoMin: number
 }
-export type CicloNaQuinzena = { fechadas: number; atual: number; pct: number }
+export type CicloNoPeriodo = { fechadas: number; atual: number; pct: number }
 
 /** 6.21: chave de um assunto (e da orientação de acerto dele): a mesma matéria pode aparecer uma vez por formato. */
 export const chaveDoAssunto = (disciplinaId: string, formato?: Formato): string => (formato === 'me' ? `al:${disciplinaId}:me` : `al:${disciplinaId}`)
@@ -124,7 +133,7 @@ export type Avaliacao = {
   repetidos: ErroRepetido[]
   eficiencia: { linhas: LinhaEficiencia[]; questoesPct: number | null }
   ritmo: RitmoAvaliado
-  ciclo: CicloNaQuinzena | null
+  ciclo: CicloNoPeriodo | null
   orientacoes: Orientacao[]
   recado: string
 }
@@ -141,13 +150,34 @@ const dataCurtaBR = (d: string): string => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const diasEntre = (a: string, b: string): number => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000)
 
-/** A última quinzena fechada (segunda a domingo), contada a partir da semana de `inicio`; null se nenhuma fechou. */
-export function periodoDaQuinzena(inicio: string, hoje: string): { inicio: string; fim: string } | null {
-  const base = somarDias(inicio, -diaDaSemana(inicio))
-  const fechadas = Math.floor(diasEntre(base, hoje) / DIAS_QUINZENA)
-  if (fechadas < 1) return null
-  const de = somarDias(base, (fechadas - 1) * DIAS_QUINZENA)
-  return { inicio: de, fim: somarDias(de, DIAS_QUINZENA - 1) }
+/**
+ * O período da próxima avaliação: os dias do último cronograma fechado, se tiver 7 ou mais.
+ * Um cronograma `legado` (a antiga meta semanal) vai do dia seguinte à última avaliação (ou do primeiro dia
+ * de estudo) até o fim dele, no máximo os últimos 30 dias. Já avaliado → null.
+ */
+export function periodoAAvaliar(e: { fechado: { inicio: string; fim: string; legado: boolean } | null; ultimaFim: string | null; primeiroDia: string | null }): { inicio: string; fim: string } | null {
+  const f = e.fechado
+  if (!f || (e.ultimaFim && e.ultimaFim >= f.fim)) return null
+  let inicio = f.inicio
+  if (f.legado) {
+    inicio = e.ultimaFim ? somarDias(e.ultimaFim, 1) : (e.primeiroDia ?? f.inicio)
+    const limite = somarDias(f.fim, 1 - DIAS_MAX_LEGADO)
+    if (inicio < limite) inicio = limite
+  }
+  return diasEntre(inicio, f.fim) + 1 >= DIAS_MIN_AVALIACAO ? { inicio, fim: f.fim } : null
+}
+
+/** Horas e dias são medidos contra um alvo proporcional aos dias que o período teve de fato. */
+export function alvoProporcional(c: Compromisso, dias: number): number {
+  if (c.tipo !== 'horas' && c.tipo !== 'dias') return c.alvo
+  const x = (c.alvo * dias) / (c.dias ?? DIAS_ANTIGOS)
+  return c.tipo === 'dias' ? Math.round(x) : Math.round(x / 30) * 30 || Math.round(x)
+}
+
+/** "3h10 por dia, contra 2h40": horas de períodos de tamanhos diferentes só se comparam por dia. */
+export function comparacaoPorDia(atual: { minutos: number; dias: number }, anterior: { minutos: number; dias: number }): string {
+  const porDia = (p: { minutos: number; dias: number }) => horasTexto(p.dias > 0 ? p.minutos / p.dias : 0)
+  return `${porDia(atual)} por dia, contra ${porDia(anterior)}`
 }
 
 export function resultadoCompromisso(c: Pick<Compromisso, 'alvo' | 'sentido'>, real: number): { resultado: Exclude<ResultadoCompromisso, 'sem_medida'>; pct: number } {
@@ -229,7 +259,7 @@ function tomDe(e: EntradaAvaliacao, horasPct: number, freqPct: number, compromis
   if (e.reforcos.vencidos > 0) alertas.push(e.reforcos.vencidos === 1 ? 'um reforço venceu sem ser feito' : `${e.reforcos.vencidos} reforços venceram sem ser feitos`)
 
   const seguidos = e.tonsAnteriores.slice(0, 2)
-  if (alertas.length && seguidos.length === 2 && seguidos.every((t) => t === 'alerta' || t === 'bronca')) return { tom: 'bronca', motivo: `é a terceira quinzena seguida em alerta: ${alertas[0]}` }
+  if (alertas.length && seguidos.length === 2 && seguidos.every((t) => t === 'alerta' || t === 'bronca')) return { tom: 'bronca', motivo: `é a terceira avaliação seguida em alerta: ${alertas[0]}` }
   if (freqPct < 50) return { tom: 'bronca', motivo: `você estudou em menos da metade dos dias (${e.diasEstudados} de ${e.diasComDisponibilidade})` }
   if (medidos.length >= 3 && naoCumpridos > medidos.length / 2) return { tom: 'bronca', motivo: `${naoCumpridos} de ${medidos.length} compromissos não foram cumpridos` }
   if (alertas.length) return { tom: 'alerta', motivo: alertas.join(' e ') }
@@ -262,13 +292,16 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
     })
   }
 
-  if (horasPct < 90 && e.planoMin > 0) {
-    const alvo = Math.min(e.planoMin, Math.max(60, Math.ceil((e.minutos * 1.2) / 30) * 30))
+  // os alvos de horas e dias são pensados para o próximo cronograma, que pode ter outra duração
+  const pd = e.proximoDias
+  const proporcao = pd / DIAS_ANTIGOS
+  if (horasPct < 90 && e.planoMin > 0 && e.proximoPlanoMin > 0) {
+    const alvo = Math.min(e.proximoPlanoMin, Math.max(60, Math.ceil((e.minutos * 1.2 * pd) / e.dias / 30) * 30))
     saida.push({
       id: 'horas',
-      titulo: `${horasTexto(alvo)} na quinzena`,
-      detalhe: `${horasTexto((alvo * 7) / e.dias)} por semana; você fez ${horasTexto(e.minutos)} nesta.`,
-      compromisso: { tipo: 'horas', titulo: `${horasTexto(alvo)} de estudo na quinzena`, alvo, sentido: 'min', unidade: 'min' }
+      titulo: `${horasTexto(alvo)} no cronograma`,
+      detalhe: `${horasTexto(alvo / pd)} por dia, em ${pd} dias; você fez ${horasTexto(e.minutos)} em ${e.dias}.`,
+      compromisso: { tipo: 'horas', titulo: `${horasTexto(alvo)} de estudo no cronograma`, alvo, sentido: 'min', unidade: 'min', dias: pd }
     })
   }
 
@@ -279,7 +312,7 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
     saida.push({
       id: `duracao:${excesso.tipo}`,
       titulo,
-      detalhe: `Nesta quinzena levou ${formatarNumero(Math.round(excesso.razao! * 10) / 10)} vezes o previsto. Pare no tempo e passe para as questões.`,
+      detalhe: `Neste cronograma levou ${formatarNumero(Math.round(excesso.razao! * 10) / 10)} vezes o previsto. Pare no tempo e passe para as questões.`,
       compromisso: { tipo: 'duracao_tipo', titulo, alvo, sentido: 'max', unidade: 'min', tipoAtividade: excesso.tipo }
     })
   }
@@ -320,9 +353,9 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
     id: 'dias',
     titulo: `Estudar ao menos ${alvo} dias`,
     detalhe: `Você estudou em ${e.diasEstudados} de ${e.diasComDisponibilidade}.`,
-    compromisso: { tipo: 'dias', titulo: `Estudar ao menos ${alvo} dias na quinzena`, alvo, sentido: 'min', unidade: 'dias' }
+    compromisso: { tipo: 'dias', titulo: `Estudar ao menos ${alvo} dias no cronograma`, alvo, sentido: 'min', unidade: 'dias', dias: pd }
   })
-  if (freqPct < 85) saida.push(dias(Math.min(e.diasComDisponibilidade, Math.max(7, e.diasEstudados + 2))))
+  if (freqPct < 85) saida.push(dias(Math.min(pd, Math.max(Math.round(7 * proporcao), Math.round((e.diasEstudados * pd) / e.dias) + 2))))
 
   if (e.questoes.al !== null) {
     const alvo = Math.min(90, (Math.floor(e.questoes.al / 5) + 1) * 5)
@@ -336,9 +369,10 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
   }
 
   // Sem problema claro: mantém o ritmo, para sempre haver o que conferir.
-  if (saida.length < 3 && !saida.some((o) => o.id === 'dias')) saida.push(dias(Math.min(e.diasComDisponibilidade, 12)))
-  if (saida.length < 3 && !saida.some((o) => o.id === 'horas') && e.planoMin > 0) {
-    saida.push({ id: 'horas', titulo: `Manter ${horasTexto(e.planoMin)} na quinzena`, detalhe: 'O plano inteiro, sem buracos.', compromisso: { tipo: 'horas', titulo: `${horasTexto(e.planoMin)} de estudo na quinzena`, alvo: e.planoMin, sentido: 'min', unidade: 'min' } })
+  if (saida.length < 3 && !saida.some((o) => o.id === 'dias')) saida.push(dias(Math.min(pd, Math.round(12 * proporcao))))
+  if (saida.length < 3 && !saida.some((o) => o.id === 'horas') && e.proximoPlanoMin > 0) {
+    const p = e.proximoPlanoMin
+    saida.push({ id: 'horas', titulo: `Manter ${horasTexto(p)} no cronograma`, detalhe: 'O plano inteiro, sem buracos.', compromisso: { tipo: 'horas', titulo: `${horasTexto(p)} de estudo no cronograma`, alvo: p, sentido: 'min', unidade: 'min', dias: pd } })
   }
   return saida.slice(0, 7)
 }
@@ -351,7 +385,7 @@ function recadoDe(e: EntradaAvaliacao, tom: TomAvaliacao, horasPct: number, a: A
   const n = semente(e.periodo.inicio)
   const escolhe = (frases: string[], desvio = 0) => frases[(n + desvio) % frases.length]!
   const preenche = (f: string, v: Record<string, string>) => f.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '')
-  const valores = { freq: String(e.diasEstudados), dias: String(e.diasComDisponibilidade), horas: horasTexto(e.minutos), plano: horasTexto(e.planoMin), data: dataCurtaBR(somarDias(e.periodo.fim, DIAS_QUINZENA + 1)) }
+  const valores = { freq: String(e.diasEstudados), dias: String(e.diasComDisponibilidade), horas: horasTexto(e.minutos), plano: horasTexto(e.planoMin), data: dataCurtaBR(somarDias(e.periodo.fim, e.proximoDias + 1)) }
   const partes = [preenche(escolhe(ABERTURAS[tom]), valores)]
 
   const calmo = tom === 'reconhecimento' || tom === 'ajuste'
