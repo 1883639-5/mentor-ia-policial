@@ -323,8 +323,8 @@ export const chaveLocal = (nome: string): string => recursos().prefixoLocal + no
 export function etapasDoComeco(r: Recursos): ('Concurso' | 'Pastas' | 'Diagnóstico' | 'Régua e revisão')[]
 ```
 
-- [ ] **Passo 1: teste que falha:** `etapasDoComeco` com `pastas: false` devolve três etapas, e com `true`, quatro; `chaveLocal('x')` é `'x'` no Windows e `'local/x'` na web.
-- [ ] **Passo 2: implementar e aplicar.**
+- [x] **Passo 1: teste que falha:** `etapasDoComeco` com `pastas: false` devolve três etapas, e com `true`, quatro; `chaveLocal('x')` é `'x'` no Windows e `'local/x'` na web.
+- [x] **Passo 2: implementar e aplicar.**
 
 | Onde | Com o recurso desligado |
 |---|---|
@@ -336,8 +336,8 @@ export function etapasDoComeco(r: Recursos): ('Concurso' | 'Pastas' | 'Diagnóst
 | `estado`, `Semana` | chaves do `localStorage` passam por `chaveLocal` |
 | `ajuda/artigos.ts` | artigos sobre pastas, backup, Materiais e atualização recebem `requer?: keyof Recursos` e somem da lista e da busca |
 
-- [ ] **Passo 3: texto do Bizu ao esconder a aba.** Em `janela.tsx`, `visibilitychange` com `document.hidden` chama `salvador.gravarJa()`. Vale nos dois apps.
-- [ ] **Passo 4:** `pnpm test && pnpm typecheck`; fumaça do Windows; conferir as telas no navegador nos dois temas e nas duas cores; commit: `Telas escondem o que só existe no Windows (web, tarefa 7)`.
+- [x] **Passo 3: texto do Bizu ao esconder a aba.** Em `janela.tsx`, `visibilitychange` com `document.hidden` chama `salvador.gravarJa()`. Vale nos dois apps.
+- [x] **Passo 4:** `pnpm test && pnpm typecheck`; fumaça do Windows; conferir as telas no navegador nos dois temas e nas duas cores; commit: `Telas escondem o que só existe no Windows (web, tarefa 7)`.
 
 ### Tarefa 8: Foto, flashcards e PDF no navegador
 
