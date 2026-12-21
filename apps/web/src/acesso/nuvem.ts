@@ -1,0 +1,54 @@
+// O que a página pede à nuvem (desenho da etapa 2, seções 3, 4 e 6). Sem Firebase aqui: o controlador e as telas só conhecem isto.
+import type { Consulta, SituacaoDaPessoa } from '@pf/core-engine'
+import type { PessoaDeTeste } from './pessoas-de-teste'
+
+export type Pessoa = { uid: string; nome: string; email: string }
+/** Datas em ISO, UTC. */
+export type Cadastro = Pessoa & { situacao: SituacaoDaPessoa; pedidoEm: string; decididoEm: string | null }
+export type Publicado = { arquivo: string; publicadoEm: string }
+
+export type Nuvem = {
+  /** Espera a leitura do login guardado. Com a rede parada, devolve em 4 segundos quem entrou por último neste navegador. */
+  usuario(): Promise<Pessoa | null>
+  /** Avisa quando o login guardado termina de ser lido e a cada mudança, também as de outra aba. Devolve como parar. */
+  quandoMudar(fn: (p: Pessoa | null) => void): () => void
+  /** Rejeita com ErroDeLogin. `teste` só existe no emulador. */
+  entrar(teste?: PessoaDeTeste): Promise<Pessoa>
+  /** Vale na hora, mesmo sem internet. */
+  sair(): Promise<void>
+  /** Nunca rejeita. No máximo 8 segundos; ao abrir a página, 8 somados à espera de `usuario`. */
+  consultar(p: Pessoa): Promise<Consulta>
+  pedirAcesso(p: Pessoa): Promise<void>
+  /** null só com o servidor confirmando que não existe. */
+  dossie(concurso: string): Promise<Publicado | null>
+  listarPessoas(): Promise<Cadastro[]>
+  decidir(uid: string, situacao: 'liberada' | 'bloqueada'): Promise<void>
+  remover(uid: string): Promise<void>
+  publicarDossie(concurso: string, arquivo: string): Promise<void>
+  retirarDossie(concurso: string): Promise<void>
+}
+
+export class ErroDeLogin extends Error {
+  override readonly name = 'ErroDeLogin'
+  /** código do Firebase, como `auth/popup-blocked` */
+  constructor(readonly codigo: string) {
+    super(`Login recusado: ${codigo || 'sem código'}`)
+  }
+}
+
+/** O que a tela Entrar mostra; null quando a pessoa só desistiu. */
+export function mensagemDoLogin(codigo: string): string | null {
+  switch (codigo) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return null
+    case 'auth/popup-blocked':
+      return 'O navegador bloqueou a janela do Google. Libere os pop-ups deste site e tente de novo.'
+    case 'auth/network-request-failed':
+      return 'Sem internet. Confira a conexão e tente de novo.'
+    case 'auth/unauthorized-domain':
+      return 'Este endereço não está autorizado no Firebase. Veja o roteiro de instalação.'
+    default:
+      return 'Não consegui entrar com o Google. Tente de novo.'
+  }
+}
