@@ -371,8 +371,8 @@ Modelo: **Sonnet**, esforço médio.
 
 **Files:** Modify: `data/perfis/*/perfil.json`, `packages/core-engine/src/concurso.ts`, `packages/core-engine/test/concurso.test.ts`, `packages/database/src/perfis.ts` (tipo `Perfil`), `apps/desktop/src/renderer/src/telas/Concurso.tsx`
 
-- [ ] **Passo 1: teste que falha:** `resumirConcurso` devolve `notaDoPeso` igual à do perfil, e `null` quando ele não tem.
-- [ ] **Passo 2:** acrescentar `notaDoPeso?: string` a `PerfilDoConcurso` e `Perfil`, e `notaDoPeso: string | null` a `ResumoConcurso`. A tela mostra a frase, ou nada. Textos:
+- [x] **Passo 1: teste que falha:** `resumirConcurso` devolve `notaDoPeso` igual à do perfil, e `null` quando ele não tem.
+- [x] **Passo 2:** acrescentar `notaDoPeso?: string` a `PerfilDoConcurso` e `Perfil`, e `notaDoPeso: string | null` a `ResumoConcurso`. A tela mostra a frase, ou nada. Textos:
 
 | Concurso | `notaDoPeso` |
 |---|---|
@@ -381,7 +381,7 @@ Modelo: **Sonnet**, esforço médio.
 | `pcpr-delegado` | `Questões por matéria do edital de 2026, item 9.5.` |
 | `pmpr-cadete` | `Questões por matéria do edital de 2025, item 8.1.1.` |
 
-- [ ] **Passo 3:** `pnpm test && pnpm typecheck`; commit: `Página Concurso diz de onde vem o peso das matérias (web, tarefa 9)`.
+- [x] **Passo 3:** `pnpm test && pnpm typecheck`; commit: `Página Concurso diz de onde vem o peso das matérias (web, tarefa 9)`.
 
 ### Tarefa 10: Fumaça da web, textos e conferência final
 

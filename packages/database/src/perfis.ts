@@ -30,6 +30,8 @@ export type Perfil = {
   blocos?: Record<string, string>
   /** frase da tela Edital sobre a origem dos tópicos e das questões */
   notaDoEdital?: string
+  /** de onde vem o peso de cada matéria, na página Concurso */
+  notaDoPeso?: string
 }
 
 export type RegistroDePerfis = { ultimo: string; criados: string[] }

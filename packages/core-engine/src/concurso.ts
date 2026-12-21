@@ -12,6 +12,8 @@ export type PerfilDoConcurso = {
   /** null enquanto o edital do concurso não entrou no app */
   banca: string | null
   formato: Formato
+  /** de onde vem a quantidade de questões de cada matéria, dita na página */
+  notaDoPeso?: string
 }
 
 export type EditalDoConcurso = {
@@ -55,6 +57,8 @@ export type ResumoConcurso = {
   datas: { rotulo: string; data: string; texto: string; fonte: string }[]
   observacoes: { texto: string; fonte: string }[]
   temEdital: boolean
+  /** de onde vem o peso das matérias; null se o perfil não diz */
+  notaDoPeso: string | null
 }
 
 const CORRECAO: Record<Formato, string> = {
@@ -129,7 +133,8 @@ export function resumirConcurso({ perfil, edital, complemento }: EntradaConcurso
       .sort((a, b) => a.data.localeCompare(b.data))
       .map((d) => ({ rotulo: d.rotulo, data: d.data, texto: dataPorExtenso(d.data), fonte: d.fonte })),
     observacoes: (complemento?.observacoes ?? []).map((o) => ({ ...o })),
-    temEdital: edital !== null
+    temEdital: edital !== null,
+    notaDoPeso: perfil.notaDoPeso ?? null
   }
   if (!edital) return resumo
 

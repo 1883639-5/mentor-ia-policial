@@ -8,5 +8,6 @@
   "banca": "Cebraspe",
   "formato": "ce",
   "blocos": { "I": "Gerais", "II": "Trânsito", "III": "Direito" },
-  "notaDoEdital": "Tópicos do edital da PRF de 2021. O edital só diz quantos itens tem cada bloco; as questões por disciplina são uma divisão igual dentro do bloco, até haver dossiês."
+  "notaDoEdital": "Tópicos do edital da PRF de 2021. O edital só diz quantos itens tem cada bloco; as questões por disciplina são uma divisão igual dentro do bloco, até haver dossiês.",
+  "notaDoPeso": "O edital só diz os itens de cada bloco; aqui eles estão divididos por igual entre as matérias."
 }

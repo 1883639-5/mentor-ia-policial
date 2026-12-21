@@ -8,5 +8,6 @@
   "banca": "Instituto AOCP",
   "formato": "me",
   "blocos": { "I": "Básicos", "II": "Específicos" },
-  "notaDoEdital": "Tópicos do edital de Cadete de 2025 (Anexo IV). As questões por disciplina são as do quadro da prova objetiva; a incidência vem dos dossiês estratégicos."
+  "notaDoEdital": "Tópicos do edital de Cadete de 2025 (Anexo IV). As questões por disciplina são as do quadro da prova objetiva; a incidência vem dos dossiês estratégicos.",
+  "notaDoPeso": "Questões por matéria do edital de 2025, item 8.1.1."
 }

@@ -200,3 +200,14 @@ describe('resumirConcurso', () => {
     expect(r.incidencias[0]!.temas).toEqual([{ tema: 'Tópico x', topicos: 1, fonte: null }])
   })
 })
+
+describe('notaDoPeso (web, tarefa 9)', () => {
+  it('é a do perfil, para a tela dizer de onde vem o peso das matérias', () => {
+    const r = resumirConcurso({ perfil: { ...perfilPf, notaDoPeso: 'Questões por matéria do edital de 2026, item 9.5.' }, edital: editalPf })
+    expect(r.notaDoPeso).toBe('Questões por matéria do edital de 2026, item 9.5.')
+  })
+  it('é null quando o perfil não tem', () => {
+    expect(resumirConcurso({ perfil: perfilPf, edital: editalPf }).notaDoPeso).toBeNull()
+    expect(resumirConcurso({ perfil: perfilPf, edital: null }).notaDoPeso).toBeNull()
+  })
+})
