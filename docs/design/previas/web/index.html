@@ -114,6 +114,12 @@
   .aviso{width:520px;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;padding:36px 32px;text-align:center}
   .aviso h1{font-size:24px;text-wrap:balance}
   .aviso img{height:88px;width:76px;object-fit:contain}
+  .escolhas{display:flex;flex-direction:column;gap:8px;width:280px;max-width:100%}
+  .outro{display:grid;grid-template-columns:36px 1fr;align-items:center;gap:12px;padding:8px;border:0;border-radius:2px;background:transparent;text-align:left;cursor:pointer}
+  .outro:hover{background:var(--hv)}
+  .outro img{height:44px;width:36px;object-fit:contain}
+  .outro b,.outro small{display:block}
+  .outro small{font-size:12px;color:var(--mu)}
   table{width:100%;border-collapse:collapse;font-size:13px}
   th,td{padding:8px 10px;border-bottom:1px solid var(--bd);text-align:center;font-weight:500}
   th:first-child{text-align:left}
@@ -183,7 +189,7 @@ const IMPRESSAO = `<div class="impressao">${ico('printer')}<span>O navegador abr
 
 const ESTRAGADO = `<div class="pontos"><div class="centro"><section class="cartao aviso">${brasao('pf')}
   <h1>Não consegui abrir os dados deste concurso</h1><b>PF · Agente</b>
-  <div class="fim" style="flex-wrap:wrap;justify-content:center"><button class="btn lg" data-ir="7b">Começar de novo</button><button class="btn pri lg">Tentar de novo</button></div></section></div></div>`
+  <div class="escolhas"><button class="btn pri lg">Tentar de novo</button><button class="btn lg" data-ir="7c">Abrir outro concurso</button><button class="btn lg" data-ir="7b">Começar de novo</button></div></section></div></div>`
 
 /* ---- telas: título, o que muda, conteúdo ---- */
 const CONCURSOS = [
@@ -260,7 +266,9 @@ const TELAS = {
 
   '7a': ['7. Dados que não abrem', 'O botão principal é o que não apaga nada.', () => ESTRAGADO],
 
-  '7b': ['7. Dados que não abrem: confirmação', 'Só apaga depois deste segundo clique, e só naquele concurso.', () => ESTRAGADO + modal('Começar de novo?', `<p>Isso apaga o que foi registrado em PF · Agente neste navegador. Os outros concursos não mudam.</p><div class="fim"><button class="btn" data-ir="7a">Cancelar</button><button class="btn per">Começar de novo</button></div>`)]
+  '7b': ['7. Dados que não abrem: confirmação', 'Só apaga depois deste segundo clique, e só naquele concurso.', () => ESTRAGADO + modal('Começar de novo?', `<p>Isso apaga o que foi registrado em PF · Agente neste navegador. Os outros concursos não mudam.</p><div class="fim"><button class="btn" data-ir="7a">Cancelar</button><button class="btn per">Começar de novo</button></div>`)],
+
+  '7c': ['7. Dados que não abrem: outro concurso', 'Mostra os outros concursos. O que não abriu fica como está, e dá para voltar a ele depois.', () => ESTRAGADO + modal('Abrir outro concurso', `<div style="display:flex;flex-direction:column;gap:4px">${CONCURSOS.slice(1).map(([b, i, c, banca, f]) => `<button class="outro">${brasao(b)}<span><b>${i} · ${c}</b><small>${banca} · ${f}</small></span></button>`).join('')}</div><p class="mu p12" style="border-top:1px solid var(--bd);padding-top:12px">Os dados de PF · Agente ficam como estão.</p><div class="fim"><button class="btn" data-ir="7a">Cancelar</button></div>`)]
 }
 
 /* ---- controles da prévia ---- */

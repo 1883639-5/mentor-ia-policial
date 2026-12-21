@@ -141,8 +141,8 @@ Modelo: **Sonnet**, esforço alto. Pode andar em paralelo com as Tarefas 3 a 6.
   4. Exportar PDF sem "Salvar em", com a frase `O navegador abre a impressão. Em Destino, escolha "Salvar como PDF".` e o botão **Abrir impressão**.
   5. Cronômetro e Simulados sem o cartão de PDF.
   6. Aviso de outra aba: título `O DelogoCon já está aberto em outra aba`, texto `Só uma aba grava por vez, para nada se perder.`, botão **Usar aqui**.
-  7. Banco estragado: título `Não consegui abrir os dados deste concurso`, o nome do concurso, botões **Tentar de novo** e **Começar de novo**. O segundo pede confirmação: `Isso apaga o que foi registrado em {concurso} neste navegador. Os outros concursos não mudam.`
-- [ ] **Passo 2:** conferir contraste ≥ 4,5:1 e a aparência a 1280 e a 1024 px nos quatro temas; commit; mostrar ao usuário e **esperar aprovação**.
+  7. Banco estragado: título `Não consegui abrir os dados deste concurso`, o nome do concurso, botões **Tentar de novo**, **Abrir outro concurso** e **Começar de novo**. "Abrir outro concurso" lista os demais, com a frase `Os dados de {concurso} ficam como estão.` "Começar de novo" pede confirmação: `Isso apaga o que foi registrado em {concurso} neste navegador. Os outros concursos não mudam.`
+- [x] **Passo 2 (aprovada em 21/12/2026, com o botão "Abrir outro concurso"):** conferir contraste ≥ 4,5:1 e a aparência a 1280 e a 1024 px nos quatro temas; commit; mostrar ao usuário e **esperar aprovação**.
 
 ### Tarefa 3: Canais e motor comuns
 
@@ -225,6 +225,8 @@ export type GerenciadorWeb = {
 }
 export function abrirGerenciadorWeb(o: { conta: string; armazem: Armazem; motor: MotorSqlite; editais: Record<string, Edital>; formatos: Record<string, 'ce' | 'me'>; agora(): string; aoReabrir(): void }): Promise<GerenciadorWeb>
 export function recomecarConcurso(armazem: Armazem, conta: string, perfil: string): Promise<void>
+/** só muda o `ultimo` do registro, para a próxima abertura; não toca em nenhum banco */
+export function escolherConcurso(armazem: Armazem, conta: string, perfil: string): Promise<void>
 ```
 - Chaves: `<conta>/<concurso>` para os bancos e `<conta>/perfis` para o registro `{ ultimo, criados }` em JSON. Sem registro, abre `PERFIL_PADRAO`.
 - `index.ts` e `web.ts` passam a exportar `preparar`. `PERFIL_PADRAO` muda de `perfis.ts` para `preparar.ts`.
@@ -236,6 +238,9 @@ export function recomecarConcurso(armazem: Armazem, conta: string, perfil: strin
   - `'troca de concurso guarda os dois e leva as preferências'`: tema e nome acompanham; os estudos do primeiro continuam lá ao voltar.
   - `'medidas somam todos os concursos criados'` e `'diasDeEstudo de concurso nunca aberto é 0'`.
   - `'concurso estragado não afeta os outros'`: bytes inválidos em `local/prf` com `ultimo: 'prf'` fazem a abertura lançar `ConcursoEstragado` com `perfil === 'prf'`; depois de `recomecarConcurso`, ele abre vazio e `local/pf-agente` tem os mesmos bytes de antes.
+  - `'abrir outro concurso deixa o estragado como está'`: com `local/prf` estragado e `ultimo: 'prf'`, depois de `escolherConcurso(…, 'pf-agente')` a abertura funciona no PF e os bytes de `local/prf` não mudam.
+  - `'concurso estragado não derruba os outros'`: com o PF aberto, `medidas()` pula o estragado e `diasDeEstudo('prf')` é 0.
+  - `'trocar para um concurso estragado salva o atual e lança ConcursoEstragado'`: o `ultimo` passa a ser o estragado, para a página recarregar já na tela dele, de onde dá para começar de novo ou voltar.
   - `'troca que não consegue salvar mantém o concurso atual'`.
 - [ ] **Passo 2:** `pnpm --filter @pf/web test`. Esperado: falha por módulo inexistente.
 - [ ] **Passo 3: implementar.** `salvar` compara `totalDeMudancas()` com o valor do último salvamento, exporta e grava. A falha reabre a partir dos últimos bytes gravados, guardados na memória. Ao abrir, sempre salva uma vez, porque migrar e semear mudam o banco.
@@ -259,9 +264,9 @@ export type Recursos = { materiais: boolean; pastas: boolean; abrirArquivo: bool
 recursos: Recursos       // Windows: todos true e prefixoLocal ''. Web: todos false e prefixoLocal 'local/'
 // sessao.ts (testável sem Worker)
 export type EstadoInicial = { fase: 'pronto' } | { fase: 'outra-aba' } | { fase: 'estragado'; perfil: string }
-export function criarSessao(o: { conta: string; armazem: Armazem; motor: MotorSqlite; avisar(e: 'motor'): void; agora?(): string }): { iniciar(): Promise<EstadoInicial>; chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>; acordar(): Promise<void>; recomecar(perfil: string): Promise<void>; encerrar(): Promise<void> }
+export function criarSessao(o: { conta: string; armazem: Armazem; motor: MotorSqlite; avisar(e: 'motor'): void; agora?(): string }): { iniciar(): Promise<EstadoInicial>; chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>; acordar(): Promise<void>; recomecar(perfil: string): Promise<void>; abrirOutro(perfil: string): Promise<void>; encerrar(): Promise<void> }
 // ponte.ts
-export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener'>): { api: ApiPf; iniciar(tomar?: boolean): Promise<EstadoInicial>; recomecar(perfil: string): Promise<void>; ociosa(): Promise<void>; encerrar(): Promise<void> }
+export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener'>): { api: ApiPf; iniciar(tomar?: boolean): Promise<EstadoInicial>; recomecar(perfil: string): Promise<void>; abrirOutro(perfil: string): Promise<void>; ociosa(): Promise<void>; encerrar(): Promise<void> }
 ```
 
 - [ ] **Passo 1: testes que falham.** Em `sessao.test.ts`:
@@ -275,7 +280,7 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
   Em `ponte.test.ts`, com porta falsa: respostas fora de ordem chegam a quem pediu; `aoMudarMotor` devolve a função que cancela; `ociosa()` só resolve sem chamadas pendentes por 50 ms.
 - [ ] **Passo 2:** `pnpm --filter @pf/web test`. Esperado: falha.
 - [ ] **Passo 3: sessão e Worker.** Cada `chamar` ocupa a fila inteira: tratador, `salvar()`, resposta. Os ciclos do relógio entram pela mesma fila (`emFila`) e também salvam. `aoReabrir` recria motor e tratadores. `notificar` não faz nada na web; `emPrimeiroPlano` devolve `true`. `worker/index.ts` só traduz mensagens `{ id, tipo, canal?, args? }` e `{ id, valor?, erro? }`.
-- [ ] **Passo 4: página.** `ponte.api` cobre todo `CANAIS`. `atualizacaoLer` responde na própria ponte com a versão do topo de `apps/desktop/novidades.json`, `estado: { fase: 'em-dia', procuradoEm: null }` e a lista por `lerNovidades`/`juntarNovidades`. `perfilTrocar` com sucesso recarrega a página. `visibilitychange` para visível chama `acordar`. Pede `navigator.storage.persist()` uma vez, sem travar se for negado.
+- [ ] **Passo 4: página.** `ponte.api` cobre todo `CANAIS`. `atualizacaoLer` responde na própria ponte com a versão do topo de `apps/desktop/novidades.json`, `estado: { fase: 'em-dia', procuradoEm: null }` e a lista por `lerNovidades`/`juntarNovidades`. `perfilTrocar` com sucesso recarrega a página; se o concurso escolhido estiver estragado, também recarrega, e a página abre em `DadosEstragados`. `visibilitychange` para visível chama `acordar`. Pede `navigator.storage.persist()` uma vez, sem travar se for negado.
 - [ ] **Passo 5: Vite.** Raiz `apps/web`, `optimizeDeps.exclude: ['@sqlite.org/sqlite-wasm']`, `worker.format: 'es'`, `server.fs.allow` na raiz do repositório. `estilos-web.css` importa `estilos.css` do desktop e declara `@source` para `apps/desktop/src/renderer/src`. CSP do `index.html`: a do desktop com `script-src 'self' 'wasm-unsafe-eval'` e `worker-src 'self'`.
 - [ ] **Passo 6: conferir no navegador** com o servidor `web`: abrir, console sem erro, fazer o começo do uso (ainda com a etapa de pastas; use o canal pelo console para concluir), registrar um tempo, recarregar e ver o registro.
 - [ ] **Passo 7:** `pnpm test && pnpm typecheck && pnpm build:web`; fumaça do Windows; commit: `O app abre no navegador, com o banco num Worker (web, tarefa 5)`.
@@ -301,7 +306,7 @@ export function criarTrava(o: { nome: string; locks: LockManager; canal: Broadca
   - `'aba congelada: toma a trava após 3 s'`: sem resposta, usa `steal: true`; quando a antiga acorda, `aoPerder` roda e a sessão dela recusa gravar.
 - [ ] **Passo 2:** rodar e ver falhar; **Passo 3:** implementar `trava.ts` com Web Locks, nome `delogocon/<conta>`, segurada pelo Worker.
 - [ ] **Passo 4: soltar sem perder texto.** Ao receber o pedido, a página desmonta o React (a janela do Bizu grava ao desmontar), espera `ponte.ociosa()`, chama `encerrar()` e mostra `AvisoDeAba`. Depois de `aoPerder`, `gravar` lança sempre.
-- [ ] **Passo 5: telas.** `main.tsx` escolhe pelo `EstadoInicial`: app, `AvisoDeAba` ou `DadosEstragados`. "Começar de novo" chama `recomecar(perfil)` só depois da confirmação. Textos exatos na Tarefa 2.
+- [ ] **Passo 5: telas.** `main.tsx` escolhe pelo `EstadoInicial`: app, `AvisoDeAba` ou `DadosEstragados`. "Começar de novo" chama `recomecar(perfil)` só depois da confirmação. "Abrir outro concurso" lista os concursos com edital, menos o estragado; escolher um chama `abrirOutro(perfil)` e recarrega a página. Os nomes e brasões vêm dos arquivos embutidos, porque o banco não abriu. Textos exatos na Tarefa 2.
 - [ ] **Passo 6:** testes, conferência com duas abas no navegador e commit: `Uma aba por vez e recomeço de concurso estragado (web, tarefa 6)`.
 
 ### Tarefa 7: Telas que escondem o que é do Windows

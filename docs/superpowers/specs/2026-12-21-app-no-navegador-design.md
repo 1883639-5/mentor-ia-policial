@@ -76,7 +76,7 @@ As telas continuam onde estão, para o diff ficar pequeno. Elas leem `window.pf.
 - A cópia nunca é tirada no meio de uma transação.
 - **Uma aba por vez:** a segunda aba mostra "O DelogoCon já está aberto em outra aba" e um botão "Usar aqui". Ao usar, a primeira aba salva, para e mostra o mesmo aviso.
 - O app pede ao navegador armazenamento persistente. Mesmo assim, limpar os dados do navegador apaga tudo até a etapa 3 existir.
-- Banco que não abre: a tela diz isso e oferece começar de novo naquele concurso. Nada é apagado sem confirmação.
+- Banco que não abre: a tela diz isso e oferece abrir outro concurso ou começar de novo naquele. Nada é apagado sem confirmação.
 - **Nada é importado do app do Windows**, porque os dados de lá são só de teste.
 
 ### 4.3 O que muda para quem usa a web
