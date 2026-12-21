@@ -391,7 +391,7 @@ Modelo: **Sonnet**, esforço alto; a revisão final do ramo é do **Opus**.
 - Create: `apps/web/scripts/fumaca-web.mjs`
 - Modify: `apps/web/package.json` (`fumaca`), `SPEC.md` (1, 2, 3, 4.1, 4.8, 4.15, 11, 12), `CLAUDE.md` (Estrutura e Comandos), `docs/decisoes.md`, `README.md`
 
-- [ ] **Passo 1: a fumaça.** `vite build`, `vite preview` e Playwright com `channel: 'chrome'`, relógio real, sem depender do dia da semana. Em cada parada, captura nos dois temas em `docs/design/capturas/web/`. Roteiro e o que conferir:
+- [x] **Passo 1: a fumaça.** `vite build`, `vite preview` e Playwright com `channel: 'chrome'`, relógio real, sem depender do dia da semana. Em cada parada, captura nos dois temas em `docs/design/capturas/web/`. Roteiro e o que conferir:
   1. Começo do uso com três etapas; planejamento de cronograma criado.
   2. Cronômetro ligado e registrado; bateria com erro e causa; a nota líquida aparece.
   3. CSV importado e um card respondido na Arena; erro no Caderno de erros.
@@ -402,8 +402,8 @@ Modelo: **Sonnet**, esforço alto; a revisão final do ramo é do **Opus**.
   8. Segunda aba mostra o aviso; "Usar aqui" passa o app para ela, e a primeira mostra o aviso.
   9. Bytes estragados no IndexedDB: a tela aparece e "Começar de novo" recupera.
   10. Nenhum erro no console e nenhuma chamada a outro endereço.
-- [ ] **Passo 2:** rodar `pnpm --filter @pf/web fumaca`. Esperado: 10 paradas, zero falhas. Uma rodada também com `channel: 'msedge'`.
+- [x] **Passo 2:** rodar `pnpm --filter @pf/web fumaca`. Esperado: 10 paradas, zero falhas. Uma rodada também com `channel: 'msedge'`.
 - [ ] **Passo 3: conferir à mão no Chrome** os atalhos `Ctrl 1` a `Ctrl 7`, `Ctrl B`, `Ctrl E`, `Ctrl S`, `Ctrl K` e `F1`, porque o Playwright não passa pelos atalhos do próprio navegador. Se o Chrome ficar com algum, relate ao usuário com a lista; não invente outro atalho.
-- [ ] **Passo 4: textos.** SPEC 1 tira "uso por outras pessoas" e "sincronização em nuvem" do fora de escopo e aponta para o desenho; SPEC 2 ganha o segundo caminho; `decisoes.md` registra as medições (testes nos dois motores, tamanho do pacote, tempo de abrir e de salvar). Sem entrada em `novidades.json`: nada foi publicado.
-- [ ] **Passo 5: tudo junto:** `pnpm test`, `pnpm typecheck`, `pnpm build:web`, as duas fumaças. Commit: `Fumaça da web, SPEC e decisões (web, tarefa 10)`.
+- [x] **Passo 4: textos.** SPEC 1 tira "uso por outras pessoas" e "sincronização em nuvem" do fora de escopo e aponta para o desenho; SPEC 2 ganha o segundo caminho; `decisoes.md` registra as medições (testes nos dois motores, tamanho do pacote, tempo de abrir e de salvar). Sem entrada em `novidades.json`: nada foi publicado.
+- [x] **Passo 5: tudo junto:** `pnpm test`, `pnpm typecheck`, `pnpm build:web`, as duas fumaças. Commit: `Fumaça da web, SPEC e decisões (web, tarefa 10)`.
 - [ ] **Passo 6:** revisão do ramo inteiro e entrega ao usuário, com o comando `pnpm dev:web` para ele usar por alguns dias.
