@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@pf/core-engine": "workspace:*",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {

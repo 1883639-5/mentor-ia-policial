@@ -1,4 +1,5 @@
 export * from './conexao'
+export type { Comando, SqliteBruto } from './sqlite'
 export * from './migrador'
 export * from './seed'
 export * from './repositorios'

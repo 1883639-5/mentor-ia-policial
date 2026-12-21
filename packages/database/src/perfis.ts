@@ -13,6 +13,7 @@ import { medidasDoBanco, type Medidas } from './mentoria'
 import { MIGRACOES, migracoesPendentes, migrar } from './migrador'
 import { lerConfig, salvarConfig } from './repositorios'
 import { aplicarSeed, type Edital } from './seed'
+import type { SqliteBruto } from './sqlite'
 
 /** O perfil de quem já usava o app antes de existirem perfis. */
 export const PERFIL_PADRAO = 'pf-agente'
@@ -135,7 +136,7 @@ export function migrarDadosParaPerfis(raiz: string): { migrado: boolean; copia: 
   return { migrado, copia: join(pasta, BANCO), registrosFora }
 }
 
-function contarDias(raw: DatabaseSync): number {
+function contarDias(raw: SqliteBruto): number {
   const linhas = raw.prepare('select started_at as t from study_sessions').all() as { t: string }[]
   return new Set(linhas.map((l) => diaDeEstudo(l.t))).size
 }

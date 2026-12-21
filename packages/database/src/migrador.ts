@@ -1,5 +1,5 @@
 // Migrador próprio: aplica, em ordem, os .sql gerados pelo drizzle-kit (embutidos no bundle pelo Vite).
-import type { DatabaseSync } from 'node:sqlite'
+import type { SqliteBruto } from './sqlite'
 
 const arquivos = import.meta.glob('../migrations/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
@@ -7,18 +7,18 @@ export const MIGRACOES = Object.entries(arquivos)
   .map(([caminho, sql]) => ({ nome: caminho.split('/').pop()!.replace(/\.sql$/, ''), sql }))
   .sort((a, b) => a.nome.localeCompare(b.nome))
 
-function aplicadas(raw: DatabaseSync): Set<string> {
+function aplicadas(raw: SqliteBruto): Set<string> {
   raw.exec('create table if not exists _migracoes (nome text primary key, aplicada_em text not null)')
   return new Set((raw.prepare('select nome from _migracoes').all() as { nome: string }[]).map((r) => r.nome))
 }
 
-export function migracoesPendentes(raw: DatabaseSync): string[] {
+export function migracoesPendentes(raw: SqliteBruto): string[] {
   const feitas = aplicadas(raw)
   return MIGRACOES.filter((m) => !feitas.has(m.nome)).map((m) => m.nome)
 }
 
 /** Aplica as migrações pendentes, cada uma numa transação. Devolve os nomes aplicados. */
-export function migrar(raw: DatabaseSync, agora: () => string = () => new Date().toISOString()): string[] {
+export function migrar(raw: SqliteBruto, agora: () => string = () => new Date().toISOString()): string[] {
   const feitas = aplicadas(raw)
   const novas: string[] = []
   for (const m of MIGRACOES) {

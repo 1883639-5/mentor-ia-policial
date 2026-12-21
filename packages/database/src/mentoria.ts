@@ -1,5 +1,4 @@
 // SPEC 6.24 e 6.25 — conquistas (somando os concursos) e desafios do concurso aberto.
-import type { DatabaseSync } from 'node:sqlite'
 import { eq } from 'drizzle-orm'
 import {
   FUSO,
@@ -27,6 +26,7 @@ import {
 } from '@pf/core-engine'
 import { resumoArena } from './arena'
 import type { Banco } from './conexao'
+import type { SqliteBruto } from './sqlite'
 import { uuidv7 } from './ids'
 import { cronogramaEm, encaixarNoDia } from './cronograma'
 import { disciplinasComPeso, parametrosDe, tempoLivreDoMentor } from './motor'
@@ -46,7 +46,7 @@ export type Medidas = {
 }
 
 /** Só leitura, direto no SQLite: serve para o banco aberto e para os dos outros concursos. */
-export function medidasDoBanco(raw: DatabaseSync): Medidas {
+export function medidasDoBanco(raw: SqliteBruto): Medidas {
   const config = (chave: string, padrao: number): number => {
     const l = raw.prepare('select value_json as v from settings where key = ?').get(chave) as { v: string } | undefined
     return l ? (JSON.parse(l.v) as number) : padrao

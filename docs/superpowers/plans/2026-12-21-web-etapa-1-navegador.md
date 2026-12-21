@@ -80,9 +80,9 @@ export class CopiaEstragada extends Error {}
 export function abrirBancoWasm(motor: MotorSqlite, copia?: Uint8Array): BancoWeb
 ```
 
-- [ ] **Passo 1: separar o que é do Node.** `conexao.ts` reexporta `./banco`, para os 17 `import type { Banco } from './conexao'` ficarem como estão. `montarBanco` recebe o corpo atual de `abrirBanco` a partir do `drizzle(...)`. `foraDeTransacao` entra na mesma `fila` de `transacao`. Troque `DatabaseSync` por `SqliteBruto` em `mentoria.ts`, `migrador.ts` e `contarDias`; `backup.ts` só usa `prepare`, então também troca. `ids.ts` passa a usar `crypto.getRandomValues` global e `DataView`/hex manual, sem `Buffer`.
-- [ ] **Passo 2:** `pnpm --filter @pf/database test && pnpm typecheck`. Esperado: tudo passa, sem mudança de resultado.
-- [ ] **Passo 3: escrever `test/sqlite-wasm.test.ts`** (falha: módulo não existe):
+- [x] **Passo 1: separar o que é do Node.** `conexao.ts` reexporta `./banco`, para os 17 `import type { Banco } from './conexao'` ficarem como estão. `montarBanco` recebe o corpo atual de `abrirBanco` a partir do `drizzle(...)`. `foraDeTransacao` entra na mesma `fila` de `transacao`. Troque `DatabaseSync` por `SqliteBruto` em `mentoria.ts`, `migrador.ts` e `contarDias`; `backup.ts` só usa `prepare`, então também troca. `ids.ts` passa a usar `crypto.getRandomValues` global e `DataView`/hex manual, sem `Buffer`.
+- [x] **Passo 2:** `pnpm --filter @pf/database test && pnpm typecheck`. Esperado: tudo passa, sem mudança de resultado.
+- [x] **Passo 3: escrever `test/sqlite-wasm.test.ts`** (falha: módulo não existe):
 ```ts
 const m = await carregarSqlite()
 it('lê, grava e devolve undefined sem linha', () => {
@@ -119,14 +119,14 @@ it('cópia estragada lança CopiaEstragada', () => {
   expect(() => abrirBancoWasm(m, new Uint8Array(4096).fill(7))).toThrow(CopiaEstragada)
 })
 ```
-- [ ] **Passo 4: implementar `sqlite-wasm.ts`.** Dependência exata `"@sqlite.org/sqlite-wasm": "3.55.0-build1"`. Pontos que os testes não decidem:
+- [x] **Passo 4: implementar `sqlite-wasm.ts`.** Dependência exata `"@sqlite.org/sqlite-wasm": "3.55.0-build1"`. Pontos que os testes não decidem:
   - Comandos compilados ficam num `Map` por texto do SQL, no máximo 200, e são finalizados ao sair do mapa e no `close()`. O `node:sqlite` finaliza sozinho; o WASM não.
   - Todo uso termina com `reset` e limpeza dos parâmetros, inclusive quando dá erro, para não deixar o banco travado.
   - Abrir com cópia: `sqlite3_deserialize` com `FREEONCLOSE | RESIZEABLE`, seguido de `pragma quick_check`; qualquer falha vira `CopiaEstragada`.
   - Exportar: `sqlite3_js_db_export`, dentro de `foraDeTransacao`. Contar: `sqlite3_total_changes`.
-- [ ] **Passo 5: rodar os testes do banco nos dois motores.** `vitest.config.ts` com dois `projects`: `node` (todos) e `wasm` (menos `perfis`, `materiais`, `escritorio` e `backup`). No `wasm`, um plugin de `resolveId` troca `src/conexao` por `test/apoio/conexao-wasm.ts`, cujo `abrirBanco(caminho)` aceita só `':memory:'` e usa um motor carregado com `await` no topo do módulo. Mova o `describe('11 backup')` de `repositorios.test.ts` para `backup.test.ts`.
-- [ ] **Passo 6:** `pnpm --filter @pf/database test`. Esperado: os projetos `node` e `wasm` passam; anote as duas contagens de testes no commit. Falha só no `wasm`: descubra se é do adaptador (corrija) ou do SQLite (pare e avise).
-- [ ] **Passo 7:** `pnpm test`, `pnpm typecheck` e commit: `Banco roda também no SQLite do navegador (web, tarefa 1)`.
+- [x] **Passo 5: rodar os testes do banco nos dois motores.** `vitest.config.ts` com dois `projects`: `node` (todos) e `wasm` (menos `perfis`, `materiais`, `escritorio` e `backup`). No `wasm`, um plugin de `resolveId` troca `src/conexao` por `test/apoio/conexao-wasm.ts`, cujo `abrirBanco(caminho)` aceita só `':memory:'` e usa um motor carregado com `await` no topo do módulo. Mova o `describe('11 backup')` de `repositorios.test.ts` para `backup.test.ts`.
+- [x] **Passo 6:** `pnpm --filter @pf/database test`. Esperado: os projetos `node` e `wasm` passam; anote as duas contagens de testes no commit. Falha só no `wasm`: descubra se é do adaptador (corrija) ou do SQLite (pare e avise).
+- [x] **Passo 7:** `pnpm test`, `pnpm typecheck` e commit: `Banco roda também no SQLite do navegador (web, tarefa 1)`.
 
 ### Tarefa 2: Prévia de design (aprovação do usuário)
 

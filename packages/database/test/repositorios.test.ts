@@ -1,13 +1,9 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from '../../../data/perfis/pf-agente/edital.json'
 import {
   abrirBanco,
   aplicarSeed,
   excluirSimulado,
-  fazerBackup,
   importarCardsIA,
   listarCards,
   gerarMetaSemanal,
@@ -19,7 +15,6 @@ import {
   listarSimulados,
   migracoesPendentes,
   migrar,
-  precisaBackup,
   registrarBateria,
   registrarTempo,
   resumoBriefing,
@@ -205,25 +200,6 @@ describe('Briefing básico', () => {
     await registrarBateria(b, { disciplinaId: 'contabilidade', certas: 6, erradas: 2, brancos: 2, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 2 }, duracaoMin: 30, iniciadaEm: '2026-10-01T12:00:00.000Z' }, '2026-10-01T13:00:00.000Z')
     const r = await resumoBriefing(b, AGORA)
     expect(r.projecao.porBloco.find((x) => x.id === 'III')).toMatchObject({ antigo: true, projetada: expect.closeTo(9.6, 10) })
-  })
-})
-
-describe('11 backup', () => {
-  it('precisa de backup quando o último tem 24 h ou mais', () => {
-    expect(precisaBackup('', AGORA)).toBe(true)
-    expect(precisaBackup('2026-12-13T14:00:00.000Z', AGORA)).toBe(false)
-    expect(precisaBackup('2026-12-13T13:00:00.000Z', AGORA)).toBe(true)
-  })
-  it('VACUUM INTO na pasta e mantém só os 14 mais recentes', () => {
-    const pasta = mkdtempSync(join(tmpdir(), 'pf-backup-'))
-    for (let d = 1; d <= 15; d++) writeFileSync(join(pasta, `pf-mentor-2026-11-${String(d).padStart(2, '0')}.db`), '')
-    writeFileSync(join(pasta, 'outro-arquivo.txt'), '')
-    const r = fazerBackup(b.raw, pasta, '2026-12-14')
-    expect(r.arquivo.endsWith('pf-mentor-2026-12-14.db')).toBe(true)
-    expect(r.removidos).toEqual(['pf-mentor-2026-11-02.db', 'pf-mentor-2026-11-01.db'])
-    const r2 = fazerBackup(b.raw, pasta, '2026-12-14')
-    expect(r2.arquivo.endsWith('pf-mentor-2026-12-14-2.db')).toBe(true)
-    expect(readdirSync(pasta)).toContain('outro-arquivo.txt')
   })
 })
 
