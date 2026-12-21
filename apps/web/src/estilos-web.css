@@ -1,0 +1,3 @@
+/* Os mesmos estilos do Windows. O Tailwind só procura classes na raiz deste projeto: as telas ficam fora dela. */
+@import '../../desktop/src/renderer/src/estilos.css';
+@source '../../desktop/src/renderer/src';

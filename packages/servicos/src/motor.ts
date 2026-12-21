@@ -20,10 +20,13 @@ export type PlataformaMotor = {
   registrarErro(texto: string): void
   /** Fila dos ciclos do relógio (na web, a mesma dos canais). `mudou()` não passa por ela: já roda dentro de um canal. */
   emFila?<T>(fn: () => Promise<T>): Promise<T>
+  agora?(): string
+  /** false: o primeiro ciclo só vem no próximo intervalo */
+  cicloInicial?: boolean
 }
 
 export function iniciarMotor(b: Banco, p: PlataformaMotor): Motor {
-  const agora = (): string => new Date().toISOString()
+  const agora = (): string => p.agora?.() ?? new Date().toISOString()
 
   async function ciclo(): Promise<void> {
     const t = agora()
@@ -60,7 +63,7 @@ export function iniciarMotor(b: Banco, p: PlataformaMotor): Motor {
   }
   // Só entra em `emCurso` ao sair da fila: `parar()` chamado de dentro dela travaria se esperasse quem ainda aguarda a vez.
   const doRelogio = (): void => void (p.emFila ? p.emFila(seguro) : seguro()).catch(registrarErro)
-  doRelogio()
+  if (p.cicloInicial !== false) doRelogio()
   const timer = setInterval(doRelogio, INTERVALO_MS)
   return {
     mudou: seguro,

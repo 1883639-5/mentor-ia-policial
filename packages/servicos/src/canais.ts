@@ -252,8 +252,22 @@ export type Onboarding = {
 
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
-/** API exposta em window.pf pelo preload. */
+/** O que existe só em um dos apps. As telas leem daqui o que mostrar; nenhuma pergunta "é web?". */
+export type Recursos = {
+  /** Materiais, busca nos PDFs e caderno em .docx */
+  materiais: boolean
+  /** escolher pastas, e o backup nelas */
+  pastas: boolean
+  abrirArquivo: boolean
+  /** procurar e instalar versão nova */
+  atualizacao: boolean
+  /** começo das chaves do localStorage */
+  prefixoLocal: string
+}
+
+/** API exposta em window.pf: pelo preload no Windows, pela ponte na web. */
 export type ApiPf = {
+  recursos: Recursos
   perfisLer(): Promise<Resposta<PerfisVisao>>
   concursoLer(): Promise<Resposta<ResumoConcurso>>
   atualizacaoLer(): Promise<Resposta<AtualizacaoVisao>>

@@ -509,3 +509,13 @@ Desenho em `docs/superpowers/specs/2026-12-19-cronograma-calendario-design.md`, 
 - **Numeração dos exemplos.** O plano chamava os exemplos novos de EX-38 a EX-42, mas esses números já eram da múltipla escolha (6.21). Os do cronograma ficaram **EX-70 a EX-74** (70 a 72 no motor, 73 e 74 na avaliação), com os testes renomeados.
 - **Calendário.** Três visões e a lista de Prioridades; a visão escolhida é lembrada por concurso. O Mês usa a grade de 6 semanas (`gradeDoMes`) e o canal `calendarioLer(de, ate)` devolve no máximo 42 dias. O histórico vai até o primeiro dia estudado. Arrastar só de hoje até o fim do cronograma; o painel do bloco move por um campo de data.
 - **Fumaça com relógio fixo.** O teste de fumaça fixa o dia em 16/12/2026 (quarta) e não depende do dia da semana em que roda. As capturas novas ficam em `docs/design/capturas/cronograma/`.
+
+## Versão web: o app abrindo no navegador (etapa 1, tarefa 5, 2026-12-21)
+
+Desenho em `docs/superpowers/specs/2026-12-21-app-no-navegador-design.md`, plano em `docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`.
+
+- **Uma fila só.** Chamada, ciclo do relógio, troca de concurso e encerramento passam pela mesma fila em `sessao.ts`, cada um com a sua gravação. É o que garante que `salvar()` e `trocar()` nunca se sobreponham.
+- **Sem espaço para abrir.** `iniciar()` rejeita com a mensagem, em vez de ganhar uma fase em `EstadoInicial`: não há o que escolher, só tentar de novo. A página mostra o motivo e "Recarregue a página para tentar de novo.", no mesmo jeito do erro de `ProvedorPerfis`.
+- **Gravação que falha não vira laço.** O banco reaberto liga um motor sem ciclo inicial (`cicloInicial: false`): com ele, cada falha geraria outra gravação na hora, e outra falha.
+- **Trocar para concurso estragado responde ok.** Ele já ficou como o último escolhido; a página recarrega e abre no aviso dele.
+- **CSP e Worker.** A política do `index.html` não vale dentro do Worker, que segue os cabeçalhos do próprio arquivo. Ao publicar (etapa 4), a mesma política precisa ir também como cabeçalho HTTP.

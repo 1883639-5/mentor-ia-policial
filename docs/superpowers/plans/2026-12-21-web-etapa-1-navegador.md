@@ -269,7 +269,7 @@ export function criarSessao(o: { conta: string; armazem: Armazem; motor: MotorSq
 export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener'>): { api: ApiPf; iniciar(tomar?: boolean): Promise<EstadoInicial>; recomecar(perfil: string): Promise<void>; abrirOutro(perfil: string): Promise<void>; ociosa(): Promise<void>; encerrar(): Promise<void> }
 ```
 
-- [ ] **Passo 1: testes que falham.** Em `sessao.test.ts`:
+- [x] **Passo 1: testes que falham.** Em `sessao.test.ts`:
   - `'só responde depois de gravar'`: com `gravar` pendurado, a promessa de `bateriaRegistrar` não resolve; ao liberar, resolve com `ok: true`.
   - `'falha ao gravar chega à tela como erro'`: `{ ok: false, erro: 'Não consegui salvar…' }`, e a sessão atende a chamada seguinte com o motor e os tratadores do banco reaberto.
   - `'chamadas entram em fila'`: duas baterias pedidas juntas ficam gravadas, as duas.
@@ -278,12 +278,12 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
   - `'acordar recalcula os prazos'`: com `agora` 24 h à frente, `acordar()` dispara o ciclo e o aviso `motor`.
   - `'perfisLer, concursoLer e perfilTrocar'` funcionam com os editais embutidos.
   Em `ponte.test.ts`, com porta falsa: respostas fora de ordem chegam a quem pediu; `aoMudarMotor` devolve a função que cancela; `ociosa()` só resolve sem chamadas pendentes por 50 ms.
-- [ ] **Passo 2:** `pnpm --filter @pf/web test`. Esperado: falha.
-- [ ] **Passo 3: sessão e Worker.** Cada `chamar` ocupa a fila inteira: tratador, `salvar()`, resposta. Os ciclos do relógio entram pela mesma fila (`emFila`) e também salvam. `aoReabrir` recria motor e tratadores. `notificar` não faz nada na web; `emPrimeiroPlano` devolve `true`. `worker/index.ts` só traduz mensagens `{ id, tipo, canal?, args? }` e `{ id, valor?, erro? }`.
-- [ ] **Passo 4: página.** `ponte.api` cobre todo `CANAIS`. `atualizacaoLer` responde na própria ponte com a versão do topo de `apps/desktop/novidades.json`, `estado: { fase: 'em-dia', procuradoEm: null }` e a lista por `lerNovidades`/`juntarNovidades`. `perfilTrocar` com sucesso recarrega a página; se o concurso escolhido estiver estragado, também recarrega, e a página abre em `DadosEstragados`. `visibilitychange` para visível chama `acordar`. Pede `navigator.storage.persist()` uma vez, sem travar se for negado.
-- [ ] **Passo 5: Vite.** Raiz `apps/web`, `optimizeDeps.exclude: ['@sqlite.org/sqlite-wasm']`, `worker.format: 'es'`, `server.fs.allow` na raiz do repositório. `estilos-web.css` importa `estilos.css` do desktop e declara `@source` para `apps/desktop/src/renderer/src`. CSP do `index.html`: a do desktop com `script-src 'self' 'wasm-unsafe-eval'` e `worker-src 'self'`.
-- [ ] **Passo 6: conferir no navegador** com o servidor `web`: abrir, console sem erro, fazer o começo do uso (ainda com a etapa de pastas; use o canal pelo console para concluir), registrar um tempo, recarregar e ver o registro.
-- [ ] **Passo 7:** `pnpm test && pnpm typecheck && pnpm build:web`; fumaça do Windows; commit: `O app abre no navegador, com o banco num Worker (web, tarefa 5)`.
+- [x] **Passo 2:** `pnpm --filter @pf/web test`. Esperado: falha.
+- [x] **Passo 3: sessão e Worker.** Cada `chamar` ocupa a fila inteira: tratador, `salvar()`, resposta. Os ciclos do relógio entram pela mesma fila (`emFila`) e também salvam. `aoReabrir` recria motor e tratadores. `notificar` não faz nada na web; `emPrimeiroPlano` devolve `true`. `worker/index.ts` só traduz mensagens `{ id, tipo, canal?, args? }` e `{ id, valor?, erro? }`.
+- [x] **Passo 4: página.** `ponte.api` cobre todo `CANAIS`. `atualizacaoLer` responde na própria ponte com a versão do topo de `apps/desktop/novidades.json`, `estado: { fase: 'em-dia', procuradoEm: null }` e a lista por `lerNovidades`/`juntarNovidades`. `perfilTrocar` com sucesso recarrega a página; se o concurso escolhido estiver estragado, também recarrega, e a página abre em `DadosEstragados`. `visibilitychange` para visível chama `acordar`. Pede `navigator.storage.persist()` uma vez, sem travar se for negado.
+- [x] **Passo 5: Vite.** Raiz `apps/web`, `optimizeDeps.exclude: ['@sqlite.org/sqlite-wasm']`, `worker.format: 'es'`, `server.fs.allow` na raiz do repositório. `estilos-web.css` importa `estilos.css` do desktop e declara `@source` para `apps/desktop/src/renderer/src`. CSP do `index.html`: a do desktop com `script-src 'self' 'wasm-unsafe-eval'` e `worker-src 'self'`.
+- [x] **Passo 6: conferir no navegador** com o servidor `web`: abrir, console sem erro, fazer o começo do uso (ainda com a etapa de pastas; use o canal pelo console para concluir), registrar um tempo, recarregar e ver o registro.
+- [x] **Passo 7:** `pnpm test && pnpm typecheck && pnpm build:web`; fumaça do Windows; commit: `O app abre no navegador, com o banco num Worker (web, tarefa 5)`.
 
 ### Tarefa 6: Uma aba por vez e dados que não abrem
 

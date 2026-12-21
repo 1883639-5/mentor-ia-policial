@@ -1,6 +1,6 @@
 // O ciclo do motor, com o relógio falso (SPEC 6.7).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { salvarConfig, type Banco } from '@pf/database'
+import { lerConfig, salvarConfig, type Banco } from '@pf/database'
 import { iniciarMotor, type PlataformaMotor } from '../src/motor'
 import { bancoDeTeste } from './apoio'
 
@@ -91,6 +91,25 @@ describe('motor', () => {
     await motor.mudou()
     expect(p.registrarErro).not.toHaveBeenCalled()
     expect(p.notificar.mock.calls.filter(([titulo]) => titulo === 'Briefing do dia')).toHaveLength(1)
+    await motor.parar()
+  })
+
+  it('usa o relógio da plataforma quando ela traz um', async () => {
+    await salvarConfig(b, { onboardingConcluido: true, inicioUso: '2026-12-21' })
+    const p = { ...plataforma(), agora: () => '2026-12-22T15:00:00.000Z' }
+    const motor = iniciarMotor(b, p)
+    await motor.mudou()
+    expect((await lerConfig(b)).ultimaNotificacaoBriefing).toBe('2026-12-22')
+    await motor.parar()
+  })
+
+  it('sem o ciclo inicial, espera os 15 minutos', async () => {
+    const p = { ...plataforma(), cicloInicial: false }
+    const motor = iniciarMotor(b, p)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(p.avisarTela).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(QUINZE_MIN)
+    expect(p.avisarTela).toHaveBeenCalledTimes(1)
     await motor.parar()
   })
 })
