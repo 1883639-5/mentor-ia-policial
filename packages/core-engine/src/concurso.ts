@@ -97,7 +97,7 @@ export function dataPorExtenso(data: string): string {
   return `${d} de ${MESES[m - 1]} de ${a}`
 }
 
-/** "Dossiê Informática, p. 1: Redes" → documento "Dossiê Informática, p. 1" e tema "Redes". */
+/** "Dossiê Exemplo, p. 1: Tema" → documento "Dossiê Exemplo, p. 1" e tema "Tema". */
 export function separarFonte(fonte: string): { documento: string; tema: string | null } {
   const i = fonte.indexOf(': ')
   if (i < 0) return { documento: fonte.trim(), tema: null }

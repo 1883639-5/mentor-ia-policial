@@ -311,10 +311,15 @@ describe('perfis embutidos (data/perfis)', () => {
       for (const t of e.topicos) {
         expect(disc.has(t.disciplina), t.id).toBe(true)
         expect(t.titulo.trim(), t.id).toBeTruthy()
-        if (t.incidencia) expect(t.incidenciaFonte, t.id).toBeTruthy()
       }
       for (const d of e.disciplinas) expect(e.topicos.some((t) => t.disciplina === d.id), d.id).toBe(true)
       expect(e.duracaoMin).toBeGreaterThan(0)
+    })
+
+    // SPEC 6.26: a incidência só entra pelo dossiê importado
+    it(`${id}: o edital não traz incidência nem cita dossiê`, () => {
+      expect(ed().topicos.filter((t) => 'incidencia' in t || 'incidenciaFonte' in t).map((t) => t.id)).toEqual([])
+      expect(JSON.stringify(ed())).not.toMatch(/dossi/i)
     })
 
     it(`${id}: o perfil tem banca e nomeia cada bloco do edital`, () => {

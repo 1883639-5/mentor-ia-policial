@@ -88,6 +88,17 @@ writeFileSync(
     observacoes: [{ texto: 'Observação de teste sobre o edital.', fonte: 'Edital de teste, p. 7' }]
   })
 )
+/** Dossiê inventado, com um tópico de incidência alta para cada matéria da lista (repetir pega o seguinte). */
+function arquivoDoDossie(materias) {
+  const edital = JSON.parse(readFileSync(resolve(raiz, '../../data/perfis/pf-agente/edital.json'), 'utf8'))
+  const topicos = materias.map((m, i) => {
+    const vez = materias.slice(0, i).filter((x) => x === m).length
+    return { id: edital.topicos.filter((t) => t.disciplina === m)[vez].id, incidencia: 'alta', documento: 'Dossiê Exemplo', pagina: vez + 1, tema: `Tema exemplo ${i + 1}` }
+  })
+  const arquivo = join(dados, 'exemplo.dossie.json')
+  writeFileSync(arquivo, JSON.stringify({ formato: 'delogocon-dossie/1', concurso: 'pf-agente', editalVersao: edital.versao, topicos }))
+  return arquivo
+}
 const argumentos = [raiz, `--dados=${dados}`, `--editais-teste=${pastaEditais}`]
 
 // Como o app instalado: só os perfis com edital aparecem em "Qual concurso?"
@@ -225,6 +236,25 @@ try {
   await page.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
   await capturar('04-briefing-vazio')
 
+  // Dossiê (SPEC 6.26): sem ele a página avisa; um inventado entra pela janela e vale no resto do roteiro
+  await page.getByRole('button', { name: 'Concurso', exact: true }).click()
+  await page.getByText('Nenhum dossiê neste concurso.').waitFor()
+  verificar((await page.getByRole('button', { name: 'Retirar dossiê' }).count()) === 0 && (await page.getByText(/^Sem ele, todos os tópicos contam como incidência média/).count()) === 1, 'Dossiê: sem ele, a página diz que tudo conta como média')
+  const escolherNoDialogo = (caminho) => app.evaluate(({ dialog }, c) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [c] }) }, caminho)
+  await escolherNoDialogo(arquivoDoDossie(['informatica', 'informatica', 'informatica', 'contabilidade', 'contabilidade', 'portugues']))
+  await page.getByRole('button', { name: 'Importar dossiê' }).click()
+  const janelaDossie = page.getByRole('dialog', { name: 'Importar dossiê' })
+  await janelaDossie.getByText('6 tópicos com incidência').waitFor()
+  verificar((await janelaDossie.getByText('Novos (6)').count()) === 1 && (await janelaDossie.getByText(/outra versão do edital/).count()) === 0, 'Dossiê: a janela mostra os seis novos, sem aviso de edital diferente')
+  saida = saidas[9]
+  await capturar('12-dossie-conferir', false)
+  saida = saidas[1]
+  await janelaDossie.getByRole('button', { name: 'Usar este dossiê' }).click()
+  await page.getByText('Dossiê importado: 6 tópicos com incidência.').waitFor()
+  await page.getByRole('button', { name: 'Trocar dossiê' }).waitFor()
+  verificar((await page.getByRole('main').innerText()).includes('Dossiê Exemplo, p. 1'), 'Dossiê: importado, a página mostra o tema e a fonte')
+  await escolherNoDialogo(pastaBackup)
+
   // Bateria pela interface (EX-01)
   await page.keyboard.press('Control+b')
   await page.getByRole('heading', { name: 'Registrar bateria' }).waitFor()
@@ -341,7 +371,7 @@ try {
   mkdirSync(join(pastaCsv, 'IA'), { recursive: true })
   writeFileSync(
     join(pastaCsv, 'IA', 'piloto.json'),
-    JSON.stringify({ disciplina: 'informatica', fonte: 'Dossiê de Informática', cards: [{ tipo: 'cebraspe', frente: 'O UDP é orientado à conexão e garante a entrega.', gabarito: 'E', pagina: 3, topico: '99.9' }] }),
+    JSON.stringify({ disciplina: 'informatica', fonte: 'Apostila de Informática', cards: [{ tipo: 'cebraspe', frente: 'O UDP é orientado à conexão e garante a entrega.', gabarito: 'E', pagina: 3, topico: '99.9' }] }),
     'utf8'
   )
   await page.evaluate((p) => window.pf.configSalvar({ pastaFlashcards: p }), pastaCsv)
@@ -1173,14 +1203,20 @@ try {
   verificar(/10 matérias/.test(pagConcursoPF) && /195 tópicos no edital/.test(pagConcursoPF), 'Concurso: 10 matérias e 195 tópicos')
   verificar((await page.getByRole('heading', { name: /^Bloco (I|II|III) · \d+ itens$/i }).count()) === 3, 'Concurso: peso na prova em três blocos')
   verificar((await page.getByRole('listitem').filter({ hasText: /^Informática\s*36$/ }).count()) === 1, 'Concurso: Informática pesa 36 itens')
-  verificar(/Dossiê Informática, p\. 1/.test(pagConcursoPF) && /Redes de Computadores e Protocolos/.test(pagConcursoPF), 'Concurso: o que mais cai cita o tema e a fonte do dossiê')
-  verificar(/Sem incidência registrada nos dossiês: .*Direito Administrativo/.test(pagConcursoPF), 'Concurso: matérias sem incidência alta aparecem à parte')
+  verificar(/Dossiê Exemplo, p\. 1/.test(pagConcursoPF) && /Tema exemplo 1/.test(pagConcursoPF), 'Concurso: o que mais cai cita o tema e a fonte do dossiê')
+  verificar(/Sem incidência alta no dossiê: .*Direito Administrativo/.test(pagConcursoPF), 'Concurso: matérias sem incidência alta aparecem à parte')
   verificar((await page.getByRole('heading', { name: /^(Etapas|Datas|Observações do edital)$/ }).count()) === 0, 'Concurso: PF não tem etapas, datas nem observações, e a página não inventa nenhuma')
   verificar((await page.getByRole('button', { name: 'Concurso', exact: true }).getAttribute('aria-current')) === 'page', 'Concurso: o item da barra lateral fica marcado')
   await capturar('10-concurso-pf')
   await page.getByRole('button', { name: 'Abrir o Edital' }).click()
   await page.getByRole('heading', { name: 'Edital', exact: true }).waitFor()
   verificar(true, 'Concurso: o botão leva ao Edital')
+  await page.getByRole('button', { name: 'Concurso', exact: true }).click()
+  await page.getByRole('button', { name: 'Retirar dossiê' }).click()
+  await page.getByRole('dialog', { name: 'Retirar dossiê?' }).getByRole('button', { name: 'Retirar dossiê' }).click()
+  await page.getByText('Nenhum dossiê neste concurso.').waitFor()
+  const semDossie = (await page.evaluate(() => window.pf.editalProgresso())).valor.flatMap((d) => d.topicos)
+  verificar(semDossie.every((x) => x.incidenciaDossie === null) && semDossie.some((x) => x.incidenciaUsuario === 'baixa'), 'Dossiê: retirado, a incidência some e o ajuste da pessoa fica')
 
   // ───────── Perfis por concurso (docs/plano-perfis.md, Etapa 1) ─────────
   saida = saidas[9]

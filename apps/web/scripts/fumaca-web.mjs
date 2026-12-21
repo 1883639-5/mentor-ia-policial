@@ -2,7 +2,7 @@
 // Relógio real. Capturas nos dois temas em docs/design/capturas/web/.
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -235,6 +235,17 @@ try {
     afirmar(impressos[0].includes('Texto escondido antes da pausa'), 'o HTML do Bizu não tem o texto')
     afirmar(impressos[1].includes('Enunciado do erro da fumaça'), 'o HTML do caderno não tem o erro')
     afirmar(impressos[0].includes('@page{size:A4'), 'falta o @page')
+  })
+
+  await parada('página Concurso sem dossiê: avisa, não oferece importar, e o pacote não leva incidência (6.26)', async () => {
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Concurso', exact: true }).click()
+    await page.getByText('Nenhum dossiê neste concurso.').waitFor()
+    afirmar((await page.getByRole('button', { name: /dossiê/i }).count()) === 0, 'a web não deveria ter botão de dossiê')
+    await capturar(page, '5-concurso-pf')
+    const js = readdirSync(join(raiz, 'dist'), { recursive: true }).filter((a) => a.endsWith('.js'))
+    afirmar(js.length > 0, 'nenhum .js em dist')
+    const comIncidencia = js.filter((a) => /incidenciaFonte["']?:\s*["'`]/.test(readFileSync(join(raiz, 'dist', a), 'utf8')))
+    afirmar(comIncidencia.length === 0, `incidência embutida em ${comIncidencia.join(', ')}`)
   })
 
   let tema

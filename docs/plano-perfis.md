@@ -47,7 +47,7 @@ Junta o pedido novo com o plano anterior (distribuir o app e abrir para outros e
    - as imagens são as que o usuário enviou. A da PC-PR é recortada para mostrar só o distintivo.
 3. **Repositório público (decidido).** Um repositório só, público, com o código e os lançamentos. Antes da primeira publicação:
    - uma revisão tira dados pessoais dos arquivos e do histórico do git (e-mail, caminhos da sua máquina, falas pessoais nos documentos de decisão);
-   - os PDFs de editais e dossiês nunca entram no git: só o resumo com palavras nossas, a incidência e a fonte;
+   - os PDFs de editais e dossiês nunca entram no git: só o resumo do edital com palavras nossas e a fonte (a incidência também não entra desde a web 2A, SPEC 6.26);
    - o `.gitignore` ganha a pasta de PDFs.
 4. **"IA" no nome (decidido: Mentor-IA Policial).** O app hoje funciona sem IA, e a Ajuda diz isso. O nome antecipa a Fase 5.
 5. **Nome novo e instalação atual.** Se o identificador interno do app (`br.pfmentor.os`) mudar, o Windows instala um segundo programa ao lado do antigo. Plano: manter o identificador interno e trocar só o nome visível, o atalho e o ícone. A pasta de dados (`%APPDATA%\pf-mentor-os`) é fixa no código, então nada se perde.
@@ -122,7 +122,7 @@ Para a etapa 5, você coloca numa pasta, para cada concurso (PRF, Delegado PC-PR
 ## Pendências de conteúdo (não são código)
 - **PF sem `concurso.json`**: a página Concurso do PF ainda não mostra etapas, datas e observações. Falta ler o edital do PF e preencher o arquivo, com a fonte (documento e página) de cada entrada.
 - **PRF com o edital de 2021**: é o último edital publicado. Quando sair um novo, o `edital.json` da PRF precisa ser refeito a partir dele.
-- **Incidência dos dossiês**: o que "mais cai" em cada perfil veio dos dossiês e ainda depende da sua revisão. Até lá, vale o que está no app; você pode corrigir tópico a tópico na tela Edital.
+- **Incidência dos dossiês**: o que "mais cai" em cada perfil saiu do app na web 2A (2026-12-21): agora entra por um dossiê importado (SPEC 6.26), e você ajusta tópico a tópico na tela Edital.
 
 ## Fora desta entrega
 - Importar um edital qualquer com IA.

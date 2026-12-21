@@ -1,6 +1,6 @@
 {
   "versao": "agente-pf-2025-verticalizado",
-  "observacao": "Tópicos do edital de Agente da PF 2025 (Cebraspe), transcritos do edital verticalizado da Focus Concursos. Cada subitem virou um tópico; o título traz o item pai quando o subitem sozinho fica vago. Itens repetidos na lista de Informática (ex.: 1 e 18.1) viraram um tópico só; o campo numero guarda os números do edital. Questões por disciplina: as da prova de 2025, segundo os dossiês estratégicos (aproximadas): Bloco I com Português 10, D. Administrativo 5, D. Constitucional 5, D. Penal e Processual Penal 10, Legislação Especial 8, Direitos Humanos 6, Estatística 8 e Raciocínio Lógico 8; Informática 36; Contabilidade 24.",
+  "observacao": "Tópicos do edital de Agente da PF 2025 (Cebraspe), transcritos do edital verticalizado da Focus Concursos. Cada subitem virou um tópico; o título traz o item pai quando o subitem sozinho fica vago. Itens repetidos na lista de Informática (ex.: 1 e 18.1) viraram um tópico só; o campo numero guarda os números do edital. O edital só diz os itens de cada bloco: no Bloco I, eles estão divididos por igual entre as disciplinas (o resto foi para as quatro primeiras).",
   "itensProva": 120,
   "duracaoMin": 270,
   "blocos": [
@@ -25,56 +25,56 @@
       "id": "portugues",
       "nome": "Português",
       "bloco": "I",
-      "itensEstimados": 10,
+      "itensEstimados": 8,
       "pasta": "PORTUGUES"
     },
     {
       "id": "direito-administrativo",
       "nome": "Direito Administrativo",
       "bloco": "I",
-      "itensEstimados": 5,
+      "itensEstimados": 8,
       "pasta": "D. ADMINISTRATIVO"
     },
     {
       "id": "direito-constitucional",
       "nome": "Direito Constitucional",
       "bloco": "I",
-      "itensEstimados": 5,
+      "itensEstimados": 8,
       "pasta": "D. CONSTITUCIONAL"
     },
     {
       "id": "direito-penal",
       "nome": "Direito Penal e Processual Penal",
       "bloco": "I",
-      "itensEstimados": 10,
+      "itensEstimados": 8,
       "pasta": "D. PENAL e PROCESSUAL PENAL"
     },
     {
       "id": "legislacao-especial",
       "nome": "Legislação Especial",
       "bloco": "I",
-      "itensEstimados": 8,
+      "itensEstimados": 7,
       "pasta": "LEGISLAÇÃO ESPECIAL"
     },
     {
       "id": "direitos-humanos",
       "nome": "Direitos Humanos",
       "bloco": "I",
-      "itensEstimados": 6,
+      "itensEstimados": 7,
       "pasta": "DIREITOS HUMANOS"
     },
     {
       "id": "rlm",
       "nome": "Raciocínio Lógico",
       "bloco": "I",
-      "itensEstimados": 8,
+      "itensEstimados": 7,
       "pasta": "RLM"
     },
     {
       "id": "estatistica",
       "nome": "Estatística",
       "bloco": "I",
-      "itensEstimados": 8,
+      "itensEstimados": 7,
       "pasta": "ESTATÍSTICA"
     },
     {
@@ -97,17 +97,13 @@
       "id": "portugues-1",
       "disciplina": "portugues",
       "numero": "1",
-      "titulo": "Compreensão e interpretação de textos de gêneros variados",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão, Interpretação e Tipologia"
+      "titulo": "Compreensão e interpretação de textos de gêneros variados"
     },
     {
       "id": "portugues-2",
       "disciplina": "portugues",
       "numero": "2",
-      "titulo": "Reconhecimento de tipos e gêneros textuais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Compreensão, Interpretação e Tipologia"
+      "titulo": "Reconhecimento de tipos e gêneros textuais"
     },
     {
       "id": "portugues-3",
@@ -119,145 +115,109 @@
       "id": "portugues-4-1",
       "disciplina": "portugues",
       "numero": "4.1",
-      "titulo": "Coesão textual: emprego de elementos de referenciação, substituição e repetição, de conectores e de outros elementos de sequenciação textual",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Coesão (Pronomes e Conjunções)"
+      "titulo": "Coesão textual: emprego de elementos de referenciação, substituição e repetição, de conectores e de outros elementos de sequenciação textual"
     },
     {
       "id": "portugues-4-2",
       "disciplina": "portugues",
       "numero": "4.2",
-      "titulo": "Coesão textual: emprego de tempos e modos verbais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Coesão (Pronomes e Conjunções)"
+      "titulo": "Coesão textual: emprego de tempos e modos verbais"
     },
     {
       "id": "portugues-5-1",
       "disciplina": "portugues",
       "numero": "5.1",
-      "titulo": "Emprego das classes de palavras",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfossintaxe (\"QUE\", \"SE\" e Vozes)"
+      "titulo": "Emprego das classes de palavras"
     },
     {
       "id": "portugues-5-2",
       "disciplina": "portugues",
       "numero": "5.2",
-      "titulo": "Relações de coordenação entre orações e entre termos da oração",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfossintaxe (\"QUE\", \"SE\" e Vozes)"
+      "titulo": "Relações de coordenação entre orações e entre termos da oração"
     },
     {
       "id": "portugues-5-3",
       "disciplina": "portugues",
       "numero": "5.3",
-      "titulo": "Relações de subordinação entre orações e entre termos da oração",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Morfossintaxe (\"QUE\", \"SE\" e Vozes)"
+      "titulo": "Relações de subordinação entre orações e entre termos da oração"
     },
     {
       "id": "portugues-5-4",
       "disciplina": "portugues",
       "numero": "5.4",
-      "titulo": "Emprego dos sinais de pontuação",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Pontuação (Vírgula e Orações Adjetivas)"
+      "titulo": "Emprego dos sinais de pontuação"
     },
     {
       "id": "portugues-5-5",
       "disciplina": "portugues",
       "numero": "5.5",
-      "titulo": "Concordância verbal e nominal",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Próclise"
+      "titulo": "Concordância verbal e nominal"
     },
     {
       "id": "portugues-5-6",
       "disciplina": "portugues",
       "numero": "5.6",
-      "titulo": "Regência verbal e nominal",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Próclise"
+      "titulo": "Regência verbal e nominal"
     },
     {
       "id": "portugues-5-7",
       "disciplina": "portugues",
       "numero": "5.7",
-      "titulo": "Emprego do sinal indicativo de crase",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Próclise"
+      "titulo": "Emprego do sinal indicativo de crase"
     },
     {
       "id": "portugues-5-8",
       "disciplina": "portugues",
       "numero": "5.8",
-      "titulo": "Colocação dos pronomes átonos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Concordância, Regência, Crase e Próclise"
+      "titulo": "Colocação dos pronomes átonos"
     },
     {
       "id": "portugues-6-1",
       "disciplina": "portugues",
       "numero": "6.1",
-      "titulo": "Reescrita: significação das palavras",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Reescritura e Semântica Vocabular"
+      "titulo": "Reescrita: significação das palavras"
     },
     {
       "id": "portugues-6-2",
       "disciplina": "portugues",
       "numero": "6.2",
-      "titulo": "Reescrita: substituição de palavras ou de trechos de texto",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Reescritura e Semântica Vocabular"
+      "titulo": "Reescrita: substituição de palavras ou de trechos de texto"
     },
     {
       "id": "portugues-6-3",
       "disciplina": "portugues",
       "numero": "6.3",
-      "titulo": "Reescrita: reorganização da estrutura de orações e de períodos do texto",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Reescritura e Semântica Vocabular"
+      "titulo": "Reescrita: reorganização da estrutura de orações e de períodos do texto"
     },
     {
       "id": "portugues-6-4",
       "disciplina": "portugues",
       "numero": "6.4",
-      "titulo": "Reescrita de textos de diferentes gêneros e níveis de formalidade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Português, p. 1: Reescritura e Semântica Vocabular"
+      "titulo": "Reescrita de textos de diferentes gêneros e níveis de formalidade"
     },
     {
       "id": "portugues-7-1",
       "disciplina": "portugues",
       "numero": "7.1",
-      "titulo": "Correspondência oficial: aspectos gerais da redação oficial",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Manual de Redação da Presidência"
+      "titulo": "Correspondência oficial: aspectos gerais da redação oficial"
     },
     {
       "id": "portugues-7-2",
       "disciplina": "portugues",
       "numero": "7.2",
-      "titulo": "Correspondência oficial: finalidade dos expedientes oficiais",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Manual de Redação da Presidência"
+      "titulo": "Correspondência oficial: finalidade dos expedientes oficiais"
     },
     {
       "id": "portugues-7-3",
       "disciplina": "portugues",
       "numero": "7.3",
-      "titulo": "Correspondência oficial: adequação da linguagem ao tipo de documento",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Manual de Redação da Presidência"
+      "titulo": "Correspondência oficial: adequação da linguagem ao tipo de documento"
     },
     {
       "id": "portugues-7-4",
       "disciplina": "portugues",
       "numero": "7.4",
-      "titulo": "Correspondência oficial: adequação do formato do texto ao gênero",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Português, p. 1: Manual de Redação da Presidência"
+      "titulo": "Correspondência oficial: adequação do formato do texto ao gênero"
     },
     {
       "id": "direito-administrativo-1-1",
@@ -587,17 +547,13 @@
       "disciplina": "direitos-humanos",
       "numero": "1",
       "titulo": "Direitos humanos na Constituição Federal de 1988",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Tratados Internacionais na CF/88 e IDC"
+      "leiSeca": true
     },
     {
       "id": "direitos-humanos-2",
       "disciplina": "direitos-humanos",
       "numero": "2",
-      "titulo": "Sistema internacional de proteção dos direitos humanos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Tratados Internacionais na CF/88 e IDC"
+      "titulo": "Sistema internacional de proteção dos direitos humanos"
     },
     {
       "id": "direitos-humanos-3",
@@ -632,9 +588,7 @@
       "disciplina": "direitos-humanos",
       "numero": "7",
       "titulo": "Convenção contra a Tortura e Outros Tratamentos ou Penas Cruéis, Desumanos ou Degradantes",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Regras de Mandela e Convenções de Tortura"
+      "leiSeca": true
     },
     {
       "id": "direitos-humanos-8",
@@ -648,45 +602,35 @@
       "disciplina": "direitos-humanos",
       "numero": "9",
       "titulo": "Regras mínimas da ONU para o tratamento de pessoas presas",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Regras de Mandela e Convenções de Tortura"
+      "leiSeca": true
     },
     {
       "id": "direitos-humanos-10",
       "disciplina": "direitos-humanos",
       "numero": "10",
       "titulo": "Princípios Básicos sobre o Uso da Força e Armas de Fogo (8º Congresso das Nações Unidas, Havana, 1990)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Uso da Força Policial (Lei 13.060 e ONU)"
+      "leiSeca": true
     },
     {
       "id": "direitos-humanos-11",
       "disciplina": "direitos-humanos",
       "numero": "11",
       "titulo": "Lei nº 13.060/2014 (uso dos instrumentos de menor potencial ofensivo pelos agentes de segurança pública)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Uso da Força Policial (Lei 13.060 e ONU)"
+      "leiSeca": true
     },
     {
       "id": "direitos-humanos-12",
       "disciplina": "direitos-humanos",
       "numero": "12",
       "titulo": "Decreto nº 12.341/2024 (regulamenta a Lei nº 13.060/2014: uso da força e dos instrumentos de menor potencial ofensivo)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Direitos Humanos, p. 1: Uso da Força Policial (Lei 13.060 e ONU)"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-1",
       "disciplina": "legislacao-especial",
       "numero": "1",
       "titulo": "Lei nº 14.967/2024 (Estatuto da Segurança Privada e da Segurança das Instituições Financeiras)",
-      "leiSeca": true,
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Lavagem, Interceptação e Segurança Privada"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-2",
@@ -700,18 +644,14 @@
       "disciplina": "legislacao-especial",
       "numero": "3",
       "titulo": "Lei nº 13.445/2017 (Lei de Migração)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Lei de Migração (Lei 13.445/2017)"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-4",
       "disciplina": "legislacao-especial",
       "numero": "4",
       "titulo": "Lei nº 11.343/2006 e suas alterações (Lei de Drogas: aspectos penais e processuais penais)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Lei de Drogas (Lei 11.343/2006)"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-5",
@@ -725,45 +665,35 @@
       "disciplina": "legislacao-especial",
       "numero": "6",
       "titulo": "Lei nº 9.455/1997 e suas alterações (tortura: aspectos penais e processuais penais)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Abuso de Autoridade e Tortura (Lei 9.455/97)"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-7",
       "disciplina": "legislacao-especial",
       "numero": "7",
       "titulo": "Lei nº 8.069/1990 e suas alterações (ECA: aspectos penais e processuais penais)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Crimes Ambientais (9.605/98) e ECA"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-8",
       "disciplina": "legislacao-especial",
       "numero": "8",
       "titulo": "Lei nº 10.826/2003 e suas alterações (Estatuto do Desarmamento: aspectos penais e processuais penais)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Estatuto do Desarmamento (Lei 10.826/03)"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-9",
       "disciplina": "legislacao-especial",
       "numero": "9",
       "titulo": "Lei nº 9.605/1998 e suas alterações (crimes ambientais: aspectos penais e processuais penais)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Crimes Ambientais (9.605/98) e ECA"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-10",
       "disciplina": "legislacao-especial",
       "numero": "10",
       "titulo": "Lei nº 10.446/2002 e suas alterações (infrações de repercussão interestadual ou internacional)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Legislação Especial, p. 1: Atribuições da PF (Lei 10.446/02) e Org. Criminosa"
+      "leiSeca": true
     },
     {
       "id": "legislacao-especial-s-n-1",
@@ -804,641 +734,481 @@
       "id": "rlm-1",
       "disciplina": "rlm",
       "numero": "1",
-      "titulo": "Estruturas lógicas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Proposições, Conectivos e Tabelas-Verdade"
+      "titulo": "Estruturas lógicas"
     },
     {
       "id": "rlm-2",
       "disciplina": "rlm",
       "numero": "2",
-      "titulo": "Lógica de argumentação: analogias, inferências, deduções e conclusões",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Argumentação, Quantificadores e Tautologia"
+      "titulo": "Lógica de argumentação: analogias, inferências, deduções e conclusões"
     },
     {
       "id": "rlm-3-1",
       "disciplina": "rlm",
       "numero": "3.1",
-      "titulo": "Lógica proposicional: proposições simples e compostas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Proposições, Conectivos e Tabelas-Verdade"
+      "titulo": "Lógica proposicional: proposições simples e compostas"
     },
     {
       "id": "rlm-3-2",
       "disciplina": "rlm",
       "numero": "3.2",
-      "titulo": "Lógica proposicional: tabelas verdade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Proposições, Conectivos e Tabelas-Verdade"
+      "titulo": "Lógica proposicional: tabelas verdade"
     },
     {
       "id": "rlm-3-3",
       "disciplina": "rlm",
       "numero": "3.3",
-      "titulo": "Lógica proposicional: equivalências",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Equivalências Lógicas e Negações (De Morgan)"
+      "titulo": "Lógica proposicional: equivalências"
     },
     {
       "id": "rlm-3-4",
       "disciplina": "rlm",
       "numero": "3.4",
-      "titulo": "Lógica proposicional: leis de Morgan",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Equivalências Lógicas e Negações (De Morgan)"
+      "titulo": "Lógica proposicional: leis de Morgan"
     },
     {
       "id": "rlm-3-5",
       "disciplina": "rlm",
       "numero": "3.5",
-      "titulo": "Lógica proposicional: diagramas lógicos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Argumentação, Quantificadores e Tautologia"
+      "titulo": "Lógica proposicional: diagramas lógicos"
     },
     {
       "id": "rlm-4",
       "disciplina": "rlm",
       "numero": "4",
-      "titulo": "Lógica de primeira ordem",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Argumentação, Quantificadores e Tautologia"
+      "titulo": "Lógica de primeira ordem"
     },
     {
       "id": "rlm-5",
       "disciplina": "rlm",
       "numero": "5",
-      "titulo": "Princípios de contagem e probabilidade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Análise Combinatória e Probabilidade"
+      "titulo": "Princípios de contagem e probabilidade"
     },
     {
       "id": "rlm-6",
       "disciplina": "rlm",
       "numero": "6",
-      "titulo": "Operações com conjuntos",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Conjuntos (Venn) e Problemas Aritméticos/Matriciais"
+      "titulo": "Operações com conjuntos"
     },
     {
       "id": "rlm-7",
       "disciplina": "rlm",
       "numero": "7",
-      "titulo": "Raciocínio lógico envolvendo problemas aritméticos, geométricos e matriciais",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê RLM, p. 1: Conjuntos (Venn) e Problemas Aritméticos/Matriciais"
+      "titulo": "Raciocínio lógico envolvendo problemas aritméticos, geométricos e matriciais"
     },
     {
       "id": "estatistica-1",
       "disciplina": "estatistica",
       "numero": "1",
-      "titulo": "Estatística descritiva e análise exploratória de dados: gráficos, diagramas, tabelas, medidas descritivas (posição, dispersão, assimetria e curtose)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Estatística Descritiva (Posição e Dispersão)"
+      "titulo": "Estatística descritiva e análise exploratória de dados: gráficos, diagramas, tabelas, medidas descritivas (posição, dispersão, assimetria e curtose)"
     },
     {
       "id": "estatistica-2-1",
       "disciplina": "estatistica",
       "numero": "2.1",
-      "titulo": "Probabilidade: definições básicas e axiomas",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Probabilidade básica (apoio às distribuições)"
+      "titulo": "Probabilidade: definições básicas e axiomas"
     },
     {
       "id": "estatistica-2-2",
       "disciplina": "estatistica",
       "numero": "2.2",
-      "titulo": "Probabilidade condicional e independência",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Probabilidade básica (apoio às distribuições)"
+      "titulo": "Probabilidade condicional e independência"
     },
     {
       "id": "estatistica-2-3",
       "disciplina": "estatistica",
       "numero": "2.3",
-      "titulo": "Variáveis aleatórias discretas e contínuas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Variáveis aleatórias discretas e contínuas"
     },
     {
       "id": "estatistica-2-4",
       "disciplina": "estatistica",
       "numero": "2.4",
-      "titulo": "Distribuição de probabilidades",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Distribuição de probabilidades"
     },
     {
       "id": "estatistica-2-5",
       "disciplina": "estatistica",
       "numero": "2.5",
-      "titulo": "Função de probabilidade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Função de probabilidade"
     },
     {
       "id": "estatistica-2-6",
       "disciplina": "estatistica",
       "numero": "2.6",
-      "titulo": "Função densidade de probabilidade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Função densidade de probabilidade"
     },
     {
       "id": "estatistica-2-7",
       "disciplina": "estatistica",
       "numero": "2.7",
-      "titulo": "Esperança e momentos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Esperança e momentos"
     },
     {
       "id": "estatistica-2-8",
       "disciplina": "estatistica",
       "numero": "2.8",
-      "titulo": "Distribuições especiais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Distribuições especiais"
     },
     {
       "id": "estatistica-2-9",
       "disciplina": "estatistica",
       "numero": "2.9",
-      "titulo": "Distribuições condicionais e independência",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Distribuições condicionais e independência"
     },
     {
       "id": "estatistica-2-10",
       "disciplina": "estatistica",
       "numero": "2.10",
-      "titulo": "Transformação de variáveis",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Variáveis Aleatórias e Distribuições (Normal)"
+      "titulo": "Transformação de variáveis"
     },
     {
       "id": "estatistica-2-11",
       "disciplina": "estatistica",
       "numero": "2.11",
-      "titulo": "Leis dos grandes números",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Probabilidade básica (apoio às distribuições)"
+      "titulo": "Leis dos grandes números"
     },
     {
       "id": "estatistica-2-12",
       "disciplina": "estatistica",
       "numero": "2.12",
-      "titulo": "Teorema central do limite",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Técnicas de Amostragem e TCL"
+      "titulo": "Teorema central do limite"
     },
     {
       "id": "estatistica-2-13",
       "disciplina": "estatistica",
       "numero": "2.13",
-      "titulo": "Amostras aleatórias",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Técnicas de Amostragem e TCL"
+      "titulo": "Amostras aleatórias"
     },
     {
       "id": "estatistica-2-14",
       "disciplina": "estatistica",
       "numero": "2.14",
-      "titulo": "Distribuições amostrais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Técnicas de Amostragem e TCL"
+      "titulo": "Distribuições amostrais"
     },
     {
       "id": "estatistica-3-1",
       "disciplina": "estatistica",
       "numero": "3.1",
-      "titulo": "Estimação pontual: métodos de estimação, propriedades dos estimadores, suficiência",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Estimação e Intervalo de Confiança (IC)"
+      "titulo": "Estimação pontual: métodos de estimação, propriedades dos estimadores, suficiência"
     },
     {
       "id": "estatistica-3-2",
       "disciplina": "estatistica",
       "numero": "3.2",
-      "titulo": "Estimação intervalar: intervalos de confiança, intervalos de credibilidade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Estimação e Intervalo de Confiança (IC)"
+      "titulo": "Estimação intervalar: intervalos de confiança, intervalos de credibilidade"
     },
     {
       "id": "estatistica-3-3",
       "disciplina": "estatistica",
       "numero": "3.3",
-      "titulo": "Testes de hipóteses: hipóteses simples e compostas, níveis de significância e potência de um teste, teste t de Student, teste qui-quadrado",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Testes de Hipóteses (Erros I/II e p-valor)"
+      "titulo": "Testes de hipóteses: hipóteses simples e compostas, níveis de significância e potência de um teste, teste t de Student, teste qui-quadrado"
     },
     {
       "id": "estatistica-4-1",
       "disciplina": "estatistica",
       "numero": "4.1",
-      "titulo": "Regressão linear: critérios de mínimos quadrados e de máxima verossimilhança",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Regressão Linear, Correlação e ANOVA"
+      "titulo": "Regressão linear: critérios de mínimos quadrados e de máxima verossimilhança"
     },
     {
       "id": "estatistica-4-2",
       "disciplina": "estatistica",
       "numero": "4.2",
-      "titulo": "Modelos de regressão linear",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Regressão Linear, Correlação e ANOVA"
+      "titulo": "Modelos de regressão linear"
     },
     {
       "id": "estatistica-4-3",
       "disciplina": "estatistica",
       "numero": "4.3",
-      "titulo": "Regressão linear: inferência sobre os parâmetros do modelo",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Regressão Linear, Correlação e ANOVA"
+      "titulo": "Regressão linear: inferência sobre os parâmetros do modelo"
     },
     {
       "id": "estatistica-4-4",
       "disciplina": "estatistica",
       "numero": "4.4",
-      "titulo": "Análise de variância",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Regressão Linear, Correlação e ANOVA"
+      "titulo": "Análise de variância"
     },
     {
       "id": "estatistica-4-5",
       "disciplina": "estatistica",
       "numero": "4.5",
-      "titulo": "Análise de resíduos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Regressão Linear, Correlação e ANOVA"
+      "titulo": "Análise de resíduos"
     },
     {
       "id": "estatistica-5",
       "disciplina": "estatistica",
       "numero": "5",
-      "titulo": "Técnicas de amostragem: amostragem aleatória simples, estratificada, sistemática e por conglomerados",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Técnicas de Amostragem e TCL"
+      "titulo": "Técnicas de amostragem: amostragem aleatória simples, estratificada, sistemática e por conglomerados"
     },
     {
       "id": "estatistica-5-1",
       "disciplina": "estatistica",
       "numero": "5.1",
-      "titulo": "Tamanho amostral",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Estatística, p. 1: Técnicas de Amostragem e TCL"
+      "titulo": "Tamanho amostral"
     },
     {
       "id": "informatica-1-e-18-1",
       "disciplina": "informatica",
       "numero": "1 e 18.1",
-      "titulo": "Conceito de internet e intranet",
-      "incidencia": "baixa",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Navegadores, Internet e Escritório"
+      "titulo": "Conceito de internet e intranet"
     },
     {
       "id": "informatica-2-1",
       "disciplina": "informatica",
       "numero": "2.1",
-      "titulo": "Ferramentas e aplicativos comerciais de navegação, de correio eletrônico, de grupos de discussão, de busca, de pesquisa e de redes sociais",
-      "incidencia": "baixa",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Navegadores, Internet e Escritório"
+      "titulo": "Ferramentas e aplicativos comerciais de navegação, de correio eletrônico, de grupos de discussão, de busca, de pesquisa e de redes sociais"
     },
     {
       "id": "informatica-2-2-e-17-1",
       "disciplina": "informatica",
       "numero": "2.2 e 17.1",
-      "titulo": "Noções de sistema operacional (ambiente Linux e Windows)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Sistemas Operacionais (Linux/Windows)"
+      "titulo": "Noções de sistema operacional (ambiente Linux e Windows)"
     },
     {
       "id": "informatica-2-3",
       "disciplina": "informatica",
       "numero": "2.3",
-      "titulo": "Acesso à distância a computadores, transferência de informação e arquivos, aplicativos de áudio, vídeo e multimídia",
-      "incidencia": "baixa",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Navegadores, Internet e Escritório"
+      "titulo": "Acesso à distância a computadores, transferência de informação e arquivos, aplicativos de áudio, vídeo e multimídia"
     },
     {
       "id": "informatica-17-2",
       "disciplina": "informatica",
       "numero": "17.2",
-      "titulo": "Noções de acesso remoto a computadores, transferência de arquivos, comunicação multimídia e colaboração online (Microsoft Teams)",
-      "incidencia": "baixa",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Navegadores, Internet e Escritório"
+      "titulo": "Noções de acesso remoto a computadores, transferência de arquivos, comunicação multimídia e colaboração online (Microsoft Teams)"
     },
     {
       "id": "informatica-2-4",
       "disciplina": "informatica",
       "numero": "2.4",
-      "titulo": "Edição de textos, planilhas e apresentações (ambientes Microsoft Office e BrOffice)",
-      "incidencia": "baixa",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Navegadores, Internet e Escritório"
+      "titulo": "Edição de textos, planilhas e apresentações (ambientes Microsoft Office e BrOffice)"
     },
     {
       "id": "informatica-3",
       "disciplina": "informatica",
       "numero": "3",
-      "titulo": "Redes de computadores",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Redes de computadores"
     },
     {
       "id": "informatica-3-1",
       "disciplina": "informatica",
       "numero": "3.1",
-      "titulo": "Formação de endereços IPv4 e IPv6",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Formação de endereços IPv4 e IPv6"
     },
     {
       "id": "informatica-4-1-e-20-1",
       "disciplina": "informatica",
       "numero": "4.1 e 20.1",
-      "titulo": "Ameaças digitais e malwares: noções de vírus, worms, trojans, ransomware, spyware, rootkits, botnets e outras pragas virtuais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Segurança da Informação e Criptografia"
+      "titulo": "Ameaças digitais e malwares: noções de vírus, worms, trojans, ransomware, spyware, rootkits, botnets e outras pragas virtuais"
     },
     {
       "id": "informatica-4-2-e-20-2",
       "disciplina": "informatica",
       "numero": "4.2 e 20.2",
-      "titulo": "Ferramentas e técnicas de segurança: uso de antivírus, firewall, anti-spyware e autenticação multifator (MFA)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Segurança da Informação e Criptografia"
+      "titulo": "Ferramentas e técnicas de segurança: uso de antivírus, firewall, anti-spyware e autenticação multifator (MFA)"
     },
     {
       "id": "informatica-20-3",
       "disciplina": "informatica",
       "numero": "20.3",
-      "titulo": "Noções de criptografia e proteção de dados: hash criptográfico (MD5, SHA-1, SHA-256), assinaturas digitais",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Segurança da Informação e Criptografia"
+      "titulo": "Noções de criptografia e proteção de dados: hash criptográfico (MD5, SHA-1, SHA-256), assinaturas digitais"
     },
     {
       "id": "informatica-20-4",
       "disciplina": "informatica",
       "numero": "20.4",
-      "titulo": "Noções de controle de acesso e autenticação",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Segurança da Informação e Criptografia"
+      "titulo": "Noções de controle de acesso e autenticação"
     },
     {
       "id": "informatica-5",
       "disciplina": "informatica",
       "numero": "5",
-      "titulo": "Computação na nuvem (cloud computing)",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Computação em Nuvem (Cloud)"
+      "titulo": "Computação na nuvem (cloud computing)"
     },
     {
       "id": "informatica-19-1",
       "disciplina": "informatica",
       "numero": "19.1",
-      "titulo": "Computação em nuvem: definição e características das nuvens privadas e públicas",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Computação em Nuvem (Cloud)"
+      "titulo": "Computação em nuvem: definição e características das nuvens privadas e públicas"
     },
     {
       "id": "informatica-19-2",
       "disciplina": "informatica",
       "numero": "19.2",
-      "titulo": "Modelos de serviço em nuvem: IaaS, PaaS e SaaS",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Computação em Nuvem (Cloud)"
+      "titulo": "Modelos de serviço em nuvem: IaaS, PaaS e SaaS"
     },
     {
       "id": "informatica-6",
       "disciplina": "informatica",
       "numero": "6",
-      "titulo": "Fundamentos da Teoria Geral de Sistemas",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Sistemas/Teoria da Informação e Eng. Software"
+      "titulo": "Fundamentos da Teoria Geral de Sistemas"
     },
     {
       "id": "informatica-7-1",
       "disciplina": "informatica",
       "numero": "7.1",
-      "titulo": "Sistemas de informação: fases e etapas",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Sistemas/Teoria da Informação e Eng. Software"
+      "titulo": "Sistemas de informação: fases e etapas"
     },
     {
       "id": "informatica-8-1",
       "disciplina": "informatica",
       "numero": "8.1",
-      "titulo": "Teoria da informação: conceitos de informação, dados, representação de dados, de conhecimentos, segurança e inteligência",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Sistemas/Teoria da Informação e Eng. Software"
+      "titulo": "Teoria da informação: conceitos de informação, dados, representação de dados, de conhecimentos, segurança e inteligência"
     },
     {
       "id": "informatica-9-1",
       "disciplina": "informatica",
       "numero": "9.1",
-      "titulo": "Banco de dados: base de dados, documentação e prototipação",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Banco de dados: base de dados, documentação e prototipação"
     },
     {
       "id": "informatica-9-2-e-21-3",
       "disciplina": "informatica",
       "numero": "9.2 e 21.3",
-      "titulo": "Modelagem conceitual: abstração, modelo entidade-relacionamento (entidades, atributos e relacionamentos), análise funcional e administração de dados",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Modelagem conceitual: abstração, modelo entidade-relacionamento (entidades, atributos e relacionamentos), análise funcional e administração de dados"
     },
     {
       "id": "informatica-9-3-e-21-4",
       "disciplina": "informatica",
       "numero": "9.3 e 21.4",
-      "titulo": "Dados estruturados e não estruturados",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Dados estruturados e não estruturados"
     },
     {
       "id": "informatica-9-4-e-21-1",
       "disciplina": "informatica",
       "numero": "9.4 e 21.1",
-      "titulo": "Banco de dados relacionais: conceitos básicos e características",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Banco de dados relacionais: conceitos básicos e características"
     },
     {
       "id": "informatica-9-5",
       "disciplina": "informatica",
       "numero": "9.5",
-      "titulo": "Chaves e relacionamentos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Chaves e relacionamentos"
     },
     {
       "id": "informatica-21-2",
       "disciplina": "informatica",
       "numero": "21.2",
-      "titulo": "Noções de linguagem SQL",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Noções de linguagem SQL"
     },
     {
       "id": "informatica-21-5",
       "disciplina": "informatica",
       "numero": "21.5",
-      "titulo": "Conceito de Data Warehouse, Data Mart, Data Lake, Data Mesh",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Banco de Dados e SQL"
+      "titulo": "Conceito de Data Warehouse, Data Mart, Data Lake, Data Mesh"
     },
     {
       "id": "informatica-9-6-e-22-1",
       "disciplina": "informatica",
       "numero": "9.6 e 22.1",
-      "titulo": "Mineração de dados: conceituação e características",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Ciência de Dados, Big Data e IA"
+      "titulo": "Mineração de dados: conceituação e características"
     },
     {
       "id": "informatica-9-7-16-1-e-22-3",
       "disciplina": "informatica",
       "numero": "9.7, 16.1 e 22.3",
-      "titulo": "Noções de aprendizado de máquina (machine learning) e inteligência artificial",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Ciência de Dados, Big Data e IA"
+      "titulo": "Noções de aprendizado de máquina (machine learning) e inteligência artificial"
     },
     {
       "id": "informatica-16-2",
       "disciplina": "informatica",
       "numero": "16.2",
-      "titulo": "Inteligência artificial: principais ferramentas de mercado (Copilot, ChatGPT, Meta)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Ciência de Dados, Big Data e IA"
+      "titulo": "Inteligência artificial: principais ferramentas de mercado (Copilot, ChatGPT, Meta)"
     },
     {
       "id": "informatica-9-8-e-22-4",
       "disciplina": "informatica",
       "numero": "9.8 e 22.4",
-      "titulo": "Noções de big data: conceito, premissas e aplicação",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Ciência de Dados, Big Data e IA"
+      "titulo": "Noções de big data: conceito, premissas e aplicação"
     },
     {
       "id": "informatica-22-2",
       "disciplina": "informatica",
       "numero": "22.2",
-      "titulo": "Noções de Business Intelligence: ferramentas e aplicabilidade",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Ciência de Dados, Big Data e IA"
+      "titulo": "Noções de Business Intelligence: ferramentas e aplicabilidade"
     },
     {
       "id": "informatica-10-1",
       "disciplina": "informatica",
       "numero": "10.1",
-      "titulo": "Introdução a redes (computação/telecomunicações)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Introdução a redes (computação/telecomunicações)"
     },
     {
       "id": "informatica-10-2",
       "disciplina": "informatica",
       "numero": "10.2",
-      "titulo": "Camada física, de enlace de dados e subcamada de acesso ao meio",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Camada física, de enlace de dados e subcamada de acesso ao meio"
     },
     {
       "id": "informatica-10-3",
       "disciplina": "informatica",
       "numero": "10.3",
-      "titulo": "Noções básicas de transmissão de dados: tipos de enlace, códigos, modos e meios de transmissão",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Noções básicas de transmissão de dados: tipos de enlace, códigos, modos e meios de transmissão"
     },
     {
       "id": "informatica-18-2",
       "disciplina": "informatica",
       "numero": "18.2",
-      "titulo": "Noções de arquitetura e princípios de funcionamento das redes",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Noções de arquitetura e princípios de funcionamento das redes"
     },
     {
       "id": "informatica-11-e-18-3",
       "disciplina": "informatica",
       "numero": "11 e 18.3",
-      "titulo": "Redes de computadores: locais (LAN), metropolitanas (MAN) e de longa distância (WAN)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Redes de computadores: locais (LAN), metropolitanas (MAN) e de longa distância (WAN)"
     },
     {
       "id": "informatica-11-1-e-18-4",
       "disciplina": "informatica",
       "numero": "11.1 e 18.4",
-      "titulo": "Terminologia e aplicações, topologias, modelos de arquitetura (OSI/ISO e TCP/IP): camadas, funções e protocolos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Terminologia e aplicações, topologias, modelos de arquitetura (OSI/ISO e TCP/IP): camadas, funções e protocolos"
     },
     {
       "id": "informatica-18-5",
       "disciplina": "informatica",
       "numero": "18.5",
-      "titulo": "Protocolos de comunicação: Ethernet, IP (IPv4 e IPv6), TCP, UDP, DNS, DHCP e SNMP",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Protocolos de comunicação: Ethernet, IP (IPv4 e IPv6), TCP, UDP, DNS, DHCP e SNMP"
     },
     {
       "id": "informatica-11-2",
       "disciplina": "informatica",
       "numero": "11.2",
-      "titulo": "Interconexão de redes, nível de transporte",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Interconexão de redes, nível de transporte"
     },
     {
       "id": "informatica-18-6",
       "disciplina": "informatica",
       "numero": "18.6",
-      "titulo": "Protocolos e mecanismos de segurança: VPN, SSL/TLS",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Segurança da Informação e Criptografia"
+      "titulo": "Protocolos e mecanismos de segurança: VPN, SSL/TLS"
     },
     {
       "id": "informatica-18-7",
       "disciplina": "informatica",
       "numero": "18.7",
-      "titulo": "Redes sem fio: padrões IEEE 802.11, WPA/WPA2, segurança e boas práticas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Redes de Computadores e Protocolos"
+      "titulo": "Redes sem fio: padrões IEEE 802.11, WPA/WPA2, segurança e boas práticas"
     },
     {
       "id": "informatica-12-e-23-1",
       "disciplina": "informatica",
       "numero": "12 e 23.1",
-      "titulo": "Noções de programação Python e R",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Programação (Python/R), APIs e Web"
+      "titulo": "Noções de programação Python e R"
     },
     {
       "id": "informatica-23-2",
       "disciplina": "informatica",
       "numero": "23.2",
-      "titulo": "Conceito de API (application programming interface)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Programação (Python/R), APIs e Web"
+      "titulo": "Conceito de API (application programming interface)"
     },
     {
       "id": "informatica-23-3",
       "disciplina": "informatica",
       "numero": "23.3",
-      "titulo": "ETL/ELT (extract, transform, load)",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Programação (Python/R), APIs e Web"
+      "titulo": "ETL/ELT (extract, transform, load)"
     },
     {
       "id": "informatica-13-e-21-6",
       "disciplina": "informatica",
       "numero": "13 e 21.6",
-      "titulo": "Metadados de arquivos",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Informática, p. 1: Sistemas/Teoria da Informação e Eng. Software"
+      "titulo": "Metadados de arquivos"
     },
     {
       "id": "informatica-14",
@@ -1468,91 +1238,69 @@
       "id": "contabilidade-2",
       "disciplina": "contabilidade",
       "numero": "2",
-      "titulo": "Patrimônio: componentes, equação fundamental do patrimônio, situação líquida, representação gráfica",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Balanço Patrimonial, Contas e Lei 6.404/76"
+      "titulo": "Patrimônio: componentes, equação fundamental do patrimônio, situação líquida, representação gráfica"
     },
     {
       "id": "contabilidade-3",
       "disciplina": "contabilidade",
       "numero": "3",
-      "titulo": "Atos e fatos administrativos: conceitos, fatos permutativos, modificativos e mistos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Escrituração, Partidas Dobradas e Fatos"
+      "titulo": "Atos e fatos administrativos: conceitos, fatos permutativos, modificativos e mistos"
     },
     {
       "id": "contabilidade-4",
       "disciplina": "contabilidade",
       "numero": "4",
-      "titulo": "Contas: conceitos, contas de débitos, contas de créditos e saldos",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Balanço Patrimonial, Contas e Lei 6.404/76"
+      "titulo": "Contas: conceitos, contas de débitos, contas de créditos e saldos"
     },
     {
       "id": "contabilidade-5",
       "disciplina": "contabilidade",
       "numero": "5",
-      "titulo": "Plano de contas: conceitos, elenco de contas, função e funcionamento das contas",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Balanço Patrimonial, Contas e Lei 6.404/76"
+      "titulo": "Plano de contas: conceitos, elenco de contas, função e funcionamento das contas"
     },
     {
       "id": "contabilidade-6",
       "disciplina": "contabilidade",
       "numero": "6",
-      "titulo": "Escrituração: conceitos, lançamentos contábeis, elementos essenciais, fórmulas de lançamentos, livros de escrituração, métodos e processos, regime de competência e regime de caixa",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Escrituração, Partidas Dobradas e Fatos"
+      "titulo": "Escrituração: conceitos, lançamentos contábeis, elementos essenciais, fórmulas de lançamentos, livros de escrituração, métodos e processos, regime de competência e regime de caixa"
     },
     {
       "id": "contabilidade-7",
       "disciplina": "contabilidade",
       "numero": "7",
-      "titulo": "Contabilização de operações contábeis diversas: juros, descontos, tributos, aluguéis, variação monetária/cambial, folha de pagamento, compras, vendas e provisões, depreciações e baixa de bens",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Folha, Operações Financeiras e Balancete"
+      "titulo": "Contabilização de operações contábeis diversas: juros, descontos, tributos, aluguéis, variação monetária/cambial, folha de pagamento, compras, vendas e provisões, depreciações e baixa de bens"
     },
     {
       "id": "contabilidade-8",
       "disciplina": "contabilidade",
       "numero": "8",
-      "titulo": "Balancete de verificação: conceitos, modelos e técnicas de elaboração",
-      "incidencia": "media",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Folha, Operações Financeiras e Balancete"
+      "titulo": "Balancete de verificação: conceitos, modelos e técnicas de elaboração"
     },
     {
       "id": "contabilidade-9",
       "disciplina": "contabilidade",
       "numero": "9",
-      "titulo": "Balanço patrimonial: conceitos, objetivo, composição",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Balanço Patrimonial, Contas e Lei 6.404/76"
+      "titulo": "Balanço patrimonial: conceitos, objetivo, composição"
     },
     {
       "id": "contabilidade-10",
       "disciplina": "contabilidade",
       "numero": "10",
-      "titulo": "Demonstração de resultado de exercício: conceito, objetivo, composição",
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: DRE, Regimes e Operações com Mercadorias"
+      "titulo": "Demonstração de resultado de exercício: conceito, objetivo, composição"
     },
     {
       "id": "contabilidade-11",
       "disciplina": "contabilidade",
       "numero": "11",
       "titulo": "Lei nº 6.404/1976 e suas alterações, legislação complementar e pronunciamentos do Comitê de Pronunciamentos Contábeis (CPC)",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Balanço Patrimonial, Contas e Lei 6.404/76"
+      "leiSeca": true
     },
     {
       "id": "contabilidade-12",
       "disciplina": "contabilidade",
       "numero": "12",
       "titulo": "Norma Brasileira de Contabilidade NBC TSP Estrutura Conceitual, de 23 de setembro de 2016",
-      "leiSeca": true,
-      "incidencia": "alta",
-      "incidenciaFonte": "Dossiê Contabilidade, p. 1: Estrutura Conceitual (CPC 00 e NBC TSP)"
+      "leiSeca": true
     }
   ]
 }
