@@ -72,12 +72,12 @@ function primeiroDia(b: Banco): string | null {
 const planoDe = (datas: string[], disp: number[], arenaMin: number): number => datas.reduce((a, d) => a + Math.max(0, (disp[diaDaSemana(d)] ?? 0) - arenaMin), 0)
 
 /** O próximo cronograma: o que já começou depois do período ou, se ainda não há, a duração guardada. */
-async function proximoDe(b: Banco, p: Periodo, diasCronograma: number, disp: number[], arenaMin: number): Promise<{ dias: number; planoMin: number }> {
+async function proximoDe(b: Banco, p: Periodo, diasCronograma: number, disp: number[], arenaMin: number): Promise<{ dias: number; comDisponibilidade: number; planoMin: number }> {
   const de = somarDias(p.fim, 1)
   const c = await cronogramaEm(b, de)
   const ate = c && c.inicio === de ? c.fim : somarDias(de, diasCronograma - 1)
   const datas = datasEntre(de, ate)
-  return { dias: datas.length, planoMin: planoDe(datas, disp, arenaMin) }
+  return { dias: datas.length, comDisponibilidade: datas.filter((d) => (disp[diaDaSemana(d)] ?? 0) > 0).length, planoMin: planoDe(datas, disp, arenaMin) }
 }
 
 function coletar(
@@ -89,7 +89,7 @@ function coletar(
   cfg: { fimPrimeiraPassada: string; contextoPessoal: string; formatoPadrao: Formato; reguaMe: number },
   anteriores: Compromisso[],
   tonsAnteriores: TomAvaliacao[],
-  proximo: { dias: number; planoMin: number },
+  proximo: { dias: number; comDisponibilidade: number; planoMin: number },
   periodoAnterior: Periodo | null,
   plano: Planejamento | null = null
 ): EntradaAvaliacao {
@@ -234,6 +234,7 @@ function coletar(
     contexto: cfg.contextoPessoal,
     ciclo: cicloDe(b, plano, p),
     proximoDias: proximo.dias,
+    proximoDiasComDisponibilidade: proximo.comDisponibilidade,
     proximoPlanoMin: proximo.planoMin
   }
   const reforcosNoPrazo = reforcos.filter((i) => i.status === 'concluido' && i.concluidoEm && noPeriodo(diaDeEstudo(i.concluidoEm), p) && (!i.expira || i.concluidoEm <= i.expira)).length
@@ -352,6 +353,9 @@ export async function gerarAvaliacaoPendente(b: Banco, agora: string): Promise<s
   const f = b.raw.prepare('select week_start as inicio, fim, legado from weekly_metas where fim < ? and fim >= week_start order by fim desc limit 1').get(diaDeEstudo(agora)) as
     | { inicio: string; fim: string; legado: number }
     | undefined
+  // Na atualização, com a meta antiga (legado) ainda em curso, a semana antiga já fechada espera:
+  // sai uma só avaliação, quando a em curso fechar (desenho, seção 8).
+  if (f?.legado && (await cronogramaEm(b, diaDeEstudo(agora)))?.legado) return null
   const ultimaFim = (b.raw.prepare('select max(fim) as f from avaliacoes').get() as { f: string | null }).f
   const p = periodoAAvaliar({ fechado: f ? { inicio: f.inicio, fim: f.fim, legado: !!f.legado } : null, ultimaFim, primeiroDia: primeiro })
   if (!p || b.raw.prepare('select 1 from avaliacoes where inicio = ?').get(p.inicio)) return null

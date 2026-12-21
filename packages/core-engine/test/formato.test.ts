@@ -111,6 +111,7 @@ describe('6.21 Formato de questão', () => {
       tonsAnteriores: [],
       contexto: '',
       proximoDias: 14,
+      proximoDiasComDisponibilidade: 14,
       proximoPlanoMin: 2880
     }
     const r = montarAvaliacao(e)

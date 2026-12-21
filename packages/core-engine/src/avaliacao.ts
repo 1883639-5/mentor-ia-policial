@@ -81,6 +81,8 @@ export type EntradaAvaliacao = {
   ciclo?: CicloNoPeriodo | null
   /** dias do próximo cronograma e os minutos que ele prevê: os alvos novos são pensados para ele */
   proximoDias: number
+  /** dias do próximo com disponibilidade: teto do alvo de dias */
+  proximoDiasComDisponibilidade: number
   proximoPlanoMin: number
 }
 export type CicloNoPeriodo = { fechadas: number; atual: number; pct: number }
@@ -294,6 +296,7 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
 
   // os alvos de horas e dias são pensados para o próximo cronograma, que pode ter outra duração
   const pd = e.proximoDias
+  const tetoDias = Math.min(pd, e.proximoDiasComDisponibilidade)
   const proporcao = pd / DIAS_ANTIGOS
   if (horasPct < 90 && e.planoMin > 0 && e.proximoPlanoMin > 0) {
     const alvo = Math.min(e.proximoPlanoMin, Math.max(60, Math.ceil((e.minutos * 1.2 * pd) / e.dias / 30) * 30))
@@ -355,7 +358,7 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
     detalhe: `Você estudou em ${e.diasEstudados} de ${e.diasComDisponibilidade}.`,
     compromisso: { tipo: 'dias', titulo: `Estudar ao menos ${alvo} dias no cronograma`, alvo, sentido: 'min', unidade: 'dias', dias: pd }
   })
-  if (freqPct < 85) saida.push(dias(Math.min(pd, Math.max(Math.round(7 * proporcao), Math.round((e.diasEstudados * pd) / e.dias) + 2))))
+  if (freqPct < 85) saida.push(dias(Math.min(tetoDias, Math.max(Math.round(7 * proporcao), Math.round((e.diasEstudados * pd) / e.dias) + 2))))
 
   if (e.questoes.al !== null) {
     const alvo = Math.min(90, (Math.floor(e.questoes.al / 5) + 1) * 5)
@@ -369,7 +372,7 @@ function orientacoesDe(e: EntradaAvaliacao, a: Avaliacao['assuntos'], eficiencia
   }
 
   // Sem problema claro: mantém o ritmo, para sempre haver o que conferir.
-  if (saida.length < 3 && !saida.some((o) => o.id === 'dias')) saida.push(dias(Math.min(pd, Math.round(12 * proporcao))))
+  if (saida.length < 3 && !saida.some((o) => o.id === 'dias')) saida.push(dias(Math.min(tetoDias, Math.round(12 * proporcao))))
   if (saida.length < 3 && !saida.some((o) => o.id === 'horas') && e.proximoPlanoMin > 0) {
     const p = e.proximoPlanoMin
     saida.push({ id: 'horas', titulo: `Manter ${horasTexto(p)} no cronograma`, detalhe: 'O plano inteiro, sem buracos.', compromisso: { tipo: 'horas', titulo: `${horasTexto(p)} de estudo no cronograma`, alvo: p, sentido: 'min', unidade: 'min', dias: pd } })

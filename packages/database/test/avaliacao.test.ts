@@ -219,6 +219,20 @@ describe('SPEC 6.19 — avaliação por cronograma', () => {
     expect(lerAvaliacao(b)!.avaliacao.desempenho.metas).toMatchObject({ emDia: 1, comAtraso: 1 })
   })
 
+  it('na atualização, com a meta antiga ainda em curso, a semana anterior espera para sair junto', async () => {
+    // última avaliação até 29/11; metas antigas de 30/11–6/12 (fechada) e 7/12–13/12 (em curso)
+    avaliacaoAntiga([])
+    await salvarConfig(b, { diasCronograma: 7 })
+    await gerarMetaSemanal(b, em(0, 8))
+    await gerarMetaSemanal(b, em(7, 8))
+    expect(b.raw.prepare('select count(*) as n from weekly_metas').get()).toEqual({ n: 2 })
+    b.raw.prepare("update weekly_metas set legado = 1, fim = date(week_start, '+6 days')").run()
+    await tempo(2)
+    expect(await gerarAvaliacaoPendente(b, em(9))).toBeNull()
+    await gerarAvaliacaoPendente(b, SEGUNDA)
+    expect(b.raw.prepare('select inicio, fim from avaliacoes order by inicio desc').all()).toEqual([{ inicio: '2026-11-30', fim: '2026-12-13' }, { inicio: '2026-11-16', fim: '2026-11-29' }])
+  })
+
   it('o andamento dos compromissos segue o cronograma em curso', async () => {
     await quinzenaRuim()
     await gerarAvaliacaoPendente(b, SEGUNDA)

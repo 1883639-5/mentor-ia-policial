@@ -40,6 +40,7 @@ const base = (p: Partial<EntradaAvaliacao> = {}): EntradaAvaliacao => ({
   tonsAnteriores: [],
   contexto: '',
   proximoDias: 14,
+  proximoDiasComDisponibilidade: 14,
   proximoPlanoMin: 48 * 60,
   ...p
 })
@@ -88,9 +89,17 @@ describe('SPEC 6.19 — alvos proporcionais aos dias', () => {
   })
 
   it('o alvo de dias acompanha a duração do próximo', () => {
-    const r = montarAvaliacao(base({ diasEstudados: 9, proximoDias: 28 }))
+    const r = montarAvaliacao(base({ diasEstudados: 9, proximoDias: 28, proximoDiasComDisponibilidade: 28 }))
     expect(r.orientacoes.find((x) => x.id === 'dias')!.compromisso).toMatchObject({ alvo: 20, dias: 28 })
     expect(montarAvaliacao(base({ proximoDias: 7, minutos: 3000 })).orientacoes.find((x) => x.id === 'dias')?.compromisso).toMatchObject({ alvo: 6, dias: 7 })
+  })
+
+  it('o alvo de dias nunca passa dos dias com disponibilidade do próximo', () => {
+    // estudo só de segunda a sexta: o próximo, de 7 dias, prevê 5
+    const manter = montarAvaliacao(base({ proximoDias: 7, proximoDiasComDisponibilidade: 5, minutos: 3000 }))
+    expect(manter.orientacoes.find((x) => x.id === 'dias')!.compromisso.alvo).toBe(5)
+    const pouco = montarAvaliacao(base({ diasEstudados: 2, diasComDisponibilidade: 3, proximoDias: 7, proximoDiasComDisponibilidade: 3 }))
+    expect(pouco.orientacoes.find((x) => x.id === 'dias')!.compromisso.alvo).toBe(3)
   })
 
   it('a comparação de horas com a anterior é por dia', () => {
