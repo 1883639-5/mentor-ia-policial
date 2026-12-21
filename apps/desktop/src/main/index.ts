@@ -1,17 +1,17 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell, type IpcMainInvokeEvent } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
-import { resumirConcurso } from '@pf/core-engine'
 import { abrirGerenciadorDePerfis, apagarStatusDoEscritorio, lerConfig, type GerenciadorDePerfis } from '@pf/database'
+import { iniciarMotor, PERFIS, responder, resumoDoConcurso } from '@pf/servicos'
 import { z } from 'zod'
-import { CANAIS, type PerfisVisao, type Resposta } from '../shared/canais'
+import { CANAIS, type PerfisVisao } from '../shared/canais'
 import { registrarIpc } from './ipc'
 import { backupDiario } from './backup'
 import { iniciarAtualizacao } from './atualizacao'
 import { iniciarLog, registrar } from './log'
 import { criarIndexador } from './indexador'
-import { iniciarMotor } from './motor'
-import { complementoDoPerfil, editaisDisponiveis, PERFIS } from './perfis'
+import { PLATAFORMA_DO_MOTOR } from './motor'
+import { complementoDoPerfil, editaisDisponiveis } from './perfis'
 
 // Dados em %APPDATA%\pf-mentor-os (SPEC 2.1): a pasta não muda com o nome do app. --dados=<pasta> usa outra pasta (teste de fumaça).
 const argDados = process.argv.find((a) => a.startsWith('--dados='))
@@ -83,7 +83,7 @@ app.whenReady().then(async () => {
   /** Tudo o que usa o banco do perfil ativo: motor, indexador, IPC e backup. */
   function ligar() {
     const { banco, pasta, id } = perfis.ativo()
-    const motor = iniciarMotor(banco)
+    const motor = iniciarMotor(banco, PLATAFORMA_DO_MOTOR)
     const indexador = criarIndexador(banco, pasta, () => undefined)
     const encerrarIpc = registrarIpc(banco, motor, indexador, perfis.pastaDeBackup, PERFIS.find((p) => p.id === id)!, perfis.medidas)
 
@@ -98,14 +98,6 @@ app.whenReady().then(async () => {
     if (tema === 'escuro' || tema === 'claro') nativeTheme.themeSource = tema === 'escuro' ? 'dark' : 'light'
   })
 
-  const responder = async <T>(fn: () => Promise<T>): Promise<Resposta<T>> => {
-    try {
-      return { ok: true, valor: await fn() }
-    } catch (e) {
-      return { ok: false, erro: (e as Error).message }
-    }
-  }
-
   ipcMain.handle(CANAIS.perfisLer, () =>
     responder(async (): Promise<PerfisVisao> => ({
       ativo: perfis.ativo().id,
@@ -118,9 +110,7 @@ app.whenReady().then(async () => {
   ipcMain.handle(CANAIS.concursoLer, () =>
     responder(async () => {
       const id = perfis.ativo().id
-      const perfil = PERFIS.find((p) => p.id === id)
-      if (!perfil) throw new Error('Perfil aberto não encontrado.')
-      return resumirConcurso({ perfil, edital: editais[id] ?? null, complemento: complementoDoPerfil(id, pastaDeTeste) })
+      return resumoDoConcurso(id, editais[id] ?? null, complementoDoPerfil(id, pastaDeTeste))
     })
   )
 

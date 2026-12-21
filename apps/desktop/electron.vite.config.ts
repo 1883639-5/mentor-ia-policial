@@ -3,7 +3,7 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// @pf/core-engine e @pf/database são TypeScript do workspace: ficam em devDependencies para entrarem no bundle do main.
+// @pf/core-engine, @pf/database e @pf/servicos são TypeScript do workspace: ficam em devDependencies para entrarem no bundle do main.
 export default defineConfig({
   // O indexador roda num utility process: é uma segunda entrada do main (out/main/indexador-worker.js).
   main: {

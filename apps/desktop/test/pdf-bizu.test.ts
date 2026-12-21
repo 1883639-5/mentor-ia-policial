@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { DocBizu } from '@pf/core-engine'
 import { gravarPdf } from '../src/main/pdf-arquivo'
-import { dataHoraBR, htmlDoBizu, htmlDoCaderno, rodapeDoPdf } from '../src/main/pdf-html'
+import { dataHoraBR, htmlDoBizu, htmlDoCaderno, rodapeDoPdf } from '@pf/servicos/pdf-html'
 import { nomeSeguro, segmentosDoPdfBizu, segmentosDoPdfCaderno } from '../src/shared/pdf-nomes'
 
 const doc = (...content: DocBizu['content']): DocBizu => ({ type: 'doc', content })

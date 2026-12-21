@@ -2,14 +2,12 @@
 import { app, BrowserWindow } from 'electron'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Bizu, ErrosPorAssunto, Perfil } from '@pf/database'
-import type { OpcoesExportarBizu } from '../shared/canais'
-import { segmentosDoPdfBizu, segmentosDoPdfCaderno } from '../shared/pdf-nomes'
+import { lerConfig, type Banco, type Perfil } from '@pf/database'
+import { documentoDoBizu, documentoDoCaderno, type Documento } from '@pf/servicos'
+import { FONTES_PDF } from '@pf/servicos/pdf-fontes'
 import { gravarPdf } from './pdf-arquivo'
-import { FONTES_PDF } from './pdf-fontes'
-import { htmlDoBizu, htmlDoCaderno, rodapeDoPdf } from './pdf-html'
 
-async function gerarPdf(html: string, rodape: string): Promise<Buffer> {
+async function gerarPdf({ html, rodape }: Documento): Promise<Buffer> {
   const pasta = mkdtempSync(join(app.getPath('temp'), 'delogocon-pdf-'))
   const janela = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } })
   try {
@@ -31,25 +29,15 @@ async function gerarPdf(html: string, rodape: string): Promise<Buffer> {
   }
 }
 
-export async function exportarBizu(bizu: Bizu, opcoes: OpcoesExportarBizu, perfil: Perfil, base: string): Promise<{ arquivo: string }> {
-  const paginas = bizu.paginas.filter((p) => opcoes.paginas.includes(p.id))
-  if (!paginas.length || !bizu.editadoEm) throw new Error('Não há página para exportar.')
-  const html = htmlDoBizu({
-    concurso: `${perfil.instituicao} · ${perfil.cargo}`,
-    materia: bizu.disciplina,
-    assunto: bizu.topico,
-    editadoEm: bizu.editadoEm,
-    folhaNova: opcoes.folhaNova,
-    fontes: FONTES_PDF,
-    paginas
-  })
-  const pdf = await gerarPdf(html, rodapeDoPdf(`DelogoCon · Bizu · ${bizu.disciplina}`))
-  return { arquivo: gravarPdf(base, segmentosDoPdfBizu(perfil, bizu.disciplina, bizu.topico), pdf) }
+async function exportar(b: Banco, d: Documento): Promise<{ arquivo: string }> {
+  const { pastaExportacao } = await lerConfig(b)
+  return { arquivo: gravarPdf(pastaExportacao, d.segmentos, await gerarPdf(d)) }
 }
 
-export async function exportarCaderno(erros: ErrosPorAssunto, umAssunto: boolean, perfil: Perfil, base: string, agora: string): Promise<{ arquivo: string }> {
-  const assunto = umAssunto ? (erros.grupos[0]?.assunto ?? null) : null
-  const html = htmlDoCaderno({ concurso: `${perfil.instituicao} · ${perfil.cargo}`, materia: erros.materia, assunto, geradoEm: agora, fontes: FONTES_PDF, grupos: erros.grupos })
-  const pdf = await gerarPdf(html, rodapeDoPdf(`DelogoCon · Caderno de erros · ${erros.materia}`))
-  return { arquivo: gravarPdf(base, segmentosDoPdfCaderno(perfil, erros.materia, assunto), pdf) }
+export async function exportarBizu(b: Banco, perfil: Perfil, topicoId: unknown, opcoes: unknown): Promise<{ arquivo: string }> {
+  return exportar(b, await documentoDoBizu(b, perfil, topicoId, opcoes, FONTES_PDF))
+}
+
+export async function exportarCaderno(b: Banco, perfil: Perfil, disciplinaId: unknown, topicoId: unknown, agora: string): Promise<{ arquivo: string }> {
+  return exportar(b, await documentoDoCaderno(b, perfil, disciplinaId, topicoId, FONTES_PDF, agora))
 }

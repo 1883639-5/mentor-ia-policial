@@ -181,18 +181,18 @@ export type ArquivoDeCards = { arquivo: string; disciplinaId: string | null; tex
 export function importarTextos(b: Banco, arquivos: ArquivoDeCards[], agora: string): Promise<ResultadoImportacao[]>
 ```
 
-- [ ] **Passo 1: testes que falham.** Em `tratadores.test.ts`, com banco em memória e `edital-teste.json` do pacote `database`:
+- [x] **Passo 1: testes que falham.** Em `tratadores.test.ts`, com banco em memória e `edital-teste.json` do pacote `database`:
   - `'todo canal tem dono'`: chaves de `criarTratadores` ∪ `CANAIS_DO_WINDOWS` ∪ `CANAIS_DO_APP` = valores de `CANAIS`, sem repetição. As duas listas são constantes de `canais.ts`: a primeira com `backupAgora, escolherPasta, escolherArquivo, abrirArquivo, flashcardsImportar, flashcardsPasta, bizuExportarPdf, errosExportarPdf, fotoEscolher, materiaisBuscar, materiaisEstado, materiaisReindexar, cadernoListar, cadernoRascunho`; a segunda com `perfisLer, concursoLer, perfilTrocar, atualizacaoLer, atualizacaoProcurar, atualizacaoInstalar`.
   - `'entrada inválida vira erro em português'`: `responder(() => t[CANAIS.erroRegistrar]!({}))` devolve `{ ok: false }` com `erro` não vazio.
   - `'começo do uso exige pasta de backup só no Windows'`: com `exigePastaDeBackup: true` e `pastaBackup: ''`, o erro é `Escolha a pasta de backup.`; com `false`, conclui e `onboardingConcluido` é `true`.
   - `'foto só aceita JPEG em data URL de até 200 KB'`: `salvarFoto` recusa `data:image/svg+xml,...` e um texto de 300 000 caracteres.
   - `'um JSON ruim não impede os outros arquivos'`: `importarTextos` com um `.json` inválido e um `.csv` bom devolve dois resultados, o primeiro com `erros` preenchido.
   Em `motor.test.ts`: `'depois de parar, não avisa mais a tela'` e `'ciclos do relógio passam por emFila; mudou() não'`, com relógio falso do Vitest.
-- [ ] **Passo 2:** `pnpm --filter @pf/servicos test`. Esperado: falha por módulo inexistente.
-- [ ] **Passo 3: mover, sem reescrever.** Schemas zod e tratadores saem de `ipc.ts` como estão, sem o argumento `evento`. O glob de `data/perfis` passa a `../../../data/perfis/*/…`. `@pf/servicos` importa tudo de `@pf/database/web`. Essa entrada nasce aqui: reexporta o que está em `index.ts` menos `conexao`, `backup`, `materiais` e `perfis`, e acrescenta `banco`, `sqlite`, `sqlite-wasm` e `type Perfil`. `mudou()` chama o ciclo direto: ele roda dentro do canal em andamento, e pôr na fila travaria.
-- [ ] **Passo 4: Windows por cima.** `registrarIpc` junta `criarTratadores(...)` com os 14 do Windows e mantém `emAndamento`/`encerrado`. `exportar.ts` e `flashcards.ts` ficam só com janela, pasta e arquivo, chamando `documentoDo…` e `importarTextos`. `perfis.ts` do main fica só com a pasta de teste por cima de `EDITAIS`. Registro, backup e notificação continuam com o mesmo texto.
-- [ ] **Passo 5:** `pnpm test && pnpm typecheck`; depois `pnpm --filter @pf/desktop fumaca`. Esperado: tudo passa, com as telas iguais.
-- [ ] **Passo 6:** commit: `Canais e motor num pacote comum ao Windows e à web (web, tarefa 3)`.
+- [x] **Passo 2:** `pnpm --filter @pf/servicos test`. Esperado: falha por módulo inexistente.
+- [x] **Passo 3: mover, sem reescrever.** Schemas zod e tratadores saem de `ipc.ts` como estão, sem o argumento `evento`. O glob de `data/perfis` passa a `../../../data/perfis/*/…`. `@pf/servicos` importa tudo de `@pf/database/web`. Essa entrada nasce aqui: reexporta o que está em `index.ts` menos `conexao`, `backup`, `materiais` e `perfis`, e acrescenta `banco`, `sqlite`, `sqlite-wasm` e `type Perfil`. `mudou()` chama o ciclo direto: ele roda dentro do canal em andamento, e pôr na fila travaria.
+- [x] **Passo 4: Windows por cima.** `registrarIpc` junta `criarTratadores(...)` com os 14 do Windows e mantém `emAndamento`/`encerrado`. `exportar.ts` e `flashcards.ts` ficam só com janela, pasta e arquivo, chamando `documentoDo…` e `importarTextos`. `perfis.ts` do main fica só com a pasta de teste por cima de `EDITAIS`. Registro, backup e notificação continuam com o mesmo texto.
+- [x] **Passo 5:** `pnpm test && pnpm typecheck`; depois `pnpm --filter @pf/desktop fumaca`. Esperado: tudo passa, com as telas iguais.
+- [x] **Passo 6:** commit: `Canais e motor num pacote comum ao Windows e à web (web, tarefa 3)`.
 
 ### Tarefa 4: Guardar e reabrir os bancos no navegador
 
