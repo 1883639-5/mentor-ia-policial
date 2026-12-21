@@ -206,3 +206,19 @@ export function compararDossies(antes: Dossie | null, depois: Dossie, edital: Ed
   }
   return m
 }
+
+const INSTRUCAO_DA_LISTA =
+  'Preencha incidencia (alta, media ou baixa) e documento em cada tópico que o material mostrar que cai; pagina e tema são opcionais. Apague da lista os tópicos sem dado. Não mude id, formato, concurso nem editalVersao, e não invente tópicos. Se o material trouxer a quantidade de itens por matéria, acrescente itensPorMateria (um número por id de materias, fechando com a soma de cada bloco) e notaDoPeso, dizendo de onde veio. Responda só com o JSON.'
+
+/** O arquivo para preencher (no Gemini, por exemplo): já no formato do dossiê, com os tópicos do edital em branco. */
+export function listaParaDossie(concurso: string, edital: EditalDoDossie): object {
+  const nomes = new Map(edital.disciplinas.map((d) => [d.id, d.nome]))
+  return {
+    formato: FORMATO_DOSSIE,
+    concurso,
+    editalVersao: edital.versao,
+    instrucao: INSTRUCAO_DA_LISTA,
+    materias: edital.disciplinas.map(({ id, nome, bloco, itensEstimados }) => ({ id, nome, bloco, itens: itensEstimados })),
+    topicos: edital.topicos.map(({ id, disciplina, titulo }) => ({ id, materia: nomes.get(disciplina), titulo, incidencia: '', documento: '', pagina: '', tema: '' }))
+  }
+}
