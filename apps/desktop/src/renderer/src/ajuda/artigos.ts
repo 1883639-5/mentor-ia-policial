@@ -6,7 +6,8 @@ import { NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[] }
+/** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -578,6 +579,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
   },
   {
     id: 'materiais',
+    requer: 'materiais',
     grupo: 'Acompanhar',
     titulo: 'Materiais, busca e Caderno de Erros',
     texto: `Em **Materiais** (Ctrl 6), o app indexa os PDFs e documentos da sua pasta de materiais e permite buscar qualquer termo, com o documento e a página.
@@ -628,6 +630,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
   },
   {
     id: 'atualizacoes',
+    requer: 'atualizacao',
     grupo: 'Sistema',
     titulo: 'Atualizações do app',
     texto: `O app instalado procura versão nova ao abrir e a cada 6 horas, e baixa em segundo plano.
@@ -667,6 +670,13 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
     veja: []
   }
   ]
+}
+
+/** Os artigos que valem para o app em uso, sem os que pedem um recurso que ele não tem. */
+export function artigosDisponiveis(artigos: ArtigoAjuda[], recursos: Partial<Record<NonNullable<ArtigoAjuda['requer']>, boolean>>): ArtigoAjuda[] {
+  const ok = artigos.filter((a) => !a.requer || recursos[a.requer])
+  const ids = new Set(ok.map((a) => a.id))
+  return ok.map((a) => (a.veja ? { ...a, veja: a.veja.filter((id) => ids.has(id)) } : a))
 }
 
 /** Texto sem acento e em minúsculas, para a busca. */

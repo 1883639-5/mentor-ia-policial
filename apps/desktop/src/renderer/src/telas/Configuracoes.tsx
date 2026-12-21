@@ -3,6 +3,7 @@ import { MENTORES, NIVEIS_MENTOR, paraIndice, paraOrdemDaTela, regrasDoReforco }
 import { Check, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
+import { recursos } from '../recursos'
 import { Mentor } from '../componentes/mentor'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -201,6 +202,7 @@ export function Configuracoes() {
       <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
 
       <div className="grid grid-cols-2 items-start gap-4">
+        {recursos().pastas && (
         <Cartao className="flex flex-col gap-5 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Pastas</h2>
           {(
@@ -224,7 +226,9 @@ export function Configuracoes() {
             </div>
           ))}
         </Cartao>
+        )}
 
+        {recursos().pastas && (
         <Cartao className="flex flex-col gap-4 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Backup</h2>
           <p className="m-0 text-sm">
@@ -250,6 +254,7 @@ export function Configuracoes() {
             Fazer backup agora
           </Botao>
         </Cartao>
+        )}
 
         <Cartao className="flex flex-col gap-4 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Réguas</h2>

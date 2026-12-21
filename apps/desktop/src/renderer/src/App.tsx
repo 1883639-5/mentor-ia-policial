@@ -26,6 +26,7 @@ import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
 import { Paineis } from './telas/Paineis'
 import { Perfil } from './telas/Perfil'
+import { recursos } from './recursos'
 import { Semana } from './telas/Semana'
 import { Simulados } from './telas/Simulados'
 
@@ -52,7 +53,7 @@ function Atalhos() {
       else if (k === '3') navegar('semana')
       else if (k === '4') navegar('arena')
       else if (k === '5') navegar('paineis')
-      else if (k === '6') navegar('materiais')
+      else if (k === '6' && recursos().materiais) navegar('materiais')
       else if (k === '7') navegar('historico')
       else if (k === 'b') navegar('bateria')
       else if (k === 'e') navegar('caderno')

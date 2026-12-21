@@ -1,9 +1,10 @@
 import { Command } from 'cmdk'
 import { Search } from 'lucide-react'
 import { useEffect } from 'react'
-import { artigosDaAjuda } from '../ajuda/artigos'
+import { artigosDaAjuda, artigosDisponiveis } from '../ajuda/artigos'
 import { useEstado, type Tela } from '../estado'
 import { usePerfis } from '../perfil'
+import { recursos } from '../recursos'
 import { Kbd } from './ui'
 
 type Item = { id: string; nome: string; dica: string; atalho?: string; acao(): void }
@@ -15,6 +16,7 @@ export function Paleta() {
   const ir = (t: Tela) => () => navegar(t)
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
 
+  const r = recursos()
   const grupos: { nome: string; itens: Item[] }[] = [
     {
       nome: 'Ações',
@@ -38,17 +40,17 @@ export function Paleta() {
 
         { id: 'perfil', nome: 'Perfil', dica: 'nome, avatar e números', atalho: '', acao: ir('perfil') },
 
-        { id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs, Bizus e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') },
+        ...(r.materiais ? [{ id: 'materiais', nome: 'Materiais', dica: 'busca nos PDFs, Bizus e Cadernos .docx', atalho: 'Ctrl 6', acao: ir('materiais') }] : []),
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
-        { id: 'config', nome: 'Configurações', dica: 'pastas, régua, backup', acao: ir('config') },
-        { id: 'atualizacoes', nome: 'Atualizações', dica: 'versão nova, o que mudou', acao: ir('atualizacoes') }
+        { id: 'config', nome: 'Configurações', dica: r.pastas ? 'pastas, régua, backup' : 'régua e preferências', acao: ir('config') },
+        { id: 'atualizacoes', nome: 'Atualizações', dica: r.atualizacao ? 'versão nova, o que mudou' : 'o que mudou', acao: ir('atualizacoes') }
       ]
     },
     {
       nome: 'Ajuda',
-      itens: artigosDaAjuda(atual).map((a) => ({ id: `ajuda-${a.id}`, nome: a.titulo, dica: `Ajuda · ${a.grupo}`, ...(a.id === 'o-que-e' ? { atalho: 'F1' } : {}), acao: () => abrirAjuda(a.id) }))
+      itens: artigosDisponiveis(artigosDaAjuda(atual), r).map((a) => ({ id: `ajuda-${a.id}`, nome: a.titulo, dica: `Ajuda · ${a.grupo}`, ...(a.id === 'o-que-e' ? { atalho: 'F1' } : {}), acao: () => abrirAjuda(a.id) }))
     },
     {
       nome: 'Aparência',

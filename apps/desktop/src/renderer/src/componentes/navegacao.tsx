@@ -2,6 +2,7 @@ import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSe
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { Logo, NomeDoApp } from './logo'
+import { recursos } from '../recursos'
 import { cx } from './ui'
 
 export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideIcon }[] = [
@@ -44,7 +45,7 @@ export function BarraLateral() {
       </span>
 
       <ul className="m-0 flex list-none flex-col p-0">
-        {ITENS_NAV.map((i) => {
+        {ITENS_NAV.filter((i) => i.id !== 'materiais' || recursos().materiais).map((i) => {
           // a avaliação aberta pertence a Painéis
           const sel = i.id === tela || (i.id === 'paineis' && tela === 'avaliacao')
           const Icone = i.icone

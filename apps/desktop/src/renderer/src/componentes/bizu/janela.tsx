@@ -220,11 +220,17 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
     }
     window.addEventListener('keydown', tecla, true)
     window.addEventListener('mousedown', fora)
+    // aba ou janela escondida: o texto por gravar vai agora (na web, a aba pode ser descartada sem aviso)
+    const escondida = () => {
+      if (document.hidden) void salvador.gravarJa()
+    }
     window.addEventListener('beforeunload', saindo)
+    document.addEventListener('visibilitychange', escondida)
     return () => {
       window.removeEventListener('keydown', tecla, true)
       window.removeEventListener('mousedown', fora)
       window.removeEventListener('beforeunload', saindo)
+      document.removeEventListener('visibilitychange', escondida)
       void salvador.gravarJa()
       antes?.focus()
     }
