@@ -38,13 +38,13 @@ export function AvisoReforco({ r, onFechar }: { r: ReforcoCriado; onFechar(): vo
       </div>
       <p className="m-0 text-sm leading-normal">
         {r.novo ? `Bateria abaixo da régua. Prazo de ${regra.horas} h: ` : 'Juntou com o reforço que já estava aberto. Agora o prazo vai '}
-        <strong className="text-al-tx">até {prazoBR(r.expiresAt)}</strong>. {r.novo ? 'Já entrou na sua semana, hoje.' : ''}
+        <strong className="text-al-tx">até {prazoBR(r.expiresAt)}</strong>. {r.novo ? 'Já entrou no seu cronograma, hoje.' : ''}
       </p>
       <p className="m-0 text-[13px] leading-normal text-mu">
         O que fazer: {regra.conteudo.toLowerCase()}. Se outra bateria baixa do mesmo tópico vier antes, os dois se juntam: fica o nível mais alto e o prazo mais curto.
       </p>
       <Botao variante="primario" className="self-start" onClick={() => navegar('semana')}>
-        Ver na semana
+        Ver no cronograma
       </Botao>
     </section>
   )
@@ -64,7 +64,7 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
         <p className="m-0 py-2.5 text-sm text-mu">Nenhum reforço: as disciplinas com 8 itens ou mais ficaram na régua.</p>
       ) : (
         <>
-          <p className="m-0 pb-2.5 text-[13px] leading-normal text-mu">O prazo de cada um conta a partir da próxima segunda, 00:00, e eles esperam na bandeja da Semana. Quando já havia um reforço aberto da disciplina, os dois se juntam e vale o prazo mais curto.</p>
+          <p className="m-0 pb-2.5 text-[13px] leading-normal text-mu">O prazo de cada um conta a partir do próximo domingo, 00:00, e eles esperam na bandeja do Cronograma. Quando já havia um reforço aberto da disciplina, os dois se juntam e vale o prazo mais curto.</p>
           {lista.map((r) => (
             <div key={r.id} className="flex items-center gap-3 border-t border-bd py-2.5">
               <span className="min-w-0 flex-1 text-sm font-semibold">
@@ -92,12 +92,12 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
           rotulo: 'Mapeamento',
           chip: 'bg-gold-bg text-gold-tx',
           titulo: fd.mapeamento?.data ? `60 min ${fd.mapeamento.data === hojeISO() ? 'hoje' : `${diaDaSemana(fd.mapeamento.data) >= 5 ? 'no' : 'na'} ${DIAS_LONGOS[diaDaSemana(fd.mapeamento.data)]}`}, Indispensável` : '60 min na bandeja, Indispensável',
-          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : 'A semana está cheia: arraste o bloco para o dia que preferir.'
+          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : 'O cronograma está cheio: arraste o bloco para o dia que preferir.'
         },
         ...(fd.reforco
-          ? [{ rotulo: 'Reforço Intenso', chip: 'bg-al text-sobre-al', titulo: `30 min, até ${prazoCurtoBR(fd.reforco.expiresAt)}`, detalhe: 'Reler o material e fazer questões. Já está na sua semana.' }]
+          ? [{ rotulo: 'Reforço Intenso', chip: 'bg-al text-sobre-al', titulo: `30 min, até ${prazoCurtoBR(fd.reforco.expiresAt)}`, detalhe: 'Reler o material e fazer questões. Já está no seu cronograma.' }]
           : []),
-        { rotulo: 'Próxima meta', chip: 'bg-neutro-bg text-tx', titulo: `Mais blocos de ${fd.disciplina}`, detalhe: `O nível ${fd.para} pesa mais na distribuição da semana que vem.` }
+        { rotulo: 'Próxima meta', chip: 'bg-neutro-bg text-tx', titulo: `Mais blocos de ${fd.disciplina}`, detalhe: `O nível ${fd.para} pesa mais na distribuição do próximo cronograma.` }
       ]
     : []
   return (
@@ -135,7 +135,7 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
       <div className="flex flex-wrap gap-2">
         {rebaixou && (
           <Botao variante="primario" onClick={() => navegar('semana')}>
-            Ver na semana
+            Ver no cronograma
           </Botao>
         )}
         <Botao onClick={onNova}>Nova bateria</Botao>

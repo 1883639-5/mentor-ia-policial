@@ -145,7 +145,7 @@ function Desafios() {
       {dados.atual ? (
         <CartaDesafio d={dados.atual} agir={agir} />
       ) : (
-        <Cartao className="p-5 text-sm text-mu">Nenhum desafio agora. Ele sai na segunda-feira, quando há um ponto fraco para atacar e o Modo Atraso está desligado.</Cartao>
+        <Cartao className="p-5 text-sm text-mu">Nenhum desafio agora. Ele sai no domingo, quando há um ponto fraco para atacar e o Modo Atraso está desligado.</Cartao>
       )}
       <Cartao className="p-5">
         <div className="flex items-baseline justify-between gap-3">

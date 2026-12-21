@@ -31,9 +31,9 @@ export function Paleta() {
       nome: 'Ir para',
       itens: [
         { id: 'briefing', nome: 'Briefing', dica: 'ordem do dia', atalho: 'Ctrl 1', acao: ir('briefing') },
-        { id: 'semana', nome: 'Semana', dica: 'meta, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
+        { id: 'semana', nome: 'Cronograma', dica: 'calendário, bandeja e prioridades', atalho: 'Ctrl 3', acao: ir('semana') },
         { id: 'paineis', nome: 'Painéis', dica: 'benchmark, desempenho, erros, jornada', atalho: 'Ctrl 5', acao: ir('paineis') },
-        { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'a quinzena, os compromissos e as orientações', acao: () => abrirAvaliacao() },
+        { id: 'avaliacao', nome: 'Avaliação do Coruja', dica: 'o cronograma, os compromissos e as orientações', acao: () => abrirAvaliacao() },
         { id: 'conquistas', nome: 'Conquistas', dica: 'insígnias, patente e desafios', atalho: '', acao: ir('conquistas') },
 
         { id: 'perfil', nome: 'Perfil', dica: 'nome, avatar e números', atalho: '', acao: ir('perfil') },

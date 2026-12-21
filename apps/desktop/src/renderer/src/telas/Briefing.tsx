@@ -45,7 +45,7 @@ function LinhaBloco({ b, feito, agora, marcar }: { b: ItemSemana; feito: boolean
   const Icone = reforco ? Shield : (ICONE_DO_TIPO[b.activityType ?? 'livre'] ?? Pencil)
   const urgente = !feito && reforco && b.expiresAt && estadoReforco(b.expiresAt, agora).expirando
   const nota = reforco ? (feito ? 'feito no prazo' : b.expiresAt ? textoPrazo(b.expiresAt, agora) : null) : b.topico ? b.disciplina : null
-  // o que foi concluído por registro (com minutos) se desfaz no card da Semana
+  // o que foi concluído por registro (com minutos) se desfaz no card do Cronograma
   const desfazivel = feito && b.concluidoMin === null
   return (
     <li className="flex items-center gap-4 border-t border-bd py-3">
@@ -168,7 +168,7 @@ export function Briefing() {
       n: blocosSemDado === p.porBloco.length ? 'sem baterias nos blocos' : blocosSemDado ? `${blocosSemDado} bloco(s) sem dados` : antigo ? 'há dado antigo' : 'últimos 28 dias',
       ir: paineis('benchmark')
     },
-    { r: 'Semana', v: formatarPct(resumo.progressoSemana), u: '', n: `${horas(resumo.minutosSemana)} de ${horas(resumo.metaSemanaMin)}${extraMax ? `, e até ${horas(extraMax)} do mentor` : ''}`, ir: () => navegar('semana') }
+    { r: 'Cronograma', v: formatarPct(resumo.progressoSemana), u: '', n: `${horas(resumo.minutosSemana)} de ${horas(resumo.metaSemanaMin)}${extraMax ? `, e até ${horas(extraMax)} do mentor` : ''}`, ir: () => navegar('semana') }
   ]
 
   return (
@@ -186,13 +186,13 @@ export function Briefing() {
       </header>
 
       {nova && (
-        <section aria-label="Avaliação da quinzena" className={cx('flex items-center gap-5 rounded border bg-sf pr-[18px]', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
+        <section aria-label="Avaliação do cronograma" className={cx('flex items-center gap-5 rounded border bg-sf pr-[18px]', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
           <span className="quadro">
             <Mentor expressao={nova.tom === 'bronca' ? 'bravo' : nova.tom === 'alerta' ? 'cobrando' : nova.tom === 'reconhecimento' ? 'satisfeito' : 'neutro'} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-4">
             <div className="flex flex-wrap items-center gap-2">
-              <strong className="text-sm">A avaliação da quinzena {periodoCurto(nova.periodo)} está pronta</strong>
+              <strong className="text-sm">A avaliação do cronograma {periodoCurto(nova.periodo)} está pronta</strong>
               <SeloTom tom={nova.tom} />
             </div>
             <p className="m-0 text-sm leading-normal">{nova.recadoCurto}</p>
@@ -214,13 +214,13 @@ export function Briefing() {
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="m-0 font-titulo text-lg">Blocos de hoje</h2>
             <button type="button" onClick={() => navegar('semana')} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-medium text-gold-tx underline-offset-2 hover:underline">
-              Ver a semana
+              Ver o cronograma
             </button>
           </div>
           {motor && totalDoDia === 0 && (
             <div className="flex flex-col items-start gap-3 border-t border-bd py-5">
               <p className="m-0 max-w-[520px] text-sm leading-normal text-mu">
-                {motor.metaGerada ? 'Nada pendente para hoje. Use o tempo livre num aprofundamento ou adiante um bloco da semana.' : 'A meta desta semana ainda não foi gerada.'}
+                {motor.metaGerada ? 'Nada pendente para hoje. Use o tempo livre num aprofundamento ou adiante um bloco do cronograma.' : 'O cronograma de hoje ainda não foi gerado.'}
               </p>
               <Botao onClick={() => navegar('semana')}>Abrir a semana</Botao>
             </div>
@@ -233,7 +233,7 @@ export function Briefing() {
               <LinhaBloco key={b.id} b={b} feito={false} agora={agora} marcar={(c) => marcar(b.id, c)} />
             ))}
           </ol>
-          {aMais > 0 && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">E mais {aMais} hoje. Veja todos em Semana.</p>}
+          {aMais > 0 && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">E mais {aMais} hoje. Veja todos no Cronograma.</p>}
           {motor?.aprofundamentoHoje && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">Hoje também: 30 min de aprofundamento opcional, você escolhe a disciplina.</p>}
         </div>
         <div className="flex flex-col items-center justify-center gap-4 bg-sf2 p-5 text-mu">
@@ -278,7 +278,7 @@ export function Briefing() {
 
       <div className="grid grid-cols-[1.4fr_1fr_1fr] items-start gap-4 max-[1180px]:grid-cols-2">
         {andamento && andamento.itens.length > 0 && (
-          <Cartao aria-label="Compromissos da quinzena" className="flex flex-col gap-2 p-[18px] max-[1180px]:col-span-2">
+          <Cartao aria-label="Compromissos do cronograma" className="flex flex-col gap-2 p-[18px] max-[1180px]:col-span-2">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="m-0 font-titulo text-base font-bold">Compromissos</h2>
               <span className="num text-xs text-mu">

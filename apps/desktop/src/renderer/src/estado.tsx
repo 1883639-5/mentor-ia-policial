@@ -47,7 +47,7 @@ type Estado = {
   setCrono(f: (c: Cronometro) => Cronometro): void
   paletaAberta: boolean
   setPaletaAberta(v: boolean): void
-  /** Pedido para abrir o assistente "Novo planejamento" na Semana (paleta, Configurações). */
+  /** Pedido para abrir o assistente "Novo planejamento" no Cronograma (paleta, Configurações). */
   planejamentoAberto: boolean
   setPlanejamentoAberto(v: boolean): void
   /** Sobe a cada mudança do motor (prazo, meta, alerta): telas que leem a semana recarregam. */

@@ -6,7 +6,7 @@ import { cx } from './ui'
 
 export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideIcon }[] = [
   { id: 'briefing', nome: 'Briefing', atalho: 'Ctrl 1', icone: Sunrise },
-  { id: 'semana', nome: 'Semana', atalho: 'Ctrl 3', icone: CalendarDays },
+  { id: 'semana', nome: 'Cronograma', atalho: 'Ctrl 3', icone: CalendarDays },
   { id: 'foco', nome: 'Cronômetro', atalho: 'Ctrl 2', icone: Timer },
   { id: 'arena', nome: 'Arena', atalho: 'Ctrl 4', icone: Layers },
   { id: 'paineis', nome: 'Painéis', atalho: 'Ctrl 5', icone: BarChart3 },

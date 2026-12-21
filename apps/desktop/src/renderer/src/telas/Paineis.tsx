@@ -20,7 +20,7 @@ const ABAS: { id: Aba; nome: string; sub: string }[] = [
   { id: 'erros', nome: 'Padrão de Erros', sub: 'Últimos 28 dias' },
   { id: 'jornada', nome: 'Jornada', sub: 'Últimos 12 meses' },
   { id: 'favoritas', nome: 'Favoritas', sub: 'Para a revisão de véspera' },
-  { id: 'avaliacoes', nome: 'Avaliações', sub: 'A cada quinzena' }
+  { id: 'avaliacoes', nome: 'Avaliações', sub: 'A cada cronograma' }
 ]
 
 const pct = (x: number | null, casas = 0): string => (x === null ? '—' : `${(x * 100).toFixed(casas).replace('.', ',')}%`)
@@ -322,7 +322,7 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
           <h2 id="h-blocos" className="m-0 font-titulo text-[15px] font-bold">
             {me ? 'Acerto' : 'Acerto líquido'} por semana, por bloco
           </h2>
-          <span className="text-[13px] text-mu">semana fechada de segunda a domingo</span>
+          <span className="text-[13px] text-mu">semana fechada de domingo a sábado</span>
         </div>
         <GraficoSemanal d={dados} />
       </Cartao>
@@ -616,15 +616,15 @@ function Jornada() {
 }
 
 const PERIODOS: { v: PeriodoTipos; r: string }[] = [
-  { v: 'semana', r: 'Semana' },
+  { v: 'cronograma', r: 'Cronograma' },
   { v: 'mes', r: 'Mês' },
   { v: 'tudo', r: 'Tudo' }
 ]
 
-/** Desenho 2026-12-19, seção 6: quanto de cada tipo de estudo, na semana (de segunda a domingo), no mês ou desde o começo. */
+/** Desenho 2026-12-19, seção 6: quanto de cada tipo de estudo, no cronograma em curso, no mês ou desde o começo. */
 function TempoPorTipo() {
   const { avisar, versaoMotor } = useEstado()
-  const [periodo, setPeriodo] = useState<PeriodoTipos>('semana')
+  const [periodo, setPeriodo] = useState<PeriodoTipos>('cronograma')
   const [dados, setDados] = useState<PainelTipos | null>(null)
   useEffect(() => {
     let vivo = true
@@ -692,7 +692,7 @@ function Favoritas() {
       <Cartao className="flex flex-col items-center gap-2 p-10 text-center">
         <Star size={28} className="text-mu" aria-hidden />
         <b>Nenhum bloco favorito ainda</b>
-        <span className="max-w-md text-sm text-mu">Na Semana, abra o menu … de um bloco e escolha "Favoritar". Os favoritos aparecem aqui, com o Bizu, para a revisão de véspera.</span>
+        <span className="max-w-md text-sm text-mu">No Cronograma, abra o menu … de um bloco e escolha "Favoritar". Os favoritos aparecem aqui, com o Bizu, para a revisão de véspera.</span>
       </Cartao>
     )
   return (
@@ -712,7 +712,7 @@ function Favoritas() {
           </button>
         ))}
         <span className="flex-1" />
-        <span className="text-[13px] text-mu">Marque com a estrela no menu … do bloco, na Semana</span>
+        <span className="text-[13px] text-mu">Marque com a estrela no menu … do bloco, no Cronograma</span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3.5">
         {visiveis.map((f, ix) => (
@@ -730,7 +730,7 @@ function Favoritas() {
               </button>
             </div>
             <h2 className="m-0 font-titulo text-base leading-snug font-bold">{f.topico ?? f.disciplina}</h2>
-            {f.bizu ? <p className="m-0 line-clamp-4 rounded-lg bg-sf2 px-3 py-2.5 text-[13px] leading-normal whitespace-pre-line">{f.bizu}</p> : <p className="m-0 text-[13px] text-mu">Sem Bizu neste bloco. Escreva um no menu … do bloco, na Semana.</p>}
+            {f.bizu ? <p className="m-0 line-clamp-4 rounded-lg bg-sf2 px-3 py-2.5 text-[13px] leading-normal whitespace-pre-line">{f.bizu}</p> : <p className="m-0 text-[13px] text-mu">Sem Bizu neste bloco. Escreva um no menu … do bloco, no Cronograma.</p>}
             <div className="flex flex-wrap items-center gap-1.5">
               {editando === f.id ? (
                 <form

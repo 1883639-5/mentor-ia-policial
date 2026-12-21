@@ -199,7 +199,7 @@ const esquemas = {
     .strict(),
   incidencia: z.enum(['alta', 'media', 'baixa']).nullable(),
   tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional() }),
-  tiposPeriodo: z.enum(['semana', 'mes', 'tudo']),
+  tiposPeriodo: z.enum(['cronograma', 'mes', 'tudo']),
   simulado: z.object({
     titulo: z.string().max(200),
     data: dia,

@@ -1,4 +1,5 @@
 // SPEC 4.1 — primeiro uso: concurso, pastas, diagnóstico (níveis e tempo) e régua.
+import { paraIndice, paraOrdemDaTela } from '@pf/core-engine'
 import { FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
@@ -10,6 +11,7 @@ import { NOME_DO_APP } from '../textos'
 import { EscolhaConcurso } from './EscolhaConcurso'
 
 const NIVEIS = ['Nunca vi', 'Teoria incompleta', 'Sem confiança', 'Aparar arestas']
+/** Pelo índice gravado (0 = segunda … 6 = domingo); na tela vão de domingo a sábado, por `paraOrdemDaTela`. */
 export const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
 
 export function SeletorNivel({ nome, valor, onChange }: { nome: string; valor: number | null; onChange(n: number): void }) {
@@ -172,7 +174,7 @@ export function Onboarding() {
               </Cartao>
               <Cartao className="flex flex-[2_1_300px] flex-col gap-2.5 p-[18px]">
                 <h2 className="m-0 font-titulo text-base font-bold">Tempo disponível por dia</h2>
-                {DIAS_SEMANA.map((nome, i) => (
+                {paraOrdemDaTela(DIAS_SEMANA).map((nome, i) => (
                   <label key={nome} className="flex items-center gap-2.5 text-sm">
                     <span className="flex-1">{nome}</span>
                     <input
@@ -180,8 +182,8 @@ export function Onboarding() {
                       min={0}
                       max={1440}
                       step={15}
-                      value={minutos[i]}
-                      onChange={(e) => setMinutos((m) => m.map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x)))}
+                      value={paraOrdemDaTela(minutos)[i]}
+                      onChange={(e) => setMinutos((m) => paraIndice(paraOrdemDaTela(m).map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x))))}
                       className="num h-8 w-20 rounded-md border border-bd bg-sf2 px-2 text-right text-sm font-bold text-tx"
                     />
                     <span className="w-6 text-xs text-mu">min</span>

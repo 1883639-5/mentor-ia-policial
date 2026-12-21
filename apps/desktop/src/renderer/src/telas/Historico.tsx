@@ -241,7 +241,7 @@ function textoEdicao(r: ResultadoEdicao): string {
   const partes = ['Registro atualizado.']
   if (r.falsoDominio) partes.push(r.falsoDominio.tipo === 'rebaixar' ? `Falso Domínio em ${r.falsoDominio.disciplina}: nível ${r.falsoDominio.de} → ${r.falsoDominio.para}.` : `Nível de ${r.falsoDominio.disciplina} recuperado (${r.falsoDominio.de} → ${r.falsoDominio.para}).`)
   else if (r.desfez.falsoDominio) partes.push('O Falso Domínio dessa bateria foi desfeito.')
-  if (r.reforco) partes.push(`Reforço ${NOME_NIVEL[r.reforco.nivel].toLowerCase()} na Semana.`)
+  if (r.reforco) partes.push(`Reforço ${NOME_NIVEL[r.reforco.nivel].toLowerCase()} no Cronograma.`)
   else if (r.desfez.reforco) partes.push('O reforço que ela pedia foi desfeito.')
   return partes.join(' ')
 }

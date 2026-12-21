@@ -19,9 +19,11 @@ import {
   lerConfig,
   listarAvaliacoes,
   registrarTempo,
+  resumoBriefing,
   lerSemana,
   migrar,
   moverItem,
+  painelTipos,
   previaPlanejamento,
   reforcoDaBateria,
   reforcosDoSimuladoGravado,
@@ -400,5 +402,51 @@ describe('6.16 duração no planejamento', () => {
     expect(listarAvaliacoes(b)).toEqual([])
     await encerrarEComecar(b, 20, em('2027-01-01')) // dia 10 do segundo: 9 dias
     expect(listarAvaliacoes(b).map((r) => [r.inicio, r.fim])).toEqual([['2026-12-23', '2026-12-31']])
+  })
+})
+
+describe('Painéis: tempo por tipo no cronograma (etapa B, tarefa 11)', () => {
+  it('o período cronograma vai do início do atual até hoje e deixa de fora a véspera', async () => {
+    await salvarConfig(b, { diasCronograma: 20 })
+    await gerarMetaSemanal(b, em('2026-12-20'))
+    const tempo = (dia: string, tipo: 'teoria' | 'revisao' | 'lei_seca') => registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: em(dia, 12), tipo }, em(dia, 20))
+    await tempo('2026-12-19', 'lei_seca') // a véspera: sábado, antes do cronograma
+    await tempo('2026-12-20', 'teoria')
+    await tempo('2026-12-23', 'revisao')
+    const linhas = async (hoje: string) => (await painelTipos(b, 'cronograma', em(hoje, 20))).linhas.map((l) => l.linha).sort()
+    expect(await linhas('2026-12-23')).toEqual(['revisao', 'teoria'])
+    // o cronograma de 20 dias não vira na quarta seguinte, como a semana viraria
+    expect(await linhas('2026-12-27')).toEqual(['revisao', 'teoria'])
+    expect((await painelTipos(b, 'tudo', em('2026-12-27', 20))).totalMin).toBe(90)
+  })
+  it('sem cronograma em curso, conta só o dia de hoje', async () => {
+    await registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: em('2026-12-20', 12), tipo: 'teoria' }, em('2026-12-20', 20))
+    expect((await painelTipos(b, 'cronograma', em('2026-12-21', 20))).linhas).toEqual([])
+  })
+})
+
+describe('Briefing: o cronograma no lugar da semana (etapa B, tarefa 11)', () => {
+  it('minutos estudados no período, do total disponível nele', async () => {
+    await salvarConfig(b, { diasCronograma: 10 })
+    await gerarMetaSemanal(b, em(DOM)) // 20/12 a 29/12, 10 dias de 150 min
+    const tempo = (dia: string, min: number) => registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: min, iniciadaEm: em(dia, 12), tipo: 'teoria' }, em(dia, 20))
+    await tempo('2026-12-19', 45) // a véspera não conta
+    await tempo(DOM, 60)
+    await tempo('2026-12-28', 30) // já passou do sábado: a semana teria virado, o cronograma não
+    const r = await resumoBriefing(b, em('2026-12-28', 20))
+    expect(r.minutosSemana).toBe(90)
+    expect(r.metaSemanaMin).toBe(1500)
+    expect(r.progressoSemana).toBeCloseTo(90 / 1500)
+  })
+  it('só a disponibilidade dos dias do cronograma entra no total', async () => {
+    await salvarDisponibilidade(b, [100, 100, 100, 100, 100, 0, 0])
+    await salvarConfig(b, { diasCronograma: 10 })
+    await gerarMetaSemanal(b, em(DOM)) // dom 20/12 a ter 29/12
+    const r = await resumoBriefing(b, em(DOM, 20))
+    expect(r.metaSemanaMin).toBe(700) // seg 21 a sex 25 e seg 28 e ter 29: 7 dias de 100 min; os fins de semana são zero
+  })
+  it('sem cronograma em curso, vale a semana de domingo a sábado', async () => {
+    const r = await resumoBriefing(b, em('2026-12-23', 20))
+    expect(r.metaSemanaMin).toBe(1050)
   })
 })

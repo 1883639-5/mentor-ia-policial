@@ -342,7 +342,7 @@ export type ApiPf = {
   /** null volta a valer a incidência do dossiê. */
   incidenciaDefinir(topicoId: string, nivel: Incidencia | null): Promise<Resposta<null>>
   mentorResumo(): Promise<Resposta<ResumoMentor>>
-  /** A troca vale a partir da segunda-feira seguinte. */
+  /** A troca vale a partir do domingo seguinte. */
   mentorEscolher(nivel: NivelMentor): Promise<Resposta<Config>>
   /** Somam todos os concursos; `novas` vem preenchido uma única vez. */
   conquistasConferir(): Promise<Resposta<ConquistasVisao>>

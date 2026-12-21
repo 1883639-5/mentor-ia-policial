@@ -1,23 +1,27 @@
 // SPEC 6.16–6.18 e 6.20 — assistente "Novo planejamento": modo, matérias, conteúdo, blocos e resumo. Prévias aprovadas em
 // docs/design/previas/planejamento e docs/design/previas/blocos-ajuda.
-import { DURACOES_BLOCO, duracoesDoBloco, sugerirDisciplinas, tamanhosDoDia, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
+import { DURACOES_BLOCO, duracoesDoBloco, somarDias, sugerirDisciplinas, tamanhosDoDia, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
 import { Check } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { PlanejamentoLido, PreviaPlanejamento } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
-import { horas } from '../formato'
+import { diaMes } from '../calendario'
+import { hojeISO, horas } from '../formato'
+import { EscolhaDias } from './duracao-cronograma'
 import { Modal } from './modal'
 import { Botao, Segmentado, campoBase, cx, lerInteiro } from './ui'
 
-const PASSOS = ['Modo', 'Matérias', 'Conteúdo', 'Blocos', 'Resumo']
-const RESUMO = 4
+const PASSOS = ['Modo', 'Matérias', 'Conteúdo', 'Período', 'Blocos', 'Resumo']
+const PERIODO = 3
+const BLOCOS = 4
+const RESUMO = 5
 
 /** 60 → "1h", 80 → "1h20", 150 → "2h30" */
 export const duracaoCurta = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`)
 const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 
-/** 6.20: exemplo de um dia útil com a duração e o limite escolhidos (ilustração; a semana real sai do motor). */
+/** 6.20: exemplo de um dia útil com a duração e o limite escolhidos (ilustração; o cronograma real sai do motor). */
 function ExemploDia({ disp, arena, blocoMin, limite, materias, livre }: { disp: number[]; arena: number; blocoMin: number; limite: number | null; materias: string[]; livre: boolean }) {
   const uteis = disp.slice(0, 5)
   const i = uteis.indexOf(Math.max(...uteis))
@@ -92,6 +96,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   const [ajuste, setAjuste] = useState<Record<string, number>>({})
   const [blocoMin, setBlocoMin] = useState(60)
   const [limite, setLimite] = useState<number | null>(3)
+  const [dias, setDias] = useState(7)
   const [erro, setErro] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
 
@@ -99,6 +104,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
     void pf('planejamentoLer')
       .then((l) => {
         setLido(l)
+        setDias(l.padrao.dias)
         setModo(l.ativo?.modo ?? 'ciclo')
         setConteudo(l.ativo?.conteudo ?? l.padrao.conteudo)
         const ativas = l.ativo ? l.ativo.disciplinas : sugerirDisciplinas(l.disciplinas.map((d) => ({ id: d.id, w: d.w, nivel: d.nivel })), 4).map((d) => d.id)
@@ -110,7 +116,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   }, [])
 
   const lista = [...escolhidas]
-  const entrada = useMemo(() => ({ modo, conteudo, disciplinas: lista, blocoMin, maxMateriasDia: limite, ...(modo === 'ciclo' && Object.keys(ajuste).length ? { voltaMin: ajuste } : {}) }), [modo, conteudo, lista.join('|'), ajuste, blocoMin, limite]) // eslint-disable-line react-hooks/exhaustive-deps
+  const entrada = useMemo(() => ({ modo, conteudo, disciplinas: lista, blocoMin, maxMateriasDia: limite, dias, ...(modo === 'ciclo' && Object.keys(ajuste).length ? { voltaMin: ajuste } : {}) }), [modo, conteudo, lista.join('|'), ajuste, blocoMin, limite, dias]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Trocar modo ou matérias invalida os ajustes de minutos feitos antes.
   useEffect(() => setAjuste({}), [modo, lista.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -143,12 +149,14 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
     setEscolhidas(new Set(top.map((d) => d.id)))
   }
 
-  const podeAvancar = passo !== 1 || escolhidas.size > 0
+  const hoje = hojeISO()
+  const diasValidos = Number.isInteger(dias) && dias >= 7 && dias <= 30
+  const podeAvancar = (passo !== 1 || escolhidas.size > 0) && (passo !== PERIODO || diasValidos)
   const criar = () => {
     if (criando) return
     setCriando(true)
     pf('planejamentoCriar', entrada)
-      .then(() => (avisar('ok', modo === 'ciclo' ? 'Ciclo criado. A primeira volta já está na Semana.' : 'Planejamento criado. A semana foi refeita com as matérias escolhidas.'), recarregar(), onCriado()))
+      .then(() => (avisar('ok', modo === 'ciclo' ? `Ciclo criado. A primeira volta já está no Cronograma, que vai por ${dias} dias.` : `Planejamento criado. O cronograma de ${dias} dias começa hoje, com as matérias escolhidas.`), recarregar(), onCriado()))
       .catch((e: Error) => (setErro(e.message), setCriando(false)))
   }
   const avancar = () => (passo < RESUMO ? setPasso(passo + 1) : criar())
@@ -175,8 +183,8 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
             />
             <Opcao
               on={modo === 'cronograma'}
-              titulo="Cronograma"
-              texto="O sistema distribui blocos de 60 min em dias e horários da semana, a partir da sua disponibilidade. É o modo que você já usa."
+              titulo="Por dia"
+              texto="O sistema distribui blocos em dias e horários, a partir da sua disponibilidade, ao longo do período que você escolher. É o modo que você já usa."
               onClick={() => setModo('cronograma')}
             />
           </div>
@@ -232,7 +240,15 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
           </div>
         )}
 
-        {passo === 3 && (
+        {passo === PERIODO && (
+          <div className="flex flex-col gap-3">
+            <strong className="text-sm text-tx">Quantos dias tem o seu cronograma?</strong>
+            <span className="text-[12.5px] leading-normal text-mu">A avaliação do Coruja é feita sobre esses dias, de 7 a 30. Ele começa hoje e, ao acabar, o próximo é montado sozinho com a mesma duração.</span>
+            <EscolhaDias valor={dias} onChange={setDias} inicio={hoje} />
+          </div>
+        )}
+
+        {passo === BLOCOS && (
           <div className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-1.5">
               <strong className="text-sm text-tx">Quanto tempo tem cada bloco?</strong>
@@ -257,6 +273,11 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
         {passo === RESUMO && (
           <div className="flex flex-col gap-3">
             {!previa && !erro && <span className="text-sm text-mu">Calculando…</span>}
+            {previa && (
+              <p className="num m-0 text-[13px] text-tx">
+                Cronograma de {dias} dias: de {diaMes(previa.inicio)} a {diaMes(previa.fim)}. A avaliação e o próximo cronograma vêm em {diaMes(somarDias(previa.fim, 1))}.
+              </p>
+            )}
             {previa && modo === 'ciclo' && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-mu">
@@ -315,7 +336,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
             {previa && modo === 'cronograma' && (
               <>
                 <p className="m-0 text-[13px] text-mu">
-                  Blocos de {duracaoCurta(blocoMin)} desta semana, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade, sem a Arena):
+                  Blocos de {duracaoCurta(blocoMin)} nos {dias} dias, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade, sem a Arena):
                 </p>
                 <div className="rounded-lg border border-bd">
                   {previa.blocosPorDisciplina.map((b) => (
@@ -329,7 +350,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
             )}
             {previa && (
               <p className="m-0 text-[13px] leading-normal text-mu">
-                <strong className="text-tx">Ao criar:</strong> os {previa.cardsQueSaem} {previa.cardsQueSaem === 1 ? 'bloco pendente' : 'blocos pendentes'} da semana atual {previa.cardsQueSaem === 1 ? 'sai' : 'saem'}; {previa.reforcosQueFicam} {previa.reforcosQueFicam === 1 ? 'reforço com prazo' : 'reforços com prazo'} e tudo que você já registrou ficam.
+                <strong className="text-tx">Ao criar:</strong> os {previa.cardsQueSaem} {previa.cardsQueSaem === 1 ? 'bloco pendente' : 'blocos pendentes'} do cronograma atual de hoje em diante {previa.cardsQueSaem === 1 ? 'sai' : 'saem'}{previa.avaliaEncerrado ? ' e o atual, que acaba ontem, será avaliado pelo Coruja' : ''}; {previa.reforcosQueFicam} {previa.reforcosQueFicam === 1 ? 'reforço com prazo' : 'reforços com prazo'} e tudo que você já registrou ficam.
               </p>
             )}
           </div>

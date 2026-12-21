@@ -20,6 +20,7 @@ import {
   type Prontidao
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
+import { cronogramaEm } from './cronograma'
 import { progressoEdital } from './dominio'
 import { uuidv7 } from './ids'
 import { lerConfig, projecaoRecente } from './repositorios'
@@ -214,13 +215,14 @@ export async function painelJornada(b: Banco, agora: string): Promise<PainelJorn
 
 // ---------- tempo por tipo de estudo ----------
 
-export type PeriodoTipos = 'semana' | 'mes' | 'tudo'
+/** `cronograma`: do começo do cronograma em curso até hoje (6.16); sem cronograma, só hoje */
+export type PeriodoTipos = 'cronograma' | 'mes' | 'tudo'
 
 export type PainelTipos = { periodo: PeriodoTipos; totalMin: number; linhas: ReturnType<typeof tempoPorTipo> }
 
 export async function painelTipos(b: Banco, periodo: PeriodoTipos, agora: string): Promise<PainelTipos> {
   const hoje = diaDeEstudo(agora)
-  const desde = periodo === 'semana' ? inicioDaSemana(hoje) : periodo === 'mes' ? `${hoje.slice(0, 7)}-01` : ''
+  const desde = periodo === 'cronograma' ? ((await cronogramaEm(b, hoje))?.inicio ?? hoje) : periodo === 'mes' ? `${hoje.slice(0, 7)}-01` : ''
   const sessoes = b.raw.prepare('select source, tipo, duration_min as minutos, correct from study_sessions where dia_estudo >= ?').all(desde) as { source: string; tipo: TipoSessao | null; minutos: number; correct: number | null }[]
   const linhas = tempoPorTipo(sessoes.map((s) => ({ source: s.source, tipo: s.tipo, minutos: s.minutos, temPlacar: s.correct !== null })))
   return { periodo, totalMin: linhas.reduce((a, l) => a + l.minutos, 0), linhas }

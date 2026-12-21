@@ -45,6 +45,16 @@ export function diaDaSemana(data: string): number {
 /** Dias da semana na ordem da tela (domingo a sábado), como índices da disponibilidade. */
 export const ORDEM_SEMANA = [6, 0, 1, 2, 3, 4, 5]
 
+/** Do vetor gravado (0 = segunda … 6 = domingo) para a ordem da tela (domingo primeiro). */
+export const paraOrdemDaTela = <T>(porIndice: T[]): T[] => ORDEM_SEMANA.map((i) => porIndice[i]!)
+
+/** Da ordem da tela (domingo primeiro) para o vetor gravado, por índice. */
+export function paraIndice<T>(daTela: T[]): T[] {
+  const out = new Array<T>(daTela.length)
+  ORDEM_SEMANA.forEach((i, k) => (out[i] = daTela[k]!))
+  return out
+}
+
 /** O domingo da semana (a própria data, se for domingo). */
 export function inicioDaSemana(data: string): string {
   return somarDias(data, -((diaDaSemana(data) + 1) % 7))

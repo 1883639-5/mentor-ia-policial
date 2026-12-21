@@ -1,4 +1,4 @@
-// SPEC 4.15 e 6.25 — o desafio da semana, no Briefing e em Conquistas.
+// SPEC 4.15 e 6.25 — o desafio da semana (de domingo a sábado), no Briefing e em Conquistas.
 import { falaDoDesafio } from '@pf/core-engine'
 import { Repeat } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -61,9 +61,9 @@ function Acoes({ d, agir }: { d: DesafioVisao; agir: ReturnType<typeof useDesafi
       </div>
     )
   const texto = {
-    cumprido: `O brasão está no seu perfil (${dataBR(d.encerradoEm!.slice(0, 10))}). O próximo desafio sai na segunda-feira.`,
+    cumprido: `O brasão está no seu perfil (${dataBR(d.encerradoEm!.slice(0, 10))}). O próximo desafio sai no domingo.`,
     recusado: 'Semana sem desafio. Recusar não tira pontos nem divisas.',
-    falhou: 'Nada muda nas suas conquistas. O próximo desafio sai na segunda-feira.'
+    falhou: 'Nada muda nas suas conquistas. O próximo desafio sai no domingo.'
   }[d.status]
   return <p className="m-0 text-sm text-mu">{texto}</p>
 }

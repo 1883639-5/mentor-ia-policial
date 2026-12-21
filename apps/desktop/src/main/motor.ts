@@ -1,4 +1,4 @@
-// Fase 2 no processo principal: prazos de reforço, meta da semana, notificações (SPEC 6.7).
+// Fase 2 no processo principal: prazos de reforço, cronograma, notificações (SPEC 6.7).
 import { app, BrowserWindow, Notification } from 'electron'
 import { avaliarModoAtraso, gerarAvaliacaoPendente, gerarMetaSemanal, lerConfig, salvarConfig, verificarPrazos, type Banco } from '@pf/database'
 import { diaDeEstudo, FUSO } from '@pf/core-engine'

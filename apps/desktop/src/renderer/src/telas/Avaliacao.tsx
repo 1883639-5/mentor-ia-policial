@@ -143,11 +143,11 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
     g.comCard.includes(chave) ? (
       <span className="flex items-center justify-end gap-1.5 text-xs font-semibold text-ok-tx">
         <Check size={14} aria-hidden />
-        Na semana
+        No cronograma
       </span>
     ) : (
       <Botao tamanho="sm" className="justify-self-end whitespace-nowrap" onClick={() => porNaSemana(chave)}>
-        Pôr na semana
+        Pôr no cronograma
       </Botao>
     )
 
@@ -184,7 +184,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
           </div>
         </Cartao>
 
-        <Secao n="01" id="desempenho" titulo="Desempenho da quinzena">
+        <Secao n="01" id="desempenho" titulo="Desempenho do cronograma">
           <div className="grid grid-cols-6 gap-2 max-[1080px]:grid-cols-3">
             {kpis.map((k) => (
               <Cartao key={k.r} className="flex flex-col gap-0.5 px-3 py-2.5">
@@ -196,13 +196,13 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
           </div>
           {d.metas.emDia + d.metas.comAtraso > 0 && (
             <p className="m-0 text-xs text-mu">
-              Metas semanais: {d.metas.emDia} em dia
+              Trechos de 7 dias do cronograma: {d.metas.emDia} em dia
               {d.metas.comAtraso > 0 && `, ${d.metas.comAtraso} com atraso (${d.metas.diasAtraso} ${d.metas.diasAtraso === 1 ? 'dia' : 'dias'} no total)`}.
             </p>
           )}
         </Secao>
 
-        <Secao n="02" id="compromissos" titulo="Compromissos da quinzena anterior" extra={medidos.length ? `${conta('cumprido')} cumpridos · ${conta('parcial')} em parte · ${conta('nao')} não` : undefined}>
+        <Secao n="02" id="compromissos" titulo="Compromissos do cronograma anterior" extra={medidos.length ? `${conta('cumprido')} cumpridos · ${conta('parcial')} em parte · ${conta('nao')} não` : undefined}>
           <Compromissos itens={a.compromissos} />
         </Secao>
 
@@ -248,7 +248,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
 
         <Secao n="04" id="erros" titulo="Padrão de erros">
           <Cartao>
-            {a.padraoErros.length === 0 && repetidos.length === 0 && <p className={cx(linha, 'm-0 text-mu')}>Nenhuma causa dominante nesta quinzena (seria mais de 40% de pelo menos 5 erradas numa matéria).</p>}
+            {a.padraoErros.length === 0 && repetidos.length === 0 && <p className={cx(linha, 'm-0 text-mu')}>Nenhuma causa dominante neste cronograma (seria mais de 40% de pelo menos 5 erradas numa matéria).</p>}
             {a.padraoErros.map((p) => (
               <div key={p.disciplinaId} className={cx(linha, 'flex flex-col gap-1')}>
                 <span>
@@ -277,7 +277,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
 
         <Secao n="05" id="eficiencia" titulo="Eficiência">
           <Cartao>
-            {a.eficiencia.linhas.length === 0 && <p className={cx(linha, 'm-0 text-mu')}>Sem tempo registrado na quinzena.</p>}
+            {a.eficiencia.linhas.length === 0 && <p className={cx(linha, 'm-0 text-mu')}>Sem tempo registrado no cronograma.</p>}
             {a.eficiencia.linhas.map((l) => {
               const cor = l.razao === null ? '' : l.razao > 1.3 || l.razao < 0.7 ? 'bg-al' : l.razao > 1.1 ? 'bg-gold' : 'bg-fed'
               return (
@@ -308,7 +308,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
 
         <Secao n="06" id="ritmo" titulo="Ritmo e previsão">
           <Cartao className="flex flex-col gap-3 p-3.5">
-            <span className="text-xs text-mu">Tópicos vistos por semana</span>
+            <span className="text-xs text-mu">Tópicos vistos, a cada 7 dias</span>
             <div className="flex h-24 items-end gap-3 px-1">
               {a.ritmo.porSemana.map((n, k) => {
                 const ultima = k === a.ritmo.porSemana.length - 1
@@ -323,20 +323,20 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
               })}
             </div>
             <p className="m-0 text-[13px] leading-relaxed">
-              Média de <b className="num">{formatarNumero(a.ritmo.media)}</b> por semana{a.ritmo.tendencia === 'estavel' ? ', estável' : `, ${a.ritmo.tendencia}`}. Faltam <b className="num">{a.ritmo.faltam}</b> tópicos.{' '}
+              Média de <b className="num">{formatarNumero(a.ritmo.media)}</b> por 7 dias{a.ritmo.tendencia === 'estavel' ? ', estável' : `, ${a.ritmo.tendencia}`}. Faltam <b className="num">{a.ritmo.faltam}</b> tópicos.{' '}
               {a.ritmo.faltam === 0 && <b>A primeira passada pelo edital está fechada.</b>}
               {a.ritmo.fechaEm && <b>No ritmo atual, a primeira passada fecha em {a.ritmo.fechaEm}.</b>}
-              {a.ritmo.precisaPorSemana !== null && <span className="text-al-tx"> Para fechar no prazo são precisos {formatarNumero(a.ritmo.precisaPorSemana)} tópicos por semana.</span>}
+              {a.ritmo.precisaPorSemana !== null && <span className="text-al-tx"> Para fechar no prazo são precisos {formatarNumero(a.ritmo.precisaPorSemana)} tópicos a cada 7 dias.</span>}
             </p>
             {a.ciclo && (
               <p className="m-0 text-xs text-mu">
-                Ciclo: {a.ciclo.fechadas} {a.ciclo.fechadas === 1 ? 'volta fechada' : 'voltas fechadas'} na quinzena; a {a.ciclo.atual}ª está com {a.ciclo.pct}%.
+                Ciclo: {a.ciclo.fechadas} {a.ciclo.fechadas === 1 ? 'volta fechada' : 'voltas fechadas'} no cronograma; a {a.ciclo.atual}ª está com {a.ciclo.pct}%.
               </p>
             )}
           </Cartao>
         </Secao>
 
-        <Secao n="07" id="orientacoes" titulo="Orientações para a próxima quinzena">
+        <Secao n="07" id="orientacoes" titulo="Orientações para o próximo cronograma">
           <Cartao>
             <ol className="m-0 list-none p-0">
               {a.orientacoes.map((o, k) => (
@@ -410,7 +410,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
 }
 
 const SEM_AVALIACAO =
-  'A primeira avaliação sai quando fechar a primeira quinzena: duas semanas completas, de segunda a domingo, contadas da semana do seu primeiro estudo. Ela aparece sozinha quando você abrir o app.'
+  'A primeira avaliação sai quando o cronograma terminar: ela é feita sobre os dias dele (de 7 a 30) e aparece sozinha quando você abrir o app.'
 
 export function TelaAvaliacao() {
   const { avaliacaoId, avisar, versaoMotor, recarregar } = useEstado()
@@ -449,7 +449,7 @@ export function TelaAvaliacao() {
   return (
     <>
       <Titulo
-        sub={g ? `Quinzena ${periodoCurto(g.avaliacao.periodo)}` : undefined}
+        sub={g ? `Cronograma ${periodoCurto(g.avaliacao.periodo)}` : undefined}
         acao={
           g && (
             <Botao onClick={refazer} disabled={refazendo}>
@@ -459,7 +459,7 @@ export function TelaAvaliacao() {
           )
         }
       >
-        Avaliação da quinzena
+        Avaliação do cronograma
       </Titulo>
       {g ? <Corpo g={g} historico={historico} porNaSemana={porNaSemana} /> : <Cartao className="max-w-[640px] p-5 text-sm leading-relaxed text-mu">{SEM_AVALIACAO}</Cartao>}
     </>
@@ -498,7 +498,7 @@ export function HistoricoAvaliacoes() {
           <>
             <Cartao className="overflow-hidden">
               <div aria-hidden className={cx(colunas, 'bg-sf2 py-2 text-[11px] font-semibold text-mu')}>
-                <span>Quinzena</span>
+                <span>Período</span>
                 <span>Tom</span>
                 <span>Compromissos</span>
                 <span>Horas</span>

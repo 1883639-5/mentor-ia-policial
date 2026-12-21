@@ -5,6 +5,8 @@ import {
   calcularSimulado,
   validarCausas,
   diaDeEstudo,
+  datasEntre,
+  disponibilidadeDasDatas,
   inicioDaSemana,
   somarDias,
   sequenciaDeEstudo,
@@ -18,6 +20,7 @@ import {
   type TipoSessao
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
+import { cronogramaEm } from './cronograma'
 import { uuidv7 } from './ids'
 import { CONFIG_PADRAO, type Config } from './seed'
 import { pontosSql } from './formato'
@@ -386,7 +389,9 @@ export type ResumoBriefing = {
   hoje: string
   minutosHoje: number
   sequencia: number
+  /** minutos estudados no cronograma em curso, do começo até hoje (o nome vem do tempo da semana) */
   minutosSemana: number
+  /** a disponibilidade somada dos dias do cronograma */
   metaSemanaMin: number
   progressoSemana: number | null
   projecao: { formato: Formato; total: number; completa: boolean; itensProva: number; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }
@@ -432,12 +437,17 @@ export async function projecaoRecente(b: Banco, hoje: string): Promise<{ formato
 
 export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
   const hoje = diaDeEstudo(agora)
+  // 6.16: o período é o cronograma em curso; sem ele, a semana de domingo a sábado
+  const atual = await cronogramaEm(b, hoje)
   const domingo = inicioDaSemana(hoje)
+  const inicio = atual?.inicio ?? domingo
+  const periodo = datasEntre(inicio, atual?.fim ?? somarDias(domingo, 6))
 
   const porDia = b.raw.prepare('select dia_estudo as dia, sum(duration_min) as min from study_sessions where dia_estudo <= ? group by dia_estudo').all(hoje) as { dia: string; min: number }[]
   const minutos: Record<string, number> = Object.fromEntries(porDia.map((r) => [r.dia, r.min]))
-  const minutosSemana = porDia.filter((r) => r.dia >= domingo).reduce((a, r) => a + r.min, 0)
+  const minutosSemana = porDia.filter((r) => r.dia >= inicio).reduce((a, r) => a + r.min, 0)
   const disp = await lerDisponibilidade(b)
+  const metaSemanaMin = disponibilidadeDasDatas(disp, periodo).reduce((a, m) => a + m, 0)
 
   const p = await projecaoRecente(b, hoje)
   const cfg = await lerConfig(b)
@@ -447,8 +457,8 @@ export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBri
     minutosHoje: minutos[hoje] ?? 0,
     sequencia: sequenciaDeEstudo(minutos, hoje),
     minutosSemana,
-    metaSemanaMin: disp.reduce((a, m) => a + m, 0),
-    progressoSemana: progressoSemana(minutosSemana, disp),
+    metaSemanaMin,
+    progressoSemana: progressoSemana(minutosSemana, [metaSemanaMin]),
     projecao: { formato: p.formato, total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco },
     sessoesHoje: await listarSessoesDoDia(b, hoje)
   }

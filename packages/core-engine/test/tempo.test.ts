@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ORDEM_SEMANA, diaDaSemana, diaDeEstudo, disponibilidadeDasDatas, domingoSeguinte, somarDias, inicioDaSemana, sequenciaDeEstudo, notaProjetada, progressoSemana } from '../src/index'
+import { ORDEM_SEMANA, paraIndice, paraOrdemDaTela, diaDaSemana, diaDeEstudo, disponibilidadeDasDatas, domingoSeguinte, somarDias, inicioDaSemana, sequenciaDeEstudo, notaProjetada, progressoSemana } from '../src/index'
 
 describe('datas no fuso de São Paulo', () => {
   it('converte um instante UTC para o dia de estudo', () => {
@@ -66,5 +66,24 @@ describe('progresso da semana', () => {
   it('minutos estudados sobre a soma da disponibilidade', () => {
     expect(progressoSemana(504, [150, 150, 150, 150, 150, 270, 180])).toBeCloseTo(0.42, 10)
     expect(progressoSemana(100, [0, 0, 0, 0, 0, 0, 0])).toBeNull()
+  })
+})
+
+describe('disponibilidade: ordem da tela e índice gravado (6.16)', () => {
+  // índices: 0 = segunda … 6 = domingo (o que está gravado); a tela mostra domingo primeiro
+  const gravado = [60, 70, 80, 90, 100, 110, 120] // seg 60 … dom 120
+  it('a tela mostra domingo primeiro', () => {
+    expect(paraOrdemDaTela(gravado)).toEqual([120, 60, 70, 80, 90, 100, 110])
+  })
+  it('salvar com o domingo em primeiro grava no índice 6', () => {
+    const tela = [30, 0, 0, 0, 0, 0, 45] // domingo 30, sábado 45
+    const indice = paraIndice(tela)
+    expect(indice[6]).toBe(30)
+    expect(indice[5]).toBe(45)
+    expect(indice).toEqual([0, 0, 0, 0, 0, 45, 30])
+  })
+  it('ida e volta devolve o mesmo vetor', () => {
+    expect(paraIndice(paraOrdemDaTela(gravado))).toEqual(gravado)
+    expect(paraOrdemDaTela(paraIndice([1, 2, 3, 4, 5, 6, 7]))).toEqual([1, 2, 3, 4, 5, 6, 7])
   })
 })

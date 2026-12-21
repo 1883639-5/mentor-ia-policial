@@ -65,7 +65,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         }}
         className="flex flex-col gap-4"
       >
-        <p className="m-0 -mt-1 text-[13px] leading-normal text-mu">Para o que você estudou fora do computador: tablet, papel, aula. Entra no tempo do dia e da semana, na data em que aconteceu.</p>
+        <p className="m-0 -mt-1 text-[13px] leading-normal text-mu">Para o que você estudou fora do computador: tablet, papel, aula. Entra no tempo do dia e do cronograma, na data em que aconteceu.</p>
         <SeletorTipo tipos={TIPOS_MANUAIS} valor={tipo} onChange={setTipo} desligados={semReforco ? ['reforco'] : []} />
         <div className="grid grid-cols-2 gap-3">
           <label className={rotulo}>

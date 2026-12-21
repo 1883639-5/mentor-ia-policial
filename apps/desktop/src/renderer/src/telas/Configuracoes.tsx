@@ -1,5 +1,5 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
-import { MENTORES, NIVEIS_MENTOR, regrasDoReforco } from '@pf/core-engine'
+import { MENTORES, NIVEIS_MENTOR, paraIndice, paraOrdemDaTela, regrasDoReforco } from '@pf/core-engine'
 import { Check, FolderOpen } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
@@ -41,7 +41,7 @@ function Miniatura({ cor, tema }: { cor: 'amarelo' | 'azul'; tema: 'escuro' | 'c
 
 const EXPRESSAO_DO_NIVEL = { facil: 'satisfeito', medio: 'neutro', dificil: 'cobrando' } as const
 
-/** SPEC 4.14 e 6.23: o nível vale a partir da segunda-feira seguinte. */
+/** SPEC 4.14 e 6.23: o nível vale a partir do domingo seguinte. */
 function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
   const { config, avisar, recarregar } = useEstado()
   if (!config) return null
@@ -62,7 +62,7 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="m-0 font-titulo text-lg">Mentor</h2>
         <span className="text-sm text-mu">
-          {config.nivelMentorProximo ? `Hoje: ${MENTORES[config.nivelMentor].nome}. ${MENTORES[config.nivelMentorProximo].nome} começa em ${dataBR(config.nivelMentorDesde)}.` : 'A troca vale a partir da segunda-feira seguinte.'}
+          {config.nivelMentorProximo ? `Hoje: ${MENTORES[config.nivelMentor].nome}. ${MENTORES[config.nivelMentorProximo].nome} começa em ${dataBR(config.nivelMentorDesde)}.` : 'A troca vale a partir do domingo seguinte.'}
         </span>
       </div>
       <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4">
@@ -300,7 +300,7 @@ export function Configuracoes() {
         <Cartao className="flex flex-col gap-2.5 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Tempo disponível por dia</h2>
           {minutos &&
-            DIAS_SEMANA.map((nome, i) => (
+            paraOrdemDaTela(DIAS_SEMANA).map((nome, i) => (
               <label key={nome} className="flex items-center gap-2.5 text-sm">
                 <span className="flex-1">{nome}</span>
                 <input
@@ -308,8 +308,8 @@ export function Configuracoes() {
                   min={0}
                   max={1440}
                   step={15}
-                  value={minutos[i]}
-                  onChange={(e) => setMinutos((m) => m!.map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x)))}
+                  value={paraOrdemDaTela(minutos)[i]}
+                  onChange={(e) => setMinutos((m) => paraIndice(paraOrdemDaTela(m!).map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x))))}
                   className="num h-8 w-20 rounded-md border border-bd bg-sf2 px-2 text-right text-sm font-bold text-tx"
                 />
                 <span className="w-6 text-xs text-mu">min</span>
