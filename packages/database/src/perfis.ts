@@ -5,18 +5,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { diaDeEstudo } from '@pf/core-engine'
 import { copiaAntesDeMigrar } from './backup'
-import { converterBizusAntigos } from './bizu'
 import { abrirBanco, type Banco } from './conexao'
 import { medidasDoBanco, type Medidas } from './mentoria'
-import { MIGRACOES, migracoesPendentes, migrar } from './migrador'
-import { lerConfig, salvarConfig } from './repositorios'
-import { aplicarSeed, type Edital } from './seed'
-import type { SqliteBruto } from './sqlite'
+import { MIGRACOES, migracoesPendentes } from './migrador'
+import { contarDias, copiarPreferencias, PERFIL_PADRAO, prepararBanco } from './preparar'
+import type { Edital } from './seed'
 
-/** O perfil de quem já usava o app antes de existirem perfis. */
-export const PERFIL_PADRAO = 'pf-agente'
 const BANCO = 'pf-mentor.db'
 
 /** data/perfis/<id>/perfil.json */
@@ -136,11 +131,6 @@ export function migrarDadosParaPerfis(raiz: string): { migrado: boolean; copia: 
   return { migrado, copia: join(pasta, BANCO), registrosFora }
 }
 
-function contarDias(raw: SqliteBruto): number {
-  const linhas = raw.prepare('select started_at as t from study_sessions').all() as { t: string }[]
-  return new Set(linhas.map((l) => diaDeEstudo(l.t))).size
-}
-
 export type OpcoesDePerfis = {
   raiz: string
   /** edital de cada perfil disponível: perfil sem edital não abre */
@@ -182,13 +172,9 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
       const pendentes = migracoesPendentes(b.raw)
       const jaTinhaDados = pendentes.length > 0 && pendentes.length < MIGRACOES.length
       if (jaTinhaDados) anotar(`cópia antes de migrar: ${copiaAntesDeMigrar(b.raw, dirname(caminho), agora())}`)
-      const aplicadas = migrar(b.raw)
-      if (aplicadas.length) anotar(`migrações aplicadas (${id}): ${aplicadas.join(', ')}`)
-      await aplicarSeed(b, editais[id]!)
-      const convertidos = await converterBizusAntigos(b, agora())
-      if (convertidos) anotar(`Bizus em Markdown convertidos em páginas (${id}): ${convertidos}`)
-      const formato = formatos[id]
-      if (formato && (await lerConfig(b)).formatoPadrao !== formato) await salvarConfig(b, { formatoPadrao: formato })
+      const { migracoes, bizusConvertidos } = await prepararBanco(b, { edital: editais[id]!, formato: formatos[id], agora: agora() })
+      if (migracoes.length) anotar(`migrações aplicadas (${id}): ${migracoes.join(', ')}`)
+      if (bizusConvertidos) anotar(`Bizus em Markdown convertidos em páginas (${id}): ${bizusConvertidos}`)
       return b
     } catch (e) {
       b.fechar()
@@ -223,9 +209,7 @@ export async function abrirGerenciadorDePerfis({ raiz, editais, formatos = {}, a
           throw new Error(`Não foi possível abrir este perfil; você continua no atual. (${(e as Error).message})`)
         })
         try {
-          // preferências de tela acompanham a pessoa; o resto é de cada perfil
-          const { tema, cor, barraRecolhida, versiculos, nome, avatar, fotoAvatar, nivelMentor, nivelMentorProximo, nivelMentorDesde, divisas } = await lerConfig(banco)
-          await salvarConfig(novo, { tema, cor, barraRecolhida, versiculos, nome, avatar, fotoAvatar, nivelMentor, nivelMentorProximo, nivelMentorDesde, divisas: { ...(await lerConfig(novo)).divisas, ...divisas } })
+          await copiarPreferencias(banco, novo)
           await antesDeFechar?.()
           salvarRegistro(raiz, outro)
         } catch (e) {

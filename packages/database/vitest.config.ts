@@ -17,7 +17,7 @@ export default defineConfig({
             resolveId: (origem, quem) => (origem === './conexao' && quem?.replaceAll('\\', '/').startsWith(src) ? conexaoWasm : undefined)
           }
         ],
-        test: { name: 'wasm', exclude: [...configDefaults.exclude, 'test/{perfis,materiais,escritorio,backup}.test.ts'] }
+        test: { name: 'wasm', exclude: [...configDefaults.exclude, 'test/{perfis,materiais,escritorio,backup,web}.test.ts'] }
       }
     ]
   }

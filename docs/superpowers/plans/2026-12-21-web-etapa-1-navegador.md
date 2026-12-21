@@ -231,7 +231,7 @@ export function escolherConcurso(armazem: Armazem, conta: string, perfil: string
 - Chaves: `<conta>/<concurso>` para os bancos e `<conta>/perfis` para o registro `{ ultimo, criados }` em JSON. Sem registro, abre `PERFIL_PADRAO`.
 - `index.ts` e `web.ts` passam a exportar `preparar`. `PERFIL_PADRAO` muda de `perfis.ts` para `preparar.ts`.
 
-- [ ] **Passo 1: testes que falham** em `perfis-web.test.ts`, com `Armazem` de `Map` e dois editais de teste:
+- [x] **Passo 1: testes que falham** em `perfis-web.test.ts`, com `Armazem` de `Map` e dois editais de teste:
   - `'reabre com o que foi salvo'`: registra uma bateria, `salvar()`, `fechar()`, abre outro gerenciador com o mesmo armazém e a bateria está lá.
   - `'não grava quando nada mudou'`: segundo `salvar()` devolve `false` e `gravar` não é chamado.
   - `'falha ao salvar desfaz e avisa'`: `gravar` lança `QuotaExceededError`; `salvar()` rejeita com `Não consegui salvar neste navegador: o espaço acabou. A última alteração não foi registrada.`; `aoReabrir` é chamado uma vez; o banco ativo não tem a bateria; com `gravar` normal, registrar de novo e salvar deixa **uma** bateria. Outros erros usam `Não consegui salvar neste navegador. A última alteração não foi registrada.`
@@ -242,10 +242,10 @@ export function escolherConcurso(armazem: Armazem, conta: string, perfil: string
   - `'concurso estragado não derruba os outros'`: com o PF aberto, `medidas()` pula o estragado e `diasDeEstudo('prf')` é 0.
   - `'trocar para um concurso estragado salva o atual e lança ConcursoEstragado'`: o `ultimo` passa a ser o estragado, para a página recarregar já na tela dele, de onde dá para começar de novo ou voltar.
   - `'troca que não consegue salvar mantém o concurso atual'`.
-- [ ] **Passo 2:** `pnpm --filter @pf/web test`. Esperado: falha por módulo inexistente.
-- [ ] **Passo 3: implementar.** `salvar` compara `totalDeMudancas()` com o valor do último salvamento, exporta e grava. A falha reabre a partir dos últimos bytes gravados, guardados na memória. Ao abrir, sempre salva uma vez, porque migrar e semear mudam o banco.
-- [ ] **Passo 4: conferir que a entrada web não puxa Node.** Teste em `packages/database/test/web.test.ts` (projeto `node`): empacota `src/web.ts` com `vite.build({ write: false })` e o código final não contém `node:`.
-- [ ] **Passo 5:** `pnpm test && pnpm typecheck`; commit: `Bancos guardados no navegador, um por concurso (web, tarefa 4)`.
+- [x] **Passo 2:** `pnpm --filter @pf/web test`. Esperado: falha por módulo inexistente.
+- [x] **Passo 3: implementar.** `salvar` compara `totalDeMudancas()` com o valor do último salvamento, exporta e grava. A falha reabre a partir dos últimos bytes gravados, guardados na memória. Ao abrir, sempre salva uma vez, porque migrar e semear mudam o banco.
+- [x] **Passo 4: conferir que a entrada web não puxa Node.** Teste em `packages/database/test/web.test.ts` (projeto `node`): empacota `src/web.ts` com `vite.build({ write: false })` e o código final não contém `node:`.
+- [x] **Passo 5:** `pnpm test && pnpm typecheck`; commit: `Bancos guardados no navegador, um por concurso (web, tarefa 4)`.
 
 ### Tarefa 5: Worker, ponte e o app abrindo no navegador
 
