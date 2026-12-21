@@ -45,7 +45,7 @@ function PesoNaProva({ r }: { r: ResumoConcurso }) {
           </ul>
         </div>
       ))}
-      <p className="m-0 text-[11.5px] text-mu">Itens por matéria estimados pelos dossiês; a distribuição de cada prova pode variar.</p>
+      {r.notaDoPeso && <p className="m-0 text-[11.5px] text-mu">{r.notaDoPeso}</p>}
     </Cartao>
   )
 }

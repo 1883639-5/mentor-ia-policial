@@ -509,3 +509,34 @@ Desenho em `docs/superpowers/specs/2026-12-19-cronograma-calendario-design.md`, 
 - **Numeração dos exemplos.** O plano chamava os exemplos novos de EX-38 a EX-42, mas esses números já eram da múltipla escolha (6.21). Os do cronograma ficaram **EX-70 a EX-74** (70 a 72 no motor, 73 e 74 na avaliação), com os testes renomeados.
 - **Calendário.** Três visões e a lista de Prioridades; a visão escolhida é lembrada por concurso. O Mês usa a grade de 6 semanas (`gradeDoMes`) e o canal `calendarioLer(de, ate)` devolve no máximo 42 dias. O histórico vai até o primeiro dia estudado. Arrastar só de hoje até o fim do cronograma; o painel do bloco move por um campo de data.
 - **Fumaça com relógio fixo.** O teste de fumaça fixa o dia em 16/12/2026 (quarta) e não depende do dia da semana em que roda. As capturas novas ficam em `docs/design/capturas/cronograma/`.
+
+## Versão web: o app abrindo no navegador (etapa 1, tarefa 5, 2026-12-21)
+
+Desenho em `docs/superpowers/specs/2026-12-21-app-no-navegador-design.md`, plano em `docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`.
+
+- **Uma fila só.** Chamada, ciclo do relógio, troca de concurso e encerramento passam pela mesma fila em `sessao.ts`, cada um com a sua gravação. É o que garante que `salvar()` e `trocar()` nunca se sobreponham.
+- **Sem espaço para abrir.** `iniciar()` rejeita com a mensagem, em vez de ganhar uma fase em `EstadoInicial`: não há o que escolher, só tentar de novo. A página mostra o motivo e "Recarregue a página para tentar de novo.", no mesmo jeito do erro de `ProvedorPerfis`.
+- **Gravação que falha não vira laço.** O banco reaberto liga um motor sem ciclo inicial (`cicloInicial: false`): com ele, cada falha geraria outra gravação na hora, e outra falha.
+- **Trocar para concurso estragado responde ok.** Ele já ficou como o último escolhido; a página recarrega e abre no aviso dele.
+- **CSP e Worker.** A política do `index.html` não vale dentro do Worker, que segue os cabeçalhos do próprio arquivo. Ao publicar (etapa 4), a mesma política precisa ir também como cabeçalho HTTP.
+
+## Versão web: uma aba por vez e concurso estragado (etapa 1, tarefa 6, 2026-12-21)
+
+- **Duas travas.** A Web Lock diz de quem é a vez. O IndexedDB guarda `<conta>/dono`, e cada gravação confere o dono na mesma transação: uma aba congelada pode voltar a rodar, com um ciclo do motor já na fila, antes de saber que perdeu a vez.
+- **Ceder a vez.** A página grava o que falta (`pendencias.ts`), tira o app da tela, espera a ponte ficar ociosa e fecha o banco. Conferido no navegador com texto ainda em "Salvando…": aparece na outra aba. Leva cerca de 0,2 s; com a dona travada, a outra toma a vez em 3 s.
+- **Dados estragados.** A tela é carregada à parte, porque traz os editais (192 KB) e quase ninguém vai vê-la. "Tentar de novo", "Abrir outro concurso" e "Começar de novo" recarregam a página. A cópia estragada só é apagada depois da confirmação.
+
+## Versão web: fumaça e medições (etapa 1, tarefa 10, 2026-12-21)
+- **Fumaça.** `pnpm --filter @pf/web fumaca` constrói, abre num Chrome (ou `CANAL=msedge`) e percorre treze paradas: começo do uso, bateria, CSV e Arena, Bizu escondido antes da pausa de 1 s, lista de Bizus, desistir de sair com texto por gravar, PDF pela impressão (o `print` é trocado por um registro do HTML), troca de concurso, recarga, segunda aba, ceder a vez sem conseguir gravar, bytes estragados e console limpo. Passou nos dois navegadores. Capturas em `docs/design/capturas/web/`.
+- **Medições** (Chrome, máquina de desenvolvimento): abrir sem dados ~550 ms; abrir com dados ~345 ms; registrar um tempo, já com a gravação no IndexedDB, 3 ms de mediana. A cópia de um concurso guardada ocupa ~0,69 MB.
+- **Pacote.** JavaScript principal 1,27 MB (397 KB comprimido), Worker 0,85 MB e `sqlite3.wasm` 0,91 MB. A tela de dados estragados vai à parte.
+- **Testes.** O contrato do banco roda nos dois motores (`node:sqlite` e SQLite WASM). Ao fim da tarefa: core-engine 384, database 637, servicos 23, desktop 129, web 81.
+- **Favicon.** Sem `<link rel="icon">` o navegador pedia `/favicon.ico` e tomava 404, que a fumaça conta como erro; o ícone do app entrou embutido no `index.html`.
+- **Atalhos.** O Playwright não passa pelos atalhos do próprio navegador: Ctrl 1 a 7, B, E, S, K e F1 precisam ser conferidos à mão no Chrome.
+
+## Versão web: correções da revisão do ramo (2026-12-21)
+- **Fechar a janela é só do Windows.** O `window.close()` depois de gravar o Bizu fecharia a aba de quem desistiu de sair; virou o recurso `fechaJanela`. Na web, o texto é gravado e quem decide é o aviso do navegador.
+- **Texto que não gravou não some.** Se a aba perde a vez e o Bizu não pôde ser gravado, o aviso de outra aba mostra o texto para copiar. Segurar a vez não adiantaria: a outra aba a toma em 3 s.
+- **Lista de Bizus na web.** Só a pasta de materiais não existe ali; a lista ocupa o lugar de Materiais no menu, no Ctrl K e no Ctrl 6.
+- **Ajuda.** `artigosDaAjuda` recebe os recursos: os trechos de pastas, backup e Materiais mudam na web, e Configurações diz que não há cópia de segurança.
+- **Importação de cards.** Só `.csv` e `.json`; o `accept` do seletor é uma sugestão que a pessoa pode ignorar.

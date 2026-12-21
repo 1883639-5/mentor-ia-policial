@@ -1,10 +1,14 @@
-import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, ListOrdered, NotebookPen, RefreshCw, SlidersHorizontal, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, Lightbulb, ListOrdered, NotebookPen, RefreshCw, SlidersHorizontal, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { Logo, NomeDoApp } from './logo'
+import type { Recursos } from '../../../shared/canais'
+import { recursos } from '../recursos'
 import { cx } from './ui'
 
-export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideIcon }[] = [
+type ItemNav = { id: Tela; nome: string; atalho: string; icone: LucideIcon }
+
+const ITENS_NAV: ItemNav[] = [
   { id: 'briefing', nome: 'Briefing', atalho: 'Ctrl 1', icone: Sunrise },
   { id: 'semana', nome: 'Cronograma', atalho: 'Ctrl 3', icone: CalendarDays },
   { id: 'foco', nome: 'Cronômetro', atalho: 'Ctrl 2', icone: Timer },
@@ -20,6 +24,9 @@ export const ITENS_NAV: { id: Tela; nome: string; atalho: string; icone: LucideI
   { id: 'edital', nome: 'Edital', atalho: '', icone: ListOrdered },
   { id: 'config', nome: 'Configurações', atalho: '', icone: SlidersHorizontal }
 ]
+
+/** Sem a pasta de materiais (web), sobra da tela Materiais a lista de Bizus. */
+export const itensNav = (r: Recursos): ItemNav[] => ITENS_NAV.map((i) => (i.id === 'materiais' && !r.materiais ? { ...i, nome: 'Bizus', icone: Lightbulb } : i))
 
 /** Em janela baixa os itens encolhem para a barra caber sem rolar. */
 const item = 'relative flex h-10 w-full cursor-pointer items-center gap-3.5 border-0 text-[15px] transition-colors duration-150 [@media(max-height:860px)]:h-[34px]'
@@ -44,7 +51,7 @@ export function BarraLateral() {
       </span>
 
       <ul className="m-0 flex list-none flex-col p-0">
-        {ITENS_NAV.map((i) => {
+        {itensNav(recursos()).map((i) => {
           // a avaliação aberta pertence a Painéis
           const sel = i.id === tela || (i.id === 'paineis' && tela === 'avaliacao')
           const Icone = i.icone

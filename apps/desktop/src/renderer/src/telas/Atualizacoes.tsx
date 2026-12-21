@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import type { VersaoListada } from '@pf/core-engine'
 import { pf } from '../api'
+import { recursos } from '../recursos'
 import { Botao, cx, Titulo } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { avisoDeIndependencia, usePerfis } from '../perfil'
@@ -105,7 +106,8 @@ export function Atualizacoes() {
         {estado.fase === 'indisponivel' ? (
           <span>· a atualização automática funciona só no app instalado</span>
         ) : (
-          estado.fase !== 'pronta' && (
+          estado.fase !== 'pronta' &&
+          recursos().atualizacao && (
             <Botao tamanho="sm" disabled={estado.fase === 'procurando' || estado.fase === 'baixando'} onClick={() => void pf('atualizacaoProcurar').catch((e) => avisar('erro', (e as Error).message))}>
               {estado.fase === 'procurando' ? 'Procurando…' : 'Procurar agora'}
             </Botao>

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { CANAIS, type ApiPf } from '../shared/canais'
+import { CANAIS, type ApiPf, type Recursos } from '../shared/canais'
 
 const chamar =
   (canal: string) =>
@@ -8,8 +8,11 @@ const chamar =
 
 const api = Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, chamar(canal)])) as unknown as ApiPf
 
+const recursos: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, prefixoLocal: '' }
+
 contextBridge.exposeInMainWorld('pf', {
   ...api,
+  recursos,
   temaMudou: (tema: string) => ipcRenderer.send('tema:mudou', tema),
   aoMudarMateriais: (fn: (e: unknown) => void) => {
     const ouvinte = (_ev: unknown, estado: unknown): void => fn(estado)

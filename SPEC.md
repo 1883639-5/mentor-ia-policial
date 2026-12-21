@@ -46,7 +46,8 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 7. fala com você pelo personagem **Inspetor Coruja**: avaliação do cronograma, recados no Briefing e notificações;
 8. permite pedir ao Claude Code (Haiku) os **5 relatórios** da mentoria.
 
-**Fora do escopo:** uso por outras pessoas, sincronização em nuvem, app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
+**Versão web (em andamento):** o mesmo app roda também no Chrome e no Edge, com os dados guardados no navegador (`docs/superpowers/specs/2026-12-21-app-no-navegador-design.md`). Uso por outras pessoas e sincronização em nuvem entram nas próximas etapas desse desenho; nada disso está publicado.
+**Fora do escopo:** app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
 
 ### 1.1 Glossário
 
@@ -95,6 +96,8 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
 | IA | `pf-mentor-mcp` (stdio) + Claude Code, usado manualmente na pasta de mentoria | Relatórios, Bizus, rascunhos de flashcards |
 
+**Segundo caminho: o navegador.** `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta. No lugar de Materiais, o menu e o Ctrl 6 abrem a lista de **Bizus** (4.9).
+
 **Por que `node:sqlite`:** é o mesmo que o Escritório de Agentes já usa (em `financas.js`); não precisa recompilar módulo nativo para o Electron.
 
 ### 2.1 Pastas e arquivos do usuário
@@ -127,10 +130,12 @@ PF Mentor/
 │   ├── v1/                         # PDF original (histórico)
 │   └── design/referencias/         # prints dos templates Tallo/Tendra e afins
 ├── apps/
-│   └── desktop/                    # Electron: main, preload, renderer, api-local, indexador
+│   ├── desktop/                    # Electron: main, preload, renderer, api-local, indexador
+│   └── web/                        # o mesmo app no navegador: Worker, ponte, IndexedDB, impressão
 ├── packages/
 │   ├── core-engine/                # regras puras + testes (EX-xx)
-│   ├── database/                   # esquema, migrações, repositórios, seed
+│   ├── database/                   # esquema, migrações, repositórios, seed (node:sqlite e SQLite WASM)
+│   ├── servicos/                   # canais, tratadores e motor comuns ao Windows e à web
 │   └── mcp-server/                 # pf-mentor-mcp (stdio) → API HTTP local
 ├── mentoria-template/              # CLAUDE.md da mentoria, comandos e .mcp.json (Seção 9.3)
 └── data/
@@ -147,7 +152,7 @@ Gerenciador: **pnpm workspaces**. Node LTS atual. Testes: **Vitest**.
 - Qual concurso (o perfil, `docs/plano-perfis.md`), com o aviso de que o app é independente. Os itens abaixo valem para cada perfil.
 - Nível declarado (1–4) por disciplina.
 - Minutos disponíveis por dia da semana (a tela mostra de domingo a sábado; a gravação continua de 0 = segunda a 6 = domingo, sem migração). As horas semanais **são a soma** desses minutos.
-- Pasta de materiais e pasta de backup.
+- Pasta de materiais e pasta de backup. (Na web não há pastas: o começo do uso tem três etapas, sem esta.)
 - Régua (padrão 60%).
 
 ### 4.2 Briefing Matinal (tela inicial)
@@ -198,7 +203,7 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - Com a janela aberta, os atalhos globais ficam desligados (Ctrl+B é negrito).
 - **Materiais › Bizus:** lista com matéria, assunto, títulos das páginas, número de páginas e última edição ("hoje, 14:32", "ontem, 21:10" ou a data), do mais recente ao mais antigo. Filtros por matéria e assunto (o assunto libera depois da matéria), busca no texto, sem acento nem maiúscula, e "Novo Bizu".
 - **PDF do Bizu:** botão na janela do editor e em cada linha de Materiais › Bizus. Escolhem-se as páginas e se cada uma começa em folha nova. A4, sempre claro, com logo, concurso, matéria, assunto e última edição no alto e "N de M" no rodapé. O título padrão "Página N" não sai no papel.
-- **Destino:** `<pasta dos PDFs>/<sigla - cargo>/Bizus/<matéria>/<assunto>.pdf`. A pasta é escolhida pelo usuário (`settings.pastaExportacao`, por perfil) e não é criada pelo app: se estiver indisponível, ele avisa. Exportar de novo escreve por cima.
+- **Na web** o PDF sai pela impressão do navegador ("Salvar como PDF"), sem pasta de destino. **Destino:** `<pasta dos PDFs>/<sigla - cargo>/Bizus/<matéria>/<assunto>.pdf`. A pasta é escolhida pelo usuário (`settings.pastaExportacao`, por perfil) e não é criada pelo app: se estiver indisponível, ele avisa. Exportar de novo escreve por cima.
 - Árvore do edital com % concluído por tópico e disciplina (6.10).
 
 ### 4.9 Painéis
@@ -228,7 +233,7 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
-Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só no computador), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
+Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só neste computador ou navegador), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
@@ -886,6 +891,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 - **Electron:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` no renderer; IPC com canais nomeados e validação dos dados (zod).
 - **Empacotamento:** `electron-builder`, instalador NSIS, atalho no menu Iniciar, ícone próprio, "iniciar com o Windows" opcional.
 - **Logs:** arquivo diário com rotação de 7 dias; nunca registrar conteúdo de material nem o token.
+- **Web:** testes dos repositórios também no SQLite WASM; teste de fumaça com Playwright no Chrome e no Edge (`pnpm --filter @pf/web fumaca`). A política de segurança da página não permite scripts de fora nem chamadas a outro endereço.
 - **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
 
 ---
@@ -903,6 +909,8 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **4c — Avaliação quinzenal** | Avaliação do Coruja (6.19) e telas (4.10) | `EX-27…33` passando. **Feita em 2026-12-15** (ver `docs/decisoes.md`) |
 | **5 — IA** | API local (9.2), `pf-mentor-mcp` (9.5), pasta de mentoria (9.3), 5 relatórios (9.4) | `/como-estou` gera e grava um relatório |
 | **6 — Opcionais** | Exportação para o Anki, IA automática (9.7), exportação de `.gdoc` pela API do Google | Cada item tem seu próprio critério, definido ao iniciar |
+
+| **Web — etapa 1** | O app no navegador (`docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`) | Roteiro da fumaça da web sem falhas no Chrome e no Edge. **Implementada em 2026-12-21**, ainda não publicada |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

@@ -1,0 +1,150 @@
+// A ponte entre a página e o Worker, com uma porta falsa no lugar dele.
+import { CANAIS } from '@pf/servicos/canais'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import novidades from '../../desktop/novidades.json'
+import { criarPonte } from '../src/ponte'
+
+type Pedido = { id: number; tipo: string; canal?: string; args?: unknown[] }
+
+let pedidos: Pedido[]
+let ouvintes: Record<string, (e: unknown) => void>
+let recarregar: ReturnType<typeof vi.fn<() => void>>
+let ponte: ReturnType<typeof criarPonte>
+
+beforeEach(() => {
+  pedidos = []
+  ouvintes = {}
+  recarregar = vi.fn()
+  ponte = criarPonte({ postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never, recarregar)
+})
+
+const chegar = (data: unknown): void => ouvintes['message']!({ data })
+const responder = (p: Pedido, valor: unknown): void => chegar({ id: p.id, valor })
+
+describe('chamadas', () => {
+  it('cobre todos os canais', () => {
+    for (const nome of Object.keys(CANAIS)) expect(ponte.api[nome as keyof typeof CANAIS]).toBeTypeOf('function')
+  })
+
+  it('respostas fora de ordem chegam a quem pediu', async () => {
+    const a = ponte.api.configLer()
+    const b = ponte.api.cardExcluir('c1')
+    expect(pedidos.map(({ tipo, canal, args }) => ({ tipo, canal, args }))).toEqual([
+      { tipo: 'chamar', canal: 'config:ler', args: [] },
+      { tipo: 'chamar', canal: 'cards:excluir', args: ['c1'] }
+    ])
+    responder(pedidos[1]!, { ok: true, valor: 'b' })
+    responder(pedidos[0]!, { ok: true, valor: 'a' })
+    expect(await a).toEqual({ ok: true, valor: 'a' })
+    expect(await b).toEqual({ ok: true, valor: 'b' })
+  })
+
+  it('erro do Worker num canal vira resposta de erro', async () => {
+    const r = ponte.api.configLer()
+    chegar({ id: pedidos[0]!.id, erro: 'quebrou' })
+    expect(await r).toEqual({ ok: false, erro: 'quebrou' })
+  })
+
+  it('atualizacaoLer responde na página, com a versão do topo das novidades', async () => {
+    const r = await ponte.api.atualizacaoLer()
+    expect(pedidos).toHaveLength(0)
+    expect(r).toMatchObject({ ok: true, valor: { versaoAtual: novidades[0]!.versao, estado: { fase: 'em-dia', procuradoEm: null } } })
+    expect(r.ok && r.valor.versoes.map((v) => v.versao)).toEqual(novidades.map((v) => v.versao))
+  })
+
+  it('diz o que a web não tem', () => {
+    expect(ponte.api.recursos).toEqual({ materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, prefixoLocal: 'local/' })
+  })
+})
+
+describe('perfilTrocar', () => {
+  it('recarrega a página quando dá certo', async () => {
+    const r = ponte.api.perfilTrocar('prf')
+    expect(recarregar).not.toHaveBeenCalled()
+    responder(pedidos[0]!, { ok: true, valor: null })
+    expect(await r).toEqual({ ok: true, valor: null })
+    expect(recarregar).toHaveBeenCalledTimes(1)
+  })
+
+  it('não recarrega quando falha', async () => {
+    const r = ponte.api.perfilTrocar('prf')
+    responder(pedidos[0]!, { ok: false, erro: 'sem espaço' })
+    expect(await r).toEqual({ ok: false, erro: 'sem espaço' })
+    expect(recarregar).not.toHaveBeenCalled()
+  })
+})
+
+describe('abertura', () => {
+  it('iniciar devolve o estado e leva o pedido de tomar a vez', async () => {
+    const r = ponte.iniciar(true)
+    expect(pedidos[0]).toMatchObject({ tipo: 'iniciar', args: [true] })
+    responder(pedidos[0]!, { fase: 'pronto' })
+    expect(await r).toEqual({ fase: 'pronto' })
+  })
+
+  it('iniciar rejeita com a mensagem do Worker', async () => {
+    const r = ponte.iniciar()
+    chegar({ id: pedidos[0]!.id, erro: 'Não consegui salvar neste navegador: o espaço acabou.' })
+    await expect(r).rejects.toThrow('o espaço acabou')
+  })
+
+  it('Worker que não carrega rejeita iniciar, em vez de esperar para sempre', async () => {
+    const r = ponte.iniciar()
+    ouvintes['error']!({})
+    await expect(r).rejects.toThrow('Não consegui carregar o app')
+  })
+
+  it('recomecar, abrirOutro, acordar e encerrar vão ao Worker', async () => {
+    const todas = [ponte.recomecar('prf'), ponte.abrirOutro('prf'), ponte.acordar(), ponte.encerrar()]
+    expect(pedidos.map((p) => [p.tipo, p.args])).toEqual([
+      ['recomecar', ['prf']],
+      ['abrirOutro', ['prf']],
+      ['acordar', []],
+      ['encerrar', []]
+    ])
+    for (const p of pedidos) chegar({ id: p.id })
+    await Promise.all(todas)
+  })
+})
+
+it('aoMudarMotor devolve a função que cancela', () => {
+  const fn = vi.fn()
+  const cancelar = ponte.api.aoMudarMotor(fn)
+  chegar({ aviso: 'motor' })
+  expect(fn).toHaveBeenCalledTimes(1)
+  cancelar()
+  chegar({ aviso: 'motor' })
+  expect(fn).toHaveBeenCalledTimes(1)
+})
+
+it('pedido e perda da vez chegam à página, cada um a quem ouve', () => {
+  const [pediram, perdeu, motor] = [vi.fn(), vi.fn(), vi.fn()]
+  ponte.quando('pediram', pediram)
+  ponte.quando('perdeu', perdeu)
+  ponte.api.aoMudarMotor(motor)
+  chegar({ aviso: 'pediram' })
+  expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 0, 0])
+  chegar({ aviso: 'perdeu' })
+  expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 1, 0])
+})
+
+it('ociosa só resolve sem chamadas pendentes por 50 ms', async () => {
+  vi.useFakeTimers()
+  try {
+    let resolveu = false
+    void ponte.api.configLer()
+    void ponte.ociosa().then(() => (resolveu = true))
+    await vi.advanceTimersByTimeAsync(500)
+    expect(resolveu).toBe(false)
+    responder(pedidos[0]!, { ok: true, valor: null })
+    await vi.advanceTimersByTimeAsync(30)
+    void ponte.api.configLer() // a tela pediu mais uma: recomeça a contar
+    responder(pedidos[1]!, { ok: true, valor: null })
+    await vi.advanceTimersByTimeAsync(40)
+    expect(resolveu).toBe(false)
+    await vi.advanceTimersByTimeAsync(20)
+    expect(resolveu).toBe(true)
+  } finally {
+    vi.useRealTimers()
+  }
+})

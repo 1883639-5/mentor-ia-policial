@@ -7,6 +7,7 @@ import { Botao, Cartao, cx, lerInteiro } from '../componentes/ui'
 import { CHAVE_ESCOLHIDO, useEstado } from '../estado'
 import { formatarPct, horas } from '../formato'
 import { Brasao, usePerfis } from '../perfil'
+import { etapasDoComeco, recursos } from '../recursos'
 import { NOME_DO_APP } from '../textos'
 import { EscolhaConcurso } from './EscolhaConcurso'
 
@@ -95,8 +96,11 @@ export function Onboarding() {
 
   const soma = minutos.reduce((a, b) => a + b, 0)
   const faltamNiveis = disciplinas.filter((d) => !niveis[d.id]).length
-  const etapas = ['Concurso', 'Pastas', 'Diagnóstico', 'Régua e revisão']
-  const podeAvancar = etapa === 1 ? !!pastaBackup : etapa === 2 ? faltamNiveis === 0 && soma > 0 : true
+  const comPastas = recursos().pastas
+  const etapas = etapasDoComeco(recursos())
+  // a etapa é escolhida pelo nome: sem Pastas, o número de cada uma muda
+  const nomeDaEtapa = etapas[etapa]
+  const podeAvancar = nomeDaEtapa === 'Pastas' ? !!pastaBackup : nomeDaEtapa === 'Diagnóstico' ? faltamNiveis === 0 && soma > 0 : true
 
   const escolher = async (id: string): Promise<void> => {
     if (id === ativo) return setEtapa(1)
@@ -106,7 +110,7 @@ export function Onboarding() {
   const concluir = async () => {
     setSalvando(true)
     try {
-      await pf('onboardingConcluir', { pastaMateriais, pastaBackup, ...(me ? { regua: 0.6, reguaMe: regua / 100 } : { regua: regua / 100 }), niveis, disponibilidade: minutos })
+      await pf('onboardingConcluir', { pastaMateriais: comPastas ? pastaMateriais : '', pastaBackup: comPastas ? pastaBackup : '', ...(me ? { regua: 0.6, reguaMe: regua / 100 } : { regua: regua / 100 }), niveis, disponibilidade: minutos })
       await recarregar()
     } catch (e) {
       avisar('erro', (e as Error).message)
@@ -142,7 +146,7 @@ export function Onboarding() {
           </ol>
         </header>
 
-        {etapa === 1 && (
+        {nomeDaEtapa === 'Pastas' && (
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Onde ficam os seus arquivos?</h1>
@@ -155,7 +159,7 @@ export function Onboarding() {
           </>
         )}
 
-        {etapa === 2 && (
+        {nomeDaEtapa === 'Diagnóstico' && (
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Onde você está em cada disciplina?</h1>
@@ -199,7 +203,7 @@ export function Onboarding() {
           </>
         )}
 
-        {etapa === 3 && (
+        {nomeDaEtapa === 'Régua e revisão' && (
           <>
             <div className="flex flex-col gap-1.5">
               <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Qual é a sua régua?</h1>
@@ -222,12 +226,16 @@ export function Onboarding() {
               </Cartao>
               <Cartao className="flex flex-[1_1_360px] flex-col gap-2 p-6 text-sm">
                 <h2 className="m-0 mb-1 font-titulo text-base font-bold">Resumo</h2>
-                <p className="m-0">
-                  <span className="text-mu">Materiais:</span> {pastaMateriais || 'não escolhida'}
-                </p>
-                <p className="m-0">
-                  <span className="text-mu">Backup:</span> {pastaBackup}
-                </p>
+                {comPastas && (
+                  <>
+                    <p className="m-0">
+                      <span className="text-mu">Materiais:</span> {pastaMateriais || 'não escolhida'}
+                    </p>
+                    <p className="m-0">
+                      <span className="text-mu">Backup:</span> {pastaBackup}
+                    </p>
+                  </>
+                )}
                 <p className="m-0">
                   <span className="text-mu">Semana:</span> {horas(soma)} de estudo
                 </p>
@@ -246,9 +254,9 @@ export function Onboarding() {
           </Botao>
           <div className="flex items-center gap-4">
             {!podeAvancar && (
-              <span className="text-[13px] text-mu">{etapa === 1 ? 'Escolha a pasta de backup para continuar.' : faltamNiveis ? `Falta o nível de ${faltamNiveis} ${faltamNiveis === 1 ? 'disciplina' : 'disciplinas'}.` : 'Informe ao menos um dia com tempo.'}</span>
+              <span className="text-[13px] text-mu">{nomeDaEtapa === 'Pastas' ? 'Escolha a pasta de backup para continuar.' : faltamNiveis ? `Falta o nível de ${faltamNiveis} ${faltamNiveis === 1 ? 'disciplina' : 'disciplinas'}.` : 'Informe ao menos um dia com tempo.'}</span>
             )}
-            {etapa < 3 ? (
+            {etapa < etapas.length - 1 ? (
               <Botao variante="primario" tamanho="lg" disabled={!podeAvancar} onClick={() => setEtapa((e) => e + 1)}>
                 Continuar: {etapas[etapa + 1]!.toLowerCase()}
               </Botao>

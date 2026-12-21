@@ -9,5 +9,6 @@
   "banca": "Cebraspe",
   "formato": "ce",
   "blocos": { "I": "Gerais e Direitos", "II": "Informática", "III": "Contabilidade" },
-  "notaDoEdital": "Tópicos do edital de Agente de 2025. As questões por disciplina são as da prova de 2025, aproximadas pelos dossiês estratégicos de cada disciplina."
+  "notaDoEdital": "Tópicos do edital de Agente de 2025. As questões por disciplina são as da prova de 2025, aproximadas pelos dossiês estratégicos de cada disciplina.",
+  "notaDoPeso": "Itens por matéria da prova de 2025, aproximados pelos dossiês."
 }

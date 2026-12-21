@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AlvoJanela } from './componentes/bizu/janela'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
+import { chaveLocal } from './recursos'
 import { tipoInicial } from './cronometro'
 
 export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil'
@@ -83,7 +84,7 @@ const CRONO_VAZIO: Cronometro = { disciplinaId: '', alvoMin: 60, correndoDesde: 
 const CHAVE_CRONO = 'pf.cronometro'
 
 /** Um cronômetro por perfil; o do PF continua na chave de antes. */
-const chaveDoCrono = (perfil: string): string => (perfil === 'pf-agente' ? CHAVE_CRONO : `${CHAVE_CRONO}.${perfil}`)
+const chaveDoCrono = (perfil: string): string => chaveLocal(perfil === 'pf-agente' ? CHAVE_CRONO : `${CHAVE_CRONO}.${perfil}`)
 
 function lerCrono(chave: string): Cronometro {
   try {

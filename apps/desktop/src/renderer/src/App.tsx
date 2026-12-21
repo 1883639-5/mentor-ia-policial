@@ -14,6 +14,7 @@ import { Atualizacoes } from './telas/Atualizacoes'
 import { TelaAvaliacao } from './telas/Avaliacao'
 import { TelaAjuda } from './telas/Ajuda'
 import { Bateria } from './telas/Bateria'
+import { TelaBizus } from './telas/Bizus'
 import { Briefing } from './telas/Briefing'
 import { CadernoErros } from './telas/CadernoErros'
 import { Concurso } from './telas/Concurso'
@@ -26,6 +27,7 @@ import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
 import { Paineis } from './telas/Paineis'
 import { Perfil } from './telas/Perfil'
+import { recursos } from './recursos'
 import { Semana } from './telas/Semana'
 import { Simulados } from './telas/Simulados'
 
@@ -87,7 +89,7 @@ function Conteudo() {
             {tela === 'arena' && <Arena />}
             {tela === 'paineis' && <Paineis />}
             {tela === 'avaliacao' && <TelaAvaliacao />}
-            {tela === 'materiais' && <Materiais />}
+            {tela === 'materiais' && (recursos().materiais ? <Materiais /> : <TelaBizus />)}
             {tela === 'historico' && <Historico />}
             {tela === 'bateria' && <Bateria />}
             {tela === 'caderno' && <CadernoErros />}

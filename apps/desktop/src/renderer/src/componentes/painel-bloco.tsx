@@ -4,6 +4,7 @@ import { Check, ExternalLink, Lightbulb, Pencil, Star, Timer, Trash2, Undo2, X }
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
+import { recursos } from '../recursos'
 import { useEstado } from '../estado'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
 import { chipItem, DIAS_CURTOS, rotuloItem } from '../itens'
@@ -463,7 +464,9 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       <div className="flex flex-col gap-1.5 border-t border-bd pt-3 text-[13px]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-mu">Material</span>
-          {item.materialPath ? (
+          {item.materialPath && !recursos().abrirArquivo ? (
+            <span className="truncate">{item.materialPath.split(/[\\/]/).at(-1)}</span>
+          ) : item.materialPath ? (
             <button type="button" onClick={() => void pf('abrirArquivo', item.materialPath!).catch((e: Error) => avisar('erro', e.message))} className="flex min-w-0 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-fed-tx underline">
               <span className="truncate">{item.materialPath.split(/[\\/]/).at(-1)}</span>
               <ExternalLink size={12} className="flex-none" aria-hidden />

@@ -4,6 +4,7 @@ import { FolderOpen, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Bloco, ReforcoCriado, SimuladoListado } from '../../../shared/canais'
 import { pf } from '../api'
+import { recursos } from '../recursos'
 import { AvisoReforcosSimulado } from '../componentes/reforco'
 import { Botao, Cartao, Kbd, Segmentado, Titulo, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -138,6 +139,7 @@ export function Simulados() {
         ]}
       />
 
+      {recursos().abrirArquivo && (
       <div className="flex items-center gap-3 text-[13px] text-mu">
         <Botao
           tamanho="sm"
@@ -154,6 +156,7 @@ export function Simulados() {
         </Botao>
         <span className="min-w-0 truncate">{arquivo ?? 'Opcional: guarda o caminho para abrir o PDF depois.'}</span>
       </div>
+      )}
 
       <div className="grid grid-cols-4 gap-3">
         {tiles.map((b) => {

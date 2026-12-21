@@ -5,6 +5,7 @@ import { Check, ChevronLeft, ChevronRight, Clock, Lightbulb, Lock, MoreHorizonta
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
+import { chaveLocal } from '../recursos'
 import { andar, diaMes, intervaloDaVisao, podeAndar, rotuloDaVisao, type VisaoCal } from '../calendario'
 import { Dia } from '../componentes/calendario/dia'
 import { Mes } from '../componentes/calendario/mes'
@@ -178,7 +179,7 @@ const VISOES: { v: VisaoCal; r: string }[] = [
 ]
 
 /** A última visão fica guardada, por concurso. A primeira vez abre em Mês. */
-const chaveVisao = (perfil: string) => `pf.cronograma-visao.${perfil}`
+const chaveVisao = (perfil: string) => chaveLocal(`pf.cronograma-visao.${perfil}`)
 function visaoSalva(perfil: string): VisaoCal {
   try {
     const v = localStorage.getItem(chaveVisao(perfil))

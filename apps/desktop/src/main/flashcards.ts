@@ -1,9 +1,9 @@
-// SPEC 6.9 — importação dos CSVs de flashcards (pergunta,resposta; a disciplina vem do nome da pasta)
-// e dos arquivos .json de cards da IA (a disciplina vem dentro do arquivo; entram como rascunho).
+// SPEC 6.9 — acha os arquivos de flashcards na pasta; a disciplina de um CSV vem do nome da subpasta.
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, relative } from 'node:path'
 import { disciplinaDaPasta } from '@pf/core-engine'
-import { importarCardsIA, importarCsv, lerConfig, type Banco, type ResultadoImportacao } from '@pf/database'
+import { lerConfig, type Banco, type ResultadoImportacao } from '@pf/database'
+import { importarTextos, type ArquivoDeCards } from '@pf/servicos'
 
 export async function pastaDosFlashcards(b: Banco): Promise<string | null> {
   const cfg = await lerConfig(b)
@@ -26,28 +26,17 @@ async function acharArquivos(pasta: string, profundidade = 3): Promise<string[]>
 export async function importarFlashcards(b: Banco, agora: string): Promise<{ pasta: string; resultados: ResultadoImportacao[] }> {
   const pasta = await pastaDosFlashcards(b)
   if (!pasta) throw new Error('Configure a pasta de materiais (ou a de flashcards) em Configurações.')
-  let arquivos: string[]
+  let caminhos: string[]
   try {
-    arquivos = await acharArquivos(pasta)
+    caminhos = await acharArquivos(pasta)
   } catch {
     throw new Error(`Não encontrei a pasta de flashcards: ${pasta}`)
   }
   const disciplinas = b.raw.prepare('select id, nome, pasta from disciplines').all() as { id: string; nome: string; pasta: string | null }[]
-  const resultados: ResultadoImportacao[] = []
-  for (const arquivo of arquivos) {
-    const nome = relative(pasta, arquivo)
-    const texto = await readFile(arquivo, 'utf8')
-    if (arquivo.toLowerCase().endsWith('.json')) {
-      try {
-        resultados.push(await importarCardsIA(b, { arquivo: nome, texto }, agora))
-      } catch (e) {
-        resultados.push({ arquivo: nome, disciplinaId: null, novos: 0, repetidos: 0, ignoradas: [], erros: [(e as Error).message] })
-      }
-      continue
-    }
-    const dir = dirname(arquivo)
-    const disciplinaId = dir === pasta ? null : disciplinaDaPasta(basename(dir), disciplinas)
-    resultados.push(await importarCsv(b, { arquivo: nome, disciplinaId, texto }, agora))
+  const arquivos: ArquivoDeCards[] = []
+  for (const caminho of caminhos) {
+    const dir = dirname(caminho)
+    arquivos.push({ arquivo: relative(pasta, caminho), disciplinaId: dir === pasta ? null : disciplinaDaPasta(basename(dir), disciplinas), texto: await readFile(caminho, 'utf8') })
   }
-  return { pasta, resultados }
+  return { pasta, resultados: await importarTextos(b, arquivos, agora) }
 }

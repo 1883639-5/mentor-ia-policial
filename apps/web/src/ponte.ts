@@ -1,0 +1,157 @@
+// window.pf na web: cada chamada vira uma mensagem para o Worker, e a resposta volta pelo número do pedido.
+import { juntarNovidades, lerNovidades } from '@pf/core-engine'
+import type { Documento } from '@pf/servicos'
+import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type Resposta } from '@pf/servicos/canais'
+import novidades from '../../desktop/novidades.json'
+import { escolherArquivos, fotoQuadrada } from './arquivos'
+import { imprimir } from './imprimir'
+import type { EstadoInicial } from './worker/sessao'
+
+export type TipoDePedido = 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar'
+export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unknown[] }
+export type Retorno = { id: number; valor?: unknown; erro?: string }
+/** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. */
+export type Aviso = { aviso: 'motor' | 'pediram' | 'perdeu' }
+
+export type Ponte = {
+  api: ApiPf
+  /** Rejeita com a mensagem para a pessoa se o app não puder abrir. */
+  iniciar(tomar?: boolean): Promise<EstadoInicial>
+  acordar(): Promise<void>
+  recomecar(perfil: string): Promise<void>
+  abrirOutro(perfil: string): Promise<void>
+  /** Resolve quando passam 50 ms sem nenhuma chamada esperando resposta. */
+  ociosa(): Promise<void>
+  encerrar(): Promise<void>
+  /** Devolve a função que cancela. */
+  quando(aviso: Aviso['aviso'], fn: () => void): () => void
+}
+
+const QUIETO_MS = 50
+
+export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener'>, recarregar: () => void = () => location.reload()): Ponte {
+  const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
+  const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), pediram: new Set(), perdeu: new Set() }
+  /** quem espera a ponte ficar ociosa: conferem de novo a cada pedido e a cada resposta */
+  const aoMexer = new Set<() => void>()
+  let ultimo = 0
+
+  porta.addEventListener('message', ({ data }: MessageEvent<Retorno | Aviso>) => {
+    if ('aviso' in data) {
+      for (const fn of [...ouvintes[data.aviso]]) fn()
+      return
+    }
+    const p = pendentes.get(data.id)
+    pendentes.delete(data.id)
+    if (data.erro === undefined) p?.ok(data.valor)
+    else p?.falhou(new Error(data.erro))
+    for (const fn of aoMexer) fn()
+  })
+
+  function pedir<T>(tipo: TipoDePedido, args: unknown[], canal?: string): Promise<T> {
+    return new Promise<T>((ok, falhou) => {
+      const id = ++ultimo
+      const pedido: Pedido = { id, tipo, args, ...(canal === undefined ? {} : { canal }) }
+      porta.postMessage(pedido) // se lançar (argumento que não dá para copiar), a promessa rejeita e nada fica pendente
+      pendentes.set(id, { ok: ok as (v: unknown) => void, falhou })
+      for (const fn of aoMexer) fn()
+    })
+  }
+
+  function quando(aviso: Aviso['aviso'], fn: () => void): () => void {
+    const ouvinte = (): void => fn() // a mesma função pode ouvir duas vezes, e cada uma cancela a sua
+    ouvintes[aviso].add(ouvinte)
+    return () => void ouvintes[aviso].delete(ouvinte)
+  }
+
+  const chamar = (canal: string, args: unknown[]): Promise<Resposta<unknown>> =>
+    pedir<Resposta<unknown>>('chamar', args, canal).catch((e: Error) => ({ ok: false, erro: e.message }))
+
+  const doApp = lerNovidades(novidades)
+  const versaoAtual = doApp[0]!.versao
+  const atualizacao: AtualizacaoVisao = { versaoAtual, estado: { fase: 'em-dia', procuradoEm: null }, versoes: juntarNovidades(doApp, [], versaoAtual) }
+
+  const semAvisos = () => () => undefined
+  const mensagem = (e: unknown): string => (e instanceof Error ? e.message : String(e))
+
+  /** O Worker monta o documento; a página abre a impressão. Não há pasta nem arquivo gravado. */
+  const exportar = async (canal: string, args: unknown[]): Promise<Resposta<{ arquivo: string }>> => {
+    const r = await chamar(canal, args)
+    if (!r.ok) return r
+    try {
+      await imprimir(r.valor as Documento)
+    } catch (e) {
+      return { ok: false, erro: mensagem(e) }
+    }
+    return { ok: true, valor: { arquivo: '' } }
+  }
+  const api = {
+    ...Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, (...args: unknown[]) => chamar(canal, args)])),
+    recursos: { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, prefixoLocal: 'local/' },
+    // o seletor de arquivo abre antes de qualquer await: o navegador só deixa dentro do clique
+    fotoEscolher: async () => {
+      const [arquivo] = await escolherArquivos({ aceitar: 'image/png,image/jpeg', varios: false })
+      if (!arquivo) return chamar(CANAIS.configLer, [])
+      try {
+        return await chamar(INTERNOS.foto, [await fotoQuadrada(arquivo)])
+      } catch (e) {
+        return { ok: false, erro: mensagem(e) }
+      }
+    },
+    flashcardsImportar: async (disciplinaId: string | null = null) => {
+      const escolhidos = await escolherArquivos({ aceitar: '.csv,.json', varios: true })
+      if (!escolhidos.length) return { ok: true, valor: { pasta: '', resultados: [] } }
+      try {
+        const arquivos = await Promise.all(
+          escolhidos.map(async (f) => ({ arquivo: f.name, disciplinaId: f.name.toLowerCase().endsWith('.json') ? null : disciplinaId, texto: await f.text() }))
+        )
+        const r = await chamar(INTERNOS.cards, [arquivos])
+        return r.ok ? { ok: true, valor: { pasta: '', resultados: r.valor } } : r
+      } catch (e) {
+        return { ok: false, erro: mensagem(e) }
+      }
+    },
+    bizuExportarPdf: (topicoId: string, opcoes: unknown) => exportar(INTERNOS.bizu, [topicoId, opcoes]),
+    errosExportarPdf: (disciplinaId: string, topicoId: string | null) => exportar(INTERNOS.erros, [disciplinaId, topicoId]),
+    // recarregar a página já traz a versão nova: não há o que procurar
+    atualizacaoLer: async () => ({ ok: true, valor: atualizacao }),
+    perfilTrocar: async (id: string) => {
+      const r = await chamar(CANAIS.perfilTrocar, [id])
+      if (r.ok) recarregar()
+      return r
+    },
+    aoMudarMotor: (fn: () => void) => quando('motor', fn),
+    aoMudarMateriais: semAvisos,
+    aoMudarAtualizacao: semAvisos,
+    temaMudou: () => undefined
+  } as unknown as ApiPf
+
+  return {
+    api,
+    iniciar: (tomar = false) =>
+      Promise.race([
+        pedir<EstadoInicial>('iniciar', [tomar]),
+        // Worker que nem carregou não responde nada
+        new Promise<never>((_ok, falhou) => porta.addEventListener('error', () => falhou(new Error('Não consegui carregar o app neste navegador.'))))
+      ]),
+    acordar: () => pedir('acordar', []),
+    recomecar: (perfil) => pedir('recomecar', [perfil]),
+    abrirOutro: (perfil) => pedir('abrirOutro', [perfil]),
+    encerrar: () => pedir('encerrar', []),
+    quando,
+    ociosa: () =>
+      new Promise((ok) => {
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const conferir = (): void => {
+          clearTimeout(timer)
+          if (pendentes.size > 0) return
+          timer = setTimeout(() => {
+            aoMexer.delete(conferir)
+            ok()
+          }, QUIETO_MS)
+        }
+        aoMexer.add(conferir)
+        conferir()
+      })
+  }
+}

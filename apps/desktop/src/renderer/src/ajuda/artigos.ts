@@ -2,15 +2,19 @@
 // policial: sem dados pessoais; o que muda com o concurso vem do perfil; os números vêm das regras da SPEC (Seção 6).
 // Markdown enxuto: títulos (##), listas, **negrito** e "> " para um destaque.
 import type { Perfil } from '@pf/database'
+import type { Recursos } from '../../../shared/canais'
 import { NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[] }
+/** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
-export function artigosDaAjuda(perfil: Perfil): ArtigoAjuda[] {
+/** Alguns textos mudam sem pastas ou sem Materiais (web); quem some por inteiro usa `requer`. */
+export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais'>): ArtigoAjuda[] {
+  const { pastas, materiais } = recursos
   const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
   const bancaCE = bancaDoCertoOuErrado(perfil)
@@ -44,7 +48,7 @@ Você só precisa fazer duas coisas: **estudar o que está no plano** e **regist
     id: 'primeiro-uso',
     grupo: 'Começando',
     titulo: 'Primeiro uso',
-    texto: `Na primeira abertura, você escolhe o **concurso** e depois o app pede quatro coisas. Todas elas podem ser mudadas em Configurações, e o concurso se troca na barra do topo.
+    texto: `Na primeira abertura, você escolhe o **concurso** e depois o app pede ${pastas ? 'quatro' : 'três'} coisas. Todas elas podem ser mudadas em Configurações, e o concurso se troca na barra do topo.
 
 ## 1. Seu nível em cada matéria
 De 1 a 4:
@@ -58,10 +62,10 @@ O nível muda o peso da matéria no plano: quanto mais baixo, mais tempo ela rec
 ## 2. Tempo disponível por dia
 Minutos de domingo a sábado. A soma é o seu tempo semanal. Desse tempo, 15 minutos por dia ficam reservados para a Arena de flashcards.
 
-## 3. Pastas
+${pastas ? `## 3. Pastas
 A pasta dos seus materiais (PDFs e documentos), para a busca, e a pasta de backup.
 
-## 4. Régua
+## 4` : '## 3'}. Régua
 O aproveitamento mínimo que você aceita nas questões. O padrão é **60%**. Abaixo dela, o Mentor cria um reforço.`,
     veja: ['cronograma-ou-ciclo', 'configuracoes']
   },
@@ -366,9 +370,9 @@ Versículos: Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, 2018. 
 - O lápis edita um erro; a lixeira exclui.
 
 ## PDF para rever fora do computador
-O botão **Exportar PDF** gera o caderno de uma **matéria** inteira, separado por assunto, ou de **um assunto** só, com motivo, data, resposta certa e anotação. O arquivo vai para *concurso › Caderno de erros*, dentro da pasta escolhida (do **Google Drive**, para abrir no celular). Exportar de novo troca a versão antiga; o PDF não se atualiza sozinho.
+O botão **Exportar PDF** gera o caderno de uma **matéria** inteira, separado por assunto, ou de **um assunto** só, com motivo, data, resposta certa e anotação. ${pastas ? 'O arquivo vai para *concurso › Caderno de erros*, dentro da pasta escolhida (do **Google Drive**, para abrir no celular). Exportar de novo troca a versão antiga; o PDF' : 'O navegador abre a impressão: em Destino, escolha **Salvar como PDF**. O arquivo'} não se atualiza sozinho.
 
-Cada concurso tem o próprio caderno. Os Cadernos de Erros em .docx que você guarda na pasta de materiais continuam em **Materiais**, na aba **Cadernos .docx**.`,
+Cada concurso tem o próprio caderno.${materiais ? ' Os Cadernos de Erros em .docx que você guarda na pasta de materiais continuam em **Materiais**, na aba **Cadernos .docx**.' : ''}`,
     veja: ['bateria', 'materiais']
   },
   {
@@ -458,12 +462,14 @@ Título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito (Ctrl B), itálico (
 Não há botão: o texto **salva sozinho** enquanto você escreve, e o aviso **Salvo** aparece no alto. Se não der para salvar, o app mostra o motivo e mantém o texto na tela.
 
 ## Todos os Bizus num lugar
-Em **Materiais › Bizus** ficam todos, do editado há menos tempo ao mais antigo, com filtro por matéria e assunto, busca no texto e o botão **Novo Bizu**.
+${materiais ? 'Em **Materiais › Bizus**' : 'No menu **Bizus** (Ctrl 6)'} ficam todos, do editado há menos tempo ao mais antigo, com filtro por matéria e assunto, busca no texto e o botão **Novo Bizu**.
 
 ## PDF para estudar fora do computador
-O botão **Exportar PDF**, na janela do Bizu e em **Materiais › Bizus**, gera o material com o cabeçalho (concurso, matéria, assunto e última edição). Você escolhe as páginas e a pasta. Se a pasta for do **Google Drive**, o PDF aparece no celular.
+O botão **Exportar PDF**, na janela do Bizu e em ${materiais ? '**Materiais › Bizus**' : '**Bizus**'}, gera o material com o cabeçalho (concurso, matéria, assunto e última edição). ${pastas
+        ? `Você escolhe as páginas e a pasta. Se a pasta for do **Google Drive**, o PDF aparece no celular.
 
-Ele vai para *concurso › Bizus › matéria*, dentro da pasta escolhida. Exportar de novo troca a versão antiga pela nova. O PDF **não se atualiza sozinho** quando você edita o Bizu.
+Ele vai para *concurso › Bizus › matéria*, dentro da pasta escolhida. Exportar de novo troca a versão antiga pela nova.`
+        : `Você escolhe as páginas e o navegador abre a impressão: em Destino, escolha **Salvar como PDF**.`} O PDF **não se atualiza sozinho** quando você edita o Bizu.
 
 ## Favoritas
 Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, com etiquetas. Use para montar a revisão de véspera.`,
@@ -578,6 +584,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
   },
   {
     id: 'materiais',
+    requer: 'materiais',
     grupo: 'Acompanhar',
     titulo: 'Materiais, busca e Caderno de Erros',
     texto: `Em **Materiais** (Ctrl 6), o app indexa os PDFs e documentos da sua pasta de materiais e permite buscar qualquer termo, com o documento e a página.
@@ -594,14 +601,17 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
   {
     id: 'configuracoes',
     grupo: 'Sistema',
-    titulo: 'Configurações e backup',
+    titulo: pastas ? 'Configurações e backup' : 'Configurações e seus dados',
     texto: `Em **Configurações**:
-- **Pastas**: a de materiais, a de backup, a dos flashcards e a dos PDFs exportados.
+${pastas ? `- **Pastas**: a de materiais, a de backup, a dos flashcards e a dos PDFs exportados.
 - **Backup**: uma cópia do banco de dados na pasta de backup. Guarde essa pasta num lugar sincronizado.
-- **Aparência**: a cor da interface (amarelo queimado ou azul escuro) e o tema claro ou escuro (Ctrl Shift L). Valem para todos os concursos
+` : ''}- **Aparência**: a cor da interface (amarelo queimado ou azul escuro) e o tema claro ou escuro (Ctrl Shift L). Valem para todos os concursos
 - **Réguas**: a de Certo ou Errado (aproveitamento líquido, padrão 60%) e a da múltipla escolha (acerto, padrão 70%).
 - **Mentoria**: a data-alvo da primeira passada pelo edital e o seu contexto pessoal, para a avaliação do cronograma.
-- **Tempo disponível por dia**: os minutos de domingo a sábado, usados sempre que o cronograma é gerado.`,
+- **Tempo disponível por dia**: os minutos de domingo a sábado, usados sempre que o cronograma é gerado.${pastas ? '' : `
+
+## Onde ficam os seus dados
+Tudo o que você registra fica só neste navegador, neste computador. **Não há cópia de segurança**: se você limpar os dados do site, ou o navegador for removido, os registros se perdem. Em outro navegador ou aparelho, o app começa vazio.`}`,
     veja: ['primeiro-uso']
   },
   {
@@ -617,7 +627,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
 | Ctrl 3 | Cronograma |
 | Ctrl 4 | Arena |
 | Ctrl 5 | Painéis |
-| Ctrl 6 | Materiais |
+| Ctrl 6 | ${materiais ? 'Materiais' : 'Bizus'} |
 | Ctrl 7 | Histórico |
 | Ctrl B | Registrar bateria |
 | Ctrl S | Simulados |
@@ -628,6 +638,7 @@ O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bat
   },
   {
     id: 'atualizacoes',
+    requer: 'atualizacao',
     grupo: 'Sistema',
     titulo: 'Atualizações do app',
     texto: `O app instalado procura versão nova ao abrir e a cada 6 horas, e baixa em segundo plano.
@@ -667,6 +678,13 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
     veja: []
   }
   ]
+}
+
+/** Os artigos que valem para o app em uso, sem os que pedem um recurso que ele não tem. */
+export function artigosDisponiveis(artigos: ArtigoAjuda[], recursos: Partial<Record<NonNullable<ArtigoAjuda['requer']>, boolean>>): ArtigoAjuda[] {
+  const ok = artigos.filter((a) => !a.requer || recursos[a.requer])
+  const ids = new Set(ok.map((a) => a.id))
+  return ok.map((a) => (a.veja ? { ...a, veja: a.veja.filter((id) => ids.has(id)) } : a))
 }
 
 /** Texto sem acento e em minúsculas, para a busca. */

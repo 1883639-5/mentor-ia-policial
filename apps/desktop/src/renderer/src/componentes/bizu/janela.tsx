@@ -4,10 +4,12 @@ import { EditorContent, useEditor } from '@tiptap/react'
 import { ArrowDown, ArrowUp, Check, Copy, Download, GripVertical, Lightbulb, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { DOC_VAZIO, docVazio, normalizarDoc, type DocBizu } from '@pf/core-engine'
+import { DOC_VAZIO, docVazio, normalizarDoc, textoDoDoc, type DocBizu } from '@pf/core-engine'
 import type { TopicoEdital } from '../../../../shared/canais'
 import { pf } from '../../api'
 import { useEstado } from '../../estado'
+import { registrarPendencia } from '../../pendencias'
+import { recursos } from '../../recursos'
 import { criarSalvador, type EstadoSalvamento } from '../../salvamento'
 import { Markdown } from '../markdown'
 import { Botao, campoBase, cx } from '../ui'
@@ -212,23 +214,41 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
       else if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 's') (e.preventDefault(), e.stopPropagation(), void salvador.gravarJa())
     }
     const fora = (e: MouseEvent) => !(e.target as Element).closest?.('[data-menu]') && setMenu(null)
-    // fechar o app com texto por gravar: segura o fechamento, grava e fecha
+    // fechar o app com texto por gravar: segura o fechamento, grava e fecha.
+    // No navegador, quem decide se sai é a pessoa, no aviso dele: aqui só se grava
     const saindo = (e: BeforeUnloadEvent) => {
       if (!salvador.temPendencia()) return
       e.preventDefault()
-      void salvador.gravarJa().then((ok) => (ok ? window.close() : setSemSalvar(true)))
+      void salvador.gravarJa().then((ok) => (ok ? recursos().fechaJanela && window.close() : setSemSalvar(true)))
     }
     window.addEventListener('keydown', tecla, true)
     window.addEventListener('mousedown', fora)
+    // aba ou janela escondida: o texto por gravar vai agora (na web, a aba pode ser descartada sem aviso)
+    const escondida = () => {
+      if (document.hidden) void salvador.gravarJa()
+    }
     window.addEventListener('beforeunload', saindo)
+    document.addEventListener('visibilitychange', escondida)
     return () => {
       window.removeEventListener('keydown', tecla, true)
       window.removeEventListener('mousedown', fora)
       window.removeEventListener('beforeunload', saindo)
+      document.removeEventListener('visibilitychange', escondida)
       void salvador.gravarJa()
       antes?.focus()
     }
   }, [salvador])
+
+  const topico = assunto?.topico ?? ''
+  useEffect(
+    () =>
+      registrarPendencia({
+        temPendencia: salvador.temPendencia,
+        gravarJa: salvador.gravarJa,
+        texto: () => [topico, ...paginasRef.current.map((p) => `${p.titulo}\n${textoDoDoc(normalizarDoc(p.conteudo))}`)].join('\n\n')
+      }),
+    [salvador, topico]
+  )
 
   const paginaAtiva = paginas.find((p) => p.chave === ativa)
   const paraExcluir = paginas.find((p) => p.chave === excluir)

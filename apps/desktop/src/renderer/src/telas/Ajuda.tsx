@@ -2,7 +2,8 @@
 // busca no texto (sem acento) e um artigo por vez, com "Veja também".
 import { Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { artigosDaAjuda, GRUPOS_AJUDA, normalizar, type ArtigoAjuda } from '../ajuda/artigos'
+import { recursos } from '../recursos'
+import { artigosDaAjuda, artigosDisponiveis, GRUPOS_AJUDA, normalizar, type ArtigoAjuda } from '../ajuda/artigos'
 import { Markdown } from '../componentes/markdown'
 import { cx } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -22,7 +23,7 @@ export function TelaAjuda() {
   const [busca, setBusca] = useState('')
   const campo = useRef<HTMLInputElement>(null)
   const { atual } = usePerfis()
-  const artigos = useMemo(() => artigosDaAjuda(atual), [atual])
+  const artigos = useMemo(() => artigosDisponiveis(artigosDaAjuda(atual, recursos()), recursos()), [atual])
   const porId = useMemo(() => new Map(artigos.map((a) => [a.id, a])), [artigos])
   const artigo = porId.get(artigoAjuda ?? '') ?? artigos[0]!
 

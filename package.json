@@ -4,7 +4,9 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "pnpm --filter @pf/desktop dev",
+    "dev:web": "pnpm --filter @pf/web dev",
     "build": "pnpm --filter @pf/desktop build",
+    "build:web": "pnpm --filter @pf/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "dist": "pnpm --filter @pf/desktop dist",

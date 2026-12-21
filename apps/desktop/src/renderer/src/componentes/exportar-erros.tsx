@@ -1,11 +1,12 @@
 // Caderno de erros em PDF, por matéria ou por um assunto dela (prévia b5).
-import { Download } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { DisciplinaEdital, ErroCaderno, FiltroErros } from '../../../shared/canais'
 import { segmentosDoPdfCaderno } from '../../../shared/pdf-nomes'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { usePerfis } from '../perfil'
+import { recursos } from '../recursos'
 import { Modal } from './modal'
 import { SalvarEm } from './salvar-em'
 import { Botao, campoBase } from './ui'
@@ -41,7 +42,7 @@ export function ExportarErros({ edital, inicial, onFechar }: { edital: Disciplin
     setGerando(true)
     try {
       const { arquivo } = await pf('errosExportarPdf', materia!.id, assunto?.id ?? null)
-      avisar('ok', `PDF salvo em ${arquivo}`)
+      if (arquivo) avisar('ok', `PDF salvo em ${arquivo}`)
       onFechar()
     } catch (e) {
       avisar('erro', (e as Error).message)
@@ -87,8 +88,8 @@ export function ExportarErros({ edital, inicial, onFechar }: { edital: Disciplin
       )}
       <div className="flex justify-end gap-2">
         <Botao onClick={onFechar}>Cancelar</Botao>
-        <Botao variante="primario" disabled={!config?.pastaExportacao || !escolhidos.length || gerando} onClick={() => void exportar()}>
-          <Download size={15} aria-hidden /> {gerando ? 'Gerando…' : 'Exportar PDF'}
+        <Botao variante="primario" disabled={(recursos().pastas && !config?.pastaExportacao) || !escolhidos.length || gerando} onClick={() => void exportar()}>
+          {recursos().pastas ? <Download size={15} aria-hidden /> : <Printer size={15} aria-hidden />} {gerando ? 'Gerando…' : recursos().pastas ? 'Exportar PDF' : 'Abrir impressão'}
         </Botao>
       </div>
     </Modal>

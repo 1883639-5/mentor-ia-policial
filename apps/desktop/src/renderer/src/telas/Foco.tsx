@@ -3,6 +3,7 @@ import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-reac
 import { useEffect, useState } from 'react'
 import { TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
+import { recursos } from '../recursos'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
@@ -186,6 +187,7 @@ export function Foco() {
       </Cartao>
 
       <aside className="flex flex-[2_1_280px] flex-col gap-4">
+        {recursos().abrirArquivo && (
         <Cartao className="flex flex-col gap-3 p-[18px]">
           <h2 className="m-0 font-titulo text-[15px] font-bold">Material do bloco</h2>
           {crono.arquivo ? (
@@ -222,6 +224,7 @@ export function Foco() {
             </Botao>
           </div>
         </Cartao>
+        )}
 
         <Cartao className="flex flex-col gap-1 p-[18px]">
           <div className="mb-2 flex items-center justify-between gap-2">

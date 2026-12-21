@@ -1,7 +1,7 @@
 // SPEC 4.8 — o documento que vira PDF: sempre claro, em A4, sem nada carregado de fora.
 import { FUSO, type BlocoBizu, type DocBizu, type TrechoBizu } from '@pf/core-engine'
-import type { MotivoErro } from '../shared/canais'
-import { ROTULO_MOTIVO } from '../shared/motivos'
+import type { MotivoErro } from './canais'
+import { ROTULO_MOTIVO } from './motivos'
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 

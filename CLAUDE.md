@@ -5,6 +5,8 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 ## Estrutura
 - `packages/core-engine`: regras de negócio puras (Seção 6 do SPEC). Sem I/O: nada de `fs`, `electron`, banco ou `Date.now()`; o "agora" e o fuso chegam por parâmetro.
 - `packages/database`: esquema Drizzle (`src/schema.ts`), migrações em `migrations/` (geradas com `pnpm --filter @pf/database migracao:gerar`), migrador próprio, seed e repositórios. Conexão: `node:sqlite` + driver `drizzle-orm/sqlite-proxy`.
+- `packages/servicos`: canais, tratadores e motor comuns ao Windows e à web (sem Electron nem navegador).
+- `apps/web`: o mesmo app no navegador (Vite). `src/worker` roda os canais sobre o SQLite WASM; `src/ponte.ts` é o `window.pf`. As telas são as de `apps/desktop/src/renderer` e leem `window.pf.recursos` para esconder o que é só do Windows.
 - `apps/desktop`: Electron. `src/main` (janela, IPC, backup), `src/preload` (ponte tipada), `src/renderer` (React + Tailwind v4).
 - `data/perfis/<id>/`: um concurso por pasta (`perfil.json`, `brasao.png`, `edital.json`). Edital é dado. Não invente tópicos: o seed vem do edital oficial revisado pelo usuário.
 
@@ -24,4 +26,6 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - `pnpm dev` — app em modo desenvolvimento.
 - `pnpm dist` — instalador em `apps/desktop/release/`.
 - `pnpm lancar` — publica no GitHub Releases a versão do topo de `apps/desktop/novidades.json` (`--ensaio` só gera o instalador). Escreva as novidades antes; não mude a versão à mão.
+- `pnpm dev:web` — o app no navegador (porta 5174); `pnpm build:web` gera o pacote.
+- `pnpm --filter @pf/web fumaca` — fumaça da web com Playwright (Chrome; `CANAL=msedge` para o Edge).
 - `pnpm --filter @pf/desktop fumaca` — teste de fumaça com Playwright (abre o app, captura as telas nos dois temas).
