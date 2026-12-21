@@ -117,6 +117,17 @@ it('aoMudarMotor devolve a função que cancela', () => {
   expect(fn).toHaveBeenCalledTimes(1)
 })
 
+it('pedido e perda da vez chegam à página, cada um a quem ouve', () => {
+  const [pediram, perdeu, motor] = [vi.fn(), vi.fn(), vi.fn()]
+  ponte.quando('pediram', pediram)
+  ponte.quando('perdeu', perdeu)
+  ponte.api.aoMudarMotor(motor)
+  chegar({ aviso: 'pediram' })
+  expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 0, 0])
+  chegar({ aviso: 'perdeu' })
+  expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 1, 0])
+})
+
 it('ociosa só resolve sem chamadas pendentes por 50 ms', async () => {
   vi.useFakeTimers()
   try {

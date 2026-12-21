@@ -1,6 +1,6 @@
 // O armazenamento no IndexedDB, com a imitação do fake-indexeddb.
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { armazemIndexedDb } from '../src/worker/armazem'
 
 beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
@@ -52,4 +52,37 @@ it('se o banco do navegador não abrir, a chamada seguinte tenta de novo', async
   })
   await expect(a.ler('x')).rejects.toThrow('bloqueado')
   expect(await a.ler('x')).toBeUndefined()
+})
+
+describe('assumir', () => {
+  const abas = () => [armazemIndexedDb('assumir'), armazemIndexedDb('assumir')] as const
+
+  it('quem perdeu a vez não grava nem apaga, mesmo sem saber que perdeu', async () => {
+    const [a, b] = abas()
+    await a.assumir('local')
+    await a.gravar('local/prf', new Uint8Array([1]))
+    await b.assumir('local')
+    await b.gravar('local/prf', new Uint8Array([2]))
+    await expect(a.gravar('local/prf', new Uint8Array([3]))).rejects.toThrow('outra aba')
+    await expect(a.apagar('local/prf')).rejects.toThrow('outra aba')
+    expect(await b.ler('local/prf')).toEqual(new Uint8Array([2]))
+  })
+
+  it('quem assume de novo volta a gravar', async () => {
+    const [a, b] = abas()
+    await a.assumir('local')
+    await b.assumir('local')
+    await a.assumir('local')
+    await a.gravar('local/prf', new Uint8Array([4]))
+    expect(await b.ler('local/prf')).toEqual(new Uint8Array([4]))
+  })
+
+  it('cada conta tem a sua vez', async () => {
+    const [a, b] = abas()
+    await a.assumir('ana')
+    await b.assumir('bia')
+    await a.gravar('ana/prf', new Uint8Array([5]))
+    await b.gravar('bia/prf', new Uint8Array([6]))
+    expect(await a.ler('ana/prf')).toEqual(new Uint8Array([5]))
+  })
 })

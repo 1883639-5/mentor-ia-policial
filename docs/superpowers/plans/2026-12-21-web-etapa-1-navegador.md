@@ -297,17 +297,17 @@ Modelo: **Opus**, esforço alto. As duas telas seguem a prévia; sem aprovação
 - Produces:
 ```ts
 export type Trava = { pegar(tomar: boolean): Promise<boolean>; soltar(): void }
-export function criarTrava(o: { nome: string; locks: LockManager; canal: BroadcastChannel; aoPedirem(): Promise<void>; aoPerder(): void; esperaMs?: number }): Trava
+export function criarTrava(o: { nome: string; locks: LockManager; canal: BroadcastChannel; aoPedirem(): Promise<void>; aoPerder(): void }): Trava
 ```
 
-- [ ] **Passo 1: testes que falham**, com `LockManager` falso:
+- [x] **Passo 1: testes que falham**, com `LockManager` falso:
   - `'a segunda aba não abre sozinha'`: `pegar(false)` devolve `false` depois de 1 s de espera. A espera existe porque, ao recarregar, a página anterior demora um instante para soltar a trava.
   - `'usar aqui pede, espera a outra gravar e abre'`: a ordem é `aoPedirem` resolvido, trava solta, `pegar(true)` `true`.
   - `'aba congelada: toma a trava após 3 s'`: sem resposta, usa `steal: true`; quando a antiga acorda, `aoPerder` roda e a sessão dela recusa gravar.
-- [ ] **Passo 2:** rodar e ver falhar; **Passo 3:** implementar `trava.ts` com Web Locks, nome `delogocon/<conta>`, segurada pelo Worker.
-- [ ] **Passo 4: soltar sem perder texto.** Ao receber o pedido, a página desmonta o React (a janela do Bizu grava ao desmontar), espera `ponte.ociosa()`, chama `encerrar()` e mostra `AvisoDeAba`. Depois de `aoPerder`, `gravar` lança sempre.
-- [ ] **Passo 5: telas.** `main.tsx` escolhe pelo `EstadoInicial`: app, `AvisoDeAba` ou `DadosEstragados`. "Começar de novo" chama `recomecar(perfil)` só depois da confirmação. "Abrir outro concurso" lista os concursos com edital, menos o estragado; escolher um chama `abrirOutro(perfil)` e recarrega a página. Os nomes e brasões vêm dos arquivos embutidos, porque o banco não abriu. Textos exatos na Tarefa 2.
-- [ ] **Passo 6:** testes, conferência com duas abas no navegador e commit: `Uma aba por vez e recomeço de concurso estragado (web, tarefa 6)`.
+- [x] **Passo 2:** rodar e ver falhar; **Passo 3:** implementar `trava.ts` com Web Locks, nome `delogocon/<conta>`, segurada pelo Worker.
+- [x] **Passo 4: soltar sem perder texto.** Ao receber o pedido, a página desmonta o React (a janela do Bizu grava ao desmontar), espera `ponte.ociosa()`, chama `encerrar()` e mostra `AvisoDeAba`. Depois de `aoPerder`, `gravar` lança sempre.
+- [x] **Passo 5: telas.** `main.tsx` escolhe pelo `EstadoInicial`: app, `AvisoDeAba` ou `DadosEstragados`. "Começar de novo" chama `recomecar(perfil)` só depois da confirmação. "Abrir outro concurso" lista os concursos com edital, menos o estragado; escolher um chama `abrirOutro(perfil)` e recarrega a página. Os nomes e brasões vêm dos arquivos embutidos, porque o banco não abriu. Textos exatos na Tarefa 2.
+- [x] **Passo 6:** testes, conferência com duas abas no navegador e commit: `Uma aba por vez e recomeço de concurso estragado (web, tarefa 6)`.
 
 ### Tarefa 7: Telas que escondem o que é do Windows
 

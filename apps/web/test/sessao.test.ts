@@ -220,6 +220,43 @@ describe('concursos', () => {
   })
 })
 
+describe('perder a vez para outra aba', () => {
+  it('fecha sem gravar, e nem o que já estava na fila grava', async () => {
+    const s = await abrir()
+    gravar.mockClear()
+    const pedidos = [registrar(s, 17), s.acordar()]
+    s.perder()
+    expect(await pedidos[0]).toMatchObject({ ok: false })
+    await pedidos[1]!.catch(() => undefined)
+    expect(await registrar(s, 18)).toMatchObject({ ok: false })
+    expect(gravar).not.toHaveBeenCalled()
+  })
+
+  it('no meio de uma gravação, a tela não recebe ok', async () => {
+    const s = await abrir()
+    let falhar = (): void => undefined
+    gravar.mockImplementationOnce(() => new Promise<void>((_ok, erro) => (falhar = () => erro(new Error('perdeu a vez')))))
+    gravar.mockClear()
+    const pedido = registrar(s, 17)
+    await vi.waitFor(() => expect(gravar).toHaveBeenCalled())
+    s.perder()
+    falhar()
+    expect(await pedido).toMatchObject({ ok: false })
+  })
+
+  it('usar aqui de novo reabre com o que a outra aba guardou', async () => {
+    const s = await abrir()
+    s.perder()
+    const outra = await abrir()
+    await valor(registrar(outra, 17))
+    await outra.encerrar()
+    expect(await s.iniciar()).toEqual({ fase: 'pronto' })
+    expect(await historico(s)).toBe(1)
+    await valor(registrar(s, 18))
+    expect(await historico(s)).toBe(2)
+  })
+})
+
 it('depois de encerrar, recusa chamadas e não grava mais', async () => {
   const s = await abrir()
   await s.encerrar()

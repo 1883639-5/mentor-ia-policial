@@ -519,3 +519,9 @@ Desenho em `docs/superpowers/specs/2026-12-21-app-no-navegador-design.md`, plano
 - **Gravação que falha não vira laço.** O banco reaberto liga um motor sem ciclo inicial (`cicloInicial: false`): com ele, cada falha geraria outra gravação na hora, e outra falha.
 - **Trocar para concurso estragado responde ok.** Ele já ficou como o último escolhido; a página recarrega e abre no aviso dele.
 - **CSP e Worker.** A política do `index.html` não vale dentro do Worker, que segue os cabeçalhos do próprio arquivo. Ao publicar (etapa 4), a mesma política precisa ir também como cabeçalho HTTP.
+
+## Versão web: uma aba por vez e concurso estragado (etapa 1, tarefa 6, 2026-12-21)
+
+- **Duas travas.** A Web Lock diz de quem é a vez. O IndexedDB guarda `<conta>/dono`, e cada gravação confere o dono na mesma transação: uma aba congelada pode voltar a rodar, com um ciclo do motor já na fila, antes de saber que perdeu a vez.
+- **Ceder a vez.** A página tira o app da tela (a janela do Bizu grava ao desmontar), espera a ponte ficar ociosa e fecha o banco. Conferido no navegador com texto ainda em "Salvando…": aparece na outra aba. Leva cerca de 0,2 s; com a dona travada, a outra toma a vez em 3 s.
+- **Dados estragados.** A tela é carregada à parte, porque traz os editais (192 KB) e quase ninguém vai vê-la. "Tentar de novo", "Abrir outro concurso" e "Começar de novo" recarregam a página. A cópia estragada só é apagada depois da confirmação.

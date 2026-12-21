@@ -30,7 +30,10 @@ export type Sessao = {
   acordar(): Promise<void>
   recomecar(perfil: string): Promise<void>
   abrirOutro(perfil: string): Promise<void>
+  /** Grava e fecha; `iniciar` abre de novo. */
   encerrar(): Promise<void>
+  /** Outra aba tomou a vez: fecha sem gravar, para não passar por cima dela. O que está na fila também não grava. */
+  perder(): void
 }
 
 export type OpcoesDaSessao = {
@@ -47,6 +50,8 @@ const FORMATOS = Object.fromEntries(PERFIS.map((p) => [p.id, p.formato]))
 export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () => new Date().toISOString() }: OpcoesDaSessao): Sessao {
   /** O concurso aberto e quem usa o banco dele. */
   let aberto: { g: GerenciadorWeb; motor: Motor; tratadores: Tratadores } | null = null
+  /** Outra aba tomou a vez, e esta ainda não abriu de novo. */
+  let perdida = false
 
   let fila: Promise<unknown> = Promise.resolve()
   function emFila<T>(fn: () => Promise<T>): Promise<T> {
@@ -68,13 +73,21 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       emFila: (fn) =>
         emFila(async () => {
           const r = await fn()
-          await aberto?.g.salvar()
+          if (!perdida) await aberto?.g.salvar()
           return r
         }),
       agora,
       cicloInicial
     })
     aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, exigePastaDeBackup: false, agora }), ...doApp(g, id) } }
+  }
+
+  async function fechar(): Promise<void> {
+    if (!aberto) return
+    const { g, motor } = aberto
+    aberto = null
+    await motor.parar()
+    g.fechar()
   }
 
   const doApp = (g: GerenciadorWeb, ativo: string): Tratadores => ({
@@ -106,6 +119,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
     iniciar: () =>
       emFila(async (): Promise<EstadoInicial> => {
         if (aberto) return { fase: 'pronto' }
+        perdida = false
         try {
           const g: GerenciadorWeb = await abrirGerenciadorWeb({
             conta,
@@ -127,7 +141,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
 
     chamar: (canal, args) =>
       emFila(async () => {
-        if (!aberto) return { ok: false, erro: 'O DelogoCon não está aberto nesta aba. Recarregue a página.' }
+        if (!aberto || perdida) return { ok: false, erro: 'O DelogoCon não está aberto nesta aba. Recarregue a página.' }
         const { g, tratadores } = aberto
         const r = await responder(() => tratar(tratadores, canal, args))
         try {
@@ -141,6 +155,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
 
     acordar: () =>
       emFila(async () => {
+        if (perdida) return
         await aberto?.motor.mudou()
         await aberto?.g.salvar()
       }),
@@ -150,15 +165,16 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
 
     encerrar: () =>
       emFila(async () => {
-        if (!aberto) return
         try {
-          await aberto.g.salvar()
+          if (!perdida) await aberto?.g.salvar()
         } finally {
-          const { g, motor } = aberto
-          aberto = null
-          await motor.parar()
-          g.fechar()
+          await fechar()
         }
-      })
+      }),
+
+    perder() {
+      perdida = true
+      void emFila(fechar)
+    }
   }
 }

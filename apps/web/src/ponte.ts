@@ -7,7 +7,8 @@ import type { EstadoInicial } from './worker/sessao'
 export type TipoDePedido = 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar'
 export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unknown[] }
 export type Retorno = { id: number; valor?: unknown; erro?: string }
-export type Aviso = { aviso: 'motor' }
+/** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. */
+export type Aviso = { aviso: 'motor' | 'pediram' | 'perdeu' }
 
 export type Ponte = {
   api: ApiPf
@@ -19,20 +20,22 @@ export type Ponte = {
   /** Resolve quando passam 50 ms sem nenhuma chamada esperando resposta. */
   ociosa(): Promise<void>
   encerrar(): Promise<void>
+  /** Devolve a função que cancela. */
+  quando(aviso: Aviso['aviso'], fn: () => void): () => void
 }
 
 const QUIETO_MS = 50
 
 export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener'>, recarregar: () => void = () => location.reload()): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
-  const ouvintesDoMotor = new Set<() => void>()
+  const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), pediram: new Set(), perdeu: new Set() }
   /** quem espera a ponte ficar ociosa: conferem de novo a cada pedido e a cada resposta */
   const aoMexer = new Set<() => void>()
   let ultimo = 0
 
   porta.addEventListener('message', ({ data }: MessageEvent<Retorno | Aviso>) => {
     if ('aviso' in data) {
-      for (const fn of [...ouvintesDoMotor]) fn()
+      for (const fn of [...ouvintes[data.aviso]]) fn()
       return
     }
     const p = pendentes.get(data.id)
@@ -50,6 +53,12 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
       pendentes.set(id, { ok: ok as (v: unknown) => void, falhou })
       for (const fn of aoMexer) fn()
     })
+  }
+
+  function quando(aviso: Aviso['aviso'], fn: () => void): () => void {
+    const ouvinte = (): void => fn() // a mesma função pode ouvir duas vezes, e cada uma cancela a sua
+    ouvintes[aviso].add(ouvinte)
+    return () => void ouvintes[aviso].delete(ouvinte)
   }
 
   const chamar = (canal: string, args: unknown[]): Promise<Resposta<unknown>> =>
@@ -70,11 +79,7 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
       if (r.ok) recarregar()
       return r
     },
-    aoMudarMotor: (fn: () => void) => {
-      const ouvinte = (): void => fn()
-      ouvintesDoMotor.add(ouvinte)
-      return () => void ouvintesDoMotor.delete(ouvinte)
-    },
+    aoMudarMotor: (fn: () => void) => quando('motor', fn),
     aoMudarMateriais: semAvisos,
     aoMudarAtualizacao: semAvisos,
     temaMudou: () => undefined
@@ -92,6 +97,7 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
     recomecar: (perfil) => pedir('recomecar', [perfil]),
     abrirOutro: (perfil) => pedir('abrirOutro', [perfil]),
     encerrar: () => pedir('encerrar', []),
+    quando,
     ociosa: () =>
       new Promise((ok) => {
         let timer: ReturnType<typeof setTimeout> | undefined

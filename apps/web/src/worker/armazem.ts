@@ -6,9 +6,19 @@ export type Armazem = {
   apagar(chave: string): Promise<void>
 }
 
-const STORE = 'arquivos'
+export type ArmazemDaAba = Armazem & {
+  /**
+   * Daqui em diante, nesta conta (o começo da chave, antes da barra), só grava quem assumiu por último.
+   * A conferência é na mesma transação da gravação: uma aba congelada pode voltar a rodar antes de saber que perdeu a vez.
+   */
+  assumir(conta: string): Promise<void>
+}
 
-export function armazemIndexedDb(nome = 'delogocon'): Armazem {
+const STORE = 'arquivos'
+const chaveDoDono = (conta: string): string => `${conta}/dono`
+
+export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
+  const eu = crypto.randomUUID()
   let aberto: Promise<IDBDatabase> | null = null
 
   const abrir = (): Promise<IDBDatabase> => {
@@ -29,21 +39,38 @@ export function armazemIndexedDb(nome = 'delogocon'): Armazem {
     return aberto
   }
 
-  async function usar<T>(modo: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  async function usar<T>(modo: IDBTransactionMode, fn: (s: IDBObjectStore, cancelar: (motivo: Error) => void) => IDBRequest<T>): Promise<T> {
     const db = await abrir()
     return new Promise((resolve, reject) => {
       // strict: espera chegar ao disco; o padrão do Chrome responde antes, e uma queda de energia perderia o registro
       const t = db.transaction(STORE, modo, { durability: 'strict' })
-      const pedido = fn(t.objectStore(STORE))
+      let motivo: Error | null = null
+      const pedido = fn(t.objectStore(STORE), (m) => {
+        motivo = m
+        t.abort()
+      })
       // o pedido pode dar certo e a transação cair depois, por falta de espaço: só o fim dela vale
       t.oncomplete = () => resolve(pedido.result)
-      t.onabort = () => reject(t.error ?? new Error('A gravação no navegador foi cancelada.'))
+      t.onabort = () => reject(motivo ?? t.error ?? new Error('A gravação no navegador foi cancelada.'))
+    })
+  }
+
+  /** Só mexe se a vez ainda for desta aba (ou se ninguém assumiu). */
+  async function mexer(chave: string, fn: (s: IDBObjectStore) => void): Promise<void> {
+    await usar<string | undefined>('readwrite', (s, cancelar) => {
+      const dono = s.get(chaveDoDono(chave.slice(0, chave.indexOf('/'))))
+      dono.onsuccess = () => {
+        if (dono.result === undefined || dono.result === eu) fn(s)
+        else cancelar(new Error('O DelogoCon foi aberto em outra aba.'))
+      }
+      return dono
     })
   }
 
   return {
     ler: (chave) => usar<Uint8Array | undefined>('readonly', (s) => s.get(chave)),
-    gravar: async (chave, dados) => void (await usar('readwrite', (s) => s.put(dados, chave))),
-    apagar: (chave) => usar('readwrite', (s) => s.delete(chave))
+    gravar: (chave, dados) => mexer(chave, (s) => void s.put(dados, chave)),
+    apagar: (chave) => mexer(chave, (s) => void s.delete(chave)),
+    assumir: async (conta) => void (await usar('readwrite', (s) => s.put(eu, chaveDoDono(conta))))
   }
 }
