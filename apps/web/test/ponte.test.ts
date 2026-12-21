@@ -53,7 +53,7 @@ describe('chamadas', () => {
   })
 
   it('diz o que a web não tem', () => {
-    expect(ponte.api.recursos).toEqual({ materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, prefixoLocal: 'local/' })
+    expect(ponte.api.recursos).toEqual({ materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, prefixoLocal: 'local/' })
   })
 })
 

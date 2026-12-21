@@ -115,6 +115,16 @@ describe('canais', () => {
     for (const canal of [...CANAIS_DO_WINDOWS, CANAIS.atualizacaoProcurar, CANAIS.atualizacaoInstalar]) expect(await s.chamar(canal, [])).toEqual(erro)
   })
 
+  it('o dossiê guardado vale na página Concurso e continua ao reabrir', async () => {
+    const s = await abrir()
+    const [d] = await valor<{ topicos: { id: string }[] }[]>(s.chamar(CANAIS.editalProgresso, []))
+    const dossie = { formato: 'delogocon-dossie/1', concurso: 'pf-agente', editalVersao: 'x', topicos: [{ id: d!.topicos[0]!.id, incidencia: 'alta', documento: 'Dossiê Exemplo', tema: 'Tema exemplo' }] }
+    await valor(s.chamar(CANAIS.dossieGuardar, [JSON.stringify(dossie)]))
+    const temas = async (x: Sessao) => (await valor<{ incidencias: { temas: { tema: string }[] }[] }>(x.chamar(CANAIS.concursoLer, []))).incidencias.map((i) => i.temas.map((t) => t.tema))
+    expect(await temas(s)).toEqual([['Tema exemplo']])
+    expect(await temas(await reabrir(s))).toEqual([['Tema exemplo']])
+  })
+
   it('canal desconhecido é recusado', async () => {
     const s = await abrir()
     for (const canal of ['nao:existe', 'constructor']) expect(await s.chamar(canal, [])).toEqual({ ok: false, erro: `Canal desconhecido: ${canal}` })

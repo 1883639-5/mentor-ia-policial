@@ -1,5 +1,5 @@
 // Perfis embutidos no app (data/perfis/<id>/). Um perfil sem edital.json existe, mas ainda não pode ser escolhido.
-import { resumirConcurso, type ComplementoDoConcurso, type ResumoConcurso } from '@pf/core-engine'
+import { resumirConcurso, type ComplementoDoConcurso, type Dossie, type ResumoConcurso } from '@pf/core-engine'
 import type { Edital, Perfil } from '@pf/database/web'
 import { lerComplemento } from './concurso'
 
@@ -27,8 +27,8 @@ export function complementoEmbutido(id: string): ComplementoDoConcurso | null {
 }
 
 /** O que a página Concurso mostra (SPEC 6.22). */
-export function resumoDoConcurso(id: string, edital: Edital | null, complemento: ComplementoDoConcurso | null): ResumoConcurso {
+export function resumoDoConcurso(id: string, edital: Edital | null, complemento: ComplementoDoConcurso | null, dossie: Dossie | null): ResumoConcurso {
   const perfil = PERFIS.find((p) => p.id === id)
   if (!perfil) throw new Error('Perfil aberto não encontrado.')
-  return resumirConcurso({ perfil, edital, complemento })
+  return resumirConcurso({ perfil, edital, complemento, dossie })
 }

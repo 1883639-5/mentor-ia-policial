@@ -1,10 +1,11 @@
 // Os canais comuns ao Windows e à web (plano da versão web, tarefa 3).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { lerConfig, listarErros, type Banco } from '@pf/database'
+import type { Dossie } from '@pf/core-engine'
+import { aplicarSeed, lerConfig, lerDossieGuardado, listarErros, type Banco, type Edital } from '@pf/database'
 import { CANAIS, CANAIS_DO_APP, CANAIS_DO_WINDOWS, type Onboarding } from '../src/canais'
 import { importarTextos } from '../src/flashcards'
 import { criarTratadores, responder, salvarFoto } from '../src/tratadores'
-import { bancoDeTeste, motorParado } from './apoio'
+import { bancoDeTeste, EDITAL_DE_TESTE, motorParado } from './apoio'
 
 const AGORA = '2026-12-21T15:00:00.000Z'
 const comecoDoUso: Onboarding = { pastaMateriais: '', pastaBackup: '', regua: 0.7, niveis: {}, disponibilidade: [60, 60, 60, 60, 60, 0, 0] }
@@ -16,7 +17,7 @@ beforeEach(async () => {
 afterEach(() => b.fechar())
 
 const criar = (extra: Partial<Parameters<typeof criarTratadores>[0]> = {}) =>
-  criarTratadores({ b, motor: motorParado(), medidas: () => [], exigePastaDeBackup: false, agora: () => AGORA, ...extra })
+  criarTratadores({ b, motor: motorParado(), medidas: () => [], exigePastaDeBackup: false, concurso: { id: 'conc-x', edital: EDITAL_DE_TESTE }, agora: () => AGORA, ...extra })
 
 describe('canais', () => {
   it('todo canal tem dono', () => {
@@ -72,6 +73,71 @@ describe('começo do uso', () => {
     await t[CANAIS.onboardingConcluir]!(comecoDoUso)
     expect(visto).toEqual({ concluido: true, mudancas: 0 })
     expect(motor.mudancas).toBe(1)
+  })
+})
+
+describe('dossiê (SPEC 6.26)', () => {
+  const edital: Edital = {
+    ...EDITAL_DE_TESTE,
+    topicos: [
+      { id: 'p1', disciplina: 'portugues', titulo: 'Tópico P1' },
+      { id: 'i1', disciplina: 'informatica', titulo: 'Tópico I1' }
+    ]
+  }
+  const dossie: Dossie = { formato: 'delogocon-dossie/1', concurso: 'conc-x', editalVersao: edital.versao, topicos: [{ id: 'p1', incidencia: 'alta', documento: 'Dossiê Exemplo' }] }
+  const incidencias = () => (b.raw.prepare('select id, incidencia as i from topics where incidencia is not null').all() as { id: string; i: string }[]).map((t) => [t.id, t.i])
+  let motor: ReturnType<typeof motorParado>
+  const chamar = (canal: 'dossieConferir' | 'dossieGuardar' | 'dossieRetirar', ...args: unknown[]) =>
+    responder(() => criar({ motor, concurso: { id: 'conc-x', edital } })[CANAIS[canal]]!(...args))
+
+  beforeEach(async () => {
+    motor = motorParado()
+    await aplicarSeed(b, edital)
+  })
+
+  it('conferir mostra o que muda e não altera nada', async () => {
+    const extra = { ...dossie, editalVersao: 'outra', topicos: [...dossie.topicos, { id: 'zz', incidencia: 'baixa', documento: 'D' }] }
+    expect(await chamar('dossieConferir', JSON.stringify(extra))).toEqual({
+      ok: true,
+      valor: {
+        ok: true,
+        topicos: 1,
+        semCorrespondencia: ['zz'],
+        editalDiferente: true,
+        mudancas: { novos: [{ id: 'p1', titulo: 'Tópico P1', depois: 'Alta · Dossiê Exemplo' }], alterados: [], retirados: [], semMudanca: 0, itens: [] }
+      }
+    })
+    expect(lerDossieGuardado(b)).toBeNull()
+    expect(incidencias()).toEqual([])
+    expect(motor.mudancas).toBe(0)
+  })
+
+  it('conferir compara com o que já está guardado', async () => {
+    await chamar('dossieGuardar', JSON.stringify(dossie))
+    expect(await chamar('dossieConferir', JSON.stringify(dossie))).toMatchObject({ valor: { mudancas: { novos: [], semMudanca: 1 } } })
+  })
+
+  it('conferir devolve os erros do arquivo, sem lançar', async () => {
+    expect(await chamar('dossieConferir', 'oi')).toEqual({ ok: true, valor: { ok: false, erros: ['O arquivo não é um JSON válido.'] } })
+  })
+
+  it('guardar grava e avisa o motor uma vez; retirar desfaz', async () => {
+    expect(await chamar('dossieGuardar', JSON.stringify(dossie))).toEqual({ ok: true, valor: null })
+    expect(lerDossieGuardado(b)).toEqual({ dossie, guardadoEm: AGORA })
+    expect(incidencias()).toEqual([['p1', 'alta']])
+    expect(motor.mudancas).toBe(1)
+    expect(await chamar('dossieRetirar')).toEqual({ ok: true, valor: null })
+    expect(incidencias()).toEqual([])
+    expect(motor.mudancas).toBe(2)
+  })
+
+  it('guardar confere de novo: arquivo de outro concurso não muda nada', async () => {
+    await chamar('dossieGuardar', JSON.stringify(dossie))
+    const r = await chamar('dossieGuardar', JSON.stringify({ ...dossie, concurso: 'conc-y', topicos: [] }))
+    expect(r).toEqual({ ok: false, erro: 'Este dossiê é do concurso "conc-y", e o aberto é "conc-x".' })
+    expect(incidencias()).toEqual([['p1', 'alta']])
+    expect(motor.mudancas).toBe(1)
+    expect(await chamar('dossieGuardar', undefined)).toMatchObject({ ok: false })
   })
 })
 

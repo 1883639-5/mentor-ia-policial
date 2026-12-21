@@ -1,7 +1,10 @@
 // Liga os canais ao ipcMain (SPEC 11): os comuns vêm de @pf/servicos; aqui ficam os que usam janela, pasta ou arquivo.
 import { BrowserWindow, dialog, ipcMain, nativeImage, shell, type IpcMainInvokeEvent } from 'electron'
+import { readFile, stat } from 'node:fs/promises'
+import { basename } from 'node:path'
 import { z } from 'zod'
-import { buscarMateriais, criarRascunhoDoCaderno, estadoDoIndice, lerConfig, listarCaderno, type Banco, type Medidas, type Perfil } from '@pf/database'
+import { LIMITE_DOSSIE } from '@pf/core-engine'
+import { buscarMateriais, criarRascunhoDoCaderno, estadoDoIndice, lerConfig, listarCaderno, type Banco, type Edital, type Medidas, type Perfil } from '@pf/database'
 import { CANAIS, criarTratadores, esquemas, responder, salvarFoto, type CANAIS_DO_WINDOWS, type Motor, type Resposta } from '@pf/servicos'
 import { backupDiario } from './backup'
 import { exportarBizu, exportarCaderno } from './exportar'
@@ -14,7 +17,7 @@ type TratadorDoWindows = (e: IpcMainInvokeEvent, ...args: unknown[]) => unknown
  * Registra os canais do perfil ativo (trocando os do anterior). Devolve a função que encerra: recusa chamadas novas
  * e espera as que estão em andamento, para o banco poder ser fechado.
  */
-export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string, perfil: Perfil, medidas: () => Medidas[]): () => Promise<void> {
+export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pastaDeBackup: (base: string) => string, perfil: Perfil, edital: Edital, medidas: () => Medidas[]): () => Promise<void> {
   const agora = (): string => new Date().toISOString()
   const emAndamento = new Set<Promise<unknown>>()
   let encerrado = false
@@ -34,13 +37,14 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
     b,
     motor,
     medidas,
+    concurso: { id: perfil.id, edital },
     exigePastaDeBackup: true,
     depoisDoOnboarding: async () => void (await backupDiario(b, agora(), false, pastaDeBackup)),
     agora
   })
   for (const [canal, fn] of Object.entries(comuns)) lidar(canal, (_e, ...args) => fn(...args))
 
-  // o tipo cobra os 14: canal da lista sem tratador não compila
+  // o tipo cobra todos: canal da lista sem tratador não compila
   const doWindows: Record<(typeof CANAIS_DO_WINDOWS)[number], TratadorDoWindows> = {
     [CANAIS.fotoEscolher]: async (e) => {
       const janela = BrowserWindow.fromWebContents(e.sender)
@@ -88,6 +92,15 @@ export function registrarIpc(b: Banco, motor: Motor, indexador: Indexador, pasta
         filters: [{ name: 'Documentos', extensions: ['pdf', 'docx'] }]
       })
       return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    [CANAIS.dossieEscolher]: async (e) => {
+      const janela = BrowserWindow.fromWebContents(e.sender)
+      const r = await dialog.showOpenDialog(janela!, { title: 'Importar dossiê', properties: ['openFile'], filters: [{ name: 'Dossiê (JSON)', extensions: ['json'] }] })
+      const caminho = r.canceled ? undefined : r.filePaths[0]
+      if (!caminho) return null
+      // antes de ler: um arquivo errado pode ter gigabytes
+      if ((await stat(caminho)).size > LIMITE_DOSSIE) throw new Error('O arquivo passa de 900 KB.')
+      return { nome: basename(caminho), texto: await readFile(caminho, 'utf8') }
     },
     [CANAIS.abrirArquivo]: async (_e, caminho) => {
       const erro = await shell.openPath(z.string().min(1).parse(caminho))
