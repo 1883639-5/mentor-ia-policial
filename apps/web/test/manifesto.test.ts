@@ -33,6 +33,12 @@ describe('o app pode ser instalado', () => {
     }
   })
 
+  it('o iPhone tem o ícone dele, de 180 × 180', () => {
+    expect(pagina).toContain('<link rel="apple-touch-icon" href="/icones/icone-180.png" />')
+    const png = readFileSync(join(publica, 'icones/icone-180.png'))
+    expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe('180x180')
+  })
+
   it('a página aponta para o manifesto e para a marca atual', () => {
     expect(pagina).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
     expect(pagina).toContain('<link rel="icon" href="/icones/icone.svg" type="image/svg+xml" />')

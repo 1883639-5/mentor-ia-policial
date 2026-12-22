@@ -20,8 +20,8 @@ export function PaginaDeAviso({ figura, titulo, marca = false, focar = false, la
     if (focar) h1.current?.focus({ preventScroll: true })
   }, [focar])
   return (
-    <main className="flex h-full overflow-y-auto fundo-pontos p-8 text-tx">
-      <Cartao className={cx('m-auto flex max-w-full flex-col items-center gap-4 px-8 py-9 text-center', largo ? 'w-[760px]' : 'w-[520px]')}>
+    <main className="flex h-full overflow-y-auto fundo-pontos p-8 text-tx celular:p-3">
+      <Cartao className={cx('m-auto flex max-w-full flex-col items-center gap-4 px-8 py-9 text-center celular:w-full celular:px-4', largo ? 'w-[760px]' : 'w-[520px]')}>
         {figura}
         <h1 ref={h1} tabIndex={focar ? -1 : undefined} className={cx('m-0 text-balance', marca ? 'text-[28px] leading-tight' : 'font-titulo text-2xl')}>
           {titulo}

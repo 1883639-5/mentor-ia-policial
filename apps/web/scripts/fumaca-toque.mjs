@@ -42,10 +42,10 @@ const servidor = await servir()
 try {
   const navegador = await chromium.launch({ channel: canal })
 
-  async function abrirNavegador(viewport, toque) {
+  async function abrirNavegador(viewport, toque, atrasado = toque) {
     const contexto = await navegador.newContext({ viewport, isMobile: toque, hasTouch: toque, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
     vigiarRede(contexto)
-    if (toque) await contexto.route(`**/assets/${worker}`, atrasarWorker)
+    if (atrasado) await contexto.route(`**/assets/${worker}`, atrasarWorker)
     const page = await contexto.newPage()
     vigiar(page)
     await page.goto(base)
@@ -545,6 +545,49 @@ try {
     const page = await abrirNavegador({ width: 1280, height: 800 }, false)
     await page.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 30_000 })
     afirmar((await formato(page)) === 'computador', `formato: ${await formato(page)}`)
+  })
+
+  // As telas de entrada precisam de gente que nunca entrou: os navegadores de antes fecham e o emulador recomeça do zero.
+  for (const c of navegador.contexts()) await c.close()
+  for (const endereco of ['http://127.0.0.1:8080/emulator/v1/projects/demo-delogocon/databases/(default)/documents', 'http://127.0.0.1:9099/emulator/v1/projects/demo-delogocon/accounts']) {
+    const r = await fetch(endereco, { method: 'DELETE' })
+    if (!r.ok) throw new Error(`O emulador não se limpou: ${r.status}`)
+  }
+  const [ana, bruno] = PESSOAS_DE_TESTE
+  await semear([ana])
+
+  await parada('celular: entrar, aguardar, escolher o concurso, os três passos e "aberto em outro aparelho"', async () => {
+    const { viewport } = APARELHOS[0]
+    const page = await abrirNavegador(viewport, true, false)
+    const botao = (nome) => page.getByRole('button', { name: nome })
+    const pergunta = (nome) => page.getByRole('heading', { name: nome }).waitFor({ timeout: 30_000 })
+    await botao(`Entrar como ${bruno.nome}`).waitFor({ timeout: 30_000 })
+    await medir(page, 'entrar celular')
+    await botao(`Entrar como ${bruno.nome}`).tap()
+    await pergunta('Aguardando liberação')
+    await medir(page, 'aguardando celular')
+    const cartao = await page.locator('main > *').first().boundingBox()
+    afirmar(cartao.x <= 12.5 && cartao.width >= viewport.width - 25, `o cartão não ocupa a largura: ${JSON.stringify(cartao)}`)
+
+    await semear([bruno]) // no emulador, virar administrador libera
+    await botao('Conferir de novo').tap()
+    await page.getByText(/Passo 1 de 3/).waitFor({ timeout: 30_000 })
+    await medir(page, 'escolha do concurso celular')
+    await botao('Continuar').tap()
+    const etapa = (n) => page.getByRole('list', { name: 'Etapas' }).locator('[aria-current=step]').filter({ hasText: n }).waitFor({ timeout: 30_000 })
+    await etapa('Diagnóstico')
+    await medir(page, 'primeiro uso passo 2 celular')
+    for (const grupo of await page.getByRole('radiogroup').all()) await grupo.getByRole('radio').nth(1).tap()
+    await botao(/^Continuar:/).tap()
+    await etapa('Régua')
+    await medir(page, 'primeiro uso passo 3 celular')
+    await botao('Começar a estudar').tap()
+    await esperarApp(page)
+
+    const outro = await abrirNavegador(viewport, true, false)
+    await outro.getByRole('button', { name: `Entrar como ${bruno.nome}` }).tap({ timeout: 30_000 })
+    await outro.getByRole('heading', { name: 'O DelogoCon está aberto em outro aparelho' }).waitFor({ timeout: 30_000 })
+    await medir(outro, 'outro aparelho celular')
   })
 
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {

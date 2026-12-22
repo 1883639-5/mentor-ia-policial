@@ -52,7 +52,7 @@ export default function DadosEstragados({ perfil, salvoEm, faltaEnviar, aoTentar
       <b>{nome}</b>
       {salvoEm && <p className="m-0 text-[15px] text-pretty text-mu">Há uma cópia na nuvem de {quandoFoi(salvoEm, new Date().toISOString())}.</p>}
       {salvoEm && faltaEnviar && (
-        <p className="m-0 w-full rounded bg-al-bg px-3 py-2.5 text-[13px] text-al-tx">O que você fez neste computador e ainda não tinha chegado à nuvem se perde ao trazer a cópia.</p>
+        <p className="m-0 w-full rounded bg-al-bg px-3 py-2.5 text-[13px] text-al-tx">O que você fez neste aparelho e ainda não tinha chegado à nuvem se perde ao trazer a cópia.</p>
       )}
       {janela === null && aviso}
       <div className="flex w-[280px] max-w-full flex-col gap-2">

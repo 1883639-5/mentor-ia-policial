@@ -20,6 +20,7 @@ const montar = (js: string, html = '<script src="/assets/index-Ab12.js"></script
   writeFileSync(join(pasta, 'manifest.webmanifest'), MANIFESTO)
   mkdirSync(join(pasta, 'icones'), { recursive: true })
   writeFileSync(join(pasta, 'icones', 'icone-512.png'), 'png')
+  writeFileSync(join(pasta, 'icones', 'icone-180.png'), 'png')
 }
 
 describe('problemasDoPacote', () => {
@@ -44,6 +45,12 @@ describe('problemasDoPacote', () => {
     montar('')
     rmSync(join(pasta, 'icones', 'icone-512.png'))
     expect(problemasDoPacote(pasta)).toEqual(['falta icones/icone-512.png'])
+  })
+
+  it('sem o ícone do iPhone', () => {
+    montar('')
+    rmSync(join(pasta, 'icones', 'icone-180.png'))
+    expect(problemasDoPacote(pasta)).toEqual(['falta icones/icone-180.png'])
   })
 
   it.each(['{}', '{"icons":[]}'])('o manifesto não traz ícones: %s', (manifesto) => {

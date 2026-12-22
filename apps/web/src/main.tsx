@@ -114,7 +114,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
 
 const registrar = (e: unknown): void => console.error(e)
 let app: AppAberto | null = null
-const APARELHO = esteAparelho(localStorage, navigator.userAgent)
+const APARELHO = esteAparelho(localStorage, navigator.userAgent, navigator.maxTouchPoints)
 
 // antes de qualquer espera: o convite de instalar chega uma vez, às vezes ainda na tela de entrar
 const instalacao = criarInstalacao(window)

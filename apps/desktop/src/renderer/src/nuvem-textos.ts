@@ -37,7 +37,7 @@ export function avisoDaNuvem({ fase, salvoEm }: EstadoDaNuvem, agora: string): A
     case 'enviando':
       return { icone: 'subindo', rotulo: 'Enviando…', frase: 'Enviando para a nuvem', ruim: false }
     case 'offline':
-      return { icone: 'sem', rotulo: 'Sem internet', frase: `Sem internet: o que você fez${depoisDe(salvoEm, agora)} está só neste computador`, ruim: true }
+      return { icone: 'sem', rotulo: 'Sem internet', frase: `Sem internet: o que você fez${depoisDe(salvoEm, agora)} está só neste aparelho`, ruim: true }
     case 'recusado':
       return { icone: 'sem', rotulo: 'Não enviou', frase: 'A nuvem não aceitou o envio. O app tenta de novo sozinho', ruim: true }
   }
@@ -59,7 +59,7 @@ export function situacaoDaNuvem({ fase, salvoEm }: EstadoDaNuvem, agora: string)
       return {
         icone: 'sem',
         titulo: 'Sem internet',
-        detalhe: `O que você fez${depoisDe(salvoEm, agora)} está só neste computador. Sobe sozinho quando a internet voltar.`,
+        detalhe: `O que você fez${depoisDe(salvoEm, agora)} está só neste aparelho. Sobe sozinho quando a internet voltar.`,
         ruim: true,
         tentar: true
       }
@@ -67,7 +67,7 @@ export function situacaoDaNuvem({ fase, salvoEm }: EstadoDaNuvem, agora: string)
       return {
         icone: 'sem',
         titulo: 'A nuvem não aceitou o envio',
-        detalhe: `O que você fez${depoisDe(salvoEm, agora)} está só neste computador. O app tenta de novo sozinho.`,
+        detalhe: `O que você fez${depoisDe(salvoEm, agora)} está só neste aparelho. O app tenta de novo sozinho.`,
         ruim: true,
         tentar: true
       }

@@ -576,7 +576,7 @@ try {
     await salvar(page)
     note = (await novoNavegador()).page
     await entrarComo(note, 'Bruno Exemplo')
-    await titulo(note, 'O DelogoCon está aberto em outro computador')
+    await titulo(note, 'O DelogoCon está aberto em outro aparelho')
     await capturar(note, '11-outro-computador').catch(() => undefined)
     await botao(note, 'Usar aqui')
     await esperarApp(note)
@@ -585,7 +585,7 @@ try {
 
   await parada('nuvem: o primeiro computador, de volta à aba, mostra que o app passou para outro', async () => {
     await aba(page, 'visible')
-    await titulo(page, 'O DelogoCon passou para outro computador')
+    await titulo(page, 'O DelogoCon passou para outro aparelho')
     await page.screenshot({ path: join(capturas, '11-passou.png') })
   })
 
@@ -606,7 +606,7 @@ try {
     await salvar(page)
     await comRede(note)
     await aba(note, 'visible')
-    await titulo(note, 'O DelogoCon passou para outro computador')
+    await titulo(note, 'O DelogoCon passou para outro aparelho')
     await botao(note, 'Usar aqui')
     await titulo(note, 'Qual dos dois vale?')
     await capturar(note, '11-qual-vale').catch(() => undefined)
@@ -617,7 +617,7 @@ try {
       afirmar(lidas.join() === String(so), `o lado "${valor}" mostra as baterias ${lidas.join() || 'nenhuma'}`)
     }
     await note.locator('input[value="aqui"]').check()
-    await botao(note, 'Continuar com este computador')
+    await botao(note, 'Continuar com este aparelho')
     await esperarApp(note)
     afirmar((await baterias(note)) === '9,11,12', `depois de escolher este computador: ${await baterias(note)}`)
     await menu(note, 'Configurações')
@@ -663,7 +663,7 @@ try {
     await note.context().close()
     // o primeiro computador volta a ser o que grava
     await aba(page, 'visible')
-    await titulo(page, 'O DelogoCon passou para outro computador')
+    await titulo(page, 'O DelogoCon passou para outro aparelho')
     await botao(page, 'Usar aqui')
     await esperarApp(page)
     afirmar((await baterias(page)) === '9,11,13,15', `o primeiro computador ficou com ${await baterias(page)}`)
@@ -761,7 +761,7 @@ try {
     await grupo('Liberadas', 2)
     const limpo = (await novoNavegador()).page
     await entrarComo(limpo, 'Bruno Exemplo')
-    const outro = limpo.getByRole('heading', { name: 'O DelogoCon está aberto em outro computador' })
+    const outro = limpo.getByRole('heading', { name: 'O DelogoCon está aberto em outro aparelho' })
     await outro.or(limpo.locator('nav[aria-label="Navegação principal"]')).first().waitFor({ timeout: 30_000 })
     if (await outro.isVisible()) await botao(limpo, 'Usar aqui')
     await esperarApp(limpo)

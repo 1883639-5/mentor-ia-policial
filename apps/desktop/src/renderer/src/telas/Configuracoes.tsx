@@ -240,7 +240,7 @@ function CartaoConta({ nome, email }: { nome: string; email: string }) {
       </p>
       {nuvem && <SituacaoNaNuvem estado={nuvem} agora={agora} />}
       {nuvem?.guardada && <CopiaGuardada guardada={nuvem.guardada} concurso={`${atual.sigla} · ${atual.cargo}`} />}
-      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros são apagados deste computador e continuam na nuvem. Eles voltam quando você entrar com esta conta.</p>
+      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros são apagados deste aparelho e continuam na nuvem. Eles voltam quando você entrar com esta conta.</p>
       <Botao
         className="self-start"
         disabled={saindo}
@@ -257,7 +257,7 @@ function CartaoConta({ nome, email }: { nome: string; email: string }) {
       {naoEnviou && (
         <Modal titulo="Ainda falta enviar" largura={560} onFechar={desistir}>
           <p className="m-0">Não consegui enviar para a nuvem o que você fez{depoisDe(nuvem?.salvoEm ?? null, agora)}.</p>
-          <p className="m-0 text-mu">Se sair agora, os seus registros ficam neste computador e sobem na próxima vez que você entrar aqui com esta conta. Em computador emprestado, é melhor esperar a internet.</p>
+          <p className="m-0 text-mu">Se sair agora, os seus registros ficam neste aparelho e sobem na próxima vez que você entrar aqui com esta conta. Em aparelho emprestado, é melhor esperar a internet.</p>
           <div className="flex flex-wrap justify-end gap-2">
             <Botao onClick={desistir}>Cancelar</Botao>
             <Botao onClick={() => sair(true)}>Sair mesmo assim</Botao>

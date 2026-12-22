@@ -16,7 +16,8 @@ function problemasDoManifesto(pasta, arquivos) {
     return ['manifest.webmanifest não é um JSON válido']
   }
   if (!icones.length) return ['manifest.webmanifest não traz ícones']
-  return icones.map((i) => i.src.replace(/^\//, '')).filter((i) => !arquivos.includes(i)).map((i) => `falta ${i}`)
+  // o do iPhone não está no manifesto: quem o aponta é a página
+  return [...icones.map((i) => i.src.replace(/^\//, '')), 'icones/icone-180.png'].filter((i) => !arquivos.includes(i)).map((i) => `falta ${i}`)
 }
 
 /**
