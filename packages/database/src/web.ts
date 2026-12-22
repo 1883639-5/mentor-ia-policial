@@ -22,6 +22,7 @@ export * from './calendario'
 export * from './avaliacao'
 export * from './caderno-erros'
 export * from './bizu'
+export * from './comparar'
 // só os tipos: os canais descrevem as respostas do Windows, e tipo não vai para o código final
 export type { DocumentoIndexado, EntradaCaderno, EstadoIndice, ResultadoBusca } from './materiais'
 export type { Perfil } from './perfis'
