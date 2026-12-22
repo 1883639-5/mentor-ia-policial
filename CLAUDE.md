@@ -1,6 +1,6 @@
 # DelogoCon — regras para quem programa
 
-App desktop (Electron) de mentoria para concursos policiais, com um perfil por concurso (PF, PRF, PC-PR Delegado e PM-PR Cadete); antes se chamava PF Mentor OS e Mentor-IA Policial. **Leia `SPEC.md` antes de qualquer tarefa** e cite a seção que está implementando. Decisões técnicas e medições estão em `docs/decisoes.md`.
+App desktop (Electron) de mentoria para concursos policiais, com um perfil por concurso (PF, PRF, PC-PR Delegado e PM-PR Cadete); antes se chamava PF Mentor OS e Mentor-IA Policial. Há também a versão web (`apps/web`), que é a que evolui. **Leia `SPEC.md` antes de qualquer tarefa** e cite a seção que está implementando. Decisões técnicas e medições estão em `docs/decisoes.md`.
 
 ## Estrutura
 - `packages/core-engine`: regras de negócio puras (Seção 6 do SPEC). Sem I/O: nada de `fs`, `electron`, banco ou `Date.now()`; o "agora" e o fuso chegam por parâmetro.
@@ -9,6 +9,12 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - `apps/web`: o mesmo app no navegador (Vite). `src/worker` roda os canais sobre o SQLite WASM; `src/ponte.ts` é o `window.pf`. As telas são as de `apps/desktop/src/renderer` e leem `window.pf.recursos` para esconder o que é só do Windows.
 - `apps/desktop`: Electron. `src/main` (janela, IPC, backup), `src/preload` (ponte tipada), `src/renderer` (React + Tailwind v4).
 - `data/perfis/<id>/`: um concurso por pasta (`perfil.json`, `brasao.png`, `edital.json`). Edital é dado. Não invente tópicos: o seed vem do edital oficial revisado pelo usuário.
+
+## App do Windows: congelado na 0.11.0 (SPEC 1)
+- Novidade só na web. O Windows só recebe correção grave (perda de dados, app que não abre, falha de segurança), num ramo tirado de `v0.11.0`.
+- `apps/desktop` fica: as telas da web moram nela. `pnpm test` e `pnpm typecheck` continuam cobrindo tudo.
+- A fumaça do Windows é obrigatória só ao mexer em `src/main` ou `src/preload`, ou ao lançar correção.
+- As versões da web ficam em `apps/web/novidades.json` (as do Windows, em `apps/desktop/novidades.json`).
 
 ## Regras
 - Cada regra da Seção 6 é escrita **teste primeiro**. Os exemplos `EX-xx` do SPEC são testes com o mesmo nome no `describe`/`it`.

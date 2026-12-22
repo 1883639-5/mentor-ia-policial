@@ -1,0 +1,11 @@
+[
+  {
+    "versao": "1.0.0",
+    "data": null,
+    "itens": [
+      { "tipo": "novidade", "texto": "Instale o DelogoCon no computador pelo item Instalar app, no menu, ou em Configurações." },
+      { "tipo": "novidade", "texto": "Os seus registros ficam salvos na sua conta e abrem em qualquer computador." },
+      { "tipo": "novidade", "texto": "Entre com a sua conta Google." }
+    ]
+  }
+]

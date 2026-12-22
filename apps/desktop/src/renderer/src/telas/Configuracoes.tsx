@@ -6,6 +6,7 @@ import type { EstadoDaNuvem } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { ICONES_DA_NUVEM, useNuvem } from '../componentes/aviso-nuvem'
+import { CartaoInstalar } from '../componentes/instalacao'
 import { Modal } from '../componentes/modal'
 import { dataDaCopia, depoisDe, situacaoDaNuvem } from '../nuvem-textos'
 import { usePerfis } from '../perfil'
@@ -357,7 +358,12 @@ export function Configuracoes() {
 
       <div className="grid grid-cols-2 items-start gap-4">
         {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
-        {conta && <CartaoConta {...conta} />}
+        {conta && (
+          <div className="flex min-w-0 flex-col gap-4">
+            <CartaoConta {...conta} />
+            <CartaoInstalar />
+          </div>
+        )}
 
         {recursos().pastas && (
         <Cartao className="flex flex-col gap-5 p-5">

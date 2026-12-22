@@ -65,7 +65,7 @@ export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
       const dono = s.get(chaveDoDono(conta))
       dono.onsuccess = () => {
         if (dono.result === undefined || dono.result === eu) fn(s)
-        else cancelar(new Error('O DelogoCon foi aberto em outra aba.'))
+        else cancelar(new Error('O DelogoCon foi aberto em outra aba ou janela.'))
       }
       return dono
     })

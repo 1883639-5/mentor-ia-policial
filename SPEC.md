@@ -46,7 +46,9 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 7. fala com você pelo personagem **Inspetor Coruja**: avaliação do cronograma, recados no Briefing e notificações;
 8. permite pedir ao Claude Code (Haiku) os **5 relatórios** da mentoria.
 
-**Versão web (em andamento):** o mesmo app roda também no Chrome e no Edge, com os dados guardados no navegador (`docs/superpowers/specs/2026-12-21-app-no-navegador-design.md`). Uso por outras pessoas e sincronização em nuvem entram nas próximas etapas desse desenho; nada disso está publicado.
+**Versão web:** o mesmo app roda no Chrome e no Edge, com login, os dados guardados no navegador e na nuvem (6.27, 6.28) e, desde a etapa 4, instalável como programa (4.17). Desenhos em `docs/superpowers/specs/`, a partir de `2026-12-21-app-no-navegador-design.md`. **A web é o DelogoCon que evolui.**
+
+**App do Windows: congelado na 0.11.0** (decisão de 2026-12-22). Ele continua funcionando, e só recebe **correção grave**: perda de dados, app que não abre ou falha de segurança. Ela sai de um ramo tirado de `v0.11.0`, para não levar junto o que foi feito só para a web. A pasta `apps/desktop` fica, porque as telas da web moram nela.
 **Fora do escopo:** app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
 
 ### 1.1 Glossário
@@ -96,7 +98,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
 | IA | `pf-mentor-mcp` (stdio) + Claude Code, usado manualmente na pasta de mentoria | Relatórios, Bizus, rascunhos de flashcards |
 
-**Segundo caminho: o navegador** (com login, 6.27). `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta. No lugar de Materiais, o menu e o Ctrl 6 abrem a lista de **Bizus** (4.9).
+**Segundo caminho: o navegador** (com login, 6.27). `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta. No lugar de Materiais, o menu e o Ctrl 6 abrem a lista de **Bizus** (4.9). Para instalar (4.17), há o manifesto e os ícones em `apps/web/public`, `instalacao.ts` (o convite do navegador e a situação, lidos por `window.pf`) e `barra-da-janela.ts` (a cor da barra da janela). Não há service worker: abrir sem internet fica fora.
 
 **Por que `node:sqlite`:** é o mesmo que o Escritório de Agentes já usa (em `financas.js`); não precisa recompilar módulo nativo para o Electron.
 
@@ -241,6 +243,23 @@ Menu **Administração**, só para quem administra (`window.pf.recursos.administ
 - **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros da pessoa, nem no navegador dela nem na nuvem: liberada de novo, eles voltam (6.28). Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
 - **Dossiês:** um por concurso. Baixar a lista de tópicos, escolher o arquivo preenchido, conferir as mudanças (6.26), publicar e retirar do ar (com confirmação). Nada é gravado sem confirmação; publicar de novo substitui.
 - Gravação que falha nunca é mostrada como feita: recusa do servidor diz que nada mudou; sem resposta, diz que não se sabe se foi salvo.
+
+### 4.17 Instalar (só na web)
+O Chrome e o Edge instalam o app da web como programa: janela própria e ícone no menu Iniciar. É o mesmo site, com a mesma conta e os mesmos registros. Prévia: `docs/design/previas/instalar/`. No Windows (Electron) nada disso aparece.
+
+| Situação | Como o app sabe | Menu | Cartão **Instalar no computador**, em Configurações |
+|---|---|---|---|
+| Oferecida | O navegador mandou o convite | **Instalar app** | Explica o que muda e traz o botão **Instalar app** |
+| Sem convite, Chrome ou Edge | Nenhum convite até agora | — | O caminho pelo menu do navegador, e "se já instalou, abra pelo menu Iniciar" |
+| Outro navegador | Nome do navegador | — | "Para instalar, abra este endereço no Chrome ou no Edge" |
+| Acabou de instalar, e a aba continua | O navegador avisa que instalou | — | "Instalado. Abra pelo menu Iniciar ou pela área de trabalho" |
+| Na janela instalada | A página está em janela própria | — | "Você está no app instalado", e como desinstalar |
+
+- O item do menu fica acima de **Atualizações**; com a barra recolhida, só o ícone. Cada convite serve uma vez; quem cancela não vê aviso, e o item volta quando o navegador oferecer de novo.
+- A aba e a janela instalada são o mesmo navegador: só uma grava por vez ("**O DelogoCon já está aberto em outra aba ou janela**"). Instalar no Chrome e no Edge conta como dois computadores.
+- A barra da janela tem a cor da barra do app, no tema e na cor escolhidos.
+- Numa aba, Ctrl 1 a Ctrl 7 são do navegador; na janela instalada abrem as telas.
+- Para abrir ainda precisa de internet. Desinstala-se pelas Configurações do Windows, em Aplicativos, caminho que vale para o Chrome e para o Edge. Antes de desinstalar, esperar o **Salvo**: apagando também os dados do site, o que não subiu se perde.
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
@@ -921,6 +940,8 @@ Direção **Divisa** (a partir da 0.7.0; prévia em `docs/design/previas/redesig
 
 ## 9. IA e MCP
 
+> **Suspensa (2026-12-22).** A fase 5 nunca foi feita, e o desenho abaixo depende da API local do app do Windows, que está congelado. Se voltar, precisa de um desenho para a web.
+
 ### 9.1 Princípio
 A IA **escreve**; o app **decide**. Nada que mude nível, crie reforço ou altere a meta depende da IA. A IA lê métricas, busca trechos, escreve Bizus, relatórios e **rascunhos** de flashcards.
 
@@ -1017,6 +1038,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 - **Quem protege o quê na web:** quem decide é o Firebase, pelas regras de `apps/web/firestore.rules` (testadas no emulador, `pnpm regras:web`); a tela só mostra. O e-mail precisa estar verificado e o login ser do Google. Nenhuma chave, e-mail ou uid fica no repositório. A política de conteúdo libera só os endereços que o login e o Firestore usam. Limites que ficam: o bloqueio protege só o que está no Firebase (o código é aberto); um dossiê já recebido fica no navegador; mudar o relógio engana os 7 dias; quem usa o mesmo perfil do navegador consegue, com ferramentas técnicas, ler os dados de outra conta (o app separa as contas, mas não as criptografa).
 - **Limites da nuvem dos registros:** fechar o navegador logo depois de registrar pode não dar tempo de enviar (sobe na próxima abertura ali); fechar a aba não libera a vez na hora (até 10 minutos); dois navegadores no mesmo computador contam como dois computadores; os registros ficam no projeto do administrador, que pode vê-los pelo console; o plano grátis não tem cópia de segurança do Firestore, e a proteção é a cópia no computador e a da nuvem; limpar os dados do site apaga só o que ainda não tinha subido; relógio errado pode mostrar ou esconder o aviso de outro computador, sem perda; o tempo correndo no cronômetro fica no computador até ser registrado.
 - **Publicação da web:** Firebase Hosting, no projeto do login, com `pnpm publicar:web` (confere as regras do Firestore no ar, testa, constrói, confere o pacote, publica e confere o endereço). Se as regras no ar forem diferentes das de `apps/web/firestore.rules`, ele para antes de tudo e mostra o comando que as publica: o site novo com as regras antigas não salva nada na nuvem. A página não pode ser embutida em outra (`frame-ancestors 'none'`) e vale na hora; os arquivos de cada versão ficam guardados no navegador por 1 dia. Uma aba aberta durante a publicação continua na versão antiga; a parte que ela ainda não tinha carregado avisa para recarregar.
+- **Instalar (4.17):** o manifesto e os ícones vêm do próprio site, sem mudar a política de conteúdo. No Hosting, o manifesto vale na hora e os ícones ficam 1 dia, como os outros arquivos. `pnpm publicar:web` recusa pacote sem manifesto ou ícones e confere os dois no endereço publicado; só publica com a versão do topo de `apps/web/novidades.json` datada.
 - **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
 
 ---
@@ -1039,6 +1061,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — etapa 2** | Dossiê como arquivo; login com Google, liberação de pessoas e publicação de dossiês (4.16, 6.27). Plano do login: `docs/superpowers/plans/2026-12-21-web-etapa-2b-login.md`; roteiro: `docs/roteiro-firebase.md` | `EX-75…86` e as regras do Firestore passando; conferido no projeto real com duas contas |
 | **Web — etapa 3** | Registros de estudo na nuvem, um computador por vez (6.28). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md` | `EX-87…95` e as regras do Firestore passando; fumaça da web com dois computadores no Chrome e no Edge; conferido no projeto real em 2026-12-22, com a mesma conta em dois navegadores. No ar desde 2026-12-22 |
 | **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | No ar desde 2026-12-22. Entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
+| **Web — etapa 4** | Instalar o app (4.17) e congelar o do Windows na 0.11.0 (1). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-4-instalar.md` | Fumaça da web no Chrome e no Edge; conferido à mão no endereço publicado. **Implementada em 2026-12-22**, ainda não publicada |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

@@ -14,7 +14,14 @@
         ]
       },
       {
-        "regex": "^/assets/.*$",
+        "regex": "^/manifest\\.webmanifest$",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" }
+        ]
+      },
+      {
+        "regex": "^/(assets|icones)/.*$",
         "headers": [
           { "key": "Cache-Control", "value": "public, max-age=86400" },
           { "key": "X-Content-Type-Options", "value": "nosniff" }

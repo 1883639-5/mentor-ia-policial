@@ -3,7 +3,7 @@
 // Markdown enxuto: títulos (##), listas, **negrito** e "> " para um destaque.
 import type { Perfil } from '@pf/database'
 import type { Recursos } from '../../../shared/canais'
-import { NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
+import { CAMINHOS, DESINSTALAR, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
@@ -649,7 +649,29 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app.
 - Um dossiê que já chegou ao navegador continua nele, mesmo depois de um bloqueio.
 - O administrador pode ver os seus registros pelo console do Firebase, onde eles ficam guardados.
 - Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no computador até ser registrado.`,
-    veja: ['configuracoes']
+    veja: ['instalar', 'configuracoes']
+  },
+  {
+    id: 'instalar',
+    requer: 'conta',
+    grupo: 'Sistema',
+    titulo: 'Instalar no computador',
+    texto: `Instalado, o ${NOME_DO_APP} ganha janela própria e ícone no menu Iniciar. É o mesmo app, com a mesma conta e os mesmos registros, e na janela instalada Ctrl 1 a Ctrl 7 abrem as telas.
+
+## Como instalar
+- Quando o navegador oferece, clique em **Instalar app**, no pé do menu, ou em **Configurações**, na parte **Instalar no computador**, e confirme na janela do navegador.
+- Sem o botão, instale pelo menu do Chrome: ${CAMINHOS.Chrome.join(' › ')}
+- Ou pelo menu do Edge: ${CAMINHOS.Edge.join(' › ')}
+- Em outro navegador, abra este endereço no Chrome ou no Edge e entre com a mesma conta.
+
+## Bom saber
+- Para abrir, ainda precisa de internet.
+- A aba e a janela instalada não gravam ao mesmo tempo. Ao abrir a segunda, **Usar aqui** traz o app para ela.
+- Instalar no Chrome e também no Edge conta como dois computadores.
+
+## Desinstalar
+${DESINSTALAR} Antes, espere aparecer **Salvo** na barra do topo. Se você escolher apagar também os dados do site, o que não tinha subido se perde.`,
+    veja: ['conta-e-acesso', 'atalhos']
   },
   {
     id: 'administracao',
@@ -694,7 +716,9 @@ Há um dossiê por concurso, e publicar de novo substitui o anterior. Guarde o a
 | Ctrl S | Simulados |
 | Ctrl Shift L | Tema claro ou escuro |
 | Enter | Iniciar missão, no Briefing |
-| Esc | Fecha janelas e painéis |`,
+| Esc | Fecha janelas e painéis |${pastas ? '' : `
+
+Numa aba, Ctrl 1 a Ctrl 7 trocam de aba do navegador. No app instalado, eles abrem as telas.`}`,
     veja: []
   },
   {
