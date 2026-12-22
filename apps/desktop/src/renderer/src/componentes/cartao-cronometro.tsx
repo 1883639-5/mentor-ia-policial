@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react'
 import { avisoDoCronometroVisivel } from '../aviso-cronometro'
 import { decorridoMs, useEstado } from '../estado'
 import { horas, relogio } from '../formato'
+import { useFormato } from '../formato-tela'
 import { cx } from './ui'
 
 /** Canto inferior direito, em qualquer tela menos o Foco, enquanto o cronômetro corre. */
 export function CartaoCronometro() {
   const { crono, setCrono, tela, navegar, disciplinas } = useEstado()
-  const visivel = avisoDoCronometroVisivel(crono, tela)
+  // no celular o cartão cobriria a tela, e o tempo já está no alto
+  const visivel = useFormato() !== 'celular' && avisoDoCronometroVisivel(crono, tela)
   const [agora, setAgora] = useState(Date.now())
 
   useEffect(() => {
@@ -57,11 +59,11 @@ export function CartaoCronometro() {
             <div className={cx('h-full rounded-sm', passou ? 'bg-ok' : 'bg-gold')} style={{ width: `${alvo ? Math.min(100, (seg / alvo) * 100) : 0}%` }} />
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={pausar} className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-bd bg-transparent px-2.5 py-1 text-xs font-semibold text-tx hover:bg-hv">
+            <button type="button" onClick={pausar} className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-bd bg-transparent px-2.5 py-1 text-xs font-semibold text-tx hover:bg-hv toque:min-h-11">
               <Pause size={13} aria-hidden />
               Pausar
             </button>
-            <button type="button" onClick={() => navegar('foco')} className="flex-1 cursor-pointer rounded-lg border border-gold bg-gold px-2.5 py-1 text-xs font-bold text-sobre-gold hover:opacity-90">
+            <button type="button" onClick={() => navegar('foco')} className="flex-1 cursor-pointer rounded-lg border border-gold bg-gold px-2.5 py-1 text-xs font-bold text-sobre-gold hover:opacity-90 toque:min-h-11">
               Voltar ao Foco
             </button>
           </div>

@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
 import { afirmar, base, canal, concluirComeco, consoleErros, construirEmulador, encerrar, parada, pedidosDeFora, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { medirToque } from './medir-toque.mjs'
 import { semear } from './semear.mjs'
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'toque')
@@ -33,6 +34,11 @@ try {
     return page
   }
   const formato = (page) => page.evaluate(() => document.documentElement.dataset.formato)
+  /** Espera a animação de entrada antes de fotografar. */
+  const foto = async (page, nome) => {
+    await page.waitForTimeout(450)
+    await page.screenshot({ path: join(capturas, `${nome.replaceAll(' ', '-')}.png`) })
+  }
 
   const paginas = []
   for (const a of APARELHOS) {
@@ -48,6 +54,99 @@ try {
       await campo.waitFor()
       const letra = await campo.evaluate((e) => getComputedStyle(e).fontSize)
       afirmar(letra === '16px', `campo sem zoom: letra de ${letra}`)
+    })
+  }
+
+  const NAVEGACAO = 'nav[aria-label="Navegação principal"]'
+  const BARRA = {
+    celular: ['Hoje', 'Cronograma', 'Registrar', 'Painéis', 'Mais'],
+    tablet: ['Hoje', 'Cronograma', 'Cronômetro', 'Cards', 'Painéis', 'Registrar', 'Mais']
+  }
+  const nav = (page) => page.getByRole('navigation', { name: 'Navegação principal' })
+  const tocarNaBarra = (page, nome) => nav(page).getByRole('button', { name: nome, exact: true }).tap()
+  /** Pela barra ou pelo trilho; o que não está neles, pelo Mais. */
+  async function irPara(page, nome) {
+    if (await nav(page).getByRole('button', { name: nome, exact: true }).count()) return tocarNaBarra(page, nome)
+    await tocarNaBarra(page, 'Mais')
+    await page.locator('main').getByRole('button', { name: nome, exact: true }).tap()
+  }
+  const aceso = (page) => nav(page).locator('[aria-current="page"]').innerText().then((t) => t.trim())
+  const titulo = (page, nome) => page.locator('main').getByRole('heading', { name: nome, exact: true }).waitFor()
+  const folha = (page) => page.getByRole('dialog', { name: 'O que registrar?' })
+  async function alvos(page, onde) {
+    const { pequenos } = await page.evaluate(medirToque, { onde })
+    afirmar(pequenos.length === 0, `alvos pequenos em ${onde}: ${pequenos.join('; ')}`)
+  }
+  async function registrar(page, o) {
+    await tocarNaBarra(page, 'Registrar')
+    await folha(page).getByRole('button', { name: o }).tap()
+  }
+
+  for (const { nome, formato: f, page } of paginas) {
+    await parada(`${nome}: a navegação tem os itens certos e toda tela se alcança`, async () => {
+      await irPara(page, 'Hoje')
+      await titulo(page, 'Ordem do dia')
+      const itens = (await nav(page).getByRole('button').allInnerTexts()).map((t) => t.trim())
+      afirmar(itens.join() === BARRA[f].join(), `itens: ${itens.join(', ')}`)
+      afirmar((await aceso(page)) === 'Hoje', `aceso: ${await aceso(page)}`)
+      await irPara(page, 'Caderno de erros')
+      afirmar((await aceso(page)) === 'Mais', `no caderno, aceso: ${await aceso(page)}`)
+      await alvos(page, NAVEGACAO)
+      await alvos(page, '[data-barra-topo]')
+
+      await tocarNaBarra(page, 'Registrar')
+      await folha(page).waitFor()
+      await alvos(page, '[role=dialog]')
+      await foto(page, `registrar-${nome}`)
+      await folha(page).getByRole('button', { name: 'Bateria de questões' }).tap()
+      await titulo(page, 'Registrar bateria')
+      afirmar((await aceso(page)) === 'Registrar', `na bateria, aceso: ${await aceso(page)}`)
+      await registrar(page, 'Tempo de estudo')
+      await page.getByRole('dialog', { name: 'Registrar estudo manual' }).waitFor()
+      await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).tap()
+      await registrar(page, 'Placar de simulado')
+      await titulo(page, 'Lançar placar do simulado')
+      await irPara(page, 'Hoje')
+      await foto(page, `hoje-${nome}`)
+      await tocarNaBarra(page, 'Mais')
+      await titulo(page, 'Mais')
+      await alvos(page, 'main')
+      await foto(page, `mais-${nome}`)
+      await irPara(page, 'Hoje')
+    })
+
+    await parada(`${nome}: girar o aparelho não perde o que foi digitado, e o aviso não cobre a navegação`, async () => {
+      const antes = page.viewportSize()
+      await registrar(page, 'Bateria de questões')
+      await page.locator('#campo-C').fill('7')
+      await page.setViewportSize({ width: 844, height: 390 })
+      await page.waitForFunction(() => document.documentElement.dataset.formato === 'tablet')
+      // o celular deitado usa o trilho, que rola: Mais continua ao alcance
+      await nav(page).getByRole('button', { name: 'Mais', exact: true }).scrollIntoViewIfNeeded()
+      const mais = await nav(page).getByRole('button', { name: 'Mais', exact: true }).boundingBox()
+      afirmar(mais.y + mais.height <= 390, `Mais fora da tela deitada: ${JSON.stringify(mais)}`)
+      afirmar((await page.locator('#campo-C').inputValue()) === '7', 'deitado, o campo perdeu o que foi digitado')
+      await page.setViewportSize(antes)
+      await page.waitForFunction((f) => document.documentElement.dataset.formato === f, f)
+      afirmar((await page.locator('#campo-C').inputValue()) === '7', 'de volta, o campo perdeu o que foi digitado')
+
+      // o registro manual é uma janela: também não se perde ao girar
+      await registrar(page, 'Tempo de estudo')
+      const duracao = page.getByRole('dialog').locator('input[type=number]')
+      await duracao.fill('47')
+      await page.setViewportSize({ width: 844, height: 390 })
+      await page.waitForFunction(() => document.documentElement.dataset.formato === 'tablet')
+      await page.setViewportSize(antes)
+      afirmar((await duracao.inputValue()) === '47', 'o registro manual perdeu a duração ao girar')
+      await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).tap()
+
+      await page.getByRole('button', { name: 'Salvar bateria' }).tap()
+      const aviso = page.getByRole('status').filter({ hasText: 'salva' })
+      await aviso.waitFor()
+      await page.waitForTimeout(600) // o aviso entra deslizando
+      const [a, b] = [await aviso.boundingBox(), await nav(page).boundingBox()]
+      const limite = f === 'celular' ? b.y : antes.height
+      afirmar(a.y + a.height <= limite + 0.5 && a.x >= 0 && a.x + a.width <= antes.width, `aviso ${JSON.stringify(a)} passa de ${limite}`)
     })
   }
 

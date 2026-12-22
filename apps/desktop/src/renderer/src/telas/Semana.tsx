@@ -482,7 +482,7 @@ export function Semana() {
       )}
 
       {trava && (
-        <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded border border-al bg-al-bg px-4 py-3 shadow-sombra">
+        <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded border border-al bg-al-bg px-4 py-3 shadow-sombra toque:bottom-[calc(var(--pe)+12px)] celular:inset-x-3 celular:max-w-none celular:translate-x-0">
           <Lock size={20} className="flex-none text-al-tx" aria-hidden />
           <p className="m-0 text-sm leading-snug">
             <strong className="text-al-tx">Trava didática:</strong> {trava.replace(/^Trava didática:\s*/, '')}
