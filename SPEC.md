@@ -46,10 +46,10 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 7. fala com você pelo personagem **Inspetor Coruja**: avaliação do cronograma, recados no Briefing e notificações;
 8. permite pedir ao Claude Code (Haiku) os **5 relatórios** da mentoria.
 
-**Versão web:** o mesmo app roda no Chrome e no Edge, com login, os dados guardados no navegador e na nuvem (6.27, 6.28) e, desde a etapa 4, instalável como programa (4.17). Desenhos em `docs/superpowers/specs/`, a partir de `2026-12-21-app-no-navegador-design.md`. **A web é o DelogoCon que evolui.**
+**Versão web:** o mesmo app roda no Chrome e no Edge, com login, os dados guardados no navegador e na nuvem (6.27, 6.28) e, desde a etapa 4, instalável como programa (4.17) e, desde a etapa 5, ajustada ao celular e ao tablet (4.18). Desenhos em `docs/superpowers/specs/`, a partir de `2026-12-21-app-no-navegador-design.md`. **A web é o DelogoCon que evolui.**
 
 **App do Windows: congelado na 0.11.0** (decisão de 2026-12-22). Ele continua funcionando, e só recebe **correção grave**: perda de dados, app que não abre ou falha de segurança. Ela sai de um ramo tirado de `v0.11.0`, para não levar junto o que foi feito só para a web. A pasta `apps/desktop` fica, porque as telas da web moram nela.
-**Fora do escopo:** app de celular, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
+**Fora do escopo:** app em loja, integração com o Estudei, gabaritos e correção de simulados dentro do app, OCR de PDFs escaneados (por enquanto), redistribuição de material do Gran.
 
 ### 1.1 Glossário
 
@@ -254,12 +254,52 @@ O Chrome e o Edge instalam o app da web como programa: janela própria e ícone 
 | Outro navegador | Nome do navegador | — | "Para instalar, abra este endereço no Chrome ou no Edge" |
 | Acabou de instalar, e a aba continua | O navegador avisa que instalou | — | "Instalado. Abra pelo menu Iniciar ou pela área de trabalho" |
 | Na janela instalada | A página está em janela própria | — | "Você está no app instalado", e como desinstalar |
+| Android, com convite | O navegador mandou o convite | **Instalar app**, no Mais | O botão **Instalar app** |
+| Android, sem convite | O navegador se apresenta como Android | — | O caminho pelo menu do navegador: **Instalar app** ou **Adicionar à tela inicial** |
+| iPhone e iPad | O navegador se apresenta como iPhone ou iPad; o iPad que se diz Mac é reconhecido pelo toque | — | **Compartilhar** › **Adicionar à Tela de Início**, e entrar de novo no app instalado, depois do **Salvo** |
+
+- No celular e no tablet o cartão se chama **Instalar no aparelho** e fala em ícone na tela inicial. O iPhone usa o ícone próprio (`apple-touch-icon`).
 
 - O item do menu fica acima de **Atualizações**; com a barra recolhida, só o ícone. Cada convite serve uma vez; quem cancela não vê aviso, e o item volta quando o navegador oferecer de novo.
-- A aba e a janela instalada são o mesmo navegador: só uma grava por vez ("**O DelogoCon já está aberto em outra aba ou janela**"). Instalar no Chrome e no Edge conta como dois computadores.
+- A aba e a janela instalada são o mesmo navegador: só uma grava por vez ("**O DelogoCon já está aberto em outra aba ou janela**"). Instalar no Chrome e no Edge conta como dois aparelhos.
 - A barra da janela tem a cor da barra do app, no tema e na cor escolhidos.
 - Numa aba, Ctrl 1 a Ctrl 7 são do navegador; na janela instalada abrem as telas.
 - Para abrir ainda precisa de internet. Desinstala-se pelas Configurações do Windows, em Aplicativos, caminho que vale para o Chrome e para o Edge. Antes de desinstalar, esperar o **Salvo**: apagando também os dados do site, o que não subiu se perde.
+
+### 4.18 Celular e tablet (só na web)
+O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-5-celular.md`; prévia: `docs/design/previas/celular/`. No Windows (Electron) e no computador nada muda.
+
+| Formato | Quando | Navegação |
+|---|---|---|
+| Celular | Largura menor que 640 px | Barra embaixo: Hoje, Cronograma, **Registrar**, Painéis, Mais |
+| Tablet | 640 px ou mais, com o toque como ponteiro principal | Trilho do lado: Hoje, Cronograma, Cronômetro, Cards, Painéis, Registrar, Mais |
+| Computador | O resto | Como antes |
+
+- A página decide o formato e o escreve em `<html data-formato>`; as telas mudam só por `celular:`, `toque:` ou `useFormato()`. Nenhuma lê a largura por conta própria nem pergunta se é web.
+- Um tablet com teclado e trackpad conta como computador. O celular deitado usa a navegação do tablet.
+
+**Telas ajustadas**
+- **Hoje:** uma coluna.
+- **Cronograma:** na primeira vez abre em **Dia** no celular e no tablet em pé, e em **Semana** no tablet deitado; a visão escolhida é lembrada. No celular, a semana fica no alto da visão Dia, o Mês mostra pontos por dia e a Semana empilha os dias. Mudar um estudo de dia é por **Mover para**, sem arrastar.
+- **Registrar:** folha com Bateria de questões, Tempo de estudo e Placar de simulado.
+- **Cronômetro, Bateria, Simulado, Cards, Painéis e Avaliações:** disposição de toque. O que no computador só aparecia ao passar o mouse vira toque (os números do Padrão de erros e as semanas da Jornada).
+- **Janelas** (bloco, dia, registro) ocupam a tela inteira no celular.
+- **Entrada** (login, aguardando liberação, escolha de concurso, primeiro uso, "Aberto em outro aparelho"): ajustada.
+- **As outras telas** abrem pelo **Mais**, inteiras; o que é largo rola para o lado dentro do próprio quadro. O editor do Bizu não é ajustado, e a lista diz "Para editar, prefira o computador."
+
+**Toque**
+- Alvos de 44 px ou mais nas telas ajustadas (na Jornada, cada semana tem 44 px de altura e a largura que couber).
+- A página não rola para o lado; nada depende de passar o mouse ou de arrastar; as indicações de teclado somem.
+- As bordas do aparelho (entalhe e barra de gestos) são respeitadas, e o texto dos campos tem 16 px, para o iPhone não dar zoom.
+- O **voltar** do aparelho fecha o que está aberto por cima; numa tela, volta para Hoje. No computador o histórico não é mexido.
+
+**Entre aparelhos:** um por vez (6.28). Ao esconder o app, ele envia o que falta. O cronômetro conta pela hora do relógio, então a tela apagada não perde tempo; ele fica no aparelho onde começou.
+
+**Instalar:** 4.17.
+
+**Falta provar:** entrar com Google, instalar e bloquear a tela com o cronômetro correndo num Android e num iPhone ou iPad de verdade. Os testes automáticos só simulam o toque no Chrome e no Edge do computador.
+
+---
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
@@ -802,7 +842,7 @@ Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core
 - Falha de rede nunca é tratada como bloqueio, e bloqueio nunca é tratado como falha de rede.
 - O acesso é conferido ao abrir, ao voltar a internet e a cada **1 hora** com o app aberto (inclusive ao voltar para a aba).
 - Se o bloqueio, a remoção, a saída ou a troca de conta chegar com o app aberto, o app grava o que falta, fecha o banco e só então troca de tela. O texto que não gravar aparece na tela para copiar.
-- **Sair** envia o que falta e apaga deste computador os registros e as preferências da conta; eles voltam da nuvem ao entrar (6.28). Só apaga o que a nuvem confirmou. Bloqueio, remoção e troca de conta em outra aba fecham o app sem apagar nada.
+- **Sair** envia o que falta e apaga deste aparelho os registros e as preferências da conta; eles voltam da nuvem ao entrar (6.28). Só apaga o que a nuvem confirmou. Bloqueio, remoção e troca de conta em outra aba fecham o app sem apagar nada.
 - Cada conta tem os próprios bancos e preferências (`<uid>/...`). Os da etapa 1 (`local`) não passam para a conta e não são apagados.
 - Sem cadastro, o pedido só é criado quando a pessoa clica em "Entrar com Google".
 
@@ -814,28 +854,28 @@ Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core
 - **EX-86** Pendente aguarda.
 
 ### 6.28 Nuvem dos registros (só na web)
-Os registros de cada pessoa sobem para a conta dela no Firestore e descem em outro computador. Regra pura em `core-engine` (`nuvem.ts`): recebe o estado deste computador, o que está na nuvem e o "agora". Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`.
+Os registros de cada pessoa sobem para a conta dela no Firestore e descem em outro aparelho. Regra pura em `core-engine` (`nuvem.ts`): recebe o estado deste aparelho, o que está na nuvem e o "agora". Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`.
 
-**Ao abrir**, para cada concurso. O computador lembra a versão da nuvem de onde partiu (`base`) e se há mudança da pessoa por enviar:
+**Ao abrir**, para cada concurso. O aparelho lembra a versão da nuvem de onde partiu (`base`) e se há mudança da pessoa por enviar:
 
 | Situação | Resultado |
 |---|---|
 | Registros salvos por uma versão mais nova do app | **Há uma versão nova do app** (conferido antes de tudo) |
-| A nuvem é mais nova, e nada mudou aqui; ou este computador está vazio | Baixa |
-| Só este computador mudou, ou a nuvem foi apagada à mão | Envia |
+| A nuvem é mais nova, e nada mudou aqui; ou este aparelho está vazio | Baixa |
+| Só este aparelho mudou, ou a nuvem foi apagada à mão | Envia |
 | Nada mudou | Abre |
 | Os dois mudaram | **Qual dos dois vale?** |
 
 - Só conta como mudança o que a pessoa faz. O que o app faz sozinho ao abrir sobe junto com a próxima mudança dela.
 - Falha de rede nunca é tratada como nuvem vazia: com registros aqui, abre com eles; sem registros, **Não consegui buscar os seus registros**.
 
-**A vez.** A conta fica aberta em um computador por vez.
+**A vez.** A conta fica aberta em um aparelho por vez.
 
 | Situação | A vez |
 |---|---|
-| Ninguém está com ela, ou é deste computador | Livre |
-| De outro computador, com sinal há até **10 minutos** | Ocupada: **Aberto em outro computador**, com "Usar aqui" |
-| De outro computador, sem sinal há mais de 10 minutos | Livre |
+| Ninguém está com ela, ou é deste aparelho | Livre |
+| De outro aparelho, com sinal há até **10 minutos** | Ocupada: **Aberto em outro aparelho**, com "Usar aqui" |
+| De outro aparelho, sem sinal há mais de 10 minutos | Livre |
 
 Quem está com o app aberto renova a vez a cada **3 minutos**.
 
@@ -843,12 +883,12 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 
 **As cópias.** Cada concurso tem três conjuntos de partes na nuvem (`a`, `b`, `c`): um é o atual, outro é a cópia guardada, e o envio usa o que sobra. Só depois de tudo gravado o atual é trocado, se a versão ainda for a esperada. O lado não escolhido vira a cópia guardada, uma por concurso; voltar a ela troca as duas.
 
-**Na tela.** A barra do topo diz a situação (**Salvo**, **Falta enviar**, **Enviando…**, **Sem internet**, **Não enviou**), e o cartão **Conta** traz **Tentar agora** e a **Cópia guardada**. "Salvo" só aparece com o servidor confirmando. Quem perde a vez vê **O DelogoCon passou para outro computador**, com o que faltava enviar guardado no computador. Banco que não abre oferece **Trazer da nuvem**.
+**Na tela.** A barra do topo diz a situação (**Salvo**, **Falta enviar**, **Enviando…**, **Sem internet**, **Não enviou**), e o cartão **Conta** traz **Tentar agora** e a **Cópia guardada**. "Salvo" só aparece com o servidor confirmando. Quem perde a vez vê **O DelogoCon passou para outro aparelho**, com o que faltava enviar guardado no aparelho. Banco que não abre oferece **Trazer da nuvem**.
 
-**Sair** envia tudo e só então apaga deste computador. Sem confirmação em 30 segundos, avisa **Ainda falta enviar**, e **Sair mesmo assim** mantém os registros para subirem na próxima entrada. O tempo ainda por registrar no cronômetro nunca é apagado.
+**Sair** envia tudo e só então apaga deste aparelho. Sem confirmação em 30 segundos, avisa **Ainda falta enviar**, e **Sair mesmo assim** mantém os registros para subirem na próxima entrada. O tempo ainda por registrar no cronômetro nunca é apagado.
 
 - **EX-87** A nuvem é mais nova e nada mudou aqui: baixa.
-- **EX-88** Só este computador mudou: envia.
+- **EX-88** Só este aparelho mudou: envia.
 - **EX-89** Nada mudou: nada a fazer.
 - **EX-90** Os dois mudaram, ou o banco é de antes da nuvem: a pessoa escolhe.
 - **EX-91** Um lado vazio: baixa ou envia; banco recém-criado, sem mudança da pessoa, não sobe.
@@ -1034,9 +1074,9 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 - **Electron:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` no renderer; IPC com canais nomeados e validação dos dados (zod).
 - **Empacotamento:** `electron-builder`, instalador NSIS, atalho no menu Iniciar, ícone próprio, "iniciar com o Windows" opcional.
 - **Logs:** arquivo diário com rotação de 7 dias; nunca registrar conteúdo de material nem o token.
-- **Web:** testes dos repositórios também no SQLite WASM; teste de fumaça com Playwright no Chrome e no Edge (`pnpm --filter @pf/web fumaca`). A política de segurança da página não permite scripts de fora nem chamadas a outro endereço.
+- **Web:** testes dos repositórios também no SQLite WASM; teste de fumaça com Playwright no Chrome e no Edge (`pnpm --filter @pf/web fumaca`), e a do toque, com um celular e um tablet (em pé e deitado) simulados (`pnpm --filter @pf/web fumaca:toque`). A política de segurança da página não permite scripts de fora nem chamadas a outro endereço.
 - **Quem protege o quê na web:** quem decide é o Firebase, pelas regras de `apps/web/firestore.rules` (testadas no emulador, `pnpm regras:web`); a tela só mostra. O e-mail precisa estar verificado e o login ser do Google. Nenhuma chave, e-mail ou uid fica no repositório. A política de conteúdo libera só os endereços que o login e o Firestore usam. Limites que ficam: o bloqueio protege só o que está no Firebase (o código é aberto); um dossiê já recebido fica no navegador; mudar o relógio engana os 7 dias; quem usa o mesmo perfil do navegador consegue, com ferramentas técnicas, ler os dados de outra conta (o app separa as contas, mas não as criptografa).
-- **Limites da nuvem dos registros:** fechar o navegador logo depois de registrar pode não dar tempo de enviar (sobe na próxima abertura ali); fechar a aba não libera a vez na hora (até 10 minutos); dois navegadores no mesmo computador contam como dois computadores; os registros ficam no projeto do administrador, que pode vê-los pelo console; o plano grátis não tem cópia de segurança do Firestore, e a proteção é a cópia no computador e a da nuvem; limpar os dados do site apaga só o que ainda não tinha subido; relógio errado pode mostrar ou esconder o aviso de outro computador, sem perda; o tempo correndo no cronômetro fica no computador até ser registrado.
+- **Limites da nuvem dos registros:** fechar o navegador logo depois de registrar pode não dar tempo de enviar (sobe na próxima abertura ali); fechar a aba não libera a vez na hora (até 10 minutos); dois navegadores no mesmo computador contam como dois aparelhos; os registros ficam no projeto do administrador, que pode vê-los pelo console; o plano grátis não tem cópia de segurança do Firestore, e a proteção é a cópia no computador e a da nuvem; limpar os dados do site apaga só o que ainda não tinha subido; relógio errado pode mostrar ou esconder o aviso de outro computador, sem perda; o tempo correndo no cronômetro fica no computador até ser registrado.
 - **Publicação da web:** Firebase Hosting, no projeto do login, com `pnpm publicar:web` (confere as regras do Firestore no ar, testa, constrói, confere o pacote, publica e confere o endereço). Se as regras no ar forem diferentes das de `apps/web/firestore.rules`, ele para antes de tudo e mostra o comando que as publica: o site novo com as regras antigas não salva nada na nuvem. A página não pode ser embutida em outra (`frame-ancestors 'none'`) e vale na hora; os arquivos de cada versão ficam guardados no navegador por 1 dia. Uma aba aberta durante a publicação continua na versão antiga; a parte que ela ainda não tinha carregado avisa para recarregar.
 - **Instalar (4.17):** o manifesto e os ícones vêm do próprio site, sem mudar a política de conteúdo. No Hosting, o manifesto vale na hora e os ícones ficam 1 dia, como os outros arquivos. `pnpm publicar:web` recusa pacote sem manifesto ou ícones e confere os dois no endereço publicado; só publica com a versão do topo de `apps/web/novidades.json` datada.
 - **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
@@ -1062,6 +1102,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — etapa 3** | Registros de estudo na nuvem, um computador por vez (6.28). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md` | `EX-87…95` e as regras do Firestore passando; fumaça da web com dois computadores no Chrome e no Edge; conferido no projeto real em 2026-12-22, com a mesma conta em dois navegadores. No ar desde 2026-12-22 |
 | **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | No ar desde 2026-12-22. Entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
 | **Web — etapa 4** | Instalar o app (4.17) e congelar o do Windows na 0.11.0 (1). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-4-instalar.md` | Fumaça da web no Chrome e no Edge; conferido à mão no endereço publicado. **Implementada em 2026-12-22**, ainda não publicada |
+| **Web — etapa 5** | Celular e tablet (4.18). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-5-celular.md` | `fumaca:toque` no Chrome e no Edge; computador sem mudança; conferido à mão num Android e num iPhone ou iPad. **Implementada em 2026-12-22**, ainda não publicada nem provada em aparelho |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

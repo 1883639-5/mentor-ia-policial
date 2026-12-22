@@ -12,7 +12,7 @@ Até 10 pessoas usam o DelogoCon com a própria conta Google, no computador e no
 | 2. Login e administração | Entrar com Google; você libera, bloqueia ou remove |
 | 3. Nuvem | Salvar e abrir em outro aparelho |
 | 4. Publicar e instalar | Endereço no ar e botão "Instalar" |
-| 5. Celular (futura) | Prévia de design e telas responsivas |
+| 5. Celular e tablet | Prévia de design e telas responsivas (implementada em 2026-12-22; [desenho](2026-12-22-web-etapa-5-celular-design.md), SPEC 4.18) |
 
 **Objetivos**
 

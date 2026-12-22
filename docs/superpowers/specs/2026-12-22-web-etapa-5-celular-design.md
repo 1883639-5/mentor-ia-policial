@@ -1,6 +1,6 @@
 # Etapa 5 da versão web: celular e tablet
 
-Data: 2026-12-22. Situação: **aprovado em 2026-12-22**, com a prévia. Nada implementado.
+Data: 2026-12-22. Situação: **aprovado em 2026-12-22**, com a prévia, e implementado no mesmo dia (SPEC 4.18). Falta a prova em aparelho de verdade e a publicação.
 
 Fecha a etapa 5 do [desenho da etapa 1](2026-12-21-app-no-navegador-design.md). Prévia das telas: `docs/design/previas/celular/index.html`.
 
