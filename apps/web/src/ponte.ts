@@ -2,7 +2,7 @@
 import { juntarNovidades, lerNovidades } from '@pf/core-engine'
 import type { Documento } from '@pf/servicos'
 import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type EstadoDaInstalacao, type EstadoDaNuvem, type Recursos, type Resposta } from '@pf/servicos/canais'
-import novidades from '../../desktop/novidades.json'
+import novidades from '../novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
 import { imprimir } from './imprimir'

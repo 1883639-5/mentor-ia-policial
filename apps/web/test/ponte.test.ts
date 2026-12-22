@@ -1,7 +1,7 @@
 // A ponte entre a página e o Worker, com uma porta falsa no lugar dele.
 import { CANAIS, INTERNOS, type EstadoDaNuvem } from '@pf/servicos/canais'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import novidades from '../../desktop/novidades.json'
+import novidades from '../novidades.json'
 import { criarPonte } from '../src/ponte'
 
 type Pedido = { id: number; tipo: string; canal?: string; args?: unknown[] }
@@ -74,6 +74,7 @@ describe('chamadas', () => {
     expect(pedidos).toHaveLength(0)
     expect(r).toMatchObject({ ok: true, valor: { versaoAtual: novidades[0]!.versao, estado: { fase: 'em-dia', procuradoEm: null } } })
     expect(r.ok && r.valor.versoes.map((v) => v.versao)).toEqual(novidades.map((v) => v.versao))
+    expect(novidades.at(-1)!.versao).toBe('1.0.0') // a lista da web começa a própria contagem
   })
 
   it('diz o que a web não tem, e de quem é a conta', () => {
