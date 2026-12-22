@@ -1,6 +1,6 @@
 // Os canais comuns ao Windows e à web, com validação zod (SPEC 11). Toda resposta é { ok, valor } ou { ok: false, erro }.
 import { z } from 'zod'
-import { compararDossies, lerDossie, type LeituraDoDossie } from '@pf/core-engine'
+import { lerDossie } from '@pf/core-engine'
 import {
   adiarDispensaveis,
   adiarItem,
@@ -105,7 +105,8 @@ import {
   type Config
 } from '@pf/database/web'
 import { NIVEIS_MENTOR, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
-import { CANAIS, type Canal, type ConferenciaDoDossie, type Resposta, type Tratador, type Tratadores } from './canais'
+import { CANAIS, type Canal, type Resposta, type Tratador, type Tratadores } from './canais'
+import { conferirDossie } from './dossie'
 import type { Motor } from './motor'
 
 // as mensagens que o zod monta sozinho também aparecem na tela
@@ -449,15 +450,9 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
     await motor.mudou()
   })
-  const lerArquivo = (texto: unknown): LeituraDoDossie => lerDossie(z.string().parse(texto), concurso.id, concurso.edital)
-  lidar(CANAIS.dossieConferir, (texto): ConferenciaDoDossie => {
-    const r = lerArquivo(texto)
-    if (!r.ok) return r
-    const { dossie, semCorrespondencia, editalDiferente } = r
-    return { ok: true, topicos: dossie.topicos.length, semCorrespondencia, editalDiferente, mudancas: compararDossies(lerDossieGuardado(b)?.dossie ?? null, dossie, concurso.edital) }
-  })
+  lidar(CANAIS.dossieConferir, (texto) => conferirDossie(z.string().parse(texto), concurso, lerDossieGuardado(b)?.dossie ?? null))
   lidar(CANAIS.dossieGuardar, async (texto) => {
-    const r = lerArquivo(texto)
+    const r = lerDossie(z.string().parse(texto), concurso.id, concurso.edital)
     if (!r.ok) throw new Error(r.erros.join(' '))
     await guardarDossie(b, concurso.edital, r.dossie, agora())
     await motor.mudou()

@@ -1,5 +1,5 @@
 // A ponte entre a página e o Worker, com uma porta falsa no lugar dele.
-import { CANAIS } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS, type EstadoDaNuvem } from '@pf/servicos/canais'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import novidades from '../../desktop/novidades.json'
 import { criarPonte } from '../src/ponte'
@@ -9,13 +9,25 @@ type Pedido = { id: number; tipo: string; canal?: string; args?: unknown[] }
 let pedidos: Pedido[]
 let ouvintes: Record<string, (e: unknown) => void>
 let recarregar: ReturnType<typeof vi.fn<() => void>>
+let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
+const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
+const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined) }
 let ponte: ReturnType<typeof criarPonte>
+
+const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com', administrador: false }
+const nova = (administrador = false) =>
+  criarPonte(
+    { postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never,
+    { conta: { ...conta, administrador }, sair, nuvem, recarregar }
+  )
 
 beforeEach(() => {
   pedidos = []
   ouvintes = {}
   recarregar = vi.fn()
-  ponte = criarPonte({ postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never, recarregar)
+  sair = vi.fn(async () => true)
+  vi.clearAllMocks()
+  ponte = nova()
 })
 
 const chegar = (data: unknown): void => ouvintes['message']!({ data })
@@ -45,6 +57,17 @@ describe('chamadas', () => {
     expect(await r).toEqual({ ok: false, erro: 'quebrou' })
   })
 
+  it('entregarDossie devolve o que mudou e rejeita com a mensagem se não gravar', async () => {
+    const publicado = { arquivo: '{}', publicadoEm: '2026-12-10T12:00:00.000Z' }
+    const a = ponte.entregarDossie('prf', publicado)
+    expect(pedidos[0]).toMatchObject({ tipo: 'chamar', canal: INTERNOS.dossie, args: ['prf', publicado] })
+    responder(pedidos[0]!, { ok: true, valor: { mudou: true } })
+    expect(await a).toEqual({ mudou: true })
+    const b = ponte.entregarDossie('prf', null)
+    responder(pedidos[1]!, { ok: false, erro: 'o espaço acabou' })
+    await expect(b).rejects.toThrow('o espaço acabou')
+  })
+
   it('atualizacaoLer responde na página, com a versão do topo das novidades', async () => {
     const r = await ponte.api.atualizacaoLer()
     expect(pedidos).toHaveLength(0)
@@ -52,8 +75,49 @@ describe('chamadas', () => {
     expect(r.ok && r.valor.versoes.map((v) => v.versao)).toEqual(novidades.map((v) => v.versao))
   })
 
-  it('diz o que a web não tem', () => {
-    expect(ponte.api.recursos).toEqual({ materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, prefixoLocal: 'local/' })
+  it('diz o que a web não tem, e de quem é a conta', () => {
+    expect(ponte.api.recursos).toEqual({
+      materiais: false,
+      pastas: false,
+      abrirArquivo: false,
+      atualizacao: false,
+      fechaJanela: false,
+      importarDossie: false,
+      nuvem: true,
+      conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
+      administracao: false,
+      prefixoLocal: 'uid-1/'
+    })
+    expect(nova(true).api.recursos.administracao).toBe(true)
+  })
+
+  it('contaSair sai sem passar pelo Worker', async () => {
+    expect(await ponte.api.contaSair()).toEqual({ ok: true, valor: { saiu: true } })
+    expect(sair).toHaveBeenCalledWith(false)
+    sair.mockResolvedValueOnce(false)
+    expect(await ponte.api.contaSair()).toEqual({ ok: true, valor: { saiu: false } })
+    await ponte.api.contaSair(true)
+    expect(sair).toHaveBeenLastCalledWith(true)
+    expect(pedidos).toHaveLength(0)
+    sair.mockRejectedValueOnce(new Error('não deu'))
+    expect(await ponte.api.contaSair()).toEqual({ ok: false, erro: 'não deu' })
+  })
+})
+
+describe('nuvem', () => {
+  it('as telas leem e acompanham o estado, sem passar pelo Worker', () => {
+    const fn = (): void => undefined
+    expect(ponte.api.nuvemLer()).toEqual(SALVO)
+    ponte.api.aoMudarNuvem(fn)
+    expect(nuvem.aoMudar).toHaveBeenCalledWith(fn)
+    expect(pedidos).toHaveLength(0)
+  })
+
+  it('enviar e voltar à cópia respondem como os canais, com a mensagem do erro', async () => {
+    expect(await ponte.api.nuvemEnviar()).toEqual({ ok: true, valor: null })
+    expect(await ponte.api.nuvemVoltarCopia()).toEqual({ ok: true, valor: null })
+    nuvem.voltarCopia.mockRejectedValueOnce(new Error('sem rede'))
+    expect(await ponte.api.nuvemVoltarCopia()).toEqual({ ok: false, erro: 'sem rede' })
   })
 })
 
@@ -75,10 +139,14 @@ describe('perfilTrocar', () => {
 })
 
 describe('abertura', () => {
-  it('iniciar devolve o estado e leva o pedido de tomar a vez', async () => {
-    const r = ponte.iniciar(true)
-    expect(pedidos[0]).toMatchObject({ tipo: 'iniciar', args: [true] })
-    responder(pedidos[0]!, { fase: 'pronto' })
+  it('pegar leva a conta e o pedido de tomar a aba; iniciar vem depois e devolve o estado', async () => {
+    const vez = ponte.pegar(true)
+    expect(pedidos[0]).toMatchObject({ tipo: 'pegar', args: ['uid-1', true] })
+    responder(pedidos[0]!, 'outra-aba')
+    expect(await vez).toBe('outra-aba')
+    const r = ponte.iniciar()
+    expect(pedidos[1]).toMatchObject({ tipo: 'iniciar', args: [] })
+    responder(pedidos[1]!, { fase: 'pronto' })
     expect(await r).toEqual({ fase: 'pronto' })
   })
 
@@ -88,8 +156,8 @@ describe('abertura', () => {
     await expect(r).rejects.toThrow('o espaço acabou')
   })
 
-  it('Worker que não carrega rejeita iniciar, em vez de esperar para sempre', async () => {
-    const r = ponte.iniciar()
+  it('Worker que não carrega rejeita pegar, em vez de esperar para sempre', async () => {
+    const r = ponte.pegar(false)
     ouvintes['error']!({})
     await expect(r).rejects.toThrow('Não consegui carregar o app')
   })
@@ -105,6 +173,33 @@ describe('abertura', () => {
     for (const p of pedidos) chegar({ id: p.id })
     await Promise.all(todas)
   })
+})
+
+it('o que é da nuvem vai ao Worker com os argumentos na ordem, e a resposta volta', async () => {
+  const partes = [new Uint8Array([1])]
+  const copia = { sha256: 'abc', versao: 3 }
+  const todas = [
+    ponte.estados(),
+    ponte.exportar('prf'),
+    ponte.enviado('prf', 3, 7),
+    ponte.receber('prf', partes, copia),
+    ponte.comparar('prf', partes, 'abc'),
+    ponte.trazerDeNovo('prf'),
+    ponte.escolherUltimo('prf'),
+    ponte.esquecer()
+  ]
+  expect(pedidos.map((p) => [p.tipo, p.args])).toEqual([
+    ['estados', []],
+    ['exportar', ['prf']],
+    ['enviado', ['prf', 3, 7]],
+    ['receber', ['prf', partes, copia]],
+    ['comparar', ['prf', partes, 'abc']],
+    ['trazerDeNovo', ['prf']],
+    ['escolherUltimo', ['prf']],
+    ['esquecer', []]
+  ])
+  pedidos.forEach((p, i) => responder(p, i))
+  expect(await Promise.all(todas as Promise<unknown>[])).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
 })
 
 it('aoMudarMotor devolve a função que cancela', () => {
@@ -126,6 +221,10 @@ it('pedido e perda da vez chegam à página, cada um a quem ouve', () => {
   expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 0, 0])
   chegar({ aviso: 'perdeu' })
   expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 1, 0])
+  const mudou = vi.fn()
+  ponte.quando('mudou', mudou)
+  chegar({ aviso: 'mudou' })
+  expect(mudou).toHaveBeenCalledTimes(1)
 })
 
 it('ociosa só resolve sem chamadas pendentes por 50 ms', async () => {

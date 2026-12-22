@@ -1,0 +1,517 @@
+// A página com o app de uma conta: a ordem de abrir, de perder a vez e de sair, com ponte e sincronizador falsos.
+import type { EstadoLocal } from '@pf/core-engine'
+import type { EstadoDaNuvem } from '@pf/servicos/canais'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { criarAppAberto, type AppAberto, type TelaDoApp } from '../src/nuvem/app-aberto'
+import { PerdeuAVez } from '../src/nuvem/registros'
+import type { Abertura, OpcoesDoSincronizador, Sincronizador } from '../src/nuvem/sincronizador'
+import type { Aviso, NuvemDaPagina, Ponte } from '../src/ponte'
+import type { EstadoInicial } from '../src/worker/sessao'
+
+const UID = 'uid-1'
+const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
+const VEZ = { aparelho: 'note', nome: 'Edge no Windows', desde: '2026-12-22T17:00:00.000Z', vistoEm: '2026-12-22T17:00:00.000Z' }
+const LADO = { alteradoEm: null, so: { estudos: [], flashcards: 0, erros: 0, bizus: [] } }
+const LIMPO: EstadoLocal = { base: 1, sujo: false, alteradoEm: null, mudancas: 0, guardarAnterior: false, enviando: null }
+
+/** tudo o que importa a ordem, na ordem */
+let passos: string[]
+let telas: TelaDoApp[]
+let aba: 'minha' | 'outra-aba'
+let abertura: () => Promise<Abertura>
+let inicial: EstadoInicial
+let locais: Record<string, EstadoLocal>
+let naoGrava: string[]
+let enviarTudo: () => Promise<boolean>
+let tudoNaNuvem: boolean
+let salvoNaNuvem: string | null
+let conferir: () => Promise<'segue' | 'reabrir'>
+let escolher: () => Promise<void>
+let encerrar: () => Promise<void>
+let liberar: () => Promise<void>
+let memoria: Map<string, string>
+let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
+let avisos: Partial<Record<Aviso['aviso'], () => void>>
+let doSinc: Pick<OpcoesDoSincronizador, 'aoMudar' | 'aoPerderAVez' | 'aoReabrir'>
+let nuvem: NuvemDaPagina
+let app: AppAberto
+
+const anotar = (p: string): void => void passos.push(p)
+const tela = (): TelaDoApp => telas.at(-1)!
+/** Deixa andar tudo o que não depende de relógio. */
+const assentar = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0)
+
+function criar(comServidor = true): AppAberto {
+  const ponte = {
+    api: { perfisLer: async () => ({ ok: true, valor: { ativo: 'pf' } }) },
+    pegar: async (tomar: boolean) => (anotar(`pegar aba${tomar ? ' tomando' : ''}`), aba),
+    iniciar: async () => (anotar('iniciar'), inicial),
+    acordar: async () => anotar('acordar'),
+    ociosa: async () => undefined,
+    encerrar: async () => (anotar('fechar banco'), encerrar()),
+    estados: async () => locais,
+    esquecer: async () => anotar('esquecer'),
+    quando: (aviso: Aviso['aviso'], fn: () => void) => ((avisos[aviso] = fn), () => undefined)
+  } as unknown as Ponte
+  const sincronizador: Sincronizador = {
+    preparar: async (o) => (anotar(`preparar${o.comServidor ? '' : ' sem servidor'}${o.tomar ? ' tomando' : ''}`), abertura()),
+    escolher: async (c, lado) => (anotar(`escolher ${c} ${lado}`), escolher()),
+    comecar: (c) => anotar(`comecar ${c}`),
+    mudou: () => anotar('mudou'),
+    enviarJa: async () => anotar('enviarJa'),
+    conferir: async () => (anotar('conferir'), conferir()),
+    enviarTudo: async () => (anotar('enviarTudo'), enviarTudo()),
+    tudoNaNuvem: async () => tudoNaNuvem,
+    voltarCopia: async (c) => anotar(`voltarCopia ${c}`),
+    parar: async (o) => (o.liberar ? (anotar('liberar a vez'), liberar()) : undefined),
+    estado: () => SALVO,
+    salvoNaNuvem: () => salvoNaNuvem
+  }
+  return criarAppAberto({
+    uid: UID,
+    comServidor,
+    criarPonte: (n) => ((nuvem = n), ponte),
+    criarSincronizador: (o) => ((doSinc = o), sincronizador),
+    sincronizarDossie: async () => anotar('dossiê'),
+    gravarPendencias: async () => (anotar('gravar pendências'), naoGrava),
+    memoria: { get length() { return memoria.size }, key: (i) => [...memoria.keys()][i] ?? null, getItem: (k) => memoria.get(k) ?? null, removeItem: (k) => void memoria.delete(k) },
+    mostrar: (t) => {
+      telas.push(t)
+      anotar(`mostrar ${t.tela === 'nuvem' ? t.t.tela : t.tela}`)
+    },
+    sair,
+    encerrarWorker: () => anotar('encerrar Worker')
+  })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  passos = []
+  telas = []
+  aba = 'minha'
+  abertura = async () => ({ tipo: 'abrir' })
+  inicial = { fase: 'pronto' }
+  locais = { pf: LIMPO }
+  naoGrava = []
+  enviarTudo = async () => true
+  tudoNaNuvem = true
+  salvoNaNuvem = null
+  conferir = async () => 'segue'
+  escolher = async () => undefined
+  encerrar = async () => undefined
+  liberar = async () => undefined
+  memoria = new Map()
+  sair = vi.fn(async () => true)
+  avisos = {}
+  app = criar()
+})
+afterEach(() => vi.useRealTimers())
+
+async function aberto(): Promise<void> {
+  await app.abrir()
+  expect(tela().tela).toBe('app')
+  passos = []
+}
+/** Os botões da página da nuvem que está na tela. */
+function acoes() {
+  const t = tela()
+  if (t.tela !== 'nuvem') throw new Error(t.tela)
+  return t.acoes
+}
+
+describe('abrir', () => {
+  it('aba, nuvem, banco, relógios, dossiê e app, nesta ordem', async () => {
+    await app.abrir()
+    expect(passos).toEqual(['pegar aba', 'preparar', 'iniciar', 'comecar pf', 'dossiê', 'mostrar app'])
+  })
+
+  it('sem servidor, não espera o dossiê', async () => {
+    app = criar(false)
+    await app.abrir()
+    expect(passos).toEqual(['pegar aba', 'preparar sem servidor', 'iniciar', 'comecar pf', 'mostrar app'])
+  })
+
+  it('outra aba vem antes de outro computador; "Usar aqui" toma a aba e segue', async () => {
+    aba = 'outra-aba'
+    abertura = async () => ({ tipo: 'outro-computador', nome: 'Edge no Windows', salvoEm: null })
+    await app.abrir()
+    expect(passos).toEqual(['pegar aba', 'mostrar outra-aba'])
+    aba = 'minha'
+    const t = tela()
+    if (t.tela !== 'outra-aba') throw new Error(t.tela)
+    await t.usar()
+    expect(passos.slice(2)).toEqual(['pegar aba tomando', 'preparar', 'mostrar outro-computador'])
+  })
+
+  it('outro computador: "Usar aqui" toma a vez, "Conferir de novo" não', async () => {
+    abertura = async () => ({ tipo: 'outro-computador', nome: 'Edge no Windows', salvoEm: SALVO.salvoEm })
+    await app.abrir()
+    expect(tela()).toMatchObject({ t: { tela: 'outro-computador', nome: 'Edge no Windows', salvoEm: SALVO.salvoEm } })
+    passos = []
+    await acoes().conferir()
+    abertura = async () => ({ tipo: 'abrir' })
+    await acoes().usarAqui()
+    expect(passos.filter((p) => p.startsWith('preparar'))).toEqual(['preparar', 'preparar tomando'])
+    expect(tela().tela).toBe('app')
+  })
+
+  it('"Buscando" só em navegador sem banco, e só depois de 400 ms', async () => {
+    const demorar = (ms: number) => () => new Promise<Abertura>((ok) => setTimeout(() => ok({ tipo: 'abrir' }), ms))
+    abertura = demorar(1000)
+    let abrindo = app.abrir()
+    await vi.advanceTimersByTimeAsync(1000)
+    await abrindo
+    expect(passos).not.toContain('mostrar buscando')
+
+    locais = {}
+    app = criar()
+    abrindo = app.abrir()
+    await vi.advanceTimersByTimeAsync(399)
+    expect(passos).not.toContain('mostrar buscando')
+    await vi.advanceTimersByTimeAsync(601)
+    await abrindo
+    expect(passos).toContain('mostrar buscando')
+    expect(tela().tela).toBe('app')
+
+    passos = []
+    abertura = demorar(300)
+    app = criar()
+    abrindo = app.abrir()
+    await vi.advanceTimersByTimeAsync(3000)
+    await abrindo
+    expect(passos).not.toContain('mostrar buscando')
+  })
+
+  it('sem registros e sem resposta: tentar de novo pergunta ao servidor, mesmo tendo aberto sem ele', async () => {
+    abertura = async () => ({ tipo: 'sem-registros' })
+    app = criar(false)
+    await app.abrir()
+    expect(tela()).toMatchObject({ t: { tela: 'sem-registros' } })
+    passos = []
+    await acoes().conferir()
+    expect(passos).toEqual(['preparar', 'mostrar sem-registros'])
+    // a internet voltou: nem precisa clicar
+    passos = []
+    abertura = async () => ({ tipo: 'abrir' })
+    await app.confirmado()
+    expect(passos).toEqual(['preparar', 'iniciar', 'comecar pf', 'dossiê', 'mostrar app'])
+  })
+
+  it('dados estragados dizem se a nuvem tem a cópia e se algo daqui ficou sem enviar', async () => {
+    inicial = { fase: 'estragado', perfil: 'prf' }
+    salvoNaNuvem = SALVO.salvoEm
+    locais = { pf: LIMPO, prf: { ...LIMPO, sujo: true } }
+    await app.abrir()
+    expect(tela()).toEqual({ tela: 'estragado', perfil: 'prf', salvoEm: SALVO.salvoEm, faltaEnviar: true })
+  })
+
+  it('dados estragados e erro ao abrir têm as suas telas', async () => {
+    inicial = { fase: 'estragado', perfil: 'prf' }
+    await app.abrir()
+    expect(tela()).toEqual({ tela: 'estragado', perfil: 'prf', salvoEm: null, faltaEnviar: false })
+    abertura = async () => {
+      throw new Error('O banco não abriu.')
+    }
+    app = criar()
+    await app.abrir()
+    expect(tela()).toEqual({ tela: 'erro', mensagem: 'O banco não abriu.' })
+  })
+
+  it('fechar durante a abertura: o que estava a caminho não abre mais nada', async () => {
+    let responder = (_a: Abertura): void => undefined
+    abertura = () => new Promise((ok) => (responder = ok))
+    const abrindo = app.abrir()
+    await assentar()
+    await app.fechar()
+    responder({ tipo: 'abrir' })
+    await abrindo
+    expect(passos).not.toContain('iniciar')
+    expect(telas).toEqual([])
+  })
+})
+
+describe('qual dos dois vale', () => {
+  beforeEach(async () => {
+    abertura = async () => ({ tipo: 'escolher', concurso: 'prf', aqui: LADO, nuvem: LADO })
+    await app.abrir()
+    passos = []
+  })
+
+  it('escolher salva a escolha e prepara de novo', async () => {
+    abertura = async () => ({ tipo: 'abrir' })
+    await acoes().escolher('nuvem')
+    expect(passos.slice(0, 2)).toEqual(['escolher prf nuvem', 'preparar'])
+    expect(tela().tela).toBe('app')
+  })
+
+  it('escolha que falhou rejeita, e a pergunta continua na tela', async () => {
+    escolher = async () => {
+      throw new Error('sem rede')
+    }
+    await expect(acoes().escolher('aqui')).rejects.toThrow('sem rede')
+    expect(passos).toEqual(['escolher prf aqui'])
+  })
+
+  it('a vez passou para outro durante a pergunta: prepara de novo, e quem explica é a tela seguinte', async () => {
+    escolher = async () => {
+      throw new PerdeuAVez(VEZ)
+    }
+    abertura = async () => ({ tipo: 'outro-computador', nome: VEZ.nome, salvoEm: null })
+    await acoes().escolher('aqui')
+    expect(tela()).toMatchObject({ t: { tela: 'outro-computador' } })
+  })
+})
+
+describe('com o app aberto', () => {
+  beforeEach(aberto)
+
+  it('cada mudança da pessoa chega ao sincronizador', () => {
+    avisos.mudou!()
+    expect(passos).toEqual(['mudou'])
+  })
+
+  it('esconder a aba grava o que está na tela e envia já', async () => {
+    await app.escondeu()
+    expect(passos).toEqual(['gravar pendências', 'enviarJa'])
+  })
+
+  it('voltar à aba confere a nuvem antes de acordar o motor', async () => {
+    await app.voltou()
+    expect(passos).toEqual(['conferir', 'acordar'])
+  })
+
+  it('a nuvem mudou: grava as pendências, fecha o banco e prepara de novo, sem acordar', async () => {
+    conferir = async () => 'reabrir'
+    await app.voltou()
+    expect(passos).toEqual(['conferir', 'gravar pendências', 'mostrar nada', 'fechar banco', 'preparar', 'iniciar', 'comecar pf', 'dossiê', 'mostrar app'])
+  })
+
+  it('o sincronizador descobriu sozinho que a nuvem mudou: o mesmo', async () => {
+    doSinc.aoReabrir()
+    await assentar()
+    expect(passos.slice(0, 4)).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'preparar'])
+    expect(tela().tela).toBe('app')
+  })
+
+  it('perdeu a vez: grava antes de fechar, e o texto que não gravou aparece para copiar', async () => {
+    naoGrava = ['texto do Bizu']
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    expect(passos).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'mostrar passou'])
+    expect(tela()).toMatchObject({ t: { tela: 'passou', vez: VEZ, faltaEnviar: false, salvoEm: SALVO.salvoEm }, naoSalvos: ['texto do Bizu'] })
+    passos = []
+    await acoes().usarAqui()
+    expect(passos[0]).toBe('preparar tomando')
+  })
+
+  it('o que foi gravado só ao fechar também conta como faltando enviar', async () => {
+    encerrar = async () => void (locais = { pf: { ...LIMPO, sujo: true } })
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    expect(tela()).toMatchObject({ t: { tela: 'passou', faltaEnviar: true } })
+  })
+
+  it('outra aba pediu a vez: grava, fecha e avisa', async () => {
+    naoGrava = ['texto do Bizu']
+    avisos.pediram!()
+    await assentar()
+    expect(passos.slice(0, 3)).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco'])
+    expect(tela()).toMatchObject({ tela: 'outra-aba', naoSalvos: ['texto do Bizu'] })
+  })
+
+  it('outra aba tomou a vez sem esperar: não fecha o banco por aqui, só avisa', async () => {
+    avisos.perdeu!()
+    await assentar()
+    expect(passos).toEqual(['gravar pendências', 'mostrar outra-aba'])
+  })
+
+  it('outra aba pede enquanto a página da nuvem está na tela: cede na hora', async () => {
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    passos = []
+    avisos.pediram!()
+    await assentar()
+    expect(passos).toEqual(['fechar banco', 'mostrar outra-aba'])
+  })
+
+  it('perder a vez e a aba ao mesmo tempo termina no aviso da aba', async () => {
+    doSinc.aoPerderAVez(VEZ, false)
+    avisos.pediram!()
+    await assentar()
+    expect(tela().tela).toBe('outra-aba')
+    expect(passos).not.toContain('mostrar passou')
+  })
+
+  it('perder a vez durante a reabertura termina em "passou", sem abrir de novo', async () => {
+    doSinc.aoReabrir()
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    expect(tela()).toMatchObject({ t: { tela: 'passou' } })
+    expect(passos).not.toContain('iniciar')
+  })
+
+  it('duas ordens de reabrir juntas abrem uma vez só', async () => {
+    conferir = async () => 'reabrir'
+    await Promise.all([app.voltou(), app.voltou()])
+    expect(passos.filter((p) => p === 'iniciar')).toHaveLength(1)
+    expect(tela().tela).toBe('app')
+  })
+
+  it('o servidor confirmou depois: busca o dossiê', async () => {
+    await app.confirmado()
+    expect(passos).toEqual(['dossiê'])
+  })
+
+  it('as telas acompanham o estado da nuvem até cancelar', () => {
+    const vistos: string[] = []
+    const cancelar = nuvem.aoMudar((e) => void vistos.push(e.fase))
+    doSinc.aoMudar({ ...SALVO, fase: 'falta' })
+    cancelar()
+    doSinc.aoMudar(SALVO)
+    expect(vistos).toEqual(['falta'])
+    expect(nuvem.ler()).toEqual(SALVO)
+  })
+
+  it('voltar à cópia grava antes, troca e abre de novo', async () => {
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(passos.slice(0, 2)).toEqual(['gravar pendências', 'voltarCopia pf'])
+    expect(passos).toContain('fechar banco')
+    expect(tela().tela).toBe('app')
+  })
+
+  it('depois de voltar à cópia, o app que abre avisa uma vez', async () => {
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'pf voltou à cópia guardada.' })
+    doSinc.aoReabrir()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app' })
+  })
+
+  it('se a cópia não desceu, o aviso espera o app que já a tiver', async () => {
+    tudoNaNuvem = false
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app' })
+    tudoNaNuvem = true
+    doSinc.aoReabrir()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'pf voltou à cópia guardada.' })
+  })
+
+  it('voltar à cópia com texto que não grava rejeita, sem trocar', async () => {
+    naoGrava = ['texto do Bizu']
+    await expect(nuvem.voltarCopia()).rejects.toThrow('Bizu')
+    expect(passos).toEqual(['gravar pendências'])
+  })
+})
+
+describe('sair', () => {
+  beforeEach(aberto)
+
+  it('envia tudo, fecha, apaga daqui, libera a vez e encerra o Worker, nesta ordem', async () => {
+    expect(await app.prepararSaida()).toBe(true)
+    expect(passos).toEqual(['gravar pendências', 'enviarTudo'])
+    await app.fechar({ sair: true })
+    expect(passos.slice(2)).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'esquecer', 'liberar a vez', 'encerrar Worker'])
+  })
+
+  it('não conseguiu enviar: responde false, com o app na tela', async () => {
+    enviarTudo = async () => false
+    expect(await app.prepararSaida()).toBe(false)
+    expect(tela().tela).toBe('app')
+    enviarTudo = async () => {
+      throw new Error('o Worker falhou')
+    }
+    expect(await app.prepararSaida()).toBe(false)
+  })
+
+  it('texto que não gravou segura a saída', async () => {
+    naoGrava = ['texto do Bizu']
+    expect(await app.prepararSaida()).toBe(false)
+    expect(passos).not.toContain('enviarTudo')
+  })
+
+  it('espera o envio por até 30 segundos', async () => {
+    enviarTudo = () => new Promise(() => undefined)
+    let resposta: boolean | null = null
+    void app.prepararSaida().then((r) => (resposta = r))
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(resposta).toBeNull()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(resposta).toBe(false)
+  })
+
+  it('algo mudou entre o envio e o fechamento: sai sem apagar', async () => {
+    await app.prepararSaida()
+    tudoNaNuvem = false
+    await app.fechar({ sair: true })
+    expect(passos).not.toContain('esquecer')
+  })
+
+  it('bloqueio, remoção, troca de conta e "sair mesmo assim" fecham sem apagar', async () => {
+    memoria.set(`${UID}/pf.cronograma-visao.pf`, 'mes')
+    naoGrava = ['texto do Bizu']
+    expect(await app.fechar()).toEqual(['texto do Bizu'])
+    expect(passos).not.toContain('esquecer')
+    expect(memoria.size).toBe(1)
+    expect(passos.slice(-2)).toEqual(['liberar a vez', 'encerrar Worker'])
+  })
+
+  it('apagar limpa o que é da conta no navegador, menos cronômetro com tempo por registrar', async () => {
+    const crono = (v: object): string => JSON.stringify({ disciplinaId: '', acumuladoMs: 0, correndoDesde: null, ...v })
+    memoria = new Map([
+      [`${UID}/pf.cronograma-visao.pf`, 'mes'],
+      [`${UID}/pf.cronometro`, crono({ acumuladoMs: 60_000 })],
+      [`${UID}/pf.cronometro.prf`, crono({ correndoDesde: 1 })],
+      [`${UID}/pf.cronometro.pc-pr`, crono({})],
+      [`${UID}/pf.cronometro.pm-pr`, '{'],
+      ['uid-2/pf.cronograma-visao.pf', 'mes'],
+      ['delogocon/aparelho', 'casa']
+    ])
+    await app.prepararSaida()
+    await app.fechar({ sair: true })
+    expect([...memoria.keys()]).toEqual([`${UID}/pf.cronometro`, `${UID}/pf.cronometro.prf`, 'uid-2/pf.cronograma-visao.pf', 'delogocon/aparelho'])
+  })
+
+  it('banco que não fecha direito não impede a saída', async () => {
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await app.prepararSaida()
+    encerrar = async () => {
+      throw new Error('já fechou')
+    }
+    await app.fechar({ sair: true })
+    expect(passos.at(-1)).toBe('encerrar Worker')
+    erro.mockRestore()
+  })
+
+  it('a aba está com outra: fechar não apaga nem solta a vez, que é a mesma das duas', async () => {
+    avisos.perdeu!()
+    await assentar()
+    passos = []
+    await app.fechar({ sair: true })
+    expect(passos).toEqual(['encerrar Worker'])
+  })
+
+  it('soltar a vez sem rede não prende a saída', async () => {
+    liberar = () => new Promise(() => undefined)
+    const fechando = app.fechar()
+    await vi.advanceTimersByTimeAsync(3000)
+    await fechando
+    expect(passos.at(-1)).toBe('encerrar Worker')
+  })
+
+  it('pela página da nuvem: com tudo lá, apaga; faltando algo, sai do mesmo jeito, sem apagar', async () => {
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    await acoes().sair()
+    expect(sair).toHaveBeenLastCalledWith(false)
+    expect(await app.prepararSaida()).toBe(true)
+    tudoNaNuvem = false
+    await acoes().sair()
+    expect(sair).toHaveBeenLastCalledWith(true)
+    expect(await app.prepararSaida()).toBe(false)
+    expect(passos).not.toContain('enviarTudo')
+  })
+})

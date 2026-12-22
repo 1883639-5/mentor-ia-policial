@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function admin() {
+      return logado() && exists(/databases/$(database)/documents/administradores/$(request.auth.uid));
+    }
+    function liberada() {
+      return logado() && get(/databases/$(database)/documents/pessoas/$(request.auth.uid)).data.situacao == 'liberada';
+    }
+
+    // Criado à mão no console: nenhuma regra deixa escrever aqui.
+    match /administradores/{uid} {
+      allow get: if logado() && request.auth.uid == uid;
+    }
+
+    match /pessoas/{uid} {
+      allow get: if (logado() && request.auth.uid == uid) || admin();
+      allow list: if admin();
+      allow create: if logado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nome', 'email', 'situacao', 'pedidoEm'])
+        && request.resource.data.keys().hasAll(['nome', 'email', 'situacao', 'pedidoEm'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() >= 1 && request.resource.data.nome.size() <= 100
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.situacao == 'pendente'
+        && request.resource.data.pedidoEm == request.time;
+      allow update: if admin() && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['situacao', 'decididoEm'])
+        && request.resource.data.situacao in ['liberada', 'bloqueada']
+        && request.resource.data.decididoEm == request.time;
+      allow delete: if admin() && request.auth.uid != uid;
+    }
+
+    match /dossies/{concurso} {
+      allow get: if liberada() || admin();
+      allow create, update: if admin()
+        && concurso.matches('^[a-z0-9-]{1,40}$')
+        && request.resource.data.keys().hasOnly(['arquivo', 'publicadoEm'])
+        && request.resource.data.keys().hasAll(['arquivo', 'publicadoEm'])
+        && request.resource.data.arquivo is string
+        && request.resource.data.arquivo.toUtf8().size() <= 921600
+        && request.resource.data.publicadoEm == request.time;
+      allow delete: if admin();
+    }
+
+    // Registros de estudo (SPEC 6.28): só da própria pessoa. Quem administra não lê os dos outros, e ninguém apaga pelo app.
+    match /registros/{uid} {
+      function dona() {
+        return logado() && request.auth.uid == uid && (liberada() || admin());
+      }
+      allow get: if dona();
+      allow create, update: if dona()
+        && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos'])
+        && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos']);
+
+      // só grava parte quem está com a vez: um computador que a perdeu não estraga o envio do outro.
+      // E só no conjunto livre: nada cai por cima da cópia atual nem da guardada
+      match /partes/{parte} {
+        function podeGravar(registro, nome, aparelho) {
+          let concurso = parte.replace('-[abc]-[0-9]+$', '');
+          let conjunto = nome[nome.size() - 2];
+          return aparelho == registro.vez.aparelho
+            && (!(concurso in registro.concursos)
+              || (registro.concursos[concurso].atual.conjunto != conjunto
+                && (registro.concursos[concurso].guardada == null || registro.concursos[concurso].guardada.conjunto != conjunto)));
+        }
+        allow get: if dona();
+        allow create, update: if dona()
+          && parte.matches('^[a-z0-9-]{1,40}-[abc]-(1?[0-9])$')
+          && request.resource.data.keys().hasOnly(['dados', 'aparelho'])
+          && request.resource.data.dados is bytes
+          && request.resource.data.dados.size() <= 921600
+          && podeGravar(get(/databases/$(database)/documents/registros/$(uid)).data, parte.split('-'), request.resource.data.aparelho);
+      }
+    }
+  }
+}

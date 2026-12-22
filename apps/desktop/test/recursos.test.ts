@@ -7,8 +7,8 @@ import { artigosDaAjuda, artigosDisponiveis } from '../src/renderer/src/ajuda/ar
 import { itensNav } from '../src/renderer/src/componentes/navegacao'
 import { chaveLocal, etapasDoComeco } from '../src/renderer/src/recursos'
 
-const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, prefixoLocal: '' }
-const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, prefixoLocal: 'local/' }
+const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, nuvem: false, conta: null, administracao: false, prefixoLocal: '' }
+const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, nuvem: true, conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' }, administracao: false, prefixoLocal: 'uid-1/' }
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -26,9 +26,9 @@ describe('chaveLocal', () => {
     vi.stubGlobal('window', { pf: { recursos: windows } })
     expect(chaveLocal('x')).toBe('x')
   })
-  it('na web ganha o prefixo local/', () => {
+  it('na web ganha o prefixo da conta', () => {
     vi.stubGlobal('window', { pf: { recursos: web } })
-    expect(chaveLocal('x')).toBe('local/x')
+    expect(chaveLocal('x')).toBe('uid-1/x')
   })
 })
 
@@ -57,6 +57,15 @@ describe('itensNav', () => {
   it('no Windows o item é Materiais', () => {
     expect(doMateriais(windows)).toMatchObject({ nome: 'Materiais', atalho: 'Ctrl 6' })
   })
+  it('para o administrador, Administração fica logo antes de Configurações, que continua por último', () => {
+    const ids = itensNav({ ...web, administracao: true }).map((i) => i.id)
+    expect(ids.slice(-2)).toEqual(['administracao', 'config'])
+    expect(itensNav({ ...web, administracao: true }).at(-2)!.nome).toBe('Administração')
+    expect(ids).toHaveLength(itensNav(web).length + 1)
+  })
+  it('sem ser administrador, o menu é o de hoje', () => {
+    for (const r of [web, windows]) expect(itensNav(r).map((i) => i.id)).not.toContain('administracao')
+  })
 })
 
 describe('Ajuda da web', () => {
@@ -66,9 +75,9 @@ describe('Ajuda da web', () => {
     const tudo = lista(web).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
     expect(tudo).not.toMatch(/pasta de (backup|materiais)|pasta escolhida|a pasta\b|\*\*Pastas\*\*|\bMateriais\b|\.docx|Google Drive/)
   })
-  it('diz que os dados ficam só no navegador, sem cópia', () => {
-    expect(texto(web, 'configuracoes')).toContain('só neste navegador')
-    expect(texto(web, 'configuracoes')).toContain('Não há cópia de segurança')
+  it('diz que os dados sobem para a conta, na nuvem', () => {
+    expect(texto(web, 'configuracoes')).toContain('sobe sozinho para a sua conta, na nuvem')
+    expect(texto(web, 'configuracoes')).not.toContain('Não há cópia de segurança')
   })
   it('numera o primeiro uso sem a etapa das pastas', () => {
     expect(texto(web, 'primeiro-uso').match(/^## .*$/gm)).toEqual(['## 1. Seu nível em cada matéria', '## 2. Tempo disponível por dia', '## 3. Régua'])
@@ -84,5 +93,18 @@ describe('Ajuda da web', () => {
     expect(texto(windows, 'atalhos')).toContain('| Ctrl 6 | Materiais |')
     expect(texto(windows, 'primeiro-uso')).toContain('## 4. Régua')
     expect(texto(windows, 'bizu')).toContain('**Materiais › Bizus**')
+  })
+})
+
+describe('Ajuda do acesso (6.27 e 4.16)', () => {
+  const ids = (r: Recursos) => artigosDisponiveis(artigosDaAjuda(pf as Perfil, r), r).map((a) => a.id)
+  it('no Windows, nem Conta e acesso nem Administração aparecem', () => {
+    expect(ids(windows)).not.toContain('conta-e-acesso')
+    expect(ids(windows)).not.toContain('administracao')
+  })
+  it('na web, Conta e acesso aparece e Administração só para quem administra', () => {
+    expect(ids(web)).toContain('conta-e-acesso')
+    expect(ids(web)).not.toContain('administracao')
+    expect(ids({ ...web, administracao: true })).toContain('administracao')
   })
 })

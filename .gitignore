@@ -1,6 +1,7 @@
 node_modules/
 out/
 dist/
+dist-*/
 release/
 *.db
 *.db-wal
@@ -18,3 +19,8 @@ docs/design/previas/avaliacao/a5-*.png
 .impeccable/
 .claude/
 .env*
+!.env.exemplo
+
+# Firebase: cache do CLI e o apelido do projeto real
+.firebase/
+.firebaserc

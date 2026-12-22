@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarDossie, compararDossies, fonteDoTopico, lerDossie, LIMITE_DOSSIE, type Dossie, type EditalDoDossie, type TopicoDoDossie } from '../src'
+import { abrirDossieGuardado, aplicarDossie, compararDossies, fonteDoTopico, lerDossie, LIMITE_DOSSIE, listaParaDossie, type Dossie, type EditalDoDossie, type TopicoDoDossie } from '../src'
 
 // SPEC 6.26 — o dossiê é um arquivo que a pessoa importa. Tudo aqui é inventado.
 
@@ -137,6 +137,14 @@ describe('SPEC 6.26 — ler o arquivo', () => {
   })
 })
 
+describe('SPEC 6.26 — abrir o guardado ou publicado', () => {
+  it('normaliza os tópicos e devolve igual o que já estava certo', () => {
+    expect(abrirDossieGuardado(JSON.stringify(base()))).toEqual(base())
+    const cru = { ...base(), topicos: [{ id: 'a1', incidencia: 'Média', documento: ' D ', pagina: 3 }] }
+    expect(abrirDossieGuardado(JSON.stringify(cru))?.topicos).toEqual([{ id: 'a1', incidencia: 'media', documento: 'D', pagina: '3' }])
+  })
+})
+
 describe('SPEC 6.26 — aplicar no edital', () => {
   it('escreve a fonte com o que houver', () => {
     expect(fonteDoTopico({ documento: 'D' })).toBe('D')
@@ -196,5 +204,41 @@ describe('SPEC 6.26 — comparar', () => {
     expect(compararDossies(null, base(), edital).novos.map((x) => x.id)).toEqual(['a1', 'b1'])
     const comItens: Dossie = { ...base(), itensPorMateria: { 'mat-a': 7, 'mat-b': 3, 'mat-c': 6 }, notaDoPeso: 'N' }
     expect(compararDossies(comItens, base(), edital).itens.map((i) => [i.antes, i.depois])).toEqual([[7, 5], [3, 5]])
+  })
+})
+
+describe('SPEC 6.26 — lista de tópicos para preencher', () => {
+  it('traz as matérias e um tópico por tópico do edital, na ordem, com os campos vazios', () => {
+    const vazio = { incidencia: '', documento: '', pagina: '', tema: '' }
+    // toEqual com o objeto inteiro: itensPorMateria e notaDoPeso não vêm na lista
+    expect(listaParaDossie('conc-x', edital)).toEqual({
+      formato: 'delogocon-dossie/1',
+      concurso: 'conc-x',
+      editalVersao: 'v1',
+      instrucao:
+        'Preencha incidencia (alta, media ou baixa) e documento em cada tópico que o material mostrar que cai; pagina e tema são opcionais. Não use dois-pontos seguidos de espaço em documento nem em pagina. Apague da lista os tópicos sem dado. Não mude id, formato, concurso nem editalVersao, e não invente tópicos. Se o material trouxer a quantidade de itens por matéria, acrescente itensPorMateria (um número por id de materias, fechando com a soma de cada bloco) e notaDoPeso, dizendo de onde veio. Responda só com o JSON.',
+      materias: [
+        { id: 'mat-a', nome: 'Matéria A', bloco: 'I', itens: 5 },
+        { id: 'mat-b', nome: 'Matéria B', bloco: 'I', itens: 5 },
+        { id: 'mat-c', nome: 'Matéria C', bloco: 'II', itens: 6 }
+      ],
+      topicos: [
+        { id: 'a1', materia: 'Matéria A', titulo: 'Tópico A1', ...vazio },
+        { id: 'a2', materia: 'Matéria A', titulo: 'Tópico A2', ...vazio },
+        { id: 'b1', materia: 'Matéria B', titulo: 'Tópico B1', ...vazio },
+        { id: 'c1', materia: 'Matéria C', titulo: 'Tópico C1', ...vazio }
+      ]
+    })
+  })
+
+  it('preenchida, sem os tópicos que ficaram sem dado, é aceita de volta', () => {
+    const lista = listaParaDossie('conc-x', edital) as { topicos: { id: string }[] }
+    const topicos = lista.topicos.filter((x) => x.id === 'a1').map((x) => ({ ...x, incidencia: 'alta', documento: 'Dossiê Exemplo' }))
+    expect(ler({ ...lista, topicos })).toEqual({
+      ok: true,
+      dossie: { ...base(), topicos: [{ id: 'a1', incidencia: 'alta', documento: 'Dossiê Exemplo' }] },
+      semCorrespondencia: [],
+      editalDiferente: false
+    })
   })
 })

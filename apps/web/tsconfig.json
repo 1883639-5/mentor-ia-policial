@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "jsx": "react-jsx" },
-  "include": ["src/**/*", "test/**/*", "vite.config.ts"]
+  "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "jsx": "react-jsx", "allowJs": true, "allowImportingTsExtensions": true },
+  "include": ["configuracao.ts", "politica.ts", "src/**/*", "test/**/*", "test-regras/**/*", "vite.config.ts", "vitest.regras.config.ts"]
 }

@@ -1,6 +1,7 @@
 // O que o main faz no Windows, dentro do Worker: concurso aberto, motor, canais e gravação (desenho da versão web, 4.1 e 4.2).
 // Tudo passa por uma fila só. Cada chamada ocupa a fila inteira: tratador, gravação, resposta.
-import { lerDossieGuardado, type Banco, type MotorSqlite, type Perfil } from '@pf/database/web'
+import { abrirDossieGuardado, FORMATO_DOSSIE } from '@pf/core-engine'
+import { guardarDossie, lerDossieGuardado, retirarDossie, type Banco, type MotorSqlite, type Perfil } from '@pf/database/web'
 import {
   CANAIS,
   CANAIS_DO_WINDOWS,
@@ -23,17 +24,22 @@ import {
   type Resposta,
   type Tratadores
 } from '@pf/servicos'
+import type { Publicado } from '../acesso/nuvem'
+import { carregarParte } from '../carregar'
 import type { Armazem } from './armazem'
+import { criarNuvemLocal, type NuvemLocal } from './nuvem-local'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
 
-export type EstadoInicial = { fase: 'pronto' } | { fase: 'outra-aba' } | { fase: 'estragado'; perfil: string }
+export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string }
 
-export type Sessao = {
+/** O que é da nuvem vale com o banco aberto ou fechado, salvo quando NuvemLocal diz o contrário. */
+export type Sessao = NuvemLocal & {
   /** Abre o último concurso usado. Rejeita com a mensagem para a pessoa se não der (sem espaço, por exemplo); dá para tentar de novo. */
   iniciar(): Promise<EstadoInicial>
   chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>
   /** A aba voltou à frente: o relógio pode ter ficado parado, então o motor roda agora. */
   acordar(): Promise<void>
+  /** Põe um concurso vazio no lugar; o que está na nuvem vira a cópia guardada no próximo envio. */
   recomecar(perfil: string): Promise<void>
   abrirOutro(perfil: string): Promise<void>
   /** Grava e fecha; `iniciar` abre de novo. */
@@ -46,12 +52,16 @@ export type OpcoesDaSessao = {
   conta: string
   armazem: Armazem
   motor: MotorSqlite
-  avisar(e: 'motor'): void
+  /** `mudou`: a pessoa mudou algo, e já está gravado neste navegador */
+  avisar(e: 'motor' | 'mudou'): void
   agora?(): string
 }
 
 const SO_NO_WINDOWS: ReadonlySet<string> = new Set([...CANAIS_DO_WINDOWS, CANAIS.atualizacaoProcurar, CANAIS.atualizacaoInstalar])
 const FORMATOS = Object.fromEntries(PERFIS.map((p) => [p.id, p.formato]))
+
+/** Gravam sozinhos, sem a pessoa pedir: não contam como mudança dela (SPEC 6.28). */
+const AUTOMATICOS: ReadonlySet<string> = new Set([CANAIS.desafiosLer, CANAIS.conquistasConferir, INTERNOS.dossie])
 
 type Internos = Record<string, (...args: unknown[]) => unknown>
 
@@ -68,7 +78,25 @@ function arquivosDeCards(v: unknown): ArquivoDeCards[] {
 }
 
 /** As fontes pesam: entram só na hora de exportar. */
-const fontesDoPdf = async (): Promise<string> => (await import('@pf/servicos/pdf-fontes')).FONTES_PDF
+const fontesDoPdf = async (): Promise<string> => (await carregarParte(() => import('@pf/servicos/pdf-fontes'))).FONTES_PDF
+
+/** Troca ou retira o dossiê do concurso aberto. O que não serve é ignorado, e o guardado continua. */
+async function receberDossie(banco: Banco, ativo: string, concurso: unknown, publicado: unknown): Promise<boolean> {
+  if (concurso !== ativo) return false
+  const edital = EDITAIS[ativo]!
+  const guardado = lerDossieGuardado(banco)
+  if (publicado === null) {
+    if (guardado) await retirarDossie(banco, edital)
+    return guardado !== null
+  }
+  const { arquivo, publicadoEm } = publicado as Partial<Publicado>
+  if (typeof arquivo !== 'string' || typeof publicadoEm !== 'string' || publicadoEm === guardado?.guardadoEm) return false
+  // e não lerDossie, que recusaria o arquivo inteiro se o edital deste app for mais novo que o de quem publicou
+  const dossie = abrirDossieGuardado(arquivo)
+  if (dossie?.formato !== FORMATO_DOSSIE || dossie.concurso !== ativo) return false
+  await guardarDossie(banco, edital, dossie, publicadoEm)
+  return true
+}
 
 function internosDoApp(banco: Banco, motor: Motor, ativo: string, agora: () => string): Internos {
   const perfil = (): Perfil => PERFIS.find((p) => p.id === ativo)!
@@ -80,6 +108,11 @@ function internosDoApp(banco: Banco, motor: Motor, ativo: string, agora: () => s
       await motor.mudou()
       // CSV sem matéria escolhida não entra: a tela diz o que fazer
       return r.map((x) => (x.disciplinaId || x.arquivo.toLowerCase().endsWith('.json') ? x : { ...x, erros: [AVISO_SEM_MATERIA] }))
+    },
+    [INTERNOS.dossie]: async (concurso, publicado) => {
+      const mudou = await receberDossie(banco, ativo, concurso, publicado)
+      if (mudou) await motor.mudou()
+      return { mudou }
     },
     [INTERNOS.bizu]: async (id, o) => documentoDoBizu(banco, perfil(), id, o, await fontesDoPdf()),
     [INTERNOS.erros]: async (d, t) => documentoDoCaderno(banco, perfil(), d, t, await fontesDoPdf(), agora())
@@ -99,6 +132,9 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
     return p
   }
 
+  const bancos = { conta, armazem, motor: sqlite, editais: EDITAIS, formatos: FORMATOS, agora }
+  const nuvem = criarNuvemLocal({ conta, armazem, motor: sqlite, concursos: Object.keys(EDITAIS), agora, emFila, aberto: () => aberto !== null })
+
   /** Motor e tratadores do banco ativo. Chamado de novo sempre que o banco ativo muda; o motor anterior para. */
   function ligar(g: GerenciadorWeb, cicloInicial: boolean): void {
     // não espera: quem chama está na fila, então nenhum ciclo do anterior está em andamento
@@ -112,7 +148,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       emFila: (fn) =>
         emFila(async () => {
           const r = await fn()
-          if (!perdida) await aberto?.g.salvar()
+          if (!perdida) await aberto?.g.salvar(false)
           return r
         }),
       agora,
@@ -156,18 +192,15 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
   }
 
   return {
+    ...nuvem,
+
     iniciar: () =>
       emFila(async (): Promise<EstadoInicial> => {
         if (aberto) return { fase: 'pronto' }
         perdida = false
         try {
           const g: GerenciadorWeb = await abrirGerenciadorWeb({
-            conta,
-            armazem,
-            motor: sqlite,
-            editais: EDITAIS,
-            formatos: FORMATOS,
-            agora,
+            ...bancos,
             // sem ciclo inicial: ele tentaria gravar logo depois de uma gravação falhar, e de novo a cada reabertura, sem parar
             aoReabrir: () => ligar(g, false)
           })
@@ -186,7 +219,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
         const r = await responder(() => tratar(tratadores, internos, canal, args))
         try {
           // mesmo com erro: o que o tratador chegou a mudar antes de falhar está no banco, como no Windows
-          await g.salvar()
+          if ((await g.salvar(!AUTOMATICOS.has(canal))) && !AUTOMATICOS.has(canal)) avisar('mudou')
         } catch (e) {
           return r.ok ? { ok: false, erro: (e as Error).message } : r
         }
@@ -197,16 +230,16 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       emFila(async () => {
         if (perdida) return
         await aberto?.motor.mudou()
-        await aberto?.g.salvar()
+        await aberto?.g.salvar(false)
       }),
 
-    recomecar: (perfil) => emFila(() => recomecarConcurso(armazem, conta, perfil)),
+    recomecar: (perfil) => emFila(() => recomecarConcurso(bancos, perfil)),
     abrirOutro: (perfil) => emFila(() => escolherConcurso(armazem, conta, perfil)),
 
     encerrar: () =>
       emFila(async () => {
         try {
-          if (!perdida) await aberto?.g.salvar()
+          if (!perdida) await aberto?.g.salvar(false)
         } finally {
           await fechar()
         }

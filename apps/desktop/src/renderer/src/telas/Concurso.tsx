@@ -163,7 +163,7 @@ function DoEdital({ r }: { r: ResumoConcurso }) {
 }
 
 export function Concurso() {
-  const { recarregar } = useEstado()
+  const { recarregar, versaoMotor } = useEstado()
   const [r, setR] = useState<ResumoConcurso | null>(null)
   const [erro, setErro] = useState('')
   const ler = useCallback(
@@ -173,7 +173,8 @@ export function Concurso() {
         .catch((e) => setErro((e as Error).message)),
     []
   )
-  useEffect(ler, [ler])
+  // na web, o dossiê publicado pode chegar com a página aberta
+  useEffect(ler, [ler, versaoMotor])
 
   if (erro) return <p role="alert" className="m-0 rounded-lg bg-al-bg px-3.5 py-2.5 text-[13px] text-al-tx">{erro}</p>
   if (!r) return <div aria-busy="true" />

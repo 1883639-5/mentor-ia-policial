@@ -1,13 +1,31 @@
-import type { ReactNode } from 'react'
-import { Cartao } from '../../../desktop/src/renderer/src/componentes/ui'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Cartao, cx } from '../../../desktop/src/renderer/src/componentes/ui'
+
+type Props = {
+  figura: ReactNode
+  titulo: ReactNode
+  /** o título é o nome do app, que não vai em maiúsculas */
+  marca?: boolean
+  /** leva o foco para o título ao montar: a tela trocou */
+  focar?: boolean
+  /** 760 px, para dois cartões lado a lado */
+  largo?: boolean
+  children: ReactNode
+}
 
 /** Um cartão no meio da página inteira, para quando o app não pode abrir. */
-export function PaginaDeAviso({ figura, titulo, children }: { figura: ReactNode; titulo: string; children: ReactNode }) {
+export function PaginaDeAviso({ figura, titulo, marca = false, focar = false, largo = false, children }: Props) {
+  const h1 = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focar) h1.current?.focus({ preventScroll: true })
+  }, [focar])
   return (
     <main className="flex h-full overflow-y-auto fundo-pontos p-8 text-tx">
-      <Cartao className="m-auto flex w-[520px] max-w-full flex-col items-center gap-4 px-8 py-9 text-center">
+      <Cartao className={cx('m-auto flex max-w-full flex-col items-center gap-4 px-8 py-9 text-center', largo ? 'w-[760px]' : 'w-[520px]')}>
         {figura}
-        <h1 className="m-0 font-titulo text-2xl text-balance">{titulo}</h1>
+        <h1 ref={h1} tabIndex={focar ? -1 : undefined} className={cx('m-0 text-balance', marca ? 'text-[28px] leading-tight' : 'font-titulo text-2xl')}>
+          {titulo}
+        </h1>
         {children}
       </Cartao>
     </main>

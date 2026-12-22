@@ -44,6 +44,7 @@ export function Paleta() {
         { id: 'historico', nome: 'Histórico', dica: 'lista, filtros e edição das baterias', atalho: 'Ctrl 7', acao: ir('historico') },
         { id: 'concurso', nome: 'Concurso', dica: 'banca, prova, peso das matérias e o que mais cai', acao: ir('concurso') },
         { id: 'edital', nome: 'Edital', dica: 'conclusão, níveis e Bizu', acao: ir('edital') },
+        ...(r.administracao ? [{ id: 'administracao', nome: 'Administração', dica: 'pessoas e dossiês', acao: ir('administracao') }] : []),
         { id: 'config', nome: 'Configurações', dica: r.pastas ? 'pastas, régua, backup' : 'régua e preferências', acao: ir('config') },
         { id: 'atualizacoes', nome: 'Atualizações', dica: r.atualizacao ? 'versão nova, o que mudou' : 'o que mudou', acao: ir('atualizacoes') }
       ]

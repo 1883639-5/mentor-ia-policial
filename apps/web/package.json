@@ -4,19 +4,24 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "firebase emulators:exec --project demo-delogocon --only auth,firestore \"node scripts/dev-emulador.mjs\"",
+    "dev:projeto": "vite --mode projeto",
     "build": "vite build",
     "preview": "vite preview",
-    "fumaca": "node scripts/fumaca-web.mjs",
-    "test": "vitest run",
+    "publicar": "node scripts/publicar.mjs",
+    "fumaca": "firebase emulators:exec --project demo-delogocon --only auth,firestore \"node scripts/fumaca-web.mjs\"",
+    "test": "vitest run --dir test",
+    "regras": "firebase emulators:exec --project demo-delogocon --only auth,firestore \"vitest run --config vitest.regras.config.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@pf/core-engine": "workspace:*",
     "@pf/database": "workspace:*",
-    "@pf/servicos": "workspace:*"
+    "@pf/servicos": "workspace:*",
+    "firebase": "13.5.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "^24.0.0",
@@ -24,6 +29,7 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "6.3.1",
     "fake-indexeddb": "6.2.9",
+    "firebase-tools": "15.40.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",

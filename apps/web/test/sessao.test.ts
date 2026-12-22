@@ -2,22 +2,24 @@
 import { carregarSqlite, type Config } from '@pf/database/web'
 import { CANAIS, CANAIS_DO_WINDOWS, INTERNOS, type PerfisVisao, type Resposta } from '@pf/servicos'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Armazem } from '../src/worker/armazem'
 import { criarSessao, type Sessao } from '../src/worker/sessao'
+import { armazemFalso } from './apoio/armazem-falso'
 
 const AGORA = '2026-12-14T13:00:00.000Z'
 const motor = await carregarSqlite()
 const semEspaco = () => new DOMException('sem espaço', 'QuotaExceededError')
 
 let guardado: Map<string, Uint8Array>
-let gravar: ReturnType<typeof vi.fn<Armazem['gravar']>>
-let avisar: ReturnType<typeof vi.fn<(e: 'motor') => void>>
+let armazem: ReturnType<typeof armazemFalso>
+let gravar: (typeof armazem)['gravar']
+let avisar: ReturnType<typeof vi.fn<(e: 'motor' | 'mudou') => void>>
 let agora: string
 const abertas: Sessao[] = []
 
 beforeEach(() => {
   guardado = new Map()
-  gravar = vi.fn(async (chave, dados) => void guardado.set(chave, dados.slice()))
+  armazem = armazemFalso(guardado)
+  gravar = armazem.gravar
   avisar = vi.fn()
   agora = AGORA
 })
@@ -28,7 +30,7 @@ afterEach(async () => {
 function criar(): Sessao {
   const s = criarSessao({
     conta: 'local',
-    armazem: { ler: async (chave) => guardado.get(chave)?.slice(), gravar, apagar: async (chave) => void guardado.delete(chave) },
+    armazem,
     motor,
     avisar,
     agora: () => agora
@@ -138,6 +140,106 @@ describe('canais', () => {
 
   it('antes de abrir, recusa em vez de esperar para sempre', async () => {
     expect(await criar().chamar(CANAIS.configLer, [])).toMatchObject({ ok: false })
+  })
+})
+
+describe('dossiê publicado (tarefa 6 da entrega B)', () => {
+  const PUBLICADO_EM = '2026-12-10T12:00:00.000Z'
+  type Topicos = { id: string; incidencia: string | null; incidenciaDossie: string | null; incidenciaUsuario: string | null }[]
+  const topicos = async (s: Sessao): Promise<Topicos> => (await valor<{ topicos: Topicos }[]>(s.chamar(CANAIS.editalProgresso, []))).flatMap((d) => d.topicos)
+  const temas = async (s: Sessao) => (await valor<{ incidencias: { temas: { tema: string }[] }[] }>(s.chamar(CANAIS.concursoLer, []))).incidencias.flatMap((i) => i.temas.map((t) => t.tema))
+  const itens = async (s: Sessao) => (await valor<{ blocos: { materias: { itens: number }[] }[] }>(s.chamar(CANAIS.concursoLer, []))).blocos.flatMap((b) => b.materias.map((m) => m.itens))
+  const arquivo = (id: string, tema = 'Tema exemplo', resto: object = {}) =>
+    JSON.stringify({ formato: 'delogocon-dossie/1', concurso: 'pf-agente', editalVersao: 'x', topicos: [{ id, incidencia: 'alta', documento: 'Dossiê Exemplo', tema }], ...resto })
+  const entregar = (s: Sessao, publicado: unknown, concurso = 'pf-agente') => valor<{ mudou: boolean }>(s.chamar(INTERNOS.dossie, [concurso, publicado]))
+
+  it('entra no banco com a data da publicação, avisa a tela e continua ao reabrir', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    avisar.mockClear()
+    expect(await entregar(s, { arquivo: arquivo(t!.id), publicadoEm: PUBLICADO_EM })).toEqual({ mudou: true })
+    expect(await temas(s)).toEqual(['Tema exemplo'])
+    expect(avisar).toHaveBeenCalledWith('motor')
+    const outra = await reabrir(s)
+    expect(await temas(outra)).toEqual(['Tema exemplo'])
+    // a data guardada é a da publicação: a mesma, depois de reabrir, não muda nada
+    expect(await entregar(outra, { arquivo: arquivo(t!.id), publicadoEm: PUBLICADO_EM })).toEqual({ mudou: false })
+  })
+
+  it('a mesma publicação não grava de novo; uma nova troca a anterior', async () => {
+    const s = await abrir()
+    const [a, b] = await topicos(s)
+    await entregar(s, { arquivo: arquivo(a!.id), publicadoEm: PUBLICADO_EM })
+    gravar.mockClear()
+    avisar.mockClear()
+    expect(await entregar(s, { arquivo: arquivo(a!.id), publicadoEm: PUBLICADO_EM })).toEqual({ mudou: false })
+    expect(gravar).not.toHaveBeenCalled()
+    expect(avisar).not.toHaveBeenCalled()
+    expect(await entregar(s, { arquivo: arquivo(b!.id, 'Outro tema'), publicadoEm: '2026-12-11T12:00:00.000Z' })).toEqual({ mudou: true })
+    expect(await temas(s)).toEqual(['Outro tema'])
+  })
+
+  it('retirado do ar, sai do banco; sem nenhum, nada muda', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    expect(await entregar(s, null)).toEqual({ mudou: false })
+    await entregar(s, { arquivo: arquivo(t!.id), publicadoEm: PUBLICADO_EM })
+    expect(await entregar(s, null)).toEqual({ mudou: true })
+    expect(await temas(s)).toEqual([])
+    expect((await topicos(s)).every((x) => x.incidenciaDossie === null)).toBe(true)
+  })
+
+  it('de outro concurso que não o aberto, nada muda', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    await entregar(s, { arquivo: arquivo(t!.id), publicadoEm: PUBLICADO_EM })
+    expect(await entregar(s, null, 'prf')).toEqual({ mudou: false })
+    expect(await temas(s)).toEqual(['Tema exemplo'])
+  })
+
+  it('arquivo estragado, de outro concurso ou sem data não derruba o guardado', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    await entregar(s, { arquivo: arquivo(t!.id), publicadoEm: PUBLICADO_EM })
+    const em = '2026-12-12T12:00:00.000Z'
+    for (const ruim of [
+      { arquivo: '{', publicadoEm: em },
+      { arquivo: arquivo(t!.id, 'X', { concurso: 'prf' }), publicadoEm: em },
+      { arquivo: arquivo(t!.id, 'X', { formato: 'outro/1' }), publicadoEm: em },
+      { arquivo: arquivo(t!.id, 'X') },
+      'texto'
+    ])
+      expect(await entregar(s, ruim), JSON.stringify(ruim)).toEqual({ mudou: false })
+    expect(await temas(s)).toEqual(['Tema exemplo'])
+  })
+
+  it('escrito à mão, com "Média" e página numérica, entra normalizado', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    const cru = arquivo(t!.id, 'X', { topicos: [{ id: t!.id, incidencia: 'Média', documento: ' Dossiê Exemplo ', pagina: 3 }] })
+    expect(await entregar(s, { arquivo: cru, publicadoEm: PUBLICADO_EM })).toEqual({ mudou: true })
+    expect((await topicos(s))[0]).toMatchObject({ incidencia: 'media', incidenciaDossie: 'media' })
+  })
+
+  it('feito para outro edital: a incidência entra, e os itens que não fecham ficam de fora', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    const antes = await itens(s)
+    const velho = arquivo(t!.id, 'Tema exemplo', { topicos: [{ id: t!.id, incidencia: 'alta', documento: 'Dossiê Exemplo', tema: 'Tema exemplo' }, { id: 'sumiu', incidencia: 'alta', documento: 'D' }], itensPorMateria: { portugues: 1 }, notaDoPeso: 'N' })
+    expect(await entregar(s, { arquivo: velho, publicadoEm: PUBLICADO_EM })).toEqual({ mudou: true })
+    expect(await temas(s)).toEqual(['Tema exemplo'])
+    expect(await itens(s)).toEqual(antes)
+  })
+
+  it('o ajuste da pessoa continua valendo mais', async () => {
+    const s = await abrir()
+    const [t] = await topicos(s)
+    await valor(s.chamar(CANAIS.incidenciaDefinir, [t!.id, 'baixa']))
+    const meu = async () => (await topicos(s))[0]
+    await entregar(s, { arquivo: arquivo(t!.id), publicadoEm: PUBLICADO_EM })
+    expect(await meu()).toMatchObject({ incidencia: 'baixa', incidenciaUsuario: 'baixa', incidenciaDossie: 'alta' })
+    await entregar(s, null)
+    expect(await meu()).toMatchObject({ incidencia: 'baixa', incidenciaUsuario: 'baixa', incidenciaDossie: null })
   })
 })
 

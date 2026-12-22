@@ -30,7 +30,38 @@ function Lista({ titulo, linhas, aberta }: { titulo: string; linhas: Linha[]; ab
   )
 }
 
-function Conferencia({ c }: { c: Extract<ConferenciaDoDossie, { ok: true }> }) {
+/** O nome do arquivo escolhido e, se ele serve, quantos tópicos traz. */
+export function ArquivoDoDossie({ nome, topicos }: { nome: string; topicos?: number }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded border border-bd bg-sf2 px-3 py-2.5 text-sm font-semibold">
+      <FileText size={16} className="flex-none text-mu" aria-hidden />
+      <span className="min-w-0 [overflow-wrap:anywhere]">{nome}</span>
+      {topicos !== undefined && (
+        <small className="num ml-auto flex-none text-xs font-normal text-mu">
+          {topicos} {topicos === 1 ? 'tópico' : 'tópicos'} com incidência
+        </small>
+      )}
+    </div>
+  )
+}
+
+export function ArquivoRecusado({ erros }: { erros: string[] }) {
+  return (
+    <div role="alert" className="rounded bg-al-bg px-3 py-2.5 text-[13px] text-al-tx">
+      <b>Este arquivo não pode ser usado. Nada foi mudado.</b>
+      <ul className="m-0 mt-1 max-h-[320px] list-disc overflow-y-auto p-0 py-0.5 pl-[18px]">
+        {erros.map((e) => (
+          <li key={e} className="[overflow-wrap:anywhere]">
+            {e}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** O que muda ao trocar o dossiê em uso pelo do arquivo. `rodape` diz de quem são os ajustes que continuam valendo. */
+export function Conferencia({ c, rodape = 'Os ajustes que você fez em Edital continuam valendo mais que o dossiê.' }: { c: Extract<ConferenciaDoDossie, { ok: true }>; rodape?: string }) {
   const { novos, alterados, retirados, itens } = c.mudancas
   const partes = resumoDasMudancas(c.mudancas)
   const listas: { titulo: string; linhas: Linha[] }[] = [
@@ -60,7 +91,7 @@ function Conferencia({ c }: { c: Extract<ConferenciaDoDossie, { ok: true }> }) {
           <Lista key={l.titulo} {...l} aberta={i === 0} />
         ))}
       </div>
-      <p className="m-0 text-[12.5px] text-mu">Os ajustes que você fez em Edital continuam valendo mais que o dossiê.</p>
+      <p className="m-0 text-[12.5px] text-mu">{rodape}</p>
     </>
   )
 }
@@ -115,31 +146,8 @@ export function ImportarDossie({ aoTerminar, aoFechar }: { aoTerminar(): void; a
   return (
     // cada arquivo abre uma janela nova: o foco do teclado volta para dentro dela
     <Modal key={escolhido.vez} titulo="Importar dossiê" onFechar={() => !ocupado && aoFechar()}>
-      {nome && (
-        <div className="flex items-center gap-2.5 rounded border border-bd bg-sf2 px-3 py-2.5 text-sm font-semibold">
-          <FileText size={16} className="flex-none text-mu" aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{nome}</span>
-          {c.ok && (
-            <small className="num ml-auto flex-none text-xs font-normal text-mu">
-              {c.topicos} {c.topicos === 1 ? 'tópico' : 'tópicos'} com incidência
-            </small>
-          )}
-        </div>
-      )}
-      {c.ok ? (
-        <Conferencia c={c} />
-      ) : (
-        <div role="alert" className="rounded bg-al-bg px-3 py-2.5 text-[13px] text-al-tx">
-          <b>Este arquivo não pode ser usado. Nada foi mudado.</b>
-          <ul className="m-0 mt-1 max-h-[320px] list-disc overflow-y-auto p-0 py-0.5 pl-[18px]">
-            {c.erros.map((e) => (
-              <li key={e} className="[overflow-wrap:anywhere]">
-                {e}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {nome && <ArquivoDoDossie nome={nome} {...(c.ok ? { topicos: c.topicos } : {})} />}
+      {c.ok ? <Conferencia c={c} /> : <ArquivoRecusado erros={c.erros} />}
       <div className="flex justify-end gap-2">
         <Botao disabled={ocupado} onClick={aoFechar}>
           {c.ok ? 'Cancelar' : 'Fechar'}

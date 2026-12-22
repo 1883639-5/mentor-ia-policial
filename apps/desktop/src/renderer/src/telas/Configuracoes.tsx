@@ -1,9 +1,14 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
 import { MENTORES, NIVEIS_MENTOR, paraIndice, paraOrdemDaTela, regrasDoReforco } from '@pf/core-engine'
-import { Check, FolderOpen } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, FolderOpen, LogOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import type { EstadoDaNuvem } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
+import { ICONES_DA_NUVEM, useNuvem } from '../componentes/aviso-nuvem'
+import { Modal } from '../componentes/modal'
+import { dataDaCopia, depoisDe, situacaoDaNuvem } from '../nuvem-textos'
+import { usePerfis } from '../perfil'
 import { Mentor } from '../componentes/mentor'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -117,6 +122,154 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
   )
 }
 
+/** A situação da nuvem, no cartão Conta (SPEC 6.28; prévia nuvem, 5a e 5b). */
+function SituacaoNaNuvem({ estado, agora }: { estado: EstadoDaNuvem; agora: string }) {
+  const { avisar } = useEstado()
+  const [tentando, setTentando] = useState(false)
+  const { icone, titulo, detalhe, ruim, tentar } = situacaoDaNuvem(estado, agora)
+  const Icone = ICONES_DA_NUVEM[icone]
+  const tentarAgora = () => {
+    setTentando(true)
+    void pf('nuvemEnviar')
+      .catch((e: unknown) => avisar('erro', (e as Error).message))
+      .finally(() => setTentando(false))
+  }
+  return (
+    <>
+      <p className={cx('num m-0 flex items-start gap-2.5 rounded border px-3.5 py-3', ruim ? 'border-al bg-al-bg' : 'border-bd bg-sf2')}>
+        <Icone size={18} strokeWidth={1.8} className={cx('mt-0.5 shrink-0', ruim ? 'text-al-tx' : 'text-gold-tx')} aria-hidden />
+        <span>
+          <b className={cx('block font-semibold', ruim && 'text-al-tx')}>{titulo}</b>
+          {detalhe && <span className={cx('block text-[13px]', ruim ? 'text-tx' : 'text-mu')}>{detalhe}</span>}
+        </span>
+      </p>
+      {tentar && (
+        <Botao tamanho="sm" className="self-start" disabled={tentando} onClick={tentarAgora}>
+          Tentar agora
+        </Botao>
+      )}
+    </>
+  )
+}
+
+/** O lado que não ficou valendo na última escolha (prévia nuvem, 5c e 5d). */
+function CopiaGuardada({ guardada, concurso }: { guardada: NonNullable<EstadoDaNuvem['guardada']>; concurso: string }) {
+  const { avisar } = useEstado()
+  const [confirmando, setConfirmando] = useState(false)
+  const [trocando, setTrocando] = useState(false)
+  const ate = dataDaCopia(guardada.alteradoEm)
+  const voltar = () => {
+    setTrocando(true)
+    // dando certo, o app fecha, abre de novo e avisa
+    void pf('nuvemVoltarCopia').catch((e: unknown) => {
+      avisar('erro', (e as Error).message)
+      setTrocando(false)
+      setConfirmando(false)
+    })
+  }
+  return (
+    <div className="num flex flex-col gap-1.5 border-t border-bd pt-3.5">
+      <h3 className="m-0 text-sm font-bold">Cópia guardada</h3>
+      <p className="m-0 text-[13px]">
+        O lado que não ficou valendo em {dataDaCopia(guardada.guardadaEm).dia}: <b>{guardada.nome}</b>, até {ate.dia}, às {ate.hora}.
+      </p>
+      <p className="m-0 text-[13px] text-mu">Vale só para {concurso}. A próxima escolha substitui esta cópia.</p>
+      <Botao tamanho="sm" className="mt-1 self-start" onClick={() => setConfirmando(true)}>
+        Voltar a esta cópia
+      </Botao>
+      {confirmando && (
+        <Modal titulo="Voltar a esta cópia?" largura={560} onFechar={() => !trocando && setConfirmando(false)}>
+          <p className="m-0">
+            {concurso} volta a ficar como estava em{' '}
+            <b>
+              {guardada.nome}, {ate.dia} às {ate.hora}
+            </b>
+            . O que você tem agora vira a cópia guardada, e dá para desfazer.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Botao disabled={trocando} onClick={() => setConfirmando(false)}>
+              Cancelar
+            </Botao>
+            <Botao variante="primario" disabled={trocando} onClick={voltar}>
+              Voltar a esta cópia
+            </Botao>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+/** Quem entrou, na web. No Windows não há conta. */
+function CartaoConta({ nome, email }: { nome: string; email: string }) {
+  const { avisar } = useEstado()
+  const { atual } = usePerfis()
+  const nuvem = useNuvem()
+  const agora = new Date().toISOString()
+  const [saindo, setSaindo] = useState(false)
+  const [naoEnviou, setNaoEnviou] = useState(false)
+  const botaoSair = useRef<HTMLButtonElement | null>(null)
+  // o botão estava desativado quando a janela abriu: ela não sabe para onde devolver o foco
+  const desistir = () => {
+    setNaoEnviou(false)
+    setTimeout(() => botaoSair.current?.focus())
+  }
+  const sair = (mesmoAssim: boolean) => {
+    setNaoEnviou(false)
+    setSaindo(true)
+    // dando certo, o app fecha e esta tela some
+    void pf('contaSair', mesmoAssim)
+      .then(({ saiu }) => {
+        setSaindo(saiu)
+        setNaoEnviou(!saiu)
+      })
+      .catch((e: unknown) => {
+        avisar('erro', (e as Error).message)
+        setSaindo(false)
+      })
+  }
+  return (
+    <Cartao aria-labelledby="titulo-conta" className="flex flex-col gap-4 p-5">
+      <h2 id="titulo-conta" className="m-0 font-titulo text-base font-bold">
+        Conta
+      </h2>
+      <p className="m-0 [overflow-wrap:anywhere]">
+        <b className="block text-base font-semibold">{nome}</b>
+        <span className="text-mu">{email}</span>
+      </p>
+      {nuvem && <SituacaoNaNuvem estado={nuvem} agora={agora} />}
+      {nuvem?.guardada && <CopiaGuardada guardada={nuvem.guardada} concurso={`${atual.sigla} · ${atual.cargo}`} />}
+      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros são apagados deste computador e continuam na nuvem. Eles voltam quando você entrar com esta conta.</p>
+      <Botao
+        className="self-start"
+        disabled={saindo}
+        onClick={(e) => {
+          botaoSair.current = e.currentTarget
+          sair(false)
+        }}
+      >
+        <LogOut size={14} aria-hidden /> {saindo ? 'Enviando antes de sair…' : 'Sair'}
+      </Botao>
+      <span role="status" className="sr-only">
+        {saindo ? 'Enviando antes de sair…' : ''}
+      </span>
+      {naoEnviou && (
+        <Modal titulo="Ainda falta enviar" largura={560} onFechar={desistir}>
+          <p className="m-0">Não consegui enviar para a nuvem o que você fez{depoisDe(nuvem?.salvoEm ?? null, agora)}.</p>
+          <p className="m-0 text-mu">Se sair agora, os seus registros ficam neste computador e sobem na próxima vez que você entrar aqui com esta conta. Em computador emprestado, é melhor esperar a internet.</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Botao onClick={desistir}>Cancelar</Botao>
+            <Botao onClick={() => sair(true)}>Sair mesmo assim</Botao>
+            <Botao variante="primario" onClick={() => sair(false)}>
+              Tentar de novo
+            </Botao>
+          </div>
+        </Modal>
+      )}
+    </Cartao>
+  )
+}
+
 export function Configuracoes() {
   const { config, salvarConfig, avisar, recarregar } = useEstado()
   const [minutos, setMinutos] = useState<number[] | null>(null)
@@ -129,6 +282,7 @@ export function Configuracoes() {
   }, [avisar])
 
   if (!config) return null
+  const { conta } = recursos()
 
   const pasta = async (chave: 'pastaMateriais' | 'pastaBackup' | 'pastaFlashcards' | 'pastaExportacao', titulo: string) => {
     try {
@@ -202,6 +356,9 @@ export function Configuracoes() {
       <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
 
       <div className="grid grid-cols-2 items-start gap-4">
+        {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
+        {conta && <CartaoConta {...conta} />}
+
         {recursos().pastas && (
         <Cartao className="flex flex-col gap-5 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Pastas</h2>

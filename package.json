@@ -5,11 +5,14 @@
   "scripts": {
     "dev": "pnpm --filter @pf/desktop dev",
     "dev:web": "pnpm --filter @pf/web dev",
+    "dev:web:projeto": "pnpm --filter @pf/web dev:projeto",
     "build": "pnpm --filter @pf/desktop build",
     "build:web": "pnpm --filter @pf/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "regras:web": "pnpm --filter @pf/web regras",
     "dist": "pnpm --filter @pf/desktop dist",
+    "publicar:web": "pnpm --filter @pf/web publicar",
     "lancar": "pnpm --filter @pf/desktop lancar"
   }
 }

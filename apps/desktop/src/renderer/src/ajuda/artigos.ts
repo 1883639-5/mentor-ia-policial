@@ -8,7 +8,7 @@ import { NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
 /** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' }
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -614,8 +614,66 @@ ${pastas ? `- **Pastas**: a de materiais, a de backup, a dos flashcards e a dos 
 - **Tempo disponível por dia**: os minutos de domingo a sábado, usados sempre que o cronograma é gerado.${pastas ? '' : `
 
 ## Onde ficam os seus dados
-Tudo o que você registra fica só neste navegador, neste computador. **Não há cópia de segurança**: se você limpar os dados do site, ou o navegador for removido, os registros se perdem. Em outro navegador ou aparelho, o app começa vazio.`}`,
+O que você registra fica neste navegador e sobe sozinho para a sua conta, na nuvem. Em outro computador, basta entrar com a mesma conta. A situação aparece na barra do topo: enquanto não disser **Salvo**, o que é novo está só aqui. Veja **Conta e acesso**.`}`,
     veja: ['primeiro-uso']
+  },
+  {
+    id: 'conta-e-acesso',
+    requer: 'conta',
+    grupo: 'Sistema',
+    titulo: 'Conta e acesso',
+    texto: `No navegador, você entra com a sua conta Google, e o administrador precisa liberar o seu acesso. Na primeira vez aparece **Aguardando liberação**: depois que o administrador liberar, clique em **Conferir de novo**.
+
+## Sair
+Em **Configurações**, na parte **Conta**, clique em **Sair**. O app envia o que falta e apaga os seus registros deste computador; eles continuam na nuvem e voltam quando você entrar com a mesma conta. Se não der para enviar, aparece **Ainda falta enviar**: **Sair mesmo assim** deixa os registros neste computador, e eles sobem na próxima vez que você entrar aqui. Em computador emprestado, espere a internet.
+
+## Os seus registros na nuvem
+O que você registra sobe sozinho, pouco depois. A barra do topo diz como está: **Salvo**, **Falta enviar**, **Enviando…**, **Sem internet** ou **Não enviou**. Em **Configurações**, na parte **Conta**, **Tentar agora** envia na hora. Antes de trocar de computador, espere aparecer **Salvo**.
+
+## Um computador por vez
+Só um computador grava por vez, para nada se perder. Ao abrir em outro, aparece **O DelogoCon está aberto em outro computador**, e **Usar aqui** traz o app para este. O que ficou para trás avisa que o app passou para outro computador.
+
+## Qual dos dois vale?
+Se os dois computadores mudaram sem um receber o que o outro fez (por exemplo, sem internet), o app mostra o que só existe em cada lado e pede para você escolher. Os lados não são somados. O lado não escolhido vira a **Cópia guardada**, em **Configurações**, na parte **Conta**: **Voltar a esta cópia** troca os dois. Há uma cópia guardada por concurso, e a próxima escolha a substitui.
+
+Se os dados de um concurso não abrirem neste computador, **Trazer da nuvem** baixa a cópia da sua conta.
+
+## Sem internet
+Para abrir a página é preciso internet. Com ela já aberta, o app continua funcionando se a internet cair, e quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
+
+## Duas contas no mesmo navegador
+Cada conta tem os próprios registros, e uma não vê os da outra dentro do app. Para trocar, saia e entre com a outra.
+
+## Limites
+- O app separa as contas, mas não as protege com senha própria: quem usa o mesmo perfil do navegador e entende de ferramentas técnicas consegue ler os dados de outra conta.
+- Um dossiê que já chegou ao navegador continua nele, mesmo depois de um bloqueio.
+- O administrador pode ver os seus registros pelo console do Firebase, onde eles ficam guardados.
+- Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no computador até ser registrado.`,
+    veja: ['configuracoes']
+  },
+  {
+    id: 'administracao',
+    requer: 'administracao',
+    grupo: 'Sistema',
+    titulo: 'Administração',
+    texto: `O menu **Administração** aparece só para quem administra. Tem duas abas.
+
+## Pessoas
+- **Liberar** deixa a pessoa usar o app. Quem pediu acesso aparece em **Aguardando**.
+- **Bloquear** impede a volta: a pessoa não usa o app e não consegue pedir de novo. Para desfazer, use **Liberar**.
+- **Remover** apaga o cadastro: a pessoa pode pedir acesso de novo.
+
+Nos dois casos, os registros da pessoa não são apagados, nem no navegador dela nem na nuvem: liberada de novo, eles voltam. O app avisa quando passam de 10 liberadas, mas não trava. O login de quem foi removido continua guardado no console do Firebase, em **Authentication**, e só se apaga lá.
+
+## Dossiês
+Há um dossiê por concurso, e publicar de novo substitui o anterior. Guarde o arquivo com você.
+
+1. Escolha o concurso e clique em **Baixar lista de tópicos**.
+2. Preencha o arquivo (a instrução para o Gemini vai dentro dele).
+3. Clique em **Escolher arquivo**, confira o que muda e clique em **Publicar**.
+
+**Retirar do ar** faz o concurso voltar a funcionar sem dossiê. Quem usa o app recebe a mudança ao abrir e nas conferências de hora em hora.`,
+    veja: ['conta-e-acesso', 'edital']
   },
   {
     id: 'atalhos',
@@ -684,7 +742,7 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
 }
 
 /** Os artigos que valem para o app em uso, sem os que pedem um recurso que ele não tem. */
-export function artigosDisponiveis(artigos: ArtigoAjuda[], recursos: Partial<Record<NonNullable<ArtigoAjuda['requer']>, boolean>>): ArtigoAjuda[] {
+export function artigosDisponiveis(artigos: ArtigoAjuda[], recursos: Partial<Record<NonNullable<ArtigoAjuda['requer']>, unknown>>): ArtigoAjuda[] {
   const ok = artigos.filter((a) => !a.requer || recursos[a.requer])
   const ids = new Set(ok.map((a) => a.id))
   return ok.map((a) => (a.veja ? { ...a, veja: a.veja.filter((id) => ids.has(id)) } : a))

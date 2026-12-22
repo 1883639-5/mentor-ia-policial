@@ -49,6 +49,15 @@ export function quandoEditado(instante: string, agora = new Date()): string {
   return dataBR(dia)
 }
 
+/** "hoje, às 14h32", "ontem, às 21h04" ou "21/12, às 21h04", pelo dia de São Paulo (SPEC 6.28). */
+export function quandoFoi(iso: string, agora: string): string {
+  const dia = hojeISO(new Date(iso))
+  const hora = horaSP(iso).replace(':', 'h')
+  if (dia === hojeISO(new Date(agora))) return `hoje, às ${hora}`
+  if (dia === hojeISO(new Date(Date.parse(agora) - 86_400_000))) return `ontem, às ${hora}`
+  return `${dataBR(dia).slice(0, 5)}, às ${hora}`
+}
+
 /** mm:ss ou h:mm:ss */
 export function relogio(seg: number): string {
   const s = Math.max(0, Math.floor(seg))

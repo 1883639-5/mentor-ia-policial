@@ -549,3 +549,38 @@ Desenho em `docs/superpowers/specs/2026-12-21-web-etapa-2-login-design.md` (seç
 - **Conferir antes de gravar.** `dossie:conferir` não muda nada; `dossie:guardar` recebe o texto de novo e confere outra vez, para a tela não ser a única barreira.
 - **Escolher o arquivo é do Windows** (`dossie:escolher`, com o tamanho conferido antes de ler). Na web os outros três canais existem, mas nenhuma tela os chama ainda: o dossiê chega com o login (entrega B).
 - **Janelas só com botões.** `Modal` passou a focar a própria caixa quando não há campo; antes, o Tab seguia na página de trás.
+
+## Versão web: login e administração (etapa 2, entrega B, 2026-12-21 e 22)
+Desenho em `docs/superpowers/specs/2026-12-21-web-etapa-2-login-design.md`; regras em SPEC 4.16 e 6.27.
+
+- **`firebase-tools` preso na 15.40.0.** É o que aceita o Java 21 deste computador; a 16 recusa menos que o 25. A 15 avisa que o suporte vai acabar. Quando for preciso a 16, instalar o Java 25 antes de atualizar.
+- **Firestore Lite.** Só leituras e gravações avulsas, sem escuta em tempo real nem cache: pacote menor, e a conferência é de hora em hora.
+- **Dossiê guardado como texto** (`arquivo`) no documento, não como campos: a mesma validação do arquivo vale na web e no Windows, e o limite de 900 KB fica dentro do 1 MiB do Firestore.
+- **Um Worker por conta.** Sair ou trocar de conta encerra o Worker, e com ele a trava de aba e o banco: nenhum Worker vê duas contas.
+- **"Sem resposta" é tudo o que não é leitura concluída.** Sem rede, o Firestore Lite devolve `unknown`, não `unavailable`; só uma leitura que terminou conta como resposta, para rede ruim nunca virar bloqueio.
+- **Toda operação da nuvem tem prazo** (8 s para ler e pedir acesso, 30 s para o administrador gravar); sem isso, rede parada travava a fila de conferências.
+- **Fumaça com emulador.** Constrói `dist-emulador` (navegação) e `dist-conferencia` (produção com chaves inventadas, para conferir que não leva marca do emulador). `dist` não é tocado.
+
+## Versão web no ar: Firebase Hosting (2026-12-22)
+
+Desenho em `docs/superpowers/specs/2026-12-22-web-publicar-design.md`; SPEC 11. Feita antes da nuvem dos registros, a pedido do usuário.
+
+- **Firebase Hosting, e não GitHub Pages:** o Pages não aceita cabeçalhos próprios, e o `frame-ancestors` não funciona em `<meta>`.
+- **Cabeçalhos só na página e em `/assets/`.** Os endereços `/__/auth/`, que o login do Google embute, ficam de fora. Sem `Cross-Origin-Opener-Policy`, que cortaria a conversa com a janela do Google.
+- **O simulador do Hosting não aplica cabeçalhos no Windows:** ele lê o endereço com barra invertida (`glob-slasher`). Por isso as regras têm teste próprio, e o `publicar:web` confere os cabeçalhos no endereço de verdade. A regra `regex` precisa casar com o endereço inteiro: `^/assets/` sozinho não valeu no ar.
+- **Arquivos guardados por 1 dia, e não por 1 ano:** o Hosting manda o mesmo cabeçalho quando o arquivo não existe (404). Com 1 ano, a aba antiga que pedisse um arquivo já retirado guardaria a falta, e a parte continuaria sem abrir naquele navegador depois de voltar a versão. Passado o dia, o navegador só pergunta se o arquivo mudou.
+- **Voltar versão é pelo console.** O `firebase-tools` não tem comando de reverter o Hosting.
+- **Parte que não carrega vira aviso** (`carregar-depois.tsx`): com o `lazy` puro, uma versão nova no ar derrubava a página inteira de quem abrisse a Administração numa aba antiga.
+
+## Versão web: registros na nuvem (etapa 3, 2026-12-22)
+
+Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`; regras em SPEC 6.28.
+
+- **O banco inteiro sobe comprimido**, e não registro por registro: as regras de negócio continuam uma só, em cima do SQLite. O custo é não somar os dois lados quando os dois mudam.
+- **Medições do tamanho** (bancos simulados sobre as migrações reais): concurso recém-criado, 0,4 MB (34 KB comprimido); 1 mês, 1,7 MB (0,4 MB); 1 ano normal, 7 MB (1,9 MB); 1 ano pesado, 18 MB (5 MB). Para 10 pessoas: 300 MB de 1 GiB, 6 mil de 20 mil gravações e 15 mil de 50 mil leituras por dia.
+- **No emulador:** parte de 921.600 bytes grava em cerca de 0,1 s e volta inteira; com 1 byte a mais é recusada. Gravar parte sem a vez dá `permission-denied`. `runTransaction` do Firestore Lite funciona com `serverTimestamp()` dentro de um mapa.
+- **Gravação atrasada (revisão final):** passar do prazo de 30 segundos não cancela o pedido, e uma parte antiga podia cair por cima da nova e deixar na nuvem uma cópia que não abre. Agora cada gravação dos registros espera a anterior terminar, e as regras recusam parte no conjunto da cópia atual ou da guardada. Reproduzido no emulador com um servidor que segura a primeira gravação.
+- **Três conjuntos de partes** (`a`, `b`, `c`): o envio grava no que sobra e só então a transação troca o documento principal. Uma queda no meio não estraga a cópia atual nem a guardada.
+- **A vez é solta com uma tentativa só.** Repetir ao sair prendia a saída; uma falha passageira deixa a vez presa até 10 minutos, e "Usar aqui" resolve.
+- **Os botões das páginas da nuvem perguntam ao servidor** mesmo que ele não tenha respondido ao abrir; sem isso, "Tentar de novo" nunca tentaria.
+- **A fumaça usa esconder a aba para enviar na hora**, em vez de esperar os 20 segundos ou os 3 minutos, e dois contextos do Playwright como dois computadores. Sem rede é recusar a porta 8080.

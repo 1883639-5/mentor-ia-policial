@@ -1,87 +1,154 @@
 // A mesma tela do Windows, com window.pf ligado ao Worker em vez do Electron.
-import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
+import { StrictMode, Suspense, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
+import { MIGRACOES } from '@pf/database/web'
 import { App } from '../../desktop/src/renderer/src/App'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
-import { criarPonte } from './ponte'
+import { sincronizarDossie } from './acesso/dossie'
+import { criarControle } from './acesso/controle'
+import { nuvemDoFirebase } from './acesso/firebase'
+import { esteAparelho } from './nuvem/aparelho'
+import { criarAppAberto, type AppAberto } from './nuvem/app-aberto'
+import { criarSincronizador } from './nuvem/sincronizador'
+import { criarPonte, type ContaAberta, type Ponte } from './ponte'
+import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
+import { carregarDepois } from './telas/carregar-depois'
+import { Nuvem } from './telas/Nuvem'
 import './estilos-web.css'
 
-// à parte: traz os editais junto, e quase ninguém vai precisar dela
-const DadosEstragados = lazy(() => import('./telas/DadosEstragados'))
-
-const ponte = criarPonte(new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module', name: 'delogocon' }))
-window.pf = ponte.api
+// à parte: trazem os editais junto, e quase ninguém vai precisar delas
+const DadosEstragados = carregarDepois(() => import('./telas/DadosEstragados'))
+const Administracao = carregarDepois(() => import('./telas/administracao'))
 
 const raiz = createRoot(document.getElementById('root')!)
 const mostrar = (tela: ReactNode): void => raiz.render(<StrictMode>{tela}</StrictMode>)
 const recarregar = (): void => location.reload()
 
 /** Mesmo jeito do erro de ProvedorPerfis: o banco não abriu, então não há tema nem telas. */
-const naoAbriu = (e: Error): void =>
+const naoAbriu = (mensagem: string): void =>
   mostrar(
     <p role="alert" className="m-0 p-8 text-sm text-al-tx">
-      {e.message} Recarregue a página para tentar de novo.
+      {mensagem} Recarregue a página para tentar de novo.
     </p>
   )
-/** O que não deu para gravar ao perder a vez: fica no aviso até o app abrir de novo aqui. */
-let naoSalvos: string[] = []
-/** As duas perdas podem se cruzar (cedendo devagar, a outra aba toma): o mesmo texto entra uma vez só. */
-async function gravarOuGuardar(): Promise<void> {
-  const perdidos = await gravarPendencias()
-  naoSalvos = [...new Set([...naoSalvos, ...perdidos])]
+/** Antes de haver banco não há tema escolhido: vale o do sistema. */
+function temaDoSistema(): void {
+  document.documentElement.dataset.tema = matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro'
+  delete document.documentElement.dataset.cor
 }
-const mostrarAvisoDeAba = (): void => mostrar(<AvisoDeAba aoUsar={() => void abrir(true)} naoSalvos={naoSalvos} />)
 
-async function abrir(tomar: boolean): Promise<void> {
-  try {
-    const estado = await ponte.iniciar(tomar)
-    if (estado.fase === 'pronto') {
-      naoSalvos = []
-      mostrar(<App />)
-    } else if (estado.fase === 'outra-aba') mostrarAvisoDeAba()
-    else {
-      const { perfil } = estado
-      mostrar(
-        <Suspense>
-          <DadosEstragados
-            perfil={perfil}
-            aoTentar={recarregar}
-            aoAbrirOutro={(outro) => ponte.abrirOutro(outro).then(recarregar)}
-            aoRecomecar={() => ponte.recomecar(perfil).then(recarregar)}
-          />
-        </Suspense>
-      )
+/** O app de uma conta, com Worker, ponte e sincronizador só dela. Fechar encerra o Worker, e com ele a trava de aba: nenhum Worker vê duas contas. */
+function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
+  const worker = new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module', name: 'delogocon' })
+  let ponte: Ponte
+  const administracao = conta.administrador ? (
+    <Suspense>
+      <Administracao nuvem={nuvem} eu={conta.uid} sincronizar={() => sincronizarDossie(nuvem, ponte)} />
+    </Suspense>
+  ) : undefined
+
+  return criarAppAberto({
+    uid: conta.uid,
+    comServidor,
+    criarPonte(daPagina) {
+      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina })
+      window.pf = ponte.api
+      return ponte
+    },
+    criarSincronizador: (o) =>
+      criarSincronizador({
+        ...o,
+        uid: conta.uid,
+        aparelho: APARELHO,
+        registros: nuvem.registros,
+        migracaoDoApp: MIGRACOES.at(-1)!.nome,
+        agora: () => new Date().toISOString(),
+        esperar(ms, fn) {
+          const timer = setTimeout(fn, ms)
+          return () => clearTimeout(timer)
+        }
+      }),
+    sincronizarDossie: (p) => sincronizarDossie(nuvem, p),
+    gravarPendencias,
+    memoria: localStorage,
+    sair: controle.sair,
+    encerrarWorker: () => worker.terminate(),
+    mostrar(t) {
+      switch (t.tela) {
+        case 'nada':
+          return flushSync(() => raiz.render(null))
+        case 'app':
+          return mostrar(<App administracao={administracao} aviso={t.aviso} />)
+        case 'outra-aba':
+          return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
+        case 'erro':
+          return naoAbriu(t.mensagem)
+        case 'nuvem':
+          return mostrar(<Nuvem key={t.t.tela === 'escolher' ? t.t.concurso : t.t.tela} t={t.t} naoSalvos={t.naoSalvos} acoes={t.acoes} />)
+        case 'estragado':
+          return mostrar(
+            <Suspense>
+              <DadosEstragados
+                perfil={t.perfil}
+                salvoEm={t.salvoEm}
+                faltaEnviar={t.faltaEnviar}
+                aoTrazer={() => ponte.trazerDeNovo(t.perfil).then(recarregar)}
+                aoTentar={recarregar}
+                aoAbrirOutro={(outro) => ponte.abrirOutro(outro).then(recarregar)}
+                aoRecomecar={() => ponte.recomecar(t.perfil).then(recarregar)}
+              />
+            </Suspense>
+          )
+      }
     }
-  } catch (e) {
-    naoAbriu(e as Error)
-  }
+  })
 }
 
-/** Outra aba pediu a vez: grava o que falta, tira o app da tela e só então fecha o banco. */
-async function ceder(): Promise<void> {
-  await gravarOuGuardar()
-  flushSync(() => raiz.render(null))
-  await ponte.ociosa()
-  // cada chamada já gravou a sua parte, ou avisou que não deu: uma falha aqui não perde nada que a tela tenha confirmado
-  await ponte.encerrar().catch((e: unknown) => console.error(e))
-  mostrarAvisoDeAba()
-}
-ponte.quando('pediram', () => void ceder())
-/** Outra aba tomou a vez sem esperar: aqui já não se grava, só se mostra o que ficou por gravar. */
-async function perder(): Promise<void> {
-  await gravarOuGuardar()
-  mostrarAvisoDeAba()
-}
-ponte.quando('perdeu', () => void perder())
+const registrar = (e: unknown): void => console.error(e)
+let app: AppAberto | null = null
+const APARELHO = esteAparelho(localStorage, navigator.userAgent)
+
+temaDoSistema()
+const nuvem = await nuvemDoFirebase(CONFIGURACAO_DO_FIREBASE, { emulador: import.meta.env.MODE === 'emulador' })
+const controle = criarControle({
+  nuvem,
+  memoria: localStorage,
+  agora: () => new Date().toISOString(),
+  async abrir(conta, confirmado) {
+    app = abrirApp(conta, confirmado)
+    await app.abrir()
+  },
+  prepararSaida: async () => (app ? app.prepararSaida() : false),
+  async fechar(o) {
+    const perdidos = (await app?.fechar(o)) ?? []
+    app = null
+    return perdidos
+  },
+  mostrar(t) {
+    temaDoSistema()
+    mostrar(<Acesso key={t.tela} t={t} controle={controle} />)
+  },
+  confirmado: () => void app?.confirmado().catch(registrar)
+})
 
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') {
+    void app?.escondeu().catch(registrar)
+    return
+  }
   // se não der para gravar, o motor tenta de novo no próximo ciclo
-  if (document.visibilityState === 'visible') void ponte.acordar().catch((e: unknown) => console.error(e))
+  void app?.voltou().catch(registrar)
+  void controle.tique().catch(registrar)
 })
+addEventListener('online', () => {
+  void app?.voltou().catch(registrar)
+  void controle.voltouInternet().catch(registrar)
+})
+setInterval(() => void controle.tique().catch(registrar), 60_000)
 
 // pede para o navegador não apagar os dados sozinho; se negar, o app funciona igual
 void navigator.storage?.persist?.().catch(() => undefined)
 
-void abrir(false)
+void controle.comecar().catch(registrar)

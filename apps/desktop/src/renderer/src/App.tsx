@@ -1,5 +1,5 @@
 import { MotionConfig } from 'motion/react'
-import { useEffect } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Avisos } from './componentes/avisos'
 import { JanelaBizu } from './componentes/bizu/janela'
 import { BarraTopo } from './componentes/barra-topo'
@@ -71,7 +71,22 @@ function Atalhos() {
   return null
 }
 
-function Conteudo() {
+/** `administracao`: a tela, pronta, de quem a tem (só a web). O Windows não leva o código dela. */
+type Props = { administracao?: ReactNode }
+
+/** Um aviso que vem de antes de o app montar (a cópia da nuvem que foi trocada). */
+function AvisoAoAbrir({ texto }: { texto: string }) {
+  const { avisar } = useEstado()
+  const dado = useRef(false)
+  useEffect(() => {
+    if (dado.current) return
+    dado.current = true
+    avisar('ok', texto)
+  }, [avisar, texto])
+  return null
+}
+
+function Conteudo({ administracao }: Props) {
   const { config, tela, bizu, fecharBizu } = useEstado()
   if (!config) return <div className="h-full bg-bg" aria-busy="true" />
   if (!config.onboardingConcluido) return <Onboarding />
@@ -101,6 +116,7 @@ function Conteudo() {
             {tela === 'atualizacoes' && <Atualizacoes />}
             {tela === 'conquistas' && <Conquistas />}
             {tela === 'perfil' && <Perfil />}
+            {tela === 'administracao' && administracao}
           </div>
         </main>
       </div>
@@ -111,21 +127,23 @@ function Conteudo() {
   )
 }
 
-function DoPerfil() {
+function DoPerfil({ administracao, aviso }: Props & { aviso?: string }) {
   const { ativo } = usePerfis()
   return (
     <ProvedorEstado perfilId={ativo}>
-      <Conteudo />
+      <Conteudo administracao={administracao} />
       <Avisos />
+      {aviso && <AvisoAoAbrir texto={aviso} />}
     </ProvedorEstado>
   )
 }
 
-export function App() {
+/** `aviso`: aparece uma vez, quando o app abre. */
+export function App({ administracao, aviso }: Props & { aviso?: string }) {
   return (
     <MotionConfig reducedMotion="user">
       <ProvedorPerfis>
-        <DoPerfil />
+        <DoPerfil administracao={administracao} aviso={aviso} />
       </ProvedorPerfis>
     </MotionConfig>
   )
