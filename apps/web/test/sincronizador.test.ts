@@ -382,6 +382,25 @@ describe('o envio', () => {
     expect(casa.fases).toEqual(['salvo', 'falta', 'enviando', 'salvo'])
   })
 
+  it('um concurso cujo banco não abre não segura o envio dos outros', async () => {
+    const casa = computador()
+    casa.por('estragado', { sujo: true, mudancas: 1 }, 'prf')
+    casa.por('meu', { sujo: true, mudancas: 1 })
+    const exportar = casa.worker.exportar.bind(casa.worker)
+    vi.spyOn(casa.worker, 'exportar').mockImplementation(async (c) => {
+      if (c === 'prf') throw new Error('file is not a database')
+      return exportar(c)
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    await casa.abrir()
+    await casa.s.enviarJa()
+    expect(nuvem.conteudo()).toBe('meu')
+    expect(casa.estado()).toMatchObject({ sujo: false })
+    // o que não subiu continua dito na barra, e a saída não apaga nada
+    expect(casa.s.estado().fase).toBe('recusado')
+    expect(await casa.s.enviarTudo()).toBe(false)
+  })
+
   it('entre começar o envio e a nuvem confirmar, nunca diz "salvo"', async () => {
     const casa = computador()
     casa.por('0')

@@ -261,7 +261,17 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
         avisar()
       }
       let mudouLa = precisaReabrir(locais)
-      for (const c of enviar) if (!(await enviarUm(c, locais[c]!))) mudouLa = true
+      let falhaDaqui: unknown
+      for (const c of enviar) {
+        try {
+          if (!(await enviarUm(c, locais[c]!))) mudouLa = true
+        } catch (e) {
+          // o que é da nuvem, da vez ou da parada vale para todos; um banco que não abre, só para ele
+          if (e instanceof ErroDaNuvem || e instanceof PerdeuAVez || e instanceof Parado) throw e
+          falhaDaqui ??= e
+        }
+      }
+      if (falhaDaqui) throw falhaDaqui
       if (falta(await worker.estados())) primeira ??= agora()
       else primeira = null
       if (falouComANuvem && !(mudouLa && baixaFalhou)) erro = null
