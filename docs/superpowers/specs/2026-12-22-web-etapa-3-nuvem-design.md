@@ -1,6 +1,6 @@
 # Etapa 3 da versão web: registros de estudo na nuvem
 
-Data: 2026-12-22. Situação: **aguardando aprovação**. Nada implementado.
+Data: 2026-12-22. Situação: **aprovado em 2026-12-22**. Nada implementado. Plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md`.
 
 Continua o [desenho da etapa 1](2026-12-21-app-no-navegador-design.md) e o [da etapa 2](2026-12-21-web-etapa-2-login-design.md). Prévia das telas, aprovada em 2026-12-22: `docs/design/previas/nuvem/index.html`.
 
@@ -131,7 +131,7 @@ O administrador não tem, pelo app, nenhum acesso aos registros dos outros, nem 
 | `vez` | `aparelho` (identificador aleatório deste navegador), `nome` ("Chrome no Windows"), `desde`, `vistoEm`; ou nulo |
 | `ultimo` | concurso aberto por último, para o computador novo abrir nele |
 | `concursos.<id>.atual` | `versao` (1, 2, 3…), `conjunto` (`a`, `b` ou `c`), `partes`, `sha256`, `migracao`, `alteradoEm`, `salvoEm`, `nome` |
-| `concursos.<id>.guardada` | os mesmos campos, ou nulo |
+| `concursos.<id>.guardada` | os mesmos campos, ou nulo; `guardadaEm` diz desde quando |
 
 `registros/<uid>/partes/<concurso>-<conjunto>-<n>`: `dados` (bytes, até 900 KB) e `aparelho`. São até 20 partes, ou 18 MB comprimidos.
 
@@ -150,6 +150,7 @@ O administrador não tem, pelo app, nenhum acesso aos registros dos outros, nem 
 
 - Junto de cada banco, o navegador guarda o **estado da nuvem**: a versão de onde ele partiu (`base`), se há mudança da pessoa por enviar (`sujo`) e quando foi a última (`alteradoEm`). Banco e estado são gravados na **mesma transação** do IndexedDB.
 - `sujo` só volta a falso se nada mudou entre tirar a cópia e a nuvem confirmar.
+- O estado também lembra o último pacote enviado (`sha256`). Se o envio valeu e a resposta se perdeu, o app reconhece o próprio pacote na nuvem e não pergunta qual lado vale.
 - Banco que já existia antes desta etapa, sem estado, conta como `sujo` e sem `base`: sobe na primeira abertura.
 
 ### 6.4 Peças
