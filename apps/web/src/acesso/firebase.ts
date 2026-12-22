@@ -1,5 +1,5 @@
 // A nuvem de verdade: Firebase Auth e Firestore Lite (desenho da etapa 2, seções 3 e 6). Fora daqui, só emulador.ts importa `firebase`.
-import type { Consulta, SituacaoDaPessoa } from '@pf/core-engine'
+import type { ConcursoNaNuvem, Consulta, CopiaNaNuvem, RegistroNaNuvem, SituacaoDaPessoa, Vez } from '@pf/core-engine'
 import { initializeApp } from 'firebase/app'
 import {
   browserPopupRedirectResolver,
@@ -13,22 +13,27 @@ import {
   type User
 } from 'firebase/auth'
 import {
+  Bytes,
   collection,
   deleteDoc,
   doc,
   getDoc,
   getDocs,
   getFirestore,
+  runTransaction,
   serverTimestamp,
   setDoc,
   setLogLevel,
+  Timestamp,
   updateDoc,
-  type Timestamp
+  type DocumentReference,
+  type Transaction
 } from 'firebase/firestore/lite'
 import type { Configuracao } from '../../configuracao'
+import { PerdeuAVez, type Aparelho, type Parte, type Registros } from '../nuvem/registros'
 import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
 
-/** Rede que não responde: ler e pedir acesso desistem em 8 segundos (vale a regra dos 7 dias); o que o administrador grava, em 30. */
+/** Rede que não responde: ler e pedir acesso desistem em 8 segundos (vale a regra dos 7 dias); o que se grava, e as partes dos registros, em 30. */
 export const PRAZOS = { leitura: 8_000, escrita: 30_000 }
 /** O SDK descobre em até 1 segundo o login que outra aba gravou; passado isto, não vai descobrir mais. */
 const ESPERA_DA_OUTRA_ABA_MS = 3_000
@@ -56,6 +61,22 @@ const PEDIDO_RECUSADO = [
 const codigoDe = (e: unknown): string => (e as { code?: string } | null)?.code ?? ''
 const iso = (t: Timestamp): string => t.toDate().toISOString()
 
+/** Como a vez e as cópias ficam no Firestore: as horas dadas pelo servidor são Timestamp; o resto é igual. */
+type VezGuardada = Omit<Vez, 'desde' | 'vistoEm'> & { desde: Timestamp; vistoEm: Timestamp }
+type CopiaGuardada = Omit<CopiaNaNuvem, 'salvoEm'> & { salvoEm: Timestamp }
+type ConcursoGuardado = { atual: CopiaGuardada; guardada: CopiaGuardada | null; guardadaEm: string | null }
+
+const lerVez = (v: VezGuardada | null): Vez | null => v && { ...v, desde: iso(v.desde), vistoEm: iso(v.vistoEm) }
+const lerCopiaGuardada = (c: CopiaGuardada): CopiaNaNuvem => ({ ...c, salvoEm: iso(c.salvoEm) })
+const lerConcurso = (c: ConcursoGuardado): ConcursoNaNuvem => ({ ...c, atual: lerCopiaGuardada(c.atual), guardada: c.guardada && lerCopiaGuardada(c.guardada) })
+/** Cópia que acabou de subir chega sem hora: quem dá é o servidor. */
+const paraGuardar = (c: CopiaNaNuvem) => ({ ...c, salvoEm: c.salvoEm ? Timestamp.fromDate(new Date(c.salvoEm)) : serverTimestamp() })
+const lerRegistro = (d: Record<string, unknown>): RegistroNaNuvem => ({
+  vez: lerVez(d.vez as VezGuardada | null),
+  ultimo: d.ultimo as string,
+  concursos: Object.fromEntries(Object.entries(d.concursos as Record<string, ConcursoGuardado>).map(([id, c]) => [id, lerConcurso(c)]))
+})
+
 function pessoaDe(u: User): Pessoa {
   const email = u.email ?? ''
   // 100 é o limite das regras do Firestore
@@ -68,13 +89,14 @@ function noPrazo<T>(promessa: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([promessa, new Promise<null>((ok) => (relogio = setTimeout(() => ok(null), ms)))]).finally(() => clearTimeout(relogio))
 }
 
-/** O mesmo pedido, que rejeita só com ErroDaNuvem e nunca passa do prazo. */
+/** O mesmo pedido, que rejeita só com ErroDaNuvem (ou PerdeuAVez, que é resposta da nuvem) e nunca passa do prazo. */
 async function pedir<T>(promessa: Promise<T>, ms: number): Promise<T> {
   // embrulhado, para um resultado null não parecer prazo esgotado
   const r = await noPrazo(
     promessa.then((valor) => ({ valor })),
     ms
   ).catch((e: unknown) => {
+    if (e instanceof PerdeuAVez) throw e
     const codigo = codigoDe(e)
     throw new ErroDaNuvem(PEDIDO_RECUSADO.includes(codigo) || LOGIN_RECUSADO.includes(codigo) ? 'recusado' : 'sem-resposta', codigo)
   })
@@ -113,7 +135,7 @@ let quantas = 0
 export async function nuvemDoFirebase(
   c: Configuracao,
   opcoes: { emulador?: boolean; persistencia?: Persistence; portaDoFirestore?: number; prazos?: typeof PRAZOS } = {}
-): Promise<Nuvem> {
+): Promise<Nuvem & { registros: Registros }> {
   // antes de criar o Auth: ele precisa ser ligado ao emulador logo em seguida
   let emulador: typeof import('./emulador') | null = null
   if (import.meta.env.MODE === 'emulador') {
@@ -134,6 +156,79 @@ export async function nuvemDoFirebase(
 
   const cadastro = (uid: string) => doc(banco, 'pessoas', uid)
   const publicado = (concurso: string) => doc(banco, 'dossies', concurso)
+  const principal = (uid: string) => doc(banco, 'registros', uid)
+  const daParte = (uid: string, { concurso, conjunto, n }: Parte) => doc(banco, 'registros', uid, 'partes', `${concurso}-${conjunto}-${n}`)
+
+  /** Confere, dentro da transação, que a vez ainda é deste computador. */
+  async function comAVez(t: Transaction, onde: DocumentReference, aparelho: string): Promise<RegistroNaNuvem> {
+    const d = await t.get(onde)
+    const registro = d.exists() ? lerRegistro(d.data()) : null
+    if (!registro || registro.vez?.aparelho !== aparelho) throw new PerdeuAVez(registro?.vez ?? null)
+    return registro
+  }
+
+  const registros: Registros = {
+    async ler(uid) {
+      const d = await pedir(getDoc(principal(uid)), leitura)
+      return d.exists() ? lerRegistro(d.data()) : null
+    },
+
+    async tomarVez(uid, { id, nome }: Aparelho) {
+      const tomar = async (t: Transaction): Promise<RegistroNaNuvem> => {
+        const d = await t.get(principal(uid))
+        const antes: RegistroNaNuvem = d.exists() ? lerRegistro(d.data()) : { vez: null, ultimo: '', concursos: {} }
+        const desde = d.exists() && antes.vez?.aparelho === id ? (d.data().vez as VezGuardada).desde : null
+        const vez = { aparelho: id, nome, desde: desde ?? serverTimestamp(), vistoEm: serverTimestamp() }
+        if (d.exists()) t.update(principal(uid), { vez })
+        else t.set(principal(uid), { ...antes, vez })
+        // a hora do servidor só se sabe depois de gravar; ninguém decide por ela neste computador
+        const agora = new Date().toISOString()
+        return { ...antes, vez: { aparelho: id, nome, desde: desde ? iso(desde) : agora, vistoEm: agora } }
+      }
+      return pedir(runTransaction(banco, tomar), escrita)
+    },
+
+    async renovarVez(uid, aparelho) {
+      const renovar = async (t: Transaction): Promise<void> => {
+        await comAVez(t, principal(uid), aparelho)
+        t.update(principal(uid), { 'vez.vistoEm': serverTimestamp() })
+      }
+      await pedir(runTransaction(banco, renovar), escrita)
+    },
+
+    async liberarVez(uid, aparelho) {
+      const liberar = async (t: Transaction): Promise<void> => {
+        const d = await t.get(principal(uid))
+        if (d.exists() && lerRegistro(d.data()).vez?.aparelho === aparelho) t.update(principal(uid), { vez: null })
+      }
+      await pedir(runTransaction(banco, liberar), escrita)
+    },
+
+    async gravarParte(uid, aparelho, onde, dados) {
+      await pedir(setDoc(daParte(uid, onde), { dados: Bytes.fromUint8Array(dados), aparelho }), escrita)
+    },
+
+    async lerParte(uid, onde) {
+      const d = await pedir(getDoc(daParte(uid, onde)), escrita)
+      if (!d.exists()) throw new ErroDaNuvem('recusado', 'not-found')
+      return (d.data().dados as Bytes).toUint8Array()
+    },
+
+    async trocar(uid, aparelho, concurso, mudar) {
+      const aplicar = async (t: Transaction): Promise<ConcursoNaNuvem | null> => {
+        const { concursos } = await comAVez(t, principal(uid), aparelho)
+        const novo = mudar(concursos[concurso] ?? null)
+        if (!novo) return null
+        const { atual, guardada, guardadaEm } = novo
+        const gravado = { atual: paraGuardar(atual), guardada: guardada && paraGuardar(guardada), guardadaEm }
+        t.update(principal(uid), { [`concursos.${concurso}`]: gravado, ultimo: concurso, 'vez.vistoEm': serverTimestamp() })
+        // reler só para saber a hora do servidor custaria uma leitura por envio: na tela, vale a deste computador
+        const comHora = (c: CopiaNaNuvem): CopiaNaNuvem => ({ ...c, salvoEm: c.salvoEm || new Date().toISOString() })
+        return { atual: comHora(atual), guardada: guardada && comHora(guardada), guardadaEm }
+      }
+      return pedir(runTransaction(banco, aplicar), escrita)
+    }
+  }
 
   const ouvintes = new Set<(p: Pessoa | null) => void>()
   /** o último aviso dado; undefined enquanto o SDK não leu o login guardado */
@@ -248,6 +343,7 @@ export async function nuvemDoFirebase(
   }
 
   return {
+    registros,
     async usuario() {
       prazoDaAbertura = Date.now() + leitura
       // sem cópia não dá para saber quem é, e dizer "sem login" seria errado: espera o SDK

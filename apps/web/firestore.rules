@@ -47,5 +47,27 @@ service cloud.firestore {
         && request.resource.data.publicadoEm == request.time;
       allow delete: if admin();
     }
+
+    // Registros de estudo (SPEC 6.28): só da própria pessoa. Quem administra não lê os dos outros, e ninguém apaga pelo app.
+    match /registros/{uid} {
+      function dona() {
+        return logado() && request.auth.uid == uid && (liberada() || admin());
+      }
+      allow get: if dona();
+      allow create, update: if dona()
+        && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos'])
+        && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos']);
+
+      // só grava parte quem está com a vez: um computador que a perdeu não estraga o envio do outro
+      match /partes/{parte} {
+        allow get: if dona();
+        allow create, update: if dona()
+          && parte.matches('^[a-z0-9-]{1,40}-[abc]-(1?[0-9])$')
+          && request.resource.data.keys().hasOnly(['dados', 'aparelho'])
+          && request.resource.data.dados is bytes
+          && request.resource.data.dados.size() <= 921600
+          && request.resource.data.aparelho == get(/databases/$(database)/documents/registros/$(uid)).data.vez.aparelho;
+      }
+    }
   }
 }

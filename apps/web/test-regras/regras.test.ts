@@ -1,7 +1,7 @@
 // Quem lê e escreve no Firestore (desenho da etapa 2, 3 e 6.1), no emulador: rode com `pnpm regras:web`.
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore } from 'firebase/firestore'
+import { Bytes, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 /** em bytes (UTF-8), como o app mede */
@@ -173,7 +173,99 @@ describe('ana, administradora', () => {
   it('não publica dossiê com nome de concurso fora do padrão', () => assertFails(gravar(como('ana'), 'dossies/PRF 2026', dossie())))
 })
 
-describe('fora das três coleções', () => {
+// Etapa 3 (SPEC 6.28): os registros de cada pessoa. `casa` é o computador que está com a vez.
+const registro = (vez: unknown = { aparelho: 'casa', nome: 'Chrome no Windows', desde: serverTimestamp(), vistoEm: serverTimestamp() }) => ({ vez, ultimo: 'pf-agente', concursos: {} })
+const parte = (bytes = 10, aparelho = 'casa') => ({ dados: Bytes.fromUint8Array(new Uint8Array(bytes).fill(7)), aparelho })
+/** Escreve sem passar pelas regras, como se já estivesse lá. */
+const semRegras = (caminho: string, dados: object) => ambiente.withSecurityRulesDisabled((livre) => gravar(livre.firestore() as unknown as Firestore, caminho, dados))
+
+describe('registros: quem não foi liberado', () => {
+  it.each<[string, string, () => Firestore]>([
+    ['sem login', 'lia', semLogin],
+    ['nina', 'nina', () => como('nina')],
+    ['pia', 'pia', () => como('pia')],
+    ['beto', 'beto', () => como('beto')],
+    ['lia com e-mail não verificado', 'lia', () => como('lia', { verificado: false })],
+    ['lia com provedor password', 'lia', () => como('lia', { provedor: 'password' })]
+  ])('%s não lê, não cria e não grava parte', async (_quem, uid, banco) => {
+    await assertFails(ler(banco(), `registros/${uid}`))
+    await assertFails(gravar(banco(), `registros/${uid}`, registro()))
+    await semRegras(`registros/${uid}`, registro())
+    await semRegras(`registros/${uid}/partes/pf-agente-a-0`, parte())
+    await assertFails(ler(banco(), `registros/${uid}`))
+    await assertFails(ler(banco(), `registros/${uid}/partes/pf-agente-a-0`))
+    await assertFails(gravar(banco(), `registros/${uid}/partes/pf-agente-a-0`, parte()))
+  })
+})
+
+// ana administra e não tem cadastro: para os próprios registros, vale o mesmo que para quem foi liberado
+describe.each(['lia', 'ana'])('registros de %s', (uid) => {
+  const outra = uid === 'lia' ? 'ana' : 'lia'
+  const meu = `registros/${uid}`
+  const dela = `registros/${outra}`
+  const banco = () => como(uid)
+
+  it('pode ler o próprio, que ainda não existe', async () => {
+    expect((await assertSucceeds(ler(banco(), meu))).exists()).toBe(false)
+  })
+  it('pode criar e atualizar o próprio', async () => {
+    await assertSucceeds(gravar(banco(), meu, registro()))
+    await assertSucceeds(gravar(banco(), meu, registro(null)))
+    await assertSucceeds(mudar(banco(), meu, { ultimo: 'prf' }))
+  })
+  it.each(['pf-agente-a-0', 'prf-c-19'])('com a vez, pode gravar, ler e reescrever a parte %s do tamanho do limite', async (nome) => {
+    await semRegras(meu, registro())
+    await assertSucceeds(gravar(banco(), `${meu}/partes/${nome}`, parte(LIMITE)))
+    await assertSucceeds(ler(banco(), `${meu}/partes/${nome}`))
+    await assertSucceeds(gravar(banco(), `${meu}/partes/${nome}`, parte(LIMITE)))
+  })
+
+  it('não lê, não cria e não grava nada no de outra pessoa', async () => {
+    await assertFails(ler(banco(), dela))
+    await assertFails(gravar(banco(), dela, registro()))
+    await semRegras(dela, registro())
+    await semRegras(`${dela}/partes/pf-agente-a-0`, parte())
+    await assertFails(ler(banco(), dela))
+    await assertFails(gravar(banco(), dela, registro()))
+    await assertFails(ler(banco(), `${dela}/partes/pf-agente-a-0`))
+    await assertFails(gravar(banco(), `${dela}/partes/pf-agente-a-0`, parte()))
+  })
+  it('não apaga nem lista', async () => {
+    await semRegras(meu, registro())
+    await semRegras(`${meu}/partes/pf-agente-a-0`, parte())
+    await assertFails(apagar(banco(), meu))
+    await assertFails(apagar(banco(), `${meu}/partes/pf-agente-a-0`))
+    await assertFails(listar(banco(), `${meu}/partes`))
+    await assertFails(listar(banco(), 'registros'))
+  })
+  it.each(['vez', 'ultimo', 'concursos'])('não grava o principal sem %s', async (campo) => {
+    const { [campo as 'vez']: _, ...resto } = registro()
+    await assertFails(gravar(banco(), meu, resto))
+  })
+  it('não grava o principal com campo a mais', () => assertFails(gravar(banco(), meu, { ...registro(), nota: 'x' })))
+
+  it.each<[string, object]>([
+    ['com um byte acima do limite', parte(LIMITE + 1)],
+    ['com os dados em texto', { ...parte(), dados: 'texto' }],
+    ['com campo a mais', { ...parte(), nota: 'x' }],
+    ['sem os dados', { aparelho: 'casa' }],
+    ['de um computador que não está com a vez', parte(10, 'note')]
+  ])('não grava parte %s', async (_caso, dados) => {
+    await semRegras(meu, registro())
+    await assertFails(gravar(banco(), `${meu}/partes/pf-agente-a-0`, dados))
+  })
+  it('não grava parte sem ninguém com a vez, nem antes de criar o principal', async () => {
+    await assertFails(gravar(banco(), `${meu}/partes/pf-agente-a-0`, parte()))
+    await semRegras(meu, registro(null))
+    await assertFails(gravar(banco(), `${meu}/partes/pf-agente-a-0`, parte()))
+  })
+  it.each(['pf-agente-d-0', 'pf-agente-a-20', 'pf-agente-a-01', 'pf-agente-a', 'PRF-a-0'])('não grava parte com o nome %s', async (nome) => {
+    await semRegras(meu, registro())
+    await assertFails(gravar(banco(), `${meu}/partes/${nome}`, parte()))
+  })
+})
+
+describe('fora das coleções do app', () => {
   it.each<[string, () => Firestore]>([
     ['sem login', semLogin],
     ['nina', () => como('nina')],

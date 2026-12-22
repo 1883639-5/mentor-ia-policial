@@ -1,12 +1,13 @@
 // A nuvem de verdade (Firebase Auth e Firestore Lite) contra o emulador: rode com `pnpm regras:web`.
 import { createServer as createHttp } from 'node:http'
-import { createServer, type AddressInfo, type Server, type Socket } from 'node:net'
+import type { AddressInfo } from 'node:net'
 import { inMemoryPersistence } from 'firebase/auth'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { semear } from '../scripts/semear.mjs'
 import { nuvemDoFirebase, PRAZOS } from '../src/acesso/firebase'
 import { ErroDaNuvem, type Nuvem, type Pessoa } from '../src/acesso/nuvem'
 import { PESSOAS_DE_TESTE, type PessoaDeTeste } from '../src/acesso/pessoas-de-teste'
+import { servidorParado } from './apoio'
 
 const AUTH = 'http://127.0.0.1:9099'
 const FIRESTORE = 'http://127.0.0.1:8080'
@@ -36,23 +37,6 @@ async function comCredencialVencida<T>(fazer: () => Promise<T>): Promise<T> {
     return await fazer()
   } finally {
     vi.useRealTimers()
-  }
-}
-
-/** Servidor que aceita a conexão e nunca responde, como um Wi-Fi de hotel. */
-async function servidorParado(): Promise<{ porta: number; cair(): Promise<void> }> {
-  const abertas = new Set<Socket>()
-  const servidor: Server = createServer((s) => {
-    abertas.add(s.on('error', () => undefined))
-  })
-  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok))
-  return {
-    porta: (servidor.address() as AddressInfo).port,
-    cair: () =>
-      new Promise((ok) => {
-        for (const s of abertas) s.destroy()
-        servidor.close(() => ok())
-      })
   }
 }
 
