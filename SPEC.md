@@ -96,7 +96,7 @@ App desktop (Windows) de uso pessoal que funciona como **mentor diário** para o
 | API local | `node:http` em `127.0.0.1:47821` | Único caminho de escrita para o servidor MCP |
 | IA | `pf-mentor-mcp` (stdio) + Claude Code, usado manualmente na pasta de mentoria | Relatórios, Bizus, rascunhos de flashcards |
 
-**Segundo caminho: o navegador.** `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta. No lugar de Materiais, o menu e o Ctrl 6 abrem a lista de **Bizus** (4.9).
+**Segundo caminho: o navegador** (com login, 6.27). `apps/web` (Vite + React) roda os mesmos canais de `packages/servicos` num Web Worker, sobre o SQLite WASM (`@sqlite.org/sqlite-wasm`). O banco fica na memória e a cópia inteira vai para o IndexedDB antes de cada resposta à tela; só uma aba grava por vez (Web Locks). Não há pasta, Materiais, backup em pasta nem atualização automática: a tela lê `window.pf.recursos` e esconde o que falta. No lugar de Materiais, o menu e o Ctrl 6 abrem a lista de **Bizus** (4.9).
 
 **Por que `node:sqlite`:** é o mesmo que o Escritório de Agentes já usa (em `financas.js`); não precisa recompilar módulo nativo para o Electron.
 
@@ -234,6 +234,13 @@ Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo 
 
 ### 4.15 Conquistas, desafios e perfil
 Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só neste computador ou navegador), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
+
+### 4.16 Administração (só na web)
+Menu **Administração**, só para quem administra (`window.pf.recursos.administracao`), carregado quando é aberto. Prévia: `docs/design/previas/acesso/`.
+
+- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros no navegador da pessoa. Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
+- **Dossiês:** um por concurso. Baixar a lista de tópicos, escolher o arquivo preenchido, conferir as mudanças (6.26), publicar e retirar do ar (com confirmação). Nada é gravado sem confirmação; publicar de novo substitui.
+- Gravação que falha nunca é mostrada como feita: recusa do servidor diz que nada mudou; sem resposta, diz que não se sabe se foi salvo.
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
@@ -760,6 +767,32 @@ O dossiê diz quais tópicos do edital mais caem. É um arquivo que a pessoa imp
 - **EX-79** Aplicar troca a incidência inteira: o tópico que o dossiê não cita fica sem dado, e o resto do edital não muda.
 - **EX-80** Antes a1 alta, a2 alta e b1 média; depois a1 baixa, b1 média e c1 alta: 1 novo, 1 alterado, 1 retirado, 1 sem mudança.
 
+**Na web**, quem traz o dossiê é a publicação do administrador (4.16): a página lê o do concurso aberto ao abrir, ao trocar de concurso e a cada conferência de acesso, e o entrega ao banco se for diferente do guardado. Só remove o guardado quando o servidor confirma que não há dossiê publicado; sem resposta, vale o guardado. O item 7 acima vale igual: publicado que não serve mais é ignorado.
+
+### 6.27 Acesso na web
+Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core-engine` (`acesso.ts`): recebe a resposta do servidor, a última conferência guardada e o "agora". Desenho: `docs/superpowers/specs/2026-12-21-web-etapa-2-login-design.md`. O Windows não tem login.
+
+| Resposta do servidor | Resultado |
+|---|---|
+| Liberada, ou administrador em qualquer situação | Abre e renova a conferência |
+| Pendente | **Aguardando liberação**; apaga a conferência |
+| Bloqueada | **Acesso bloqueado**; apaga a conferência |
+| Sem cadastro, ou login recusado | **Entrar**; apaga a conferência |
+| Sem resposta (rede) | Abre se a última conferência tem até **7 dias**; senão **Precisa de internet** |
+
+- Falha de rede nunca é tratada como bloqueio, e bloqueio nunca é tratado como falha de rede.
+- O acesso é conferido ao abrir, ao voltar a internet e a cada **1 hora** com o app aberto (inclusive ao voltar para a aba).
+- Se o bloqueio, a remoção, a saída ou a troca de conta chegar com o app aberto, o app grava o que falta, fecha o banco e só então troca de tela. O texto que não gravar aparece na tela para copiar.
+- Cada conta tem os próprios bancos e preferências (`<uid>/...`). Os da etapa 1 (`local`) não passam para a conta e não são apagados.
+- Sem cadastro, o pedido só é criado quando a pessoa clica em "Entrar com Google".
+
+- **EX-81** Liberada abre e renova a conferência.
+- **EX-82** Sem resposta, vale por 7 dias desde a última conferência.
+- **EX-83** Bloqueio vale na hora, e ficar sem internet depois não reabre.
+- **EX-84** Sem cadastro ou sem login volta para Entrar.
+- **EX-85** Administrador abre em qualquer situação.
+- **EX-86** Pendente aguarda.
+
 ---
 
 ## 7. Modelo de dados
@@ -796,6 +829,14 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `drive_documents` | `id`, `path` (único), `tipo` (pdf/docx/gdoc), `sha256`, `mtime`, `tamanho`, `discipline_id`, `status` (ok/sem_texto/erro/pendente_export), `paginas`, `indexado_em` |
 | `drive_chunks` | `id`, `document_id`, `pagina_ini`, `pagina_fim`, `titulo`, `texto` |
 | `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
+
+**Na nuvem (Firestore, só a web).** Só o que é de acesso e os dossiês; nenhum registro de estudo sai do navegador.
+
+| Documento | Campos | Quem lê | Quem escreve |
+|---|---|---|---|
+| `pessoas/<uid>` | `nome`, `email`, `situacao` (pendente/liberada/bloqueada), `pedidoEm`, `decididoEm` | A própria pessoa e o administrador | A pessoa só cria o próprio, como pendente; o administrador muda a situação e apaga |
+| `administradores/<uid>` | nenhum | A própria pessoa | Ninguém pelo app (criado à mão no console) |
+| `dossies/<concurso>` | `arquivo` (texto do dossiê, até 900 KB), `publicadoEm` | Liberadas e administrador | Administrador |
 
 Validações no banco: `correct + wrong + blank > 0`; Σ `session_error_causes.count` = `wrong`; `nivel_*` entre 1 e 4.
 
@@ -924,6 +965,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 - **Empacotamento:** `electron-builder`, instalador NSIS, atalho no menu Iniciar, ícone próprio, "iniciar com o Windows" opcional.
 - **Logs:** arquivo diário com rotação de 7 dias; nunca registrar conteúdo de material nem o token.
 - **Web:** testes dos repositórios também no SQLite WASM; teste de fumaça com Playwright no Chrome e no Edge (`pnpm --filter @pf/web fumaca`). A política de segurança da página não permite scripts de fora nem chamadas a outro endereço.
+- **Quem protege o quê na web:** quem decide é o Firebase, pelas regras de `apps/web/firestore.rules` (testadas no emulador, `pnpm regras:web`); a tela só mostra. O e-mail precisa estar verificado e o login ser do Google. Nenhuma chave, e-mail ou uid fica no repositório. A política de conteúdo libera só os endereços que o login e o Firestore usam. Limites que ficam: o bloqueio protege só o que está no Firebase (o código é aberto); um dossiê já recebido fica no navegador; mudar o relógio engana os 7 dias; quem usa o mesmo perfil do navegador consegue, com ferramentas técnicas, ler os dados de outra conta (o app separa as contas, mas não as criptografa); limpar os dados do site apaga os registros.
 - **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
 
 ---
@@ -943,6 +985,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **6 — Opcionais** | Exportação para o Anki, IA automática (9.7), exportação de `.gdoc` pela API do Google | Cada item tem seu próprio critério, definido ao iniciar |
 
 | **Web — etapa 1** | O app no navegador (`docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`) | Roteiro da fumaça da web sem falhas no Chrome e no Edge. **Implementada em 2026-12-21**, ainda não publicada |
+| **Web — etapa 2** | Dossiê como arquivo; login com Google, liberação de pessoas e publicação de dossiês (4.16, 6.27). Plano do login: `docs/superpowers/plans/2026-12-21-web-etapa-2b-login.md`; roteiro: `docs/roteiro-firebase.md` | `EX-75…86` e as regras do Firestore passando; conferido no projeto real com duas contas. **Falta a conferência no projeto real** |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

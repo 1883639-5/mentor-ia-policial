@@ -160,7 +160,7 @@ Todo o resto é negado. As regras conferem também: e-mail igual ao da conta e v
 - As chaves web do Firebase não são segredo, mas ficam num arquivo de ambiente fora do git, com um exemplo no repositório, para que cópias do projeto não apontem para o seu Firebase.
 - `pnpm dev:web` usa o **emulador** do Firebase por padrão, com pessoas de teste. Um comando separado usa o projeto real.
 - O atalho de login de teste existe só com o emulador e não entra no pacote de produção; um teste confere isso.
-- O emulador atual do Firestore pede **Java 25**; este computador tem o 21. A instalação é um passo do roteiro.
+- O emulador atual do Firestore pede **Java 25**, mas o `firebase-tools` 15.40.0 aceita o Java 21 deste computador; a versão fica fixa, e o Java 25 deixou de ser necessário por enquanto (ver `docs/decisoes.md`).
 - A política de conteúdo da página libera só os endereços que o login e o Firestore usam. O resto continua fechado.
 
 ### 6.3 O que fica com você

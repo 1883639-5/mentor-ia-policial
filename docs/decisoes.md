@@ -549,3 +549,14 @@ Desenho em `docs/superpowers/specs/2026-12-21-web-etapa-2-login-design.md` (seç
 - **Conferir antes de gravar.** `dossie:conferir` não muda nada; `dossie:guardar` recebe o texto de novo e confere outra vez, para a tela não ser a única barreira.
 - **Escolher o arquivo é do Windows** (`dossie:escolher`, com o tamanho conferido antes de ler). Na web os outros três canais existem, mas nenhuma tela os chama ainda: o dossiê chega com o login (entrega B).
 - **Janelas só com botões.** `Modal` passou a focar a própria caixa quando não há campo; antes, o Tab seguia na página de trás.
+
+## Versão web: login e administração (etapa 2, entrega B, 2026-12-21 e 22)
+Desenho em `docs/superpowers/specs/2026-12-21-web-etapa-2-login-design.md`; regras em SPEC 4.16 e 6.27.
+
+- **`firebase-tools` preso na 15.40.0.** É o que aceita o Java 21 deste computador; a 16 recusa menos que o 25. A 15 avisa que o suporte vai acabar. Quando for preciso a 16, instalar o Java 25 antes de atualizar.
+- **Firestore Lite.** Só leituras e gravações avulsas, sem escuta em tempo real nem cache: pacote menor, e a conferência é de hora em hora.
+- **Dossiê guardado como texto** (`arquivo`) no documento, não como campos: a mesma validação do arquivo vale na web e no Windows, e o limite de 900 KB fica dentro do 1 MiB do Firestore.
+- **Um Worker por conta.** Sair ou trocar de conta encerra o Worker, e com ele a trava de aba e o banco: nenhum Worker vê duas contas.
+- **"Sem resposta" é tudo o que não é leitura concluída.** Sem rede, o Firestore Lite devolve `unknown`, não `unavailable`; só uma leitura que terminou conta como resposta, para rede ruim nunca virar bloqueio.
+- **Toda operação da nuvem tem prazo** (8 s para ler e pedir acesso, 30 s para o administrador gravar); sem isso, rede parada travava a fila de conferências.
+- **Fumaça com emulador.** Constrói `dist-emulador` (navegação) e `dist-conferencia` (produção com chaves inventadas, para conferir que não leva marca do emulador). `dist` não é tocado.

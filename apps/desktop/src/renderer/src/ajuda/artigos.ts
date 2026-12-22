@@ -8,7 +8,7 @@ import { NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
 /** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' }
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -618,6 +618,52 @@ Tudo o que você registra fica só neste navegador, neste computador. **Não há
     veja: ['primeiro-uso']
   },
   {
+    id: 'conta-e-acesso',
+    requer: 'conta',
+    grupo: 'Sistema',
+    titulo: 'Conta e acesso',
+    texto: `No navegador, você entra com a sua conta Google, e o administrador precisa liberar o seu acesso. Na primeira vez aparece **Aguardando liberação**: depois que o administrador liberar, clique em **Conferir de novo**.
+
+## Sair
+Em **Configurações**, na parte **Conta**, clique em **Sair**. O que você registrou fica neste navegador e volta quando você entrar com a mesma conta.
+
+## Sem internet
+Quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
+
+## Duas contas no mesmo navegador
+Cada conta tem os próprios registros, e uma não vê os da outra dentro do app. Para trocar, saia e entre com a outra.
+
+## Limites
+- O app separa as contas, mas não as protege com senha própria: quem usa o mesmo perfil do navegador e entende de ferramentas técnicas consegue ler os dados de outra conta.
+- Um dossiê que já chegou ao navegador continua nele, mesmo depois de um bloqueio.
+- Limpar os dados do site apaga os seus registros.`,
+    veja: ['configuracoes']
+  },
+  {
+    id: 'administracao',
+    requer: 'administracao',
+    grupo: 'Sistema',
+    titulo: 'Administração',
+    texto: `O menu **Administração** aparece só para quem administra. Tem duas abas.
+
+## Pessoas
+- **Liberar** deixa a pessoa usar o app. Quem pediu acesso aparece em **Aguardando**.
+- **Bloquear** impede a volta: a pessoa não usa o app e não consegue pedir de novo. Para desfazer, use **Liberar**.
+- **Remover** apaga o cadastro: a pessoa pode pedir acesso de novo.
+
+Nos dois casos, os registros no navegador da pessoa não são apagados. O app avisa quando passam de 10 liberadas, mas não trava. O login de quem foi removido continua guardado no console do Firebase, em **Authentication**, e só se apaga lá.
+
+## Dossiês
+Há um dossiê por concurso, e publicar de novo substitui o anterior. Guarde o arquivo com você.
+
+1. Escolha o concurso e clique em **Baixar lista de tópicos**.
+2. Preencha o arquivo (a instrução para o Gemini vai dentro dele).
+3. Clique em **Escolher arquivo**, confira o que muda e clique em **Publicar**.
+
+**Retirar do ar** faz o concurso voltar a funcionar sem dossiê. Quem usa o app recebe a mudança ao abrir e nas conferências de hora em hora.`,
+    veja: ['conta-e-acesso', 'edital']
+  },
+  {
     id: 'atalhos',
     grupo: 'Sistema',
     titulo: 'Atalhos de teclado',
@@ -684,7 +730,7 @@ A página também mostra o que mudou em cada versão. Seus dados não são apaga
 }
 
 /** Os artigos que valem para o app em uso, sem os que pedem um recurso que ele não tem. */
-export function artigosDisponiveis(artigos: ArtigoAjuda[], recursos: Partial<Record<NonNullable<ArtigoAjuda['requer']>, boolean>>): ArtigoAjuda[] {
+export function artigosDisponiveis(artigos: ArtigoAjuda[], recursos: Partial<Record<NonNullable<ArtigoAjuda['requer']>, unknown>>): ArtigoAjuda[] {
   const ok = artigos.filter((a) => !a.requer || recursos[a.requer])
   const ids = new Set(ok.map((a) => a.id))
   return ok.map((a) => (a.veja ? { ...a, veja: a.veja.filter((id) => ids.has(id)) } : a))

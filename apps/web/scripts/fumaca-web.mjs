@@ -1,11 +1,12 @@
-// Fumaça da web (tarefa 10): constrói o app, abre num Chrome (ou Edge, com CANAL=msedge) e percorre o uso de verdade.
-// Relógio real. Capturas nos dois temas em docs/design/capturas/web/.
+// Fumaça da web: constrói o app, abre num Chrome (ou Edge, com CANAL=msedge) e percorre o uso de verdade, com login.
+// Roda dentro de `firebase emulators:exec` (`pnpm --filter @pf/web fumaca`). Relógio real. Capturas em docs/design/capturas/web/.
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { semear } from './semear.mjs'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
 const raiz = join(aqui, '..')
@@ -16,9 +17,9 @@ const base = `http://localhost:${PORTA}/`
 const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js')
 mkdirSync(capturas, { recursive: true })
 
-const rodar = (args) =>
+const rodar = (args, env = {}) =>
   new Promise((ok, falhou) => {
-    const p = spawn(process.execPath, [vite, ...args], { cwd: raiz, stdio: 'inherit' })
+    const p = spawn(process.execPath, [vite, ...args], { cwd: raiz, stdio: 'inherit', env: { ...process.env, ...env } })
     p.on('exit', (c) => (c === 0 ? ok() : falhou(new Error(`vite ${args[0]} saiu com ${c}`))))
   })
 
@@ -64,51 +65,128 @@ async function capturar(page, nome) {
 
 const esperarApp = (page) => page.locator('nav[aria-label="Navegação principal"]').waitFor({ timeout: 20_000 })
 
-await rodar(['build'])
-const servidor = spawn(process.execPath, [vite, 'preview', '--port', String(PORTA), '--strictPort'], { cwd: raiz, stdio: 'ignore' })
+// duas construções que não tocam em `dist`: a do emulador, para navegar, e a de produção com chaves inventadas, para conferir
+await Promise.all([
+  rodar(['build', '--mode', 'emulador', '--outDir', 'dist-emulador']),
+  rodar(['build', '--outDir', 'dist-conferencia'], {
+    VITE_FIREBASE_API_KEY: 'chave-inventada',
+    VITE_FIREBASE_AUTH_DOMAIN: 'conferencia-exemplo.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'conferencia-exemplo',
+    VITE_FIREBASE_APP_ID: '1:111:web:111'
+  })
+])
+await semear()
+
+const servidor = spawn(process.execPath, [vite, 'preview', '--mode', 'emulador', '--outDir', 'dist-emulador', '--port', String(PORTA), '--strictPort'], { cwd: raiz, stdio: 'ignore' })
+/** Os únicos endereços, fora o próprio app, que a página pode chamar: o Auth e o Firestore do emulador. */
+const EMULADOR = ['http://127.0.0.1:9099', 'http://127.0.0.1:8080']
+const DO_EMULADOR = /^http:\/\/127\.0\.0\.1:(9099|8080)\//
 try {
   for (let i = 0; i < 50; i++) {
     if (await fetch(base).then((r) => r.ok, () => false)) break
     await new Promise((r) => setTimeout(r, 200))
   }
   const navegador = await chromium.launch({ channel: canal })
-  const contexto = await navegador.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
-  // a impressão do navegador vira um registro do HTML que ia para o papel
-  await contexto.addInitScript(() => {
-    window.__impressoes = []
-    const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')
-    Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
-      configurable: true,
-      get() {
-        const w = d.get.call(this)
-        if (w && !w.__p) {
-          try {
-            w.__p = 1
-            w.print = () => window.__impressoes.push(w.document.documentElement.outerHTML)
-          } catch {
-            /* outra origem: não acontece aqui */
-          }
-        }
-        return w
-      }
-    })
-  })
-  contexto.on('request', (r) => {
-    const u = new URL(r.url())
-    if (!['data:', 'blob:'].includes(u.protocol) && u.origin !== new URL(base).origin) pedidosDeFora.push(r.url())
-  })
-  let page = await contexto.newPage()
   const vigiar = (p) => {
     p.on('console', (m) => m.type() === 'error' && consoleErros.push(m.text()))
     p.on('pageerror', (e) => consoleErros.push(String(e)))
     p.on('response', (r) => r.status() >= 400 && consoleErros.push(`${r.status()} ${r.url()}`))
   }
-  vigiar(page)
-  await page.goto(base)
+  /** Um navegador à parte: login, bancos e preferências próprios. */
+  async function novoNavegador() {
+    const contexto = await navegador.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
+    // a impressão do navegador vira um registro do HTML que ia para o papel
+    await contexto.addInitScript(() => {
+      window.__impressoes = []
+      const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'contentWindow')
+      Object.defineProperty(HTMLIFrameElement.prototype, 'contentWindow', {
+        configurable: true,
+        get() {
+          const w = d.get.call(this)
+          if (w && !w.__p) {
+            try {
+              w.__p = 1
+              w.print = () => window.__impressoes.push(w.document.documentElement.outerHTML)
+            } catch {
+              /* outra origem: não acontece aqui */
+            }
+          }
+          return w
+        }
+      })
+    })
+    contexto.on('request', (r) => {
+      const u = new URL(r.url())
+      // edge: e chrome: são páginas do próprio navegador (a janela de downloads do Edge), não saem para a rede
+      if (!['data:', 'blob:', 'edge:', 'chrome:'].includes(u.protocol) && ![new URL(base).origin, ...EMULADOR].includes(u.origin)) pedidosDeFora.push(r.url())
+    })
+    const page = await contexto.newPage()
+    vigiar(page)
+    await page.goto(base)
+    return { contexto, page }
+  }
+
+  const titulo = (p, nome) => p.getByRole('heading', { name: nome }).waitFor({ timeout: 30_000 })
+  const entrarComo = (p, nome) => p.getByRole('button', { name: `Entrar como ${nome}` }).click({ timeout: 20_000 })
+  const conferirDeNovo = (p) => p.getByRole('button', { name: 'Conferir de novo' }).click()
+  const menu = (p, nome) => p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: nome, exact: true }).click()
+  const sairDaConta = async (p) => {
+    await menu(p, 'Configurações')
+    await p.getByRole('button', { name: 'Sair', exact: true }).click()
+    await p.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 20_000 })
+  }
+
+  /** O começo do uso, pelo atalho dos canais: o que importa aqui é chegar ao app. */
+  async function concluirComeco(p) {
+    await p.getByText(/Passo 1 de 3/).waitFor({ timeout: 30_000 })
+    const { disciplinas } = await pf(p, 'editalLer')
+    await pf(p, 'onboardingConcluir', {
+      pastaMateriais: '',
+      pastaBackup: '',
+      regua: 0.6,
+      niveis: Object.fromEntries(disciplinas.map((d) => [d.id, 2])),
+      disponibilidade: [120, 120, 120, 120, 120, 120, 120]
+    })
+    await p.reload()
+    await esperarApp(p)
+    return disciplinas
+  }
+
+  const bruno = await novoNavegador()
+  const { contexto, page } = bruno
+  let ana = null
+
+  /** Ana relê a lista de pessoas antes de mexer nela. */
+  const atualizarPessoas = async () => {
+    await ana.getByRole('button', { name: 'Atualizar' }).click()
+  }
+  const grupo = (nome, total) => ana.getByRole('heading', { name: `${nome} (${total})`, exact: true }).waitFor({ timeout: 20_000 })
+  const acaoDaAna = (nome) => ana.getByRole('button', { name: nome, exact: true }).click({ timeout: 20_000 })
+  const confirmarDaAna = (nome) => ana.getByRole('dialog').getByRole('button', { name: nome, exact: true }).click()
 
   let disciplinas = []
   let topico = null
   const agora = () => new Date().toISOString()
+
+  await parada('Bruno entra e aguarda; Ana vê o pedido e libera; Bruno confere de novo e usa', async () => {
+    await page.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 30_000 })
+    await page.screenshot({ path: join(capturas, '0-entrar.png') })
+    await entrarComo(page, 'Bruno Exemplo')
+    await titulo(page, 'Aguardando liberação')
+    await page.getByText('bruno@exemplo.com').waitFor()
+    await page.screenshot({ path: join(capturas, '0-aguardando.png') })
+    ana = (await novoNavegador()).page
+    await entrarComo(ana, 'Ana Exemplo')
+    await concluirComeco(ana)
+    await menu(ana, 'Administração')
+    await grupo('Aguardando', 1)
+    await ana.getByText('bruno@exemplo.com').waitFor()
+    await capturar(ana, '0-pessoas')
+    await acaoDaAna('Liberar Bruno Exemplo')
+    await grupo('Liberadas', 1)
+    await conferirDeNovo(page)
+    await page.getByText(/Passo 1 de 3/).waitFor({ timeout: 30_000 })
+  })
 
   await parada('começo do uso com três etapas; planejamento criado', async () => {
     await page.getByText(/Passo 1 de 3/).waitFor({ timeout: 20_000 })
@@ -131,6 +209,12 @@ try {
     await page.reload()
     await esperarApp(page)
     await capturar(page, '1-briefing')
+  })
+
+  await parada('quem não administra não tem Administração no menu', async () => {
+    const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+    await nav.getByRole('button', { name: 'Configurações', exact: true }).waitFor()
+    afirmar((await nav.getByRole('button', { name: 'Administração' }).count()) === 0, 'Bruno não deveria ver Administração')
   })
 
   await parada('tempo e bateria com erro e causa; a nota líquida aparece', async () => {
@@ -163,7 +247,8 @@ try {
     await capturar(page, '3-caderno')
   })
 
-  await parada('Bizu escrito e aba escondida antes da pausa de 1 s: o texto continua lá', async () => {
+  /** Abre o Bizu do primeiro assunto pelo Edital, criando a página se ainda não houver, e põe o cursor no texto. */
+  const abrirBizuNoEdital = async () => {
     const t = topico.topicos[0]
     await page.getByRole('navigation').getByRole('button', { name: /^Edital/ }).click()
     const botao = page.getByRole('button', { name: `Bizu do tópico ${t.titulo}`, exact: true })
@@ -173,6 +258,11 @@ try {
     const caixa = page.getByRole('textbox', { name: 'Texto da página' })
     if (!(await caixa.isVisible().catch(() => false))) await page.getByRole('button', { name: /nova página|adicionar página|criar/i }).first().click()
     await caixa.click()
+  }
+
+  await parada('Bizu escrito e aba escondida antes da pausa de 1 s: o texto continua lá', async () => {
+    const t = topico.topicos[0]
+    await abrirBizuNoEdital()
     await page.keyboard.type('Texto escondido antes da pausa')
     // a aba some agora, sem esperar o segundo da gravação automática
     await page.evaluate(() => {
@@ -237,15 +327,26 @@ try {
     afirmar(impressos[0].includes('@page{size:A4'), 'falta o @page')
   })
 
-  await parada('página Concurso sem dossiê: avisa, não oferece importar, e o pacote não leva incidência (6.26)', async () => {
+  await parada('pacote de produção sem marca do emulador e sem incidência (6.26, 6.27)', async () => {
+    const pasta = join(raiz, 'dist-conferencia')
+    const arquivos = readdirSync(pasta, { recursive: true, withFileTypes: true })
+      .filter((a) => a.isFile())
+      .map((a) => join(a.parentPath, a.name))
+    const js = arquivos.filter((a) => a.endsWith('.js'))
+    afirmar(js.length > 0, 'nenhum .js em dist-conferencia')
+    for (const marca of ['demo-delogocon', '127.0.0.1:9099', 'Entrar como']) {
+      const com = arquivos.filter((a) => readFileSync(a).includes(marca))
+      afirmar(com.length === 0, `"${marca}" em ${com.join(', ')}`)
+    }
+    const comIncidencia = js.filter((a) => /incidenciaFonte["']?:\s*["'`]/.test(readFileSync(a, 'utf8')))
+    afirmar(comIncidencia.length === 0, `incidência embutida em ${comIncidencia.join(', ')}`)
+  })
+
+  await parada('página Concurso sem dossiê: avisa e não oferece importar (6.26)', async () => {
     await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Concurso', exact: true }).click()
     await page.getByText('Nenhum dossiê neste concurso.').waitFor()
     afirmar((await page.getByRole('button', { name: /dossiê/i }).count()) === 0, 'a web não deveria ter botão de dossiê')
     await capturar(page, '5-concurso-pf')
-    const js = readdirSync(join(raiz, 'dist'), { recursive: true }).filter((a) => a.endsWith('.js'))
-    afirmar(js.length > 0, 'nenhum .js em dist')
-    const comIncidencia = js.filter((a) => /incidenciaFonte["']?:\s*["'`]/.test(readFileSync(join(raiz, 'dist', a), 'utf8')))
-    afirmar(comIncidencia.length === 0, `incidência embutida em ${comIncidencia.join(', ')}`)
   })
 
   let tema
@@ -329,6 +430,121 @@ try {
     await page.getByRole('button', { name: 'Começar de novo' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Começar de novo' }).click()
     await page.getByText(/Passo 1 de 3/).waitFor({ timeout: 20_000 })
+  })
+
+  await parada('Ana publica um dossiê inventado, Bruno o recebe, Ana retira e ele some', async () => {
+    await concluirComeco(page)
+    await acaoDaAna('Dossiês')
+    await ana.getByText('Nenhum dossiê publicado para este concurso.').waitFor({ timeout: 20_000 })
+    const baixado = ana.waitForEvent('download')
+    await acaoDaAna('Baixar lista de tópicos')
+    const lista = JSON.parse(readFileSync(await (await baixado).path(), 'utf8'))
+    afirmar(lista.concurso === 'pf-agente', `lista de outro concurso: ${lista.concurso}`)
+    const { formato, concurso, editalVersao } = lista
+    const topicos = lista.topicos.slice(0, 3).map(({ id }) => ({ id, incidencia: 'alta', documento: 'Dossiê Exemplo', pagina: '1', tema: 'Tema inventado da fumaça' }))
+    const seletor = ana.waitForEvent('filechooser')
+    await acaoDaAna('Escolher arquivo')
+    await (await seletor).setFiles({ name: 'dossie-exemplo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ formato, concurso, editalVersao, topicos }), 'utf8') })
+    await ana.getByRole('dialog').waitFor()
+    await capturar(ana, '7-publicar')
+    await confirmarDaAna('Publicar')
+    await ana.getByText('3 tópicos com incidência', { exact: true }).waitFor({ timeout: 30_000 })
+    await capturar(ana, '7-dossies')
+
+    await page.reload()
+    await esperarApp(page)
+    await menu(page, 'Concurso')
+    await page.getByText(/Tema inventado da fumaça/).first().waitFor({ timeout: 20_000 })
+    await capturar(page, '7-concurso-com-dossie')
+
+    await acaoDaAna('Retirar do ar')
+    await confirmarDaAna('Retirar do ar')
+    await ana.getByText('Nenhum dossiê publicado para este concurso.').waitFor({ timeout: 30_000 })
+    await page.reload()
+    await esperarApp(page)
+    await menu(page, 'Concurso')
+    await page.getByText('Nenhum dossiê neste concurso.').waitFor({ timeout: 20_000 })
+  })
+
+  await parada('duas contas no mesmo navegador não misturam os registros', async () => {
+    const { disciplinas: ds } = await pf(page, 'editalLer')
+    await pf(page, 'bateriaRegistrar', { disciplinaId: ds[0].id, certas: 9, erradas: 3, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 3 }, duracaoMin: 20, iniciadaEm: new Date(Date.now() - 30 * 60_000).toISOString() })
+    const historico = async () => (await pf(page, 'historicoListar', { de: '2020-01-01', ate: '2100-01-01' })).itens.length
+    afirmar((await historico()) === 1, 'o Bruno deveria ter 1 registro')
+    await sairDaConta(page)
+
+    await entrarComo(page, 'Carla Exemplo')
+    await titulo(page, 'Aguardando liberação')
+    await menu(ana, 'Administração')
+    await acaoDaAna('Pessoas')
+    await grupo('Aguardando', 1)
+    await acaoDaAna('Liberar Carla Exemplo')
+    await grupo('Liberadas', 2)
+    await conferirDeNovo(page)
+    await concluirComeco(page)
+    afirmar((await historico()) === 0, 'o Histórico da Carla deveria estar vazio')
+    await sairDaConta(page)
+
+    await entrarComo(page, 'Bruno Exemplo')
+    await esperarApp(page)
+    afirmar((await historico()) === 1, 'o registro do Bruno não voltou')
+  })
+
+  await parada('sem servidor o app abre; depois de 8 dias pede internet; com o servidor de volta, abre', async () => {
+    const antes = consoleErros.length
+    await contexto.route(DO_EMULADOR, (r) => r.abort())
+    await page.reload()
+    await esperarApp(page)
+    await page.evaluate(() => {
+      const chave = Object.keys(localStorage).find((k) => k.endsWith('/acesso'))
+      localStorage.setItem(chave, JSON.stringify({ em: new Date(Date.now() - 8 * 86_400_000).toISOString(), administrador: false }))
+    })
+    await page.reload()
+    await titulo(page, 'Precisa de internet')
+    await page.getByText(/mais de 7 dias/).waitFor()
+    await page.screenshot({ path: join(capturas, '10-precisa-de-internet.png') })
+    await contexto.unroute(DO_EMULADOR)
+    await conferirDeNovo(page)
+    await esperarApp(page)
+    // só aqui a rede é cortada de propósito: o resto continua contando como erro
+    consoleErros.splice(antes, Infinity, ...consoleErros.slice(antes).filter((e) => !/net::ERR_|Failed to load resource/.test(e)))
+  })
+
+  await parada('bloqueio com o app aberto e texto novo no Bizu: fecha, e o texto está lá ao voltar', async () => {
+    await abrirBizuNoEdital()
+    await atualizarPessoas()
+    await grupo('Liberadas', 2)
+    await acaoDaAna('Bloquear Bruno Exemplo')
+    await confirmarDaAna('Bloquear')
+    await grupo('Bloqueadas', 1)
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' TEXTO DE ANTES DO BLOQUEIO')
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await titulo(page, 'Acesso bloqueado')
+    await page.screenshot({ path: join(capturas, '10-bloqueado.png') })
+    await acaoDaAna('Liberar Bruno Exemplo')
+    await grupo('Bloqueadas', 0)
+    await conferirDeNovo(page)
+    await esperarApp(page)
+    const bizu = await pf(page, 'bizuAbrir', topico.topicos[0].id)
+    afirmar(JSON.stringify(bizu.paginas).includes('TEXTO DE ANTES DO BLOQUEIO'), 'o texto não foi gravado antes de fechar')
+  })
+
+  await parada('remover leva a Entrar; recarregar não pede de novo; entrar pede', async () => {
+    await acaoDaAna('Remover Bruno Exemplo')
+    await confirmarDaAna('Remover')
+    await grupo('Liberadas', 1)
+    await page.evaluate(() => dispatchEvent(new Event('online')))
+    await page.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 30_000 })
+    await page.reload()
+    await page.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 30_000 })
+    await page.waitForTimeout(1500)
+    await atualizarPessoas()
+    await grupo('Aguardando', 0)
+    await entrarComo(page, 'Bruno Exemplo')
+    await titulo(page, 'Aguardando liberação')
+    await atualizarPessoas()
+    await grupo('Aguardando', 1)
   })
 
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {

@@ -95,3 +95,16 @@ describe('Ajuda da web', () => {
     expect(texto(windows, 'bizu')).toContain('**Materiais › Bizus**')
   })
 })
+
+describe('Ajuda do acesso (6.27 e 4.16)', () => {
+  const ids = (r: Recursos) => artigosDisponiveis(artigosDaAjuda(pf as Perfil, r), r).map((a) => a.id)
+  it('no Windows, nem Conta e acesso nem Administração aparecem', () => {
+    expect(ids(windows)).not.toContain('conta-e-acesso')
+    expect(ids(windows)).not.toContain('administracao')
+  })
+  it('na web, Conta e acesso aparece e Administração só para quem administra', () => {
+    expect(ids(web)).toContain('conta-e-acesso')
+    expect(ids(web)).not.toContain('administracao')
+    expect(ids({ ...web, administracao: true })).toContain('administracao')
+  })
+})

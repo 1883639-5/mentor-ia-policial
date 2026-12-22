@@ -26,6 +26,7 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - `pnpm dev` — app em modo desenvolvimento.
 - `pnpm dist` — instalador em `apps/desktop/release/`.
 - `pnpm lancar` — publica no GitHub Releases a versão do topo de `apps/desktop/novidades.json` (`--ensaio` só gera o instalador). Escreva as novidades antes; não mude a versão à mão.
-- `pnpm dev:web` — o app no navegador (porta 5174); `pnpm build:web` gera o pacote.
-- `pnpm --filter @pf/web fumaca` — fumaça da web com Playwright (Chrome; `CANAL=msedge` para o Edge).
+- `pnpm dev:web` — o app no navegador (porta 5174), com o emulador do Firebase e pessoas de teste (Java 21); `pnpm dev:web:projeto` usa o projeto de `apps/web/.env.local`; `pnpm build:web` gera o pacote.
+- `pnpm regras:web` — testes de `apps/web/firestore.rules` no emulador. Não rode junto com a fumaça da web nem com `dev:web`: as portas são as mesmas.
+- `pnpm --filter @pf/web fumaca` — fumaça da web com Playwright e o emulador, com três pessoas de teste (Chrome; `CANAL=msedge` para o Edge).
 - `pnpm --filter @pf/desktop fumaca` — teste de fumaça com Playwright (abre o app, captura as telas nos dois temas).
