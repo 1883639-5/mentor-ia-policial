@@ -226,6 +226,19 @@ describe('ao abrir', () => {
   })
 })
 
+describe('o que a nuvem tem de um concurso', () => {
+  it('a hora do último envio; null sem cópia, sem servidor ou de outro concurso', async () => {
+    await jaNaNuvem('um')
+    const casa = computador()
+    expect(casa.s.salvoNaNuvem('pf')).toBeNull()
+    await casa.preparar()
+    expect(casa.s.salvoNaNuvem('pf')).toBe(nuvem.concurso()!.atual.salvoEm)
+    expect(casa.s.salvoNaNuvem('prf')).toBeNull()
+    await casa.s.preparar({ comServidor: false, tomar: false })
+    expect(casa.s.salvoNaNuvem('pf')).toBeNull()
+  })
+})
+
 describe('qual dos dois vale', () => {
   async function doisLados(): Promise<Computador> {
     await jaNaNuvem('nuvem')

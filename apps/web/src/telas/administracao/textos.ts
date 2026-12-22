@@ -33,19 +33,19 @@ export type Acao = 'bloquear' | 'remover'
 
 /** O que a janela de confirmação diz: o que se apaga, o que não se apaga e como desfazer. */
 export function confirmacao(acao: Acao, { nome, situacao }: Cadastro): { titulo: string; texto: string; botao: string } {
-  const registros = 'Os registros no navegador da pessoa não são apagados.'
+  const voltam = 'Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa.'
   if (acao === 'bloquear')
     return {
       titulo: `Bloquear ${nome}?`,
-      texto: situacao === 'pendente' ? `${nome} não vai poder usar o app nem pedir de novo. Para desfazer, use Liberar.` : `${nome} deixa de usar o app e não consegue pedir de novo. Para desfazer, use Liberar. ${registros}`,
+      texto: situacao === 'pendente' ? `${nome} não vai poder usar o app nem pedir de novo. Para desfazer, use Liberar.` : `${nome} deixa de usar o app e não consegue pedir de novo. Os registros de estudo ficam guardados. Para desfazer, use Liberar.`,
       botao: 'Bloquear'
     }
   return {
     titulo: `Remover ${nome}?`,
     texto:
       situacao === 'bloqueada'
-        ? `Apaga o cadastro de ${nome} e desfaz o bloqueio: a pessoa pode pedir acesso de novo. ${registros}`
-        : `Apaga o cadastro de ${nome}, que pode pedir acesso de novo. ${registros} Para impedir a volta, use Bloquear.`,
+        ? `Apaga o cadastro de ${nome} e desfaz o bloqueio: a pessoa pode pedir acesso de novo. ${voltam}`
+        : `Apaga o cadastro de ${nome}, que pode pedir acesso de novo. ${voltam} Para impedir a volta, use Bloquear.`,
     botao: 'Remover'
   }
 }

@@ -60,7 +60,7 @@ describe('confirmacao', () => {
   it('Bloquear uma liberada diz que os registros não são apagados e como desfazer', () => {
     expect(confirmacao('bloquear', pessoa('c', 'liberada', 'Carla Modelo'))).toEqual({
       titulo: 'Bloquear Carla Modelo?',
-      texto: 'Carla Modelo deixa de usar o app e não consegue pedir de novo. Para desfazer, use Liberar. Os registros no navegador da pessoa não são apagados.',
+      texto: 'Carla Modelo deixa de usar o app e não consegue pedir de novo. Os registros de estudo ficam guardados. Para desfazer, use Liberar.',
       botao: 'Bloquear'
     })
   })
@@ -70,13 +70,13 @@ describe('confirmacao', () => {
   it('Remover diz que apaga o cadastro, e não os registros', () => {
     expect(confirmacao('remover', pessoa('d', 'liberada', 'Davi Ensaio'))).toEqual({
       titulo: 'Remover Davi Ensaio?',
-      texto: 'Apaga o cadastro de Davi Ensaio, que pode pedir acesso de novo. Os registros no navegador da pessoa não são apagados. Para impedir a volta, use Bloquear.',
+      texto: 'Apaga o cadastro de Davi Ensaio, que pode pedir acesso de novo. Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa. Para impedir a volta, use Bloquear.',
       botao: 'Remover'
     })
   })
   it('Remover uma bloqueada diz que desfaz o bloqueio', () => {
     expect(confirmacao('remover', pessoa('e', 'bloqueada', 'Elisa Rascunho')).texto).toBe(
-      'Apaga o cadastro de Elisa Rascunho e desfaz o bloqueio: a pessoa pode pedir acesso de novo. Os registros no navegador da pessoa não são apagados.'
+      'Apaga o cadastro de Elisa Rascunho e desfaz o bloqueio: a pessoa pode pedir acesso de novo. Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa.'
     )
   })
 })

@@ -54,6 +54,8 @@ export type Sincronizador = {
   /** Para os relógios. `liberar`: também solta a vez. */
   parar(o: { liberar: boolean }): Promise<void>
   estado(): EstadoDaNuvem
+  /** Quando a nuvem recebeu a cópia atual deste concurso; null se não há, ou se o servidor não respondeu. */
+  salvoNaNuvem(concurso: string): string | null
 }
 
 export type OpcoesDoSincronizador = {
@@ -528,6 +530,8 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
       })
     },
 
-    estado
+    estado,
+
+    salvoNaNuvem: (concurso) => registro?.concursos[concurso]?.atual.salvoEm ?? null
   }
 }

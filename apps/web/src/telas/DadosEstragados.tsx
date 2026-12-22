@@ -6,16 +6,23 @@ import { Modal } from '../../../desktop/src/renderer/src/componentes/modal'
 import { Botao } from '../../../desktop/src/renderer/src/componentes/ui'
 import { Brasao, nomeDoFormato } from '../../../desktop/src/renderer/src/perfil'
 import { PaginaDeAviso } from './pagina-de-aviso'
+import { quandoFoi } from './textos-da-nuvem'
 
 type Props = {
   perfil: string
+  /** quando a nuvem recebeu a cópia deste concurso; null se ela não tem, ou não deu para perguntar */
+  salvoEm: string | null
+  /** há mudança daqui que não chegou à nuvem */
+  faltaEnviar: boolean
   aoTentar(): void
+  /** Apaga o daqui e recarrega, para a cópia da nuvem descer. */
+  aoTrazer(): Promise<void>
   /** As duas rejeitam se não der para gravar a escolha; dando certo, a página recarrega. */
   aoAbrirOutro(perfil: string): Promise<void>
   aoRecomecar(): Promise<void>
 }
 
-export default function DadosEstragados({ perfil, aoTentar, aoAbrirOutro, aoRecomecar }: Props) {
+export default function DadosEstragados({ perfil, salvoEm, faltaEnviar, aoTentar, aoTrazer, aoAbrirOutro, aoRecomecar }: Props) {
   const [janela, setJanela] = useState<'outro' | 'recomecar' | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
@@ -43,8 +50,18 @@ export default function DadosEstragados({ perfil, aoTentar, aoAbrirOutro, aoReco
   return (
     <PaginaDeAviso figura={<Brasao id={perfil} className="h-[88px] w-[76px]" />} titulo="Não consegui abrir os dados deste concurso">
       <b>{nome}</b>
+      {salvoEm && <p className="m-0 text-[15px] text-pretty text-mu">Há uma cópia na nuvem de {quandoFoi(salvoEm, new Date().toISOString())}.</p>}
+      {salvoEm && faltaEnviar && (
+        <p className="m-0 w-full rounded bg-al-bg px-3 py-2.5 text-[13px] text-al-tx">O que você fez neste computador e ainda não tinha chegado à nuvem se perde ao trazer a cópia.</p>
+      )}
+      {janela === null && aviso}
       <div className="flex w-[280px] max-w-full flex-col gap-2">
-        <Botao variante="primario" tamanho="lg" onClick={aoTentar}>
+        {salvoEm && (
+          <Botao variante="primario" tamanho="lg" disabled={ocupado} onClick={fazer(aoTrazer)}>
+            Trazer da nuvem
+          </Botao>
+        )}
+        <Botao variante={salvoEm ? 'secundario' : 'primario'} tamanho="lg" onClick={aoTentar}>
           Tentar de novo
         </Botao>
         <Botao tamanho="lg" onClick={abrir('outro')}>
@@ -86,7 +103,9 @@ export default function DadosEstragados({ perfil, aoTentar, aoAbrirOutro, aoReco
 
       {janela === 'recomecar' && (
         <Modal titulo="Começar de novo?" largura={560} onFechar={abrir(null)}>
-          <p className="m-0">Isso apaga o que foi registrado em {nome} neste navegador. Os outros concursos não mudam.</p>
+          <p className="m-0">
+            Isso apaga o que foi registrado em {nome} neste navegador.{salvoEm && ' O que está na nuvem vira a cópia guardada.'} Os outros concursos não mudam.
+          </p>
           {aviso}
           <div className="flex justify-end gap-2">
             <Botao onClick={abrir(null)}>Cancelar</Botao>

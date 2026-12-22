@@ -80,7 +80,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
         case 'nada':
           return flushSync(() => raiz.render(null))
         case 'app':
-          return mostrar(<App administracao={administracao} />)
+          return mostrar(<App administracao={administracao} aviso={t.aviso} />)
         case 'outra-aba':
           return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
         case 'erro':
@@ -92,6 +92,9 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
             <Suspense>
               <DadosEstragados
                 perfil={t.perfil}
+                salvoEm={t.salvoEm}
+                faltaEnviar={t.faltaEnviar}
+                aoTrazer={() => ponte.trazerDeNovo(t.perfil).then(recarregar)}
                 aoTentar={recarregar}
                 aoAbrirOutro={(outro) => ponte.abrirOutro(outro).then(recarregar)}
                 aoRecomecar={() => ponte.recomecar(t.perfil).then(recarregar)}

@@ -119,7 +119,7 @@ export function Acesso({ t, controle }: Props) {
       </>
     )
 
-  if (t.tela !== 'precisa-de-internet') return barrado('Acesso bloqueado', <>O acesso de {email} foi bloqueado pelo administrador. Os seus registros continuam neste navegador.</>)
+  if (t.tela !== 'precisa-de-internet') return barrado('Acesso bloqueado', <>O acesso de {email} foi bloqueado pelo administrador. Os seus registros continuam guardados.</>)
   return barrado(
     'Precisa de internet',
     t.jaConferido

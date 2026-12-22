@@ -573,6 +573,12 @@ button.cal-linha[aria-pressed='true'] {
   --sombra-leve: 0 6px 16px rgb(0 0 0 / 0.16);
 }
 
+/* barra de "Buscando os seus registros" (prévia nuvem, 2a) */
+@keyframes nuvem-vai {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
 @keyframes an-tela {
   from { opacity: 0; transform: translateY(8px); }
 }

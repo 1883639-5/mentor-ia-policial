@@ -1,5 +1,5 @@
 import { MotionConfig } from 'motion/react'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Avisos } from './componentes/avisos'
 import { JanelaBizu } from './componentes/bizu/janela'
 import { BarraTopo } from './componentes/barra-topo'
@@ -74,6 +74,18 @@ function Atalhos() {
 /** `administracao`: a tela, pronta, de quem a tem (só a web). O Windows não leva o código dela. */
 type Props = { administracao?: ReactNode }
 
+/** Um aviso que vem de antes de o app montar (a cópia da nuvem que foi trocada). */
+function AvisoAoAbrir({ texto }: { texto: string }) {
+  const { avisar } = useEstado()
+  const dado = useRef(false)
+  useEffect(() => {
+    if (dado.current) return
+    dado.current = true
+    avisar('ok', texto)
+  }, [avisar, texto])
+  return null
+}
+
 function Conteudo({ administracao }: Props) {
   const { config, tela, bizu, fecharBizu } = useEstado()
   if (!config) return <div className="h-full bg-bg" aria-busy="true" />
@@ -115,21 +127,23 @@ function Conteudo({ administracao }: Props) {
   )
 }
 
-function DoPerfil({ administracao }: Props) {
+function DoPerfil({ administracao, aviso }: Props & { aviso?: string }) {
   const { ativo } = usePerfis()
   return (
     <ProvedorEstado perfilId={ativo}>
       <Conteudo administracao={administracao} />
       <Avisos />
+      {aviso && <AvisoAoAbrir texto={aviso} />}
     </ProvedorEstado>
   )
 }
 
-export function App({ administracao }: Props) {
+/** `aviso`: aparece uma vez, quando o app abre. */
+export function App({ administracao, aviso }: Props & { aviso?: string }) {
   return (
     <MotionConfig reducedMotion="user">
       <ProvedorPerfis>
-        <DoPerfil administracao={administracao} />
+        <DoPerfil administracao={administracao} aviso={aviso} />
       </ProvedorPerfis>
     </MotionConfig>
   )

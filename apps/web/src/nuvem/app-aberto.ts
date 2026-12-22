@@ -3,14 +3,17 @@ import type { EstadoDaNuvem } from '@pf/servicos/canais'
 import { esperarNoMaximo } from '../acesso/dossie'
 import type { NuvemDaPagina, Ponte } from '../ponte'
 import type { AcoesDaNuvem, TelaDaNuvem } from '../telas/Nuvem'
+import { nomeDoConcurso } from '../telas/textos-da-nuvem'
 import type { Abertura, OpcoesDoSincronizador, Sincronizador } from './sincronizador'
 
 export type TelaDoApp =
   /** o app saiu da tela: só volta quem disser o que mostrar */
   | { tela: 'nada' }
-  | { tela: 'app' }
+  /** `aviso`: o que dizer quando o app aparecer */
+  | { tela: 'app'; aviso?: string }
   | { tela: 'outra-aba'; naoSalvos: string[]; usar(): Promise<void> }
-  | { tela: 'estragado'; perfil: string }
+  /** `salvoEm`: a cópia que a nuvem tem deste concurso; `faltaEnviar`: há mudança daqui que se perde ao trazê-la */
+  | { tela: 'estragado'; perfil: string; salvoEm: string | null; faltaEnviar: boolean }
   | { tela: 'erro'; mensagem: string }
   | { tela: 'nuvem'; t: TelaDaNuvem; naoSalvos: string[]; acoes: AcoesDaNuvem }
 
@@ -87,6 +90,8 @@ export function criarAppAberto({
   let semRegistros = false
   /** O que não deu para gravar ao fechar: fica no aviso até o app abrir de novo aqui. */
   let naoSalvos: string[] = []
+  /** A cópia guardada foi trocada: o app que já a tiver avisa. */
+  let avisoPendente: string | null = null
   const ouvintes = new Set<(e: EstadoDaNuvem) => void>()
 
   const vale = (n: number): boolean => viva && comAba && n === passagem
@@ -107,6 +112,7 @@ export function criarAppAberto({
     async voltarCopia() {
       if ((await gravarPendencias()).length) throw new Error('Não consegui salvar o que você estava escrevendo no Bizu. Nada foi trocado.')
       await sincronizador.voltarCopia(concurso)
+      avisoPendente = `${nomeDoConcurso(concurso)} voltou à cópia guardada.`
       void reabrir()
     }
   })
@@ -196,7 +202,10 @@ export function criarAppAberto({
       if (!vale(n)) return
       if (inicial.fase === 'estragado') {
         bancoAberto = false
-        return mostrar({ tela: 'estragado', perfil: inicial.perfil })
+        const locais = await ponte.estados()
+        if (!vale(n)) return
+        const { perfil } = inicial
+        return mostrar({ tela: 'estragado', perfil, salvoEm: sincronizador.salvoNaNuvem(perfil), faltaEnviar: locais[perfil]?.sujo ?? false })
       }
       const perfis = await ponte.api.perfisLer()
       if (!vale(n)) return
@@ -206,9 +215,13 @@ export function criarAppAberto({
       // sem internet não há o que esperar: vale o dossiê guardado
       if (servidor) await esperarNoMaximo(sincronizarDossie(ponte), ESPERA_DO_DOSSIE_MS)
       if (!vale(n)) return
+      // se a cópia trocada ainda não desceu, o aviso espera
+      const aviso = avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null
+      if (!vale(n)) return
+      if (aviso) avisoPendente = null
       naoSalvos = []
       naTela = true
-      mostrar({ tela: 'app' })
+      mostrar(aviso ? { tela: 'app', aviso } : { tela: 'app' })
     } catch (e) {
       if (vale(n)) mostrar({ tela: 'erro', mensagem: (e as Error).message })
     } finally {

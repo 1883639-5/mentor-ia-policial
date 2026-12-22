@@ -24,6 +24,7 @@ let locais: Record<string, EstadoLocal>
 let naoGrava: string[]
 let enviarTudo: () => Promise<boolean>
 let tudoNaNuvem: boolean
+let salvoNaNuvem: string | null
 let conferir: () => Promise<'segue' | 'reabrir'>
 let escolher: () => Promise<void>
 let encerrar: () => Promise<void>
@@ -63,7 +64,8 @@ function criar(comServidor = true): AppAberto {
     tudoNaNuvem: async () => tudoNaNuvem,
     voltarCopia: async (c) => anotar(`voltarCopia ${c}`),
     parar: async (o) => (o.liberar ? (anotar('liberar a vez'), liberar()) : undefined),
-    estado: () => SALVO
+    estado: () => SALVO,
+    salvoNaNuvem: () => salvoNaNuvem
   }
   return criarAppAberto({
     uid: UID,
@@ -93,6 +95,7 @@ beforeEach(() => {
   naoGrava = []
   enviarTudo = async () => true
   tudoNaNuvem = true
+  salvoNaNuvem = null
   conferir = async () => 'segue'
   escolher = async () => undefined
   encerrar = async () => undefined
@@ -194,10 +197,18 @@ describe('abrir', () => {
     expect(passos).toEqual(['preparar', 'iniciar', 'comecar pf', 'dossiê', 'mostrar app'])
   })
 
+  it('dados estragados dizem se a nuvem tem a cópia e se algo daqui ficou sem enviar', async () => {
+    inicial = { fase: 'estragado', perfil: 'prf' }
+    salvoNaNuvem = SALVO.salvoEm
+    locais = { pf: LIMPO, prf: { ...LIMPO, sujo: true } }
+    await app.abrir()
+    expect(tela()).toEqual({ tela: 'estragado', perfil: 'prf', salvoEm: SALVO.salvoEm, faltaEnviar: true })
+  })
+
   it('dados estragados e erro ao abrir têm as suas telas', async () => {
     inicial = { fase: 'estragado', perfil: 'prf' }
     await app.abrir()
-    expect(tela()).toEqual({ tela: 'estragado', perfil: 'prf' })
+    expect(tela()).toEqual({ tela: 'estragado', perfil: 'prf', salvoEm: null, faltaEnviar: false })
     abertura = async () => {
       throw new Error('O banco não abriu.')
     }
@@ -367,6 +378,26 @@ describe('com o app aberto', () => {
     expect(passos.slice(0, 2)).toEqual(['gravar pendências', 'voltarCopia pf'])
     expect(passos).toContain('fechar banco')
     expect(tela().tela).toBe('app')
+  })
+
+  it('depois de voltar à cópia, o app que abre avisa uma vez', async () => {
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'pf voltou à cópia guardada.' })
+    doSinc.aoReabrir()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app' })
+  })
+
+  it('se a cópia não desceu, o aviso espera o app que já a tiver', async () => {
+    tudoNaNuvem = false
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app' })
+    tudoNaNuvem = true
+    doSinc.aoReabrir()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'pf voltou à cópia guardada.' })
   })
 
   it('voltar à cópia com texto que não grava rejeita, sem trocar', async () => {

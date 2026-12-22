@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Situação:** aprovado pelo usuário em 2026-12-22. Nada implementado.
+**Situação:** aprovado pelo usuário em 2026-12-22. Tarefas 1 a 7 implementadas; faltam a 8 e a 9.
 
 **Goal:** cada pessoa entra com a conta Google em qualquer computador e encontra os próprios registros de estudo, que sobem sozinhos para o Firestore.
 
@@ -504,6 +504,8 @@ Modelo: **Sonnet**, esforço médio.
 - [ ] **Passo 2:** `pnpm --filter @pf/web fumaca` passa no Chrome e com `CANAL=msedge`.
 - [ ] **Passo 3: textos.** SPEC 7: tabela dos documentos novos, sem a frase "nenhum registro de estudo sai do navegador". SPEC 11: o limite "limpar os dados do site apaga os registros" vira os limites da seção 7 do desenho. SPEC 12: linha **Web — etapa 3**. Ajuda: "Conta e acesso" e o trecho "Não há cópia de segurança" explicam a nuvem, a vez, a escolha, a cópia guardada e que o administrador pode ver os registros pelo console. Roteiro: publicar as regras antes do site; apagar à mão os registros de alguém (documento **e** a subcoleção `partes`); onde ver o uso do dia. Decisões: um bloco com as medições.
 - [ ] **Passo 4:** commit `Fumaça, SPEC, ajuda e roteiro da nuvem (web 3, tarefa 8)`.
+
+**Vindo da tarefa 7:** as telas estão prontas. No ramo, `preview_start` sobe o servidor da pasta principal: para ver o app daqui é preciso uma configuração em `.claude/launch.json` com `pnpm -C <worktree> dev:web`. Para simular falta de internet no navegador, recusar o `fetch` à porta 8080; o Firestore Lite lê por `batchGet`, com o caminho no corpo, e não no endereço. `localhost` e `outro.localhost` têm armazenamentos separados e servem de dois computadores. Depois de voltar à cópia guardada, "Salvo às" mostra a hora em que aquela cópia subiu, não a da troca.
 
 ### Task 9: Revisão final e projeto real
 

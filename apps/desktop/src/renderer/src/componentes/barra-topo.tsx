@@ -3,6 +3,7 @@ import { patenteDe } from '@pf/core-engine'
 import { Moon, PanelLeftClose, PanelLeftOpen, Pause, Play, Search, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { decorridoMs, useEstado } from '../estado'
+import { AvisoNuvem } from './aviso-nuvem'
 import { Avatar } from './mentor'
 import { cx } from './ui'
 import { relogio } from '../formato'
@@ -60,6 +61,7 @@ export function BarraTopo() {
       <BotaoIcone rotulo={recolhida ? 'Expandir barra lateral' : 'Recolher barra lateral'} icone={recolhida ? PanelLeftOpen : PanelLeftClose} onClick={() => void salvarConfig({ barraRecolhida: !recolhida })} />
       <SeletorPerfil />
       <div className="flex-1" />
+      <AvisoNuvem />
       <TempoDoBloco />
       <BotaoIcone rotulo="Buscar ou executar (Ctrl K)" icone={Search} onClick={() => setPaletaAberta(true)} />
       <BotaoIcone rotulo={escuro ? 'Mudar para o tema claro (Ctrl Shift L)' : 'Mudar para o tema escuro (Ctrl Shift L)'} icone={escuro ? Moon : Sun} onClick={alternarTema} />
