@@ -21,9 +21,13 @@ const SISTEMAS: [RegExp, string][] = [
   [/Linux/, 'Linux']
 ]
 
+const achar = (lista: [RegExp, string][], userAgent: string) => lista.find(([r]) => r.test(userAgent))?.[1]
+
+/** `undefined` quando não reconheço. Também diz à instalação em qual navegador a página está. */
+export const navegadorDe = (userAgent: string): string | undefined => achar(NAVEGADORES, userAgent)
+
 function nomeDe(userAgent: string): string {
-  const achar = (lista: [RegExp, string][]) => lista.find(([r]) => r.test(userAgent))?.[1]
-  const [navegador, sistema] = [achar(NAVEGADORES), achar(SISTEMAS)]
+  const [navegador, sistema] = [navegadorDe(userAgent), achar(SISTEMAS, userAgent)]
   return navegador && sistema ? `${navegador} no ${sistema}` : 'Outro navegador'
 }
 
