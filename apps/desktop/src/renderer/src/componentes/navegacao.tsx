@@ -1,6 +1,8 @@
 import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, Lightbulb, ListOrdered, NotebookPen, RefreshCw, ShieldCheck, SlidersHorizontal, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { useRef } from 'react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
+import { ItemInstalar } from './instalacao'
 import { Logo, NomeDoApp } from './logo'
 import type { Recursos } from '../../../shared/canais'
 import { recursos } from '../recursos'
@@ -41,6 +43,7 @@ const dica = (sel: boolean) => cx('shrink-0 text-xs whitespace-nowrap', sel ? 't
 export function BarraLateral() {
   const { tela, navegar, config, resumo, abrirAjuda, atualizacao } = useEstado()
   const recolhida = config?.barraRecolhida ?? false
+  const botaoAtualizacoes = useRef<HTMLButtonElement>(null)
   const seq = resumo?.sequencia ?? 0
   const versaoNova = atualizacao?.estado.fase === 'pronta'
   const nomeAtualizacoes = versaoNova ? 'Atualizações (versão nova pronta)' : 'Atualizações'
@@ -86,7 +89,9 @@ export function BarraLateral() {
       <div className="min-h-3 flex-1" />
 
       <div className="flex flex-col">
+        <ItemInstalar recolhida={recolhida} className={cx(item, recolhida ? 'justify-center' : 'pr-4 pl-6', cores(false))} aoSumir={() => botaoAtualizacoes.current?.focus()} />
         <button
+          ref={botaoAtualizacoes}
           type="button"
           onClick={() => navegar('atualizacoes')}
           aria-current={tela === 'atualizacoes' ? 'page' : undefined}

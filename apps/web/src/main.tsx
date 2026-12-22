@@ -6,6 +6,7 @@ import { MIGRACOES } from '@pf/database/web'
 import { App } from '../../desktop/src/renderer/src/App'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { sincronizarDossie } from './acesso/dossie'
+import { pintarBarra } from './barra-da-janela'
 import { criarControle } from './acesso/controle'
 import { nuvemDoFirebase } from './acesso/firebase'
 import { esteAparelho } from './nuvem/aparelho'
@@ -113,6 +114,7 @@ const APARELHO = esteAparelho(localStorage, navigator.userAgent)
 
 // antes de qualquer espera: o convite de instalar chega uma vez, às vezes ainda na tela de entrar
 const instalacao = criarInstalacao(window)
+pintarBarra(document)
 temaDoSistema()
 const nuvem = await nuvemDoFirebase(CONFIGURACAO_DO_FIREBASE, { emulador: import.meta.env.MODE === 'emulador' })
 const controle = criarControle({
