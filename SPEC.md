@@ -793,6 +793,46 @@ Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core
 - **EX-85** Administrador abre em qualquer situação.
 - **EX-86** Pendente aguarda.
 
+### 6.28 Nuvem dos registros (só na web)
+Os registros de cada pessoa sobem para a conta dela no Firestore e descem em outro computador. Regra pura em `core-engine` (`nuvem.ts`): recebe o estado deste computador, o que está na nuvem e o "agora". Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`.
+
+**Ao abrir**, para cada concurso. O computador lembra a versão da nuvem de onde partiu (`base`) e se há mudança da pessoa por enviar:
+
+| Situação | Resultado |
+|---|---|
+| Registros salvos por uma versão mais nova do app | **Há uma versão nova do app** (conferido antes de tudo) |
+| A nuvem é mais nova, e nada mudou aqui; ou este computador está vazio | Baixa |
+| Só este computador mudou, ou a nuvem foi apagada à mão | Envia |
+| Nada mudou | Abre |
+| Os dois mudaram | **Qual dos dois vale?** |
+
+- Só conta como mudança o que a pessoa faz. O que o app faz sozinho ao abrir sobe junto com a próxima mudança dela.
+- Falha de rede nunca é tratada como nuvem vazia: com registros aqui, abre com eles; sem registros, **Não consegui buscar os seus registros**.
+
+**A vez.** A conta fica aberta em um computador por vez.
+
+| Situação | A vez |
+|---|---|
+| Ninguém está com ela, ou é deste computador | Livre |
+| De outro computador, com sinal há até **10 minutos** | Ocupada: **Aberto em outro computador**, com "Usar aqui" |
+| De outro computador, sem sinal há mais de 10 minutos | Livre |
+
+Quem está com o app aberto renova a vez a cada **3 minutos**.
+
+**O envio** sai 20 segundos depois da última mudança, no máximo 5 minutos depois da primeira, com pelo menos 3 minutos entre dois envios.
+
+**As cópias.** Cada concurso tem três conjuntos de partes na nuvem (`a`, `b`, `c`): um é o atual, outro é a cópia guardada, e o envio usa o que sobra. Só depois de tudo gravado o atual é trocado, se a versão ainda for a esperada. O lado não escolhido vira a cópia guardada, uma por concurso; voltar a ela troca as duas.
+
+- **EX-87** A nuvem é mais nova e nada mudou aqui: baixa.
+- **EX-88** Só este computador mudou: envia.
+- **EX-89** Nada mudou: nada a fazer.
+- **EX-90** Os dois mudaram, ou o banco é de antes da nuvem: a pessoa escolhe.
+- **EX-91** Um lado vazio: baixa ou envia; banco recém-criado, sem mudança da pessoa, não sobe.
+- **EX-92** Salvo por uma versão mais nova do app: pede para recarregar, em qualquer caso.
+- **EX-93** A vez vale por 10 minutos sem sinal; com 10 minutos e 1 milésimo, está livre.
+- **EX-94** Mudança única: envia em 20 s. Mudando sem parar: em 5 min. Enviou há 10 s: espera completar 3 min.
+- **EX-95** Primeiro envio no conjunto `a`, o segundo no `b`; guardando o anterior, sobra o `c`. Voltar à cópia troca as duas.
+
 ---
 
 ## 7. Modelo de dados
