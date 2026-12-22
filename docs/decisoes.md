@@ -568,5 +568,6 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-publicar-design.md`; SPEC 11. 
 - **Firebase Hosting, e não GitHub Pages:** o Pages não aceita cabeçalhos próprios, e o `frame-ancestors` não funciona em `<meta>`.
 - **Cabeçalhos só na página e em `/assets/`.** Os endereços `/__/auth/`, que o login do Google embute, ficam de fora. Sem `Cross-Origin-Opener-Policy`, que cortaria a conversa com a janela do Google.
 - **O simulador do Hosting não aplica cabeçalhos no Windows:** ele lê o endereço com barra invertida (`glob-slasher`). Por isso as regras têm teste próprio, e o `publicar:web` confere os cabeçalhos no endereço de verdade. A regra `regex` precisa casar com o endereço inteiro: `^/assets/` sozinho não valeu no ar.
+- **Arquivos guardados por 1 dia, e não por 1 ano:** o Hosting manda o mesmo cabeçalho quando o arquivo não existe (404). Com 1 ano, a aba antiga que pedisse um arquivo já retirado guardaria a falta, e a parte continuaria sem abrir naquele navegador depois de voltar a versão. Passado o dia, o navegador só pergunta se o arquivo mudou.
 - **Voltar versão é pelo console.** O `firebase-tools` não tem comando de reverter o Hosting.
 - **Parte que não carrega vira aviso** (`carregar-depois.tsx`): com o `lazy` puro, uma versão nova no ar derrubava a página inteira de quem abrisse a Administração numa aba antiga.

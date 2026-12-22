@@ -24,9 +24,10 @@ describe('hospedagem', () => {
     })
   })
 
-  it('os arquivos com nome próprio de cada versão ficam guardados por 1 ano', () => {
+  // O Hosting manda o mesmo cabeçalho quando o arquivo não existe: guardada por 1 ano, a falta continuaria valendo depois de voltar a versão.
+  it('os arquivos de cada versão ficam guardados por 1 dia, e a falta de um deles não dura mais que isso', () => {
     expect(cabecalhos('/assets/index-Ab12.js')).toEqual({
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Cache-Control': 'public, max-age=86400',
       'X-Content-Type-Options': 'nosniff'
     })
   })

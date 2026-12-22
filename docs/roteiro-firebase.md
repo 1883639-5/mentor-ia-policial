@@ -137,7 +137,7 @@ pnpm dev:web:projeto
 
    Ele roda os testes, monta a versão final, confere o pacote, publica e confere o endereço. Leva alguns minutos. Se algo falhar **antes** da publicação, nada vai ao ar.
 
-**O que deve aparecer:** `No ar: https://` e o seu endereço, que termina em `.web.app`.
+**O que deve aparecer, na última linha:** `Tudo certo. Site no ar: https://` e o seu endereço, que termina em `.web.app`. Se aparecer `Parei:`, algo não está certo, mesmo que o site abra: copie essa linha e peça ajuda.
 
 - Se aparecer que falta login (*Failed to authenticate*), rode `pnpm --filter @pf/web exec firebase login`, entre com a conta do projeto e publique de novo.
 - Se perguntar sobre plano pago (*Blaze*) ou cartão, pare: publicar o site não precisa disso.
