@@ -17,6 +17,7 @@ import {
   type Vez
 } from '@pf/core-engine'
 import type { SoDeUmLado } from '@pf/database/web'
+import type { EstadoDaNuvem } from '@pf/servicos/canais'
 import { ErroDaNuvem } from '../acesso/nuvem'
 import type { Ponte } from '../ponte'
 import type { Exportado } from '../worker/nuvem-local'
@@ -32,14 +33,6 @@ export type Abertura =
   | { tipo: 'app-antigo' }
   | { tipo: 'sem-registros' }
 
-export type EstadoDaNuvem = {
-  fase: 'salvo' | 'falta' | 'enviando' | 'offline' | 'recusado'
-  /** último envio confirmado */
-  salvoEm: string | null
-  /** do concurso aberto */
-  guardada: { nome: string; alteradoEm: string; guardadaEm: string } | null
-}
-
 export type Sincronizador = {
   /** Com o banco fechado. `tomar`: a pessoa clicou em "Usar aqui". */
   preparar(o: { comServidor: boolean; tomar: boolean }): Promise<Abertura>
@@ -54,6 +47,8 @@ export type Sincronizador = {
   conferir(): Promise<'segue' | 'reabrir'>
   /** true: a nuvem confirmou tudo, e nada mudou desde então */
   enviarTudo(): Promise<boolean>
+  /** Tudo o que há neste computador está na nuvem, pelo que se leu dela nesta abertura? Serve com o banco fechado e sem a vez. */
+  tudoNaNuvem(): Promise<boolean>
   /** Envia o que falta e troca a atual com a guardada; depois, feche o banco e chame `preparar`. */
   voltarCopia(concurso: string): Promise<void>
   /** Para os relógios. `liberar`: também solta a vez. */
@@ -367,6 +362,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
     if (!comServidor) return semResposta('offline')
     try {
       const lido = await registros.ler(uid)
+      registro = lido
       if (appAntigo(lido)) return { tipo: 'app-antigo' }
       if (!tomar && lido?.vez && !vezLivre(lido.vez, aparelho.id, agora())) {
         const salvos = Object.values(lido.concursos).map((c) => c.atual.salvoEm)
@@ -500,6 +496,11 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
 
     enviarTudo: () => emFila(alcancar),
 
+    async tudoNaNuvem() {
+      const locais = Object.entries(await worker.estados())
+      return registro !== null && locais.every(([c, e]) => !e.sujo && e.base === (registro!.concursos[c]?.atual.versao ?? null))
+    },
+
     voltarCopia: (concurso) =>
       emFila(async () => {
         const semCopia = (): Error => new Error('Não há cópia guardada deste concurso.')
@@ -522,7 +523,9 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
       if (!liberar || !comVez) return
       comVez = false
       // sem resposta, a vez vence sozinha
-      await registros.liberarVez(uid, aparelho.id).catch((e: unknown) => console.error(e))
+      await registros.liberarVez(uid, aparelho.id).catch((e: unknown) => {
+        if (!(e instanceof ErroDaNuvem)) console.error(e)
+      })
     },
 
     estado

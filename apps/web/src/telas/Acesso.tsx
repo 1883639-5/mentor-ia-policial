@@ -21,7 +21,7 @@ export function Acesso({ t, controle }: Props) {
   }, [ocupado])
 
   /** `fazer` roda dentro do clique: só assim o navegador deixa abrir a janela do Google. */
-  const pedir = (fazer: () => Promise<void>) => (e: MouseEvent<HTMLButtonElement>) => {
+  const pedir = (fazer: () => Promise<unknown>) => (e: MouseEvent<HTMLButtonElement>) => {
     apertado.current = e.currentTarget
     setOcupado(true)
     void fazer()

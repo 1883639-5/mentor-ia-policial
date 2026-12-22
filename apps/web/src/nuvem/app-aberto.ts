@@ -1,0 +1,346 @@
+// A página com o app de uma conta aberta: em que ordem abrir, ceder a vez, reabrir e sair (SPEC 6.28). Sem React; quem desenha é `mostrar`.
+import type { EstadoDaNuvem } from '@pf/servicos/canais'
+import { esperarNoMaximo } from '../acesso/dossie'
+import type { NuvemDaPagina, Ponte } from '../ponte'
+import type { AcoesDaNuvem, TelaDaNuvem } from '../telas/Nuvem'
+import type { Abertura, OpcoesDoSincronizador, Sincronizador } from './sincronizador'
+
+export type TelaDoApp =
+  /** o app saiu da tela: só volta quem disser o que mostrar */
+  | { tela: 'nada' }
+  | { tela: 'app' }
+  | { tela: 'outra-aba'; naoSalvos: string[]; usar(): Promise<void> }
+  | { tela: 'estragado'; perfil: string }
+  | { tela: 'erro'; mensagem: string }
+  | { tela: 'nuvem'; t: TelaDaNuvem; naoSalvos: string[]; acoes: AcoesDaNuvem }
+
+export type AppAberto = {
+  abrir(): Promise<void>
+  /** O servidor confirmou o acesso com a página já aberta. */
+  confirmado(): Promise<void>
+  /** A aba foi escondida: pode não voltar. */
+  escondeu(): Promise<void>
+  /** A aba voltou, ou a internet. */
+  voltou(): Promise<void>
+  /** Antes de sair da conta: true se a nuvem confirmou tudo. Com false, o app continua como estava. */
+  prepararSaida(): Promise<boolean>
+  /** Grava, fecha o banco e encerra o Worker; devolve os textos que não gravou. Com `sair`, apaga os registros daqui, se estiverem todos na nuvem. */
+  fechar(o?: { sair: boolean }): Promise<string[]>
+}
+
+export type OpcoesDoAppAberto = {
+  uid: string
+  /** O servidor respondeu quando o acesso foi conferido. */
+  comServidor: boolean
+  criarPonte(nuvem: NuvemDaPagina): Ponte
+  criarSincronizador(o: Pick<OpcoesDoSincronizador, 'worker' | 'aoMudar' | 'aoPerderAVez' | 'aoReabrir'>): Sincronizador
+  sincronizarDossie(ponte: Ponte): Promise<void>
+  /** Grava o que está escrito na tela; devolve os textos que não deu para gravar. */
+  gravarPendencias(): Promise<string[]>
+  memoria: Pick<Storage, 'length' | 'key' | 'getItem' | 'removeItem'>
+  /** 'nada' precisa tirar o app da tela antes de voltar. */
+  mostrar(t: TelaDoApp): void
+  /** O do controlador de acesso. */
+  sair(mesmoAssim: boolean): Promise<boolean>
+  encerrarWorker(): void
+}
+
+/** Quanto a abertura espera pelo dossiê publicado; passou disso, ele chega com o app já na tela. */
+const ESPERA_DO_DOSSIE_MS = 3000
+/** Antes disso, "Buscando os seus registros" seria só um pisca. */
+const ESPERA_DO_BUSCANDO_MS = 400
+const ESPERA_DO_ENVIO_AO_SAIR_MS = 30_000
+/** Sem resposta, a vez vence sozinha: não vale prender a saída. */
+const ESPERA_AO_LIBERAR_MS = 3000
+
+/** Tempo contado e ainda não registrado só existe no localStorage: não sai do computador nem ao sair da conta. */
+function temTempoPorRegistrar(salvo: string | null): boolean {
+  try {
+    const c = JSON.parse(salvo ?? 'null') as { acumuladoMs?: number; correndoDesde?: number | null } | null
+    return !!c && ((c.acumuladoMs ?? 0) > 0 || !!c.correndoDesde)
+  } catch {
+    return false
+  }
+}
+
+export function criarAppAberto({
+  uid,
+  comServidor,
+  criarPonte,
+  criarSincronizador,
+  sincronizarDossie,
+  gravarPendencias,
+  memoria,
+  mostrar,
+  sair,
+  encerrarWorker
+}: OpcoesDoAppAberto): AppAberto {
+  /** false depois de fechar: o que ainda estiver a caminho não mexe mais na tela */
+  let viva = true
+  /** a trava de aba está com esta */
+  let comAba = false
+  let bancoAberto = false
+  let naTela = false
+  let concurso = ''
+  /** muda a cada passagem (abrir, ceder, reabrir, fechar): só a última chega até a tela */
+  let passagem = 0
+  let semRegistros = false
+  /** O que não deu para gravar ao fechar: fica no aviso até o app abrir de novo aqui. */
+  let naoSalvos: string[] = []
+  const ouvintes = new Set<(e: EstadoDaNuvem) => void>()
+
+  const vale = (n: number): boolean => viva && comAba && n === passagem
+  /** Nada do que estava a caminho vale mais, e o sincronizador para. */
+  function interromper(): number {
+    void sincronizador.parar({ liberar: false })
+    return ++passagem
+  }
+
+  const ponte = criarPonte({
+    ler: () => sincronizador.estado(),
+    aoMudar(fn) {
+      const ouvinte = (e: EstadoDaNuvem): void => fn(e)
+      ouvintes.add(ouvinte)
+      return () => void ouvintes.delete(ouvinte)
+    },
+    enviar,
+    async voltarCopia() {
+      if ((await gravarPendencias()).length) throw new Error('Não consegui salvar o que você estava escrevendo no Bizu. Nada foi trocado.')
+      await sincronizador.voltarCopia(concurso)
+      void reabrir()
+    }
+  })
+  const sincronizador = criarSincronizador({
+    worker: ponte,
+    aoMudar(e) {
+      for (const fn of [...ouvintes]) fn(e)
+    },
+    aoPerderAVez: (vez, falta) =>
+      void (async () => {
+        const n = interromper()
+        const { salvoEm } = sincronizador.estado()
+        await gravarEFechar()
+        // o que a pessoa escrevia só foi gravado agora, e também ficou sem enviar
+        const faltaEnviar = await ponte.estados().then(
+          (locais) => Object.values(locais).some((e) => e.sujo),
+          () => falta
+        )
+        if (vale(n)) pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
+      })(),
+    aoReabrir: () => void reabrir()
+  })
+  const tudoNaNuvem = (): Promise<boolean> => sincronizador.tudoNaNuvem().catch(() => false)
+
+  // ---------- telas ----------
+
+  function pagina(t: TelaDaNuvem): void {
+    semRegistros = t.tela === 'sem-registros'
+    mostrar({
+      tela: 'nuvem',
+      t,
+      naoSalvos,
+      acoes: {
+        // quem clica quer o servidor, mesmo que ele não tenha respondido ao abrir
+        usarAqui: () => entrar({ tomar: true, servidor: true }),
+        conferir: () => entrar({ tomar: false, servidor: true }),
+        async escolher(lado) {
+          if (t.tela !== 'escolher') return
+          const n = passagem
+          try {
+            await sincronizador.escolher(t.concurso, lado)
+          } catch (e) {
+            // a vez passou para outro computador: `entrar` mostra qual
+            if ((e as Error).name !== 'PerdeuAVez') throw e
+          }
+          if (vale(n)) await entrar({ tomar: false, servidor: true })
+        },
+        sair: async () => void (await sair(!(await tudoNaNuvem())))
+      }
+    })
+  }
+  const avisarOutraAba = (): void => {
+    if (viva && !comAba) mostrar({ tela: 'outra-aba', naoSalvos, usar: () => pegarEAbrir(true) })
+  }
+
+  // ---------- abrir ----------
+
+  async function pegarEAbrir(tomarAba: boolean): Promise<void> {
+    const n = ++passagem
+    try {
+      const aba = await ponte.pegar(tomarAba)
+      if (!viva || n !== passagem) return
+      if (aba === 'outra-aba') return avisarOutraAba()
+      comAba = true
+    } catch (e) {
+      if (viva && n === passagem) mostrar({ tela: 'erro', mensagem: (e as Error).message })
+      return
+    }
+    await entrar({ tomar: false, servidor: comServidor })
+  }
+
+  /** Com a aba na mão e o banco fechado: confere a nuvem, e só então abre. */
+  async function entrar({ tomar, servidor }: { tomar: boolean; servidor: boolean }): Promise<void> {
+    const n = ++passagem
+    let buscando: ReturnType<typeof setTimeout> | undefined
+    try {
+      const vazio = Object.keys(await ponte.estados()).length === 0
+      if (!vale(n)) return
+      if (vazio) buscando = setTimeout(() => vale(n) && pagina({ tela: 'buscando' }), ESPERA_DO_BUSCANDO_MS)
+      const abertura = await sincronizador.preparar({ comServidor: servidor, tomar })
+      clearTimeout(buscando)
+      if (!vale(n)) return
+      if (abertura.tipo !== 'abrir') return pagina(telaDe(abertura))
+
+      bancoAberto = true
+      const inicial = await ponte.iniciar()
+      if (!vale(n)) return
+      if (inicial.fase === 'estragado') {
+        bancoAberto = false
+        return mostrar({ tela: 'estragado', perfil: inicial.perfil })
+      }
+      const perfis = await ponte.api.perfisLer()
+      if (!vale(n)) return
+      if (!perfis.ok) throw new Error(perfis.erro)
+      concurso = perfis.valor.ativo
+      sincronizador.comecar(concurso)
+      // sem internet não há o que esperar: vale o dossiê guardado
+      if (servidor) await esperarNoMaximo(sincronizarDossie(ponte), ESPERA_DO_DOSSIE_MS)
+      if (!vale(n)) return
+      naoSalvos = []
+      naTela = true
+      mostrar({ tela: 'app' })
+    } catch (e) {
+      if (vale(n)) mostrar({ tela: 'erro', mensagem: (e as Error).message })
+    } finally {
+      clearTimeout(buscando)
+    }
+  }
+  function telaDe(a: Exclude<Abertura, { tipo: 'abrir' }>): TelaDaNuvem {
+    const { tipo, ...resto } = a
+    return { tela: tipo, ...resto } as TelaDaNuvem
+  }
+
+  // ---------- fechar ----------
+
+  /** Ceder, perder a vez e fechar podem se cruzar: o mesmo texto entra uma vez só. */
+  async function gravarOuGuardar(): Promise<void> {
+    const perdidos = await gravarPendencias()
+    naoSalvos = [...new Set([...naoSalvos, ...perdidos])]
+  }
+  let gravando: Promise<void> | null = null
+  /** Grava o que falta, tira o app da tela e só então fecha o banco. Quem chega no meio espera a mesma gravação. */
+  function gravarEFechar(): Promise<void> {
+    if (!bancoAberto && !gravando) return Promise.resolve()
+    gravando ??= (async () => {
+      await gravarOuGuardar()
+      naTela = false
+      mostrar({ tela: 'nada' })
+      await ponte.ociosa()
+      bancoAberto = false
+      // cada chamada já gravou a sua parte, ou avisou que não deu: uma falha aqui não perde nada que a tela tenha confirmado
+      await ponte.encerrar().catch((e: unknown) => console.error(e))
+    })().finally(() => (gravando = null))
+    return gravando
+  }
+
+  async function reabrir(): Promise<void> {
+    if (!naTela && !gravando) return
+    const n = interromper()
+    await gravarEFechar()
+    if (vale(n)) await entrar({ tomar: false, servidor: true })
+  }
+
+  // outra aba pediu a vez: ela espera o `encerrar`, com o banco aberto ou não
+  ponte.quando('pediram', () => {
+    comAba = false
+    interromper()
+    void (async () => {
+      const fechado = !bancoAberto && !gravando
+      await gravarEFechar()
+      if (fechado) await ponte.encerrar().catch((e: unknown) => console.error(e))
+      avisarOutraAba()
+    })()
+  })
+  // outra aba tomou a vez sem esperar: aqui já não se grava, só se mostra o que ficou por gravar
+  ponte.quando('perdeu', () => {
+    comAba = false
+    interromper()
+    void gravarOuGuardar().then(() => {
+      naTela = false
+      bancoAberto = false
+      avisarOutraAba()
+    })
+  })
+  ponte.quando('mudou', () => sincronizador.mudou())
+
+  // ---------- com o app aberto ----------
+
+  async function enviar(): Promise<void> {
+    if (!naTela) return
+    await gravarPendencias()
+    await sincronizador.enviarJa()
+  }
+
+  function limparMemoria(): void {
+    const chaves = Array.from({ length: memoria.length }, (_, i) => memoria.key(i))
+    for (const c of chaves) {
+      if (!c?.startsWith(`${uid}/`)) continue
+      if (c.startsWith(`${uid}/pf.cronometro`) && temTempoPorRegistrar(memoria.getItem(c))) continue
+      memoria.removeItem(c)
+    }
+  }
+
+  return {
+    abrir: () => pegarEAbrir(false),
+
+    async confirmado() {
+      comServidor = true
+      if (!viva) return
+      if (naTela) await sincronizarDossie(ponte)
+      else if (semRegistros && comAba) await entrar({ tomar: false, servidor: true })
+    },
+
+    escondeu: enviar,
+
+    async voltou() {
+      if (!naTela) return
+      // antes do motor: ele grava no banco, que pode estar para ser trocado pelo da nuvem
+      if ((await sincronizador.conferir()) === 'reabrir') return reabrir()
+      if (naTela && viva) await ponte.acordar()
+    },
+
+    async prepararSaida() {
+      if (!naTela) return tudoNaNuvem()
+      if ((await gravarPendencias()).length) return false
+      let enviou = false
+      await esperarNoMaximo(
+        sincronizador.enviarTudo().then(
+          (r) => void (enviou = r),
+          (e: unknown) => console.error(e)
+        ),
+        ESPERA_DO_ENVIO_AO_SAIR_MS
+      )
+      return enviou
+    },
+
+    async fechar({ sair: apagar } = { sair: false }) {
+      viva = false
+      interromper()
+      // sem o app na tela (aviso de aba, página da nuvem, Worker que nem carregou) não há o que gravar
+      await gravarEFechar()
+      // conferido de novo com o banco já fechado: algo pode ter mudado depois do envio
+      if (apagar && comAba && (await tudoNaNuvem())) {
+        try {
+          await ponte.esquecer()
+          limparMemoria()
+        } catch (e) {
+          console.error(e)
+        }
+      }
+      // com a aba em outra, a vez também é dela
+      if (comAba) await esperarNoMaximo(sincronizador.parar({ liberar: true }), ESPERA_AO_LIBERAR_MS)
+      encerrarWorker()
+      return naoSalvos
+    }
+  }
+}

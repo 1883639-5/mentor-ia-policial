@@ -279,6 +279,8 @@ export type Recursos = {
   fechaJanela: boolean
   /** importar um dossiê de um arquivo (SPEC 6.26) */
   importarDossie: boolean
+  /** os registros ficam também na nuvem, na conta da pessoa (SPEC 6.28) */
+  nuvem: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -287,11 +289,31 @@ export type Recursos = {
   prefixoLocal: string
 }
 
+/** Situação dos registros na nuvem (SPEC 6.28), para a barra do topo e o cartão Conta. */
+export type EstadoDaNuvem = {
+  fase: 'salvo' | 'falta' | 'enviando' | 'offline' | 'recusado'
+  /** último envio confirmado */
+  salvoEm: string | null
+  /** o lado que não ficou valendo na última escolha, do concurso aberto */
+  guardada: { nome: string; alteradoEm: string; guardadaEm: string } | null
+}
+
 /** API exposta em window.pf: pelo preload no Windows, pela ponte na web. */
 export type ApiPf = {
   recursos: Recursos
-  /** Grava, fecha o banco e volta para a tela Entrar. No Windows não há conta. */
-  contaSair(): Promise<Resposta<null>>
+  /**
+   * Envia o que falta, apaga os registros deste computador e volta para a tela Entrar. No Windows não há conta.
+   * `saiu: false`: não deu para enviar, e nada mudou. Com `mesmoAssim`, sai sem enviar, e os registros ficam no computador.
+   */
+  contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean }>>
+  /** null onde não há nuvem */
+  nuvemLer(): EstadoDaNuvem | null
+  /** Devolve a função que cancela. */
+  aoMudarNuvem(fn: (e: EstadoDaNuvem) => void): () => void
+  /** "Tentar agora". Como terminou, quem diz é `nuvemLer`. */
+  nuvemEnviar(): Promise<Resposta<null>>
+  /** Troca a cópia atual com a guardada. Dando certo, o app fecha e abre de novo. */
+  nuvemVoltarCopia(): Promise<Resposta<null>>
   perfisLer(): Promise<Resposta<PerfisVisao>>
   concursoLer(): Promise<Resposta<ResumoConcurso>>
   /** Só no Windows; null se a pessoa cancelar. */

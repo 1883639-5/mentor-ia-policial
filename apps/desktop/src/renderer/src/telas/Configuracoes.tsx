@@ -121,6 +121,20 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
 function CartaoConta({ nome, email }: { nome: string; email: string }) {
   const { avisar } = useEstado()
   const [saindo, setSaindo] = useState(false)
+  const [falta, setFalta] = useState(false)
+  const sair = (mesmoAssim: boolean) => {
+    setSaindo(true)
+    // dando certo, o app fecha e esta tela some
+    void pf('contaSair', mesmoAssim)
+      .then(({ saiu }) => {
+        setFalta(!saiu)
+        setSaindo(saiu)
+      })
+      .catch((e: unknown) => {
+        avisar('erro', (e as Error).message)
+        setSaindo(false)
+      })
+  }
   return (
     <Cartao aria-labelledby="titulo-conta" className="flex flex-col gap-4 p-5">
       <h2 id="titulo-conta" className="m-0 font-titulo text-base font-bold">
@@ -130,21 +144,21 @@ function CartaoConta({ nome, email }: { nome: string; email: string }) {
         <b className="block text-base font-semibold">{nome}</b>
         <span className="text-mu">{email}</span>
       </p>
-      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros ficam neste navegador e voltam quando você entrar com esta conta.</p>
-      <Botao
-        className="self-start"
-        disabled={saindo}
-        onClick={() => {
-          setSaindo(true)
-          // dando certo, o app fecha e esta tela some
-          void pf('contaSair').catch((e: unknown) => {
-            avisar('erro', (e as Error).message)
-            setSaindo(false)
-          })
-        }}
-      >
-        <LogOut size={14} aria-hidden /> Sair
-      </Botao>
+      <p role="status" className="m-0 text-[13px] text-mu">
+        {falta
+          ? 'Ainda falta enviar para a nuvem. Se sair agora, os seus registros ficam neste computador e sobem na próxima vez que você entrar aqui com esta conta.'
+          : 'Ao sair, os seus registros saem deste computador e voltam da nuvem quando você entrar de novo com esta conta.'}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Botao disabled={saindo} onClick={() => sair(false)}>
+          <LogOut size={14} aria-hidden /> Sair
+        </Botao>
+        {falta && (
+          <Botao variante="fantasma" disabled={saindo} onClick={() => sair(true)}>
+            Sair mesmo assim
+          </Botao>
+        )}
+      </div>
     </Cartao>
   )
 }

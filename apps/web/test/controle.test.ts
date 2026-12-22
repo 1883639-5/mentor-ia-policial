@@ -25,6 +25,8 @@ let servidor: Record<string, Consulta>
 let aoEntrar: () => Promise<Pessoa>
 let aoPedir: (p: Pessoa) => Promise<void>
 let naoGravou: string[]
+/** o que `prepararSaida` responde: a nuvem confirmou tudo? */
+let enviouTudo: boolean
 let avisarMudanca: (p: Pessoa | null) => void
 let controle: Controle
 
@@ -40,6 +42,7 @@ beforeEach(() => {
   logada = null
   servidor = {}
   naoGravou = []
+  enviouTudo = true
   aoEntrar = async () => bruno
   aoPedir = async (p) => void (servidor[p.uid] = resposta('pendente'))
   const ouvintes = new Set<(p: Pessoa | null) => void>()
@@ -76,8 +79,12 @@ beforeEach(() => {
     memoria: { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => void guardado.set(k, v), removeItem: (k) => void guardado.delete(k) },
     agora: () => relogio,
     abrir: async (c, confirmado) => void passos.push(`abrir ${c.nome}${c.administrador ? ' (adm)' : ''} ${confirmado}`),
-    fechar: async () => {
-      passos.push('fechar')
+    prepararSaida: async () => {
+      passos.push('preparar saída')
+      return enviouTudo
+    },
+    fechar: async (o) => {
+      passos.push(o?.sair ? 'fechar e apagar' : 'fechar')
       return naoGravou
     },
     mostrar: (t) => {
@@ -279,19 +286,34 @@ describe('com o app aberto', () => {
     expect(consultas()).toBe(2)
   })
 
-  it('sair: fecha, esquece a conferência, sai da conta e mostra Entrar', async () => {
-    servidor[bruno.uid] = semResposta // sem internet também
-    await controle.sair()
+  it('sair: envia, fecha apagando os registros daqui, esquece a conferência, e só então sai da conta', async () => {
+    expect(await controle.sair()).toBe(true)
+    await assentar()
+    expect(passos).toEqual(['preparar saída', 'fechar e apagar', 'nuvem.sair', 'mostrar entrar'])
+    expect(guardado.size).toBe(0)
+  })
+
+  it('sair com algo por enviar: devolve false, e nada muda', async () => {
+    enviouTudo = false
+    expect(await controle.sair()).toBe(false)
+    expect(passos).toEqual(['preparar saída'])
+    expect(guardado.has('uid-bruno/acesso')).toBe(true)
+    await controle.voltouInternet()
+    expect(passos.at(-1)).toBe('confirmado') // o app continua aberto
+  })
+
+  it('sair mesmo assim: não espera o envio, e fecha sem apagar', async () => {
+    enviouTudo = false
+    expect(await controle.sair(true)).toBe(true)
     await assentar()
     expect(passos).toEqual(['fechar', 'nuvem.sair', 'mostrar entrar'])
-    expect(guardado.size).toBe(0)
   })
 
   it('tique, internet e sair ao mesmo tempo: um de cada vez, e nada reabre depois de sair', async () => {
     passar(HORA)
     await Promise.all([controle.tique(), controle.voltouInternet(), controle.sair(), controle.tique(), controle.voltouInternet(), controle.conferirDeNovo()])
     await assentar()
-    expect(passos).toEqual(['consultar Bruno', 'confirmado', 'consultar Bruno', 'confirmado', 'fechar', 'nuvem.sair', 'mostrar entrar'])
+    expect(passos).toEqual(['consultar Bruno', 'confirmado', 'consultar Bruno', 'confirmado', 'preparar saída', 'fechar e apagar', 'nuvem.sair', 'mostrar entrar'])
   })
 })
 

@@ -2,15 +2,20 @@
 import { StrictMode, Suspense, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
+import { MIGRACOES } from '@pf/database/web'
 import { App } from '../../desktop/src/renderer/src/App'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
-import { esperarNoMaximo, sincronizarDossie } from './acesso/dossie'
+import { sincronizarDossie } from './acesso/dossie'
 import { criarControle } from './acesso/controle'
 import { nuvemDoFirebase } from './acesso/firebase'
+import { esteAparelho } from './nuvem/aparelho'
+import { criarAppAberto, type AppAberto } from './nuvem/app-aberto'
+import { criarSincronizador } from './nuvem/sincronizador'
 import { criarPonte, type ContaAberta, type Ponte } from './ponte'
 import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import { carregarDepois } from './telas/carregar-depois'
+import { Nuvem } from './telas/Nuvem'
 import './estilos-web.css'
 
 // à parte: trazem os editais junto, e quase ninguém vai precisar delas
@@ -22,10 +27,10 @@ const mostrar = (tela: ReactNode): void => raiz.render(<StrictMode>{tela}</Stric
 const recarregar = (): void => location.reload()
 
 /** Mesmo jeito do erro de ProvedorPerfis: o banco não abriu, então não há tema nem telas. */
-const naoAbriu = (e: Error): void =>
+const naoAbriu = (mensagem: string): void =>
   mostrar(
     <p role="alert" className="m-0 p-8 text-sm text-al-tx">
-      {e.message} Recarregue a página para tentar de novo.
+      {mensagem} Recarregue a página para tentar de novo.
     </p>
   )
 /** Antes de haver banco não há tema escolhido: vale o do sistema. */
@@ -34,123 +39,73 @@ function temaDoSistema(): void {
   delete document.documentElement.dataset.cor
 }
 
-/** O app de uma conta, com Worker e ponte só dela. Fechar encerra o Worker, e com ele a trava de aba: nenhum Worker vê duas contas. */
-type AppAberto = {
-  ponte: Ponte
-  abrir(tomar: boolean): Promise<void>
-  /** O servidor confirmou o acesso: busca o dossiê publicado. */
-  confirmado(): Promise<void>
-  fechar(): Promise<string[]>
-}
-/** Quanto a abertura espera pelo dossiê publicado; passou disso, ele chega com o app já na tela. */
-const ESPERA_DO_DOSSIE_MS = 3000
-
+/** O app de uma conta, com Worker, ponte e sincronizador só dela. Fechar encerra o Worker, e com ele a trava de aba: nenhum Worker vê duas contas. */
 function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
   const worker = new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module', name: 'delogocon' })
-  const ponte = criarPonte(worker, { conta, sair: () => controle.sair() })
-  window.pf = ponte.api
-
-  /** false depois de fechar: o que ainda estiver a caminho não mexe mais na tela */
-  let viva = true
-  let naTela = false
-  /** false quando outra aba pede ou toma a vez, até abrir de novo aqui */
-  let comAVez = false
-  const sincronizar = (): Promise<void> => sincronizarDossie(nuvem, ponte)
+  let ponte: Ponte
   const administracao = conta.administrador ? (
     <Suspense>
-      <Administracao nuvem={nuvem} eu={conta.uid} sincronizar={sincronizar} />
+      <Administracao nuvem={nuvem} eu={conta.uid} sincronizar={() => sincronizarDossie(nuvem, ponte)} />
     </Suspense>
   ) : undefined
-  /** O que não deu para gravar ao perder a vez: fica no aviso até o app abrir de novo aqui. */
-  let naoSalvos: string[] = []
-  /** Ceder, perder a vez e fechar podem se cruzar: o mesmo texto entra uma vez só. */
-  async function gravarOuGuardar(): Promise<void> {
-    const perdidos = await gravarPendencias()
-    naoSalvos = [...new Set([...naoSalvos, ...perdidos])]
-  }
-  const mostrarAvisoDeAba = (): void => {
-    if (viva) mostrar(<AvisoDeAba aoUsar={() => void abrir(true)} naoSalvos={naoSalvos} />)
-  }
 
-  async function abrir(tomar: boolean): Promise<void> {
-    try {
-      const vez = await ponte.pegar(tomar)
-      if (!viva) return
-      if (vez === 'outra-aba') return mostrarAvisoDeAba()
-      const estado = await ponte.iniciar()
-      if (!viva) return
-      if (estado.fase === 'pronto') {
-        comAVez = true
-        // sem internet não há o que esperar: vale o dossiê guardado
-        if (comServidor) await esperarNoMaximo(sincronizar(), ESPERA_DO_DOSSIE_MS)
-        if (!viva || !comAVez) return
-        naoSalvos = []
-        naTela = true
-        mostrar(<App administracao={administracao} />)
-      } else {
-        const { perfil } = estado
-        mostrar(
-          <Suspense>
-            <DadosEstragados
-              perfil={perfil}
-              aoTentar={recarregar}
-              aoAbrirOutro={(outro) => ponte.abrirOutro(outro).then(recarregar)}
-              aoRecomecar={() => ponte.recomecar(perfil).then(recarregar)}
-            />
-          </Suspense>
-        )
-      }
-    } catch (e) {
-      if (viva) naoAbriu(e as Error)
-    }
-  }
-
-  let gravando: Promise<void> | null = null
-  /** Grava o que falta, tira o app da tela e só então fecha o banco. Quem chega no meio espera a mesma gravação. */
-  function gravarEFechar(): Promise<void> {
-    gravando ??= (async () => {
-      await gravarOuGuardar()
-      naTela = false
-      flushSync(() => raiz.render(null))
-      await ponte.ociosa()
-      // cada chamada já gravou a sua parte, ou avisou que não deu: uma falha aqui não perde nada que a tela tenha confirmado
-      await ponte.encerrar().catch((e: unknown) => console.error(e))
-    })().finally(() => (gravando = null))
-    return gravando
-  }
-
-  // outra aba pediu a vez
-  ponte.quando('pediram', () => {
-    comAVez = false
-    void gravarEFechar().then(mostrarAvisoDeAba)
-  })
-  // outra aba tomou a vez sem esperar: aqui já não se grava, só se mostra o que ficou por gravar
-  ponte.quando('perdeu', () => {
-    comAVez = false
-    void gravarOuGuardar().then(() => {
-      naTela = false
-      mostrarAvisoDeAba()
-    })
-  })
-
-  return {
-    ponte,
-    abrir,
-    confirmado() {
-      comServidor = true
-      return sincronizar()
+  return criarAppAberto({
+    uid: conta.uid,
+    comServidor,
+    criarPonte(daPagina) {
+      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina })
+      window.pf = ponte.api
+      return ponte
     },
-    async fechar() {
-      viva = false
-      // sem o app na tela (aviso de aba, dados estragados, Worker que nem carregou) não há o que gravar
-      if (naTela || gravando) await gravarEFechar()
-      worker.terminate()
-      return naoSalvos
+    criarSincronizador: (o) =>
+      criarSincronizador({
+        ...o,
+        uid: conta.uid,
+        aparelho: APARELHO,
+        registros: nuvem.registros,
+        migracaoDoApp: MIGRACOES.at(-1)!.nome,
+        agora: () => new Date().toISOString(),
+        esperar(ms, fn) {
+          const timer = setTimeout(fn, ms)
+          return () => clearTimeout(timer)
+        }
+      }),
+    sincronizarDossie: (p) => sincronizarDossie(nuvem, p),
+    gravarPendencias,
+    memoria: localStorage,
+    sair: controle.sair,
+    encerrarWorker: () => worker.terminate(),
+    mostrar(t) {
+      switch (t.tela) {
+        case 'nada':
+          return flushSync(() => raiz.render(null))
+        case 'app':
+          return mostrar(<App administracao={administracao} />)
+        case 'outra-aba':
+          return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
+        case 'erro':
+          return naoAbriu(t.mensagem)
+        case 'nuvem':
+          return mostrar(<Nuvem key={t.t.tela === 'escolher' ? t.t.concurso : t.t.tela} t={t.t} naoSalvos={t.naoSalvos} acoes={t.acoes} />)
+        case 'estragado':
+          return mostrar(
+            <Suspense>
+              <DadosEstragados
+                perfil={t.perfil}
+                aoTentar={recarregar}
+                aoAbrirOutro={(outro) => ponte.abrirOutro(outro).then(recarregar)}
+                aoRecomecar={() => ponte.recomecar(t.perfil).then(recarregar)}
+              />
+            </Suspense>
+          )
+      }
     }
-  }
+  })
 }
 
+const registrar = (e: unknown): void => console.error(e)
 let app: AppAberto | null = null
+const APARELHO = esteAparelho(localStorage, navigator.userAgent)
 
 temaDoSistema()
 const nuvem = await nuvemDoFirebase(CONFIGURACAO_DO_FIREBASE, { emulador: import.meta.env.MODE === 'emulador' })
@@ -160,10 +115,11 @@ const controle = criarControle({
   agora: () => new Date().toISOString(),
   async abrir(conta, confirmado) {
     app = abrirApp(conta, confirmado)
-    await app.abrir(false)
+    await app.abrir()
   },
-  async fechar() {
-    const perdidos = (await app?.fechar()) ?? []
+  prepararSaida: async () => (app ? app.prepararSaida() : false),
+  async fechar(o) {
+    const perdidos = (await app?.fechar(o)) ?? []
     app = null
     return perdidos
   },
@@ -171,17 +127,22 @@ const controle = criarControle({
     temaDoSistema()
     mostrar(<Acesso key={t.tela} t={t} controle={controle} />)
   },
-  confirmado: () => void app?.confirmado()
+  confirmado: () => void app?.confirmado().catch(registrar)
 })
-const registrar = (e: unknown): void => console.error(e)
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return
+  if (document.visibilityState !== 'visible') {
+    void app?.escondeu().catch(registrar)
+    return
+  }
   // se não der para gravar, o motor tenta de novo no próximo ciclo
-  void app?.ponte.acordar().catch(registrar)
+  void app?.voltou().catch(registrar)
   void controle.tique().catch(registrar)
 })
-addEventListener('online', () => void controle.voltouInternet().catch(registrar))
+addEventListener('online', () => {
+  void app?.voltou().catch(registrar)
+  void controle.voltouInternet().catch(registrar)
+})
 setInterval(() => void controle.tique().catch(registrar), 60_000)
 
 // pede para o navegador não apagar os dados sozinho; se negar, o app funciona igual

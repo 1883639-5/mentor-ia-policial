@@ -1,7 +1,7 @@
 // window.pf na web: cada chamada vira uma mensagem para o Worker, e a resposta volta pelo número do pedido.
 import { juntarNovidades, lerNovidades } from '@pf/core-engine'
 import type { Documento } from '@pf/servicos'
-import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type Recursos, type Resposta } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type EstadoDaNuvem, type Recursos, type Resposta } from '@pf/servicos/canais'
 import novidades from '../../desktop/novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
@@ -17,7 +17,16 @@ export type Aviso = { aviso: 'motor' | 'mudou' | 'pediram' | 'perdeu' }
 export type VezDaAba = 'minha' | 'outra-aba'
 
 export type ContaAberta = Pessoa & { administrador: boolean }
-export type OpcoesDaPonte = { conta: ContaAberta; sair(): Promise<void>; recarregar?(): void }
+/** O que `window.pf` oferece da nuvem; quem faz é a página (`nuvem/app-aberto.ts`). */
+export type NuvemDaPagina = {
+  ler(): EstadoDaNuvem
+  aoMudar(fn: (e: EstadoDaNuvem) => void): () => void
+  enviar(): Promise<void>
+  /** Rejeita sem trocar nada. */
+  voltarCopia(): Promise<void>
+}
+/** `sair`: false quando falta enviar e nada mudou. */
+export type OpcoesDaPonte = { conta: ContaAberta; sair(mesmoAssim: boolean): Promise<boolean>; nuvem: NuvemDaPagina; recarregar?(): void }
 
 export type Ponte = NuvemLocal & {
   api: ApiPf
@@ -42,7 +51,7 @@ const QUIETO_MS = 50
 /** Uma ponte por conta aberta, como o Worker do outro lado. */
 export function criarPonte(
   porta: Pick<Worker, 'postMessage' | 'addEventListener'>,
-  { conta, sair, recarregar = () => location.reload() }: OpcoesDaPonte
+  { conta, sair, nuvem, recarregar = () => location.reload() }: OpcoesDaPonte
 ): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
   const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), mudou: new Set(), pediram: new Set(), perdeu: new Set() }
@@ -88,6 +97,14 @@ export function criarPonte(
   const semAvisos = () => () => undefined
   const mensagem = (e: unknown): string => (e instanceof Error ? e.message : String(e))
 
+  const responder = async <T>(fn: () => Promise<T>): Promise<Resposta<T>> => {
+    try {
+      return { ok: true, valor: await fn() }
+    } catch (e) {
+      return { ok: false, erro: mensagem(e) }
+    }
+  }
+
   /** O Worker monta o documento; a página abre a impressão. Não há pasta nem arquivo gravado. */
   const exportar = async (canal: string, args: unknown[]): Promise<Resposta<{ arquivo: string }>> => {
     const r = await chamar(canal, args)
@@ -108,18 +125,16 @@ export function criarPonte(
       atualizacao: false,
       fechaJanela: false,
       importarDossie: false,
+      nuvem: true,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
       prefixoLocal: `${conta.uid}/`
     } satisfies Recursos,
-    contaSair: async () => {
-      try {
-        await sair()
-      } catch (e) {
-        return { ok: false, erro: mensagem(e) }
-      }
-      return { ok: true, valor: null }
-    },
+    contaSair: (mesmoAssim = false) => responder(async () => ({ saiu: await sair(mesmoAssim) })),
+    nuvemLer: () => nuvem.ler(),
+    aoMudarNuvem: (fn: (e: EstadoDaNuvem) => void) => nuvem.aoMudar(fn),
+    nuvemEnviar: () => responder(async () => (await nuvem.enviar(), null)),
+    nuvemVoltarCopia: () => responder(async () => (await nuvem.voltarCopia(), null)),
     // o seletor de arquivo abre antes de qualquer await: o navegador só deixa dentro do clique
     fotoEscolher: async () => {
       const [arquivo] = await escolherArquivos({ aceitar: 'image/png,image/jpeg', varios: false })

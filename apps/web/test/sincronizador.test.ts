@@ -1,7 +1,8 @@
 // A ordem das coisas entre o computador e a nuvem (SPEC 6.28), sem rede, sem banco e com relógio de mentira.
 import type { RegistroNaNuvem, Vez } from '@pf/core-engine'
+import type { EstadoDaNuvem } from '@pf/servicos/canais'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { criarSincronizador, type Abertura, type EstadoDaNuvem, type Sincronizador } from '../src/nuvem/sincronizador'
+import { criarSincronizador, type Abertura, type Sincronizador } from '../src/nuvem/sincronizador'
 import { AGORA, assentar, MIGRACAO, nuvemFalsa, recusado, relogioFalso, semRede, workerFalso } from './apoio/nuvem-falsa'
 
 const UID = 'uid-1'
@@ -694,6 +695,38 @@ describe('sair e voltar à cópia', () => {
     casa.registrar('1')
     await computador(NOTE).preparar({ tomar: true })
     expect(await casa.s.enviarTudo()).toBe(false)
+  })
+
+  describe('tudoNaNuvem, que decide se sair apaga os registros daqui', () => {
+    it('tudo enviado: sim; com mudança por enviar: não', async () => {
+      const casa = computador()
+      casa.por('0')
+      await casa.abrir()
+      casa.registrar('1')
+      expect(await casa.s.tudoNaNuvem()).toBe(false)
+      await casa.s.enviarJa()
+      expect(await casa.s.tudoNaNuvem()).toBe(true)
+      await casa.s.parar({ liberar: false }) // o banco já fechado, na saída
+      expect(await casa.s.tudoNaNuvem()).toBe(true)
+    })
+
+    it('com o app em outro computador, vale o que se leu dele: igual, sim; mais novo lá, não', async () => {
+      await jaNaNuvem('um')
+      await computador(NOTE).preparar()
+      const casa = computador()
+      casa.por('um', { base: 1 })
+      expect((await casa.preparar()).tipo).toBe('outro-computador')
+      expect(await casa.s.tudoNaNuvem()).toBe(true)
+      casa.por('velho', { base: 0 })
+      expect(await casa.s.tudoNaNuvem()).toBe(false)
+    })
+
+    it('sem ter falado com a nuvem nesta abertura: não', async () => {
+      const casa = computador()
+      casa.por('um', { base: 1 })
+      await casa.preparar({ comServidor: false })
+      expect(await casa.s.tudoNaNuvem()).toBe(false)
+    })
   })
 
   async function comGuardada(): Promise<Computador> {

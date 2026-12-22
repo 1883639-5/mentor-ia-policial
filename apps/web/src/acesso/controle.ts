@@ -21,7 +21,8 @@ export type Controle = {
   tique(): Promise<void>
   /** Evento `online` do navegador: confere já. */
   voltouInternet(): Promise<void>
-  sair(): Promise<void>
+  /** Envia o que falta antes. false: não deu para enviar, e nada mudou. `mesmoAssim`: sai sem enviar, e os registros ficam neste computador. */
+  sair(mesmoAssim?: boolean): Promise<boolean>
 }
 
 export type OpcoesDoControle = {
@@ -29,8 +30,10 @@ export type OpcoesDoControle = {
   memoria: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
   agora(): string
   abrir(conta: ContaAberta, confirmado: boolean): Promise<void>
-  /** Grava, fecha o banco e encerra o Worker; devolve o que não gravou. */
-  fechar(): Promise<string[]>
+  /** Com o app aberto, antes de sair da conta: true se a nuvem confirmou tudo. */
+  prepararSaida(): Promise<boolean>
+  /** Grava, fecha o banco e encerra o Worker; devolve o que não gravou. Com `sair`, também apaga os registros deste computador. */
+  fechar(o?: { sair: boolean }): Promise<string[]>
   mostrar(t: TelaDeAcesso): void
   /** O servidor confirmou o acesso com o app já aberto. */
   confirmado(): void
@@ -38,7 +41,7 @@ export type OpcoesDoControle = {
 
 const chaveDoAcesso = (uid: string): string => `${uid}/acesso`
 
-export function criarControle({ nuvem, memoria, agora, abrir, fechar, mostrar, confirmado }: OpcoesDoControle): Controle {
+export function criarControle({ nuvem, memoria, agora, abrir, prepararSaida, fechar, mostrar, confirmado }: OpcoesDoControle): Controle {
   let pessoa: Pessoa | null = null
   let aberto = false
   /** última consulta ao servidor, com ou sem resposta */
@@ -50,7 +53,7 @@ export function criarControle({ nuvem, memoria, agora, abrir, fechar, mostrar, c
 
   // uma coisa de cada vez: conferir, trocar de conta e sair nunca se cruzam
   let fila: Promise<unknown> = Promise.resolve()
-  function naFila(fazer: () => Promise<void>): Promise<void> {
+  function naFila<T>(fazer: () => Promise<T>): Promise<T> {
     const vez = fila.then(fazer)
     fila = vez.catch(() => undefined)
     return vez
@@ -78,15 +81,16 @@ export function criarControle({ nuvem, memoria, agora, abrir, fechar, mostrar, c
     daNuvem = p
     if (donoDosTextos !== p.uid) naoSalvos = []
   }
-  async function fecharApp(): Promise<void> {
+  /** `apagar`: só na saída que a pessoa pediu, e com tudo na nuvem. Bloqueio, remoção e troca de conta nunca apagam. */
+  async function fecharApp(apagar = false): Promise<void> {
     if (!aberto) return
     aberto = false
     donoDosTextos = pessoa!.uid
-    naoSalvos = [...new Set([...naoSalvos, ...(await fechar())])]
+    naoSalvos = [...new Set([...naoSalvos, ...(await fechar({ sair: apagar }))])]
   }
   /** Fecha o app, sai da conta e volta para Entrar. */
-  async function deixar(erro: string | null = null): Promise<void> {
-    await fecharApp()
+  async function deixar(erro: string | null = null, apagar = false): Promise<void> {
+    await fecharApp(apagar)
     pessoa = null
     // se o Firebase não conseguir apagar o login, a marca da saída já vale para esta e para as outras abas
     await nuvem.sair().catch((e: unknown) => console.error(e))
@@ -180,10 +184,13 @@ export function criarControle({ nuvem, memoria, agora, abrir, fechar, mostrar, c
     voltouInternet: () => naFila(async () => (pessoa ? conferir(pessoa) : undefined)),
     tique: () => naFila(async () => (pessoa && horaDeConferir(tentadaEm, agora()) ? conferir(pessoa) : undefined)),
 
-    sair: () =>
+    sair: (mesmoAssim = false) =>
       naFila(async () => {
+        const enviou = aberto && !mesmoAssim && (await prepararSaida())
+        if (aberto && !mesmoAssim && !enviou) return false
         if (pessoa) guardarUltima(pessoa.uid, null)
-        await deixar()
+        await deixar(null, enviou)
+        return true
       })
   }
 }

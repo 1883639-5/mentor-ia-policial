@@ -7,8 +7,8 @@ import { artigosDaAjuda, artigosDisponiveis } from '../src/renderer/src/ajuda/ar
 import { itensNav } from '../src/renderer/src/componentes/navegacao'
 import { chaveLocal, etapasDoComeco } from '../src/renderer/src/recursos'
 
-const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, conta: null, administracao: false, prefixoLocal: '' }
-const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' }, administracao: false, prefixoLocal: 'uid-1/' }
+const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, nuvem: false, conta: null, administracao: false, prefixoLocal: '' }
+const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, nuvem: true, conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' }, administracao: false, prefixoLocal: 'uid-1/' }
 
 afterEach(() => vi.unstubAllGlobals())
 
