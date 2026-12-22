@@ -201,7 +201,8 @@ export async function nuvemDoFirebase(
         const d = await t.get(principal(uid))
         if (d.exists() && lerRegistro(d.data()).vez?.aparelho === aparelho) t.update(principal(uid), { vez: null })
       }
-      await pedir(runTransaction(banco, liberar), escrita)
+      // uma tentativa só: atrasada, ela soltaria a vez de quem entrou de novo neste computador; e, sem ninguém, a vez vence sozinha
+      await pedir(runTransaction(banco, liberar, { maxAttempts: 1 }), escrita)
     },
 
     async gravarParte(uid, aparelho, onde, dados) {

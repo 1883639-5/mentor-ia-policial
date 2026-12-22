@@ -7,7 +7,7 @@ import { nuvemDoFirebase } from '../src/acesso/firebase'
 import { ErroDaNuvem } from '../src/acesso/nuvem'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste'
 import { PerdeuAVez, type Registros } from '../src/nuvem/registros'
-import { servidorParado } from './apoio'
+import { servidorForaDoAr, servidorParado } from './apoio'
 
 const c = { apiKey: 'chave-inventada', authDomain: 'demo-delogocon.firebaseapp.com', projectId: 'demo-delogocon', appId: '1:000:web:000' }
 const ana = PESSOAS_DE_TESTE[0]!
@@ -130,6 +130,14 @@ describe('trocar', () => {
     expect(await emCasa.trocar(uid, 'casa', 'pf-agente', () => null)).toBeNull()
     expect(await emCasa.ler(uid)).toEqual(antes)
   })
+})
+
+it('soltar a vez sem servidor é tentado uma vez só: uma tentativa atrasada soltaria a vez de quem entrou de novo', async () => {
+  const fora = await servidorForaDoAr()
+  const { registros } = await abrir({ portaDoFirestore: fora.porta, prazos: { leitura: 300, escrita: 6000 } })
+  await expect(registros.liberarVez(uid, 'casa')).rejects.toMatchObject({ codigo: 'sem-resposta' })
+  expect(fora.pedidos()).toBe(1)
+  await fora.cair()
 })
 
 describe('servidor que aceita a conexão e não responde', () => {
