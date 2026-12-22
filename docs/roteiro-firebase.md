@@ -129,7 +129,7 @@ pnpm dev:web:projeto
 
 ## 8. Colocar o site no ar
 
-**Antes de publicar uma versão que mudou `firestore.rules`** (a da nuvem dos registros mudou), publique as regras pelo passo 5. O site novo com as regras antigas não consegue salvar na nuvem.
+**Antes de publicar uma versão que mudou `firestore.rules`** (a da nuvem dos registros mudou), publique as regras pelo passo 5. O site novo com as regras antigas não consegue salvar na nuvem; por isso o `publicar:web` confere as regras primeiro e para se forem diferentes, mostrando o comando pronto. Prefira o Jeito A: colando no console, é fácil publicar uma cópia antiga.
 
 1. No PowerShell, na pasta do projeto:
 
@@ -158,7 +158,7 @@ pnpm dev:web:projeto
 - **Avise as pessoas** de que os registros ficam no seu projeto e que você pode vê-los pelo console.
 - **Publicar uma versão nova:** escreva o que mudou em `apps/web/novidades.json`, com a data do dia, faça o commit e rode o mesmo `pnpm publicar:web`. Sem a data na versão do topo, ele para antes de publicar. Quem estiver com o site aberto continua na versão antiga até recarregar.
 - **Voltar para a versão anterior:** no console, **Hosting** › **Release history** (Histórico de versões) › os três pontinhos da versão que funcionava › **Roll back** (Reverter).
-- **Mudou `firestore.rules`?** O `publicar:web` não publica as regras: repita o passo 5.
+- **Mudou `firestore.rules`?** O `publicar:web` não publica as regras, e para enquanto as do ar forem diferentes: repita o passo 5.
 - **Quando não testar mais o app neste computador:** tire o `localhost` de **Authorized domains**.
 - **Trocar a região do banco** não é possível: seria preciso criar outro projeto.
 - **Nunca** coloque e-mail, identificador ou chave no repositório, em print publicado ou em issue do GitHub.
