@@ -144,13 +144,13 @@ export function lerDossie(bruto: string, concurso: string, edital: EditalDoDossi
   }
 }
 
-/** O dossiê já conferido que está no banco; null se a linha estragou, para o concurso abrir sem ele. */
+/** O dossiê já conferido que está no banco ou foi publicado, com os tópicos normalizados; null se estragou, para o concurso abrir sem ele. */
 export function abrirDossieGuardado(bruto: string): Dossie | null {
   const j = jsonOuNulo(bruto)
   if (!j || !Array.isArray(j.topicos)) return null
   const erros: string[] = []
-  j.topicos.forEach((x, i) => lerTopico(x, i + 1, erros))
-  return erros.length === 0 ? (j as Dossie) : null
+  const topicos = j.topicos.map((x, i) => lerTopico(x, i + 1, erros))
+  return erros.length === 0 ? ({ ...j, topicos } as Dossie) : null
 }
 
 /** "Dossiê X, p. 1: Tema"; `separarFonte` desfaz. */

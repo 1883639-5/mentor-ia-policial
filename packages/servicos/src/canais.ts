@@ -264,7 +264,7 @@ export type Onboarding = {
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
 /** Canais que só a web usa, atendidos pela sessão do Worker e fora de `ApiPf`: a página escolhe o arquivo e manda o conteúdo. */
-export const INTERNOS = { foto: 'web:foto', cards: 'web:cards', bizu: 'web:bizu-doc', erros: 'web:erros-doc' } as const
+export const INTERNOS = { foto: 'web:foto', cards: 'web:cards', bizu: 'web:bizu-doc', erros: 'web:erros-doc', dossie: 'web:dossie' } as const
 
 /** O que existe só em um dos apps. As telas leem daqui o que mostrar; nenhuma pergunta "é web?". */
 export type Recursos = {

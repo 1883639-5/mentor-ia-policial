@@ -1,6 +1,7 @@
 // O que o main faz no Windows, dentro do Worker: concurso aberto, motor, canais e gravação (desenho da versão web, 4.1 e 4.2).
 // Tudo passa por uma fila só. Cada chamada ocupa a fila inteira: tratador, gravação, resposta.
-import { lerDossieGuardado, type Banco, type MotorSqlite, type Perfil } from '@pf/database/web'
+import { abrirDossieGuardado, FORMATO_DOSSIE } from '@pf/core-engine'
+import { guardarDossie, lerDossieGuardado, retirarDossie, type Banco, type MotorSqlite, type Perfil } from '@pf/database/web'
 import {
   CANAIS,
   CANAIS_DO_WINDOWS,
@@ -23,6 +24,7 @@ import {
   type Resposta,
   type Tratadores
 } from '@pf/servicos'
+import type { Publicado } from '../acesso/nuvem'
 import type { Armazem } from './armazem'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
 
@@ -70,6 +72,24 @@ function arquivosDeCards(v: unknown): ArquivoDeCards[] {
 /** As fontes pesam: entram só na hora de exportar. */
 const fontesDoPdf = async (): Promise<string> => (await import('@pf/servicos/pdf-fontes')).FONTES_PDF
 
+/** Troca ou retira o dossiê do concurso aberto. O que não serve é ignorado, e o guardado continua. */
+async function receberDossie(banco: Banco, ativo: string, concurso: unknown, publicado: unknown): Promise<boolean> {
+  if (concurso !== ativo) return false
+  const edital = EDITAIS[ativo]!
+  const guardado = lerDossieGuardado(banco)
+  if (publicado === null) {
+    if (guardado) await retirarDossie(banco, edital)
+    return guardado !== null
+  }
+  const { arquivo, publicadoEm } = publicado as Partial<Publicado>
+  if (typeof arquivo !== 'string' || typeof publicadoEm !== 'string' || publicadoEm === guardado?.guardadoEm) return false
+  // e não lerDossie, que recusaria o arquivo inteiro se o edital deste app for mais novo que o de quem publicou
+  const dossie = abrirDossieGuardado(arquivo)
+  if (dossie?.formato !== FORMATO_DOSSIE || dossie.concurso !== ativo) return false
+  await guardarDossie(banco, edital, dossie, publicadoEm)
+  return true
+}
+
 function internosDoApp(banco: Banco, motor: Motor, ativo: string, agora: () => string): Internos {
   const perfil = (): Perfil => PERFIS.find((p) => p.id === ativo)!
   return {
@@ -80,6 +100,11 @@ function internosDoApp(banco: Banco, motor: Motor, ativo: string, agora: () => s
       await motor.mudou()
       // CSV sem matéria escolhida não entra: a tela diz o que fazer
       return r.map((x) => (x.disciplinaId || x.arquivo.toLowerCase().endsWith('.json') ? x : { ...x, erros: [AVISO_SEM_MATERIA] }))
+    },
+    [INTERNOS.dossie]: async (concurso, publicado) => {
+      const mudou = await receberDossie(banco, ativo, concurso, publicado)
+      if (mudou) await motor.mudou()
+      return { mudou }
     },
     [INTERNOS.bizu]: async (id, o) => documentoDoBizu(banco, perfil(), id, o, await fontesDoPdf()),
     [INTERNOS.erros]: async (d, t) => documentoDoCaderno(banco, perfil(), d, t, await fontesDoPdf(), agora())

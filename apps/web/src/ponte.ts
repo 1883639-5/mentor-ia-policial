@@ -3,7 +3,7 @@ import { juntarNovidades, lerNovidades } from '@pf/core-engine'
 import type { Documento } from '@pf/servicos'
 import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type Recursos, type Resposta } from '@pf/servicos/canais'
 import novidades from '../../desktop/novidades.json'
-import type { Pessoa } from './acesso/nuvem'
+import type { Pessoa, Publicado } from './acesso/nuvem'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
 import { imprimir } from './imprimir'
 import type { EstadoInicial } from './worker/sessao'
@@ -24,6 +24,8 @@ export type Ponte = {
   acordar(): Promise<void>
   recomecar(perfil: string): Promise<void>
   abrirOutro(perfil: string): Promise<void>
+  /** O dossiê publicado do concurso, ou null se não há. Só vale para o concurso aberto; rejeita se não der para gravar. */
+  entregarDossie(concurso: string, publicado: Publicado | null): Promise<{ mudou: boolean }>
   /** Resolve quando passam 50 ms sem nenhuma chamada esperando resposta. */
   ociosa(): Promise<void>
   encerrar(): Promise<void>
@@ -163,6 +165,11 @@ export function criarPonte(
     acordar: () => pedir('acordar', []),
     recomecar: (perfil) => pedir('recomecar', [perfil]),
     abrirOutro: (perfil) => pedir('abrirOutro', [perfil]),
+    entregarDossie: async (concurso, publicado) => {
+      const r = await chamar(INTERNOS.dossie, [concurso, publicado])
+      if (!r.ok) throw new Error(r.erro)
+      return r.valor as { mudou: boolean }
+    },
     encerrar: () => pedir('encerrar', []),
     quando,
     ociosa: () =>

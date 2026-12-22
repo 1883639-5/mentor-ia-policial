@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarDossie, compararDossies, fonteDoTopico, lerDossie, LIMITE_DOSSIE, listaParaDossie, type Dossie, type EditalDoDossie, type TopicoDoDossie } from '../src'
+import { abrirDossieGuardado, aplicarDossie, compararDossies, fonteDoTopico, lerDossie, LIMITE_DOSSIE, listaParaDossie, type Dossie, type EditalDoDossie, type TopicoDoDossie } from '../src'
 
 // SPEC 6.26 — o dossiê é um arquivo que a pessoa importa. Tudo aqui é inventado.
 
@@ -134,6 +134,14 @@ describe('SPEC 6.26 — ler o arquivo', () => {
       'Itens da matéria "mat-b" precisam ser um número inteiro, de 0 em diante.'
     ])
     expect(com({ 'mat-a': 7, 'mat-b': 3, 'mat-c': 6 }, '')).toEqual(['Falta "notaDoPeso", que diz de onde vêm os itens por matéria.'])
+  })
+})
+
+describe('SPEC 6.26 — abrir o guardado ou publicado', () => {
+  it('normaliza os tópicos e devolve igual o que já estava certo', () => {
+    expect(abrirDossieGuardado(JSON.stringify(base()))).toEqual(base())
+    const cru = { ...base(), topicos: [{ id: 'a1', incidencia: 'Média', documento: ' D ', pagina: 3 }] }
+    expect(abrirDossieGuardado(JSON.stringify(cru))?.topicos).toEqual([{ id: 'a1', incidencia: 'media', documento: 'D', pagina: '3' }])
   })
 })
 

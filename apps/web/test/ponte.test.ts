@@ -1,5 +1,5 @@
 // A ponte entre a página e o Worker, com uma porta falsa no lugar dele.
-import { CANAIS } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS } from '@pf/servicos/canais'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import novidades from '../../desktop/novidades.json'
 import { criarPonte } from '../src/ponte'
@@ -52,6 +52,17 @@ describe('chamadas', () => {
     const r = ponte.api.configLer()
     chegar({ id: pedidos[0]!.id, erro: 'quebrou' })
     expect(await r).toEqual({ ok: false, erro: 'quebrou' })
+  })
+
+  it('entregarDossie devolve o que mudou e rejeita com a mensagem se não gravar', async () => {
+    const publicado = { arquivo: '{}', publicadoEm: '2026-12-10T12:00:00.000Z' }
+    const a = ponte.entregarDossie('prf', publicado)
+    expect(pedidos[0]).toMatchObject({ tipo: 'chamar', canal: INTERNOS.dossie, args: ['prf', publicado] })
+    responder(pedidos[0]!, { ok: true, valor: { mudou: true } })
+    expect(await a).toEqual({ mudou: true })
+    const b = ponte.entregarDossie('prf', null)
+    responder(pedidos[1]!, { ok: false, erro: 'o espaço acabou' })
+    await expect(b).rejects.toThrow('o espaço acabou')
   })
 
   it('atualizacaoLer responde na página, com a versão do topo das novidades', async () => {
