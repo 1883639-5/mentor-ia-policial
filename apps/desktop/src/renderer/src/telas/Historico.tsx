@@ -175,9 +175,9 @@ export function Historico() {
           </div>
         )}
         <span className="flex-1" />
-        <label className="flex items-center gap-2 text-[13px] text-mu">
+        <label className="flex items-center gap-2 text-[13px] text-mu celular:w-full">
           Disciplina
-          <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'h-[34px]')}>
+          <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'h-[34px] celular:min-w-0 celular:flex-1')}>
             <option value="">Todas</option>
             {disciplinas.map((d) => (
               <option key={d.id} value={d.id}>
@@ -189,7 +189,7 @@ export function Historico() {
         <Pilulas rotulo="Tipo de registro" opcoes={TIPOS} valor={tipo} onChange={setTipo} />
       </Cartao>
 
-      <div className={cx('grid gap-3', resumo.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}>
+      <div className={cx('grid gap-3 celular:grid-cols-2', resumo.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}>
         {resumo.map((x) => (
           <Cartao key={x.rotulo} className="flex flex-col gap-1 px-4 py-3.5">
             <span className="num text-[11px] font-medium text-mu">{x.rotulo}</span>
@@ -388,7 +388,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
           Registrado em {dataBR(item.dia)} às {horaSP(item.iniciadaEm)}
         </span>
         <div className="grid grid-cols-3 gap-3">
-          <label className={cx(rotuloCampo, 'col-span-2')}>
+          <label className={cx(rotuloCampo, 'col-span-2 celular:col-span-3')}>
             Disciplina
             <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'h-[38px]')}>
               {disciplinas.map((d) => (
@@ -398,11 +398,11 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
               ))}
             </select>
           </label>
-          <label className={rotuloCampo}>
+          <label className={cx(rotuloCampo, 'celular:col-span-3')}>
             Duração (min)
             <input type="number" min={bateria ? 0 : 1} max={1440} inputMode="numeric" value={duracao} onChange={(e) => setDuracao(lerInteiro(e.target.value))} className={cx(campoBase, 'num')} />
           </label>
-          <label className={cx(rotuloCampo, 'col-span-2')}>
+          <label className={cx(rotuloCampo, 'col-span-2 celular:col-span-3')}>
             Tópico
             <select value={topicoId} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px]')}>
               <option value="">Sem tópico</option>
@@ -413,7 +413,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
               ))}
             </select>
           </label>
-          <label className={rotuloCampo}>
+          <label className={cx(rotuloCampo, 'celular:col-span-3')}>
             Data e hora
             <input type="datetime-local" value={quando} onChange={(e) => e.target.value && setQuando(e.target.value)} className={cx(campoBase, 'num')} />
           </label>
@@ -444,7 +444,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
                   {soma} de {erradas} erros classificados
                 </b>
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5 celular:grid-cols-1">
                 {CAUSAS.map((c) => (
                   <div key={c} className="flex items-center justify-between gap-1.5 rounded-lg border border-bd py-1 pr-1 pl-2.5 text-[13px]">
                     <span>{NOMES_CAUSAS[c]}</span>
@@ -482,7 +482,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
           </p>
         )}
         <div className="flex items-center justify-end gap-2.5">
-          <span className="flex-1 text-xs text-mu">Ctrl Enter salva · Esc fecha</span>
+          <span className="flex-1 text-xs text-mu toque:invisible">Ctrl Enter salva · Esc fecha</span>
           <Botao onClick={onFechar}>Cancelar</Botao>
           <Botao variante="primario" onClick={salvar} disabled={salvando || (bateria && !causasOk)}>
             Salvar alterações

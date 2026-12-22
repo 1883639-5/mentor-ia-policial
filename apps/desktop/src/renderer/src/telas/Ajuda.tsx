@@ -87,7 +87,7 @@ export function TelaAjuda() {
               aria-label="Buscar na ajuda"
               className="h-9 min-w-0 flex-1 border-0 bg-transparent text-sm text-tx outline-none placeholder:text-mu"
             />
-            <kbd className="num flex-none text-[11px] text-mu">Ctrl F</kbd>
+            <kbd className="num flex-none text-[11px] text-mu toque:hidden">Ctrl F</kbd>
           </label>
 
           {termo ? (

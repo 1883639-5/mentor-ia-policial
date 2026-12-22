@@ -1,6 +1,6 @@
-// O app da web como programa do computador (SPEC 4.17): guarda o convite do navegador e diz a situação. Sem React.
+// O app da web instalado no aparelho (SPEC 4.17 e 4.18): guarda o convite do navegador e diz a situação. Sem React.
 import type { EstadoDaInstalacao } from '@pf/servicos/canais'
-import { navegadorDe } from './nuvem/aparelho'
+import { navegadorDe, plataformaDe } from './nuvem/aparelho'
 
 /** O `beforeinstallprompt`, que o TypeScript não conhece. */
 type Convite = Event & { prompt(): Promise<unknown>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
@@ -13,12 +13,13 @@ export type Instalacao = {
 
 /** Crie antes de qualquer espera: o convite pode chegar ainda na tela de entrar. */
 export function criarInstalacao(
-  janela: Pick<Window, 'addEventListener' | 'matchMedia'> & { navigator: Pick<Navigator, 'userAgent'> }
+  janela: Pick<Window, 'addEventListener' | 'matchMedia'> & { navigator: Pick<Navigator, 'userAgent' | 'maxTouchPoints'> }
 ): Instalacao {
   const propria = janela.matchMedia('(display-mode: standalone)')
   const aba = janela.matchMedia('(display-mode: browser)')
   const nome = navegadorDe(janela.navigator.userAgent)
   const navegador = nome === 'Chrome' || nome === 'Edge' ? nome : 'outro'
+  const plataforma = plataformaDe(janela.navigator.userAgent, janela.navigator.maxTouchPoints)
   const ouvintes = new Set<(e: EstadoDaInstalacao) => void>()
   let naJanela = propria.matches
   let convite: Convite | null = null
@@ -26,10 +27,10 @@ export function criarInstalacao(
   let andando: Promise<void> | null = null
 
   const ler = (): EstadoDaInstalacao => {
-    if (naJanela) return { fase: 'na-janela' }
-    if (convite) return { fase: 'oferecida' }
-    if (instalada) return { fase: 'instalada' }
-    return { fase: 'sem-oferta', navegador }
+    if (naJanela) return { fase: 'na-janela', plataforma }
+    if (convite) return { fase: 'oferecida', plataforma }
+    if (instalada) return { fase: 'instalada', plataforma }
+    return { fase: 'sem-oferta', navegador, plataforma }
   }
 
   let avisada = ler().fase

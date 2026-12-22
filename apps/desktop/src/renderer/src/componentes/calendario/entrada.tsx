@@ -2,6 +2,7 @@
 import type { DiaCal, EntradaCal, PlacarCal } from '@pf/core-engine'
 import type { DragEvent } from 'react'
 import type { Calendario } from '../../../../shared/canais'
+import { useFormato } from '../../formato-tela'
 import { horas } from '../../formato'
 import { TIPOS_UI } from '../../tipos-estudo'
 import { cx } from '../ui'
@@ -50,7 +51,8 @@ type Props = {
 
 export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar }: Props) {
   const tipo = TIPOS_UI[e.tipo]
-  const pode = arrastavel(e)
+  const computador = useFormato() === 'computador'
+  const pode = computador && arrastavel(e)
   const falha = naoCumprida(e)
   const feito = e.situacao === 'feito'
   const min = feito || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)

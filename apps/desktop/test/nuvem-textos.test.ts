@@ -40,8 +40,8 @@ describe('avisoDaNuvem', () => {
   })
 
   it('sem internet e recusado (1d, 1e)', () => {
-    expect(avisoDaNuvem(em('offline'), AGORA)).toEqual({ icone: 'sem', rotulo: 'Sem internet', frase: 'Sem internet: o que você fez depois das 14h32 está só neste computador', ruim: true })
-    expect(avisoDaNuvem(em('offline', null), AGORA).frase).toBe('Sem internet: o que você fez está só neste computador')
+    expect(avisoDaNuvem(em('offline'), AGORA)).toEqual({ icone: 'sem', rotulo: 'Sem internet', frase: 'Sem internet: o que você fez depois das 14h32 está só neste aparelho', ruim: true })
+    expect(avisoDaNuvem(em('offline', null), AGORA).frase).toBe('Sem internet: o que você fez está só neste aparelho')
     expect(avisoDaNuvem(em('recusado'), AGORA)).toEqual({ icone: 'sem', rotulo: 'Não enviou', frase: 'A nuvem não aceitou o envio. O app tenta de novo sozinho', ruim: true })
   })
 })
@@ -56,7 +56,7 @@ describe('situacaoDaNuvem', () => {
     expect(situacaoDaNuvem(em('offline'), AGORA)).toEqual({
       icone: 'sem',
       titulo: 'Sem internet',
-      detalhe: 'O que você fez depois das 14h32 está só neste computador. Sobe sozinho quando a internet voltar.',
+      detalhe: 'O que você fez depois das 14h32 está só neste aparelho. Sobe sozinho quando a internet voltar.',
       ruim: true,
       tentar: true
     })
@@ -68,7 +68,7 @@ describe('situacaoDaNuvem', () => {
     expect(situacaoDaNuvem(em('recusado'), AGORA)).toEqual({
       icone: 'sem',
       titulo: 'A nuvem não aceitou o envio',
-      detalhe: 'O que você fez depois das 14h32 está só neste computador. O app tenta de novo sozinho.',
+      detalhe: 'O que você fez depois das 14h32 está só neste aparelho. O app tenta de novo sozinho.',
       ruim: true,
       tentar: true
     })

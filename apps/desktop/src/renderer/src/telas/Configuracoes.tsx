@@ -72,7 +72,7 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
           {config.nivelMentorProximo ? `Hoje: ${MENTORES[config.nivelMentor].nome}. ${MENTORES[config.nivelMentorProximo].nome} começa em ${dataBR(config.nivelMentorDesde)}.` : 'A troca vale a partir do domingo seguinte.'}
         </span>
       </div>
-      <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4">
+      <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4 celular:gap-2">
         {NIVEIS_MENTOR.map((n) => {
           const on = n === escolhido
           return (
@@ -82,7 +82,7 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
                   <Mentor nivel={n} expressao={EXPRESSAO_DO_NIVEL[n]} corte="corpo" />
                 </span>
               </span>
-              <span className={cx('flex flex-col px-5 py-4', on && 'bg-gold text-sobre-gold')}>
+              <span className={cx('flex flex-col px-5 py-4 celular:px-2', on && 'bg-gold text-sobre-gold')}>
                 <strong className="text-xl leading-tight font-semibold uppercase">{MENTORES[n].nome}</strong>
                 <span className="text-sm">{MENTORES[n].nomeEspecie}</span>
                 <span className={cx('text-sm', !on && 'text-mu')}>{MENTORES[n].tom}</span>
@@ -240,7 +240,7 @@ function CartaoConta({ nome, email }: { nome: string; email: string }) {
       </p>
       {nuvem && <SituacaoNaNuvem estado={nuvem} agora={agora} />}
       {nuvem?.guardada && <CopiaGuardada guardada={nuvem.guardada} concurso={`${atual.sigla} · ${atual.cargo}`} />}
-      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros são apagados deste computador e continuam na nuvem. Eles voltam quando você entrar com esta conta.</p>
+      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros são apagados deste aparelho e continuam na nuvem. Eles voltam quando você entrar com esta conta.</p>
       <Botao
         className="self-start"
         disabled={saindo}
@@ -257,7 +257,7 @@ function CartaoConta({ nome, email }: { nome: string; email: string }) {
       {naoEnviou && (
         <Modal titulo="Ainda falta enviar" largura={560} onFechar={desistir}>
           <p className="m-0">Não consegui enviar para a nuvem o que você fez{depoisDe(nuvem?.salvoEm ?? null, agora)}.</p>
-          <p className="m-0 text-mu">Se sair agora, os seus registros ficam neste computador e sobem na próxima vez que você entrar aqui com esta conta. Em computador emprestado, é melhor esperar a internet.</p>
+          <p className="m-0 text-mu">Se sair agora, os seus registros ficam neste aparelho e sobem na próxima vez que você entrar aqui com esta conta. Em aparelho emprestado, é melhor esperar a internet.</p>
           <div className="flex flex-wrap justify-end gap-2">
             <Botao onClick={desistir}>Cancelar</Botao>
             <Botao onClick={() => sair(true)}>Sair mesmo assim</Botao>
@@ -311,7 +311,7 @@ export function Configuracoes() {
 
       <Cartao className="flex flex-wrap gap-x-10 gap-y-5 p-6">
         <h2 className="m-0 w-full font-titulo text-lg">Aparência</h2>
-        <div className="flex min-w-[420px] flex-[2] flex-col gap-1.5">
+        <div className="flex min-w-[420px] flex-[2] flex-col gap-1.5 celular:min-w-0 celular:basis-full">
           <span id="rotulo-cor" className="text-xs text-mu">
             Cor da interface
           </span>
@@ -356,7 +356,7 @@ export function Configuracoes() {
 
       <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
 
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid grid-cols-2 items-start gap-4 celular:grid-cols-1">
         {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
         {conta && (
           <div className="flex min-w-0 flex-col gap-4">

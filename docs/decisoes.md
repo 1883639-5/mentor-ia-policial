@@ -598,3 +598,16 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`.
 - **Botão próprio, com o convite do navegador** (`beforeinstallprompt`): o `navigator.install()` ainda não está em todos os navegadores usados; reavaliar quando estiver.
 - **Sem service worker:** abrir sem internet ficou para depois; o Chrome e o Edge não o exigem para instalar.
 - **IA (SPEC 9, fase 5) suspensa:** o desenho depende da API local do app do Windows.
+
+## Versão web: celular e tablet (etapa 5, 2026-12-22)
+
+Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; regras no SPEC 4.18.
+
+- **A prova em aparelho de verdade (tarefa 1 do plano) não está anotada.** Não há registro de aparelho, navegador, do login com Google no navegador e no app instalado, do cronômetro com a tela bloqueada nem das palavras do menu para instalar. Por isso: o login não mudou (`politica.ts` e a janela do Google como antes), o caminho do Android usa palavras genéricas ("Instalar app" ou "Adicionar à tela inicial") e o iPhone sai como **não testado**.
+- **Alvo de 44 px:** regra única na camada base para botões e campos dentro de `main` e das janelas, no toque; controles pequenos (caixa de marcar) podem esticar.
+- **Fumaça sem cronograma vencido:** não há canal para criar um cronograma no passado; a fumaça do toque atrasa o relógio do Worker em 10 dias no primeiro carregamento para nascer uma avaliação.
+- **Semanas da Jornada:** viram botões com 44 px de altura; a largura é a que couber.
+- **Cronograma na visão Dia:** não tem a caixa de marcar nem o "Novo estudo" da prévia, que o computador também não tem ali; legenda, cartão da Arena e coruja do desafio somem no celular.
+- **Revisão final:** a fumaça do toque passou a medir também a 360 px e o texto que passa do botão ou do cartão, e não só da tela. Achou, entre outros, os contadores de Editar bateria uns sobre os outros e o texto do Bizu com largura zero no celular. Abaixo de 360 px nada é garantido.
+- **Aviso da trava no toque:** vai para o `body`, acima do card; dentro da tela, a animação de entrada prende o `fixed` e o aviso ficava fora da vista.
+- **Computador sem mudança:** as capturas do app do Windows antes e depois só diferem em horário, avisos na tela, pasta temporária, frase sorteada, intervalo dos cards e posição de rolagem.

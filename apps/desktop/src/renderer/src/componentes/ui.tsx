@@ -54,7 +54,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onChange }
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-mu">{rotulo}</span>
-      <div role="group" aria-label={rotulo} className="flex w-fit overflow-hidden rounded-md border border-bd">
+      <div role="group" aria-label={rotulo} className="flex w-fit overflow-hidden rounded-md border border-bd celular:w-full">
         {opcoes.map((o) => {
           const on = o.v === valor
           return (
@@ -63,13 +63,38 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onChange }
               type="button"
               aria-pressed={on}
               onClick={() => onChange(o.v)}
-              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
+              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-auto celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
             >
               {o.r}
             </button>
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/** Inteiro com − e + de 44 px, que não desce de zero: para contar com o dedo (SPEC 4.18). */
+export function CampoContagem({ rotulo, valor, onChange }: { rotulo: string; valor: number; onChange(n: number): void }) {
+  const botao = 'h-11 w-11 flex-none cursor-pointer rounded-md border border-bd2 bg-transparent text-lg font-bold text-tx'
+  return (
+    <div className="flex items-center gap-1.5">
+      <button type="button" aria-label={`Diminuir ${rotulo}`} onClick={() => onChange(Math.max(0, valor - 1))} className={botao}>
+        −
+      </button>
+      <input
+        type="number"
+        min={0}
+        inputMode="numeric"
+        aria-label={rotulo}
+        value={valor}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => onChange(lerInteiro(e.target.value))}
+        className="num h-11 w-14 min-w-0 rounded-md border border-bd bg-sf2 text-center text-base font-bold text-tx"
+      />
+      <button type="button" aria-label={`Aumentar ${rotulo}`} onClick={() => onChange(valor + 1)} className={botao}>
+        +
+      </button>
     </div>
   )
 }

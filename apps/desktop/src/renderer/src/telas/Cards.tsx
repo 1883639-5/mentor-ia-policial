@@ -141,7 +141,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
   const nomeDisc = (id: string | null) => disciplinas.find((d) => d.id === id)?.nome ?? ''
 
   return (
-    <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] items-start gap-4">
+    <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)] items-start gap-4 toque:max-[999px]:grid-cols-1">
       <Cartao className="flex flex-col overflow-hidden">
         <div className="flex flex-wrap items-center gap-2.5 border-b border-bd px-3.5 py-3">
           <div role="tablist" aria-label="Status" className="flex gap-1">
@@ -164,7 +164,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
               </button>
             ))}
           </div>
-          <select aria-label="Disciplina" value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'ml-auto h-8 text-[13px]')}>
+          <select aria-label="Disciplina" value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'ml-auto h-8 text-[13px] celular:ml-0 celular:w-full')}>
             <option value="">Todas as disciplinas</option>
             {disciplinas.map((d) => (
               <option key={d.id} value={d.id}>
@@ -172,7 +172,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
               </option>
             ))}
           </select>
-          <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoBase, 'h-8 w-[150px] text-[13px]')} />
+          <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoBase, 'h-8 w-[150px] text-[13px] celular:w-full')} />
         </div>
         {status === 'rascunho' && !!cards?.length && (
           <div className="flex items-center justify-between gap-3 border-b border-bd bg-sf2 px-3.5 py-2.5">
@@ -192,12 +192,12 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
             <span className={cx('num w-[34px] flex-none rounded py-0.5 text-center text-[11px] font-bold', c.tipo === 'cebraspe' ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>
               {c.tipo === 'cebraspe' ? 'C/E' : 'P/R'}
             </span>
-            {c.status === 'rascunho' && c.gabarito && <span className="num w-[18px] flex-none text-center text-xs font-bold text-gold-tx" title={`Gabarito: ${c.gabarito === 'C' ? 'Certo' : 'Errado'}`}>{c.gabarito}</span>}
+            {c.status === 'rascunho' && c.gabarito && <span className="num w-[18px] flex-none text-center text-xs font-bold text-gold-tx toque:w-auto" title={`Gabarito: ${c.gabarito === 'C' ? 'Certo' : 'Errado'}`}><span className="hidden toque:inline">gab. </span>{c.gabarito}</span>}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate text-sm font-semibold" title={c.frente}>
+              <span className="truncate text-sm font-semibold toque:whitespace-normal" title={c.frente}>
                 {c.frente}
               </span>
-              <span className="truncate text-xs text-mu">
+              <span className="truncate text-xs text-mu toque:whitespace-normal">
                 {c.disciplina} · {c.origem ? c.origem.split(/[\\/]/).at(-1) : c.criadoPor === 'ia' ? 'criado pela IA' : 'manual'}
               </span>
             </div>

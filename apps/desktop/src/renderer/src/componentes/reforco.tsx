@@ -3,6 +3,7 @@ import { REGRAS_REFORCO, diaDaSemana, falaDaBateria, regrasDoReforco } from '@pf
 import { ArrowRight, X } from 'lucide-react'
 import type { FalsoDominio, ReforcoCriado } from '../../../shared/canais'
 import { useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { hojeISO, prazoBR, prazoCurtoBR } from '../formato'
 import { DIAS_LONGOS } from '../itens'
 import { Mentor, useNivelMentor } from './mentor'
@@ -26,7 +27,7 @@ export function AvisoReforco({ r, onFechar }: { r: ReforcoCriado; onFechar(): vo
   const nome = disciplinas.find((d) => d.id === r.disciplinaId)?.nome ?? ''
   return (
     <section aria-label="Reforço gerado" role="status" className="flex flex-col gap-2.5 rounded border border-al bg-al-bg p-[18px]">
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 celular:flex-wrap">
         <span className="quadro h-14 rounded">
           <Mentor expressao={r.nivel === 'intenso' ? 'bravo' : 'cobrando'} />
         </span>
@@ -66,13 +67,13 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
         <>
           <p className="m-0 pb-2.5 text-[13px] leading-normal text-mu">O prazo de cada um conta a partir do próximo domingo, 00:00, e eles esperam na bandeja do Cronograma. Quando já havia um reforço aberto da disciplina, os dois se juntam e vale o prazo mais curto.</p>
           {lista.map((r) => (
-            <div key={r.id} className="flex items-center gap-3 border-t border-bd py-2.5">
+            <div key={r.id} className="flex items-center gap-3 border-t border-bd py-2.5 celular:flex-wrap celular:gap-y-1">
               <span className="min-w-0 flex-1 text-sm font-semibold">
                 {nome(r.disciplinaId)}
                 {!r.novo && <span className="ml-2 text-xs font-normal text-mu">juntou com o aberto</span>}
               </span>
               <span className={cx('w-[68px] rounded px-2 py-0.5 text-center text-[11px] font-semibold', CHIP[r.nivel])}>{REGRAS_REFORCO[r.nivel].nome}</span>
-              <span className="num w-[170px] text-right text-xs text-mu">até {prazoCurtoBR(r.expiresAt)}</span>
+              <span className="num w-[170px] text-right text-xs text-mu celular:w-auto">até {prazoCurtoBR(r.expiresAt)}</span>
             </div>
           ))}
         </>
@@ -85,6 +86,7 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
 /** Depois de uma bateria que mudou o nível efetivo (SPEC 6.3). Prévia da Fase 3 aprovada. */
 export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; onFechar(): void; onNova(): void }) {
   const { navegar } = useEstado()
+  const toque = useFormato() !== 'computador'
   const rebaixou = fd.tipo === 'rebaixar'
   const acoes = rebaixou
     ? [
@@ -92,7 +94,7 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
           rotulo: 'Mapeamento',
           chip: 'bg-gold-bg text-gold-tx',
           titulo: fd.mapeamento?.data ? `60 min ${fd.mapeamento.data === hojeISO() ? 'hoje' : `${diaDaSemana(fd.mapeamento.data) >= 5 ? 'no' : 'na'} ${DIAS_LONGOS[diaDaSemana(fd.mapeamento.data)]}`}, Indispensável` : '60 min na bandeja, Indispensável',
-          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : 'O cronograma está cheio: arraste o bloco para o dia que preferir.'
+          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : `O cronograma está cheio: ${toque ? 'mova' : 'arraste'} o bloco para o dia que preferir.`
         },
         ...(fd.reforco
           ? [{ rotulo: 'Reforço Intenso', chip: 'bg-al text-sobre-al', titulo: `30 min, até ${prazoCurtoBR(fd.reforco.expiresAt)}`, detalhe: 'Reler o material e fazer questões. Já está no seu cronograma.' }]

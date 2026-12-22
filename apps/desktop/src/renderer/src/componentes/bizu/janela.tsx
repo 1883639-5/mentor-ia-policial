@@ -8,6 +8,7 @@ import { DOC_VAZIO, docVazio, normalizarDoc, textoDoDoc, type DocBizu } from '@p
 import type { TopicoEdital } from '../../../../shared/canais'
 import { pf } from '../../api'
 import { useEstado } from '../../estado'
+import { useVoltar } from '../../voltar'
 import { registrarPendencia } from '../../pendencias'
 import { recursos } from '../../recursos'
 import { criarSalvador, type EstadoSalvamento } from '../../salvamento'
@@ -196,6 +197,8 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
     if (await salvador.gravarJa()) aoFechar()
     else setSemSalvar(true)
   }, [salvador, aoFechar])
+  // o voltar do aparelho faz o mesmo que o botão Fechar: grava antes
+  useVoltar(true, () => void fechar())
 
   // Esc e Ctrl+S valem para a janela, antes dos atalhos das telas que estão atrás dela
   const esc = useRef(() => {})
@@ -256,7 +259,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-bd py-3 pr-4 pl-[18px]">
+      <header className="flex items-center gap-3 border-b border-bd py-3 pr-4 pl-[18px] celular:flex-wrap celular:gap-2 celular:pt-[calc(8px+env(safe-area-inset-top))] celular:pr-2 celular:pb-2">
         <Lightbulb size={20} className="flex-none text-gold-tx" aria-hidden />
         <div className="min-w-0 flex-1">
           <span className="block text-xs text-mu">Bizu · {assunto?.disciplina}</span>
@@ -265,7 +268,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
         <div role="status" className="flex items-center gap-2 text-[12.5px] whitespace-nowrap">
           {estado === 'erro' ? (
             <>
-              <span className="max-w-[360px] truncate text-al-tx" title={erro ?? ''}>Não salvo: {erro}</span>
+              <span className="max-w-[360px] truncate text-al-tx celular:max-w-[45vw]" title={erro ?? ''}>Não salvo: {erro}</span>
               <Botao tamanho="sm" onClick={() => void salvador.gravarJa()}>Tentar de novo</Botao>
             </>
           ) : estado !== 'salvo' ? (
@@ -287,8 +290,9 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
 
       {editor && !editor.isDestroyed && <BarraBizu key={ativa} editor={editor} menu={menu} setMenu={setMenu} />}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[232px_minmax(0,1fr)]">
-        <nav aria-label="Páginas do Bizu" className="flex min-h-0 flex-col gap-[3px] overflow-y-auto border-r border-bd px-2.5 py-3">
+      {/* no celular o editor não é ajustado (SPEC 4.18): as páginas vão para cima do texto, para ele ter a largura toda e dar para ler */}
+      <div className="grid min-h-0 flex-1 grid-cols-[232px_minmax(0,1fr)] celular:grid-cols-1 celular:grid-rows-[auto_minmax(0,1fr)]">
+        <nav aria-label="Páginas do Bizu" className="flex min-h-0 flex-col gap-[3px] overflow-y-auto border-r border-bd px-2.5 py-3 celular:max-h-28 celular:border-r-0 celular:border-b">
           <div className="flex justify-between px-2 pb-1.5 text-xs text-mu">
             <span>Páginas</span>
             <span className="num">{paginas.length}</span>
@@ -362,8 +366,8 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
           </button>
         </nav>
 
-        <div className="flex min-h-0 justify-center overflow-y-auto bg-sf2 px-5 pt-5">
-          <article className="min-h-full w-full max-w-[730px] flex-none self-start rounded-t-md border border-b-0 border-bd bg-sf px-[50px] py-[34px]">
+        <div className="flex min-h-0 justify-center overflow-y-auto bg-sf2 px-5 pt-5 celular:p-0">
+          <article className="min-h-full w-full max-w-[730px] flex-none self-start rounded-t-md border border-b-0 border-bd bg-sf px-[50px] py-[34px] celular:border-0 celular:px-4 celular:py-4">
             {paginaAtiva && <Folha key={paginaAtiva.chave} conteudo={paginaAtiva.conteudo} aoEditar={aoEditar} aoMontar={setEditor} />}
           </article>
         </div>
@@ -400,6 +404,7 @@ function EscolherAssunto({ alvo, aoEscolher, aoFechar }: { alvo: Extract<AlvoJan
   const [topicos, setTopicos] = useState<TopicoEdital[] | null>(null)
   const [antigo, setAntigo] = useState('')
   const [escolha, setEscolha] = useState('')
+  useVoltar(true, aoFechar)
   useEffect(() => {
     void Promise.all([pf('editalProgresso'), pf('bizuAntigoDoBloco', alvo.metaItemId)])
       .then(([ds, md]) => (setTopicos(ds.find((d) => d.id === alvo.disciplinaId)?.topicos ?? []), setAntigo(md)))
@@ -468,7 +473,7 @@ export function JanelaBizu({ alvo, onFechar }: { alvo: AlvoJanela; onFechar(): v
 
   return createPortal(
     // data-bizu-aberto desliga os atalhos globais (Ctrl+B é negrito aqui, não "Registrar bateria")
-    <div data-bizu-aberto className="an-veu fixed inset-0 z-40 flex items-center justify-center bg-veu p-6">
+    <div data-bizu-aberto className="an-veu fixed inset-0 z-40 flex items-center justify-center bg-veu p-6 celular:p-0">
       <div
         ref={caixa}
         role="dialog"

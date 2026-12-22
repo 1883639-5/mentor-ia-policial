@@ -1,11 +1,14 @@
 // Etapa B, tarefa 10: o mês, em semanas de domingo a sábado. Até 4 entradas por dia (3 e "+N" quando passa disso).
 import { DIAS_DA_SEMANA, diaDoCalendario, diaMes, NOMES_MESES } from '../../calendario'
 import { horas } from '../../formato'
+import { useFormato } from '../../formato-tela'
+import { TIPOS_UI } from '../../tipos-estudo'
 import { cx } from '../ui'
-import { alvoDoDia, diaSoltavel, diaVazio, Entrada, totalDoDia, type PropsGrade } from './entrada'
+import { alvoDoDia, diaSoltavel, diaVazio, Entrada, naoCumprida, totalDoDia, type PropsGrade } from './entrada'
 
 /** `mes` é "AAAA-MM": os dias de outros meses, que completam as semanas, ficam em cinza. */
 export function Mes({ mes, ...p }: PropsGrade & { mes: string }) {
+  const celular = useFormato() === 'celular'
   return (
     <div className="cal-mes">
       {DIAS_DA_SEMANA.map((d) => (
@@ -18,13 +21,32 @@ export function Mes({ mes, ...p }: PropsGrade & { mes: string }) {
         const visiveis = d.entradas.length > 4 ? 3 : 4
         const total = totalDoDia(d)
         const ativo = p.alvo === d.data && p.arrastando !== null && diaSoltavel(d)
+        const classes = cx('cal-cel', d.estado === 'passado' && 'cal-passado', d.estado === 'hoje' && 'hoje', d.noCronograma && 'dentro', diaVazio(d, p.cal) && 'vazio', d.data.slice(0, 7) !== mes && 'outro', ativo && 'alvo')
+        if (celular)
+          return (
+            <button
+              key={d.data}
+              type="button"
+              aria-label={`Abrir o dia ${DIAS_DA_SEMANA[k]}, ${diaMes(d.data)}${d.entradas.length ? `, ${d.entradas.length} no dia` : ''}`}
+              aria-current={d.estado === 'hoje' ? 'date' : undefined}
+              onClick={() => p.onAbrirDia(d.data)}
+              className={classes}
+            >
+              <span aria-hidden>{Number(d.data.slice(8))}</span>
+              <span className="cal-pontos" aria-hidden>
+                {d.entradas.slice(0, 4).map((e) => (
+                  <i key={e.chave} className={cx('cal-ponto', TIPOS_UI[e.tipo].cor, naoCumprida(e) && 'falha')} />
+                ))}
+              </span>
+            </button>
+          )
         return (
           <section
             key={d.data}
             aria-label={`${DIAS_DA_SEMANA[k]}, ${diaMes(d.data)}`}
             aria-current={d.estado === 'hoje' ? 'date' : undefined}
             {...alvoDoDia(d, p)}
-            className={cx('cal-cel', d.estado === 'passado' && 'cal-passado', d.estado === 'hoje' && 'hoje', d.noCronograma && 'dentro', diaVazio(d, p.cal) && 'vazio', d.data.slice(0, 7) !== mes && 'outro', ativo && 'alvo')}
+            className={classes}
           >
             <header>
               <button type="button" aria-label={`Abrir o dia ${DIAS_DA_SEMANA[k]}, ${diaMes(d.data)}`} onClick={() => p.onAbrirDia(d.data)}>

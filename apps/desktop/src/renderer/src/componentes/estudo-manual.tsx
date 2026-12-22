@@ -67,7 +67,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
       >
         <p className="m-0 -mt-1 text-[13px] leading-normal text-mu">Para o que você estudou fora do computador: tablet, papel, aula. Entra no tempo do dia e do cronograma, na data em que aconteceu.</p>
         <SeletorTipo tipos={TIPOS_MANUAIS} valor={tipo} onChange={setTipo} desligados={semReforco ? ['reforco'] : []} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 celular:grid-cols-1">
           <label className={rotulo}>
             Disciplina
             <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''), setReforcoId(''), tipo === 'reforco' && setTipo('teoria'))} className={cx(campoBase, 'h-[38px]')}>
@@ -121,7 +121,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
           </p>
         )}
         <div className="flex items-center justify-end gap-2.5">
-          <span className="flex-1 text-xs text-mu">Ctrl Enter salva · Esc fecha</span>
+          <span className="flex-1 text-xs text-mu toque:invisible">Ctrl Enter salva · Esc fecha</span>
           <Botao onClick={onFechar}>Cancelar</Botao>
           <Botao variante="primario" onClick={salvar} disabled={salvando || !valido}>
             Lançar estudo

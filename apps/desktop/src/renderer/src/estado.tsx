@@ -5,7 +5,7 @@ import { pf } from './api'
 import { chaveLocal } from './recursos'
 import { tipoInicial } from './cronometro'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil' | 'administracao'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil' | 'administracao' | 'mais'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 

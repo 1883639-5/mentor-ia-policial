@@ -76,6 +76,17 @@ describe('Ajuda da web', () => {
     const tudo = lista(web).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
     expect(tudo).not.toMatch(/pasta de (backup|materiais)|pasta escolhida|a pasta\b|\*\*Pastas\*\*|\bMateriais\b|\.docx|Google Drive/)
   })
+  it('tem o artigo do celular e do tablet, que o Windows não vê (SPEC 4.18)', () => {
+    expect(lista(web).find((a) => a.id === 'celular')?.titulo).toBe('No celular e no tablet')
+    expect(lista(windows).map((a) => a.id)).not.toContain('celular')
+    const t = texto(web, 'celular')
+    for (const trecho of ['**Registrar**', '**Mover para**', '**Usar aqui**', 'Compartilhar', 'Adicionar à Tela de Início', 'Adicionar à tela inicial', 'precisa de internet', 'aparelho onde começou']) expect(t).toContain(trecho)
+  })
+  it('nos artigos da nuvem, quem troca é o aparelho', () => {
+    expect(texto(web, 'conta-e-acesso')).not.toMatch(/(outro|um|este|deste|neste|dois|os dois) computador/i)
+    expect(texto(web, 'conta-e-acesso')).toContain('aberto em outro aparelho')
+    expect(texto(web, 'configuracoes')).toContain('Em outro aparelho')
+  })
   it('diz que os dados sobem para a conta, na nuvem', () => {
     expect(texto(web, 'configuracoes')).toContain('sobe sozinho para a sua conta, na nuvem')
     expect(texto(web, 'configuracoes')).not.toContain('Não há cópia de segurança')

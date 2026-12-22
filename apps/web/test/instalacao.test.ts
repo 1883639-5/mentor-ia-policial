@@ -9,7 +9,7 @@ const OPERA = `${CHROME} OPR/125.0.0.0`
 const FIREFOX = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:143.0) Gecko/20100101 Firefox/143.0'
 
 /** Uma janela falsa: os eventos são de verdade, e quem manda em `display-mode` é o teste. */
-function janelaFalsa({ userAgent = CHROME, modo = 'browser' } = {}) {
+function janelaFalsa({ userAgent = CHROME, modo = 'browser', toques = 0 } = {}) {
   const alvo = new EventTarget()
   const consultas = new Map<string, EventTarget & { matches: boolean }>()
   let atual = modo
@@ -22,7 +22,7 @@ function janelaFalsa({ userAgent = CHROME, modo = 'browser' } = {}) {
     return c
   }
   return Object.assign(alvo, {
-    navigator: { userAgent },
+    navigator: { userAgent, maxTouchPoints: toques },
     matchMedia: matchMedia as unknown as Window['matchMedia'],
     mudarModo(novo: string) {
       atual = novo
@@ -54,28 +54,36 @@ function montar(opcoes?: Parameters<typeof janelaFalsa>[0]) {
 describe('criarInstalacao', () => {
   it('sem convite, diz o navegador', () => {
     const de = (userAgent: string) => montar({ userAgent }).instalacao.ler()
-    expect(de(CHROME)).toEqual({ fase: 'sem-oferta', navegador: 'Chrome' })
-    expect(de(EDGE)).toEqual({ fase: 'sem-oferta', navegador: 'Edge' })
-    expect(de(FIREFOX)).toEqual({ fase: 'sem-oferta', navegador: 'outro' })
-    expect(de(OPERA)).toEqual({ fase: 'sem-oferta', navegador: 'outro' })
+    expect(de(CHROME)).toEqual({ fase: 'sem-oferta', navegador: 'Chrome', plataforma: 'computador' })
+    expect(de(EDGE)).toEqual({ fase: 'sem-oferta', navegador: 'Edge', plataforma: 'computador' })
+    expect(de(FIREFOX)).toEqual({ fase: 'sem-oferta', navegador: 'outro', plataforma: 'computador' })
+    expect(de(OPERA)).toEqual({ fase: 'sem-oferta', navegador: 'outro', plataforma: 'computador' })
+  })
+
+  it('no iPhone não há convite; no Android ele chega como no computador', () => {
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1'
+    expect(montar({ userAgent: iphone, toques: 5 }).instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'outro', plataforma: 'apple' })
+    const { janela, instalacao } = montar({ userAgent: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', toques: 5 })
+    janela.dispatchEvent(convite())
+    expect(instalacao.ler()).toEqual({ fase: 'oferecida', plataforma: 'android' })
   })
 
   it('o convite chega: oferecida, e o navegador não mostra o aviso dele', () => {
     const { janela, instalacao, ouvido } = montar()
     const e = convite()
     janela.dispatchEvent(e)
-    expect(instalacao.ler()).toEqual({ fase: 'oferecida' })
+    expect(instalacao.ler()).toEqual({ fase: 'oferecida', plataforma: 'computador' })
     expect(e.defaultPrevented).toBe(true)
-    expect(ouvido).toEqual([{ fase: 'oferecida' }])
+    expect(ouvido).toEqual([{ fase: 'oferecida', plataforma: 'computador' }])
   })
 
   it('cancelar: volta a sem-oferta; outro convite oferece de novo', async () => {
     const { janela, instalacao, ouvido } = montar()
     janela.dispatchEvent(convite('dismissed'))
     await expect(instalacao.instalar()).resolves.toBeUndefined()
-    expect(instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'Chrome' })
+    expect(instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'Chrome', plataforma: 'computador' })
     janela.dispatchEvent(convite())
-    expect(instalacao.ler()).toEqual({ fase: 'oferecida' })
+    expect(instalacao.ler()).toEqual({ fase: 'oferecida', plataforma: 'computador' })
     expect(ouvido.map((e) => e.fase)).toEqual(['oferecida', 'sem-oferta', 'oferecida'])
   })
 
@@ -84,7 +92,7 @@ describe('criarInstalacao', () => {
     janela.dispatchEvent(convite('accepted'))
     await instalacao.instalar()
     janela.dispatchEvent(new Event('appinstalled'))
-    expect(instalacao.ler()).toEqual({ fase: 'instalada' })
+    expect(instalacao.ler()).toEqual({ fase: 'instalada', plataforma: 'computador' })
     expect(ouvido.map((e) => e.fase)).toEqual(['oferecida', 'instalada'])
   })
 
@@ -92,8 +100,8 @@ describe('criarInstalacao', () => {
     const { janela, instalacao, ouvido } = montar()
     janela.dispatchEvent(convite())
     janela.dispatchEvent(new Event('appinstalled'))
-    expect(instalacao.ler()).toEqual({ fase: 'instalada' })
-    expect(ouvido.at(-1)).toEqual({ fase: 'instalada' })
+    expect(instalacao.ler()).toEqual({ fase: 'instalada', plataforma: 'computador' })
+    expect(ouvido.at(-1)).toEqual({ fase: 'instalada', plataforma: 'computador' })
   })
 
   it('dois cliques seguidos usam o convite uma vez', async () => {
@@ -113,7 +121,7 @@ describe('criarInstalacao', () => {
     const novo = convite()
     janela.dispatchEvent(novo)
     await primeiro
-    expect(instalacao.ler()).toEqual({ fase: 'oferecida' })
+    expect(instalacao.ler()).toEqual({ fase: 'oferecida', plataforma: 'computador' })
     await instalacao.instalar()
     expect(novo.prompt).toHaveBeenCalledTimes(1)
   })
@@ -128,31 +136,31 @@ describe('criarInstalacao', () => {
     const { janela, instalacao } = montar()
     janela.dispatchEvent(Object.assign(convite(), { prompt: vi.fn(async () => Promise.reject(new Error('sem clique'))) }))
     await expect(instalacao.instalar()).rejects.toThrow('sem clique')
-    expect(instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'Chrome' })
+    expect(instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'Chrome', plataforma: 'computador' })
   })
 
   it('na janela instalada: na-janela, mesmo com convite', () => {
     const { janela, instalacao } = montar({ modo: 'standalone' })
     janela.dispatchEvent(convite())
-    expect(instalacao.ler()).toEqual({ fase: 'na-janela' })
+    expect(instalacao.ler()).toEqual({ fase: 'na-janela', plataforma: 'computador' })
   })
 
   it('a aba vira janela sem recarregar', () => {
     const { janela, ouvido } = montar()
     janela.mudarModo('standalone')
-    expect(ouvido).toEqual([{ fase: 'na-janela' }])
+    expect(ouvido).toEqual([{ fase: 'na-janela', plataforma: 'computador' }])
   })
 
   it('tela cheia na janela instalada continua na-janela', () => {
     const { janela, instalacao } = montar({ modo: 'standalone' })
     janela.mudarModo('fullscreen')
-    expect(instalacao.ler()).toEqual({ fase: 'na-janela' })
+    expect(instalacao.ler()).toEqual({ fase: 'na-janela', plataforma: 'computador' })
   })
 
   it('voltou para uma aba: deixa de ser na-janela', () => {
     const { janela, instalacao, ouvido } = montar({ modo: 'standalone' })
     janela.mudarModo('browser')
-    expect(instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'Chrome' })
+    expect(instalacao.ler()).toEqual({ fase: 'sem-oferta', navegador: 'Chrome', plataforma: 'computador' })
     expect(ouvido).toHaveLength(1)
   })
 
@@ -160,7 +168,7 @@ describe('criarInstalacao', () => {
     const janela = janelaFalsa()
     const instalacao = criarInstalacao(janela)
     janela.dispatchEvent(convite())
-    expect(instalacao.ler()).toEqual({ fase: 'oferecida' })
+    expect(instalacao.ler()).toEqual({ fase: 'oferecida', plataforma: 'computador' })
   })
 
   it('quem cancelou a escuta não é mais avisado', () => {

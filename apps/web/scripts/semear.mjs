@@ -15,9 +15,12 @@ async function pedir(endereco, metodo, corpo) {
   return r.json()
 }
 
-/** Cria a conta da Ana com credencial falsa: ao entrar pela página com o mesmo `sub`, ela cai neste mesmo uid. */
-export async function semear() {
-  const { sub, nome, email } = PESSOAS_DE_TESTE[0]
+/** Cria a conta da Ana com credencial falsa: ao entrar pela página com o mesmo `sub`, ela cai neste mesmo uid. A fumaça do toque passa mais gente. */
+export async function semear(pessoas = PESSOAS_DE_TESTE.slice(0, 1)) {
+  for (const pessoa of pessoas) await administrar(pessoa)
+}
+
+async function administrar({ sub, nome, email }) {
   const credencial = JSON.stringify({ sub, name: nome, email, email_verified: true })
   const { localId } = await pedir(`${AUTH}/accounts:signInWithIdp?key=demo-delogocon`, 'POST', {
     postBody: `id_token=${encodeURIComponent(credencial)}&providerId=google.com`,

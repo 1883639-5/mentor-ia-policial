@@ -22,6 +22,7 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - Nenhum caminho fixo no código: tudo vem da tabela `settings`.
 - Interface em português do Brasil. Números com vírgula decimal (`54,6`).
 - Cores só pelos tokens de tema (`apps/desktop/src/renderer/src/estilos.css`); os dois temas (claro e escuro) precisam funcionar em toda tela nova. Contraste mínimo 4,5:1.
+- Na web, diferença de celular e tablet só por `celular:`, `toque:` ou `useFormato()` (SPEC 4.18). Nenhuma classe do computador muda por causa deles, e nenhuma tela lê a largura por conta própria.
 - Antes de codificar as telas de uma fase, a prévia de design da fase (SPEC 12.2) precisa estar aprovada. Prévias em `docs/design/previas/`.
 - Electron: `contextIsolation`, `sandbox`, sem `nodeIntegration`; o renderer só fala com o main pelos canais de `src/shared/canais.ts`.
 
@@ -36,4 +37,5 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - `pnpm publicar:web` — publica a versão web no Firebase Hosting do projeto de `apps/web/.env.local` (`--ensaio` faz tudo menos publicar). Exige tudo commitado e só roda a pedido do usuário; não publica as regras do Firestore, e para se as que estão no ar forem diferentes das do repositório.
 - `pnpm regras:web` — testes de `apps/web/firestore.rules` no emulador. Não rode junto com a fumaça da web nem com `dev:web`: as portas são as mesmas.
 - `pnpm --filter @pf/web fumaca` — fumaça da web com Playwright e o emulador, com três pessoas de teste (Chrome; `CANAL=msedge` para o Edge).
+- `pnpm --filter @pf/web fumaca:toque` — fumaça do toque: celular e tablet (em pé e deitado) simulados (Chrome; `CANAL=msedge` para o Edge). Mesmas portas da `fumaca`.
 - `pnpm --filter @pf/desktop fumaca` — teste de fumaça com Playwright (abre o app, captura as telas nos dois temas).

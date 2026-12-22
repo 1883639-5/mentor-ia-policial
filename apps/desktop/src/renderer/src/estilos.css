@@ -21,6 +21,24 @@
 @import '@fontsource/source-serif-4/700-italic.css';
 @import '@fontsource/patrick-hand/400.css';
 
+/* Celular e tablet (SPEC 4.18). Só a web põe `data-formato` na página (formato-tela.ts): no Windows nada disto vale.
+   Sem `:where`, para as variantes vencerem as classes `max-[1100px]:` que já existem. */
+@custom-variant toque (:is([data-formato='celular'], [data-formato='tablet']) &);
+@custom-variant celular ([data-formato='celular'] &);
+/* --pe: o que o pé da tela ocupa (barra do celular e barra de gestos do aparelho) */
+:root { --pe: 0px; }
+[data-formato='celular'] { --pe: calc(64px + env(safe-area-inset-bottom)); }
+[data-formato='tablet'] { --pe: env(safe-area-inset-bottom); }
+/* a altura que sobra com a barra do navegador na tela */
+:is([data-formato='celular'], [data-formato='tablet']), :is([data-formato='celular'], [data-formato='tablet']) :is(body, #root) { height: 100dvh; }
+/* abaixo de 16 px o iPhone dá zoom na página ao tocar no campo */
+:is([data-formato='celular'], [data-formato='tablet']) :is(input, select, textarea) { font-size: 16px !important; }
+/* alvos de 44 px nas telas e janelas do toque. Em `base`: uma classe `toque:min-h-*` ainda pode mandar */
+@layer base {
+  :is([data-formato='celular'], [data-formato='tablet']) :is(main, [role='dialog']) :is(button, [role='button'], select, textarea, input:not([type='checkbox'], [type='radio'])) { min-height: 44px; min-width: 44px; }
+  :is([data-formato='celular'], [data-formato='tablet']) :is(main, [role='dialog']) label:has(> input:is([type='checkbox'], [type='radio'])) { min-height: 44px; }
+}
+
 /* Divisa: uma cor à escolha em Configurações (data-cor) nos dois temas (data-tema). --gold* é a cor escolhida, qualquer que seja.
    Não há verde: "feito" e "acima da régua" usam a cor escolhida; o tijolo (--al) fica para atraso, prazo e abaixo da régua. */
 :root,
@@ -559,6 +577,73 @@ button.cal-linha[aria-pressed='true'] {
   }
 }
 
+/* Calendário no celular e no tablet (SPEC 4.18). Vem depois das regras de largura para valer sobre elas. */
+:is([data-formato='celular'], [data-formato='tablet']) .cal-mes .cal-ent {
+  align-items: center;
+}
+[data-formato='celular'] .cal-mes {
+  gap: 3px;
+}
+[data-formato='celular'] .cal-mes .cal-ds {
+  padding: 0;
+  text-align: center;
+  font-size: 11px;
+}
+[data-formato='celular'] .cal-mes .cal-cel {
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 3px 0;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-formato='celular'] .cal-mes .cal-cel.outro {
+  color: var(--mu);
+  font-weight: 500;
+}
+.cal-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  height: 7px;
+}
+.cal-ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t);
+}
+.cal-ponto.falha {
+  border: 1px solid var(--mu);
+  background: transparent;
+}
+[data-formato='celular'] .cal-sem {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+}
+[data-formato='celular'] .cal-sem .cal-cel {
+  min-height: 0;
+}
+/* tablet em pé: sete colunas não cabem; os dias ficam lado a lado onde couber */
+@media (max-width: 999px) {
+  [data-formato='tablet'] .cal-sem {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    overflow: visible;
+  }
+  [data-formato='tablet'] .cal-sem .cal-cel {
+    min-height: 0;
+  }
+}
+[data-formato='celular'] .desafio {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 14px;
+}
+[data-formato='celular'] .desafio .quadro-corpo {
+  display: none;
+}
+
 .placar {
   border-collapse: separate;
   border-spacing: 0;
@@ -741,6 +826,11 @@ button.cal-linha[aria-pressed='true'] {
 .escada li {
   display: grid;
   gap: 6px;
+}
+/* no celular, sete nomes lado a lado não cabem (SPEC 4.18) */
+[data-formato='celular'] .escada {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 12px;
 }
 .escada i {
   position: relative;

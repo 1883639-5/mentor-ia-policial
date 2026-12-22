@@ -185,7 +185,7 @@ function Corpo({ g, historico, porNaSemana }: { g: AvaliacaoGravada; historico: 
         </Cartao>
 
         <Secao n="01" id="desempenho" titulo="Desempenho do cronograma">
-          <div className="grid grid-cols-6 gap-2 max-[1080px]:grid-cols-3">
+          <div className="grid grid-cols-6 gap-2 max-[1080px]:grid-cols-3 celular:grid-cols-2">
             {kpis.map((k) => (
               <Cartao key={k.r} className="flex flex-col gap-0.5 px-3 py-2.5">
                 <span className="text-[11px] text-mu">{k.r}</span>
@@ -490,14 +490,14 @@ export function HistoricoAvaliacoes() {
   if (!lista) return <div aria-busy="true" className="h-64" />
   const colunas = 'grid grid-cols-[112px_124px_minmax(0,1fr)_52px_52px] items-center gap-3 px-3.5'
   return (
-    <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(260px,1fr)] items-start gap-[18px]">
+    <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(260px,1fr)] items-start gap-[18px] toque:max-[999px]:grid-cols-1">
       <div className="flex flex-col gap-4">
         {lista.length === 0 ? (
           <Cartao className="p-5 text-sm leading-relaxed text-mu">{SEM_AVALIACAO}</Cartao>
         ) : (
           <>
             <Cartao className="overflow-hidden">
-              <div aria-hidden className={cx(colunas, 'bg-sf2 py-2 text-[11px] font-semibold text-mu')}>
+              <div aria-hidden className={cx(colunas, 'bg-sf2 py-2 text-[11px] font-semibold text-mu celular:hidden')}>
                 <span>Período</span>
                 <span>Tom</span>
                 <span>Compromissos</span>
@@ -505,14 +505,20 @@ export function HistoricoAvaliacoes() {
                 <span>Acerto</span>
               </div>
               {lista.map((h) => (
-                <button key={h.id} type="button" onClick={() => abrirAvaliacao(h.id)} className={cx(colunas, 'w-full cursor-pointer border-0 border-t border-bd bg-transparent py-2.5 text-left text-[13px] text-tx hover:bg-hv')}>
+                <button key={h.id} type="button" onClick={() => abrirAvaliacao(h.id)} className={cx(colunas, 'w-full cursor-pointer border-0 border-t border-bd bg-transparent py-2.5 text-left text-[13px] text-tx hover:bg-hv celular:flex celular:flex-wrap celular:gap-y-1')}>
                   <span className="num text-xs whitespace-nowrap">{periodoCurto(h)}</span>
                   <span>
                     <SeloTom tom={h.tom} />
                   </span>
                   <span>{h.total ? `${h.cumpridos} de ${h.total} cumpridos` : 'primeira avaliação'}</span>
-                  <span className="num">{horasTexto(h.minutos)}</span>
-                  <span className="num">{pct(h.al)}</span>
+                  <span className="num">
+                    <span className="hidden text-mu celular:inline">Horas </span>
+                    {horasTexto(h.minutos)}
+                  </span>
+                  <span className="num">
+                    <span className="hidden text-mu celular:inline">Acerto </span>
+                    {pct(h.al)}
+                  </span>
                 </button>
               ))}
             </Cartao>

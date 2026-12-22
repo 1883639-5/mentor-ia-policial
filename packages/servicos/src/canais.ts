@@ -299,9 +299,10 @@ export type EstadoDaNuvem = {
 }
 
 /** O app da web como programa do computador (SPEC 4.17). */
-export type EstadoDaInstalacao =
+export type EstadoDaInstalacao = { plataforma: 'computador' | 'android' | 'apple' } & (
   | { fase: 'oferecida' | 'instalada' | 'na-janela' }
   | { fase: 'sem-oferta'; navegador: 'Chrome' | 'Edge' | 'outro' }
+)
 
 /** API exposta em window.pf: pelo preload no Windows, pela ponte na web. */
 export type ApiPf = {

@@ -34,12 +34,12 @@ export function AvisoNuvem() {
         title={frase}
         onClick={() => navegar('config')}
         className={cx(
-          'num mr-1 flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded border-0 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors',
+          'num mr-1 flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded border-0 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors toque:h-11 toque:min-w-11 toque:justify-center celular:gap-1.5 celular:px-1.5',
           ruim ? 'bg-al-bg text-al-tx' : 'bg-transparent text-mu hover:bg-hv hover:text-tx'
         )}
       >
         <Icone size={18} strokeWidth={1.8} aria-hidden />
-        <span className="max-[1100px]:hidden">{rotulo}</span>
+        <span className="max-[1100px]:hidden toque:inline">{rotulo}</span>
       </button>
       {/* a cada envio a situação muda: o leitor de tela só ouve quando algo vai mal */}
       <span role="status" className="sr-only">

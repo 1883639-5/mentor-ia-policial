@@ -9,8 +9,8 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
   const [ocupado, setOcupado] = useState(false)
 
   return (
-    <div className="flex h-full overflow-y-auto fundo-pontos text-tx">
-      <div className="m-auto flex w-full flex-col items-center gap-[22px] px-8 py-8">
+    <main className="flex h-full overflow-y-auto fundo-pontos text-tx toque:pt-[env(safe-area-inset-top)] toque:pr-[env(safe-area-inset-right)] toque:pb-[env(safe-area-inset-bottom)] toque:pl-[env(safe-area-inset-left)]">
+      <div className="m-auto flex w-full flex-col items-center gap-[22px] px-8 py-8 celular:px-3.5 celular:py-4">
         <header className="flex flex-col items-center gap-2 text-center">
           <span className="num text-sm text-mu">Passo 1 de {passos}</span>
           <h1 id="pergunta-concurso" className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.5px]">
@@ -21,14 +21,14 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
           </p>
         </header>
 
-        <div role="radiogroup" aria-labelledby="pergunta-concurso" className="flex w-full max-w-[992px] justify-center gap-4">
+        <div role="radiogroup" aria-labelledby="pergunta-concurso" className="flex w-full max-w-[992px] justify-center gap-4 toque:flex-wrap">
           {disponiveis.map((p) => {
             const on = p.id === escolhido
             return (
               <label
                 key={p.id}
                 className={cx(
-                  'relative flex w-[236px] min-w-0 cursor-pointer flex-col items-center gap-2.5 rounded bg-sf text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold',
+                  'relative flex w-[236px] min-w-0 celular:w-full cursor-pointer flex-col items-center gap-2.5 rounded bg-sf text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold',
                   on ? 'border-2 border-gold px-[17px] pt-[21px] pb-[17px]' : 'border border-bd px-[18px] pt-[22px] pb-[18px]'
                 )}
               >
@@ -50,7 +50,7 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
           })}
         </div>
 
-        <footer className="flex w-full max-w-[992px] items-center justify-between gap-6">
+        <footer className="flex w-full max-w-[992px] items-center justify-between gap-6 celular:flex-col celular:items-stretch celular:gap-3">
           <p className="m-0 max-w-[520px] text-[11.5px] leading-[1.45] text-mu">{avisoDeIndependencia(instituicoes)}</p>
           <Botao
             variante="primario"
@@ -65,6 +65,6 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
           </Botao>
         </footer>
       </div>
-    </div>
+    </main>
   )
 }

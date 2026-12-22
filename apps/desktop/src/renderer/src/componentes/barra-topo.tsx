@@ -3,6 +3,7 @@ import { patenteDe } from '@pf/core-engine'
 import { Moon, PanelLeftClose, PanelLeftOpen, Pause, Play, Search, Sun, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { decorridoMs, useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { AvisoNuvem } from './aviso-nuvem'
 import { Avatar } from './mentor'
 import { cx } from './ui'
@@ -45,7 +46,7 @@ function TempoDoBloco() {
   }, [correndo])
   const Icone = correndo ? Pause : Play
   return (
-    <button type="button" aria-label="Tempo do bloco: abrir o cronômetro" title="Abrir o cronômetro (Ctrl 2)" onClick={() => navegar('foco')} className="num flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded border-0 bg-sf2 px-3 text-base font-semibold text-tx transition-colors hover:bg-hv">
+    <button type="button" aria-label="Tempo do bloco: abrir o cronômetro" title="Abrir o cronômetro (Ctrl 2)" onClick={() => navegar('foco')} className="num flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded border-0 bg-sf2 px-3 text-base font-semibold text-tx transition-colors hover:bg-hv toque:h-11 celular:gap-2 celular:px-2.5">
       <Icone size={14} fill="currentColor" className={correndo ? 'text-gold-tx' : 'text-mu'} aria-hidden />
       <span aria-hidden>{relogio(decorridoMs(crono, agora) / 1000)}</span>
     </button>
@@ -56,16 +57,22 @@ export function BarraTopo() {
   const { config, salvarConfig, alternarTema, setPaletaAberta } = useEstado()
   const recolhida = config?.barraRecolhida ?? false
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
+  // no celular e no tablet, recolher, busca, tema e perfil vão para o Mais (SPEC 4.18)
+  const toque = useFormato() !== 'computador'
   return (
-    <div className="flex h-16 shrink-0 items-center gap-1 border-b border-bd bg-sf pr-5 pl-3">
-      <BotaoIcone rotulo={recolhida ? 'Expandir barra lateral' : 'Recolher barra lateral'} icone={recolhida ? PanelLeftOpen : PanelLeftClose} onClick={() => void salvarConfig({ barraRecolhida: !recolhida })} />
+    <div data-barra-topo className="flex h-16 shrink-0 items-center gap-1 border-b border-bd bg-sf pr-5 pl-3 toque:h-[calc(56px+env(safe-area-inset-top))] toque:pt-[env(safe-area-inset-top)] toque:pr-2 toque:pl-1.5">
+      {!toque && <BotaoIcone rotulo={recolhida ? 'Expandir barra lateral' : 'Recolher barra lateral'} icone={recolhida ? PanelLeftOpen : PanelLeftClose} onClick={() => void salvarConfig({ barraRecolhida: !recolhida })} />}
       <SeletorPerfil />
       <div className="flex-1" />
       <AvisoNuvem />
       <TempoDoBloco />
-      <BotaoIcone rotulo="Buscar ou executar (Ctrl K)" icone={Search} onClick={() => setPaletaAberta(true)} />
-      <BotaoIcone rotulo={escuro ? 'Mudar para o tema claro (Ctrl Shift L)' : 'Mudar para o tema escuro (Ctrl Shift L)'} icone={escuro ? Moon : Sun} onClick={alternarTema} />
-      <BotaoPerfil />
+      {!toque && (
+        <>
+          <BotaoIcone rotulo="Buscar ou executar (Ctrl K)" icone={Search} onClick={() => setPaletaAberta(true)} />
+          <BotaoIcone rotulo={escuro ? 'Mudar para o tema claro (Ctrl Shift L)' : 'Mudar para o tema escuro (Ctrl Shift L)'} icone={escuro ? Moon : Sun} onClick={alternarTema} />
+          <BotaoPerfil />
+        </>
+      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PerfilVisao } from '../../../shared/canais'
 import { useEstado } from '../estado'
 import { Brasao, nomeDoFormato, usePerfis } from '../perfil'
+import { useVoltar } from '../voltar'
 import { cx } from './ui'
 
 const estudo = (dias: number): string => (dias === 0 ? 'ainda não começou' : `${dias} ${dias === 1 ? 'dia' : 'dias'} de estudo`)
@@ -18,6 +19,7 @@ export function SeletorPerfil() {
   const nome = `${atual.sigla} · ${atual.cargo}`
 
   useEffect(() => setAberto(false), [tela])
+  useVoltar(aberto, () => setAberto(false))
   useEffect(() => {
     if (aberto) painel.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus()
   }, [aberto])
@@ -51,20 +53,20 @@ export function SeletorPerfil() {
           setAberto(true)
           void recarregarPerfis().catch((e) => avisar('erro', (e as Error).message))
         }}
-        className={cx('flex h-12 max-w-full cursor-pointer items-center gap-3 rounded border-0 px-2 text-left text-tx transition-colors hover:bg-hv', aberto ? 'bg-hv' : 'bg-transparent')}
+        className={cx('flex h-12 max-w-full cursor-pointer items-center gap-3 rounded border-0 px-2 text-left text-tx transition-colors hover:bg-hv celular:gap-2 celular:px-1', aberto ? 'bg-hv' : 'bg-transparent')}
       >
         <Brasao id={atual.id} className="h-10 w-8 shrink-0" />
         <span className="min-w-0">
           <span className="block truncate text-[15px] leading-tight font-semibold">{nome}</span>
           {atual.banca && <span className="block truncate text-[13px] leading-tight text-mu">{atual.banca}</span>}
         </span>
-        <ChevronDown size={14} className="shrink-0 text-mu" aria-hidden />
+        <ChevronDown size={14} className="shrink-0 text-mu celular:hidden" aria-hidden />
       </button>
 
       {aberto && (
         <>
-          <div aria-hidden onClick={fechar} className="fixed inset-x-0 top-16 bottom-0 z-20 bg-veu" />
-          <div ref={painel} role="dialog" aria-label="Trocar de perfil" className="an-caixa absolute top-[60px] z-30 flex max-h-[calc(100vh-80px)] w-[340px] flex-col overflow-y-auto rounded-xl border border-bd bg-sf p-2 shadow-sombra">
+          <div aria-hidden onClick={fechar} className="fixed inset-x-0 top-16 bottom-0 z-20 bg-veu toque:top-[calc(56px+env(safe-area-inset-top))]" />
+          <div ref={painel} role="dialog" aria-label="Trocar de perfil" className="an-caixa absolute top-[60px] z-30 flex max-h-[calc(100vh-80px)] w-[340px] flex-col overflow-y-auto rounded-xl border border-bd bg-sf p-2 shadow-sombra toque:top-[calc(52px+env(safe-area-inset-top))] toque:max-h-[calc(100dvh-80px)]">
             <span className="num px-2 pt-1.5 pb-2 text-[10.5px] font-medium text-mu">Seu concurso</span>
             {disponiveis.map((p) => {
               const sel = p.id === atual.id

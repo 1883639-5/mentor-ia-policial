@@ -31,5 +31,16 @@ export const CAMINHOS: Record<'Chrome' | 'Edge', string[]> = {
   Edge: ['Configurações e muito mais (…), no alto à direita', 'Mais ferramentas', 'Aplicativos', 'Instale este site como um aplicativo']
 }
 
+/** O cartão de instalar no celular e no tablet (SPEC 4.18). O que vai entre `**` sai em negrito. */
+export const INSTALAR_NO_APARELHO = {
+  titulo: 'Instalar no aparelho',
+  oferta: 'O DelogoCon ganha ícone na tela inicial e abre sem a barra do navegador. É o mesmo app, com a mesma conta e os mesmos registros.',
+  android: 'Se você já instalou, abra o DelogoCon pelo ícone. Se não, instale pelo menu do navegador:',
+  passosAndroid: ['Abra o menu do navegador', 'Toque em **Instalar app** ou em **Adicionar à tela inicial**'],
+  apple: 'Toque em **Compartilhar** e depois em **Adicionar à Tela de Início**. No app instalado, entre de novo com a sua conta: os registros descem da nuvem. Antes, espere aparecer **Salvo** no alto.',
+  instalado: '**Instalado.** Abra o DelogoCon pelo ícone na tela inicial.',
+  naJanela: '**Você está no app instalado.** Para desinstalar, segure o ícone na tela inicial. Antes, espere aparecer **Salvo** no alto: o que não subiu se perde.'
+}
+
 /** Pelo Windows, porque o menu da janela instalada muda de um navegador para o outro (SPEC 4.17). */
 export const DESINSTALAR = 'Para desinstalar, abra as Configurações do Windows, entre em Aplicativos e procure o DelogoCon.'

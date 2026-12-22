@@ -614,7 +614,7 @@ ${pastas ? `- **Pastas**: a de materiais, a de backup, a dos flashcards e a dos 
 - **Tempo disponível por dia**: os minutos de domingo a sábado, usados sempre que o cronograma é gerado.${pastas ? '' : `
 
 ## Onde ficam os seus dados
-O que você registra fica neste navegador e sobe sozinho para a sua conta, na nuvem. Em outro computador, basta entrar com a mesma conta. A situação aparece na barra do topo: enquanto não disser **Salvo**, o que é novo está só aqui. Veja **Conta e acesso**.`}`,
+O que você registra fica neste navegador e sobe sozinho para a sua conta, na nuvem. Em outro aparelho, basta entrar com a mesma conta. A situação aparece na barra do topo: enquanto não disser **Salvo**, o que é novo está só aqui. Veja **Conta e acesso**.`}`,
     veja: ['primeiro-uso']
   },
   {
@@ -625,18 +625,18 @@ O que você registra fica neste navegador e sobe sozinho para a sua conta, na nu
     texto: `No navegador, você entra com a sua conta Google, e o administrador precisa liberar o seu acesso. Na primeira vez aparece **Aguardando liberação**: depois que o administrador liberar, clique em **Conferir de novo**.
 
 ## Sair
-Em **Configurações**, na parte **Conta**, clique em **Sair**. O app envia o que falta e apaga os seus registros deste computador; eles continuam na nuvem e voltam quando você entrar com a mesma conta. Se não der para enviar, aparece **Ainda falta enviar**: **Sair mesmo assim** deixa os registros neste computador, e eles sobem na próxima vez que você entrar aqui. Em computador emprestado, espere a internet.
+Em **Configurações**, na parte **Conta**, clique em **Sair**. O app envia o que falta e apaga os seus registros deste aparelho; eles continuam na nuvem e voltam quando você entrar com a mesma conta. Se não der para enviar, aparece **Ainda falta enviar**: **Sair mesmo assim** deixa os registros neste aparelho, e eles sobem na próxima vez que você entrar aqui. Em aparelho emprestado, espere a internet.
 
 ## Os seus registros na nuvem
-O que você registra sobe sozinho, pouco depois. A barra do topo diz como está: **Salvo**, **Falta enviar**, **Enviando…**, **Sem internet** ou **Não enviou**. Em **Configurações**, na parte **Conta**, **Tentar agora** envia na hora. Antes de trocar de computador, espere aparecer **Salvo**.
+O que você registra sobe sozinho, pouco depois. A barra do topo diz como está: **Salvo**, **Falta enviar**, **Enviando…**, **Sem internet** ou **Não enviou**. Em **Configurações**, na parte **Conta**, **Tentar agora** envia na hora. Antes de trocar de aparelho, espere aparecer **Salvo**.
 
-## Um computador por vez
-Só um computador grava por vez, para nada se perder. Ao abrir em outro, aparece **O DelogoCon está aberto em outro computador**, e **Usar aqui** traz o app para este. O que ficou para trás avisa que o app passou para outro computador.
+## Um aparelho por vez
+Só um aparelho grava por vez, para nada se perder. Ao abrir em outro, aparece **O DelogoCon está aberto em outro aparelho**, e **Usar aqui** traz o app para este. O que ficou para trás avisa que o app passou para outro aparelho.
 
 ## Qual dos dois vale?
-Se os dois computadores mudaram sem um receber o que o outro fez (por exemplo, sem internet), o app mostra o que só existe em cada lado e pede para você escolher. Os lados não são somados. O lado não escolhido vira a **Cópia guardada**, em **Configurações**, na parte **Conta**: **Voltar a esta cópia** troca os dois. Há uma cópia guardada por concurso, e a próxima escolha a substitui.
+Se os dois aparelhos mudaram sem um receber o que o outro fez (por exemplo, sem internet), o app mostra o que só existe em cada lado e pede para você escolher. Os lados não são somados. O lado não escolhido vira a **Cópia guardada**, em **Configurações**, na parte **Conta**: **Voltar a esta cópia** troca os dois. Há uma cópia guardada por concurso, e a próxima escolha a substitui.
 
-Se os dados de um concurso não abrirem neste computador, **Trazer da nuvem** baixa a cópia da sua conta.
+Se os dados de um concurso não abrirem neste aparelho, **Trazer da nuvem** baixa a cópia da sua conta.
 
 ## Sem internet
 Para abrir a página é preciso internet. Com ela já aberta, o app continua funcionando se a internet cair, e quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
@@ -648,15 +648,43 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app.
 - O app separa as contas, mas não as protege com senha própria: quem usa o mesmo perfil do navegador e entende de ferramentas técnicas consegue ler os dados de outra conta.
 - Um dossiê que já chegou ao navegador continua nele, mesmo depois de um bloqueio.
 - O administrador pode ver os seus registros pelo console do Firebase, onde eles ficam guardados.
-- Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no computador até ser registrado.`,
-    veja: ['instalar', 'configuracoes']
+- Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no aparelho até ser registrado.`,
+    veja: ['celular', 'instalar', 'configuracoes']
+  },
+  {
+    id: 'celular',
+    requer: 'conta',
+    grupo: 'Sistema',
+    titulo: 'No celular e no tablet',
+    texto: `No celular e no tablet, o ${NOME_DO_APP} abre no mesmo endereço, pelo navegador, com a mesma conta e os mesmos registros. As telas se ajustam sozinhas. Para abrir, precisa de internet.
+
+## No celular
+- A barra de baixo tem **Hoje**, **Cronograma**, **Registrar**, **Painéis** e **Mais**. As outras telas, a busca e o tema ficam em **Mais**.
+- **Registrar** junta a bateria de questões, o tempo de estudo e o placar de simulado.
+- Na primeira vez, o cronograma abre em **Dia**, com a semana no alto. Para mudar um estudo de dia, toque nele e use **Mover para**.
+
+## No tablet
+A barra fica do lado e traz também **Cronômetro** e **Cards**. Com o tablet deitado, o cronograma abre na semana. Um tablet com teclado e trackpad conta como computador.
+
+## Instalar
+- **Android:** toque em **Instalar app**, quando aparecer, ou abra o menu do navegador e toque em **Instalar app** ou em **Adicionar à tela inicial**.
+- **iPhone e iPad:** toque em **Compartilhar** e depois em **Adicionar à Tela de Início**. No app instalado, entre de novo com a sua conta: os registros descem da nuvem. Antes, espere aparecer **Salvo** no alto.
+
+> No iPhone e no iPad, o ${NOME_DO_APP} ainda não foi testado em um aparelho de verdade.
+
+## Um aparelho por vez
+Ao passar do computador para o celular, pode aparecer **O DelogoCon está aberto em outro aparelho**: **Usar aqui** traz o app para este. Antes de trocar, espere aparecer **Salvo**.
+
+## Cronômetro
+O cronômetro conta pela hora do relógio, então a tela apagada não perde tempo. Ele fica no aparelho onde começou e não passa para outro.`,
+    veja: ['conta-e-acesso', 'instalar']
   },
   {
     id: 'instalar',
     requer: 'conta',
     grupo: 'Sistema',
     titulo: 'Instalar no computador',
-    texto: `Instalado, o ${NOME_DO_APP} ganha janela própria e ícone no menu Iniciar. É o mesmo app, com a mesma conta e os mesmos registros, e na janela instalada Ctrl 1 a Ctrl 7 abrem as telas.
+    texto: `Instalado, o ${NOME_DO_APP} ganha janela própria e ícone no menu Iniciar. É o mesmo app, com a mesma conta e os mesmos registros, e na janela instalada Ctrl 1 a Ctrl 7 abrem as telas. No celular e no tablet, veja **No celular e no tablet**.
 
 ## Como instalar
 - Quando o navegador oferece, clique em **Instalar app**, no pé do menu, ou em **Configurações**, na parte **Instalar no computador**, e confirme na janela do navegador.
@@ -667,11 +695,11 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app.
 ## Bom saber
 - Para abrir, ainda precisa de internet.
 - A aba e a janela instalada não gravam ao mesmo tempo. Ao abrir a segunda, **Usar aqui** traz o app para ela.
-- Instalar no Chrome e também no Edge conta como dois computadores.
+- Instalar no Chrome e também no Edge conta como dois aparelhos.
 
 ## Desinstalar
 ${DESINSTALAR} Antes, espere aparecer **Salvo** na barra do topo. Se você escolher apagar também os dados do site, o que não tinha subido se perde.`,
-    veja: ['conta-e-acesso', 'atalhos']
+    veja: ['celular', 'conta-e-acesso', 'atalhos']
   },
   {
     id: 'administracao',

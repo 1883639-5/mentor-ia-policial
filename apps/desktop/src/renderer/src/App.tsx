@@ -1,13 +1,17 @@
 import { MotionConfig } from 'motion/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Avisos } from './componentes/avisos'
 import { JanelaBizu } from './componentes/bizu/janela'
 import { BarraTopo } from './componentes/barra-topo'
+import { EstudoManual } from './componentes/estudo-manual'
 import { BarraLateral } from './componentes/navegacao'
+import { BarraInferior, FolhaRegistrar, Trilho } from './componentes/navegacao-toque'
 import { Paleta } from './componentes/paleta'
 import { Premios } from './componentes/premio'
 import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
+import { useFormato } from './formato-tela'
+import { useVoltar } from './voltar'
 import { ProvedorPerfis, usePerfis } from './perfil'
 import { Arena } from './telas/Arena'
 import { Atualizacoes } from './telas/Atualizacoes'
@@ -23,6 +27,7 @@ import { Configuracoes } from './telas/Configuracoes'
 import { Edital } from './telas/Edital'
 import { Foco } from './telas/Foco'
 import { Historico } from './telas/Historico'
+import { Mais } from './telas/Mais'
 import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
 import { Paineis } from './telas/Paineis'
@@ -71,6 +76,13 @@ function Atalhos() {
   return null
 }
 
+/** No celular e no tablet, voltar numa tela leva ao Hoje. Vem antes de tudo na árvore, para a entrada dela ficar embaixo das janelas. */
+function VoltarParaHoje() {
+  const { tela, navegar } = useEstado()
+  useVoltar(tela !== 'briefing', () => navegar('briefing'))
+  return null
+}
+
 /** `administracao`: a tela, pronta, de quem a tem (só a web). O Windows não leva o código dela. */
 type Props = { administracao?: ReactNode }
 
@@ -87,17 +99,30 @@ function AvisoAoAbrir({ texto }: { texto: string }) {
 }
 
 function Conteudo({ administracao }: Props) {
-  const { config, tela, bizu, fecharBizu } = useEstado()
+  const { config, tela, navegar, bizu, fecharBizu } = useEstado()
+  const formato = useFormato()
+  // o que o botão Registrar abriu mora aqui, e não na barra: girar o aparelho troca a barra pelo trilho
+  const [registro, setRegistro] = useState<'folha' | 'tempo' | null>(null)
+  const abrirRegistro = () => setRegistro('folha')
+  // o Mais só existe no celular e no tablet
+  useEffect(() => {
+    if (formato === 'computador' && tela === 'mais') navegar('briefing')
+  }, [formato, tela, navegar])
   if (!config) return <div className="h-full bg-bg" aria-busy="true" />
   if (!config.onboardingConcluido) return <Onboarding />
   return (
-    <div className="fundo-pontos flex h-full text-tx">
+    <div className="fundo-pontos flex h-full text-tx toque:pr-[env(safe-area-inset-right)] toque:pl-[env(safe-area-inset-left)]">
+      <VoltarParaHoje />
       <Atalhos />
-      <BarraLateral />
+      {formato === 'computador' && <BarraLateral />}
       <div className="flex min-w-0 flex-1 flex-col">
         <BarraTopo />
-        <main className="min-h-0 flex-1 overflow-y-auto">
-          <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-4 py-7', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
+        {/* o <main> fica no mesmo lugar da árvore nos três formatos: é o que segura o formulário ao girar.
+            No computador a linha em volta não desenha nada (contents). */}
+        <div className={formato === 'computador' ? 'contents' : cx('flex min-h-0 flex-1', formato === 'tablet' && 'pb-[var(--pe)]')}>
+        {formato === 'tablet' && <Trilho onRegistrar={abrirRegistro} />}
+        <main className="min-h-0 flex-1 overflow-y-auto toque:min-w-0">
+          <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-4 py-7 celular:px-3.5 celular:py-4', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
             {tela === 'briefing' && <Briefing />}
             {tela === 'semana' && <Semana />}
             {tela === 'foco' && <Foco />}
@@ -117,9 +142,14 @@ function Conteudo({ administracao }: Props) {
             {tela === 'conquistas' && <Conquistas />}
             {tela === 'perfil' && <Perfil />}
             {tela === 'administracao' && administracao}
+            {tela === 'mais' && <Mais />}
           </div>
         </main>
+        </div>
+        {formato === 'celular' && <BarraInferior onRegistrar={abrirRegistro} />}
       </div>
+      {registro === 'folha' && <FolhaRegistrar onFechar={() => setRegistro((r) => (r === 'folha' ? null : r))} onTempo={() => setRegistro('tempo')} />}
+      {registro === 'tempo' && <EstudoManual onFechar={() => setRegistro(null)} onSalvo={() => setRegistro(null)} />}
       <Paleta />
       <Premios />
       {bizu && <JanelaBizu alvo={bizu} onFechar={fecharBizu} />}

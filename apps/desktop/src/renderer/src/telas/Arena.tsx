@@ -28,6 +28,9 @@ function volta(due: string, agora: number): string {
 const digitando = (alvo: EventTarget | null) =>
   !!document.querySelector('[role="dialog"]') || ['INPUT', 'TEXTAREA', 'SELECT'].includes((alvo as HTMLElement | null)?.tagName ?? '')
 
+/** No celular e no tablet, o que se toca para responder fica preso no pé da tela (SPEC 4.18). */
+const PE_DO_CARD = 'toque:sticky toque:bottom-0 toque:z-10 toque:mt-auto toque:bg-sf toque:py-2'
+
 export function Arena() {
   const [modo, setModo] = useState<'revisar' | 'cards'>('revisar')
   const [resumo, setResumo] = useState<ResumoArena | null>(null)
@@ -224,7 +227,7 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
         ))}
         <p className="m-0 text-xs leading-normal text-mu">O tempo da Arena entra no seu dia estudado (e na sequência).</p>
       </Cartao>
-      <Cartao className="flex flex-col gap-2 p-[18px]">
+      <Cartao className="flex flex-col gap-2 p-[18px] toque:hidden">
         <h2 className="m-0 font-titulo text-sm font-bold">Teclado</h2>
         {[
           ['C · E', 'responder Certo ou Errado'],
@@ -243,8 +246,8 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
 
   if (!card)
     return (
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] items-start gap-4">
-        <Cartao className="flex flex-col items-start gap-3 p-7">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] items-start gap-4 toque:max-[999px]:grid-cols-1">
+        <Cartao className="flex flex-col items-start gap-3 p-7 celular:p-4">
           <h2 className="m-0 font-titulo text-xl font-bold">{resumo.ativos === 0 ? 'Nenhum card ainda' : 'Tudo revisado por hoje'}</h2>
           <p className="m-0 max-w-[520px] text-sm leading-normal text-mu">
             {resumo.ativos === 0
@@ -269,9 +272,9 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
   const agora = Date.now()
 
   const botoesNota = (notas: Nota[]) => (
-    <div className="flex flex-col gap-2">
+    <div className={cx('flex flex-col gap-2', !gravado && PE_DO_CARD)}>
       <span className="text-sm text-mu">Como foi?</span>
-      <div className={cx('grid gap-2', notas.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
+      <div role="group" aria-label="Notas" className={cx('grid gap-2 celular:grid-cols-2 celular:[&>:last-child:nth-child(odd)]:col-span-2', notas.length === 4 ? 'grid-cols-4' : 'grid-cols-3')}>
         {notas.map((n) => (
           <button
             key={n}
@@ -294,8 +297,8 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
   )
 
   return (
-    <div className="grid grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] items-start gap-4">
-      <Cartao aria-label="Card atual" className="flex flex-col gap-[18px] px-7 py-6">
+    <div className="grid grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] items-start gap-4 toque:max-[999px]:grid-cols-1">
+      <Cartao aria-label="Card atual" className="flex flex-col gap-[18px] px-7 py-6 celular:px-4 celular:py-4 toque:min-h-[calc(100dvh-var(--pe)-250px)]">
         <div className="flex flex-wrap items-center gap-2">
           <span className={cx('rounded px-2.5 py-0.5 text-[11px] font-semibold', ce ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>{ce ? 'Certo ou Errado' : 'Pergunta e resposta'}</span>
           {card.novo && <span className="rounded bg-gold-bg px-2.5 py-0.5 text-[11px] font-semibold text-gold-tx">Novo</span>}
@@ -307,7 +310,7 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
         <p className="m-0 font-titulo text-[21px] leading-normal font-semibold whitespace-pre-line">{card.frente}</p>
 
         {ce && (
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className={cx('grid grid-cols-2 gap-2.5', !marcada && PE_DO_CARD)}>
             {(['C', 'E'] as const).map((g) => {
               const certo = !!marcada && g === card.gabarito
               const errada = errou && g === marcada
@@ -359,9 +362,11 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
         {ce && acertou && botoesNota([2, 3, 4])}
 
         {!ce && !revelado && (
-          <Botao variante="primario" tamanho="lg" className="self-start" onClick={() => setRevelado(true)}>
-            Mostrar resposta <Kbd className="border-0 text-sobre-gold opacity-75">Espaço</Kbd>
-          </Botao>
+          <div className={cx('flex flex-col', PE_DO_CARD)}>
+            <Botao variante="primario" tamanho="lg" className="self-start toque:self-stretch" onClick={() => setRevelado(true)}>
+              Mostrar resposta <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Espaço</Kbd>
+            </Botao>
+          </div>
         )}
         {!ce && revelado && (
           <>
@@ -373,10 +378,10 @@ function Revisao({ resumo, aoResponder, irParaCards }: { resumo: ResumoArena | n
           </>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className={cx('flex flex-wrap items-center gap-2.5', gravado && PE_DO_CARD)}>
           {gravado && (
             <Botao variante="primario" tamanho="lg" onClick={() => avancar(gravado.volta)}>
-              Próximo card <Kbd className="border-0 text-sobre-gold opacity-75">Enter</Kbd>
+              Próximo card <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Enter</Kbd>
             </Botao>
           )}
           <Botao onClick={() => setEditando(true)}>Editar card</Botao>

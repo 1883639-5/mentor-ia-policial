@@ -9,6 +9,7 @@ import { Divisas, FalaDoMentor, Mentor } from '../componentes/mentor'
 import { rotuloItem } from '../itens'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas, frase } from '../formato'
 import { registrosDoDia } from '../sessoes'
 import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
@@ -48,7 +49,7 @@ function LinhaBloco({ b, feito, agora, marcar }: { b: ItemSemana; feito: boolean
   // o que foi concluído por registro (com minutos) se desfaz no card do Cronograma
   const desfazivel = feito && b.concluidoMin === null
   return (
-    <li className="flex items-center gap-4 border-t border-bd py-3">
+    <li className="flex items-center gap-4 border-t border-bd py-3 celular:gap-2.5">
       <Icone size={22} strokeWidth={1.6} aria-hidden className={cx('flex-none', reforco && !feito ? 'text-al-tx' : 'text-mu')} />
       <div className="flex min-w-0 flex-1 flex-col">
         <span className={cx('text-base font-semibold', feito && 'text-mu line-through decoration-1')}>{nomeDoBloco(b)}</span>
@@ -103,6 +104,9 @@ function Andamento({ c }: { c: NonNullable<ResumoMentor['andamento']>['itens'][n
 export function Briefing() {
   const { resumo, config, navegar, crono, setCrono, versaoMotor, avisar, recarregar, abrirAvaliacao, setAbaPaineis, setAbaConquistas } = useEstado()
   const desafios = useDesafios()
+  const formato = useFormato()
+  const toque = formato !== 'computador'
+  const celular = formato === 'celular'
   const [motor, setMotor] = useState<Briefing2 | null>(null)
   const lerMotor = useCallback(() => pf('briefingMotor').then(setMotor).catch((e: Error) => avisar('erro', e.message)), [avisar])
   useEffect(() => void lerMotor(), [lerMotor, versaoMotor])
@@ -178,15 +182,15 @@ export function Briefing() {
           <h1 className="m-0 font-titulo text-[32px] font-extrabold tracking-[-0.6px]">Ordem do dia</h1>
           <span className="num text-[15px] text-mu">{frase(cabecalhoData(new Date()))}</span>
         </div>
-        <Botao variante="primario" tamanho="lg" onClick={iniciar}>
+        <Botao variante="primario" tamanho="lg" onClick={iniciar} className="celular:w-full">
           <Play size={16} fill="currentColor" aria-hidden />
           {crono.iniciadaEm ? 'Voltar ao bloco' : 'Iniciar missão'}
-          <Kbd className="border-0 text-sobre-gold opacity-75">Enter</Kbd>
+          <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Enter</Kbd>
         </Botao>
       </header>
 
       {nova && (
-        <section aria-label="Avaliação do cronograma" className={cx('flex items-center gap-5 rounded border bg-sf pr-[18px]', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
+        <section aria-label="Avaliação do cronograma" className={cx('flex items-center gap-5 rounded border bg-sf pr-[18px] celular:flex-wrap celular:gap-x-3 celular:gap-y-0 celular:pr-3.5', nova.tom === 'alerta' || nova.tom === 'bronca' ? 'border-al' : 'border-gold')}>
           <span className="quadro">
             <Mentor expressao={nova.tom === 'bronca' ? 'bravo' : nova.tom === 'alerta' ? 'cobrando' : nova.tom === 'reconhecimento' ? 'satisfeito' : 'neutro'} />
           </span>
@@ -201,7 +205,7 @@ export function Briefing() {
               {nova.orientacoes} orientações novas
             </span>
           </div>
-          <Botao variante="primario" onClick={() => abrirAvaliacao(nova.id)}>
+          <Botao variante="primario" onClick={() => abrirAvaliacao(nova.id)} className="celular:mb-3.5 celular:ml-3.5 celular:w-full">
             Ler avaliação
           </Botao>
         </section>
@@ -209,7 +213,7 @@ export function Briefing() {
 
       {fala && (!nova || fala.expressao === 'bravo') && <FalaDoMentor fala={fala} />}
 
-      <Cartao className="grid grid-cols-[minmax(0,1fr)_280px] gap-8 p-5 max-[1100px]:grid-cols-[minmax(0,1fr)_200px] max-[1100px]:gap-5">
+      <Cartao className="grid grid-cols-[minmax(0,1fr)_280px] gap-8 p-5 max-[1100px]:grid-cols-[minmax(0,1fr)_200px] max-[1100px]:gap-5 celular:grid-cols-1 celular:gap-0 celular:p-3.5">
         <div className="min-w-0">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="m-0 font-titulo text-lg">Blocos de hoje</h2>
@@ -236,13 +240,22 @@ export function Briefing() {
           {aMais > 0 && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">E mais {aMais} hoje. Veja todos no Cronograma.</p>}
           {motor?.aprofundamentoHoje && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">Hoje também: 30 min de aprofundamento opcional, você escolhe a disciplina.</p>}
         </div>
-        <div className="flex flex-col items-center justify-center gap-4 bg-sf2 p-5 text-mu">
-          <Divisas feitos={feitos.length} total={totalDoDia} />
+        <div className="flex flex-col items-center justify-center gap-4 bg-sf2 p-5 text-mu celular:bg-transparent celular:p-0 celular:pt-3">
+          {!celular && <Divisas feitos={feitos.length} total={totalDoDia} />}
           <p className="m-0 text-center">
             <strong className="num text-[26px] text-tx">{feitos.length}</strong> de {totalDoDia} {totalDoDia === 1 ? 'bloco feito' : 'blocos feitos'}
           </p>
         </div>
       </Cartao>
+
+      {toque && motor && motor.arena.devidos > 0 && (
+        <button type="button" onClick={() => navegar('arena')} className="cartao flex cursor-pointer items-center justify-between gap-3 rounded border bg-sf p-4 text-left text-tx">
+          <strong className="num">
+            {motor.arena.devidos} {motor.arena.devidos === 1 ? 'card' : 'cards'} para revisar
+          </strong>
+          <ChevronRight size={18} aria-hidden />
+        </button>
+      )}
 
       {desafios.dados?.atual && (desafios.dados.atual.status === 'oferta' || desafios.dados.atual.status === 'aceito') && <CartaDesafio d={desafios.dados.atual} agir={desafios.agir} />}
       {desafios.dados?.atual?.status === 'cumprido' && (
@@ -258,7 +271,7 @@ export function Briefing() {
         </button>
       )}
 
-      <Cartao className="p-5">
+      <Cartao className="p-5 celular:p-3.5">
         <h2 className="m-0 font-titulo text-lg">Panorama</h2>
         <div className="mt-4 grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2">
           {panorama.map((k) => (
@@ -276,9 +289,9 @@ export function Briefing() {
         </div>
       </Cartao>
 
-      <div className="grid grid-cols-[1.4fr_1fr_1fr] items-start gap-4 max-[1180px]:grid-cols-2">
+      <div className="grid grid-cols-[1.4fr_1fr_1fr] items-start gap-4 max-[1180px]:grid-cols-2 celular:grid-cols-1">
         {andamento && andamento.itens.length > 0 && (
-          <Cartao aria-label="Compromissos do cronograma" className="flex flex-col gap-2 p-[18px] max-[1180px]:col-span-2">
+          <Cartao aria-label="Compromissos do cronograma" className="flex flex-col gap-2 p-[18px] max-[1180px]:col-span-2 celular:col-span-1">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="m-0 font-titulo text-base font-bold">Compromissos</h2>
               <span className="num text-xs text-mu">
@@ -320,7 +333,7 @@ export function Briefing() {
           })}
         </Cartao>
 
-        <Cartao aria-label="Arena hoje" className="flex flex-col gap-2.5 p-[18px]">
+        <Cartao aria-label="Arena hoje" className="flex flex-col gap-2.5 p-[18px] celular:hidden">
           <div className="flex items-baseline justify-between">
             <h2 className="m-0 font-titulo text-base font-bold">Arena</h2>
             <button type="button" onClick={() => navegar('arena')} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-gold-tx underline-offset-2 hover:underline">
@@ -386,12 +399,12 @@ export function Briefing() {
       <Cartao className="flex flex-col p-5 pb-2">
         <h2 className="m-0 mb-2 font-titulo text-base font-bold">Projeção por bloco</h2>
         {p.porBloco.map((b) => (
-          <div key={b.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm">
+          <div key={b.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm celular:flex-wrap celular:gap-x-3 celular:gap-y-1">
             <span className="w-24 font-medium">Bloco {b.id}</span>
             <span className="num flex-1 text-[13px] text-mu">{b.itens} itens</span>
-            <span className="num w-28 text-right text-[13px]">{b.AL === null ? 'sem dados' : `${formatarPct(b.AL)} ${p.formato === 'me' ? 'de acerto' : 'líquido'}`}</span>
-            <span className="num w-24 text-right font-bold">{b.projetada === null ? '—' : `${formatarNumero(b.projetada)} pts`}</span>
-            <span className={cx('w-24 text-right text-xs', b.antigo ? 'text-al-tx' : 'text-mu')}>{b.antigo ? 'dado antigo' : b.AL === null ? '' : 'últimos 28 dias'}</span>
+            <span className="num w-28 text-right text-[13px] celular:w-auto">{b.AL === null ? 'sem dados' : `${formatarPct(b.AL)} ${p.formato === 'me' ? 'de acerto' : 'líquido'}`}</span>
+            <span className="num w-24 text-right font-bold celular:w-auto">{b.projetada === null ? '—' : `${formatarNumero(b.projetada)} pts`}</span>
+            <span className={cx('w-24 text-right text-xs celular:w-auto', b.antigo ? 'text-al-tx' : 'text-mu')}>{b.antigo ? 'dado antigo' : b.AL === null ? '' : 'últimos 28 dias'}</span>
           </div>
         ))}
       </Cartao>

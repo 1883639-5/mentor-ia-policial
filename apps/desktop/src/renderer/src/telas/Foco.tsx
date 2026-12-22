@@ -105,13 +105,13 @@ export function Foco() {
 
   return (
     <div className="flex flex-wrap gap-6">
-      <Cartao aria-label="Bloco em andamento" className="flex flex-[3_1_420px] flex-col items-center justify-center gap-[22px] rounded-xl p-8">
+      <Cartao aria-label="Bloco em andamento" className="flex flex-[3_1_420px] flex-col items-center justify-center gap-[22px] rounded-xl p-8 celular:min-w-0 celular:basis-full celular:p-4">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-3 text-center">
           <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">Bloco avulso · alvo de {crono.alvoMin} min</span>
           {comecou ? (
             <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
           ) : (
-            <div className="grid w-full grid-cols-[1fr_110px] gap-3 text-left">
+            <div className="grid w-full grid-cols-[1fr_110px] gap-3 text-left celular:grid-cols-[minmax(0,1fr)_100px]">
               <label className="flex flex-col gap-1.5 text-xs text-mu">
                 Disciplina
                 <select value={crono.disciplinaId} onChange={(e) => setCrono((c) => ({ ...c, ...trocarMateria(c, e.target.value, reforcos ?? []) }))} className={cx(campoBase, 'font-medium')}>
@@ -133,8 +133,8 @@ export function Foco() {
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
 
-        <div className="relative h-[300px] w-[300px]">
-          <svg width="300" height="300" viewBox="0 0 300 300" role="img" aria-label={`${relogio(seg)} de ${relogio(alvo)}`}>
+        <div className="relative h-[300px] w-[300px] toque:aspect-square toque:h-auto toque:w-full toque:max-w-[300px]">
+          <svg className="toque:h-auto toque:w-full" width="300" height="300" viewBox="0 0 300 300" role="img" aria-label={`${relogio(seg)} de ${relogio(alvo)}`}>
             <circle cx="150" cy="150" r={RAIO} fill="none" className="stroke-bd" strokeWidth="10" />
             <circle
               cx="150"
@@ -158,7 +158,7 @@ export function Foco() {
           </div>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-2.5">
+        <div className="flex flex-wrap justify-center gap-2.5 celular:w-full celular:flex-col">
           {comecou && (
             <Botao
               variante="fantasma"
@@ -172,7 +172,7 @@ export function Foco() {
           )}
           <Botao tamanho="lg" variante={comecou ? 'secundario' : 'primario'} onClick={iniciarOuPausar} disabled={!crono.disciplinaId}>
             {correndo ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
-            {correndo ? 'Pausar' : comecou ? 'Retomar' : 'Iniciar'} <Kbd className={cx(!comecou && 'border-0 text-sobre-gold opacity-75')}>Espaço</Kbd>
+            {correndo ? 'Pausar' : comecou ? 'Retomar' : 'Iniciar'} <Kbd className={cx('toque:hidden', !comecou && 'border-0 text-sobre-gold opacity-75')}>Espaço</Kbd>
           </Botao>
           {comecou && (
             <Botao variante="primario" tamanho="lg" onClick={() => void concluir()}>
@@ -186,7 +186,7 @@ export function Foco() {
         </label>
       </Cartao>
 
-      <aside className="flex flex-[2_1_280px] flex-col gap-4">
+      <aside className="flex flex-[2_1_280px] flex-col gap-4 celular:min-w-0 celular:basis-full">
         {recursos().abrirArquivo && (
         <Cartao className="flex flex-col gap-3 p-[18px]">
           <h2 className="m-0 font-titulo text-[15px] font-bold">Material do bloco</h2>

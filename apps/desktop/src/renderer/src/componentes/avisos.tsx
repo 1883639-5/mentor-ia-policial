@@ -8,7 +8,7 @@ const TITULOS = { ok: 'Feito. ', erro: 'Não deu certo. ', 'sem-resposta': 'Sem 
 export function Avisos() {
   const { avisos } = useEstado()
   return (
-    <div className="pointer-events-none fixed right-5 bottom-5 z-50 flex w-[380px] flex-col gap-2">
+    <div className="pointer-events-none fixed right-5 bottom-5 z-50 flex w-[380px] flex-col gap-2 toque:bottom-[calc(var(--pe)+12px)] celular:inset-x-3 celular:w-auto">
       <div aria-live="polite" className="flex flex-col gap-2">
       <AnimatePresence initial={false}>
         {avisos.map((a) => (

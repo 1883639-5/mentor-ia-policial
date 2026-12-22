@@ -12,7 +12,7 @@ let recarregar: ReturnType<typeof vi.fn<() => void>>
 let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
 const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
 const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined) }
-const instalacao = { ler: vi.fn(() => ({ fase: 'oferecida' }) as const), aoMudar: vi.fn(() => () => undefined), instalar: vi.fn(async () => undefined) }
+const instalacao = { ler: vi.fn(() => ({ fase: 'oferecida', plataforma: 'computador' }) as const), aoMudar: vi.fn(() => () => undefined), instalar: vi.fn(async () => undefined) }
 let ponte: ReturnType<typeof criarPonte>
 
 const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com', administrador: false }
@@ -125,7 +125,7 @@ describe('nuvem', () => {
 
 describe('instalação', () => {
   it('as telas leem, acompanham e instalam, sem passar pelo Worker', async () => {
-    expect(ponte.api.instalacaoLer()).toEqual({ fase: 'oferecida' })
+    expect(ponte.api.instalacaoLer()).toEqual({ fase: 'oferecida', plataforma: 'computador' })
     const fn = vi.fn()
     ponte.api.aoMudarInstalacao(fn)
     expect(instalacao.aoMudar).toHaveBeenCalledWith(fn)

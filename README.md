@@ -20,9 +20,10 @@ O nome vem do sobrenome do autor com o **Con** de Concurso.
 
 ## No navegador
 
-É a versão que recebe novidades. Abre no Chrome e no Edge, com a sua conta Google, e os seus registros ficam salvos na nuvem e abrem em qualquer computador. Só entra quem o administrador liberar: **peça o endereço a quem administra**.
+É a versão que recebe novidades. Abre no Chrome e no Edge do computador, e também no celular e no tablet, com a sua conta Google; os seus registros ficam salvos na nuvem e abrem em qualquer aparelho. Só entra quem o administrador liberar: **peça o endereço a quem administra**.
 
 - **Instalar no computador:** pelo item **Instalar app**, no menu, ou em **Configurações**. O DelogoCon ganha janela própria e ícone no menu Iniciar. Para abrir, ainda precisa de internet.
+- **No celular e no tablet:** o mesmo endereço, com as telas ajustadas: ver o dia, mudar um estudo de data, registrar bateria, tempo e simulado, revisar cards e acompanhar o rendimento. Dá para instalar na tela inicial. Um aparelho por vez. No iPhone e no iPad ainda não foi testado em aparelho de verdade.
 - **O que só o app do Windows faz:** Materiais e busca nos PDFs, backup em pasta, abrir PDF no bloco, notificações e uso sem internet.
 
 ## No Windows
@@ -192,6 +193,7 @@ pnpm dev
 pnpm dev:web           # a versão no navegador, com o emulador do Firebase
 pnpm dev:web:projeto   # a versão no navegador, no seu projeto do Firebase
 pnpm regras:web        # testes das regras de segurança
+pnpm --filter @pf/web fumaca:toque   # celular e tablet simulados (Chrome; CANAL=msedge para o Edge)
 pnpm publicar:web      # põe a versão no navegador no ar (Firebase Hosting)
 pnpm test
 ```

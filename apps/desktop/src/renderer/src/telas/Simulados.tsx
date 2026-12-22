@@ -6,8 +6,9 @@ import type { Bloco, ReforcoCriado, SimuladoListado } from '../../../shared/cana
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { AvisoReforcosSimulado } from '../componentes/reforco'
-import { Botao, Cartao, Kbd, Segmentado, Titulo, cx, lerInteiro } from '../componentes/ui'
+import { Botao, CampoContagem, Cartao, Kbd, Segmentado, Titulo, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { dataBR, formatarPct, hojeISO } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { exemploDeSimulado } from '../textos'
@@ -30,6 +31,9 @@ export function Simulados() {
   const [reforcos, setReforcos] = useState<ReforcoCriado[] | null>(null)
   const [formato, setFormato] = useState<Formato>(atual.formato)
   const me = formato === 'me'
+  const aparelho = useFormato()
+  const toque = aparelho !== 'computador'
+  const celular = aparelho === 'celular'
 
   const carregar = async () => {
     const [e, l] = await Promise.all([pf('editalLer'), pf('simuladoListar')])
@@ -100,22 +104,23 @@ export function Simulados() {
     { nome: 'Total', L: resultado.total.L, max: resultado.total.itens, AL: resultado.total.AL, N: resultado.total.N, excedeu: resultado.total.N > resultado.total.itens }
   ]
 
+  // no computador fica no alto, ao lado do título; no toque, no fim do placar
+  const botaoSalvar = (
+    <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()} className="celular:w-full">
+      Salvar simulado <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
+    </Botao>
+  )
+
   return (
     <>
-      <Titulo
-        acao={
-          <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
-            Salvar simulado <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
-          </Botao>
-        }
-      >
+      <Titulo acao={toque ? undefined : botaoSalvar}>
         Lançar placar do simulado
       </Titulo>
 
       {reforcos && <AvisoReforcosSimulado lista={reforcos} onFechar={() => setReforcos(null)} />}
 
-      <div className="grid grid-cols-4 gap-3">
-        <label className="col-span-2 flex flex-col gap-1.5 text-xs text-mu">
+      <div className="grid grid-cols-4 gap-3 celular:grid-cols-1">
+        <label className="col-span-2 flex flex-col gap-1.5 text-xs text-mu celular:col-span-1">
           Título
           <input type="text" value={titulo} maxLength={200} placeholder={exemploDeSimulado(atual)} onChange={(e) => setTitulo(e.target.value)} className={cx(campo, 'font-medium placeholder:text-mu')} />
         </label>
@@ -158,7 +163,7 @@ export function Simulados() {
       </div>
       )}
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-4 gap-3 celular:grid-cols-2">
         {tiles.map((b) => {
           const abaixo = b.AL !== null && b.AL < regua
           return (
@@ -176,8 +181,43 @@ export function Simulados() {
         })}
       </div>
 
+      {celular ? (
+        <div className="flex flex-col gap-3">
+          {linhas.map(({ d, p }) => {
+            const n = p.C + p.E + p.B
+            const al = n ? pontos({ certas: p.C, erradas: p.E }, formato) / n : null
+            return (
+              <Cartao key={d.id} role="group" aria-label={d.nome} className="flex flex-col gap-2 p-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <strong className="text-sm">{d.nome}</strong>
+                  <span className="text-xs text-mu">Bloco {d.bloco}</span>
+                </div>
+                {(
+                  [
+                    ['C', 'Certas', 'text-ok-tx'],
+                    ['E', 'Erradas', 'text-al-tx'],
+                    ['B', 'Em branco', 'text-mu']
+                  ] as const
+                ).map(([k, rotulo, cor]) => (
+                  <div key={k} className="flex items-center justify-between gap-2">
+                    <span className={cx('text-[13px] font-semibold', cor)}>{rotulo}</span>
+                    <CampoContagem rotulo={`${rotulo} em ${d.nome}`} valor={p[k]} onChange={(v) => set(d.id, k, v)} />
+                  </div>
+                ))}
+                <div className="num flex justify-between gap-2 border-t border-bd pt-2 text-xs text-mu">
+                  <span>{n ? `${n} itens` : 'sem itens'}</span>
+                  <span>
+                    {me ? 'Acertos' : 'Líquida'} <strong className="text-tx">{n ? pontos({ certas: p.C, erradas: p.E }, formato) : '—'}</strong>
+                  </span>
+                  <span className={cx('font-bold', al !== null && (al < regua ? 'text-al-tx' : 'text-ok-tx'))}>{formatarPct(al)}</span>
+                </div>
+              </Cartao>
+            )
+          })}
+        </div>
+      ) : (
       <div className="overflow-x-auto rounded border border-bd bg-sf">
-        <table className="placar w-full min-w-[720px] text-[13px]">
+        <table className="placar w-full min-w-[720px] text-[13px] toque:min-w-0">
           <thead>
             <tr className="text-mu">
               <th scope="col" className="w-[30%] border-b border-bd px-3.5 py-2.5 text-left font-semibold">Disciplina</th>
@@ -210,7 +250,7 @@ export function Simulados() {
                         placeholder="0"
                         onFocus={(e) => e.target.select()}
                         onChange={(e) => set(d.id, k, lerInteiro(e.target.value))}
-                        className="num h-7 w-14 rounded border border-bd bg-sf2 text-center text-[13px] font-bold text-tx placeholder:text-mu"
+                        className="num h-7 w-14 rounded border border-bd bg-sf2 text-center text-[13px] font-bold text-tx placeholder:text-mu toque:h-11"
                       />
                     </td>
                   ))}
@@ -237,18 +277,21 @@ export function Simulados() {
           </tfoot>
         </table>
       </div>
+      )}
       <p className="m-0 text-xs text-mu">
         Itens anulados: não lance. Disciplina em branco é ignorada. Em vermelho, abaixo da régua {me ? 'da múltipla escolha' : 'de Certo ou Errado'} ({formatarPct(regua)}).
         {me && ' Na múltipla escolha o erro não desconta: o acerto é certas ÷ total.'}
       </p>
 
-      <Cartao className="flex flex-col p-5 pb-2">
+      {toque && <div className="flex justify-end">{botaoSalvar}</div>}
+
+      <Cartao className="flex flex-col p-5 pb-2 celular:px-3.5">
         <h2 className="m-0 mb-2 font-titulo text-base font-bold">Simulados lançados</h2>
         {lista.length === 0 && <p className="m-0 border-t border-bd py-4 text-sm text-mu">Nenhum simulado lançado ainda.</p>}
         {lista.map((s) => (
-          <div key={s.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm">
+          <div key={s.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm celular:flex-wrap celular:gap-x-3 celular:gap-y-1">
             <span className="num w-24 text-xs text-mu">{dataBR(s.data)}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{s.titulo}</span>
+            <span className="min-w-0 flex-1 truncate font-medium celular:order-first celular:basis-full">{s.titulo}</span>
             <span className="text-xs text-mu">{nomeDoFormato(s.formato)}</span>
             <span className="num text-[13px] text-mu">{s.N} itens</span>
             <span className="num w-20 text-right font-bold text-gold-tx">{s.formato === 'me' ? `${s.L} C` : `L ${s.L}`}</span>

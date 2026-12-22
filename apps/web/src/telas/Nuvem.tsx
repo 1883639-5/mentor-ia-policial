@@ -18,7 +18,7 @@ export type TelaDaNuvem =
   | { tela: 'escolher'; concurso: string; aqui: Lado; nuvem: Lado }
 
 export type AcoesDaNuvem = {
-  /** toma a vez de outro computador */
+  /** toma a vez de outro aparelho */
   usarAqui(): Promise<void>
   /** "Conferir de novo" e "Tentar de novo" */
   conferir(): Promise<void>
@@ -31,8 +31,8 @@ const TITULOS: Record<TelaDaNuvem['tela'], string> = {
   buscando: 'Buscando os seus registros',
   'sem-registros': 'Não consegui buscar os seus registros',
   'app-antigo': 'Há uma versão nova do app',
-  'outro-computador': 'O DelogoCon está aberto em outro computador',
-  passou: 'O DelogoCon passou para outro computador',
+  'outro-computador': 'O DelogoCon está aberto em outro aparelho',
+  passou: 'O DelogoCon passou para outro aparelho',
   escolher: 'Qual dos dois vale?'
 }
 
@@ -43,7 +43,7 @@ const alerta = (conteudo: ReactNode): ReactNode => (
   </p>
 )
 
-/** O outro computador: nome e desde quando. */
+/** O outro aparelho: nome e desde quando. */
 function Ficha({ nome, detalhe }: { nome: string; detalhe: string }) {
   return (
     <div className="num flex w-full flex-col gap-0.5 rounded border border-bd bg-sf2 px-3.5 py-3">
@@ -53,7 +53,7 @@ function Ficha({ nome, detalhe }: { nome: string; detalhe: string }) {
   )
 }
 
-const NOME_DO_LADO = { aqui: 'Este computador', nuvem: 'Nuvem' } as const
+const NOME_DO_LADO = { aqui: 'Este aparelho', nuvem: 'Nuvem' } as const
 
 function CartaoDoLado({ id, lado, marcado, aoMarcar, agora }: { id: 'aqui' | 'nuvem'; lado: Lado; marcado: boolean; aoMarcar(): void; agora: string }) {
   return (
@@ -121,19 +121,19 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
             <div role="progressbar" aria-label="Buscando" className="h-1 w-[220px] max-w-full overflow-hidden rounded bg-bd2">
               <span className="block h-full w-2/5 animate-[nuvem-vai_1.4s_ease-in-out_infinite] bg-gold motion-reduce:w-full motion-reduce:animate-none" />
             </div>
-            {texto('É a primeira vez neste computador. Leva alguns segundos.')}
+            {texto('É a primeira vez neste aparelho. Leva alguns segundos.')}
           </>
         )
       case 'sem-registros':
-        return texto('Eles continuam guardados na sua conta. Para não começar um registro vazio por engano, o app só abre neste computador depois de buscá-los.')
+        return texto('Eles continuam guardados na sua conta. Para não começar um registro vazio por engano, o app só abre neste aparelho depois de buscá-los.')
       case 'app-antigo':
         return texto('Os seus registros foram salvos por uma versão mais nova que a desta aba. Recarregue para continuar.')
       case 'outro-computador':
         return (
           <>
-            {texto('Só um computador grava por vez, para nada se perder.')}
+            {texto('Só um aparelho grava por vez, para nada se perder.')}
             <Ficha nome={t.nome} detalhe={t.salvoEm ? `Última vez que salvou na nuvem: ${quandoFoi(t.salvoEm, agora)}` : 'Ainda não salvou nada na nuvem'} />
-            {texto('Fez algo lá depois disso? Antes de continuar, espere aparecer “Salvo” naquele computador.')}
+            {texto('Fez algo lá depois disso? Antes de continuar, espere aparecer “Salvo” naquele aparelho.')}
           </>
         )
       case 'passou':
@@ -141,7 +141,7 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
           <>
             {!t.faltaEnviar && texto('Tudo o que você fez aqui já está na nuvem.')}
             {t.vez && <Ficha nome={t.vez.nome} detalhe={`Em uso desde ${quandoFoi(t.vez.desde, agora)}`} />}
-            {t.faltaEnviar && alerta(`O que você fez aqui${depoisDe(t.salvoEm, agora)} não chegou à nuvem. Está guardado neste computador.`)}
+            {t.faltaEnviar && alerta(`O que você fez aqui${depoisDe(t.salvoEm, agora)} não chegou à nuvem. Está guardado neste aparelho.`)}
             {t.faltaEnviar && texto('Quando você voltar a usar o app aqui, se os dois lados tiverem mudado, você escolhe qual vale.')}
           </>
         )
@@ -150,7 +150,7 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
           <>
             {texto(
               <>
-                Você usou dois computadores sem internet entre um e outro, e cada um ficou com uma parte dos registros de <b className="font-semibold text-tx">{nomeDoConcurso(t.concurso)}</b>. Eles não são somados.
+                Você usou dois aparelhos sem internet entre um e outro, e cada um ficou com uma parte dos registros de <b className="font-semibold text-tx">{nomeDoConcurso(t.concurso)}</b>. Eles não são somados.
               </>
             )}
             <fieldset className="m-0 grid w-full min-w-0 grid-cols-2 gap-3 border-0 p-0 text-left max-[700px]:grid-cols-1">
@@ -195,7 +195,7 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
       case 'escolher':
         return (
           <>
-            {botao(lado ? `Continuar com ${lado === 'aqui' ? 'este computador' : 'a nuvem'}` : 'Escolha um lado', () => acoes.escolher(lado!), 'primario', !lado)}
+            {botao(lado ? `Continuar com ${lado === 'aqui' ? 'este aparelho' : 'a nuvem'}` : 'Escolha um lado', () => acoes.escolher(lado!), 'primario', !lado)}
             {sair}
           </>
         )

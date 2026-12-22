@@ -6,6 +6,8 @@ import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canai
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { useEstado } from '../estado'
+import { useFormato, useLarga } from '../formato-tela'
+import { useVoltar } from '../voltar'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
 import { chipItem, DIAS_CURTOS, rotuloItem } from '../itens'
 import { VisorBizu } from './bizu/visor'
@@ -103,6 +105,13 @@ function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topico
   )
 }
 
+/** No celular e no tablet em pé o card é uma janela; no tablet deitado e no computador, fica ao lado do calendário. */
+export function useCardEmJanela(): boolean {
+  const formato = useFormato()
+  const larga = useLarga()
+  return formato === 'celular' || (formato === 'tablet' && !larga)
+}
+
 export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover }: Props) {
   const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, abrirBizu, versaoBizu } = useEstado()
   const [d, setD] = useState<DetalheBloco | null>(null)
@@ -159,6 +168,10 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     setFim(item.kind === 'reinforcement' ? 'parei' : item.volta !== null ? 'terminei' : 'terminei')
   }, [item?.id, item?.duracaoMin, item?.concluidoMin, item?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const janela = useCardEmJanela()
+  // como janela, quem cuida do voltar é o Modal
+  useVoltar(!janela, onFechar)
+
   useEffect(() => {
     // o Esc da janela do Bizu não chega aqui: ela o intercepta antes
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && !editando && onFechar()
@@ -166,7 +179,16 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     return () => window.removeEventListener('keydown', esc)
   }, [onFechar, editando])
 
-  if (!d || !item) return <aside className="sticky top-4 w-[360px] flex-none rounded border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
+  if (!d || !item)
+    return janela ? (
+      <>
+        <Modal titulo="Card" onFechar={onFechar} largura={520}>
+          <p className="m-0 text-sm text-mu">Carregando…</p>
+        </Modal>
+      </>
+    ) : (
+      <aside className="sticky top-4 w-[360px] flex-none rounded border border-bd bg-sf p-4 text-sm text-mu">Carregando…</aside>
+    )
 
   const naoCumprido = item.status === 'nao_cumprido'
   const pendente = item.status === 'pendente' || item.status === 'adiado' || naoCumprido
@@ -239,17 +261,20 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const secao = 'flex flex-col gap-2 border-t border-bd pt-3'
   const sobre = 'num text-[11px] font-medium text-mu'
 
-  return (
-    <aside aria-label={`Card: ${titulo}`} className="an-tela sticky top-4 flex max-h-[calc(100vh-48px)] w-[360px] flex-none flex-col gap-3 overflow-y-auto rounded border border-bd bg-sf p-4">
+  const conteudo = (
+    <>
       <div className="flex items-start justify-between gap-2">
         <span className={sobre}>
           {dia}
           {emCiclo ? ` · VOLTA ${item.volta}` : ''}
           {item.continuacao ? ' · CONTINUAÇÃO' : ''}
         </span>
-        <button type="button" onClick={onFechar} className="flex h-7 cursor-pointer items-center gap-1 rounded-md border border-bd bg-transparent px-2 text-xs text-mu hover:text-tx">
-          <X size={13} aria-hidden /> Esc
-        </button>
+        {!janela && (
+          <button type="button" onClick={onFechar} className="flex h-7 cursor-pointer items-center gap-1 rounded-md border border-bd bg-transparent px-2 text-xs text-mu hover:text-tx">
+            <X size={13} aria-hidden /> <span className="toque:hidden">Esc</span>
+            <span className="hidden toque:inline">Fechar</span>
+          </button>
+        )}
       </div>
       <h2 className="m-0 font-titulo text-[19px] leading-tight font-bold">{titulo}</h2>
       <div className="flex flex-wrap gap-1.5">
@@ -356,7 +381,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                       type="button"
                       aria-pressed={minutos === r}
                       onClick={() => setMinutos(r)}
-                      className={cx('num h-7 min-w-[34px] cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
+                      className={cx('num h-7 min-w-[34px] toque:min-w-11 cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
                     >
                       {r}
                     </button>
@@ -502,7 +527,20 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       {pendente && !naoCumprido && !emCiclo && (
         <MoverPara key={`${item.id}-${item.data ?? 'bandeja'}`} min={hoje} max={ultimoDia} atual={item.data} nome={titulo} onMover={(data) => (mover(item.id, data, 99), setVersao((v) => v + 1))} />
       )}
+    </>
+  )
 
+  return (
+    <>
+      {janela ? (
+        <Modal titulo="Card" nome={`Card: ${titulo}`} largura={520} onFechar={() => !editando && onFechar()}>
+          {conteudo}
+        </Modal>
+      ) : (
+        <aside aria-label={`Card: ${titulo}`} className="an-tela sticky top-4 flex max-h-[calc(100vh-48px)] w-[360px] flex-none flex-col gap-3 overflow-y-auto rounded border border-bd bg-sf p-4">
+          {conteudo}
+        </aside>
+      )}
       {editando && (
         <EditarCard
           d={d}
@@ -514,7 +552,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
           }}
         />
       )}
-    </aside>
+    </>
   )
 }
 
