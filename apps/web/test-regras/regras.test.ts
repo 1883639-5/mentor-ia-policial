@@ -259,6 +259,16 @@ describe.each(['lia', 'ana'])('registros de %s', (uid) => {
     await semRegras(meu, registro(null))
     await assertFails(gravar(banco(), `${meu}/partes/pf-agente-a-0`, parte()))
   })
+  it('não grava por cima da cópia atual nem da guardada; no conjunto livre e em outro concurso, sim', async () => {
+    const copia = (conjunto: string) => ({ conjunto })
+    await semRegras(meu, { ...registro(), concursos: { 'pf-agente': { atual: copia('a'), guardada: copia('b') }, prf: { atual: copia('c'), guardada: null } } })
+    await assertFails(gravar(banco(), `${meu}/partes/pf-agente-a-0`, parte()))
+    await assertFails(gravar(banco(), `${meu}/partes/pf-agente-b-12`, parte()))
+    await assertFails(gravar(banco(), `${meu}/partes/prf-c-0`, parte()))
+    await assertSucceeds(gravar(banco(), `${meu}/partes/pf-agente-c-0`, parte()))
+    await assertSucceeds(gravar(banco(), `${meu}/partes/prf-a-0`, parte()))
+    await assertSucceeds(gravar(banco(), `${meu}/partes/pcpr-delegado-a-0`, parte()))
+  })
   it.each(['pf-agente-d-0', 'pf-agente-a-20', 'pf-agente-a-01', 'pf-agente-a', 'PRF-a-0'])('não grava parte com o nome %s', async (nome) => {
     await semRegras(meu, registro())
     await assertFails(gravar(banco(), `${meu}/partes/${nome}`, parte()))

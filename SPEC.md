@@ -883,7 +883,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `administradores/<uid>` | nenhum | A própria pessoa | Ninguém pelo app (criado à mão no console) |
 | `dossies/<concurso>` | `arquivo` (texto do dossiê, até 900 KB), `publicadoEm` | Liberadas e administrador | Administrador |
 | `registros/<uid>` | `vez` (qual computador grava e o último sinal), `ultimo` (o último envio), `concursos` (por concurso: a versão atual e a cópia guardada, cada uma com o conjunto, o tamanho e a conferência) | A própria pessoa, liberada ou administrador | A própria pessoa |
-| `registros/<uid>/partes/<concurso>-<a\|b\|c>-<n>` | `dados` (pedaço do banco comprimido, até 921.600 bytes), `aparelho` | A própria pessoa | A própria pessoa, só o computador que está com a vez |
+| `registros/<uid>/partes/<concurso>-<a\|b\|c>-<n>` | `dados` (pedaço do banco comprimido, até 921.600 bytes), `aparelho` | A própria pessoa | A própria pessoa, só o computador que está com a vez, e só no conjunto que não é o da cópia atual nem o da guardada |
 
 O banco de cada concurso continua inteiro no navegador; a nuvem guarda uma cópia comprimida dele, em até 20 partes. O administrador do projeto pode ver os documentos pelo console do Firebase.
 

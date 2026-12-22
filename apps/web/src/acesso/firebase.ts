@@ -167,6 +167,25 @@ export async function nuvemDoFirebase(
     return registro
   }
 
+  let anterior: Promise<unknown> = Promise.resolve()
+  /**
+   * Grava registros, uma gravação por vez. A que passou do prazo ainda pode chegar ao servidor: a seguinte só sai depois que ela
+   * termina, ou uma parte antiga cairia por cima da nova e a cópia da nuvem não abriria mais. A que desiste na espera não sai.
+   */
+  async function gravar<T>(fazer: () => Promise<T>): Promise<T> {
+    let desistiu = false
+    const esta = anterior.then(() => {
+      if (desistiu) throw new Error('Passou do prazo antes de sair.')
+      return fazer()
+    })
+    anterior = esta.catch(() => undefined)
+    try {
+      return await pedir(esta, escrita)
+    } finally {
+      desistiu = true
+    }
+  }
+
   const registros: Registros = {
     async ler(uid) {
       const d = await pedir(getDoc(principal(uid)), leitura)
@@ -185,7 +204,7 @@ export async function nuvemDoFirebase(
         const agora = new Date().toISOString()
         return { ...antes, vez: { aparelho: id, nome, desde: desde ? iso(desde) : agora, vistoEm: agora } }
       }
-      return pedir(runTransaction(banco, tomar), escrita)
+      return gravar(() => runTransaction(banco, tomar))
     },
 
     async renovarVez(uid, aparelho) {
@@ -193,7 +212,7 @@ export async function nuvemDoFirebase(
         await comAVez(t, principal(uid), aparelho)
         t.update(principal(uid), { 'vez.vistoEm': serverTimestamp() })
       }
-      await pedir(runTransaction(banco, renovar), escrita)
+      await gravar(() => runTransaction(banco, renovar))
     },
 
     async liberarVez(uid, aparelho) {
@@ -202,11 +221,11 @@ export async function nuvemDoFirebase(
         if (d.exists() && lerRegistro(d.data()).vez?.aparelho === aparelho) t.update(principal(uid), { vez: null })
       }
       // uma tentativa só: atrasada, ela soltaria a vez de quem entrou de novo neste computador; e, sem ninguém, a vez vence sozinha
-      await pedir(runTransaction(banco, liberar, { maxAttempts: 1 }), escrita)
+      await gravar(() => runTransaction(banco, liberar, { maxAttempts: 1 }))
     },
 
     async gravarParte(uid, aparelho, onde, dados) {
-      await pedir(setDoc(daParte(uid, onde), { dados: Bytes.fromUint8Array(dados), aparelho }), escrita)
+      await gravar(() => setDoc(daParte(uid, onde), { dados: Bytes.fromUint8Array(dados), aparelho }))
     },
 
     async lerParte(uid, onde) {
@@ -227,7 +246,7 @@ export async function nuvemDoFirebase(
         const comHora = (c: CopiaNaNuvem): CopiaNaNuvem => ({ ...c, salvoEm: c.salvoEm || new Date().toISOString() })
         return { atual: comHora(atual), guardada: guardada && comHora(guardada), guardadaEm }
       }
-      return pedir(runTransaction(banco, aplicar), escrita)
+      return gravar(() => runTransaction(banco, aplicar))
     }
   }
 

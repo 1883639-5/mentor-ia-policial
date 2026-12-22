@@ -7,7 +7,7 @@ import { nuvemDoFirebase } from '../src/acesso/firebase'
 import { ErroDaNuvem } from '../src/acesso/nuvem'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste'
 import { PerdeuAVez, type Registros } from '../src/nuvem/registros'
-import { servidorForaDoAr, servidorParado } from './apoio'
+import { servidorForaDoAr, servidorParado, servidorQueAtrasa } from './apoio'
 
 const c = { apiKey: 'chave-inventada', authDomain: 'demo-delogocon.firebaseapp.com', projectId: 'demo-delogocon', appId: '1:000:web:000' }
 const ana = PESSOAS_DE_TESTE[0]!
@@ -165,5 +165,35 @@ describe('servidor que aceita a conexão e não responde', () => {
     expect(erro).toMatchObject({ codigo: 'prazo-esgotado' })
     expect(performance.now() - inicio).toBeGreaterThan(prazos[tipo] - 50)
     expect(performance.now() - inicio).toBeLessThan(prazos[tipo] + 300)
+  })
+})
+
+describe('gravação que passou do prazo e ainda está a caminho', () => {
+  const onde = { concurso: 'pf-agente', conjunto: 'a' as const, n: 0 }
+  const velha = new Uint8Array([1])
+  const nova = new Uint8Array([2])
+  const umPouco = () => new Promise((ok) => setTimeout(ok, 500))
+  let lento: Awaited<ReturnType<typeof servidorQueAtrasa>>
+  let registros: Registros
+  beforeEach(async () => {
+    await emCasa.tomarVez(uid, casa)
+    lento = await servidorQueAtrasa()
+    registros = (await abrir({ portaDoFirestore: lento.porta, prazos: { leitura: 2000, escrita: 1500 } })).registros
+    await expect(registros.gravarParte(uid, 'casa', onde, velha)).rejects.toMatchObject({ codigo: 'prazo-esgotado' })
+    return () => lento.cair()
+  })
+
+  it('a tentativa seguinte espera por ela: a antiga nunca cai por cima da nova', async () => {
+    setTimeout(lento.soltar, 300)
+    await registros.gravarParte(uid, 'casa', onde, nova)
+    await umPouco()
+    expect(Array.from(await emCasa.lerParte(uid, onde))).toEqual([2])
+  })
+  it('a que desistiu enquanto esperava não sai depois', async () => {
+    await expect(registros.gravarParte(uid, 'casa', onde, nova)).rejects.toMatchObject({ codigo: 'prazo-esgotado' })
+    lento.soltar()
+    await umPouco()
+    expect(lento.gravacoes()).toBe(1)
+    expect(Array.from(await emCasa.lerParte(uid, onde))).toEqual([1])
   })
 })

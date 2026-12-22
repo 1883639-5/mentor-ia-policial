@@ -58,15 +58,24 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos'])
         && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos']);
 
-      // só grava parte quem está com a vez: um computador que a perdeu não estraga o envio do outro
+      // só grava parte quem está com a vez: um computador que a perdeu não estraga o envio do outro.
+      // E só no conjunto livre: nada cai por cima da cópia atual nem da guardada
       match /partes/{parte} {
+        function podeGravar(registro, nome, aparelho) {
+          let concurso = parte.replace('-[abc]-[0-9]+$', '');
+          let conjunto = nome[nome.size() - 2];
+          return aparelho == registro.vez.aparelho
+            && (!(concurso in registro.concursos)
+              || (registro.concursos[concurso].atual.conjunto != conjunto
+                && (registro.concursos[concurso].guardada == null || registro.concursos[concurso].guardada.conjunto != conjunto)));
+        }
         allow get: if dona();
         allow create, update: if dona()
           && parte.matches('^[a-z0-9-]{1,40}-[abc]-(1?[0-9])$')
           && request.resource.data.keys().hasOnly(['dados', 'aparelho'])
           && request.resource.data.dados is bytes
           && request.resource.data.dados.size() <= 921600
-          && request.resource.data.aparelho == get(/databases/$(database)/documents/registros/$(uid)).data.vez.aparelho;
+          && podeGravar(get(/databases/$(database)/documents/registros/$(uid)).data, parte.split('-'), request.resource.data.aparelho);
       }
     }
   }
