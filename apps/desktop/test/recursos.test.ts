@@ -57,6 +57,15 @@ describe('itensNav', () => {
   it('no Windows o item é Materiais', () => {
     expect(doMateriais(windows)).toMatchObject({ nome: 'Materiais', atalho: 'Ctrl 6' })
   })
+  it('para o administrador, Administração fica logo antes de Configurações, que continua por último', () => {
+    const ids = itensNav({ ...web, administracao: true }).map((i) => i.id)
+    expect(ids.slice(-2)).toEqual(['administracao', 'config'])
+    expect(itensNav({ ...web, administracao: true }).at(-2)!.nome).toBe('Administração')
+    expect(ids).toHaveLength(itensNav(web).length + 1)
+  })
+  it('sem ser administrador, o menu é o de hoje', () => {
+    for (const r of [web, windows]) expect(itensNav(r).map((i) => i.id)).not.toContain('administracao')
+  })
 })
 
 describe('Ajuda da web', () => {

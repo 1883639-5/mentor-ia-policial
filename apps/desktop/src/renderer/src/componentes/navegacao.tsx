@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, Lightbulb, ListOrdered, NotebookPen, RefreshCw, SlidersHorizontal, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, Lightbulb, ListOrdered, NotebookPen, RefreshCw, ShieldCheck, SlidersHorizontal, Sunrise, Timer, type LucideIcon } from 'lucide-react'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { Logo, NomeDoApp } from './logo'
@@ -25,8 +25,13 @@ const ITENS_NAV: ItemNav[] = [
   { id: 'config', nome: 'Configurações', atalho: '', icone: SlidersHorizontal }
 ]
 
-/** Sem a pasta de materiais (web), sobra da tela Materiais a lista de Bizus. */
-export const itensNav = (r: Recursos): ItemNav[] => ITENS_NAV.map((i) => (i.id === 'materiais' && !r.materiais ? { ...i, nome: 'Bizus', icone: Lightbulb } : i))
+const ADMINISTRACAO: ItemNav = { id: 'administracao', nome: 'Administração', atalho: '', icone: ShieldCheck }
+
+/** Sem a pasta de materiais (web), sobra da tela Materiais a lista de Bizus. A Administração entra logo antes de Configurações. */
+export function itensNav(r: Recursos): ItemNav[] {
+  const itens = ITENS_NAV.map((i) => (i.id === 'materiais' && !r.materiais ? { ...i, nome: 'Bizus', icone: Lightbulb } : i))
+  return r.administracao ? itens.flatMap((i) => (i.id === 'config' ? [ADMINISTRACAO, i] : [i])) : itens
+}
 
 /** Em janela baixa os itens encolhem para a barra caber sem rolar. */
 const item = 'relative flex h-10 w-full cursor-pointer items-center gap-3.5 border-0 text-[15px] transition-colors duration-150 [@media(max-height:860px)]:h-[34px]'

@@ -5,7 +5,7 @@ import { pf } from './api'
 import { chaveLocal } from './recursos'
 import { tipoInicial } from './cronometro'
 
-export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil'
+export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil' | 'administracao'
 
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
@@ -27,7 +27,8 @@ export type Cronometro = {
   reforcoId: string | null
 }
 
-export type Aviso = { id: number; tipo: 'ok' | 'erro'; texto: string }
+/** `sem-resposta`: foi enviado e não se sabe se valeu (versão web). */
+export type Aviso = { id: number; tipo: 'ok' | 'erro' | 'sem-resposta'; texto: string }
 
 type Estado = {
   config: Config | null
@@ -133,7 +134,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
     const id = ++idAviso.current
     setAvisos((a) => [...a, { id, tipo, texto }])
-    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tipo === 'erro' ? 7000 : 4000)
+    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tipo === 'ok' ? 4000 : 7000)
   }, [])
 
   const recarregar = useCallback(async () => {

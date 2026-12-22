@@ -5,15 +5,16 @@ import { createRoot } from 'react-dom/client'
 import { App } from '../../desktop/src/renderer/src/App'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { esperarNoMaximo, sincronizarDossie } from './acesso/dossie'
-import { criarControle, type TelaDeAcesso } from './acesso/controle'
+import { criarControle } from './acesso/controle'
 import { nuvemDoFirebase } from './acesso/firebase'
-import { PESSOAS_DE_TESTE } from './acesso/pessoas-de-teste'
 import { criarPonte, type ContaAberta, type Ponte } from './ponte'
+import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import './estilos-web.css'
 
-// à parte: traz os editais junto, e quase ninguém vai precisar dela
+// à parte: trazem os editais junto, e quase ninguém vai precisar delas
 const DadosEstragados = lazy(() => import('./telas/DadosEstragados'))
+const Administracao = lazy(() => import('./telas/administracao'))
 
 const raiz = createRoot(document.getElementById('root')!)
 const mostrar = (tela: ReactNode): void => raiz.render(<StrictMode>{tela}</StrictMode>)
@@ -54,6 +55,11 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
   /** false quando outra aba pede ou toma a vez, até abrir de novo aqui */
   let comAVez = false
   const sincronizar = (): Promise<void> => sincronizarDossie(nuvem, ponte)
+  const administracao = conta.administrador ? (
+    <Suspense>
+      <Administracao nuvem={nuvem} eu={conta.uid} sincronizar={sincronizar} />
+    </Suspense>
+  ) : undefined
   /** O que não deu para gravar ao perder a vez: fica no aviso até o app abrir de novo aqui. */
   let naoSalvos: string[] = []
   /** Ceder, perder a vez e fechar podem se cruzar: o mesmo texto entra uma vez só. */
@@ -76,7 +82,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
         if (!viva || !comAVez) return
         naoSalvos = []
         naTela = true
-        mostrar(<App />)
+        mostrar(<App administracao={administracao} />)
       } else if (estado.fase === 'outra-aba') mostrarAvisoDeAba()
       else {
         const { perfil } = estado
@@ -143,41 +149,6 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
 
 let app: AppAberto | null = null
 
-/** Provisório: as telas aprovadas na prévia entram na tarefa 7. */
-function AcessoProvisorio({ t }: { t: TelaDeAcesso }) {
-  const botao = 'rounded border border-current px-3 py-1'
-  return (
-    <main className="flex flex-col items-start gap-3 p-8 text-tx">
-      <h1 className="m-0 text-xl">{t.tela}</h1>
-      {t.tela === 'entrar' ? (
-        <>
-          {t.erro && <p role="alert">{t.erro}</p>}
-          <button className={botao} onClick={() => void controle.entrar()}>
-            Entrar com Google
-          </button>
-          {import.meta.env.MODE === 'emulador' &&
-            PESSOAS_DE_TESTE.map((p) => (
-              <button key={p.sub} className={botao} onClick={() => void controle.entrar(p)}>
-                Entrar como {p.nome}
-              </button>
-            ))}
-        </>
-      ) : (
-        <>
-          <p>{t.pessoa.email}</p>
-          <button className={botao} onClick={() => void controle.conferirDeNovo()}>
-            Conferir de novo
-          </button>
-          <button className={botao} onClick={() => void controle.sair()}>
-            Sair
-          </button>
-        </>
-      )}
-      {t.naoSalvos.length > 0 && <textarea readOnly rows={8} value={t.naoSalvos.join('\n\n')} />}
-    </main>
-  )
-}
-
 temaDoSistema()
 const nuvem = await nuvemDoFirebase(CONFIGURACAO_DO_FIREBASE, { emulador: import.meta.env.MODE === 'emulador' })
 const controle = criarControle({
@@ -195,7 +166,7 @@ const controle = criarControle({
   },
   mostrar(t) {
     temaDoSistema()
-    mostrar(<AcessoProvisorio t={t} />)
+    mostrar(<Acesso key={t.tela} t={t} controle={controle} />)
   },
   confirmado: () => void app?.confirmado()
 })

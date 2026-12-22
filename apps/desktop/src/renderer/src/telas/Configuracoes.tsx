@@ -1,6 +1,6 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
 import { MENTORES, NIVEIS_MENTOR, paraIndice, paraOrdemDaTela, regrasDoReforco } from '@pf/core-engine'
-import { Check, FolderOpen } from 'lucide-react'
+import { Check, FolderOpen, LogOut } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { pf } from '../api'
 import { recursos } from '../recursos'
@@ -117,6 +117,38 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
   )
 }
 
+/** Quem entrou, na web. No Windows não há conta. */
+function CartaoConta({ nome, email }: { nome: string; email: string }) {
+  const { avisar } = useEstado()
+  const [saindo, setSaindo] = useState(false)
+  return (
+    <Cartao aria-labelledby="titulo-conta" className="flex flex-col gap-4 p-5">
+      <h2 id="titulo-conta" className="m-0 font-titulo text-base font-bold">
+        Conta
+      </h2>
+      <p className="m-0 [overflow-wrap:anywhere]">
+        <b className="block text-base font-semibold">{nome}</b>
+        <span className="text-mu">{email}</span>
+      </p>
+      <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros ficam neste navegador e voltam quando você entrar com esta conta.</p>
+      <Botao
+        className="self-start"
+        disabled={saindo}
+        onClick={() => {
+          setSaindo(true)
+          // dando certo, o app fecha e esta tela some
+          void pf('contaSair').catch((e: unknown) => {
+            avisar('erro', (e as Error).message)
+            setSaindo(false)
+          })
+        }}
+      >
+        <LogOut size={14} aria-hidden /> Sair
+      </Botao>
+    </Cartao>
+  )
+}
+
 export function Configuracoes() {
   const { config, salvarConfig, avisar, recarregar } = useEstado()
   const [minutos, setMinutos] = useState<number[] | null>(null)
@@ -129,6 +161,7 @@ export function Configuracoes() {
   }, [avisar])
 
   if (!config) return null
+  const { conta } = recursos()
 
   const pasta = async (chave: 'pastaMateriais' | 'pastaBackup' | 'pastaFlashcards' | 'pastaExportacao', titulo: string) => {
     try {
@@ -202,6 +235,9 @@ export function Configuracoes() {
       <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
 
       <div className="grid grid-cols-2 items-start gap-4">
+        {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
+        {conta && <CartaoConta {...conta} />}
+
         {recursos().pastas && (
         <Cartao className="flex flex-col gap-5 p-5">
           <h2 className="m-0 font-titulo text-base font-bold">Pastas</h2>
