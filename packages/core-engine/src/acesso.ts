@@ -16,7 +16,7 @@ export type Consulta =
 export type UltimaConferencia = { em: string; administrador: boolean }
 export type DecisaoDeAcesso = 'abrir' | 'aguardar' | 'bloquear' | 'entrar' | 'pedir-internet'
 
-/** Para qualquer lado: relógio atrasado de propósito não estica o prazo. Data estragada vira NaN, que não cabe em prazo nenhum. */
+/** Para qualquer lado: relógio atrasado além do prazo também não vale (dentro dele, engana: limite aceito no desenho, seção 7). Data estragada vira NaN, que não cabe em prazo nenhum. */
 const distancia = (a: string, b: string): number => Math.abs(Date.parse(a) - Date.parse(b))
 
 /** `ultima` na saída é o que deve ficar guardado; null manda apagar. */

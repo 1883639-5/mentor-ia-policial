@@ -43,7 +43,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['arquivo', 'publicadoEm'])
         && request.resource.data.keys().hasAll(['arquivo', 'publicadoEm'])
         && request.resource.data.arquivo is string
-        && request.resource.data.arquivo.size() <= 921600
+        && request.resource.data.arquivo.toUtf8().size() <= 921600
         && request.resource.data.publicadoEm == request.time;
       allow delete: if admin();
     }

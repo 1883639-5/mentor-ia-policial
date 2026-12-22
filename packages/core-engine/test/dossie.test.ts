@@ -216,7 +216,7 @@ describe('SPEC 6.26 — lista de tópicos para preencher', () => {
       concurso: 'conc-x',
       editalVersao: 'v1',
       instrucao:
-        'Preencha incidencia (alta, media ou baixa) e documento em cada tópico que o material mostrar que cai; pagina e tema são opcionais. Apague da lista os tópicos sem dado. Não mude id, formato, concurso nem editalVersao, e não invente tópicos. Se o material trouxer a quantidade de itens por matéria, acrescente itensPorMateria (um número por id de materias, fechando com a soma de cada bloco) e notaDoPeso, dizendo de onde veio. Responda só com o JSON.',
+        'Preencha incidencia (alta, media ou baixa) e documento em cada tópico que o material mostrar que cai; pagina e tema são opcionais. Não use dois-pontos seguidos de espaço em documento nem em pagina. Apague da lista os tópicos sem dado. Não mude id, formato, concurso nem editalVersao, e não invente tópicos. Se o material trouxer a quantidade de itens por matéria, acrescente itensPorMateria (um número por id de materias, fechando com a soma de cada bloco) e notaDoPeso, dizendo de onde veio. Responda só com o JSON.',
       materias: [
         { id: 'mat-a', nome: 'Matéria A', bloco: 'I', itens: 5 },
         { id: 'mat-b', nome: 'Matéria B', bloco: 'I', itens: 5 },

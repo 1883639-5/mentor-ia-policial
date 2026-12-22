@@ -4,6 +4,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+/** em bytes (UTF-8), como o app mede */
 const LIMITE = 921_600
 
 let ambiente: RulesTestEnvironment
@@ -81,14 +82,20 @@ describe('nina, sem cadastro', () => {
     await assertFails(gravar(como('nina'), 'pessoas/lia', pedido('nina')))
   })
   it('não se torna administradora', () => assertFails(gravar(como('nina'), 'administradores/nina', {})))
+  it('não lê dossiê', () => assertFails(ler(como('nina'), 'dossies/pf-agente')))
 })
 
+// o uid certo, mas sem ser um login do Google com e-mail verificado: nem quem administra passa
 describe.each([
   ['e-mail não verificado', { verificado: false }],
   ['provedor password', { provedor: 'password' as const }]
-])('nina com %s', (_caso, login) => {
-  it('não cria o próprio cadastro', () => assertFails(gravar(como('nina', login), 'pessoas/nina', pedido('nina'))))
-  it('não lê o próprio cadastro', () => assertFails(ler(como('nina', login), 'pessoas/nina')))
+])('com %s', (_caso, login) => {
+  it('nina não cria o próprio cadastro', () => assertFails(gravar(como('nina', login), 'pessoas/nina', pedido('nina'))))
+  it('nina não lê o próprio cadastro', () => assertFails(ler(como('nina', login), 'pessoas/nina')))
+  it('nina não confere se é administradora', () => assertFails(ler(como('nina', login), 'administradores/nina')))
+  it('lia não lê dossiê', () => assertFails(ler(como('lia', login), 'dossies/pf-agente')))
+  it('ana não lista as pessoas', () => assertFails(listar(como('ana', login), 'pessoas')))
+  it('ana não libera', () => assertFails(mudar(como('ana', login), 'pessoas/pia', decisao('liberada'))))
 })
 
 describe('pia, pendente', () => {
@@ -134,6 +141,7 @@ describe('ana, administradora', () => {
   it('pode trocar dossiê', () => assertSucceeds(gravar(como('ana'), 'dossies/pf-agente', dossie('{"versao":2}'))))
   it('pode apagar dossiê', () => assertSucceeds(apagar(como('ana'), 'dossies/pf-agente')))
   it('pode publicar um arquivo do tamanho do limite', () => assertSucceeds(gravar(como('ana'), 'dossies/prf', dossie('x'.repeat(LIMITE)))))
+  it('pode publicar um arquivo acentuado do tamanho do limite', () => assertSucceeds(gravar(como('ana'), 'dossies/prf', dossie('ã'.repeat(LIMITE / 2)))))
 
   describe('com cadastro próprio', () => {
     beforeEach(() =>
@@ -158,7 +166,9 @@ describe('ana, administradora', () => {
     ['sem a data', { arquivo: '{}' }],
     ['com a data do próprio relógio', { ...dossie(), publicadoEm: Timestamp.now() }],
     ['com arquivo que não é texto', dossie({ versao: 1 })],
-    ['com arquivo acima do limite', dossie('x'.repeat(LIMITE + 1))]
+    ['com arquivo acima do limite', dossie('x'.repeat(LIMITE + 1))],
+    // cada "ã" ocupa 2 bytes: menos letras que o limite, mais bytes que ele
+    ['com arquivo acentuado acima do limite', dossie('ã'.repeat(LIMITE / 2 + 1))]
   ])('não publica dossiê %s', (_caso, dados) => assertFails(gravar(como('ana'), 'dossies/prf', dados)))
   it('não publica dossiê com nome de concurso fora do padrão', () => assertFails(gravar(como('ana'), 'dossies/PRF 2026', dossie())))
 })
