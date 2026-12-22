@@ -608,4 +608,6 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; re
 - **Fumaça sem cronograma vencido:** não há canal para criar um cronograma no passado; a fumaça do toque atrasa o relógio do Worker em 10 dias no primeiro carregamento para nascer uma avaliação.
 - **Semanas da Jornada:** viram botões com 44 px de altura; a largura é a que couber.
 - **Cronograma na visão Dia:** não tem a caixa de marcar nem o "Novo estudo" da prévia, que o computador também não tem ali; legenda, cartão da Arena e coruja do desafio somem no celular.
+- **Revisão final:** a fumaça do toque passou a medir também a 360 px e o texto que passa do botão ou do cartão, e não só da tela. Achou, entre outros, os contadores de Editar bateria uns sobre os outros e o texto do Bizu com largura zero no celular. Abaixo de 360 px nada é garantido.
+- **Aviso da trava no toque:** vai para o `body`, acima do card; dentro da tela, a animação de entrada prende o `fixed` e o aviso ficava fora da vista.
 - **Computador sem mudança:** as capturas do app do Windows antes e depois só diferem em horário, avisos na tela, pasta temporária, frase sorteada, intervalo dos cards e posição de rolagem.

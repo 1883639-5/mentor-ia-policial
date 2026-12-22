@@ -1,5 +1,5 @@
 // O botão voltar do aparelho fecha o que está aberto por cima, em vez de sair do app (SPEC 4.18). `criarVoltar` não usa React.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFormato } from './formato-tela'
 
 export type Voltar = {
@@ -55,9 +55,11 @@ export function useVoltar(aberto: boolean, fechar: () => void): void {
   const toque = useFormato() !== 'computador'
   const atual = useRef(fechar)
   atual.current = fechar
+  // o voltar gasta a entrada mesmo quando `fechar` se recusa (gravação que falhou): quem continua aberto pede outra
+  const [vez, setVez] = useState(0)
   useEffect(() => {
     if (!aberto || !toque) return
     daPagina ??= criarVoltar(window)
-    return daPagina.abrir(() => atual.current())
-  }, [aberto, toque])
+    return daPagina.abrir(() => (atual.current(), setVez((v) => v + 1)))
+  }, [aberto, toque, vez])
 }

@@ -111,7 +111,7 @@ export function Foco() {
           {comecou ? (
             <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
           ) : (
-            <div className="grid w-full grid-cols-[1fr_110px] gap-3 text-left">
+            <div className="grid w-full grid-cols-[1fr_110px] gap-3 text-left celular:grid-cols-[minmax(0,1fr)_100px]">
               <label className="flex flex-col gap-1.5 text-xs text-mu">
                 Disciplina
                 <select value={crono.disciplinaId} onChange={(e) => setCrono((c) => ({ ...c, ...trocarMateria(c, e.target.value, reforcos ?? []) }))} className={cx(campoBase, 'font-medium')}>

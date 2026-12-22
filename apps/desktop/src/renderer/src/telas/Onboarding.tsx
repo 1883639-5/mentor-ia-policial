@@ -121,7 +121,7 @@ export function Onboarding() {
   if (etapa === 0) return <EscolhaConcurso passos={etapas.length} aoContinuar={escolher} />
 
   return (
-    <main className="flex h-full flex-col overflow-y-auto fundo-pontos text-tx">
+    <main className="flex h-full flex-col overflow-y-auto fundo-pontos text-tx toque:pt-[env(safe-area-inset-top)] toque:pr-[env(safe-area-inset-right)] toque:pb-[env(safe-area-inset-bottom)] toque:pl-[env(safe-area-inset-left)]">
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-[22px] px-10 py-7 celular:px-3.5 celular:py-4">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">

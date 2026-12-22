@@ -196,7 +196,7 @@ export function Edital() {
       {blocos.map((b) => {
         const ds = disciplinas.filter((d) => d.bloco === b.id)
         return (
-          <Cartao key={b.id} className="flex flex-col px-5 pt-4 pb-2">
+          <Cartao key={b.id} className="flex flex-col px-5 pt-4 pb-2 celular:overflow-x-auto celular:px-3">
             <div className="flex items-baseline justify-between">
               <h2 className="m-0 font-titulo text-base font-bold">Bloco {b.id}</h2>
               <span className="num text-xs text-mu">{b.itens} itens</span>

@@ -72,7 +72,7 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
           {config.nivelMentorProximo ? `Hoje: ${MENTORES[config.nivelMentor].nome}. ${MENTORES[config.nivelMentorProximo].nome} começa em ${dataBR(config.nivelMentorDesde)}.` : 'A troca vale a partir do domingo seguinte.'}
         </span>
       </div>
-      <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4">
+      <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4 celular:gap-2">
         {NIVEIS_MENTOR.map((n) => {
           const on = n === escolhido
           return (
@@ -82,7 +82,7 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
                   <Mentor nivel={n} expressao={EXPRESSAO_DO_NIVEL[n]} corte="corpo" />
                 </span>
               </span>
-              <span className={cx('flex flex-col px-5 py-4', on && 'bg-gold text-sobre-gold')}>
+              <span className={cx('flex flex-col px-5 py-4 celular:px-2', on && 'bg-gold text-sobre-gold')}>
                 <strong className="text-xl leading-tight font-semibold uppercase">{MENTORES[n].nome}</strong>
                 <span className="text-sm">{MENTORES[n].nomeEspecie}</span>
                 <span className={cx('text-sm', !on && 'text-mu')}>{MENTORES[n].tom}</span>

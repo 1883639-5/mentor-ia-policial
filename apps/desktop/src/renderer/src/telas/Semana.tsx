@@ -3,6 +3,7 @@ import { datasEntre, inicioDaSemana, somarDias, type EntradaCal } from '@pf/core
 import { useBrilho } from '../componentes/animacao'
 import { Check, ChevronLeft, ChevronRight, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
+import { createPortal } from 'react-dom'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
 import { chaveLocal } from '../recursos'
@@ -465,9 +466,11 @@ export function Semana() {
             {visao !== 'dia' && (
               <p className="m-0 text-xs text-mu">
                 {toque
-                  ? ciclo
-                    ? 'No ciclo a ordem manda: os dias futuros não mudam de lugar. Toque num card para registrar.'
-                    : 'Toque num card para registrar ou mudar de dia.'
+                  ? celular && visao === 'mes'
+                    ? 'Toque num dia para ver os estudos dele.'
+                    : ciclo
+                      ? 'No ciclo a ordem manda: os dias futuros não mudam de lugar. Toque num card para registrar.'
+                      : 'Toque num card para registrar ou mudar de dia.'
                   : ciclo
                     ? 'No ciclo a ordem manda: os dias futuros não se arrastam. Clique num card para registrar.'
                     : `Arraste um card pendente para outro dia, de hoje até ${diaMes(s.fim)}. Bloco = ${duracaoCurta(s.planejamento?.blocoMin ?? 60)}.`}
@@ -523,14 +526,21 @@ export function Semana() {
         </Cartao>
       )}
 
-      {trava && (
-        <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded border border-al bg-al-bg px-4 py-3 shadow-sombra toque:bottom-[calc(var(--pe)+12px)] celular:inset-x-3 celular:max-w-none celular:translate-x-0">
-          <Lock size={20} className="flex-none text-al-tx" aria-hidden />
-          <p className="m-0 text-sm leading-snug">
-            <strong className="text-al-tx">Trava didática:</strong> {trava.replace(/^Trava didática:\s*/, '')}
-          </p>
-        </div>
-      )}
+      {trava && <AvisoDaTrava texto={trava} />}
     </>
   )
+}
+
+/** No toque vai para o `body` e fica acima do card, que cobre a tela: dentro da tela, a animação de entrada prende o `fixed`. */
+function AvisoDaTrava({ texto }: { texto: string }) {
+  const toque = useFormato() !== 'computador'
+  const aviso = (
+    <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded border border-al bg-al-bg px-4 py-3 shadow-sombra toque:bottom-[calc(var(--pe)+12px)] toque:z-50 celular:inset-x-3 celular:max-w-none celular:translate-x-0">
+      <Lock size={20} className="flex-none text-al-tx" aria-hidden />
+      <p className="m-0 text-sm leading-snug">
+        <strong className="text-al-tx">Trava didática:</strong> {texto.replace(/^Trava didática:\s*/, '')}
+      </p>
+    </div>
+  )
+  return toque ? createPortal(aviso, document.body) : aviso
 }

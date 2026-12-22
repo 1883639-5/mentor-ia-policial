@@ -9,7 +9,7 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
   const [ocupado, setOcupado] = useState(false)
 
   return (
-    <main className="flex h-full overflow-y-auto fundo-pontos text-tx">
+    <main className="flex h-full overflow-y-auto fundo-pontos text-tx toque:pt-[env(safe-area-inset-top)] toque:pr-[env(safe-area-inset-right)] toque:pb-[env(safe-area-inset-bottom)] toque:pl-[env(safe-area-inset-left)]">
       <div className="m-auto flex w-full flex-col items-center gap-[22px] px-8 py-8 celular:px-3.5 celular:py-4">
         <header className="flex flex-col items-center gap-2 text-center">
           <span className="num text-sm text-mu">Passo 1 de {passos}</span>

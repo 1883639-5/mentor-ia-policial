@@ -100,7 +100,7 @@ export function Bizus() {
       <p className="m-0 hidden text-[13px] text-mu toque:block">Para editar, prefira o computador.</p>
       <div className="flex flex-wrap items-center gap-2.5">
         <Filtros materias={materias} valor={filtro} onChange={setFiltro} vazio={['Todas as matérias', 'Todos os assuntos']} />
-        <label className={cx(campoBase, 'flex h-9 min-w-[220px] flex-1 items-center gap-2')}>
+        <label className={cx(campoBase, 'flex h-9 min-w-[220px] flex-1 items-center gap-2 toque:h-11')}>
           <Search size={15} className="text-mu" aria-hidden />
           <input type="search" aria-label="Buscar no texto dos Bizus" placeholder="Buscar no texto dos Bizus" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={200} className="min-w-0 flex-1 border-0 bg-transparent text-[13px] text-tx outline-none" />
         </label>

@@ -285,13 +285,13 @@ O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. D
 - **Cronômetro, Bateria, Simulado, Cards, Painéis e Avaliações:** disposição de toque. O que no computador só aparecia ao passar o mouse vira toque (os números do Padrão de erros e as semanas da Jornada).
 - **Janelas** (bloco, dia, registro) ocupam a tela inteira no celular.
 - **Entrada** (login, aguardando liberação, escolha de concurso, primeiro uso, "Aberto em outro aparelho"): ajustada.
-- **As outras telas** abrem pelo **Mais**, inteiras; o que é largo rola para o lado dentro do próprio quadro. O editor do Bizu não é ajustado, e a lista diz "Para editar, prefira o computador."
+- **As outras telas** abrem pelo **Mais**, inteiras; o que é largo rola para o lado dentro do próprio quadro. O editor do Bizu não é ajustado (no celular, as páginas ficam acima do texto, para dar para ler), e a lista diz "Para editar, prefira o computador."
 
 **Toque**
 - Alvos de 44 px ou mais nas telas ajustadas (na Jornada, cada semana tem 44 px de altura e a largura que couber).
-- A página não rola para o lado; nada depende de passar o mouse ou de arrastar; as indicações de teclado somem.
+- A página não rola para o lado, de 360 px de largura para cima; nada depende de passar o mouse ou de arrastar; as indicações de teclado somem.
 - As bordas do aparelho (entalhe e barra de gestos) são respeitadas, e o texto dos campos tem 16 px, para o iPhone não dar zoom.
-- O **voltar** do aparelho fecha o que está aberto por cima; numa tela, volta para Hoje. No computador o histórico não é mexido.
+- O **voltar** do aparelho fecha o que está aberto por cima; numa tela, volta para Hoje. Se a janela não puder fechar (o Bizu com texto por gravar), ela continua aberta e o voltar seguinte ainda é dela. No computador o histórico não é mexido.
 
 **Entre aparelhos:** um por vez (6.28). Ao esconder o app, ele envia o que falta. O cronômetro conta pela hora do relógio, então a tela apagada não perde tempo; ele fica no aparelho onde começou.
 

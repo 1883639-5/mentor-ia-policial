@@ -1,5 +1,6 @@
 // Medidas das telas de toque (SPEC 4.18). Roda dentro da página (page.evaluate), então não pode usar nada de fora.
 // `sobra`: quanto a tela rola para o lado. `pequenos`: alvos com menos de 44 px. `cortados`: texto além da borda direita.
+// `vazados`: texto que passa do botão, do cartão ou do recipiente que o corta, mesmo sem chegar à borda da tela.
 // `onde`: mede só dentro desses seletores (a barra, o alto, uma janela); sem ele, a tela toda.
 export const medirToque = ({ onde } = {}) => {
   const visivel = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && e.getClientRects().length > 0
@@ -34,5 +35,24 @@ export const medirToque = ({ onde } = {}) => {
     .filter((e) => temTexto(e) && visivel(e) && e.getBoundingClientRect().right > innerWidth + 1 && !rolaDeLado(e))
     .map((e) => `${nome(e)} até ${Math.round(e.getBoundingClientRect().right)}`)
 
-  return { sobra, pequenos, cortados }
+  const vazados = todos('*')
+    .filter((e) => visivel(e) && !e.closest('svg, select, .sr-only'))
+    .flatMap((e) => [...e.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()))
+    .flatMap((n) => {
+      const trecho = document.createRange()
+      trecho.selectNodeContents(n)
+      const linhas = [...trecho.getClientRects()]
+      const [esquerda, direita] = [Math.min(...linhas.map((l) => l.left)), Math.max(...linhas.map((l) => l.right))]
+      for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) {
+        const s = getComputedStyle(p)
+        const c = p.getBoundingClientRect()
+        // reticências, o que rola de lado e o texto só para o leitor de tela (caixa de 1 px) são de propósito
+        if (s.textOverflow === 'ellipsis' || c.width <= 1 || ((s.overflowX === 'auto' || s.overflowX === 'scroll') && p.scrollWidth > p.clientWidth)) return []
+        const temBorda = p.tagName === 'BUTTON' || parseFloat(s.borderRightWidth) > 0 || s.overflowX === 'hidden' || s.overflowX === 'clip'
+        if (temBorda && (direita > c.right + 1 || esquerda < c.left - 1)) return [`"${n.textContent.trim().slice(0, 30)}" passa ${Math.round(Math.max(direita - c.right, c.left - esquerda))} px`]
+      }
+      return []
+    })
+
+  return { sobra, pequenos, cortados, vazados }
 }

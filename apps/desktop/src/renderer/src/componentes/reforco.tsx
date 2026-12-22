@@ -3,6 +3,7 @@ import { REGRAS_REFORCO, diaDaSemana, falaDaBateria, regrasDoReforco } from '@pf
 import { ArrowRight, X } from 'lucide-react'
 import type { FalsoDominio, ReforcoCriado } from '../../../shared/canais'
 import { useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { hojeISO, prazoBR, prazoCurtoBR } from '../formato'
 import { DIAS_LONGOS } from '../itens'
 import { Mentor, useNivelMentor } from './mentor'
@@ -85,6 +86,7 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
 /** Depois de uma bateria que mudou o nível efetivo (SPEC 6.3). Prévia da Fase 3 aprovada. */
 export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; onFechar(): void; onNova(): void }) {
   const { navegar } = useEstado()
+  const toque = useFormato() !== 'computador'
   const rebaixou = fd.tipo === 'rebaixar'
   const acoes = rebaixou
     ? [
@@ -92,7 +94,7 @@ export function AvisoFalsoDominio({ fd, onFechar, onNova }: { fd: FalsoDominio; 
           rotulo: 'Mapeamento',
           chip: 'bg-gold-bg text-gold-tx',
           titulo: fd.mapeamento?.data ? `60 min ${fd.mapeamento.data === hojeISO() ? 'hoje' : `${diaDaSemana(fd.mapeamento.data) >= 5 ? 'no' : 'na'} ${DIAS_LONGOS[diaDaSemana(fd.mapeamento.data)]}`}, Indispensável` : '60 min na bandeja, Indispensável',
-          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : 'O cronograma está cheio: arraste o bloco para o dia que preferir.'
+          detalhe: fd.mapeamento?.data ? 'Se faltou espaço no dia, um bloco da mesma disciplina foi para a bandeja.' : `O cronograma está cheio: ${toque ? 'mova' : 'arraste'} o bloco para o dia que preferir.`
         },
         ...(fd.reforco
           ? [{ rotulo: 'Reforço Intenso', chip: 'bg-al text-sobre-al', titulo: `30 min, até ${prazoCurtoBR(fd.reforco.expiresAt)}`, detalhe: 'Reler o material e fazer questões. Já está no seu cronograma.' }]

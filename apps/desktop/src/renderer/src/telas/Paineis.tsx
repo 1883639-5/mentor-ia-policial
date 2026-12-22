@@ -482,9 +482,9 @@ function QuadroErros({ d }: { d: PainelErros }) {
     <>
       <div className="grid grid-cols-3 gap-3.5 celular:grid-cols-2">
         {cards.map((c) => (
-          <Cartao key={c.rotulo} className="flex flex-col gap-1.5 px-[18px] py-4">
+          <Cartao key={c.rotulo} className="flex flex-col gap-1.5 px-[18px] py-4 celular:px-3">
             <span className="num text-[11px] font-medium text-mu">{c.rotulo}</span>
-            <b className="font-titulo text-lg">{c.titulo}</b>
+            <b className="font-titulo text-lg celular:text-[15px]">{c.titulo}</b>
             <span className="text-[13px] leading-normal text-mu">{c.texto}</span>
           </Cartao>
         ))}

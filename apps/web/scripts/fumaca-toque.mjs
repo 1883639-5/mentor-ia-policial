@@ -46,6 +46,7 @@ try {
     const contexto = await navegador.newContext({ viewport, isMobile: toque, hasTouch: toque, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
     vigiarRede(contexto)
     if (atrasado) await contexto.route(`**/assets/${worker}`, atrasarWorker)
+    contexto.setDefaultTimeout(10_000) // o que não aparece em 10 s não aparece mais: a falha se vê cedo
     const page = await contexto.newPage()
     vigiar(page)
     await page.goto(base)
@@ -178,15 +179,44 @@ try {
     })
   }
 
+  /** Troca a resposta de um canal, para provar o que a tela faz quando a gravação é recusada. */
+  const responder = (page, canal, resposta) =>
+    page.evaluate(([c, r]) => {
+      window.__pf ??= window.pf
+      window.pf = Object.assign(Object.create(window.__pf), { [c]: async () => r })
+    }, [canal, resposta])
+  const devolverPf = (page) => page.evaluate(() => void (window.pf = window.__pf))
+
+  /** O que não cabe ou é pequeno demais. No celular, também a 360 px, a largura de muito Android. */
+  async function defeitos(page) {
+    const ver = async (onde) => {
+      const { sobra, pequenos, cortados, vazados } = await page.evaluate(medirToque)
+      return [
+        sobra > 0 && `${onde}rola ${sobra} px para o lado`,
+        pequenos.length && `${onde}alvos pequenos: ${pequenos.slice(0, 6).join('; ')}`,
+        cortados.length && `${onde}cortados: ${cortados.slice(0, 6).join('; ')}`,
+        vazados.length && `${onde}vazam: ${vazados.slice(0, 6).join('; ')}`
+      ].filter(Boolean)
+    }
+    const ruins = await ver('')
+    const tamanho = page.viewportSize()
+    if (tamanho.width >= 640) return ruins
+    await page.setViewportSize({ width: 360, height: 640 })
+    await page.waitForTimeout(250)
+    ruins.push(...(await ver('a 360 px, ')))
+    await page.setViewportSize(tamanho)
+    await page.waitForTimeout(150)
+    return ruins
+  }
+
   /** Janela por cima: a tela inteira no celular, sem alvo pequeno nem texto cortado. */
   async function telaCheia(page, janela, nome) {
     await page.waitForTimeout(450) // a janela entra animada
     const caixa = await janela.boundingBox()
     const { width, height } = page.viewportSize()
     afirmar(Math.abs(caixa.width - width) < 1 && Math.abs(caixa.height - height) < 1, `${nome}: a janela mede ${caixa.width}×${caixa.height}, e a tela ${width}×${height}`)
-    const { pequenos, cortados, sobra } = await page.evaluate(medirToque)
-    afirmar(pequenos.length === 0, `${nome}: alvos pequenos: ${pequenos.join('; ')}`)
-    afirmar(cortados.length === 0 && sobra <= 0, `${nome}: cortado (sobra ${sobra}): ${cortados.join('; ')}`)
+    const ruins = await defeitos(page)
+    afirmar(ruins.length === 0, `${nome}: ${ruins.join(' | ')}`)
     await foto(page, `janela-${nome}`)
   }
   const visao = (page, nome) => page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: nome, exact: true }).tap()
@@ -195,7 +225,7 @@ try {
   /** As medidas das telas ajustadas: sem rolar para o lado, alvos de 44 px, nada cortado e contraste nos quatro temas. */
   async function medir(page, nome) {
     await page.waitForTimeout(450) // a tela entra animada
-    const { sobra, pequenos, cortados } = await page.evaluate(medirToque)
+    const ruins = await defeitos(page)
     const antes = await page.evaluate(() => ({ ...document.documentElement.dataset }))
     const fracos = []
     for (const a of QUATRO) {
@@ -214,12 +244,7 @@ try {
       if (v.cor) document.documentElement.dataset.cor = v.cor
       else delete document.documentElement.dataset.cor
     }, antes)
-    const ruins = [
-      sobra > 0 && `rola ${sobra} px para o lado`,
-      pequenos.length && `alvos pequenos: ${pequenos.join('; ')}`,
-      cortados.length && `cortados: ${cortados.join('; ')}`,
-      fracos.length && `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`
-    ].filter(Boolean)
+    if (fracos.length) ruins.push(`contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
     afirmar(ruins.length === 0, `${nome}: ${ruins.join(' | ')}`)
   }
   /** Amanhã no fuso do app, como o campo de data pede (AAAA-MM-DD). */
@@ -354,6 +379,28 @@ try {
       await page.getByRole('button', { name: `Abrir o card: ${nomeDoCard}` }).first().waitFor({ timeout: 10_000 })
       await medir(page, `cronograma amanhã ${nome}`)
     })
+
+    await parada(`${nome}: a mudança de dia recusada pela trava se lê por cima do card`, async () => {
+      await page.getByRole('button', { name: /^Abrir o card:/ }).last().tap()
+      const card = page.getByRole(deitado ? 'complementary' : 'dialog', { name: /^Card:/ })
+      const data = card.locator('input[type=date]')
+      await data.waitFor()
+      await responder(page, 'itemMover', { ok: true, valor: { ok: false, mensagem: 'Trava didática: estude antes o assunto anterior.' } })
+      const depois = await page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now() + 2 * 86_400_000))
+      await data.fill(depois)
+      await card.getByRole('button', { name: /^Mover .* para / }).tap()
+      const recusa = page.getByRole('alert').filter({ hasText: 'estude antes o assunto anterior' })
+      await recusa.waitFor()
+      const [aVista, caixa] = await recusa.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        return [r.top >= 0 && r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), JSON.stringify(r)]
+      })
+      await foto(page, `trava ${nome}`)
+      await devolverPf(page)
+      await page.goBack()
+      await card.waitFor({ state: 'detached', timeout: 5_000 })
+      afirmar(aVista, `o aviso da trava está fora da tela ou atrás do card: ${caixa}`)
+    })
   }
 
   for (const { nome, formato: f, page, viewport } of paginas) {
@@ -392,6 +439,8 @@ try {
       await bloco.getByRole('button', { name: 'Concluir bloco' }).tap()
       await aviso('registrados')
       await page.evaluate(() => (Date.now = window.__agora))
+      await bloco.getByText('Alvo (min)').waitFor() // sem bloco, a matéria e o alvo se escolhem ali
+      await medir(page, `cronometro livre ${nome}`)
     })
 
     await parada(`${nome}: a bateria mostra o resultado antes de salvar, salva no fim e aparece no Histórico`, async () => {
@@ -417,6 +466,42 @@ try {
       await deHoje.getByText('Certo ou Errado').first().waitFor({ timeout: 10_000 })
       await irPara(page, 'Histórico')
       await page.locator('main').getByText(/C 22 · E 5 · B 3/).first().waitFor({ timeout: 10_000 })
+    })
+
+    await parada(`${nome}: a janela de editar a bateria cabe na tela`, async () => {
+      await page.getByRole('group', { name: 'Tipo de registro' }).getByRole('button', { name: 'Baterias' }).tap()
+      await page.locator('main').getByRole('button', { name: /^Editar/ }).first().tap()
+      const janela = page.getByRole('dialog', { name: 'Editar bateria' })
+      await janela.waitFor()
+      const tecla = await janela.getByText('Ctrl Enter').isVisible()
+      try {
+        await medir(page, `editar bateria ${nome}`)
+      } finally {
+        await page.goBack()
+        await janela.waitFor({ state: 'detached', timeout: 5_000 })
+      }
+      afirmar(!tecla, 'há dica de tecla numa tela de toque')
+    })
+
+    await parada(`${nome}: o aviso de falso domínio não manda arrastar`, async () => {
+      await registrar(page, 'Bateria de questões')
+      await page.locator('#campo-C').fill('4')
+      await page.evaluate(() => {
+        window.__pf ??= window.pf
+        const falsoDominio = { tipo: 'rebaixar', de: 4, para: 3, sessoes: [], motivo: 'Três baterias abaixo da régua.', limite: 0.7, disciplinaId: 'x', disciplina: 'Português', mapeamento: { id: 'x', data: null } }
+        const bateriaRegistrar = async (e) => {
+          const r = await window.__pf.bateriaRegistrar(e)
+          return r.ok ? { ...r, valor: { ...r.valor, falsoDominio } } : r
+        }
+        window.pf = Object.assign(Object.create(window.__pf), { bateriaRegistrar })
+      })
+      await page.getByRole('button', { name: 'Salvar bateria' }).tap()
+      const falso = page.getByRole('status', { name: 'Falso domínio' })
+      await falso.waitFor({ timeout: 10_000 })
+      await devolverPf(page)
+      const texto = await falso.innerText()
+      await medir(page, `falso dominio ${nome}`)
+      afirmar(!/arraste/i.test(texto), 'o aviso manda arrastar numa tela de toque')
     })
 
     await parada(`${nome}: o tempo de estudo se lança por Registrar`, async () => {
@@ -531,7 +616,7 @@ try {
     })
   }
 
-  // as outras telas, o mínimo: nada cortado nem a tela rolando para o lado (tabela larga rola dentro do cartão)
+  // as outras telas, o mínimo: nada cortado, a tela sem rolar para o lado (tabela larga rola dentro do cartão), alvos de 44 px e nenhuma dica de tecla
   const OUTRAS = ['Caderno de erros', 'Histórico', 'Conquistas', 'Seu perfil', 'Bizus', 'Edital', 'Concurso', 'Configurações', 'Ajuda', 'Atualizações', 'Administração']
   for (const { nome, page } of paginas) {
     await parada(`${nome}: as outras telas abrem inteiras`, async () => {
@@ -540,8 +625,9 @@ try {
         await irPara(page, tela)
         await page.locator('main').getByRole('heading').first().waitFor()
         await page.waitForTimeout(700) // os dados chegam e a tela entra animada
-        const { sobra, cortados } = await page.evaluate(medirToque)
-        if (sobra > 0 || cortados.length) ruins.push(`${tela}: sobra ${sobra}; ${cortados.slice(0, 4).join('; ')}`)
+        const daTela = await defeitos(page)
+        if (await page.locator('main kbd').filter({ visible: true }).count()) daTela.push('há dica de tecla')
+        if (daTela.length) ruins.push(`${tela}: ${daTela.join(' | ')}`)
         await foto(page, `outra ${tela} ${nome}`)
         const janela = page.viewportSize()
         await page.setViewportSize({ width: janela.width, height: 2200 })
@@ -553,10 +639,51 @@ try {
     })
   }
 
+  await parada('celular: com a gravação recusada, o voltar não fecha o Bizu nem perde o texto', async () => {
+    const { page } = paginas[0]
+    const { disciplinas } = await pf(page, 'editalLer')
+    const topico = (await pf(page, 'editalProgresso')).find((d) => d.id === disciplinas[0].id).topicos[0]
+    const { id } = await pf(page, 'bizuPaginaCriar', topico.id, { titulo: 'Página de teste' })
+    await irPara(page, 'Hoje')
+    await irPara(page, 'Bizus')
+    await page.getByRole('button', { name: `Abrir o Bizu de ${topico.titulo}`, exact: true }).tap()
+    const texto = page.getByRole('textbox', { name: 'Texto da página' })
+    await texto.waitFor()
+    await foto(page, 'bizu aberto celular')
+    for (const height of [844, 640]) {
+      await page.setViewportSize({ width: 360, height })
+      const folha = await texto.evaluate((e) => {
+        const [t, v] = [e.getBoundingClientRect(), e.closest('.overflow-y-auto').getBoundingClientRect()]
+        return { largura: t.width, altura: v.height }
+      })
+      afirmar(folha.largura >= 300 && folha.altura >= 150, `numa tela de 360 × ${height}, o texto do Bizu tem ${Math.round(folha.largura)} × ${Math.round(folha.altura)} px`)
+      const x = await page.getByRole('dialog', { name: 'Bizu' }).getByRole('button', { name: 'Fechar', exact: true }).boundingBox()
+      afirmar(x.x >= 0 && x.x + x.width <= 360 && x.y >= 0, `Fechar fora da tela: ${JSON.stringify(x)}`)
+    }
+    await page.setViewportSize(paginas[0].viewport)
+    await responder(page, 'bizuPaginaSalvar', { ok: false, erro: 'sem espaço' })
+    await texto.pressSequentially('Texto que não pode sumir')
+    const aviso = page.getByText('Se fechar agora, o que você escreveu por último se perde.')
+    for (const vez of ['primeiro', 'segundo', 'terceiro']) {
+      await page.goBack()
+      await page.waitForTimeout(500)
+      afirmar((await texto.count()) === 1 && (await aviso.isVisible()), `o ${vez} voltar fechou o Bizu com o texto por gravar`)
+    }
+    await page.getByRole('button', { name: 'Voltar ao texto' }).tap()
+    await devolverPf(page)
+    await page.goBack()
+    await texto.waitFor({ state: 'detached', timeout: 5_000 })
+    await titulo(page, 'Bizus')
+    afirmar(JSON.stringify((await pf(page, 'bizuAbrir', topico.id)).paginas).includes('Texto que não pode sumir'), `a página ${id} não guardou o texto`)
+    await page.goBack()
+    await titulo(page, 'Ordem do dia')
+  })
+
   await parada('celular: no Mês, tocar num dia o abre', async () => {
     const { page } = paginas[0]
     await irPara(page, 'Cronograma')
     await visao(page, 'Mês')
+    await page.locator('main').getByText('Toque num dia para ver os estudos dele.').waitFor({ timeout: 5_000 })
     await page.locator('.cal-mes .cal-ponto').first().waitFor({ timeout: 10_000 })
     afirmar((await page.locator('.cal-mes .cal-ent').count()) === 0, 'o mês do celular mostra os nomes, não os pontos')
     await page.locator('.cal-mes').getByRole('button', { name: /^Abrir o dia/ }).nth(20).tap()
@@ -578,6 +705,28 @@ try {
   const [ana, bruno] = PESSOAS_DE_TESTE
   await semear([ana])
 
+  /** Com as bordas de um iPhone (entalhe em cima, barra do sistema embaixo), nada da tela de entrada fica debaixo delas. */
+  async function respeitaBordas(page, nome) {
+    const [antes, cdp] = [page.viewportSize(), await page.context().newCDPSession(page)]
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34 } })
+    await page.setViewportSize({ width: antes.width, height: 300 }) // baixa, para a tela sempre rolar
+    await page.waitForTimeout(300)
+    const { alto, pe } = await page.evaluate(() => {
+      const main = document.querySelector('main')
+      const caixas = () => [...main.querySelectorAll('h1, p, span, button, a, label, img')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1)
+      main.scrollTop = 0
+      const alto = Math.min(...caixas().map((r) => r.top))
+      main.scrollTop = main.scrollHeight
+      const pe = innerHeight - Math.max(...caixas().map((r) => r.bottom))
+      main.scrollTop = 0
+      return { alto, pe }
+    })
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} })
+    await cdp.detach()
+    await page.setViewportSize(antes)
+    afirmar(alto >= 47 && pe >= 34, `${nome}: o conteúdo entra nas bordas do aparelho (${Math.round(alto)} px no alto, ${Math.round(pe)} no pé)`)
+  }
+
   await parada('celular: entrar, aguardar, escolher o concurso, os três passos e "aberto em outro aparelho"', async () => {
     const { viewport } = APARELHOS[0]
     const page = await abrirNavegador(viewport, true, false)
@@ -585,6 +734,7 @@ try {
     const pergunta = (nome) => page.getByRole('heading', { name: nome }).waitFor({ timeout: 30_000 })
     await botao(`Entrar como ${bruno.nome}`).waitFor({ timeout: 30_000 })
     await medir(page, 'entrar celular')
+    await respeitaBordas(page, 'entrar')
     await botao(`Entrar como ${bruno.nome}`).tap()
     await pergunta('Aguardando liberação')
     await medir(page, 'aguardando celular')
@@ -595,10 +745,12 @@ try {
     await botao('Conferir de novo').tap()
     await page.getByText(/Passo 1 de 3/).waitFor({ timeout: 30_000 })
     await medir(page, 'escolha do concurso celular')
+    await respeitaBordas(page, 'escolha do concurso')
     await botao('Continuar').tap()
     const etapa = (n) => page.getByRole('list', { name: 'Etapas' }).locator('[aria-current=step]').filter({ hasText: n }).waitFor({ timeout: 30_000 })
     await etapa('Diagnóstico')
     await medir(page, 'primeiro uso passo 2 celular')
+    await respeitaBordas(page, 'primeiro uso')
     for (const grupo of await page.getByRole('radiogroup').all()) await grupo.getByRole('radio').nth(1).tap()
     await botao(/^Continuar:/).tap()
     await etapa('Régua')

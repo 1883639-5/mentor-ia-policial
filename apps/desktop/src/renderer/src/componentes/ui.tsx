@@ -63,7 +63,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onChange }
               type="button"
               aria-pressed={on}
               onClick={() => onChange(o.v)}
-              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1 celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
+              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-auto celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
             >
               {o.r}
             </button>
