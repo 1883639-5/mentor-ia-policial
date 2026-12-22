@@ -17,7 +17,8 @@ export const medirToque = ({ onde } = {}) => {
   const pequenos = todos('button, a[href], input:not([type=hidden]), select, textarea, [role=button]')
     .filter((e) => visivel(e) && !noTexto(e))
     .map((e) => ({ e, r: (e.closest('label') ?? e).getBoundingClientRect() }))
-    .filter(({ r }) => r.width < 43.5 || r.height < 43.5)
+    // `data-alvo-estreito`: a semana da Jornada, um alvo alto e fino de propósito; só a altura conta
+    .filter(({ e, r }) => (r.width < 43.5 && !e.hasAttribute('data-alvo-estreito')) || r.height < 43.5)
     .map(({ e, r }) => `${nome(e)} ${Math.round(r.width)}×${Math.round(r.height)}`)
 
   /** Um recipiente que rola de lado por si (tabela larga, faixa de abas): o que passa dele se alcança rolando. A tela e a janela não contam. */

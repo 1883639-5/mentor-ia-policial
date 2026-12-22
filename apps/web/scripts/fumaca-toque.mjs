@@ -1,7 +1,8 @@
 // Fumaça do toque (SPEC 4.18 e 11): o app no celular e no tablet, simulados, com toque, num Chrome (ou Edge, com CANAL=msedge).
 // Roda dentro de `firebase emulators:exec` (`pnpm --filter @pf/web fumaca:toque`). Capturas em docs/design/capturas/toque/.
 import { chromium } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
@@ -22,6 +23,21 @@ const APARELHOS = [
 await construirEmulador()
 await semear(PESSOAS_DE_TESTE)
 
+// Quem grava as datas é o worker. Para nascer uma avaliação, o primeiro cronograma tem de ter começado há dez
+// dias: só no primeiro carregamento o worker recebe o relógio atrasado (a mesma função da fumaça do Windows).
+const { deslocarRelogio } = createRequire(import.meta.url)('../../desktop/scripts/relogio-fumaca.cjs')
+const assets = join(raiz, 'dist-emulador', 'assets')
+const worker = readdirSync(assets)
+  .filter((f) => f.endsWith('.js'))
+  .map((f) => readFileSync(join(assets, f), 'utf8').match(/new Worker\(new URL\([`'"]\/assets\/([^`'"]+)/)?.[1])
+  .find(Boolean)
+if (!worker) throw new Error('não achei o arquivo do worker no pacote')
+const DESVIO = -10 * 86_400_000
+const atrasarWorker = async (rota) => {
+  const resposta = await rota.fetch()
+  await rota.fulfill({ response: resposta, body: `;(${deslocarRelogio})(${DESVIO});\n${await resposta.text()}` })
+}
+
 const servidor = await servir()
 try {
   const navegador = await chromium.launch({ channel: canal })
@@ -29,6 +45,7 @@ try {
   async function abrirNavegador(viewport, toque) {
     const contexto = await navegador.newContext({ viewport, isMobile: toque, hasTouch: toque, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
     vigiarRede(contexto)
+    if (toque) await contexto.route(`**/assets/${worker}`, atrasarWorker)
     const page = await contexto.newPage()
     vigiar(page)
     await page.goto(base)
@@ -48,7 +65,14 @@ try {
       paginas.push({ ...a, page })
       await page.getByRole('button', { name: `Entrar como ${a.pessoa}` }).click({ timeout: 30_000 })
       const disciplinas = await concluirComeco(page)
-      await pf(page, 'planejamentoCriar', { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 })
+      const plano = { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 }
+      await pf(page, 'planejamentoCriar', plano) // com o worker dez dias atrás
+      await page.context().unroute(`**/assets/${worker}`)
+      await page.reload()
+      await esperarApp(page)
+      await pf(page, 'tempoRegistrar', { disciplinaId: disciplinas[0].id, duracaoMin: 90, iniciadaEm: new Date(Date.now() - 5 * 86_400_000).toISOString(), tipo: 'teoria' })
+      await pf(page, 'planejamentoCriar', plano) // fecha o primeiro, e o Coruja o avalia
+      afirmar((await pf(page, 'avaliacaoListar')).length === 1, 'a avaliação do cronograma fechado não nasceu')
       await page.reload()
       await esperarApp(page)
       afirmar((await formato(page)) === a.formato, `formato: ${await formato(page)}`)
@@ -435,6 +459,75 @@ try {
       }
       afirmar((await page.getByRole('dialog').count()) === 0, 'a conquista não fecha pelo voltar')
       await page.locator('main').getByText(rotulo, { exact: true }).waitFor({ timeout: 10_000 })
+    })
+  }
+
+  for (const { nome, formato: f, page, viewport } of paginas) {
+    await parada(`${nome}: um card se cria, se revisa com as notas no pé, e vem o próximo`, async () => {
+      await irPara(page, f === 'celular' ? 'Arena de flashcards' : 'Cards')
+      await titulo(page, 'Revisão do dia')
+      const modo = page.getByRole('group', { name: 'Modo da Arena' })
+      await modo.getByRole('button', { name: 'Cards' }).tap()
+      const novo = page.getByRole('region', { name: 'Novo card' })
+      await novo.getByRole('button', { name: 'Pergunta e resposta' }).tap()
+      await novo.locator('textarea').nth(0).fill(`Pergunta do ${nome}`)
+      await novo.locator('textarea').nth(1).fill('Resposta do card')
+      await medir(page, `cards ${nome}`)
+      await novo.getByRole('button', { name: 'Salvar card' }).tap()
+      await page.locator('main').getByText(`Pergunta do ${nome}`).first().waitFor({ timeout: 10_000 })
+
+      await modo.getByRole('button', { name: 'Revisar' }).tap()
+      const card = page.getByRole('region', { name: 'Card atual' })
+      const frente = card.locator('p').first()
+      await frente.waitFor({ timeout: 10_000 })
+      const antes = await frente.innerText()
+      afirmar((await page.locator('main kbd').filter({ visible: true }).count()) === 0, 'há dica de tecla numa tela de toque')
+      afirmar(!(await page.locator('main').getByRole('heading', { name: 'Teclado' }).isVisible()), 'o quadro Teclado aparece numa tela de toque')
+      await medir(page, `arena ${nome}`)
+      await card.getByRole('button', { name: /^Mostrar resposta/ }).tap()
+      const notas = card.getByRole('group', { name: 'Notas' })
+      await notas.waitFor()
+      await medir(page, `arena resposta ${nome}`)
+      const caixas = await Promise.all((await notas.getByRole('button').all()).map((b) => b.boundingBox()))
+      afirmar(caixas.length === 4, `${caixas.length} notas`)
+      const limite = f === 'celular' ? (await nav(page).boundingBox()).y : viewport.height
+      afirmar(caixas.every((c) => c.y >= 0 && c.y + c.height <= limite + 0.5), `notas fora do pé da tela: ${JSON.stringify(caixas)}`)
+      if (f === 'celular') afirmar(Math.abs(caixas[0].y - caixas[1].y) < 1 && caixas[2].y > caixas[0].y, 'as notas não estão em duas colunas')
+      const fila = await page.locator('main').getByRole('heading', { name: 'Fila de hoje' }).boundingBox()
+      if (f === 'celular') afirmar(fila.y > (await card.boundingBox()).y, 'a fila não está depois do card')
+      await notas.getByRole('button', { name: /Fácil/ }).tap()
+      await page.waitForFunction((t) => document.querySelector('[aria-label="Card atual"] p')?.textContent !== t, antes, { timeout: 10_000 })
+    })
+
+    await parada(`${nome}: os Painéis trocam de aba sem rolar a tela, e o que estava na dica se lê com um toque`, async () => {
+      await irPara(page, 'Painéis')
+      const abas = page.getByRole('navigation', { name: 'Painéis' })
+      for (const aba of ['Benchmark', 'Desempenho', 'Padrão de Erros', 'Jornada', 'Favoritas', 'Avaliações']) {
+        await abas.getByRole('button', { name: aba, exact: true }).tap()
+        await titulo(page, aba)
+        await page.waitForTimeout(700) // a faixa rola até a aba aberta
+        const caixa = await abas.getByRole('button', { name: aba, exact: true }).boundingBox()
+        afirmar(caixa.x >= 0 && caixa.x + caixa.width <= viewport.width + 0.5, `a aba ${aba} ficou fora da vista: ${JSON.stringify(caixa)}`)
+        await medir(page, `painel ${aba} ${nome}`)
+        if (aba === 'Padrão de Erros') {
+          await page.locator('main').getByRole('button', { name: /erros? de .+ em / }).first().tap()
+          await page.locator('main [aria-live=polite]').filter({ hasText: /erros? de .+ em / }).waitFor({ timeout: 5_000 })
+        }
+        if (aba === 'Jornada') {
+          const semana = page.locator('main').getByRole('button', { name: /^Semana de / }).last()
+          afirmar((await semana.boundingBox()).height >= 43.5, 'a coluna da semana tem menos de 44 px')
+          await semana.tap()
+          await page.locator('main [aria-live=polite]').filter({ hasText: /\d\d\/\d\d.*min/ }).waitFor({ timeout: 5_000 })
+        }
+      }
+    })
+
+    await parada(`${nome}: a avaliação abre em uma coluna`, async () => {
+      await irPara(page, 'Painéis')
+      await page.getByRole('navigation', { name: 'Painéis' }).getByRole('button', { name: 'Avaliações', exact: true }).tap()
+      await page.locator('main button').filter({ hasText: /cumpridos|primeira avaliação/ }).first().tap()
+      await titulo(page, 'Avaliação do cronograma')
+      await medir(page, `avaliacao ${nome}`)
     })
   }
 

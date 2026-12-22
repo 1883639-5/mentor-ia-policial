@@ -2,7 +2,7 @@
 // Gráficos em SVG puro, só com os tokens de tema (prévia da Fase 4 aprovada).
 import { NOMES_CAUSAS, formatarNumero, type Causa, type Formato } from '@pf/core-engine'
 import { Star } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErros, PainelJornada, PainelTipos, PeriodoTipos } from '../../../shared/canais'
 import { pf } from '../api'
 import { Modal } from '../componentes/modal'
@@ -11,6 +11,7 @@ import { useEstado, type AbaPaineis as Aba } from '../estado'
 import { HistoricoAvaliacoes } from './Avaliacao'
 import { useContador } from '../componentes/animacao'
 import { dataBR, horas } from '../formato'
+import { useFormato } from '../formato-tela'
 import { usePerfis } from '../perfil'
 import { nomeDoBloco } from '../textos'
 
@@ -44,19 +45,24 @@ function useCarregar<T>(buscar: () => Promise<T>): { dados: T | null; recarregar
 export function Paineis() {
   const { abaPaineis: aba, setAbaPaineis: setAba } = useEstado()
   const atual = ABAS.find((a) => a.id === aba)!
+  const toque = useFormato() !== 'computador'
+  const faixa = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (toque) faixa.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [aba, toque])
   return (
     <>
       <Titulo
         sub={atual.sub}
         acao={
-          <nav aria-label="Painéis" className="flex flex-wrap rounded-lg border border-bd bg-sf p-[3px]">
+          <nav ref={faixa} aria-label="Painéis" className="flex flex-wrap rounded-lg border border-bd bg-sf p-[3px] toque:w-full toque:min-w-0 toque:flex-nowrap toque:overflow-x-auto">
             {ABAS.map((a) => (
               <button
                 key={a.id}
                 type="button"
                 aria-current={a.id === aba ? 'page' : undefined}
                 onClick={() => setAba(a.id)}
-                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold', a.id === aba ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold toque:shrink-0', a.id === aba ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {a.nome}
               </button>
@@ -91,8 +97,8 @@ function Benchmark() {
   const me = projecao.formato === 'me'
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] gap-[18px]">
-        <Cartao aria-labelledby="h-proj" className="flex flex-col gap-[18px] p-6">
+      <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)] gap-[18px] toque:max-[999px]:grid-cols-1">
+        <Cartao aria-labelledby="h-proj" className="flex flex-col gap-[18px] p-6 celular:p-4">
           <h2 id="h-proj" className="m-0 font-titulo text-[15px] font-bold">
             Nota projetada
           </h2>
@@ -154,7 +160,7 @@ function Benchmark() {
           </p>
         </Cartao>
 
-        <Cartao aria-labelledby="h-pront" className="flex flex-col gap-4 p-6">
+        <Cartao aria-labelledby="h-pront" className="flex flex-col gap-4 p-6 celular:p-4">
           <h2 id="h-pront" className="m-0 font-titulo text-[15px] font-bold">
             Prontidão
           </h2>
@@ -337,7 +343,7 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
           <table className="w-full min-w-[640px] border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs tracking-[0.5px] text-mu">
-                <th scope="col" className="border-b border-bd px-5 py-2 font-semibold">Disciplina</th>
+                <th scope="col" className="border-b border-bd px-5 py-2 font-semibold toque:sticky toque:left-0 toque:z-10 toque:bg-sf celular:px-3">Disciplina</th>
                 <th scope="col" className="w-2/5 border-b border-bd px-3 py-2 font-semibold">{me ? 'Acerto' : 'Acerto líquido'}</th>
                 <th scope="col" className="border-b border-bd px-3 py-2 text-right font-semibold">Variação</th>
                 <th scope="col" className="border-b border-bd px-5 py-2 text-right font-semibold">Questões</th>
@@ -346,7 +352,7 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
             <tbody>
               {dados.disciplinas.map((d) => (
                 <tr key={d.id}>
-                  <td className="border-b border-bd px-5 py-[7px]">
+                  <td className="border-b border-bd px-5 py-[7px] toque:sticky toque:left-0 toque:z-10 toque:bg-sf celular:w-[140px] celular:min-w-[140px] celular:px-3">
                     {d.nome} <span className="text-xs text-mu">· Bloco {d.bloco}</span>
                   </td>
                   <td className="border-b border-bd px-3 py-[7px]">
@@ -372,12 +378,15 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
 }
 
 function GraficoSemanal({ d }: { d: PainelDesempenho }) {
+  // no celular o gráfico é desenhado mais estreito: esticado de 880 para 330 px, a letra ficaria ilegível
+  const celular = useFormato() === 'celular'
   const valores = d.semanas.flatMap((s) => Object.values(s.blocos))
   if (valores.length === 0) return <p className="m-0 py-10 text-center text-sm text-mu">Sem baterias nem simulados nas últimas 8 semanas.</p>
   const alto = Math.max(0.8, Math.ceil(Math.max(...valores) * 5) / 5)
   const baixo = Math.min(0, Math.floor(Math.min(...valores) * 5) / 5)
-  const X0 = 50
-  const X1 = 750
+  const largura = celular ? 360 : 880
+  const X0 = celular ? 36 : 50
+  const X1 = celular ? 296 : 750
   const Y0 = 8
   const Y1 = 200
   const x = (i: number) => X0 + (i * (X1 - X0)) / Math.max(1, d.semanas.length - 1)
@@ -405,7 +414,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
     .filter(Boolean)
     .join(', ')
   return (
-    <svg viewBox="0 0 880 230" width="100%" role="img" aria-label={`${d.formato === 'me' ? 'Acerto' : 'Acerto líquido'} semanal: ${resumo}`} className="block max-h-[260px]">
+    <svg viewBox={`0 0 ${largura} 230`} width="100%" role="img" aria-label={`${d.formato === 'me' ? 'Acerto' : 'Acerto líquido'} semanal: ${resumo}`} className="block max-h-[260px]">
       <g className="num" fontSize="11" style={{ fill: 'var(--mu)' }}>
         {marcas.map((m) => (
           <g key={m}>
@@ -415,11 +424,14 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
             </text>
           </g>
         ))}
-        {d.semanas.map((s, i) => (
-          <text key={s.inicio} x={x(i)} y={222} textAnchor="middle">
-            {rotulo[i]}
-          </text>
-        ))}
+        {d.semanas.map((s, i) =>
+          // no celular, uma data sim, outra não (a última sempre)
+          celular && (d.semanas.length - 1 - i) % 2 ? null : (
+            <text key={s.inicio} x={x(i)} y={222} textAnchor="middle">
+              {rotulo[i]}
+            </text>
+          )
+        )}
       </g>
       {BLOCOS.map((b) => {
         const pts = d.semanas.map((s, i) => (s.blocos[b.id] === undefined ? null : ([x(i), y(s.blocos[b.id]!)] as const)))
@@ -434,7 +446,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
             {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} pathLength={1} className="an-linha" points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
             {pts.map((p, i) => (p ? <circle key={i} className="an-ponto" cx={p[0]} cy={p[1]} r="3.5" style={{ fill: b.cor, ['--atraso' as string]: '600ms' }} /> : null))}
             {ultimo && (
-              <text className="an-ponto" style={{ fill: 'var(--tx)', ['--atraso' as string]: '600ms' }} x={Math.min(ultimo[0] + 12, 800)} y={(rotuloY.get(b.id) ?? ultimo[1]) + 4} fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600">
+              <text className="an-ponto" style={{ fill: 'var(--tx)', ['--atraso' as string]: '600ms' }} x={Math.min(ultimo[0] + (celular ? 8 : 12), largura - (celular ? 50 : 80))} y={(rotuloY.get(b.id) ?? ultimo[1]) + 4} fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600">
                 Bloco {b.id}
               </text>
             )}
@@ -455,6 +467,9 @@ function Erros() {
 }
 
 function QuadroErros({ d }: { d: PainelErros }) {
+  const toque = useFormato() !== 'computador'
+  // no toque não há dica: o número vira botão, e o texto aparece embaixo do quadro
+  const [lido, setLido] = useState<string | null>(null)
   const { destaques: x } = d
   const max = Math.max(...d.linhas.flatMap((l) => Object.values(l.causas) as number[]))
   const nome = (c: Causa) => NOMES_CAUSAS[c]
@@ -465,7 +480,7 @@ function QuadroErros({ d }: { d: PainelErros }) {
   ].filter(Boolean) as { rotulo: string; titulo: string; texto: string }[]
   return (
     <>
-      <div className="grid grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-3 gap-3.5 celular:grid-cols-2">
         {cards.map((c) => (
           <Cartao key={c.rotulo} className="flex flex-col gap-1.5 px-[18px] py-4">
             <span className="num text-[11px] font-medium text-mu">{c.rotulo}</span>
@@ -485,7 +500,7 @@ function QuadroErros({ d }: { d: PainelErros }) {
           <table className="w-full min-w-[760px] border-separate text-[13px]" style={{ borderSpacing: 3 }}>
             <thead>
               <tr className="text-xs text-mu">
-                <th scope="col" className="px-1 py-1.5 text-left font-semibold">Disciplina</th>
+                <th scope="col" className="px-1 py-1.5 text-left font-semibold toque:sticky toque:left-0 toque:z-10 toque:bg-sf">Disciplina</th>
                 {d.causas.map((c) => (
                   <th key={c} scope="col" className="px-1 py-1.5 text-center font-semibold">
                     {NOMES_CAUSAS[c]}
@@ -497,7 +512,7 @@ function QuadroErros({ d }: { d: PainelErros }) {
             <tbody>
               {d.linhas.map((l) => (
                 <tr key={l.id}>
-                  <th scope="row" className="px-1 py-1.5 text-left font-medium whitespace-nowrap">
+                  <th scope="row" className="px-1 py-1.5 text-left font-medium whitespace-nowrap toque:sticky toque:left-0 toque:z-10 toque:bg-sf celular:max-w-[130px] celular:min-w-[110px] celular:whitespace-normal">
                     {l.nome}
                   </th>
                   {d.causas.map((c) => {
@@ -509,7 +524,13 @@ function QuadroErros({ d }: { d: PainelErros }) {
                         className={cx('num h-[30px] rounded text-center', n >= 10 ? 'font-bold' : 'font-medium')}
                         style={{ background: n ? `color-mix(in srgb, var(--al) ${Math.round(12 + 50 * (n / max))}%, var(--sf))` : 'var(--neutro-bg)' }}
                       >
-                        {n || '·'}
+                        {toque && n ? (
+                          <button type="button" aria-label={errosDe(n, c, l.nome)} onClick={() => setLido(errosDe(n, c, l.nome))} className="h-full w-full cursor-pointer rounded border-0 bg-transparent p-0 [font:inherit] text-tx">
+                            {n}
+                          </button>
+                        ) : (
+                          n || '·'
+                        )}
                       </td>
                     )
                   })}
@@ -519,10 +540,17 @@ function QuadroErros({ d }: { d: PainelErros }) {
             </tbody>
           </table>
         </div>
+        {toque && (
+          <p aria-live="polite" className="m-0 px-5 pb-3.5 text-[13px] text-mu">
+            {lido ?? 'Toque num número para ler.'}
+          </p>
+        )}
       </Cartao>
     </>
   )
 }
+
+const errosDe = (n: number, causa: Causa, disciplina: string): string => `${n} ${n === 1 ? 'erro' : 'erros'} de ${NOMES_CAUSAS[causa].toLowerCase()} em ${disciplina}`
 
 // ---------- Jornada ----------
 
@@ -532,6 +560,13 @@ const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'o
 
 function Jornada() {
   const { dados } = useCarregar(() => pf('painelJornada'))
+  const toque = useFormato() !== 'computador'
+  const [semana, setSemana] = useState<number | null>(null)
+  const mapa = useRef<HTMLDivElement>(null)
+  // no toque o mapa abre no fim: o que se quer ver são as semanas de agora
+  useEffect(() => {
+    if (toque && mapa.current) mapa.current.scrollLeft = mapa.current.scrollWidth
+  }, [toque, dados])
   const semanas = useMemo(() => {
     if (!dados) return []
     const s: PainelJornada['dias'][] = []
@@ -547,7 +582,7 @@ function Jornada() {
   ]
   return (
     <>
-      <div className="grid grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-4 gap-3.5 toque:max-[999px]:grid-cols-2">
         {numeros.map((n) => (
           <Cartao key={n.r} className="flex flex-col gap-1 px-[18px] py-4">
             <span className="num text-[11px] font-medium text-mu">{n.r}</span>
@@ -563,8 +598,8 @@ function Jornada() {
           </h2>
           <span className="text-[13px] text-mu">sessões, baterias, simulados e Arena</span>
         </div>
-        <div className="overflow-x-auto overflow-y-hidden pb-1">
-          <div role="img" aria-label={`Mapa de calor: ${dados.diasEstudados} dias estudados em ${dados.dias.length}`} className="flex w-max flex-col gap-1.5">
+        <div ref={mapa} className="overflow-x-auto overflow-y-hidden pb-1">
+          <div role={toque ? 'group' : 'img'} aria-label={`Mapa de calor: ${dados.diasEstudados} dias estudados em ${dados.dias.length}`} className="flex w-max flex-col gap-1.5">
             <div className="num flex gap-[3px] pl-[34px] text-[11px] text-mu">
               {semanas.map((s, i) => {
                 const m = Number(s[0]!.dia.slice(5, 7)) - 1
@@ -584,21 +619,45 @@ function Jornada() {
                   </span>
                 ))}
               </div>
-              {semanas.map((s, i) => (
-                <div key={i} className="an-ponto flex flex-col gap-[3px]" style={{ ['--atraso' as string]: `${i * 10}ms` }}>
-                  {s.map((d) => (
-                    <span
-                      key={d.dia}
-                      title={`${dataBR(d.dia)} · ${d.minutos} min`}
-                      className="box-border h-[13px] w-[13px] rounded"
-                      style={{ background: CALOR[d.calor], outline: d.dia === dados.hoje ? '2px solid var(--tx)' : undefined, outlineOffset: -1 }}
-                    />
-                  ))}
-                </div>
-              ))}
+              {semanas.map((s, i) => {
+                const quadrados = s.map((d) => (
+                  <span
+                    key={d.dia}
+                    title={`${dataBR(d.dia)} · ${d.minutos} min`}
+                    className="box-border h-[13px] w-[13px] rounded"
+                    style={{ background: CALOR[d.calor], outline: d.dia === dados.hoje ? '2px solid var(--tx)' : undefined, outlineOffset: -1 }}
+                  />
+                ))
+                const atraso = { ['--atraso' as string]: `${i * 10}ms` }
+                return toque ? (
+                  <button
+                    key={i}
+                    type="button"
+                    data-alvo-estreito
+                    aria-label={`Semana de ${dataBR(s[0]!.dia)}`}
+                    aria-pressed={semana === i}
+                    onClick={() => setSemana(i)}
+                    className={cx('an-ponto flex w-[13px] min-w-0 cursor-pointer flex-col gap-[3px] rounded border-0 bg-transparent p-0', semana === i && 'outline-2 outline-offset-1 outline-tx')}
+                    style={atraso}
+                  >
+                    {quadrados}
+                  </button>
+                ) : (
+                  <div key={i} className="an-ponto flex flex-col gap-[3px]" style={atraso}>
+                    {quadrados}
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>
+        {toque && (
+          <p aria-live="polite" className="num m-0 text-[13px] text-mu">
+            {semana === null || !semanas[semana]
+              ? 'Toque numa semana para ler os dias dela.'
+              : semanas[semana]!.map((d) => `${dataBR(d.dia).slice(0, 5)}: ${d.minutos} min`).join(' · ')}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-mu">
           <span>Dia estudado = 30 min ou mais. Hoje ainda não quebra a sequência até 23h59.</span>
           <span className="inline-flex items-center gap-1">
