@@ -20,7 +20,7 @@ Até 10 pessoas abrirem o DelogoCon por um endereço na internet, com o login da
 - **Endereço:** `<projeto>.web.app`, que o Firebase já põe nos domínios autorizados. O projeto vem de `.env.local`; nenhum nome de projeto entra no repositório.
 - **Cabeçalhos** (`apps/web/firebase.json`):
   - a página (`/` e `/index.html`): `Cache-Control: no-cache`, para a versão nova valer na próxima abertura, e proibição de ser embutida em outra página (`frame-ancestors 'none'` e `X-Frame-Options: DENY`);
-  - `/assets/`: guardado por 1 ano, porque o nome muda quando o conteúdo muda;
+  - `/assets/`: guardado por 1 dia (era 1 ano; a falta de um arquivo recebe o mesmo cabeçalho, medido no ar);
   - `/__/auth/`, que o login do Google embute, **não** recebe nenhum deles. Nada de `Cross-Origin-Opener-Policy`: ela corta a janela do Google.
 - **`pnpm publicar:web`:** para se houver mudança sem commit; roda os testes; constrói; confere o pacote (sem marca do emulador, sem incidência); publica só o Hosting; confere o endereço no ar. `--ensaio` faz o mesmo, menos olhar o git e publicar. As regras do Firestore continuam publicadas à parte.
 - **Voltar uma versão:** console › Hosting › histórico de versões › Reverter.

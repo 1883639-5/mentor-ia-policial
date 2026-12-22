@@ -40,11 +40,15 @@ async function publicar() {
   passo('Publicação')
   rodar(`pnpm exec firebase deploy --only hosting --project ${projectId}`)
 
-  passo('Conferência no ar')
+  passo('Conferindo o endereço publicado')
   const endereco = `https://${projectId}.web.app/`
   await conferir(endereco)
-  console.log(`\nNo ar: ${endereco}`)
+  console.log(`\nTudo certo. Site no ar: ${endereco}`)
 }
+
+const UM_DIA = 86400
+/** Por quantos segundos o navegador guarda a resposta. */
+const guardado = (resposta) => Number(/max-age=(\d+)/.exec(resposta.headers.get('cache-control') ?? '')?.[1] ?? 0)
 
 /**
  * A página, os arquivos e o login no endereço de verdade. O simulador do Firebase no Windows não aplica os cabeçalhos
@@ -58,9 +62,9 @@ async function problemaNoAr(endereco) {
   if ((await pagina.text()) !== local) return 'ainda mostra outra versão'
   if (pagina.headers.get('x-frame-options') !== 'DENY') return 'está sem a proteção contra ser embutido em outra página'
   const arquivo = await pedir(/\/assets\/[^"]+\.js/.exec(local)[0])
-  if (!arquivo.ok || !arquivo.headers.get('cache-control')?.includes('immutable')) return 'não entrega os arquivos como deveria'
-  // guardado por 1 ano, o "não existe" continuaria valendo depois de voltar para a versão que tem o arquivo
-  if ((await pedir('/assets/nao-existe.js')).headers.get('cache-control')?.includes('immutable')) return 'guarda por 1 ano a falta de um arquivo'
+  if (!arquivo.ok || guardado(arquivo) !== UM_DIA) return 'não entrega os arquivos como deveria'
+  // guardado por muito tempo, o "não existe" continuaria valendo depois de voltar para a versão que tem o arquivo
+  if (guardado(await pedir('/assets/nao-existe.js')) > UM_DIA) return 'guarda por mais de 1 dia a falta de um arquivo'
   const login = await pedir('/__/auth/iframe')
   if (!login.ok || login.headers.has('x-frame-options')) return 'está com o login do Google bloqueado'
   return null
