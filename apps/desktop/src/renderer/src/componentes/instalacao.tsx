@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EstadoDaInstalacao } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
-import { CAMINHOS } from '../textos'
+import { CAMINHOS, DESINSTALAR } from '../textos'
 import { Botao, Cartao } from './ui'
 
 /** null onde não há o que instalar. */
@@ -101,7 +101,7 @@ export function CartaoInstalar(): ReactNode {
             <b>Você está no app instalado.</b>
           </p>
           <p className="m-0 text-[13px] text-mu">
-            Para desinstalar, use o menu ⋮ no alto da janela. Antes, espere aparecer <b>Salvo</b> na barra do topo: se você escolher apagar também os dados do site, o que não subiu se perde.
+            {DESINSTALAR} Antes, espere aparecer <b>Salvo</b> na barra do topo: se você escolher apagar também os dados do site, o que não subiu se perde.
           </p>
         </>
       )}

@@ -510,6 +510,7 @@ try {
     await recarregarComo(true)
     await menu(page, 'Configurações')
     await cartaoInstalar().getByText('Você está no app instalado.').waitFor({ timeout: 10_000 })
+    await cartaoInstalar().getByText('abra as Configurações do Windows').waitFor()
     await medirInstalacao()
     await cartaoInstalar().scrollIntoViewIfNeeded()
     await capturar(page, '10-instalar-janela')

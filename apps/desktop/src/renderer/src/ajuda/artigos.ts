@@ -3,7 +3,7 @@
 // Markdown enxuto: títulos (##), listas, **negrito** e "> " para um destaque.
 import type { Perfil } from '@pf/database'
 import type { Recursos } from '../../../shared/canais'
-import { CAMINHOS, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
+import { CAMINHOS, DESINSTALAR, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalculadora } from '../textos'
 
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
@@ -670,7 +670,7 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app.
 - Instalar no Chrome e também no Edge conta como dois computadores.
 
 ## Desinstalar
-Antes, espere aparecer **Salvo** na barra do topo. Depois use o menu no alto da janela instalada. Se você escolher apagar também os dados do site, o que não tinha subido se perde.`,
+${DESINSTALAR} Antes, espere aparecer **Salvo** na barra do topo. Se você escolher apagar também os dados do site, o que não tinha subido se perde.`,
     veja: ['conta-e-acesso', 'atalhos']
   },
   {

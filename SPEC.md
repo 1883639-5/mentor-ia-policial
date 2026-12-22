@@ -259,7 +259,7 @@ O Chrome e o Edge instalam o app da web como programa: janela própria e ícone 
 - A aba e a janela instalada são o mesmo navegador: só uma grava por vez ("**O DelogoCon já está aberto em outra aba ou janela**"). Instalar no Chrome e no Edge conta como dois computadores.
 - A barra da janela tem a cor da barra do app, no tema e na cor escolhidos.
 - Numa aba, Ctrl 1 a Ctrl 7 são do navegador; na janela instalada abrem as telas.
-- Para abrir ainda precisa de internet. Antes de desinstalar, esperar o **Salvo**: apagando também os dados do site, o que não subiu se perde.
+- Para abrir ainda precisa de internet. Desinstala-se pelas Configurações do Windows, em Aplicativos, caminho que vale para o Chrome e para o Edge. Antes de desinstalar, esperar o **Salvo**: apagando também os dados do site, o que não subiu se perde.
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 

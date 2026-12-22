@@ -30,3 +30,6 @@ export const CAMINHOS: Record<'Chrome' | 'Edge', string[]> = {
   Chrome: ['Mais (⋮), no alto à direita', 'Transmitir, salvar e compartilhar', 'Instalar esta página como um app…'],
   Edge: ['Configurações e muito mais (…), no alto à direita', 'Mais ferramentas', 'Aplicativos', 'Instale este site como um aplicativo']
 }
+
+/** Pelo Windows, porque o menu da janela instalada muda de um navegador para o outro (SPEC 4.17). */
+export const DESINSTALAR = 'Para desinstalar, abra as Configurações do Windows, entre em Aplicativos e procure o DelogoCon.'

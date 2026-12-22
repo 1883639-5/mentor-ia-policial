@@ -591,7 +591,8 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`.
 
 - **Prova em `localhost` (2026-12-22):** com o perfil normal (não anônimo), o Chrome e o Edge não apontam erro no manifesto nem impedimento de instalação (`Page.getInstallabilityErrors` vazio). O usuário instalou e desinstalou nos dois e disse que deu tudo certo, sem detalhar cada ponto.
 - **Atalhos:** com esse retorno, o cartão e a Ajuda dizem que Ctrl 1 a Ctrl 7 funcionam na janela instalada.
-- **Não anotado na prova:** se a aba vira a janela ou fica ao lado (o cartão atende os dois casos) e o texto exato do menu da janela para desinstalar. Conferir na publicação.
+- **Não anotado na prova:** se a aba vira a janela ou fica ao lado (o cartão atende os dois casos). Conferir na publicação.
+- **Desinstalar pelas Configurações do Windows:** o texto da prévia mandava usar o menu ⋮ da janela, mas no Edge ele é "…", e a ajuda da Microsoft não mostra "desinstalar" nele. Trocado em 2026-12-22, a pedido do usuário.
 - **App do Windows congelado na 0.11.0:** manter os dois dobraria testes e lançamentos; aposentar tiraria a busca nos PDFs, que não tem substituto na web. Correção grave sai de um ramo de `v0.11.0`; o `pnpm lancar` hoje só sai da `main` e se ajusta quando houver uma.
 - **Botão próprio, com o convite do navegador** (`beforeinstallprompt`): o `navigator.install()` ainda não está em todos os navegadores usados; reavaliar quando estiver.
 - **Sem service worker:** abrir sem internet ficou para depois; o Chrome e o Edge não o exigem para instalar.

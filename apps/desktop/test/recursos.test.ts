@@ -6,6 +6,7 @@ import pf from '../../../data/perfis/pf-agente/perfil.json'
 import { artigosDaAjuda, artigosDisponiveis } from '../src/renderer/src/ajuda/artigos'
 import { itensNav } from '../src/renderer/src/componentes/navegacao'
 import { chaveLocal, etapasDoComeco } from '../src/renderer/src/recursos'
+import { DESINSTALAR } from '../src/renderer/src/textos'
 
 const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, nuvem: false, conta: null, administracao: false, prefixoLocal: '' }
 const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, nuvem: true, conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' }, administracao: false, prefixoLocal: 'uid-1/' }
@@ -120,6 +121,11 @@ describe('Ajuda de instalar (4.17)', () => {
   it('cita o botão, a espera pelo Salvo e os dois caminhos pelo menu do navegador', () => {
     const texto = artigo(web, 'instalar')!.texto
     for (const trecho of ['**Instalar app**', '**Salvo**', 'Transmitir, salvar e compartilhar', 'Instalar esta página como um app…', 'Mais ferramentas', 'Instale este site como um aplicativo']) expect(texto).toContain(trecho)
+  })
+  it('ensina a desinstalar pelo Windows, que vale para o Chrome e para o Edge', () => {
+    expect(DESINSTALAR).toBe('Para desinstalar, abra as Configurações do Windows, entre em Aplicativos e procure o DelogoCon.')
+    expect(artigo(web, 'instalar')!.texto).toContain(DESINSTALAR)
+    expect(artigo(web, 'instalar')!.texto).not.toContain('menu no alto da janela')
   })
   it('os atalhos avisam, só na web, que numa aba Ctrl 1 a Ctrl 7 são do navegador', () => {
     expect(artigo(web, 'atalhos')!.texto).toContain('Numa aba, Ctrl 1 a Ctrl 7 trocam de aba do navegador. No app instalado, eles abrem as telas.')
