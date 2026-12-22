@@ -372,6 +372,7 @@ export type Sincronizador = {
   conferir(): Promise<'segue' | 'reabrir'>
   /** true: a nuvem confirmou tudo, e nada mudou desde então */
   enviarTudo(): Promise<boolean>
+  tudoNaNuvem(): Promise<boolean>   // o que há aqui está na nuvem, pelo que se leu dela nesta abertura? decide se sair apaga
   /** Envia o que falta e troca a atual com a guardada; depois, feche o banco e chame `preparar`. */
   voltarCopia(concurso: string): Promise<void>
   /** Para os relógios. `liberar`: também solta a vez. */
