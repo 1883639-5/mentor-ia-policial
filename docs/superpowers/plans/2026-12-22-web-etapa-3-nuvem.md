@@ -478,6 +478,8 @@ Modelo: **Sonnet**, esforço alto. Prévia já aprovada; não há outra a fazer.
 - [ ] **Passo 3: páginas inteiras** (`2a` a `4d`) com `PaginaDeAviso`; a de escolha tem 760 px. Lados como `radio` num `fieldset`; "Continuar" desativado até escolher. Lista com mais de 8 estudos mostra 8 e "e mais N".
 - [ ] **Passo 4: cartão Conta** (`5a` a `6b`): situação, "Tentar agora", cópia guardada com confirmação, "Enviando antes de sair…" e a janela "Ainda falta enviar". A cópia guardada diz "O lado que não ficou valendo em 22/12: **Chrome no Windows**, até 21/12, às 21h04", porque "Este computador", da prévia, estaria errado em outro computador.
 - [ ] **Passo 5: textos que mudam** (`7a` a `7d`). "Trazer da nuvem" só aparece quando a nuvem tem aquele concurso; chama `trazerDeNovo` e abre de novo. Se havia mudança por enviar, a tela diz que ela se perde. "Começar de novo" passa a dizer que o que está na nuvem vira a cópia guardada.
+**Vindo da tarefa 6:** `Nuvem.tsx` e o cartão Conta já funcionam, só com título, texto simples e botões ("Sair mesmo assim" inclusive). `escolher` rejeita quando a nuvem não confirma, e é aí que entra `4d`. Depois de `nuvemVoltarCopia` o app inteiro é montado de novo: o aviso `5e` precisa ser mostrado pelo app que abre, não pela tela que chamou.
+
 - [ ] **Passo 6:** confira as 26 situações contra a prévia nos dois temas e nas duas cores, com teclado, a 1.280 e a 720 px. `pnpm test` e `pnpm typecheck` passam. Commit `Telas da nuvem dos registros (web 3, tarefa 7)`.
 
 ### Task 8: Fumaça, SPEC, ajuda e roteiro
@@ -495,6 +497,8 @@ Modelo: **Sonnet**, esforço médio.
   5. sair sem rede mostra "Ainda falta enviar", e "Sair mesmo assim" mantém os dados;
   6. bytes estragados: "Trazer da nuvem" recupera;
   7. removida e liberada de novo: os registros voltam num navegador limpo.
+
+  **Medido ao fim da tarefa 6:** só duas paradas antigas mudam. A de bytes estragados deve estragar só a chave que termina em `/pf-agente`: hoje estraga também `/pf-agente/nuvem`, e aí o app pergunta qual lado vale. A última precisa aceitar os 403 do Firestore nas paradas de bloqueio e de remoção.
 
   As paradas antigas de sair e de trocar de conta mudam com a regra nova. Para não esperar minutos, a fumaça usa o esconder da aba, que envia na hora.
 - [ ] **Passo 2:** `pnpm --filter @pf/web fumaca` passa no Chrome e com `CANAL=msedge`.
