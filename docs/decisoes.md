@@ -570,6 +570,7 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-publicar-design.md`; SPEC 11. 
 - **O simulador do Hosting não aplica cabeçalhos no Windows:** ele lê o endereço com barra invertida (`glob-slasher`). Por isso as regras têm teste próprio, e o `publicar:web` confere os cabeçalhos no endereço de verdade. A regra `regex` precisa casar com o endereço inteiro: `^/assets/` sozinho não valeu no ar.
 - **Arquivos guardados por 1 dia, e não por 1 ano:** o Hosting manda o mesmo cabeçalho quando o arquivo não existe (404). Com 1 ano, a aba antiga que pedisse um arquivo já retirado guardaria a falta, e a parte continuaria sem abrir naquele navegador depois de voltar a versão. Passado o dia, o navegador só pergunta se o arquivo mudou.
 - **Voltar versão é pelo console.** O `firebase-tools` não tem comando de reverter o Hosting.
+- **Trava das regras (2026-12-22):** o site da etapa 3 foi ao ar com as regras da etapa 2, e a nuvem recusou todos os envios. O `publicar:web` agora lê as regras publicadas, com o login do `firebase-tools`, e para se forem diferentes. Ele não as publica sozinho: mudar quem lê e grava o quê é um passo à parte. O `firebase` não tem comando para mostrar as regras, então a leitura usa funções internas dele; a versão está presa.
 - **Parte que não carrega vira aviso** (`carregar-depois.tsx`): com o `lazy` puro, uma versão nova no ar derrubava a página inteira de quem abrisse a Administração numa aba antiga.
 
 ## Versão web: registros na nuvem (etapa 3, 2026-12-22)
