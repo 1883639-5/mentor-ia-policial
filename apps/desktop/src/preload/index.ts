@@ -8,11 +8,12 @@ const chamar =
 
 const api = Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, chamar(canal)])) as unknown as ApiPf
 
-const recursos: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, prefixoLocal: '' }
+const recursos: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, conta: null, administracao: false, prefixoLocal: '' }
 
 contextBridge.exposeInMainWorld('pf', {
   ...api,
   recursos,
+  contaSair: async () => ({ ok: false, erro: 'Disponível só no navegador.' }),
   temaMudou: (tema: string) => ipcRenderer.send('tema:mudou', tema),
   aoMudarMateriais: (fn: (e: unknown) => void) => {
     const ouvinte = (_ev: unknown, estado: unknown): void => fn(estado)

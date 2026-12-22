@@ -279,6 +279,10 @@ export type Recursos = {
   fechaJanela: boolean
   /** importar um dossiê de um arquivo (SPEC 6.26) */
   importarDossie: boolean
+  /** quem entrou com Google; null onde não há login */
+  conta: { nome: string; email: string } | null
+  /** Pessoas e Dossiês: só para o administrador, na web */
+  administracao: boolean
   /** começo das chaves do localStorage */
   prefixoLocal: string
 }
@@ -286,6 +290,8 @@ export type Recursos = {
 /** API exposta em window.pf: pelo preload no Windows, pela ponte na web. */
 export type ApiPf = {
   recursos: Recursos
+  /** Grava, fecha o banco e volta para a tela Entrar. No Windows não há conta. */
+  contaSair(): Promise<Resposta<null>>
   perfisLer(): Promise<Resposta<PerfisVisao>>
   concursoLer(): Promise<Resposta<ResumoConcurso>>
   /** Só no Windows; null se a pessoa cancelar. */

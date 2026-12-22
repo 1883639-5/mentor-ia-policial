@@ -2,52 +2,62 @@
 import { carregarSqlite } from '@pf/database/web'
 import type { Aviso, Pedido, Retorno } from '../ponte'
 import { armazemIndexedDb } from './armazem'
+import { umaConta } from './conta'
 import { criarSessao, type EstadoInicial, type Sessao } from './sessao'
-import { criarTrava } from './trava'
+import { criarTrava, type Trava } from './trava'
 
 const enviar = (m: Retorno | Aviso): void => self.postMessage(m)
 
-/** Até o login existir (etapa 2), todo mundo é a mesma conta. */
-const CONTA = 'local'
-
 const armazem = armazemIndexedDb()
 
-const abrindo: Promise<Sessao> = carregarSqlite().then(
-  (motor) => criarSessao({ conta: CONTA, armazem, motor, avisar: (aviso) => enviar({ aviso }) }),
-  (e: unknown) => {
-    console.error(e)
-    throw new Error('Não consegui carregar o app neste navegador.')
-  }
-)
-
-const NOME = `delogocon/${CONTA}`
-let cedeu = (): void => undefined
-const trava = criarTrava({
-  nome: NOME,
-  locks: navigator.locks,
-  canal: new BroadcastChannel(NOME),
-  // a página grava o que a pessoa estava escrevendo e responde com `encerrar`
-  aoPedirem: () =>
-    new Promise((ok) => {
-      cedeu = ok
-      enviar({ aviso: 'pediram' })
-    }),
-  aoPerder() {
-    void abrindo.then((s) => s.perder()).catch(() => undefined)
-    enviar({ aviso: 'perdeu' })
-  }
+// começa já, antes de saber a conta
+const carregando = carregarSqlite().catch((e: unknown) => {
+  console.error(e)
+  throw new Error('Não consegui carregar o app neste navegador.')
 })
+carregando.catch(() => undefined) // quem avisa a página é a resposta de `iniciar`
 
-async function iniciar(s: Sessao, tomar: boolean): Promise<EstadoInicial> {
-  if (!(await trava.pegar(tomar))) return { fase: 'outra-aba' }
-  await armazem.assumir(CONTA)
+let cedeu = (): void => undefined
+type Aberta = { sessao: Promise<Sessao>; trava: Trava }
+/** O que é da conta: só existe depois do primeiro `iniciar`. */
+let aberta: Aberta | null = null
+const conferirConta = umaConta()
+
+function abrirConta(conta: string): Aberta {
+  const nome = `delogocon/${conta}`
+  const sessao = carregando.then((motor) => criarSessao({ conta, armazem, motor, avisar: (aviso) => enviar({ aviso }) }))
+  const trava = criarTrava({
+    nome,
+    locks: navigator.locks,
+    canal: new BroadcastChannel(nome),
+    // a página grava o que a pessoa estava escrevendo e responde com `encerrar`
+    aoPedirem: () =>
+      new Promise((ok) => {
+        cedeu = ok
+        enviar({ aviso: 'pediram' })
+      }),
+    aoPerder() {
+      void sessao.then((s) => s.perder()).catch(() => undefined)
+      enviar({ aviso: 'perdeu' })
+    }
+  })
+  return { sessao, trava }
+}
+
+async function iniciar(uid: unknown, tomar: boolean): Promise<EstadoInicial> {
+  const conta = conferirConta(uid)
+  aberta ??= abrirConta(conta)
+  const s = await aberta.sessao
+  if (!(await aberta.trava.pegar(tomar))) return { fase: 'outra-aba' }
+  await armazem.assumir(conta)
   return s.iniciar()
 }
 
-function atender(s: Sessao, { tipo, canal, args }: Pedido): Promise<unknown> {
+async function atender({ tipo, canal, args }: Pedido): Promise<unknown> {
+  if (tipo === 'iniciar') return iniciar(args[0], args[1] === true)
+  if (!aberta) throw new Error('Nenhuma conta aberta.')
+  const s = await aberta.sessao
   switch (tipo) {
-    case 'iniciar':
-      return iniciar(s, args[0] === true)
     case 'chamar':
       return s.chamar(String(canal), args)
     case 'acordar':
@@ -62,8 +72,7 @@ function atender(s: Sessao, { tipo, canal, args }: Pedido): Promise<unknown> {
 }
 
 self.addEventListener('message', ({ data }: MessageEvent<Pedido>) => {
-  abrindo
-    .then((s) => atender(s, data))
+  atender(data)
     .then((valor) => enviar({ id: data.id, valor }))
     .catch((e: unknown) => enviar({ id: data.id, erro: e instanceof Error ? e.message : String(e) }))
 })

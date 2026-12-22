@@ -9,13 +9,22 @@ type Pedido = { id: number; tipo: string; canal?: string; args?: unknown[] }
 let pedidos: Pedido[]
 let ouvintes: Record<string, (e: unknown) => void>
 let recarregar: ReturnType<typeof vi.fn<() => void>>
+let sair: ReturnType<typeof vi.fn<() => Promise<void>>>
 let ponte: ReturnType<typeof criarPonte>
+
+const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com', administrador: false }
+const nova = (administrador = false) =>
+  criarPonte(
+    { postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never,
+    { conta: { ...conta, administrador }, sair, recarregar }
+  )
 
 beforeEach(() => {
   pedidos = []
   ouvintes = {}
   recarregar = vi.fn()
-  ponte = criarPonte({ postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never, recarregar)
+  sair = vi.fn(async () => undefined)
+  ponte = nova()
 })
 
 const chegar = (data: unknown): void => ouvintes['message']!({ data })
@@ -52,8 +61,27 @@ describe('chamadas', () => {
     expect(r.ok && r.valor.versoes.map((v) => v.versao)).toEqual(novidades.map((v) => v.versao))
   })
 
-  it('diz o que a web não tem', () => {
-    expect(ponte.api.recursos).toEqual({ materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, prefixoLocal: 'local/' })
+  it('diz o que a web não tem, e de quem é a conta', () => {
+    expect(ponte.api.recursos).toEqual({
+      materiais: false,
+      pastas: false,
+      abrirArquivo: false,
+      atualizacao: false,
+      fechaJanela: false,
+      importarDossie: false,
+      conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
+      administracao: false,
+      prefixoLocal: 'uid-1/'
+    })
+    expect(nova(true).api.recursos.administracao).toBe(true)
+  })
+
+  it('contaSair sai sem passar pelo Worker', async () => {
+    expect(await ponte.api.contaSair()).toEqual({ ok: true, valor: null })
+    expect(sair).toHaveBeenCalledTimes(1)
+    expect(pedidos).toHaveLength(0)
+    sair.mockRejectedValueOnce(new Error('não deu'))
+    expect(await ponte.api.contaSair()).toEqual({ ok: false, erro: 'não deu' })
   })
 })
 
@@ -75,9 +103,9 @@ describe('perfilTrocar', () => {
 })
 
 describe('abertura', () => {
-  it('iniciar devolve o estado e leva o pedido de tomar a vez', async () => {
+  it('iniciar devolve o estado e leva a conta e o pedido de tomar a vez', async () => {
     const r = ponte.iniciar(true)
-    expect(pedidos[0]).toMatchObject({ tipo: 'iniciar', args: [true] })
+    expect(pedidos[0]).toMatchObject({ tipo: 'iniciar', args: ['uid-1', true] })
     responder(pedidos[0]!, { fase: 'pronto' })
     expect(await r).toEqual({ fase: 'pronto' })
   })

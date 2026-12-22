@@ -1,8 +1,9 @@
 // window.pf na web: cada chamada vira uma mensagem para o Worker, e a resposta volta pelo número do pedido.
 import { juntarNovidades, lerNovidades } from '@pf/core-engine'
 import type { Documento } from '@pf/servicos'
-import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type Resposta } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type Recursos, type Resposta } from '@pf/servicos/canais'
 import novidades from '../../desktop/novidades.json'
+import type { Pessoa } from './acesso/nuvem'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
 import { imprimir } from './imprimir'
 import type { EstadoInicial } from './worker/sessao'
@@ -12,6 +13,9 @@ export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unk
 export type Retorno = { id: number; valor?: unknown; erro?: string }
 /** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. */
 export type Aviso = { aviso: 'motor' | 'pediram' | 'perdeu' }
+
+export type ContaAberta = Pessoa & { administrador: boolean }
+export type OpcoesDaPonte = { conta: ContaAberta; sair(): Promise<void>; recarregar?(): void }
 
 export type Ponte = {
   api: ApiPf
@@ -29,7 +33,11 @@ export type Ponte = {
 
 const QUIETO_MS = 50
 
-export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener'>, recarregar: () => void = () => location.reload()): Ponte {
+/** Uma ponte por conta aberta, como o Worker do outro lado. */
+export function criarPonte(
+  porta: Pick<Worker, 'postMessage' | 'addEventListener'>,
+  { conta, sair, recarregar = () => location.reload() }: OpcoesDaPonte
+): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
   const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), pediram: new Set(), perdeu: new Set() }
   /** quem espera a ponte ficar ociosa: conferem de novo a cada pedido e a cada resposta */
@@ -87,7 +95,25 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
   }
   const api = {
     ...Object.fromEntries(Object.entries(CANAIS).map(([nome, canal]) => [nome, (...args: unknown[]) => chamar(canal, args)])),
-    recursos: { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, prefixoLocal: 'local/' },
+    recursos: {
+      materiais: false,
+      pastas: false,
+      abrirArquivo: false,
+      atualizacao: false,
+      fechaJanela: false,
+      importarDossie: false,
+      conta: { nome: conta.nome, email: conta.email },
+      administracao: conta.administrador,
+      prefixoLocal: `${conta.uid}/`
+    } satisfies Recursos,
+    contaSair: async () => {
+      try {
+        await sair()
+      } catch (e) {
+        return { ok: false, erro: mensagem(e) }
+      }
+      return { ok: true, valor: null }
+    },
     // o seletor de arquivo abre antes de qualquer await: o navegador só deixa dentro do clique
     fotoEscolher: async () => {
       const [arquivo] = await escolherArquivos({ aceitar: 'image/png,image/jpeg', varios: false })
@@ -130,7 +156,7 @@ export function criarPonte(porta: Pick<Worker, 'postMessage' | 'addEventListener
     api,
     iniciar: (tomar = false) =>
       Promise.race([
-        pedir<EstadoInicial>('iniciar', [tomar]),
+        pedir<EstadoInicial>('iniciar', [conta.uid, tomar]),
         // Worker que nem carregou não responde nada
         new Promise<never>((_ok, falhou) => porta.addEventListener('error', () => falhou(new Error('Não consegui carregar o app neste navegador.'))))
       ]),
