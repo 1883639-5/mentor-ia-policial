@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest'
 type Regra = { regex: string; headers: { key: string; value: string }[] }
 const { hosting } = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8')) as { hosting: { public: string; headers: Regra[] } }
 
+/** O servidor de verdade só aplica a regra quando ela casa com o endereço inteiro. */
+const casa = (regra: string, endereco: string): boolean => new RegExp(regra).exec(endereco)?.[0] === endereco
 const cabecalhos = (endereco: string): Record<string, string> =>
-  Object.fromEntries(hosting.headers.filter((r) => new RegExp(r.regex).test(endereco)).flatMap((r) => r.headers.map((h) => [h.key, h.value])))
+  Object.fromEntries(hosting.headers.filter((r) => casa(r.regex, endereco)).flatMap((r) => r.headers.map((h) => [h.key, h.value])))
 
 describe('hospedagem', () => {
   it('publica só a construção de produção', () => {

@@ -987,7 +987,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 
 | **Web — etapa 1** | O app no navegador (`docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`) | Roteiro da fumaça da web sem falhas no Chrome e no Edge. **Implementada em 2026-12-21**, ainda não publicada |
 | **Web — etapa 2** | Dossiê como arquivo; login com Google, liberação de pessoas e publicação de dossiês (4.16, 6.27). Plano do login: `docs/superpowers/plans/2026-12-21-web-etapa-2b-login.md`; roteiro: `docs/roteiro-firebase.md` | `EX-75…86` e as regras do Firestore passando; conferido no projeto real com duas contas. **Falta a conferência no projeto real** |
-| **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | **Preparado; falta publicar.** Pronto quando: entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
+| **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | **No ar desde 2026-12-22; falta a conferência no endereço.** Pronto quando: entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

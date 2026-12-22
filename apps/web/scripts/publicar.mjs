@@ -59,6 +59,8 @@ async function problemaNoAr(endereco) {
   if (pagina.headers.get('x-frame-options') !== 'DENY') return 'está sem a proteção contra ser embutido em outra página'
   const arquivo = await pedir(/\/assets\/[^"]+\.js/.exec(local)[0])
   if (!arquivo.ok || !arquivo.headers.get('cache-control')?.includes('immutable')) return 'não entrega os arquivos como deveria'
+  // guardado por 1 ano, o "não existe" continuaria valendo depois de voltar para a versão que tem o arquivo
+  if ((await pedir('/assets/nao-existe.js')).headers.get('cache-control')?.includes('immutable')) return 'guarda por 1 ano a falta de um arquivo'
   const login = await pedir('/__/auth/iframe')
   if (!login.ok || login.headers.has('x-frame-options')) return 'está com o login do Google bloqueado'
   return null
