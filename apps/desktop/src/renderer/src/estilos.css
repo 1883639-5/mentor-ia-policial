@@ -827,6 +827,11 @@ button.cal-linha[aria-pressed='true'] {
   display: grid;
   gap: 6px;
 }
+/* no celular, sete nomes lado a lado não cabem (SPEC 4.18) */
+[data-formato='celular'] .escada {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 12px;
+}
 .escada i {
   position: relative;
   height: 16px;

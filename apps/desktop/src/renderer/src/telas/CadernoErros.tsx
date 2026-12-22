@@ -115,7 +115,7 @@ export function CadernoErros() {
       </div>
 
       {lista && (
-        <div className="grid grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-5 gap-2.5 celular:grid-cols-2">
           {MOTIVOS.map((m) => (
             <button
               key={m.v}

@@ -97,6 +97,7 @@ export function Bizus() {
 
   return (
     <>
+      <p className="m-0 hidden text-[13px] text-mu toque:block">Para editar, prefira o computador.</p>
       <div className="flex flex-wrap items-center gap-2.5">
         <Filtros materias={materias} valor={filtro} onChange={setFiltro} vazio={['Todas as matérias', 'Todos os assuntos']} />
         <label className={cx(campoBase, 'flex h-9 min-w-[220px] flex-1 items-center gap-2')}>
@@ -129,7 +130,7 @@ export function Bizus() {
               {lista.map((b) => (
                 <tr key={b.topicoId} className="border-b border-bd last:border-b-0">
                   <td className="px-4 py-3">{b.disciplina}</td>
-                  <td className="w-full max-w-0 px-4 py-3">
+                  <td className="w-full max-w-0 px-4 py-3 celular:max-w-none celular:min-w-[200px]">
                     <strong className="block text-[13.5px] leading-snug">{b.topico}</strong>
                     <span className="block truncate text-xs text-mu">{b.paginas.join(' · ')}</span>
                   </td>

@@ -76,7 +76,7 @@ export function Paleta() {
         <div className="flex h-[54px] items-center gap-2.5 border-b border-bd px-4">
           <Search size={18} className="text-mu" aria-hidden />
           <Command.Input autoFocus placeholder="Digite um comando ou busque…" className="flex-1 border-0 bg-transparent text-base font-medium text-tx outline-none placeholder:text-mu focus-visible:outline-none" />
-          <span className="toque:hidden">
+          <span className="contents toque:hidden">
             <Kbd>Esc</Kbd>
           </span>
         </div>

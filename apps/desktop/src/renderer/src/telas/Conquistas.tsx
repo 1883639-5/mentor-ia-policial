@@ -23,7 +23,7 @@ export function FaixaPatente({ c }: { c: ConquistasVisao }) {
   const de = PATENTES[indice]!.divisas
   const ate = PATENTES[indice + 1]?.divisas ?? DIVISAS_NO_TOTAL
   return (
-    <Cartao aria-label="Patente" className="grid grid-cols-[180px_minmax(0,1fr)] items-center gap-8 p-5">
+    <Cartao aria-label="Patente" className="grid grid-cols-[180px_minmax(0,1fr)] items-center gap-8 p-5 celular:grid-cols-1 celular:gap-3 celular:p-4">
       <div className="flex flex-col">
         <span className="text-xs text-mu">Patente</span>
         <strong className="text-3xl leading-tight font-semibold">{nome}</strong>

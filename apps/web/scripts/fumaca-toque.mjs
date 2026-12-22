@@ -531,6 +531,28 @@ try {
     })
   }
 
+  // as outras telas, o mínimo: nada cortado nem a tela rolando para o lado (tabela larga rola dentro do cartão)
+  const OUTRAS = ['Caderno de erros', 'Histórico', 'Conquistas', 'Seu perfil', 'Bizus', 'Edital', 'Concurso', 'Configurações', 'Ajuda', 'Atualizações', 'Administração']
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: as outras telas abrem inteiras`, async () => {
+      const ruins = []
+      for (const tela of OUTRAS) {
+        await irPara(page, tela)
+        await page.locator('main').getByRole('heading').first().waitFor()
+        await page.waitForTimeout(700) // os dados chegam e a tela entra animada
+        const { sobra, cortados } = await page.evaluate(medirToque)
+        if (sobra > 0 || cortados.length) ruins.push(`${tela}: sobra ${sobra}; ${cortados.slice(0, 4).join('; ')}`)
+        await foto(page, `outra ${tela} ${nome}`)
+        const janela = page.viewportSize()
+        await page.setViewportSize({ width: janela.width, height: 2200 })
+        await page.screenshot({ path: join(capturas, `outra-${tela.replaceAll(' ', '-')}-${nome.replaceAll(' ', '-')}-inteira.png`) })
+        await page.setViewportSize(janela)
+        if (tela === 'Bizus') await page.locator('main').getByText('Para editar, prefira o computador.').waitFor({ timeout: 5_000 })
+      }
+      afirmar(ruins.length === 0, ruins.join(' | '))
+    })
+  }
+
   await parada('celular: no Mês, tocar num dia o abre', async () => {
     const { page } = paginas[0]
     await irPara(page, 'Cronograma')

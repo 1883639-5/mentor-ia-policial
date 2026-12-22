@@ -194,7 +194,7 @@ export function Concurso() {
       )}
 
       {r.temEdital ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-3.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(380px,1fr))] gap-3.5 celular:grid-cols-1">
           <PesoNaProva r={r} />
           {/* o dossiê também muda os itens das matérias, que outras telas leem do estado */}
           <OQueMaisCai r={r} aoMudar={() => (ler(), void recarregar())} />

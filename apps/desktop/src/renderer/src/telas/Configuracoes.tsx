@@ -311,7 +311,7 @@ export function Configuracoes() {
 
       <Cartao className="flex flex-wrap gap-x-10 gap-y-5 p-6">
         <h2 className="m-0 w-full font-titulo text-lg">Aparência</h2>
-        <div className="flex min-w-[420px] flex-[2] flex-col gap-1.5">
+        <div className="flex min-w-[420px] flex-[2] flex-col gap-1.5 celular:min-w-0 celular:basis-full">
           <span id="rotulo-cor" className="text-xs text-mu">
             Cor da interface
           </span>
@@ -356,7 +356,7 @@ export function Configuracoes() {
 
       <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
 
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid grid-cols-2 items-start gap-4 celular:grid-cols-1">
         {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
         {conta && (
           <div className="flex min-w-0 flex-col gap-4">
