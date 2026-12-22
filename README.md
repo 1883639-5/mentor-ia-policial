@@ -184,5 +184,6 @@ pnpm dev
 pnpm dev:web           # a versão no navegador, com o emulador do Firebase
 pnpm dev:web:projeto   # a versão no navegador, no seu projeto do Firebase
 pnpm regras:web        # testes das regras de segurança
+pnpm publicar:web      # põe a versão no navegador no ar (Firebase Hosting)
 pnpm test
 ```

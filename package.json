@@ -12,6 +12,7 @@
     "test": "pnpm -r test",
     "regras:web": "pnpm --filter @pf/web regras",
     "dist": "pnpm --filter @pf/desktop dist",
+    "publicar:web": "pnpm --filter @pf/web publicar",
     "lancar": "pnpm --filter @pf/desktop lancar"
   }
 }

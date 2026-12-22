@@ -560,3 +560,13 @@ Desenho em `docs/superpowers/specs/2026-12-21-web-etapa-2-login-design.md`; regr
 - **"Sem resposta" é tudo o que não é leitura concluída.** Sem rede, o Firestore Lite devolve `unknown`, não `unavailable`; só uma leitura que terminou conta como resposta, para rede ruim nunca virar bloqueio.
 - **Toda operação da nuvem tem prazo** (8 s para ler e pedir acesso, 30 s para o administrador gravar); sem isso, rede parada travava a fila de conferências.
 - **Fumaça com emulador.** Constrói `dist-emulador` (navegação) e `dist-conferencia` (produção com chaves inventadas, para conferir que não leva marca do emulador). `dist` não é tocado.
+
+## Versão web no ar: Firebase Hosting (2026-12-22)
+
+Desenho em `docs/superpowers/specs/2026-12-22-web-publicar-design.md`; SPEC 11. Feita antes da nuvem dos registros, a pedido do usuário.
+
+- **Firebase Hosting, e não GitHub Pages:** o Pages não aceita cabeçalhos próprios, e o `frame-ancestors` não funciona em `<meta>`.
+- **Cabeçalhos só na página e em `/assets/`.** Os endereços `/__/auth/`, que o login do Google embute, ficam de fora. Sem `Cross-Origin-Opener-Policy`, que cortaria a conversa com a janela do Google.
+- **O simulador do Hosting não aplica cabeçalhos no Windows:** ele lê o endereço com barra invertida (`glob-slasher`). Por isso as regras têm teste próprio, e o `publicar:web` confere os cabeçalhos no endereço de verdade.
+- **Voltar versão é pelo console.** O `firebase-tools` não tem comando de reverter o Hosting.
+- **Parte que não carrega vira aviso** (`carregar-depois.tsx`): com o `lazy` puro, uma versão nova no ar derrubava a página inteira de quem abrisse a Administração numa aba antiga.

@@ -1,5 +1,5 @@
 // A mesma tela do Windows, com window.pf ligado ao Worker em vez do Electron.
-import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
+import { StrictMode, Suspense, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { App } from '../../desktop/src/renderer/src/App'
@@ -10,11 +10,12 @@ import { nuvemDoFirebase } from './acesso/firebase'
 import { criarPonte, type ContaAberta, type Ponte } from './ponte'
 import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
+import { carregarDepois } from './telas/carregar-depois'
 import './estilos-web.css'
 
 // à parte: trazem os editais junto, e quase ninguém vai precisar delas
-const DadosEstragados = lazy(() => import('./telas/DadosEstragados'))
-const Administracao = lazy(() => import('./telas/administracao'))
+const DadosEstragados = carregarDepois(() => import('./telas/DadosEstragados'))
+const Administracao = carregarDepois(() => import('./telas/administracao'))
 
 const raiz = createRoot(document.getElementById('root')!)
 const mostrar = (tela: ReactNode): void => raiz.render(<StrictMode>{tela}</StrictMode>)

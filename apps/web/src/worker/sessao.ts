@@ -25,6 +25,7 @@ import {
   type Tratadores
 } from '@pf/servicos'
 import type { Publicado } from '../acesso/nuvem'
+import { carregarParte } from '../carregar'
 import type { Armazem } from './armazem'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
 
@@ -70,7 +71,7 @@ function arquivosDeCards(v: unknown): ArquivoDeCards[] {
 }
 
 /** As fontes pesam: entram só na hora de exportar. */
-const fontesDoPdf = async (): Promise<string> => (await import('@pf/servicos/pdf-fontes')).FONTES_PDF
+const fontesDoPdf = async (): Promise<string> => (await carregarParte(() => import('@pf/servicos/pdf-fontes'))).FONTES_PDF
 
 /** Troca ou retira o dossiê do concurso aberto. O que não serve é ignorado, e o guardado continua. */
 async function receberDossie(banco: Banco, ativo: string, concurso: unknown, publicado: unknown): Promise<boolean> {

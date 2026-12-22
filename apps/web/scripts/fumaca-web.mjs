@@ -2,10 +2,11 @@
 // Roda dentro de `firebase emulators:exec` (`pnpm --filter @pf/web fumaca`). Relógio real. Capturas em docs/design/capturas/web/.
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
 
 const aqui = dirname(fileURLToPath(import.meta.url))
@@ -328,18 +329,8 @@ try {
   })
 
   await parada('pacote de produção sem marca do emulador e sem incidência (6.26, 6.27)', async () => {
-    const pasta = join(raiz, 'dist-conferencia')
-    const arquivos = readdirSync(pasta, { recursive: true, withFileTypes: true })
-      .filter((a) => a.isFile())
-      .map((a) => join(a.parentPath, a.name))
-    const js = arquivos.filter((a) => a.endsWith('.js'))
-    afirmar(js.length > 0, 'nenhum .js em dist-conferencia')
-    for (const marca of ['demo-delogocon', '127.0.0.1:9099', 'Entrar como']) {
-      const com = arquivos.filter((a) => readFileSync(a).includes(marca))
-      afirmar(com.length === 0, `"${marca}" em ${com.join(', ')}`)
-    }
-    const comIncidencia = js.filter((a) => /incidenciaFonte["']?:\s*["'`]/.test(readFileSync(a, 'utf8')))
-    afirmar(comIncidencia.length === 0, `incidência embutida em ${comIncidencia.join(', ')}`)
+    const problemas = problemasDoPacote(join(raiz, 'dist-conferencia'))
+    afirmar(problemas.length === 0, problemas.join('; '))
   })
 
   await parada('página Concurso sem dossiê: avisa e não oferece importar (6.26)', async () => {
@@ -508,6 +499,28 @@ try {
     await esperarApp(page)
     // só aqui a rede é cortada de propósito: o resto continua contando como erro
     consoleErros.splice(antes, Infinity, ...consoleErros.slice(antes).filter((e) => !/net::ERR_|Failed to load resource/.test(e)))
+  })
+
+  await parada('versão nova no ar com a aba aberta: a parte que falta avisa, e o resto do app continua', async () => {
+    const antes = consoleErros.length
+    const PARTES = /\/assets\/(administracao|pdf-fontes)[^/]*\.js$/
+    // o contexto inteiro: o pedido das fontes do PDF sai do Worker
+    await ana.context().route(PARTES, (r) => r.fulfill({ status: 404, body: '' }))
+    await ana.reload()
+    await esperarApp(ana)
+    await menu(ana, 'Administração')
+    await ana.getByRole('alert').filter({ hasText: 'Esta parte do app não carregou.' }).waitFor({ timeout: 20_000 })
+    await ana.screenshot({ path: join(capturas, '10-parte-nao-carregou.png') })
+    const erro = await pf(ana, 'errosExportarPdf', topico.id, null).then(() => '', (e) => e.message)
+    afirmar(erro.includes('Esta parte do app não carregou.'), `exportar o PDF disse: ${erro || 'nada'}`)
+    await menu(ana, 'Concurso')
+    await ana.getByText('Nenhum dossiê neste concurso.').waitFor({ timeout: 20_000 })
+    await ana.context().unroute(PARTES)
+    await ana.reload()
+    await esperarApp(ana)
+    await menu(ana, 'Administração')
+    await acaoDaAna('Pessoas')
+    consoleErros.splice(antes, Infinity, ...consoleErros.slice(antes).filter((e) => !/404/.test(e)))
   })
 
   await parada('bloqueio com o app aberto e texto novo no Bizu: fecha, e o texto está lá ao voltar', async () => {

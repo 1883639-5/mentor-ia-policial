@@ -966,6 +966,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 - **Logs:** arquivo diário com rotação de 7 dias; nunca registrar conteúdo de material nem o token.
 - **Web:** testes dos repositórios também no SQLite WASM; teste de fumaça com Playwright no Chrome e no Edge (`pnpm --filter @pf/web fumaca`). A política de segurança da página não permite scripts de fora nem chamadas a outro endereço.
 - **Quem protege o quê na web:** quem decide é o Firebase, pelas regras de `apps/web/firestore.rules` (testadas no emulador, `pnpm regras:web`); a tela só mostra. O e-mail precisa estar verificado e o login ser do Google. Nenhuma chave, e-mail ou uid fica no repositório. A política de conteúdo libera só os endereços que o login e o Firestore usam. Limites que ficam: o bloqueio protege só o que está no Firebase (o código é aberto); um dossiê já recebido fica no navegador; mudar o relógio engana os 7 dias; quem usa o mesmo perfil do navegador consegue, com ferramentas técnicas, ler os dados de outra conta (o app separa as contas, mas não as criptografa); limpar os dados do site apaga os registros.
+- **Publicação da web:** Firebase Hosting, no projeto do login, com `pnpm publicar:web` (testa, constrói, confere o pacote, publica e confere o endereço). A página não pode ser embutida em outra (`frame-ancestors 'none'`) e vale na hora; os arquivos de cada versão ficam guardados no navegador por 1 ano. Uma aba aberta durante a publicação continua na versão antiga; a parte que ela ainda não tinha carregado avisa para recarregar.
 - **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
 
 ---
@@ -986,6 +987,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 
 | **Web — etapa 1** | O app no navegador (`docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`) | Roteiro da fumaça da web sem falhas no Chrome e no Edge. **Implementada em 2026-12-21**, ainda não publicada |
 | **Web — etapa 2** | Dossiê como arquivo; login com Google, liberação de pessoas e publicação de dossiês (4.16, 6.27). Plano do login: `docs/superpowers/plans/2026-12-21-web-etapa-2b-login.md`; roteiro: `docs/roteiro-firebase.md` | `EX-75…86` e as regras do Firestore passando; conferido no projeto real com duas contas. **Falta a conferência no projeto real** |
+| **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | **Preparado; falta publicar.** Pronto quando: entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

@@ -8,6 +8,7 @@
     "dev:projeto": "vite --mode projeto",
     "build": "vite build",
     "preview": "vite preview",
+    "publicar": "node scripts/publicar.mjs",
     "fumaca": "firebase emulators:exec --project demo-delogocon --only auth,firestore \"node scripts/fumaca-web.mjs\"",
     "test": "vitest run --dir test",
     "regras": "firebase emulators:exec --project demo-delogocon --only auth,firestore \"vitest run --config vitest.regras.config.ts\"",

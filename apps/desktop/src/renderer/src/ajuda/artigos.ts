@@ -628,7 +628,7 @@ Tudo o que você registra fica só neste navegador, neste computador. **Não há
 Em **Configurações**, na parte **Conta**, clique em **Sair**. O que você registrou fica neste navegador e volta quando você entrar com a mesma conta.
 
 ## Sem internet
-Quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
+Para abrir a página é preciso internet. Com ela já aberta, o app continua funcionando se a internet cair, e quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
 
 ## Duas contas no mesmo navegador
 Cada conta tem os próprios registros, e uma não vê os da outra dentro do app. Para trocar, saia e entre com a outra.

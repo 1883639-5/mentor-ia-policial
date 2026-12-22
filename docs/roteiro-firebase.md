@@ -127,11 +127,33 @@ pnpm dev:web:projeto
 5. Na janela anônima, recarregue a página e abra **Concurso**: os temas do dossiê aparecem.
 6. Para testar o bloqueio: na sua janela, **Bloquear** a segunda conta; na anônima, recarregue. Deve aparecer **Acesso bloqueado**. Depois use **Remover**.
 
+## 8. Colocar o site no ar
+
+1. No PowerShell, na pasta do projeto:
+
+   ```powershell
+   pnpm publicar:web
+   ```
+
+   Ele roda os testes, monta a versão final, confere o pacote, publica e confere o endereço. Leva alguns minutos. Se algo falhar **antes** da publicação, nada vai ao ar.
+
+**O que deve aparecer:** `No ar: https://` e o seu endereço, que termina em `.web.app`.
+
+- Se aparecer que falta login (*Failed to authenticate*), rode `pnpm --filter @pf/web exec firebase login`, entre com a conta do projeto e publique de novo.
+- Se perguntar sobre plano pago (*Blaze*) ou cartão, pare: publicar o site não precisa disso.
+
+2. Abra o endereço e entre com a sua conta. O app começa do zero, porque o navegador guarda os registros por endereço.
+3. Se a janela do Google disser que o endereço não é autorizado: **Authentication** › **Settings** › **Authorized domains** › **Add domain**, com o seu endereço, sem `https://`.
+4. **Antes de convidar alguém**, faça no endereço novo o teste do passo 7: liberar, **Bloquear**, **Liberar** e **Remover** a segunda conta.
+
 ---
 
 ## Depois, quando precisar
 
 - **Apagar de vez o login de quem foi removido:** o botão **Remover** apaga o cadastro, mas o login continua guardado no Firebase. Para apagar: **Authentication** › aba **Users** (Usuários) › os três pontinhos da linha › **Delete account** (Excluir conta).
-- **Quando o app tiver um endereço definitivo na internet:** acrescente o endereço em **Authorized domains** e **tire o `localhost`** dali.
+- **Publicar uma versão nova:** o mesmo `pnpm publicar:web`. Quem estiver com o site aberto continua na versão antiga até recarregar.
+- **Voltar para a versão anterior:** no console, **Hosting** › **Release history** (Histórico de versões) › os três pontinhos da versão que funcionava › **Roll back** (Reverter).
+- **Mudou `firestore.rules`?** O `publicar:web` não publica as regras: repita o passo 5.
+- **Quando não testar mais o app neste computador:** tire o `localhost` de **Authorized domains**.
 - **Trocar a região do banco** não é possível: seria preciso criar outro projeto.
 - **Nunca** coloque e-mail, identificador ou chave no repositório, em print publicado ou em issue do GitHub.
