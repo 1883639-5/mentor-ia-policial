@@ -1,57 +1,15 @@
 // Fumaça da web: constrói o app, abre num Chrome (ou Edge, com CANAL=msedge) e percorre o uso de verdade, com login.
 // Roda dentro de `firebase emulators:exec` (`pnpm --filter @pf/web fumaca`). Relógio real. Capturas em docs/design/capturas/web/.
 import { chromium } from '@playwright/test'
-import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
+import { afirmar, canal, concluirComeco, consoleErros, construirEmulador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
 
-const aqui = dirname(fileURLToPath(import.meta.url))
-const raiz = join(aqui, '..')
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'web')
-const canal = process.env.CANAL ?? 'chrome'
-const PORTA = 4175
-const base = `http://localhost:${PORTA}/`
-const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js')
 mkdirSync(capturas, { recursive: true })
-
-const rodar = (args, env = {}) =>
-  new Promise((ok, falhou) => {
-    const p = spawn(process.execPath, [vite, ...args], { cwd: raiz, stdio: 'inherit', env: { ...process.env, ...env } })
-    p.on('exit', (c) => (c === 0 ? ok() : falhou(new Error(`vite ${args[0]} saiu com ${c}`))))
-  })
-
-const falhas = []
-const consoleErros = []
-const pedidosDeFora = []
-let n = 0
-async function parada(titulo, fn) {
-  n++
-  try {
-    await fn()
-    console.log(`ok    ${n}. ${titulo}`)
-  } catch (e) {
-    falhas.push(`${n}. ${titulo}: ${e.message}`)
-    console.log(`FALHOU ${n}. ${titulo}\n      ${e.message.split('\n')[0]}`)
-  }
-}
-const afirmar = (cond, msg) => {
-  if (!cond) throw new Error(msg)
-}
-
-const pf = (page, metodo, ...args) =>
-  page.evaluate(
-    async ([m, a]) => {
-      const r = await window.pf[m](...a)
-      if (!r.ok) throw new Error(r.erro)
-      return r.valor
-    },
-    [metodo, args]
-  )
 
 /** Captura no tema atual e no outro, e deixa como estava. */
 async function capturar(page, nome) {
@@ -65,11 +23,9 @@ async function capturar(page, nome) {
   await page.waitForTimeout(350)
 }
 
-const esperarApp = (page) => page.locator('nav[aria-label="Navegação principal"]').waitFor({ timeout: 20_000 })
-
 // duas construções que não tocam em `dist`: a do emulador, para navegar, e a de produção com chaves inventadas, para conferir
 await Promise.all([
-  rodar(['build', '--mode', 'emulador', '--outDir', 'dist-emulador']),
+  construirEmulador(),
   rodar(['build', '--outDir', 'dist-conferencia'], {
     VITE_FIREBASE_API_KEY: 'chave-inventada',
     VITE_FIREBASE_AUTH_DOMAIN: 'conferencia-exemplo.firebaseapp.com',
@@ -79,21 +35,9 @@ await Promise.all([
 ])
 await semear()
 
-const servidor = spawn(process.execPath, [vite, 'preview', '--mode', 'emulador', '--outDir', 'dist-emulador', '--port', String(PORTA), '--strictPort'], { cwd: raiz, stdio: 'ignore' })
-/** Os únicos endereços, fora o próprio app, que a página pode chamar: o Auth e o Firestore do emulador. */
-const EMULADOR = ['http://127.0.0.1:9099', 'http://127.0.0.1:8080']
-const DO_EMULADOR = /^http:\/\/127\.0\.0\.1:(9099|8080)\//
+const servidor = await servir()
 try {
-  for (let i = 0; i < 50; i++) {
-    if (await fetch(base).then((r) => r.ok, () => false)) break
-    await new Promise((r) => setTimeout(r, 200))
-  }
   const navegador = await chromium.launch({ channel: canal })
-  const vigiar = (p) => {
-    p.on('console', (m) => m.type() === 'error' && consoleErros.push(m.text()))
-    p.on('pageerror', (e) => consoleErros.push(String(e)))
-    p.on('response', (r) => r.status() >= 400 && consoleErros.push(`${r.status()} ${r.url()}`))
-  }
   /** Um navegador à parte: login, bancos e preferências próprios. */
   async function novoNavegador() {
     const contexto = await navegador.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
@@ -117,11 +61,7 @@ try {
         }
       })
     })
-    contexto.on('request', (r) => {
-      const u = new URL(r.url())
-      // edge: e chrome: são páginas do próprio navegador (a janela de downloads do Edge), não saem para a rede
-      if (!['data:', 'blob:', 'edge:', 'chrome:'].includes(u.protocol) && ![new URL(base).origin, ...EMULADOR].includes(u.origin)) pedidosDeFora.push(r.url())
-    })
+    vigiarRede(contexto)
     const page = await contexto.newPage()
     vigiar(page)
     await page.goto(base)
@@ -136,22 +76,6 @@ try {
     await menu(p, 'Configurações')
     await p.getByRole('button', { name: 'Sair', exact: true }).click()
     await p.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 20_000 })
-  }
-
-  /** O começo do uso, pelo atalho dos canais: o que importa aqui é chegar ao app. */
-  async function concluirComeco(p) {
-    await p.getByText(/Passo 1 de 3/).waitFor({ timeout: 30_000 })
-    const { disciplinas } = await pf(p, 'editalLer')
-    await pf(p, 'onboardingConcluir', {
-      pastaMateriais: '',
-      pastaBackup: '',
-      regua: 0.6,
-      niveis: Object.fromEntries(disciplinas.map((d) => [d.id, 2])),
-      disponibilidade: [120, 120, 120, 120, 120, 120, 120]
-    })
-    await p.reload()
-    await esperarApp(p)
-    return disciplinas
   }
 
   const bruno = await novoNavegador()
@@ -855,8 +779,4 @@ try {
   servidor.kill()
 }
 
-if (falhas.length) {
-  console.log(`\n${falhas.length} falha(s) no ${canal}:\n${falhas.join('\n')}`)
-  process.exit(1)
-}
-console.log(`\nTudo certo no ${canal}. Capturas em ${capturas}`)
+encerrar(capturas)

@@ -21,6 +21,19 @@
 @import '@fontsource/source-serif-4/700-italic.css';
 @import '@fontsource/patrick-hand/400.css';
 
+/* Celular e tablet (SPEC 4.18). Só a web põe `data-formato` na página (formato-tela.ts): no Windows nada disto vale.
+   Sem `:where`, para as variantes vencerem as classes `max-[1100px]:` que já existem. */
+@custom-variant toque (:is([data-formato='celular'], [data-formato='tablet']) &);
+@custom-variant celular ([data-formato='celular'] &);
+/* --pe: o que o pé da tela ocupa (barra do celular e barra de gestos do aparelho) */
+:root { --pe: 0px; }
+[data-formato='celular'] { --pe: calc(64px + env(safe-area-inset-bottom)); }
+[data-formato='tablet'] { --pe: env(safe-area-inset-bottom); }
+/* a altura que sobra com a barra do navegador na tela */
+:is([data-formato='celular'], [data-formato='tablet']), :is([data-formato='celular'], [data-formato='tablet']) :is(body, #root) { height: 100dvh; }
+/* abaixo de 16 px o iPhone dá zoom na página ao tocar no campo */
+:is([data-formato='celular'], [data-formato='tablet']) :is(input, select, textarea) { font-size: 16px !important; }
+
 /* Divisa: uma cor à escolha em Configurações (data-cor) nos dois temas (data-tema). --gold* é a cor escolhida, qualquer que seja.
    Não há verde: "feito" e "acima da régua" usam a cor escolhida; o tijolo (--al) fica para atraso, prazo e abaixo da régua. */
 :root,

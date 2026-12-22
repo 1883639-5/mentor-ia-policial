@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { MIGRACOES } from '@pf/database/web'
 import { App } from '../../desktop/src/renderer/src/App'
+import { iniciarFormato } from '../../desktop/src/renderer/src/formato-tela'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { sincronizarDossie } from './acesso/dossie'
 import { pintarBarra } from './barra-da-janela'
@@ -23,6 +24,9 @@ import './estilos-web.css'
 // à parte: trazem os editais junto, e quase ninguém vai precisar delas
 const DadosEstragados = carregarDepois(() => import('./telas/DadosEstragados'))
 const Administracao = carregarDepois(() => import('./telas/administracao'))
+
+// antes da primeira tela: o formato decide como ela é desenhada (SPEC 4.18)
+iniciarFormato(window, document.documentElement)
 
 const raiz = createRoot(document.getElementById('root')!)
 const mostrar = (tela: ReactNode): void => raiz.render(<StrictMode>{tela}</StrictMode>)
