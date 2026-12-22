@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
-import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
+import { Botao, CampoContagem, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
@@ -16,12 +17,12 @@ const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((
 
 function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: string; cor: string; valor: number; onChange(n: number): void }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-bd bg-sf2 p-3">
+    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-bd bg-sf2 p-3 toque:p-1">
       <label htmlFor={id} className={cx('text-xs font-semibold', cor)}>
         {rotulo}
       </label>
-      <div className="flex items-center gap-1.5">
-        <button type="button" aria-label={`Diminuir ${rotulo.toLowerCase()}`} onClick={() => onChange(Math.max(0, valor - 1))} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf">
+      <div className="flex items-center gap-1.5 toque:flex-wrap toque:gap-0.5">
+        <button type="button" aria-label={`Diminuir ${rotulo.toLowerCase()}`} onClick={() => onChange(Math.max(0, valor - 1))} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf toque:flex-1">
           −
         </button>
         <input
@@ -32,9 +33,9 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
           value={valor}
           onFocus={(e) => e.target.select()}
           onChange={(e) => onChange(lerInteiro(e.target.value))}
-          className="num h-11 min-w-0 flex-1 rounded-md border border-bd bg-sf text-center text-[22px] font-bold text-tx"
+          className="num h-11 min-w-0 flex-1 rounded-md border border-bd bg-sf text-center text-[22px] font-bold text-tx toque:order-first toque:basis-full"
         />
-        <button type="button" aria-label={`Aumentar ${rotulo.toLowerCase()}`} onClick={() => onChange(valor + 1)} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf">
+        <button type="button" aria-label={`Aumentar ${rotulo.toLowerCase()}`} onClick={() => onChange(valor + 1)} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf toque:flex-1">
           +
         </button>
       </div>
@@ -45,6 +46,7 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
 export function Bateria() {
   const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config } = useEstado()
   const { atual } = usePerfis()
+  const toque = useFormato() !== 'computador'
   const [formato, setFormato] = useState<Formato>(atual.formato)
   const [disciplinaId, setDisciplinaId] = useState(preBateria?.disciplinaId ?? '')
   const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
@@ -156,9 +158,9 @@ export function Bateria() {
       {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
       {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
 
-      <div className="grid grid-cols-5 items-start gap-4">
-        <Cartao className="col-span-3 flex flex-col gap-[18px] p-5">
-          <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-5 items-start gap-4 celular:grid-cols-1 toque:min-[640px]:max-[999px]:grid-cols-2">
+        <Cartao className="col-span-3 flex flex-col gap-[18px] p-5 celular:col-span-1 celular:p-3.5 toque:min-[640px]:max-[999px]:col-span-1 toque:min-[640px]:max-[999px]:p-3.5">
+          <div className="grid grid-cols-3 gap-3 celular:grid-cols-1 toque:min-[640px]:max-[999px]:grid-cols-1">
             <label className="flex flex-col gap-1.5 text-xs text-mu">
               Disciplina
               <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'font-medium')}>
@@ -199,11 +201,11 @@ export function Bateria() {
           {!preBateria && (
             <label className="flex flex-col gap-1.5 text-xs text-mu">
               Quando estudei (início) — mude se fez em outro momento, como no tablet
-              <input type="datetime-local" value={quando ?? agoraCampo} max={agoraCampo} onChange={(e) => setQuando(e.target.value && e.target.value !== agoraCampo ? e.target.value : null)} className={cx(campoBase, 'num w-[240px]')} />
+              <input type="datetime-local" value={quando ?? agoraCampo} max={agoraCampo} onChange={(e) => setQuando(e.target.value && e.target.value !== agoraCampo ? e.target.value : null)} className={cx(campoBase, 'num w-[240px] celular:w-full')} />
             </label>
           )}
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 toque:gap-2">
             <Contador id="campo-C" rotulo="Certas" cor="text-ok-tx" valor={C} onChange={setC} />
             <Contador id="campo-E" rotulo="Erradas" cor="text-al-tx" valor={E} onChange={setE} />
             <Contador id="campo-B" rotulo="Em branco" cor="text-mu" valor={B} onChange={setB} />
@@ -234,15 +236,20 @@ export function Bateria() {
             />
           </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div role="group" aria-label="Por que você errou?" className="flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between">
               <h2 className="m-0 font-titulo text-[15px] font-bold">Por que você errou?</h2>
               <span aria-live="polite" className={cx('num text-xs font-bold', causasOk ? 'text-ok-tx' : 'text-al-tx')}>
                 {textoCausas}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              {CAUSAS.map((c) => (
+            <div className="grid grid-cols-2 gap-2 toque:grid-cols-1">
+              {CAUSAS.map((c) => toque ? (
+                <div key={c} className="flex items-center justify-between gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
+                  <span className="min-w-0 flex-1 text-[13px]">{NOMES_CAUSAS[c]}</span>
+                  <CampoContagem rotulo={NOMES_CAUSAS[c]} valor={causas[c]} onChange={(n) => setCausas((x) => ({ ...x, [c]: n }))} />
+                </div>
+              ) : (
                 <div key={c} className="flex items-center gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
                   <span className="flex-1 text-[13px]">{NOMES_CAUSAS[c]}</span>
                   <button type="button" aria-label={`Diminuir ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: Math.max(0, x[c] - 1) }))} className="h-7 w-7 cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv">
@@ -272,7 +279,7 @@ export function Bateria() {
             onSalvar={() => void salvar()}
           />
         ) : (
-          <Cartao aria-label={nomeDaCalculadora(atual)} className="col-span-2 flex flex-col gap-4 p-5">
+          <Cartao aria-label={nomeDaCalculadora(atual)} className="col-span-2 flex flex-col gap-4 p-5 celular:col-span-1 celular:p-3.5 toque:min-[640px]:max-[999px]:col-span-1 toque:min-[640px]:max-[999px]:p-3.5">
             <h2 className="m-0 font-titulo text-[15px] font-bold">{nomeDaCalculadora(atual)}</h2>
             <div className="flex flex-col gap-0.5">
               <span className="text-xs text-mu">Nota líquida (C − E)</span>
@@ -310,7 +317,7 @@ export function Bateria() {
               <div className="rounded-lg border border-dashed border-bd px-3.5 py-3 text-[13px] text-mu">{N === 0 ? 'Lance o placar para ver a análise.' : r?.mensagem}</div>
             )}
             <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
-              Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
+              Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
             </Botao>
           </Cartao>
         )}
@@ -320,9 +327,11 @@ export function Bateria() {
         <Cartao className="flex flex-col p-5 pb-2">
           <h2 className="m-0 mb-2 font-titulo text-[15px] font-bold">Baterias de hoje</h2>
           {baterias.map((s) => (
-            <div key={s.id} className="flex items-center gap-3 border-t border-bd py-2.5 text-sm">
+            <div key={s.id} className="flex items-center gap-3 border-t border-bd py-2.5 text-sm celular:flex-wrap celular:gap-y-1">
               <span className="num w-12 text-xs text-mu">{horaSP(s.iniciadaEm)}</span>
               <span className="flex-1 font-medium">{s.disciplina}</span>
+              {/* no computador o formato fica na dica do resultado; no toque não há dica */}
+              {toque && <span className="text-xs text-mu">{nomeDoFormato(s.formato)}</span>}
               <span className="num text-[13px] text-mu">
                 {s.certas} C · {s.erradas} E · {s.brancos} B
               </span>
@@ -371,7 +380,7 @@ function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar }:
       </>
     )
   return (
-    <Cartao aria-label="Resultado" className="col-span-2 flex flex-col gap-4 p-5">
+    <Cartao aria-label="Resultado" className="col-span-2 flex flex-col gap-4 p-5 celular:col-span-1 celular:p-3.5 toque:min-[640px]:max-[999px]:col-span-1 toque:min-[640px]:max-[999px]:p-3.5">
       <h2 className="m-0 font-titulo text-[15px] font-bold">Resultado</h2>
       <div className="flex flex-col gap-0.5">
         <span className="num text-[56px] leading-[1.05] font-bold tracking-[-2px] text-tx">{acerto === null ? '—' : formatarPct(acerto).replace(',0%', '%')}</span>
@@ -397,7 +406,7 @@ function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar }:
         Na múltipla escolha o erro não desconta: o acerto é certas ÷ total, e o em branco conta no total. A régua dela fica em Configurações, separada da de Certo ou Errado ({formatarPct(reguaCe).replace(',0%', '%')} líquido).
       </p>
       <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={onSalvar}>
-        Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75">Ctrl Enter</Kbd>
+        Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
       </Botao>
     </Cartao>
   )

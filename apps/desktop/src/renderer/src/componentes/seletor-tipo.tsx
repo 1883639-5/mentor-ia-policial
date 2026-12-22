@@ -25,7 +25,7 @@ export function SeletorTipo({ tipos, valor, onChange, desligados = [] }: { tipos
           return (
             <label key={t} className={cx('relative', desligado ? 'cursor-default' : 'cursor-pointer')}>
               <input type="radio" name={nome} value={t} checked={marcado} disabled={desligado} onChange={() => onChange(t)} className="peer sr-only" />
-              <span className={cx('flex h-8 items-center rounded border px-3 text-[13px] font-semibold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold-tx peer-disabled:border-dashed peer-disabled:opacity-55', cor)}>
+              <span className={cx('flex h-8 items-center rounded border px-3 text-[13px] font-semibold toque:h-11 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold-tx peer-disabled:border-dashed peer-disabled:opacity-55', cor)}>
                 {NOMES_LINHA[t]}
               </span>
             </label>

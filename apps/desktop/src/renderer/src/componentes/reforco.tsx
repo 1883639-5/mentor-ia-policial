@@ -26,7 +26,7 @@ export function AvisoReforco({ r, onFechar }: { r: ReforcoCriado; onFechar(): vo
   const nome = disciplinas.find((d) => d.id === r.disciplinaId)?.nome ?? ''
   return (
     <section aria-label="Reforço gerado" role="status" className="flex flex-col gap-2.5 rounded border border-al bg-al-bg p-[18px]">
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 celular:flex-wrap">
         <span className="quadro h-14 rounded">
           <Mentor expressao={r.nivel === 'intenso' ? 'bravo' : 'cobrando'} />
         </span>
@@ -66,13 +66,13 @@ export function AvisoReforcosSimulado({ lista, onFechar }: { lista: ReforcoCriad
         <>
           <p className="m-0 pb-2.5 text-[13px] leading-normal text-mu">O prazo de cada um conta a partir do próximo domingo, 00:00, e eles esperam na bandeja do Cronograma. Quando já havia um reforço aberto da disciplina, os dois se juntam e vale o prazo mais curto.</p>
           {lista.map((r) => (
-            <div key={r.id} className="flex items-center gap-3 border-t border-bd py-2.5">
+            <div key={r.id} className="flex items-center gap-3 border-t border-bd py-2.5 celular:flex-wrap celular:gap-y-1">
               <span className="min-w-0 flex-1 text-sm font-semibold">
                 {nome(r.disciplinaId)}
                 {!r.novo && <span className="ml-2 text-xs font-normal text-mu">juntou com o aberto</span>}
               </span>
               <span className={cx('w-[68px] rounded px-2 py-0.5 text-center text-[11px] font-semibold', CHIP[r.nivel])}>{REGRAS_REFORCO[r.nivel].nome}</span>
-              <span className="num w-[170px] text-right text-xs text-mu">até {prazoCurtoBR(r.expiresAt)}</span>
+              <span className="num w-[170px] text-right text-xs text-mu celular:w-auto">até {prazoCurtoBR(r.expiresAt)}</span>
             </div>
           ))}
         </>

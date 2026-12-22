@@ -332,6 +332,112 @@ try {
     })
   }
 
+  for (const { nome, formato: f, page, viewport } of paginas) {
+    const aviso = (texto) => page.getByRole('status').filter({ hasText: texto }).first().waitFor({ timeout: 10_000 })
+    const semDicaDeTecla = async () => afirmar((await page.locator('main kbd').filter({ visible: true }).count()) === 0, 'há dica de tecla numa tela de toque')
+
+    await parada(`${nome}: o cronômetro conta fora da tela, volta pelo tempo no alto, pausa e conclui`, async () => {
+      await irPara(page, 'Hoje')
+      await page.getByRole('button', { name: /Iniciar missão|Voltar ao bloco/ }).tap()
+      const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
+      await bloco.getByText('Teoria', { exact: true }).tap()
+      await bloco.getByRole('checkbox', { name: /abrir o registro de bateria/ }).uncheck()
+      await bloco.getByRole('button', { name: 'Iniciar', exact: true }).tap()
+      await page.waitForTimeout(3000)
+      await irPara(page, 'Hoje')
+      await page.locator('[data-barra-topo]').getByRole('button', { name: 'Tempo do bloco: abrir o cronômetro' }).tap()
+      const tempo = await bloco.getByRole('img').getAttribute('aria-label')
+      afirmar(!tempo.startsWith('00:00') && !tempo.startsWith('00:01'), `o relógio não seguiu contando: ${tempo}`)
+      await medir(page, `cronometro ${nome}`)
+      await semDicaDeTecla()
+      const relogio = await bloco.getByRole('img').boundingBox()
+      afirmar(relogio.width <= 300.5, `relógio com ${Math.round(relogio.width)} px`)
+      if (f === 'celular') {
+        for (const b of ['Pausar', 'Concluir bloco']) {
+          const caixa = await bloco.getByRole('button', { name: b }).boundingBox()
+          afirmar(caixa.width >= viewport.width - 80, `${b} com ${Math.round(caixa.width)} px, não a largura toda`)
+        }
+      }
+      // um minuto a mais: menos que isso o bloco não se registra
+      await page.evaluate(() => {
+        const agora = Date.now.bind(Date)
+        window.__agora = Date.now
+        Date.now = () => agora() + 61_000
+      })
+      await bloco.getByRole('button', { name: 'Pausar' }).tap()
+      await bloco.getByRole('button', { name: 'Concluir bloco' }).tap()
+      await aviso('registrados')
+      await page.evaluate(() => (Date.now = window.__agora))
+    })
+
+    await parada(`${nome}: a bateria mostra o resultado antes de salvar, salva no fim e aparece no Histórico`, async () => {
+      await registrar(page, 'Bateria de questões')
+      await titulo(page, 'Registrar bateria')
+      await page.locator('#campo-C').fill('22')
+      await page.locator('#campo-E').fill('5')
+      await page.locator('#campo-B').fill('3')
+      const causas = page.getByRole('group', { name: 'Por que você errou?' })
+      const mais = causas.getByRole('button', { name: /^Aumentar / })
+      for (let k = 0; k < 3; k++) await mais.nth(0).tap()
+      for (let k = 0; k < 2; k++) await mais.nth(1).tap()
+      await causas.getByText('5 de 5 classificadas').waitFor()
+      const salvar = page.getByRole('button', { name: 'Salvar bateria' })
+      const [c, b] = [await causas.boundingBox(), await salvar.boundingBox()]
+      if (f === 'celular') afirmar(b.y >= c.y + c.height && b.width >= viewport.width - 80, `Salvar bateria fora do fim ou estreito: ${JSON.stringify(b)}`)
+      await page.locator('main').getByText('17', { exact: true }).waitFor()
+      await medir(page, `bateria ${nome}`)
+      await semDicaDeTecla()
+      await salvar.tap()
+      await aviso('salva')
+      const deHoje = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Baterias de hoje' }) })
+      await deHoje.getByText('Certo ou Errado').first().waitFor({ timeout: 10_000 })
+      await irPara(page, 'Histórico')
+      await page.locator('main').getByText(/C 22 · E 5 · B 3/).first().waitFor({ timeout: 10_000 })
+    })
+
+    await parada(`${nome}: o tempo de estudo se lança por Registrar`, async () => {
+      await irPara(page, 'Hoje')
+      await registrar(page, 'Tempo de estudo')
+      const janela = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+      await janela.locator('input[type=number]').fill('45')
+      await medir(page, `estudo manual ${nome}`)
+      await janela.getByRole('button', { name: 'Lançar estudo' }).tap()
+      await aviso('45 min lançado')
+      await janela.waitFor({ state: 'detached' })
+    })
+
+    await parada(`${nome}: o simulado se lança com duas matérias, salva no fim e entra na lista`, async () => {
+      await registrar(page, 'Placar de simulado')
+      await titulo(page, 'Lançar placar do simulado')
+      const rotulo = `Simulado do ${nome}`
+      await page.locator('main input[type=text]').fill(rotulo)
+      await page.locator('main input[type=date]').fill(await amanha(page).then(() => page.locator('main input[type=date]').inputValue()))
+      const certas = page.locator('main input[aria-label^="Certas em "]')
+      await certas.nth(0).fill('10')
+      await page.locator('main input[aria-label^="Erradas em "]').nth(0).fill('2')
+      await certas.nth(1).fill('8')
+      await page.locator('main button[aria-label^="Aumentar Em branco em "], main input[aria-label^="Em branco em "]').first().waitFor()
+      await page.locator('main input[aria-label^="Em branco em "]').nth(1).fill('1')
+      afirmar((await page.locator('main table').filter({ visible: true }).count()) === (f === 'celular' ? 0 : 1), 'a tabela do placar não bate com o formato')
+      await medir(page, `simulado ${nome}`)
+      await semDicaDeTecla()
+      const salvar = page.getByRole('button', { name: 'Salvar simulado' })
+      const ultimo = await certas.last().boundingBox()
+      afirmar((await salvar.boundingBox()).y > ultimo.y, 'Salvar simulado está no alto, não no fim')
+      await salvar.tap()
+      await aviso('salvo')
+      // o primeiro simulado rende uma conquista, numa janela: o voltar a fecha
+      const conquista = page.getByRole('dialog').first()
+      await conquista.waitFor({ timeout: 3000 }).catch(() => {})
+      for (let k = 0; k < 4 && (await conquista.count()); k++) {
+        await page.goBack()
+        await page.waitForTimeout(300)
+      }
+      afirmar((await page.getByRole('dialog').count()) === 0, 'a conquista não fecha pelo voltar')
+      await page.locator('main').getByText(rotulo, { exact: true }).waitFor({ timeout: 10_000 })
+    })
+  }
+
   await parada('celular: no Mês, tocar num dia o abre', async () => {
     const { page } = paginas[0]
     await irPara(page, 'Cronograma')
