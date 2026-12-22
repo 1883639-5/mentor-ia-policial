@@ -1,15 +1,17 @@
 // Põe a versão web no ar, no Firebase Hosting do projeto de apps/web/.env.local.
 //
-//   pnpm publicar:web            testa, constrói, confere o pacote, publica e confere o endereço
+//   pnpm publicar:web            confere as regras no ar, testa, constrói, confere o pacote, publica e confere o endereço
 //   pnpm publicar:web --ensaio   faz o mesmo, menos publicar; não olha o git
 //
-// Usa o login do Firebase deste computador (`firebase login`). As regras do Firestore são publicadas à parte.
+// Usa o login do Firebase deste computador (`firebase login`). As regras do Firestore são publicadas à parte, antes:
+// com as antigas no ar, ele para.
 import { execFileSync, execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { loadEnv } from 'vite'
 import { lerConfiguracao } from '../configuracao.ts'
 import { problemasDoPacote } from './pacote.mjs'
+import { problemaDasRegras, regrasNoAr } from './regras.mjs'
 
 const web = resolve(import.meta.dirname, '..')
 const raiz = resolve(web, '../..')
@@ -26,6 +28,16 @@ async function publicar() {
   if (!ensaio && execFileSync('git', ['status', '--porcelain'], { cwd: raiz, encoding: 'utf8' }).trim()) {
     throw new Error('há mudança sem commit. O que vai ao ar precisa estar guardado no git.')
   }
+
+  // antes dos testes, que demoram: o site novo com as regras antigas não salva nada na nuvem
+  passo('Regras do Firestore no ar')
+  const problema = problemaDasRegras(await regrasNoAr(projectId, web), readFileSync(join(web, 'firestore.rules'), 'utf8'))
+  if (problema) {
+    throw new Error(
+      `${problema}. Nada foi ao ar. Publique as regras e rode de novo:\n\n  pnpm --filter @pf/web exec firebase deploy --only firestore:rules --project ${projectId}\n`
+    )
+  }
+  console.log('Iguais às de apps/web/firestore.rules.')
 
   passo('Testes')
   rodar('pnpm typecheck', raiz)
