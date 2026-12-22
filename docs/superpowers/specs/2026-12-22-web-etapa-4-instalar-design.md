@@ -1,6 +1,6 @@
 # Etapa 4 da versão web: instalar o app e congelar o do Windows
 
-Data: 2026-12-22. Situação: **aguardando aprovação**. Nada implementado.
+Data: 2026-12-22. Situação: **aprovado em 2026-12-22**, com a prévia. Nada implementado.
 
 Fecha a etapa 4 do [desenho da etapa 1](2026-12-21-app-no-navegador-design.md); a publicação já saiu, no [desenho do Hosting](2026-12-22-web-publicar-design.md). Prévia das telas: `docs/design/previas/instalar/index.html`.
 
@@ -73,7 +73,7 @@ Caminhos pelo menu, conferidos na ajuda do [Chrome](https://support.google.com/c
 
 - As duas são o mesmo navegador: mesma conta, mesmo banco, mesma vez na nuvem. A trava de uma aba por vez vale entre elas sem mudança no código.
 - O texto muda para "**O DelogoCon já está aberto em outra aba ou janela**" e "Só uma grava por vez, para nada se perder."
-- Instalar no Chrome e também no Edge conta como dois computadores, como já é hoje com duas abas.
+- Instalar no Chrome e também no Edge conta como dois computadores, como já é hoje com dois navegadores.
 - **Sem internet**, abrir a janela mostra a página de sem conexão do navegador. O cartão avisa: "Para abrir, ainda precisa de internet."
 - **Atalhos:** numa aba, o navegador fica com Ctrl 1 a Ctrl 7 para trocar de aba. Na janela instalada eles devem chegar ao app. A frase do cartão que promete isso só entra se a conferência da primeira tarefa confirmar, no Chrome e no Edge.
 - **Desinstalar** pode apagar os dados do site, se a pessoa marcar essa opção. O que já subiu volta da nuvem; o que faltava enviar se perde. O cartão e a Ajuda dizem para esperar o **Salvo** antes.
@@ -84,7 +84,8 @@ Caminhos pelo menu, conferidos na ajuda do [Chrome](https://support.google.com/c
 |---|---|
 | `apps/web/src/instalacao.ts` (novo) | Guarda o convite, diz a situação e avisa quando ela muda. Recebe a janela por parâmetro, para ter teste. Começa a ouvir antes do login, para não perder o convite |
 | `packages/servicos/src/canais.ts` | `instalacaoLer`, `aoMudarInstalacao` e `instalar` em `ApiPf`, no molde de `nuvemLer`. No Windows, `instalacaoLer` devolve nulo |
-| `apps/web/src/ponte.ts` | Liga os três; `temaMudou`, hoje vazio, passa a pintar a barra da janela |
+| `apps/web/src/ponte.ts` | Liga os três |
+| `apps/web/src/barra-da-janela.ts` (novo) | Pinta a barra da janela quando o tema ou a cor mudam, também nas telas de entrada |
 | `navegacao.tsx` e `Configuracoes.tsx` | O item e o cartão da prévia. Nenhuma tela pergunta "é web?" |
 | `apps/web/firebase.json` | Manifesto sem cache; ícones por 1 dia, como os outros arquivos |
 | `scripts/pacote.mjs` e `scripts/publicar.mjs` | Recusam pacote sem manifesto ou ícones, e conferem os dois no endereço publicado |
@@ -97,7 +98,7 @@ A política de conteúdo da página não muda: manifesto e ícones vêm do próp
   - o dossiê agora é um arquivo que a pessoa importa, e os editais não trazem mais incidência pronta;
   - o DelogoCon continua no navegador, e esta é a última versão do Windows com novidades;
   - o app instalado continua funcionando, e correções graves ainda chegam por ele.
-- **Correção grave** é perda de dados, app que não abre ou falha de segurança. Sai de um ramo tirado de `v0.11.0`, para não levar junto o que foi feito só para a web.
+- **Correção grave** é perda de dados, app que não abre ou falha de segurança. Sai de um ramo tirado de `v0.11.0`, para não levar junto o que foi feito só para a web. Hoje o `pnpm lancar` só aceita sair da `main`: isso se ajusta no dia em que houver uma correção, não antes.
 - **No código:** a pasta `apps/desktop` fica, porque as telas da web moram nela. `pnpm test` e `pnpm typecheck` continuam cobrindo tudo. A fumaça do Windows passa a ser obrigatória só ao mexer em `src/main` ou `src/preload`, ou ao lançar correção.
 - **Novidades da web:** hoje a tela Atualizações da web mostra a versão do Windows. A web ganha a própria lista, `apps/web/novidades.json`, a partir da **1.0.0**, com login, nuvem e instalação. O histórico do Windows deixa de aparecer nela.
 - **Textos:** README (a web primeiro, o Windows depois, com a situação dele), Ajuda (artigo **Instalar no computador**, só na web), `CLAUDE.md`, `docs/decisoes.md` e SPEC 1, 2, 4.17 (nova), 11 e 12. O endereço do site não entra no repositório: o README diz para pedi-lo a quem administra.
