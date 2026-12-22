@@ -15,6 +15,7 @@ function problemasDoManifesto(pasta, arquivos) {
   } catch {
     return ['manifest.webmanifest não é um JSON válido']
   }
+  if (!icones.length) return ['manifest.webmanifest não traz ícones']
   return icones.map((i) => i.src.replace(/^\//, '')).filter((i) => !arquivos.includes(i)).map((i) => `falta ${i}`)
 }
 

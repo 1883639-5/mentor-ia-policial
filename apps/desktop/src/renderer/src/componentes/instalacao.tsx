@@ -49,8 +49,6 @@ export function ItemInstalar({ recolhida, className, aoSumir }: { recolhida: boo
   )
 }
 
-export { CAMINHOS }
-
 const PRECISA_DE_INTERNET = <p className="m-0 text-[13px] text-mu">Para abrir, ainda precisa de internet.</p>
 
 export function CartaoInstalar(): ReactNode {

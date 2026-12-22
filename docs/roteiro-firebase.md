@@ -156,7 +156,7 @@ pnpm dev:web:projeto
 - **Apagar os registros de estudo de alguém:** **Remover** não apaga. No console, **Firestore** › aba **Data** (Dados) › coleção `registros` › o documento com o identificador da pessoa (ele está em `pessoas` enquanto o cadastro existir: anote antes de remover). Apague a subcoleção `partes` **e** o documento; apagar só o documento deixa as partes guardadas. A cópia que estiver no computador da pessoa volta a subir se ela for liberada e entrar de novo.
 - **Ver o uso do dia:** **Firestore** › aba **Usage** (Uso): leituras, gravações e espaço. O plano grátis dá 20 mil gravações e 50 mil leituras por dia e 1 GiB guardado; passou disso, o app continua salvando no computador e mostra **Não enviou** até o dia seguinte.
 - **Avise as pessoas** de que os registros ficam no seu projeto e que você pode vê-los pelo console.
-- **Publicar uma versão nova:** o mesmo `pnpm publicar:web`. Quem estiver com o site aberto continua na versão antiga até recarregar.
+- **Publicar uma versão nova:** escreva o que mudou em `apps/web/novidades.json`, com a data do dia, faça o commit e rode o mesmo `pnpm publicar:web`. Sem a data na versão do topo, ele para antes de publicar. Quem estiver com o site aberto continua na versão antiga até recarregar.
 - **Voltar para a versão anterior:** no console, **Hosting** › **Release history** (Histórico de versões) › os três pontinhos da versão que funcionava › **Roll back** (Reverter).
 - **Mudou `firestore.rules`?** O `publicar:web` não publica as regras: repita o passo 5.
 - **Quando não testar mais o app neste computador:** tire o `localhost` de **Authorized domains**.

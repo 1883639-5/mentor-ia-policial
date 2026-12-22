@@ -106,6 +106,18 @@ describe('criarInstalacao', () => {
     await expect(Promise.all([a, b])).resolves.toEqual([undefined, undefined])
   })
 
+  it('outro convite chega com a janela aberta: cancelar o primeiro não gasta o novo', async () => {
+    const { janela, instalacao } = montar()
+    janela.dispatchEvent(convite('dismissed'))
+    const primeiro = instalacao.instalar()
+    const novo = convite()
+    janela.dispatchEvent(novo)
+    await primeiro
+    expect(instalacao.ler()).toEqual({ fase: 'oferecida' })
+    await instalacao.instalar()
+    expect(novo.prompt).toHaveBeenCalledTimes(1)
+  })
+
   it('sem convite, instalar rejeita', async () => {
     await expect(montar().instalacao.instalar()).rejects.toThrow(
       'O navegador não ofereceu a instalação agora. Tente pelo menu do navegador.'

@@ -46,6 +46,12 @@ describe('problemasDoPacote', () => {
     expect(problemasDoPacote(pasta)).toEqual(['falta icones/icone-512.png'])
   })
 
+  it.each(['{}', '{"icons":[]}'])('o manifesto não traz ícones: %s', (manifesto) => {
+    montar('')
+    writeFileSync(join(pasta, 'manifest.webmanifest'), manifesto)
+    expect(problemasDoPacote(pasta)).toEqual(['manifest.webmanifest não traz ícones'])
+  })
+
   it('o manifesto não é um JSON', () => {
     montar('')
     writeFileSync(join(pasta, 'manifest.webmanifest'), '{ icons: ')

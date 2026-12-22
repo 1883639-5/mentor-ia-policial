@@ -29,7 +29,7 @@ O nome vem do sobrenome do autor com o **Con** de Concurso.
 
 **Congelado na versão 0.11.0:** continua funcionando no seu computador, sem internet e sem conta, com os dados só na sua máquina, mas não recebe mais novidades. Correções graves (perda de dados, app que não abre ou falha de segurança) ainda chegam por ele.
 
-### Concursos disponíveis
+## Concursos disponíveis
 
 | Concurso | Banca | Formato das questões |
 |---|---|---|
@@ -176,7 +176,7 @@ Dúvida durante o uso? Aperte **F1**: a Ajuda tem um artigo para cada tela, com 
 
 ## Atualizações
 
-No app do Windows, ele procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, avisa na tela **Atualizações**, onde também está a lista do que mudou em cada versão. Ela é instalada quando você clica em **Reiniciar e atualizar** ou quando fecha o app. Antes de instalar, o app faz um backup dos seus dados.
+O app do Windows procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, avisa na tela **Atualizações**, onde também está a lista do que mudou em cada versão. Ela é instalada quando você clica em **Reiniciar e atualizar** ou quando fecha o app. Antes de instalar, o app faz um backup dos seus dados.
 
 ## Seus dados
 

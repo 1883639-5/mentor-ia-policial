@@ -1,6 +1,6 @@
 // Os caminhos pelo menu do navegador, conferidos na ajuda do Chrome e do Edge (SPEC 4.17).
 import { describe, expect, it } from 'vitest'
-import { CAMINHOS } from '../src/renderer/src/componentes/instalacao'
+import { CAMINHOS } from '../src/renderer/src/textos'
 
 describe('instalar pelo menu do navegador', () => {
   it('diz o caminho do Chrome e o do Edge', () => {

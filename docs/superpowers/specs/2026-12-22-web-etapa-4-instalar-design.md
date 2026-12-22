@@ -1,6 +1,6 @@
 # Etapa 4 da versão web: instalar o app e congelar o do Windows
 
-Data: 2026-12-22. Situação: **aprovado em 2026-12-22**, com a prévia. Nada implementado.
+Data: 2026-12-22. Situação: **aprovado em 2026-12-22**, com a prévia. Implementado em 2026-12-22, ainda não publicado. Plano: `docs/superpowers/plans/2026-12-22-web-etapa-4-instalar.md`.
 
 Fecha a etapa 4 do [desenho da etapa 1](2026-12-21-app-no-navegador-design.md); a publicação já saiu, no [desenho do Hosting](2026-12-22-web-publicar-design.md). Prévia das telas: `docs/design/previas/instalar/index.html`.
 
