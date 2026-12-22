@@ -385,6 +385,8 @@ export function criarSincronizador(o: {
   esperar(ms: number, fn: () => void): () => void
   aoMudar(e: EstadoDaNuvem): void
   aoPerderAVez(vez: Vez | null, faltaEnviar: boolean): void
+  /** Uma tentativa automática descobriu que a nuvem mudou: o mesmo que `conferir` responder 'reabrir'. */
+  aoReabrir(): void
 }): Sincronizador
 ```
 
