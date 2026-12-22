@@ -1,10 +1,11 @@
 // A nuvem de verdade (Firebase Auth e Firestore Lite) contra o emulador: rode com `pnpm regras:web`.
+import { createServer as createHttp } from 'node:http'
 import { createServer, type AddressInfo, type Server, type Socket } from 'node:net'
-import { inMemoryPersistence, type Persistence } from 'firebase/auth'
+import { inMemoryPersistence } from 'firebase/auth'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { semear } from '../scripts/semear.mjs'
-import { nuvemDoFirebase } from '../src/acesso/firebase'
-import type { Nuvem, Pessoa } from '../src/acesso/nuvem'
+import { nuvemDoFirebase, PRAZOS } from '../src/acesso/firebase'
+import { ErroDaNuvem, type Nuvem, type Pessoa } from '../src/acesso/nuvem'
 import { PESSOAS_DE_TESTE, type PessoaDeTeste } from '../src/acesso/pessoas-de-teste'
 
 const AUTH = 'http://127.0.0.1:9099'
@@ -21,11 +22,22 @@ const rede = vi.hoisted(() => {
 })
 
 const c = { apiKey: 'chave-inventada', authDomain: 'demo-delogocon.firebaseapp.com', projectId: 'demo-delogocon', appId: '1:000:web:000' }
-const nova = (opcoes: { persistencia?: Persistence; portaDoFirestore?: number } = {}): Promise<Nuvem> =>
+type Opcoes = NonNullable<Parameters<typeof nuvemDoFirebase>[1]>
+const nova = (opcoes: Opcoes = {}): Promise<Nuvem> =>
   nuvemDoFirebase(c, { emulador: true, persistencia: inMemoryPersistence, ...opcoes })
 
-const [ana, bruno] = PESSOAS_DE_TESTE as [PessoaDeTeste, PessoaDeTeste, PessoaDeTeste]
+const [ana, bruno, carla] = PESSOAS_DE_TESTE as [PessoaDeTeste, PessoaDeTeste, PessoaDeTeste]
 const avulsa = (sub: string, nome = sub): PessoaDeTeste => ({ sub, nome, email: `${sub}@exemplo.com` })
+
+/** Duas horas depois a credencial venceu e precisa ser renovada. */
+async function comCredencialVencida<T>(fazer: () => Promise<T>): Promise<T> {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * 3_600_000 })
+  try {
+    return await fazer()
+  } finally {
+    vi.useRealTimers()
+  }
+}
 
 /** Servidor que aceita a conexão e nunca responde, como um Wi-Fi de hotel. */
 async function servidorParado(): Promise<{ porta: number; cair(): Promise<void> }> {
@@ -44,18 +56,37 @@ async function servidorParado(): Promise<{ porta: number; cair(): Promise<void> 
   }
 }
 
+/** O localStorage do navegador, com o evento `storage` que avisa as outras abas um instante depois. */
 const guardados = new Map<string, string>()
+const abas = new Set<(e: { key: string; newValue: string | null }) => void>()
+let cheio = false
+function guardar(key: string, newValue: string | null): void {
+  if (newValue === null) guardados.delete(key)
+  else guardados.set(key, newValue)
+  setTimeout(() => abas.forEach((fn) => fn({ key, newValue })))
+}
 
 beforeAll(async () => {
   await fetch(`${FIRESTORE}/emulator/v1/projects/demo-delogocon/databases/(default)/documents`, { method: 'DELETE', headers: dona })
   await semear()
   vi.stubGlobal('localStorage', {
     getItem: (k: string) => guardados.get(k) ?? null,
-    setItem: (k: string, v: string) => void guardados.set(k, v),
-    removeItem: (k: string) => void guardados.delete(k)
+    setItem: (k: string, v: string) => {
+      if (cheio) throw new Error('QuotaExceededError')
+      guardar(k, v)
+    },
+    removeItem: (k: string) => guardar(k, null)
+  })
+  vi.stubGlobal('addEventListener', (tipo: string, fn: (e: { key: string; newValue: string | null }) => void) => {
+    if (tipo === 'storage') abas.add(fn)
   })
 })
-beforeEach(() => guardados.clear())
+// as abas do teste anterior não ouvem mais nada
+beforeEach(() => {
+  abas.clear()
+  guardados.clear()
+  cheio = false
+})
 afterAll(() => vi.unstubAllGlobals())
 
 describe('pessoas e dossiês', () => {
@@ -80,8 +111,8 @@ describe('pessoas e dossiês', () => {
   })
 
   it('quem está pendente não lê dossiê nem a lista de pessoas', async () => {
-    await expect(doBruno.dossie('pf-agente')).rejects.toThrow()
-    await expect(doBruno.listarPessoas()).rejects.toThrow()
+    await expect(doBruno.dossie('pf-agente')).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'recusado' })
+    await expect(doBruno.listarPessoas()).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'recusado' })
   })
 
   it('a administradora semeada lista e libera', async () => {
@@ -143,6 +174,78 @@ describe('entrar e sair', () => {
   })
 })
 
+it('login que falha antes de o SDK terminar de abrir não prende a página', async () => {
+  const parado = await servidorParado()
+  rede.auth = `http://127.0.0.1:${parado.porta}`
+  try {
+    const nuvem = await nova()
+    const entrando = nuvem.entrar(bruno).catch((e: unknown) => e)
+    await new Promise((ok) => setTimeout(ok, 100))
+    await parado.cair()
+    expect(await entrando).toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/network-request-failed' })
+    expect(await nuvem.usuario()).toBeNull()
+  } finally {
+    rede.auth = null
+  }
+})
+
+describe('sair sem ninguém', () => {
+  it('não prende o próximo login', async () => {
+    const nuvem = await nova()
+    await nuvem.usuario()
+    await nuvem.sair()
+    expect(guardados.size).toBe(0)
+    const vistos: (string | null)[] = []
+    nuvem.quandoMudar((p) => vistos.push(p && p.email))
+    const p = await nuvem.entrar(bruno)
+    expect(await nuvem.usuario()).toEqual(p)
+    expect(vistos).toEqual([bruno.email])
+  })
+})
+
+describe('toda operação tem prazo', () => {
+  const operacoes: [string, 'leitura' | 'escrita', (n: Nuvem, p: Pessoa) => Promise<unknown>][] = [
+    ['pedirAcesso', 'leitura', (n, p) => n.pedirAcesso(p)],
+    ['dossie', 'leitura', (n) => n.dossie('pf-agente')],
+    ['listarPessoas', 'leitura', (n) => n.listarPessoas()],
+    ['decidir', 'escrita', (n, p) => n.decidir(p.uid, 'liberada')],
+    ['remover', 'escrita', (n, p) => n.remover(p.uid)],
+    ['publicarDossie', 'escrita', (n) => n.publicarDossie('pf-agente', '{}')],
+    ['retirarDossie', 'escrita', (n) => n.retirarDossie('pf-agente')]
+  ]
+  const prazos = { leitura: 300, escrita: 900 }
+  let parado: Awaited<ReturnType<typeof servidorParado>>
+  let semResposta: Nuvem
+  let foraDoAr: Nuvem
+  let p: Pessoa
+
+  beforeAll(async () => {
+    parado = await servidorParado()
+    semResposta = await nova({ portaDoFirestore: parado.porta, prazos })
+    foraDoAr = await nova({ portaDoFirestore: 9, prazos })
+    p = await semResposta.entrar(bruno)
+    await foraDoAr.entrar(bruno)
+    return () => parado.cair()
+  })
+
+  it('8 segundos para ler e pedir, 30 para o que o administrador grava', () => {
+    expect(PRAZOS).toEqual({ leitura: 8_000, escrita: 30_000 })
+  })
+
+  it.each(operacoes)('%s: servidor que não responde é prazo-esgotado', async (_nome, tipo, fazer) => {
+    const inicio = performance.now()
+    const erro = await fazer(semResposta, p).catch((e: unknown) => e)
+    expect(erro).toBeInstanceOf(ErroDaNuvem)
+    expect(erro).toMatchObject({ codigo: 'prazo-esgotado' })
+    expect(performance.now() - inicio).toBeGreaterThan(prazos[tipo] - 50)
+    expect(performance.now() - inicio).toBeLessThan(prazos[tipo] + 300)
+  })
+
+  it.each(operacoes)('%s: conexão que nem abre é sem-resposta', async (_nome, _tipo, fazer) => {
+    await expect(fazer(foraDoAr, p)).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'sem-resposta' })
+  })
+})
+
 describe('consultar sem resposta do servidor', () => {
   it('Firestore fora do ar', async () => {
     const nuvem = await nova({ portaDoFirestore: 9 })
@@ -170,12 +273,21 @@ it('login recusado pelo Firebase é sem-login, e não falta de rede', async () =
     body: JSON.stringify({ localId: p.uid, disableUser: true })
   })
   expect(r.ok).toBe(true)
-  // duas horas depois a credencial venceu e precisa ser renovada
-  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 2 * 3_600_000 })
+  expect(await comCredencialVencida(() => nuvem.consultar(p))).toEqual({ tipo: 'sem-login' })
+})
+
+it('portal de Wi-Fi que responde uma página no lugar do Firebase é falta de rede', async () => {
+  const portal = createHttp((_pedido, r) => r.writeHead(200, { 'Content-Type': 'text/html' }).end('<h1>Aceite os termos</h1>'))
+  await new Promise<void>((ok) => portal.listen(0, '127.0.0.1', ok))
+  const nuvem = await nova()
+  const p = await nuvem.entrar(bruno)
+  rede.auth = `http://127.0.0.1:${(portal.address() as AddressInfo).port}`
   try {
-    expect(await nuvem.consultar(p)).toEqual({ tipo: 'sem-login' })
+    expect(await comCredencialVencida(() => nuvem.consultar(p))).toEqual({ tipo: 'sem-resposta' })
   } finally {
-    vi.useRealTimers()
+    rede.auth = null
+    portal.closeAllConnections()
+    portal.close()
   }
 })
 
@@ -187,19 +299,36 @@ describe('login guardado', () => {
     readonly type = 'LOCAL'
     static semApp = (chave: string): string => chave.slice(0, chave.lastIndexOf(':'))
     _isAvailable = async (): Promise<boolean> => true
-    _set = async (k: string, v: unknown): Promise<void> => void LoginGuardado.dados.set(LoginGuardado.semApp(k), JSON.stringify(v))
+    static ouvintes = new Map<string, Set<(v: unknown) => void>>()
+    /** O IndexedDB é conferido de tempos em tempos: as outras abas sabem um pouco depois. */
+    static avisarOutras(k: string): void {
+      const v: unknown = JSON.parse(LoginGuardado.dados.get(LoginGuardado.semApp(k)) ?? 'null')
+      for (const [outra, fns] of LoginGuardado.ouvintes)
+        if (outra !== k && LoginGuardado.semApp(outra) === LoginGuardado.semApp(k)) setTimeout(() => fns.forEach((fn) => fn(v)), 30)
+    }
+    _set = async (k: string, v: unknown): Promise<void> => {
+      LoginGuardado.dados.set(LoginGuardado.semApp(k), JSON.stringify(v))
+      LoginGuardado.avisarOutras(k)
+    }
     _get = async (k: string): Promise<unknown> => JSON.parse(LoginGuardado.dados.get(LoginGuardado.semApp(k)) ?? 'null')
-    _remove = async (k: string): Promise<void> => void LoginGuardado.dados.delete(LoginGuardado.semApp(k))
-    _addListener(): void {}
-    _removeListener(): void {}
+    _remove = async (k: string): Promise<void> => {
+      LoginGuardado.dados.delete(LoginGuardado.semApp(k))
+      LoginGuardado.avisarOutras(k)
+    }
+    _addListener = (k: string, fn: (v: unknown) => void): void =>
+      void LoginGuardado.ouvintes.set(k, (LoginGuardado.ouvintes.get(k) ?? new Set()).add(fn))
+    _removeListener = (k: string, fn: (v: unknown) => void): void => void LoginGuardado.ouvintes.get(k)?.delete(fn)
   }
-  const abrirPagina = (): Promise<Nuvem> => nova({ persistencia: LoginGuardado })
+  const abrirPagina = (opcoes: Opcoes = {}): Promise<Nuvem> => nova({ persistencia: LoginGuardado, ...opcoes })
   let parado: Awaited<ReturnType<typeof servidorParado>>
   let p: Pessoa
 
   beforeEach(async () => {
     LoginGuardado.dados.clear()
+    LoginGuardado.ouvintes.clear()
     p = await (await abrirPagina()).entrar(bruno)
+    abas.clear()
+    LoginGuardado.ouvintes.clear()
     parado = await servidorParado()
     return async () => {
       rede.auth = null
@@ -258,6 +387,172 @@ describe('login guardado', () => {
     await vi.waitFor(() => expect(guardados.size).toBe(0))
     expect(avisos).toEqual([null])
   }, 20_000)
+
+  it('sair com a rede parada responde sem-login na hora', async () => {
+    pararRede()
+    const nuvem = await abrirPagina({ prazos: { leitura: 1_000, escrita: 1_000 } })
+    await nuvem.usuario()
+    await nuvem.sair()
+    const inicio = Date.now()
+    expect(await nuvem.consultar(p)).toEqual({ tipo: 'sem-login' })
+    expect(Date.now() - inicio).toBeLessThan(200)
+  })
+
+  it('a primeira consulta muito depois de abrir tem o prazo inteiro', async () => {
+    const lento = await servidorParado()
+    const nuvem = await abrirPagina({ portaDoFirestore: lento.porta, prazos: { leitura: 1_000, escrita: 1_000 } })
+    await nuvem.usuario()
+    await new Promise((ok) => setTimeout(ok, 1_100))
+    const inicio = Date.now()
+    expect(await nuvem.consultar(p)).toEqual({ tipo: 'sem-resposta' })
+    expect(Date.now() - inicio).toBeGreaterThan(900)
+    await lento.cair()
+  })
+
+  it('a cópia que não coube no localStorage não deixa a da pessoa anterior', async () => {
+    cheio = true
+    const c = await (await abrirPagina()).entrar(carla)
+    expect(guardados.size).toBe(0)
+    cheio = false
+    expect(await (await abrirPagina()).usuario()).toEqual(c)
+  })
+
+  it('credencial que o Firebase não conhece mais é sem-login', async () => {
+    const [[chave, valor]] = [...LoginGuardado.dados] as [[string, string]]
+    const login = JSON.parse(valor) as { stsTokenManager: { refreshToken: string; expirationTime: number } }
+    login.stsTokenManager = { ...login.stsTokenManager, refreshToken: 'inventado', expirationTime: 0 }
+    LoginGuardado.dados.set(chave, JSON.stringify(login))
+    const nuvem = await abrirPagina()
+    await nuvem.usuario()
+    expect(await nuvem.consultar(p)).toEqual({ tipo: 'sem-login' })
+  })
+
+  describe('duas abas', () => {
+    const prazos = { leitura: 600, escrita: 600 }
+    const emailsDe = (nuvem: Nuvem): (string | null)[] => {
+      const vistos: (string | null)[] = []
+      nuvem.quandoMudar((q) => vistos.push(q && q.email))
+      return vistos
+    }
+    const pausa = (ms: number): Promise<void> => new Promise((ok) => setTimeout(ok, ms))
+    /** Outra aba, presa num servidor parado só dela. */
+    async function abrirPresa(): Promise<{ nuvem: Nuvem; vistos: (string | null)[]; soltar(): Promise<void> }> {
+      const dela = await servidorParado()
+      rede.auth = `http://127.0.0.1:${dela.porta}`
+      const nuvem = await abrirPagina({ prazos })
+      const vistos = emailsDe(nuvem)
+      expect(await nuvem.usuario()).toEqual(p)
+      rede.auth = null
+      return { nuvem, vistos, soltar: () => dela.cair() }
+    }
+
+    it.each([
+      ['com o evento storage', true],
+      ['sem o evento storage', false]
+    ])('A sai e fecha com a rede parada: B, ao voltar a rede, não ressuscita a pessoa (%s)', async (_caso, comEvento) => {
+      const a = await abrirPresa()
+      const deA = [...abas]
+      const b = await abrirPresa()
+      if (!comEvento) abas.clear()
+      await a.nuvem.sair()
+      deA.forEach((fn) => abas.delete(fn)) // A fechou, e o SDK dela nunca termina
+      await b.soltar()
+      await vi.waitFor(() => expect(LoginGuardado.dados.size).toBe(0))
+      await vi.waitFor(() => expect(guardados.size).toBe(0))
+      expect(b.vistos).toEqual([null])
+      expect(await b.nuvem.usuario()).toBeNull()
+      expect(await (await abrirPagina({ prazos })).usuario()).toBeNull()
+      await a.soltar()
+    })
+
+    it('A, com a rede boa, sai com B presa: não sobra marca, e B também não ressuscita a pessoa', async () => {
+      const b = await abrirPresa()
+      abas.clear()
+      LoginGuardado.ouvintes.clear() // nenhum aviso chega a B
+      const a = await abrirPagina({ prazos })
+      await a.usuario()
+      await a.sair()
+      expect(guardados.size).toBe(0)
+      await b.soltar()
+      await vi.waitFor(() => expect(b.vistos).toEqual([null]))
+      expect(await b.nuvem.usuario()).toBeNull()
+      expect(guardados.size).toBe(0)
+      expect(LoginGuardado.dados.size).toBe(0)
+    })
+
+    it('o SDK e a cópia que nunca concordam terminam sem ninguém, em 3 segundos', async () => {
+      guardados.set('delogocon/login', JSON.stringify({ uid: 'outra', nome: 'Outra', email: 'outra@exemplo.com' }))
+      const nuvem = await abrirPagina({ prazos })
+      const vistos = emailsDe(nuvem)
+      await vi.waitFor(() => expect(vistos).toEqual([null]), { timeout: 4_000 })
+      expect(await nuvem.usuario()).toBeNull()
+      await vi.waitFor(() => expect(LoginGuardado.dados.size + guardados.size).toBe(0))
+    }, 10_000)
+
+    it('A sai enquanto B ainda espera o login guardado: usuario() de B já responde null', async () => {
+      const a = await abrirPresa()
+      const dela = await servidorParado()
+      rede.auth = `http://127.0.0.1:${dela.porta}`
+      const b = await abrirPagina({ prazos })
+      abas.clear() // nem o evento chegou
+      const quem = b.usuario()
+      await pausa(50)
+      await a.nuvem.sair()
+      expect(await quem).toBeNull()
+      await a.soltar()
+      await dela.cair()
+    })
+
+    it('B já aberta sai na hora quando A sai com a rede parada', async () => {
+      const b = await abrirPagina({ prazos })
+      const vistos = emailsDe(b)
+      expect(await b.usuario()).toEqual(p)
+      const a = await abrirPresa()
+      await a.nuvem.sair()
+      await vi.waitFor(() => expect(vistos).toEqual([bruno.email, null]), { timeout: 500 })
+      expect(await b.usuario()).toBeNull()
+      expect(await b.consultar(p)).toEqual({ tipo: 'sem-login' })
+      // B está com a rede boa: termina a saída por A
+      await vi.waitFor(() => expect(LoginGuardado.dados.size).toBe(0))
+      await a.soltar()
+    })
+
+    it.each([
+      ['A pronta', false],
+      ['A também com a rede parada', true]
+    ])('A sai e entra como Carla com B presa em Bruno: B termina como Carla (%s)', async (_caso, presa) => {
+      const a = presa ? await abrirPresa() : { nuvem: await abrirPagina({ prazos }), vistos: [], soltar: async () => undefined }
+      await a.nuvem.usuario()
+      const b = await abrirPresa()
+      await a.nuvem.sair()
+      const entrando = a.nuvem.entrar(carla)
+      await pausa(100)
+      await a.soltar()
+      const c = await entrando
+      await b.soltar()
+      await vi.waitFor(() => expect(b.vistos.at(-1)).toBe(carla.email))
+      await pausa(150)
+      expect(b.vistos).not.toContain(bruno.email)
+      expect(await b.nuvem.usuario()).toEqual(c)
+      expect(await b.nuvem.consultar(c)).toMatchObject({ tipo: 'resposta' })
+      // e a saída que B viu não derruba o login novo de A
+      expect(await a.nuvem.usuario()).toEqual(c)
+      expect(LoginGuardado.dados.size).toBe(1)
+      expect(await (await abrirPagina({ prazos })).usuario()).toEqual(c)
+    })
+
+    it('A sai e volta a entrar com a mesma conta: B continua com ela', async () => {
+      const a = await abrirPagina({ prazos })
+      const b = await abrirPagina({ prazos })
+      await a.usuario()
+      await b.usuario()
+      await a.sair()
+      await a.entrar(bruno)
+      await pausa(150)
+      expect(await b.usuario()).toEqual(p)
+      expect(await a.usuario()).toEqual(p)
+    })
+  })
 
   it('sem login no Firebase, a cópia da pessoa não vale e some', async () => {
     expect(guardados.size).toBe(1)

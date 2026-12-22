@@ -7,6 +7,7 @@ export type Pessoa = { uid: string; nome: string; email: string }
 export type Cadastro = Pessoa & { situacao: SituacaoDaPessoa; pedidoEm: string; decididoEm: string | null }
 export type Publicado = { arquivo: string; publicadoEm: string }
 
+/** Fora `entrar` e `consultar`, o que falha rejeita com ErroDaNuvem: 8 segundos para ler e pedir acesso, 30 para o administrador gravar. */
 export type Nuvem = {
   /** Espera a leitura do login guardado. Com a rede parada, devolve em 4 segundos quem entrou por último neste navegador. */
   usuario(): Promise<Pessoa | null>
@@ -14,7 +15,7 @@ export type Nuvem = {
   quandoMudar(fn: (p: Pessoa | null) => void): () => void
   /** Rejeita com ErroDeLogin. `teste` só existe no emulador. */
   entrar(teste?: PessoaDeTeste): Promise<Pessoa>
-  /** Vale na hora, mesmo sem internet. */
+  /** Vale na hora, em todas as abas, mesmo sem internet. */
   sair(): Promise<void>
   /** Nunca rejeita. No máximo 8 segundos; ao abrir a página, 8 somados à espera de `usuario`. */
   consultar(p: Pessoa): Promise<Consulta>
@@ -33,6 +34,23 @@ export class ErroDeLogin extends Error {
   /** código do Firebase, como `auth/popup-blocked` */
   constructor(readonly codigo: string) {
     super(`Login recusado: ${codigo || 'sem código'}`)
+  }
+}
+
+/**
+ * - `recusado`: o servidor respondeu que não; nada mudou.
+ * - `sem-resposta`: a conexão falhou. O pedido pode não ter saído, ou ter chegado e a resposta se perdido.
+ * - `prazo-esgotado`: foi enviado e ninguém respondeu a tempo; ainda pode ser atendido.
+ */
+export type CodigoDaNuvem = 'recusado' | 'sem-resposta' | 'prazo-esgotado'
+export class ErroDaNuvem extends Error {
+  override readonly name = 'ErroDaNuvem'
+  /** `detalhe` é o código do Firebase, como `permission-denied` */
+  constructor(
+    readonly codigo: CodigoDaNuvem,
+    readonly detalhe = ''
+  ) {
+    super(`A nuvem não atendeu: ${codigo}${detalhe && ` (${detalhe})`}`)
   }
 }
 

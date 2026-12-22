@@ -26,14 +26,32 @@ import {
   type Timestamp
 } from 'firebase/firestore/lite'
 import type { Configuracao } from '../../configuracao'
-import { ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
+import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
 
-/** Rede que não responde: depois disto vale a regra dos 7 dias. */
-const TETO_MS = 8_000
-/** Parte do teto que `usuario` pode gastar ao abrir a página; o resto fica para a primeira consulta. */
-const TETO_DO_LOGIN_MS = 4_000
+/** Rede que não responde: ler e pedir acesso desistem em 8 segundos (vale a regra dos 7 dias); o que o administrador grava, em 30. */
+export const PRAZOS = { leitura: 8_000, escrita: 30_000 }
+/** O SDK descobre em até 1 segundo o login que outra aba gravou; passado isto, não vai descobrir mais. */
+const ESPERA_DA_OUTRA_ABA_MS = 3_000
 /** O Firebase respondeu que este login não vale mais. Qualquer outro erro é falta de resposta. */
-const LOGIN_RECUSADO = ['auth/user-disabled', 'auth/user-token-expired', 'auth/user-not-found', 'auth/invalid-user-token']
+const LOGIN_RECUSADO = [
+  'auth/user-disabled',
+  'auth/user-token-expired',
+  'auth/user-not-found',
+  'auth/invalid-user-token',
+  // fora da lista do SDK: ele monta o código com o INVALID_REFRESH_TOKEN que veio no JSON do servidor
+  'auth/invalid-refresh-token'
+]
+/** O Firestore leu o pedido e disse não. Sem rede o código é `unknown`, que fica de fora. */
+const PEDIDO_RECUSADO = [
+  'permission-denied',
+  'unauthenticated',
+  'invalid-argument',
+  'not-found',
+  'already-exists',
+  'failed-precondition',
+  'out-of-range',
+  'resource-exhausted'
+]
 
 const codigoDe = (e: unknown): string => (e as { code?: string } | null)?.code ?? ''
 const iso = (t: Timestamp): string => t.toDate().toISOString()
@@ -50,9 +68,24 @@ function noPrazo<T>(promessa: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([promessa, new Promise<null>((ok) => (relogio = setTimeout(() => ok(null), ms)))]).finally(() => clearTimeout(relogio))
 }
 
+/** O mesmo pedido, que rejeita só com ErroDaNuvem e nunca passa do prazo. */
+async function pedir<T>(promessa: Promise<T>, ms: number): Promise<T> {
+  // embrulhado, para um resultado null não parecer prazo esgotado
+  const r = await noPrazo(
+    promessa.then((valor) => ({ valor })),
+    ms
+  ).catch((e: unknown) => {
+    const codigo = codigoDe(e)
+    throw new ErroDaNuvem(PEDIDO_RECUSADO.includes(codigo) || LOGIN_RECUSADO.includes(codigo) ? 'recusado' : 'sem-resposta', codigo)
+  })
+  if (!r) throw new ErroDaNuvem('prazo-esgotado')
+  return r.valor
+}
+
 /**
  * Cópia de quem entrou, no localStorage. Ao abrir a página, o SDK só entrega o login guardado depois de conferi-lo no servidor,
- * e espera 30 segundos por uma rede que não responde. 'saiu' é a saída que o SDK ainda não gravou pelo mesmo motivo.
+ * e espera 30 segundos por uma rede que não responde. 'saiu' é a saída que o SDK ainda não gravou pelo mesmo motivo; vale para
+ * todas as abas, e qualquer uma que consiga termina a saída.
  */
 const CHAVE_DO_LOGIN = 'delogocon/login'
 type Copia = Pessoa | 'saiu' | null
@@ -66,8 +99,9 @@ function lerCopia(): Copia {
 }
 function gravarCopia(v: Copia): void {
   try {
-    if (v === null) localStorage.removeItem(CHAVE_DO_LOGIN)
-    else localStorage.setItem(CHAVE_DO_LOGIN, JSON.stringify(v))
+    // apaga antes: se a nova não couber, a da pessoa anterior não pode ficar
+    localStorage.removeItem(CHAVE_DO_LOGIN)
+    if (v !== null) localStorage.setItem(CHAVE_DO_LOGIN, JSON.stringify(v))
   } catch {
     // sem localStorage (ou cheio) o login funciona igual; só a abertura com a rede parada demora mais
   }
@@ -78,7 +112,7 @@ let quantas = 0
 /** Cada chamada cria um app do Firebase com nome próprio, para o teste ter várias pessoas ao mesmo tempo. */
 export async function nuvemDoFirebase(
   c: Configuracao,
-  opcoes: { emulador?: boolean; persistencia?: Persistence; portaDoFirestore?: number } = {}
+  opcoes: { emulador?: boolean; persistencia?: Persistence; portaDoFirestore?: number; prazos?: typeof PRAZOS } = {}
 ): Promise<Nuvem> {
   // antes de criar o Auth: ele precisa ser ligado ao emulador logo em seguida
   let emulador: typeof import('./emulador') | null = null
@@ -96,14 +130,26 @@ export async function nuvemDoFirebase(
   const banco = getFirestore(app)
   emulador?.ligar(auth, banco, opcoes.portaDoFirestore)
 
+  const { leitura, escrita } = opcoes.prazos ?? PRAZOS
+
   const cadastro = (uid: string) => doc(banco, 'pessoas', uid)
   const publicado = (concurso: string) => doc(banco, 'dossies', concurso)
 
   const ouvintes = new Set<(p: Pessoa | null) => void>()
   /** o último aviso dado; undefined enquanto o SDK não leu o login guardado */
   let avisada: Pessoa | null | undefined
-  /** saiu, mas o SDK ainda pode avisar da pessoa de antes */
-  let saindo = lerCopia() === 'saiu'
+  /** a cópia que esta aba encontrou ao abrir */
+  const naAbertura = lerCopia()
+  /** alguém saiu, nesta aba ou em outra, mas o SDK desta ainda pode falar da pessoa de antes */
+  let saindo = naAbertura === 'saiu'
+  let saida: Promise<void> | null = null
+  /** a janela do Google está aberta: quem entrar decide tudo no fim */
+  let entrando = false
+  /** o SDK avisou enquanto a janela estava aberta */
+  let avisoPerdido = false
+  /** o SDK já leu o login guardado */
+  let lido = false
+  let esperaDaOutraAba: ReturnType<typeof setTimeout> | undefined
   /** fim do prazo de quem está abrindo a página */
   let prazoDaAbertura: number | null = null
 
@@ -112,24 +158,83 @@ export async function nuvemDoFirebase(
     avisada = p
     for (const fn of ouvintes) fn(p)
   }
-  const pronto = new Promise<void>((ok) => {
-    onAuthStateChanged(auth, (u) => {
-      ok()
-      if (saindo && u) return
-      saindo = false
-      const p = u && pessoaDe(u)
-      gravarCopia(p)
-      avisar(p)
-    })
-  })
-  const atual = (): User | null => (saindo ? null : auth.currentUser)
 
-  // a página fechou antes de a saída ser gravada; se falhar, a marca continua para a próxima vez
-  if (saindo) void signOut(auth).catch(() => undefined)
+  /** Apaga o login guardado. Com a rede parada, o SDK só faz isso depois de desistir dela. */
+  function terminarSaida(): Promise<void> {
+    saida ??= signOut(auth)
+      .then(() => {
+        saindo = false
+        if (lerCopia() === 'saiu') gravarCopia(null)
+      })
+      .finally(() => (saida = null))
+    return saida
+  }
+  function deixar(): Promise<void> {
+    saindo = true
+    avisar(null)
+    return terminarSaida()
+  }
+
+  let ficarPronto: () => void
+  const pronto = new Promise<void>((ok) => (ficarPronto = ok))
+
+  /** Junta o que o SDK diz com a cópia, que as outras abas também escrevem. */
+  function acertar(desistir = false): void {
+    if (entrando) {
+      avisoPerdido = true
+      return
+    }
+    avisoPerdido = false
+    const primeira = !lido
+    lido = true
+    clearTimeout(esperaDaOutraAba)
+    esperaDaOutraAba = undefined
+    const u = auth.currentUser
+    const copia = lerCopia()
+
+    if (!u) {
+      const conhecida = avisada === undefined ? naAbertura : avisada
+      // cópia de outra pessoa é de um login mais novo, feito em outra aba
+      if (copia === 'saiu' || (copia && conhecida !== 'saiu' && copia.uid === conhecida?.uid)) gravarCopia(null)
+      saindo = false
+      avisar(null)
+    } else if (copia === 'saiu' || (!copia && (saindo || (primeira && naAbertura)))) {
+      // saíram: aqui, em outra aba, ou em outra aba enquanto esta esperava a rede. Se falhar, a marca fica para a próxima vez
+      deixar().catch(() => undefined)
+    } else if (copia && copia.uid !== u.uid) {
+      // outra aba trocou de conta, e o SDK e a cópia não chegam juntos. Se nunca concordarem, ninguém está logado
+      if (!desistir) {
+        lido = !primeira
+        esperaDaOutraAba = setTimeout(() => acertar(true), ESPERA_DA_OUTRA_ABA_MS)
+        return
+      }
+      gravarCopia('saiu')
+      deixar().catch(() => undefined)
+    } else {
+      saindo = false
+      const p = pessoaDe(u)
+      if (JSON.stringify(p) !== JSON.stringify(copia)) gravarCopia(p)
+      avisar(p)
+    }
+    ficarPronto()
+  }
+  onAuthStateChanged(auth, () => acertar())
+  // `storage` só chega às outras abas
+  addEventListener('storage', (e) => {
+    if ((e.key !== null && e.key !== CHAVE_DO_LOGIN) || entrando) return
+    if (esperaDaOutraAba !== undefined) acertar()
+    else if (lerCopia() !== 'saiu') return
+    else if (lido) acertar()
+    else {
+      saindo = true
+      avisar(null)
+    }
+  })
 
   async function perguntar(p: Pessoa): Promise<Consulta> {
+    if (saindo) return { tipo: 'sem-login' }
     await pronto
-    const u = atual()
+    const u = saindo ? null : auth.currentUser
     if (!u) return { tipo: 'sem-login' }
     // outra aba trocou de conta: quandoMudar avisa, e isto não diz nada sobre `p`
     if (u.uid !== p.uid) return { tipo: 'sem-resposta' }
@@ -144,14 +249,14 @@ export async function nuvemDoFirebase(
 
   return {
     async usuario() {
-      prazoDaAbertura = Date.now() + TETO_MS
-      const copia = lerCopia()
+      prazoDaAbertura = Date.now() + leitura
       // sem cópia não dá para saber quem é, e dizer "sem login" seria errado: espera o SDK
-      if (!saindo) await (copia ? noPrazo(pronto, TETO_DO_LOGIN_MS) : pronto)
+      if (!saindo) await (lerCopia() ? noPrazo(pronto, leitura / 2) : pronto)
       if (saindo) return null
-      if (avisada === undefined && copia !== 'saiu') return copia
-      const u = auth.currentUser
-      return u && pessoaDe(u)
+      if (avisada !== undefined) return avisada
+      // relida: outra aba pode ter saído ou trocado de conta durante a espera
+      const copia = lerCopia()
+      return copia === 'saiu' ? null : copia
     },
 
     quandoMudar(fn) {
@@ -161,6 +266,7 @@ export async function nuvemDoFirebase(
 
     async entrar(teste) {
       prazoDaAbertura = null
+      entrando = true
       try {
         if (teste && !emulador) throw new ErroDeLogin('auth/operation-not-allowed')
         const google = new GoogleAuthProvider()
@@ -168,46 +274,48 @@ export async function nuvemDoFirebase(
         const { user } = await (teste && emulador ? emulador.entrarComo(auth, teste) : signInWithPopup(auth, google, browserPopupRedirectResolver))
         const p = pessoaDe(user)
         saindo = false
+        lido = true
         gravarCopia(p)
         avisar(p)
+        ficarPronto()
         return p
       } catch (e) {
         throw e instanceof ErroDeLogin ? e : new ErroDeLogin(codigoDe(e))
+      } finally {
+        entrando = false
+        // o que o SDK e as outras abas fizeram com a janela aberta
+        if (lido || avisoPerdido) acertar()
       }
     },
 
     async sair() {
-      saindo = true
       gravarCopia('saiu')
-      const lido = avisada !== undefined
-      avisar(null)
-      const fim = signOut(auth)
-      // com a rede parada o SDK só sai depois de desistir dela; a marca 'saiu' vale até lá
+      const fim = deixar()
       if (lido) await fim
-      else void fim.catch(() => undefined)
+      else fim.catch(() => undefined)
     },
 
     async consultar(p) {
-      const limite = prazoDaAbertura === null ? TETO_MS : Math.max(prazoDaAbertura - Date.now(), TETO_DO_LOGIN_MS)
+      const resta = prazoDaAbertura === null ? 0 : prazoDaAbertura - Date.now()
       prazoDaAbertura = null
       try {
-        return (await noPrazo(perguntar(p), limite)) ?? { tipo: 'sem-resposta' }
+        return (await noPrazo(perguntar(p), resta > 0 ? Math.max(resta, leitura / 2) : leitura)) ?? { tipo: 'sem-resposta' }
       } catch (e) {
         return { tipo: LOGIN_RECUSADO.includes(codigoDe(e)) ? 'sem-login' : 'sem-resposta' }
       }
     },
 
     async pedirAcesso({ uid, nome, email }) {
-      await setDoc(cadastro(uid), { nome, email, situacao: 'pendente', pedidoEm: serverTimestamp() })
+      await pedir(setDoc(cadastro(uid), { nome, email, situacao: 'pendente', pedidoEm: serverTimestamp() }), leitura)
     },
 
     async dossie(concurso) {
-      const d = await getDoc(publicado(concurso))
+      const d = await pedir(getDoc(publicado(concurso)), leitura)
       return d.exists() ? { arquivo: d.data().arquivo as string, publicadoEm: iso(d.data().publicadoEm as Timestamp) } : null
     },
 
     async listarPessoas() {
-      const { docs } = await getDocs(collection(banco, 'pessoas'))
+      const { docs } = await pedir(getDocs(collection(banco, 'pessoas')), leitura)
       return docs.map((d) => {
         const { nome, email, situacao, pedidoEm, decididoEm } = d.data()
         return { uid: d.id, nome, email, situacao, pedidoEm: iso(pedidoEm), decididoEm: decididoEm ? iso(decididoEm) : null }
@@ -215,16 +323,16 @@ export async function nuvemDoFirebase(
     },
 
     async decidir(uid, situacao) {
-      await updateDoc(cadastro(uid), { situacao, decididoEm: serverTimestamp() })
+      await pedir(updateDoc(cadastro(uid), { situacao, decididoEm: serverTimestamp() }), escrita)
     },
     async remover(uid) {
-      await deleteDoc(cadastro(uid))
+      await pedir(deleteDoc(cadastro(uid)), escrita)
     },
     async publicarDossie(concurso, arquivo) {
-      await setDoc(publicado(concurso), { arquivo, publicadoEm: serverTimestamp() })
+      await pedir(setDoc(publicado(concurso), { arquivo, publicadoEm: serverTimestamp() }), escrita)
     },
     async retirarDossie(concurso) {
-      await deleteDoc(publicado(concurso))
+      await pedir(deleteDoc(publicado(concurso)), escrita)
     }
   }
 }
