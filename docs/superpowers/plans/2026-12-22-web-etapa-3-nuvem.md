@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Situação:** aprovado pelo usuário em 2026-12-22. Implementado e conferido no projeto real em 2026-12-22, com as regras do Firestore publicadas. Falta só publicar o site (tarefa 9, passo 5), a pedido do usuário.
+**Situação:** aprovado pelo usuário em 2026-12-22. Implementado e conferido no projeto real em 2026-12-22, com as regras do Firestore publicadas. Site publicado no mesmo dia.
 
 **Goal:** cada pessoa entra com a conta Google em qualquer computador e encontra os próprios registros de estudo, que sobem sozinhos para o Firestore.
 
@@ -515,4 +515,4 @@ Modelo: **Opus**, esforço alto, em sessão nova.
 - [x] **Passo 2:** `pnpm test`, `pnpm typecheck`, `pnpm regras:web`, `pnpm --filter @pf/web fumaca` e `pnpm --filter @pf/desktop fumaca`, um depois do outro. Todos passam.
 - [x] **Passo 3 (usuário):** publicar as regras pelo roteiro, seção 5.
 - [x] **Passo 4 (usuário, com ajuda):** com `pnpm dev:web:projeto`, a mesma conta em dois navegadores: registrar, passar a vez, ficar sem internet e escolher, sair e voltar. Conferir no console o tamanho e o uso do dia.
-- [ ] **Passo 5:** só a pedido do usuário, `pnpm publicar:web`.
+- [x] **Passo 5:** só a pedido do usuário, `pnpm publicar:web`.

@@ -1,6 +1,6 @@
 # Etapa 3 da versão web: registros de estudo na nuvem
 
-Data: 2026-12-22. Situação: **aprovado em 2026-12-22**. Implementado e conferido no projeto real em 2026-12-22; falta publicar o site. Plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md`.
+Data: 2026-12-22. Situação: **aprovado em 2026-12-22**. Implementado e conferido no projeto real em 2026-12-22, e no ar desde o mesmo dia. Plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md`.
 
 Continua o [desenho da etapa 1](2026-12-21-app-no-navegador-design.md) e o [da etapa 2](2026-12-21-web-etapa-2-login-design.md). Prévia das telas, aprovada em 2026-12-22: `docs/design/previas/nuvem/index.html`.
 
