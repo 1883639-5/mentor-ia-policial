@@ -603,7 +603,11 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`.
 
 Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; regras no SPEC 4.18.
 
-- **A prova em aparelho de verdade (tarefa 1 do plano) não está anotada.** Não há registro de aparelho, navegador, do login com Google no navegador e no app instalado, do cronômetro com a tela bloqueada nem das palavras do menu para instalar. Por isso: o login não mudou (`politica.ts` e a janela do Google como antes), o caminho do Android usa palavras genéricas ("Instalar app" ou "Adicionar à tela inicial") e o iPhone sai como **não testado**.
+- **Prova em Android de verdade (2026-12-22, no site publicado):** o usuário disse que funcionou no Chrome e em outro navegador, que não nomeou: login com Google no navegador, instalar e entrar no app instalado, registrar até aparecer **Salvo**, e o cronômetro contando com a tela bloqueada. O menu dizia **Instalar app**.
+- **Não anotado na prova:** o modelo do aparelho, o nome do outro navegador, o voltar com um bloco aberto e o **Usar aqui** ao passar para o computador.
+- **iPhone e iPad: não testado.** A Ajuda e o README dizem isso.
+- **O login não mudou:** a etapa foi feita antes da prova, sem mexer em `politica.ts` nem na janela do Google, e a prova no Android mostrou que não precisava. O texto do Android continua com os dois nomes ("Instalar app" ou "Adicionar à tela inicial"), porque o menu muda de um navegador para outro.
+- **Publicação (2026-12-22):** o site no ar ainda era anterior à etapa 4, então as versões 1.0.0 e 1.1.0 estrearam juntas.
 - **Alvo de 44 px:** regra única na camada base para botões e campos dentro de `main` e das janelas, no toque; controles pequenos (caixa de marcar) podem esticar.
 - **Fumaça sem cronograma vencido:** não há canal para criar um cronograma no passado; a fumaça do toque atrasa o relógio do Worker em 10 dias no primeiro carregamento para nascer uma avaliação.
 - **Semanas da Jornada:** viram botões com 44 px de altura; a largura é a que couber.

@@ -297,7 +297,7 @@ O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. D
 
 **Instalar:** 4.17.
 
-**Falta provar:** entrar com Google, instalar e bloquear a tela com o cronômetro correndo num Android e num iPhone ou iPad de verdade. Os testes automáticos só simulam o toque no Chrome e no Edge do computador.
+**Provado num Android de verdade** (2026-12-22, no site publicado): entrar com Google, instalar e entrar no app instalado, registrar até aparecer **Salvo** e bloquear a tela com o cronômetro correndo. **Falta provar** o mesmo num iPhone ou iPad. Os testes automáticos só simulam o toque no Chrome e no Edge do computador.
 
 ---
 
@@ -1101,8 +1101,8 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — etapa 2** | Dossiê como arquivo; login com Google, liberação de pessoas e publicação de dossiês (4.16, 6.27). Plano do login: `docs/superpowers/plans/2026-12-21-web-etapa-2b-login.md`; roteiro: `docs/roteiro-firebase.md` | `EX-75…86` e as regras do Firestore passando; conferido no projeto real com duas contas |
 | **Web — etapa 3** | Registros de estudo na nuvem, um computador por vez (6.28). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md` | `EX-87…95` e as regras do Firestore passando; fumaça da web com dois computadores no Chrome e no Edge; conferido no projeto real em 2026-12-22, com a mesma conta em dois navegadores. No ar desde 2026-12-22 |
 | **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | No ar desde 2026-12-22. Entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
-| **Web — etapa 4** | Instalar o app (4.17) e congelar o do Windows na 0.11.0 (1). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-4-instalar.md` | Fumaça da web no Chrome e no Edge; conferido à mão no endereço publicado. **Implementada em 2026-12-22**, ainda não publicada |
-| **Web — etapa 5** | Celular e tablet (4.18). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-5-celular.md` | `fumaca:toque` no Chrome e no Edge; computador sem mudança; conferido à mão num Android e num iPhone ou iPad. **Implementada em 2026-12-22**, ainda não publicada nem provada em aparelho |
+| **Web — etapa 4** | Instalar o app (4.17) e congelar o do Windows na 0.11.0 (1). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-4-instalar.md` | Fumaça da web no Chrome e no Edge; conferido à mão no endereço publicado. **Implementada em 2026-12-22** e no ar desde o mesmo dia; falta conferir a instalação no Windows pelo endereço publicado |
+| **Web — etapa 5** | Celular e tablet (4.18). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-5-celular.md` | `fumaca:toque` no Chrome e no Edge; computador sem mudança; conferido à mão num Android e num iPhone ou iPad. **Implementada em 2026-12-22** e no ar desde o mesmo dia; provada no Android, falta iPhone ou iPad |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

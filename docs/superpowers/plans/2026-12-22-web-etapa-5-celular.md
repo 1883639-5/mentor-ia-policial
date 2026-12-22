@@ -1,6 +1,6 @@
 # Etapa 5 da versão web: celular e tablet — plano
 
-**Situação:** aprovado em 2026-12-22. Execução: uma sessão com Sonnet para as tarefas 2 a 10, como em "Modelo por tarefa". Tarefas 2 a 11 feitas em 2026-12-22; a prova em aparelho de verdade (tarefa 1) não está anotada.
+**Situação:** aprovado em 2026-12-22. Execução: uma sessão com Sonnet para as tarefas 2 a 10, como em "Modelo por tarefa". Tarefas 2 a 12 feitas e site publicado em 2026-12-22. A prova da tarefa 1 foi feita depois de publicar, num Android; falta iPhone ou iPad.
 
 > **Para quem executa:** SUB-SKILL OBRIGATÓRIA: superpowers:subagent-driven-development ou superpowers:executing-plans, tarefa por tarefa. Os passos usam caixas (`- [ ]`).
 
