@@ -93,6 +93,8 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
   /** muda a cada `parar` e `preparar`: o que estava a caminho percebe que não vale mais */
   let geracao = 0
   let enviando = false
+  /** Há um envio em curso, do que já tinha mudado quando ele começou. */
+  let emRodada = false
   let erro: 'offline' | 'recusado' | null = null
   /** a primeira e a última mudança ainda não enviadas */
   let primeira: string | null = null
@@ -118,7 +120,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
   function estado(): EstadoDaNuvem {
     const c = aberto === null ? undefined : registro?.concursos[aberto]
     return {
-      fase: enviando ? 'enviando' : (erro ?? (primeira ? 'falta' : 'salvo')),
+      fase: enviando ? 'enviando' : (erro ?? (primeira || emRodada ? 'falta' : 'salvo')),
       salvoEm: c?.atual.salvoEm ?? null,
       guardada: c?.guardada ? { nome: c.guardada.nome, alteradoEm: c.guardada.alteradoEm, guardadaEm: c.guardadaEm! } : null
     }
@@ -135,6 +137,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
     geracao++
     ativo = false
     enviando = false
+    emRodada = false
     cancelarEnvio()
     cancelarRenovacao()
   }
@@ -233,6 +236,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
     const minha = geracao
     cancelarEnvio()
     const desde = primeira
+    emRodada = desde !== null // até a nuvem confirmar, não está salvo
     primeira = ultima = null // o que mudar daqui em diante conta para o próximo envio
     let falouComANuvem = false
     try {
@@ -275,6 +279,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
     } finally {
       if (minha === geracao) {
         enviando = false
+        emRodada = false
         ultima = primeira && (ultima ?? primeira)
         if (falouComANuvem) envioAnterior = agora()
         agendar()

@@ -172,7 +172,7 @@ O app procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, 
 Tudo fica no seu computador, em `%APPDATA%\pf-mentor-os` (o nome da pasta vem das primeiras versões e não mudou, para não perder o seu histórico). O app não envia seus estudos para nenhum servidor. A pasta do backup é escolhida em **Configurações**.
 
 ## No navegador (em teste)
-O mesmo app roda no Chrome e no Edge, com os dados guardados no próprio navegador (sem busca nos materiais, pastas nem backup: limpar os dados do site apaga tudo). Pede login com Google, e só entra quem o administrador liberar. Ainda não está publicado: `pnpm dev:web` abre uma versão de teste, com pessoas de mentira no emulador do Firebase (precisa de Java 21 ou mais novo). Para ligar ao seu projeto no Firebase, siga o [roteiro](docs/roteiro-firebase.md).
+O mesmo app roda no Chrome e no Edge, com os dados guardados no navegador e copiados para a conta de cada pessoa no Firestore, para abrir em outro computador (sem busca nos materiais, pastas nem backup). Pede login com Google, e só entra quem o administrador liberar. Ainda não está publicado: `pnpm dev:web` abre uma versão de teste, com pessoas de mentira no emulador do Firebase (precisa de Java 21 ou mais novo). Para ligar ao seu projeto no Firebase, siga o [roteiro](docs/roteiro-firebase.md).
 
 ## Para quem programa
 

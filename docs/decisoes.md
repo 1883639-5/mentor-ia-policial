@@ -570,3 +570,15 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-publicar-design.md`; SPEC 11. 
 - **O simulador do Hosting não aplica cabeçalhos no Windows:** ele lê o endereço com barra invertida (`glob-slasher`). Por isso as regras têm teste próprio, e o `publicar:web` confere os cabeçalhos no endereço de verdade. A regra `regex` precisa casar com o endereço inteiro: `^/assets/` sozinho não valeu no ar.
 - **Voltar versão é pelo console.** O `firebase-tools` não tem comando de reverter o Hosting.
 - **Parte que não carrega vira aviso** (`carregar-depois.tsx`): com o `lazy` puro, uma versão nova no ar derrubava a página inteira de quem abrisse a Administração numa aba antiga.
+
+## Versão web: registros na nuvem (etapa 3, 2026-12-22)
+
+Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`; regras em SPEC 6.28.
+
+- **O banco inteiro sobe comprimido**, e não registro por registro: as regras de negócio continuam uma só, em cima do SQLite. O custo é não somar os dois lados quando os dois mudam.
+- **Medições do tamanho** (bancos simulados sobre as migrações reais): concurso recém-criado, 0,4 MB (34 KB comprimido); 1 mês, 1,7 MB (0,4 MB); 1 ano normal, 7 MB (1,9 MB); 1 ano pesado, 18 MB (5 MB). Para 10 pessoas: 300 MB de 1 GiB, 6 mil de 20 mil gravações e 15 mil de 50 mil leituras por dia.
+- **No emulador:** parte de 921.600 bytes grava em cerca de 0,1 s e volta inteira; com 1 byte a mais é recusada. Gravar parte sem a vez dá `permission-denied`. `runTransaction` do Firestore Lite funciona com `serverTimestamp()` dentro de um mapa.
+- **Três conjuntos de partes** (`a`, `b`, `c`): o envio grava no que sobra e só então a transação troca o documento principal. Uma queda no meio não estraga a cópia atual nem a guardada.
+- **A vez é solta com uma tentativa só.** Repetir ao sair prendia a saída; uma falha passageira deixa a vez presa até 10 minutos, e "Usar aqui" resolve.
+- **Os botões das páginas da nuvem perguntam ao servidor** mesmo que ele não tenha respondido ao abrir; sem isso, "Tentar de novo" nunca tentaria.
+- **A fumaça usa esconder a aba para enviar na hora**, em vez de esperar os 20 segundos ou os 3 minutos, e dois contextos do Playwright como dois computadores. Sem rede é recusar a porta 8080.

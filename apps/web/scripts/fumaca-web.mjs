@@ -165,6 +165,48 @@ try {
   const acaoDaAna = (nome) => ana.getByRole('button', { name: nome, exact: true }).click({ timeout: 20_000 })
   const confirmarDaAna = (nome) => ana.getByRole('dialog').getByRole('button', { name: nome, exact: true }).click()
 
+  // ---------- nuvem: a mesma pessoa em dois computadores (6.28) ----------
+
+  /** Tira dos erros contados o que um corte feito de propósito provoca. */
+  const perdoar = (desde, quais) => consoleErros.splice(desde, Infinity, ...consoleErros.slice(desde).filter((e) => !quais.test(e)))
+  const SEM_REDE = /net::ERR_|Failed to load resource|@firebase\/firestore/
+  /** Só o Firestore: o login continua. */
+  const BANCO_NA_NUVEM = 'http://127.0.0.1:8080/**'
+  const semRede = (p) => p.context().route(BANCO_NA_NUVEM, (r) => r.abort())
+  const comRede = (p) => p.context().unroute(BANCO_NA_NUVEM)
+  /** Esconder a aba envia na hora; voltar a ela confere a nuvem. */
+  const aba = (p, estado) =>
+    p.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, estado)
+  const fase = (p, f) => p.waitForFunction((f) => window.pf.nuvemLer()?.fase === f, f, { timeout: 30_000 })
+  const botao = (p, nome) => p.getByRole('button', { name: nome, exact: true }).click({ timeout: 20_000 })
+  const salvar = async (p) => {
+    await aba(p, 'hidden')
+    await fase(p, 'salvo')
+  }
+  /** Bateria com um erro só: o número de acertos diz de que passo ela veio. */
+  const bateria = async (p, certas) => {
+    const { disciplinas: ds } = await pf(p, 'editalLer')
+    await pf(p, 'bateriaRegistrar', { disciplinaId: ds[0].id, certas, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 20 * 60_000).toISOString() })
+  }
+  const registros = async (p) => (await pf(p, 'historicoListar', { de: '2020-01-01', ate: '2100-01-01' })).itens
+  /** Os acertos das baterias deste computador, do menor para o maior. */
+  const baterias = async (p) => (await registros(p)).filter((i) => i.certas !== null).map((i) => i.certas).sort((a, b) => a - b).join()
+  const chaves = (p) =>
+    p.evaluate(
+      () =>
+        new Promise((ok, falhou) => {
+          const r = indexedDB.open('delogocon', 1)
+          r.onerror = () => falhou(r.error)
+          r.onsuccess = () => {
+            const k = r.result.transaction('arquivos').objectStore('arquivos').getAllKeys()
+            k.onsuccess = () => (r.result.close(), ok(k.result.map(String)))
+          }
+        })
+    )
+
   let disciplinas = []
   let topico = null
   const agora = () => new Date().toISOString()
@@ -397,7 +439,8 @@ try {
     await outra.close()
   })
 
-  await parada('bytes estragados no IndexedDB: a tela aparece e "Começar de novo" recupera', async () => {
+  /** Estraga o banco do concurso, sem tocar no estado da nuvem guardado ao lado, e recarrega. */
+  const estragar = async () => {
     await page.evaluate(
       () =>
         new Promise((ok, falhou) => {
@@ -408,7 +451,7 @@ try {
             const tx = db.transaction('arquivos', 'readwrite')
             const s = tx.objectStore('arquivos')
             s.getAllKeys().onsuccess = (e) => {
-              for (const k of e.target.result) if (!String(k).endsWith('/dono') && String(k).includes('pf-agente')) s.put(new Uint8Array([1, 2, 3, 4]), k)
+              for (const k of e.target.result) if (String(k).endsWith('/pf-agente')) s.put(new Uint8Array([1, 2, 3, 4]), k)
             }
             tx.oncomplete = () => (db.close(), ok())
             tx.onerror = () => falhou(tx.error)
@@ -417,7 +460,17 @@ try {
     )
     await page.reload()
     await page.getByText('Não consegui abrir os dados deste concurso').waitFor({ timeout: 20_000 })
+  }
+
+  await parada('bytes estragados no IndexedDB: "Trazer da nuvem" recupera, e "Começar de novo" também', async () => {
+    const antes = (await registros(page)).length
+    await salvar(page)
+    await estragar()
     await capturar(page, '9-estragado').catch(() => undefined)
+    await page.getByRole('button', { name: 'Trazer da nuvem' }).click()
+    await esperarApp(page)
+    afirmar((await registros(page)).length === antes, `trazidos ${(await registros(page)).length} de ${antes} registros`)
+    await estragar()
     await page.getByRole('button', { name: 'Começar de novo' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Começar de novo' }).click()
     await page.getByText(/Passo 1 de 3/).waitFor({ timeout: 20_000 })
@@ -481,6 +534,107 @@ try {
     afirmar((await historico()) === 1, 'o registro do Bruno não voltou')
   })
 
+  /** O segundo computador do Bruno. */
+  let note = null
+
+  await parada('nuvem: o que um computador registra aparece no outro, com "Usar aqui"', async () => {
+    await bateria(page, 11)
+    await salvar(page)
+    note = (await novoNavegador()).page
+    await entrarComo(note, 'Bruno Exemplo')
+    await titulo(note, 'O DelogoCon está aberto em outro computador')
+    await capturar(note, '11-outro-computador').catch(() => undefined)
+    await botao(note, 'Usar aqui')
+    await esperarApp(note)
+    afirmar((await baterias(note)) === '9,11', `baterias no segundo computador: ${await baterias(note)}`)
+  })
+
+  await parada('nuvem: o primeiro computador, de volta à aba, mostra que o app passou para outro', async () => {
+    await aba(page, 'visible')
+    await titulo(page, 'O DelogoCon passou para outro computador')
+    await page.screenshot({ path: join(capturas, '11-passou.png') })
+  })
+
+  await parada('nuvem: sem rede nos dois, "Qual dos dois vale?" lista só o de cada lado, e a cópia guardada volta', async () => {
+    const antes = consoleErros.length
+    await semRede(note)
+    await bateria(note, 12)
+    await aba(note, 'hidden')
+    await fase(note, 'offline')
+    await botao(page, 'Usar aqui')
+    await esperarApp(page)
+    await semRede(page)
+    await bateria(page, 13)
+    await aba(page, 'hidden')
+    await fase(page, 'offline')
+    await comRede(page)
+    await aba(page, 'visible')
+    await salvar(page)
+    await comRede(note)
+    await aba(note, 'visible')
+    await titulo(note, 'O DelogoCon passou para outro computador')
+    await botao(note, 'Usar aqui')
+    await titulo(note, 'Qual dos dois vale?')
+    await capturar(note, '11-qual-vale').catch(() => undefined)
+    // o total de questões (acertos e um erro) que só existe em cada lado
+    for (const [valor, so] of [['aqui', 13], ['nuvem', 14]]) {
+      const texto = await note.locator('label', { has: note.locator(`input[value="${valor}"]`) }).innerText()
+      const lidas = [...texto.matchAll(/Bateria de (\d+) questões/g)].map((m) => Number(m[1]))
+      afirmar(lidas.join() === String(so), `o lado "${valor}" mostra as baterias ${lidas.join() || 'nenhuma'}`)
+    }
+    await note.locator('input[value="aqui"]').check()
+    await botao(note, 'Continuar com este computador')
+    await esperarApp(note)
+    afirmar((await baterias(note)) === '9,11,12', `depois de escolher este computador: ${await baterias(note)}`)
+    await menu(note, 'Configurações')
+    const copia = note.getByRole('heading', { name: 'Cópia guardada' })
+    await copia.waitFor({ timeout: 20_000 })
+    await copia.scrollIntoViewIfNeeded()
+    await capturar(note, '11-copia-guardada')
+    await botao(note, 'Voltar a esta cópia')
+    await note.getByRole('dialog').getByRole('button', { name: 'Voltar a esta cópia' }).click()
+    await note.getByText(/voltou à cópia guardada/).waitFor({ timeout: 30_000 })
+    await esperarApp(note)
+    afirmar((await baterias(note)) === '9,11,13', `a cópia guardada não voltou: ${await baterias(note)}`)
+    await salvar(note)
+    perdoar(antes, SEM_REDE)
+  })
+
+  await parada('nuvem: sair apaga deste computador, e entrar de novo traz tudo', async () => {
+    await sairDaConta(note)
+    const sobrou = (await chaves(note)).filter((c) => !c.endsWith('/dono'))
+    afirmar(sobrou.length === 0, `ficaram ${sobrou.length} chaves da conta no IndexedDB`)
+    await entrarComo(note, 'Bruno Exemplo')
+    await esperarApp(note)
+    afirmar((await baterias(note)) === '9,11,13', `entrando de novo: ${await baterias(note)}`)
+  })
+
+  await parada('nuvem: sair sem rede avisa que falta enviar; "Sair mesmo assim" guarda, e sobe depois', async () => {
+    const antes = consoleErros.length
+    await semRede(note)
+    await bateria(note, 15)
+    await menu(note, 'Configurações')
+    await botao(note, 'Sair')
+    await note.getByRole('dialog', { name: 'Ainda falta enviar' }).waitFor({ timeout: 40_000 })
+    await capturar(note, '11-falta-enviar').catch(() => undefined)
+    await botao(note, 'Sair mesmo assim')
+    await note.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 40_000 })
+    afirmar((await chaves(note)).some((c) => c.endsWith('/pf-agente')), 'os registros foram apagados sem estar na nuvem')
+    await comRede(note)
+    await entrarComo(note, 'Bruno Exemplo')
+    await esperarApp(note)
+    afirmar((await baterias(note)) === '9,11,13,15', `o que faltava sumiu: ${await baterias(note)}`)
+    await salvar(note)
+    perdoar(antes, SEM_REDE)
+    await note.context().close()
+    // o primeiro computador volta a ser o que grava
+    await aba(page, 'visible')
+    await titulo(page, 'O DelogoCon passou para outro computador')
+    await botao(page, 'Usar aqui')
+    await esperarApp(page)
+    afirmar((await baterias(page)) === '9,11,13,15', `o primeiro computador ficou com ${await baterias(page)}`)
+  })
+
   await parada('sem servidor o app abre; depois de 8 dias pede internet; com o servidor de volta, abre', async () => {
     const antes = consoleErros.length
     await contexto.route(DO_EMULADOR, (r) => r.abort())
@@ -523,7 +677,11 @@ try {
     consoleErros.splice(antes, Infinity, ...consoleErros.slice(antes).filter((e) => !/404/.test(e)))
   })
 
+  /** Com o acesso tirado, o Firestore recusa o que ainda estava a caminho. */
+  const RECUSADO = /403|PERMISSION_DENIED|permission-denied|Missing or insufficient permissions/
+
   await parada('bloqueio com o app aberto e texto novo no Bizu: fecha, e o texto está lá ao voltar', async () => {
+    const antes = consoleErros.length
     await abrirBizuNoEdital()
     await atualizarPessoas()
     await grupo('Liberadas', 2)
@@ -541,9 +699,11 @@ try {
     await esperarApp(page)
     const bizu = await pf(page, 'bizuAbrir', topico.topicos[0].id)
     afirmar(JSON.stringify(bizu.paginas).includes('TEXTO DE ANTES DO BLOQUEIO'), 'o texto não foi gravado antes de fechar')
+    perdoar(antes, RECUSADO)
   })
 
   await parada('remover leva a Entrar; recarregar não pede de novo; entrar pede', async () => {
+    const antes = consoleErros.length
     await acaoDaAna('Remover Bruno Exemplo')
     await confirmarDaAna('Remover')
     await grupo('Liberadas', 1)
@@ -558,6 +718,21 @@ try {
     await titulo(page, 'Aguardando liberação')
     await atualizarPessoas()
     await grupo('Aguardando', 1)
+    perdoar(antes, RECUSADO)
+  })
+
+  await parada('liberada de novo, num navegador limpo os registros voltam', async () => {
+    const antes = consoleErros.length
+    await acaoDaAna('Liberar Bruno Exemplo')
+    await grupo('Liberadas', 2)
+    const limpo = (await novoNavegador()).page
+    await entrarComo(limpo, 'Bruno Exemplo')
+    const outro = limpo.getByRole('heading', { name: 'O DelogoCon está aberto em outro computador' })
+    await outro.or(limpo.locator('nav[aria-label="Navegação principal"]')).first().waitFor({ timeout: 30_000 })
+    if (await outro.isVisible()) await botao(limpo, 'Usar aqui')
+    await esperarApp(limpo)
+    afirmar((await baterias(limpo)) === '9,11,13,15', `num navegador limpo: ${await baterias(limpo)}`)
+    perdoar(antes, RECUSADO)
   })
 
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {

@@ -238,7 +238,7 @@ Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 nív
 ### 4.16 Administração (só na web)
 Menu **Administração**, só para quem administra (`window.pf.recursos.administracao`), carregado quando é aberto. Prévia: `docs/design/previas/acesso/`.
 
-- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros no navegador da pessoa. Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
+- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros da pessoa, nem no navegador dela nem na nuvem: liberada de novo, eles voltam (6.28). Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
 - **Dossiês:** um por concurso. Baixar a lista de tópicos, escolher o arquivo preenchido, conferir as mudanças (6.26), publicar e retirar do ar (com confirmação). Nada é gravado sem confirmação; publicar de novo substitui.
 - Gravação que falha nunca é mostrada como feita: recusa do servidor diz que nada mudou; sem resposta, diz que não se sabe se foi salvo.
 
@@ -783,6 +783,7 @@ Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core
 - Falha de rede nunca é tratada como bloqueio, e bloqueio nunca é tratado como falha de rede.
 - O acesso é conferido ao abrir, ao voltar a internet e a cada **1 hora** com o app aberto (inclusive ao voltar para a aba).
 - Se o bloqueio, a remoção, a saída ou a troca de conta chegar com o app aberto, o app grava o que falta, fecha o banco e só então troca de tela. O texto que não gravar aparece na tela para copiar.
+- **Sair** envia o que falta e apaga deste computador os registros e as preferências da conta; eles voltam da nuvem ao entrar (6.28). Só apaga o que a nuvem confirmou. Bloqueio, remoção e troca de conta em outra aba fecham o app sem apagar nada.
 - Cada conta tem os próprios bancos e preferências (`<uid>/...`). Os da etapa 1 (`local`) não passam para a conta e não são apagados.
 - Sem cadastro, o pedido só é criado quando a pessoa clica em "Entrar com Google".
 
@@ -822,6 +823,10 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 **O envio** sai 20 segundos depois da última mudança, no máximo 5 minutos depois da primeira, com pelo menos 3 minutos entre dois envios.
 
 **As cópias.** Cada concurso tem três conjuntos de partes na nuvem (`a`, `b`, `c`): um é o atual, outro é a cópia guardada, e o envio usa o que sobra. Só depois de tudo gravado o atual é trocado, se a versão ainda for a esperada. O lado não escolhido vira a cópia guardada, uma por concurso; voltar a ela troca as duas.
+
+**Na tela.** A barra do topo diz a situação (**Salvo**, **Falta enviar**, **Enviando…**, **Sem internet**, **Não enviou**), e o cartão **Conta** traz **Tentar agora** e a **Cópia guardada**. "Salvo" só aparece com o servidor confirmando. Quem perde a vez vê **O DelogoCon passou para outro computador**, com o que faltava enviar guardado no computador. Banco que não abre oferece **Trazer da nuvem**.
+
+**Sair** envia tudo e só então apaga deste computador. Sem confirmação em 30 segundos, avisa **Ainda falta enviar**, e **Sair mesmo assim** mantém os registros para subirem na próxima entrada. O tempo ainda por registrar no cronômetro nunca é apagado.
 
 - **EX-87** A nuvem é mais nova e nada mudou aqui: baixa.
 - **EX-88** Só este computador mudou: envia.
@@ -870,13 +875,17 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `drive_chunks` | `id`, `document_id`, `pagina_ini`, `pagina_fim`, `titulo`, `texto` |
 | `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
 
-**Na nuvem (Firestore, só a web).** Só o que é de acesso e os dossiês; nenhum registro de estudo sai do navegador.
+**Na nuvem (Firestore, só a web).** O acesso, os dossiês e os registros de estudo de cada pessoa (6.28).
 
 | Documento | Campos | Quem lê | Quem escreve |
 |---|---|---|---|
 | `pessoas/<uid>` | `nome`, `email`, `situacao` (pendente/liberada/bloqueada), `pedidoEm`, `decididoEm` | A própria pessoa e o administrador | A pessoa só cria o próprio, como pendente; o administrador muda a situação e apaga |
 | `administradores/<uid>` | nenhum | A própria pessoa | Ninguém pelo app (criado à mão no console) |
 | `dossies/<concurso>` | `arquivo` (texto do dossiê, até 900 KB), `publicadoEm` | Liberadas e administrador | Administrador |
+| `registros/<uid>` | `vez` (qual computador grava e o último sinal), `ultimo` (o último envio), `concursos` (por concurso: a versão atual e a cópia guardada, cada uma com o conjunto, o tamanho e a conferência) | A própria pessoa, liberada ou administrador | A própria pessoa |
+| `registros/<uid>/partes/<concurso>-<a\|b\|c>-<n>` | `dados` (pedaço do banco comprimido, até 921.600 bytes), `aparelho` | A própria pessoa | A própria pessoa, só o computador que está com a vez |
+
+O banco de cada concurso continua inteiro no navegador; a nuvem guarda uma cópia comprimida dele, em até 20 partes. O administrador do projeto pode ver os documentos pelo console do Firebase.
 
 Validações no banco: `correct + wrong + blank > 0`; Σ `session_error_causes.count` = `wrong`; `nivel_*` entre 1 e 4.
 
@@ -1005,7 +1014,8 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 - **Empacotamento:** `electron-builder`, instalador NSIS, atalho no menu Iniciar, ícone próprio, "iniciar com o Windows" opcional.
 - **Logs:** arquivo diário com rotação de 7 dias; nunca registrar conteúdo de material nem o token.
 - **Web:** testes dos repositórios também no SQLite WASM; teste de fumaça com Playwright no Chrome e no Edge (`pnpm --filter @pf/web fumaca`). A política de segurança da página não permite scripts de fora nem chamadas a outro endereço.
-- **Quem protege o quê na web:** quem decide é o Firebase, pelas regras de `apps/web/firestore.rules` (testadas no emulador, `pnpm regras:web`); a tela só mostra. O e-mail precisa estar verificado e o login ser do Google. Nenhuma chave, e-mail ou uid fica no repositório. A política de conteúdo libera só os endereços que o login e o Firestore usam. Limites que ficam: o bloqueio protege só o que está no Firebase (o código é aberto); um dossiê já recebido fica no navegador; mudar o relógio engana os 7 dias; quem usa o mesmo perfil do navegador consegue, com ferramentas técnicas, ler os dados de outra conta (o app separa as contas, mas não as criptografa); limpar os dados do site apaga os registros.
+- **Quem protege o quê na web:** quem decide é o Firebase, pelas regras de `apps/web/firestore.rules` (testadas no emulador, `pnpm regras:web`); a tela só mostra. O e-mail precisa estar verificado e o login ser do Google. Nenhuma chave, e-mail ou uid fica no repositório. A política de conteúdo libera só os endereços que o login e o Firestore usam. Limites que ficam: o bloqueio protege só o que está no Firebase (o código é aberto); um dossiê já recebido fica no navegador; mudar o relógio engana os 7 dias; quem usa o mesmo perfil do navegador consegue, com ferramentas técnicas, ler os dados de outra conta (o app separa as contas, mas não as criptografa).
+- **Limites da nuvem dos registros:** fechar o navegador logo depois de registrar pode não dar tempo de enviar (sobe na próxima abertura ali); fechar a aba não libera a vez na hora (até 10 minutos); dois navegadores no mesmo computador contam como dois computadores; os registros ficam no projeto do administrador, que pode vê-los pelo console; o plano grátis não tem cópia de segurança do Firestore, e a proteção é a cópia no computador e a da nuvem; limpar os dados do site apaga só o que ainda não tinha subido; relógio errado pode mostrar ou esconder o aviso de outro computador, sem perda; o tempo correndo no cronômetro fica no computador até ser registrado.
 - **Publicação da web:** Firebase Hosting, no projeto do login, com `pnpm publicar:web` (testa, constrói, confere o pacote, publica e confere o endereço). A página não pode ser embutida em outra (`frame-ancestors 'none'`) e vale na hora; os arquivos de cada versão ficam guardados no navegador por 1 ano. Uma aba aberta durante a publicação continua na versão antiga; a parte que ela ainda não tinha carregado avisa para recarregar.
 - **Material do Gran:** fica no seu computador; para a IA vão no máximo 5 trechos por consulta.
 
@@ -1027,6 +1037,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 
 | **Web — etapa 1** | O app no navegador (`docs/superpowers/plans/2026-12-21-web-etapa-1-navegador.md`) | Roteiro da fumaça da web sem falhas no Chrome e no Edge. **Implementada em 2026-12-21**, ainda não publicada |
 | **Web — etapa 2** | Dossiê como arquivo; login com Google, liberação de pessoas e publicação de dossiês (4.16, 6.27). Plano do login: `docs/superpowers/plans/2026-12-21-web-etapa-2b-login.md`; roteiro: `docs/roteiro-firebase.md` | `EX-75…86` e as regras do Firestore passando; conferido no projeto real com duas contas |
+| **Web — etapa 3** | Registros de estudo na nuvem, um computador por vez (6.28). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-3-nuvem-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-3-nuvem.md` | `EX-87…95` e as regras do Firestore passando; fumaça da web com dois computadores no Chrome e no Edge; conferido no projeto real |
 | **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | No ar desde 2026-12-22. Entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
 
 ### 12.1 Estudei

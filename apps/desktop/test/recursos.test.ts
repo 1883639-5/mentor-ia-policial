@@ -75,9 +75,9 @@ describe('Ajuda da web', () => {
     const tudo = lista(web).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
     expect(tudo).not.toMatch(/pasta de (backup|materiais)|pasta escolhida|a pasta\b|\*\*Pastas\*\*|\bMateriais\b|\.docx|Google Drive/)
   })
-  it('diz que os dados ficam só no navegador, sem cópia', () => {
-    expect(texto(web, 'configuracoes')).toContain('só neste navegador')
-    expect(texto(web, 'configuracoes')).toContain('Não há cópia de segurança')
+  it('diz que os dados sobem para a conta, na nuvem', () => {
+    expect(texto(web, 'configuracoes')).toContain('sobe sozinho para a sua conta, na nuvem')
+    expect(texto(web, 'configuracoes')).not.toContain('Não há cópia de segurança')
   })
   it('numera o primeiro uso sem a etapa das pastas', () => {
     expect(texto(web, 'primeiro-uso').match(/^## .*$/gm)).toEqual(['## 1. Seu nível em cada matéria', '## 2. Tempo disponível por dia', '## 3. Régua'])

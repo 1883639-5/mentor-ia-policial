@@ -129,6 +129,8 @@ pnpm dev:web:projeto
 
 ## 8. Colocar o site no ar
 
+**Antes de publicar uma versão que mudou `firestore.rules`** (a da nuvem dos registros mudou), publique as regras pelo passo 5. O site novo com as regras antigas não consegue salvar na nuvem.
+
 1. No PowerShell, na pasta do projeto:
 
    ```powershell
@@ -151,6 +153,9 @@ pnpm dev:web:projeto
 ## Depois, quando precisar
 
 - **Apagar de vez o login de quem foi removido:** o botão **Remover** apaga o cadastro, mas o login continua guardado no Firebase. Para apagar: **Authentication** › aba **Users** (Usuários) › os três pontinhos da linha › **Delete account** (Excluir conta).
+- **Apagar os registros de estudo de alguém:** **Remover** não apaga. No console, **Firestore** › aba **Data** (Dados) › coleção `registros` › o documento com o identificador da pessoa (ele está em `pessoas` enquanto o cadastro existir: anote antes de remover). Apague a subcoleção `partes` **e** o documento; apagar só o documento deixa as partes guardadas. A cópia que estiver no computador da pessoa volta a subir se ela for liberada e entrar de novo.
+- **Ver o uso do dia:** **Firestore** › aba **Usage** (Uso): leituras, gravações e espaço. O plano grátis dá 20 mil gravações e 50 mil leituras por dia e 1 GiB guardado; passou disso, o app continua salvando no computador e mostra **Não enviou** até o dia seguinte.
+- **Avise as pessoas** de que os registros ficam no seu projeto e que você pode vê-los pelo console.
 - **Publicar uma versão nova:** o mesmo `pnpm publicar:web`. Quem estiver com o site aberto continua na versão antiga até recarregar.
 - **Voltar para a versão anterior:** no console, **Hosting** › **Release history** (Histórico de versões) › os três pontinhos da versão que funcionava › **Roll back** (Reverter).
 - **Mudou `firestore.rules`?** O `publicar:web` não publica as regras: repita o passo 5.

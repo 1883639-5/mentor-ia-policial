@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Situação:** aprovado pelo usuário em 2026-12-22. Tarefas 1 a 7 implementadas; faltam a 8 e a 9.
+**Situação:** aprovado pelo usuário em 2026-12-22. Tarefas 1 a 8 implementadas; falta a 9.
 
 **Goal:** cada pessoa entra com a conta Google em qualquer computador e encontra os próprios registros de estudo, que sobem sozinhos para o Firestore.
 

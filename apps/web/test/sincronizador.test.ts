@@ -382,6 +382,23 @@ describe('o envio', () => {
     expect(casa.fases).toEqual(['salvo', 'falta', 'enviando', 'salvo'])
   })
 
+  it('entre começar o envio e a nuvem confirmar, nunca diz "salvo"', async () => {
+    const casa = computador()
+    casa.por('0')
+    await casa.abrir()
+    casa.registrar('1')
+    const vistas: EstadoDaNuvem['fase'][] = []
+    const estados = casa.worker.estados.bind(casa.worker)
+    vi.spyOn(casa.worker, 'estados').mockImplementation(() => {
+      if (nuvem.conteudo() !== '1') vistas.push(casa.s.estado().fase)
+      return estados()
+    })
+    await casa.s.enviarJa()
+    expect(vistas).not.toEqual([])
+    expect(vistas).not.toContain('salvo')
+    expect(casa.s.estado().fase).toBe('salvo')
+  })
+
   it.each([
     ['entre duas partes', 'gravarParte', 2],
     ['antes de trocar', 'trocar', 1]
