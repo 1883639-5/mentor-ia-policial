@@ -24,3 +24,9 @@ export function resumoDasMudancas(m: MudancasDoDossie): { n: number; rotulo: str
     parte(m.semMudanca, 'sem mudança', 'sem mudança')
   ].filter((p) => p.n > 0)
 }
+
+/** Instalar pelo menu do navegador (SPEC 4.17), conferido na ajuda do Chrome e do Edge. */
+export const CAMINHOS: Record<'Chrome' | 'Edge', string[]> = {
+  Chrome: ['Mais (⋮), no alto à direita', 'Transmitir, salvar e compartilhar', 'Instalar esta página como um app…'],
+  Edge: ['Configurações e muito mais (…), no alto à direita', 'Mais ferramentas', 'Aplicativos', 'Instale este site como um aplicativo']
+}

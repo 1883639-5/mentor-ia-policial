@@ -108,3 +108,21 @@ describe('Ajuda do acesso (6.27 e 4.16)', () => {
     expect(ids({ ...web, administracao: true })).toContain('administracao')
   })
 })
+
+describe('Ajuda de instalar (4.17)', () => {
+  const lista = (r: Recursos) => artigosDisponiveis(artigosDaAjuda(pf as Perfil, r), r)
+  const artigo = (r: Recursos, id: string) => lista(r).find((a) => a.id === id)
+  it('o artigo existe na web e não no Windows', () => {
+    expect(artigo(web, 'instalar')).toMatchObject({ titulo: 'Instalar no computador', grupo: 'Sistema' })
+    expect(artigo(windows, 'instalar')).toBeUndefined()
+    expect(artigo(web, 'conta-e-acesso')!.veja).toContain('instalar')
+  })
+  it('cita o botão, a espera pelo Salvo e os dois caminhos pelo menu do navegador', () => {
+    const texto = artigo(web, 'instalar')!.texto
+    for (const trecho of ['**Instalar app**', '**Salvo**', 'Transmitir, salvar e compartilhar', 'Instalar esta página como um app…', 'Mais ferramentas', 'Instale este site como um aplicativo']) expect(texto).toContain(trecho)
+  })
+  it('os atalhos avisam, só na web, que numa aba Ctrl 1 a Ctrl 7 são do navegador', () => {
+    expect(artigo(web, 'atalhos')!.texto).toContain('Numa aba, Ctrl 1 a Ctrl 7 trocam de aba do navegador. No app instalado, eles abrem as telas.')
+    expect(artigo(windows, 'atalhos')!.texto).not.toContain('Numa aba')
+  })
+})

@@ -136,7 +136,7 @@ As telas continuam onde estão, para o diff ficar pequeno. Elas leem `window.pf.
 
 ## 7. Decisões que tomei e você pode mudar
 
-- O app do Windows continua existindo. Se ele será aposentado se decide na etapa 4.
+- O app do Windows continua existindo. Se ele será aposentado se decide na etapa 4. **Decidido em 2026-12-22:** congelado na 0.11.0 (`2026-12-22-web-etapa-4-instalar-design.md`, seção 5).
 - Os brasões oficiais continuam, conforme a sua decisão anterior.
 - Chrome e Edge atuais são os navegadores testados nesta etapa; Safari e celular ficam para a 4 e a 5.
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EstadoDaInstalacao } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
+import { CAMINHOS } from '../textos'
 import { Botao, Cartao } from './ui'
 
 /** null onde não há o que instalar. */
@@ -48,10 +49,7 @@ export function ItemInstalar({ recolhida, className, aoSumir }: { recolhida: boo
   )
 }
 
-export const CAMINHOS: Record<'Chrome' | 'Edge', string[]> = {
-  Chrome: ['Mais (⋮), no alto à direita', 'Transmitir, salvar e compartilhar', 'Instalar esta página como um app…'],
-  Edge: ['Configurações e muito mais (…), no alto à direita', 'Mais ferramentas', 'Aplicativos', 'Instale este site como um aplicativo']
-}
+export { CAMINHOS }
 
 const PRECISA_DE_INTERNET = <p className="m-0 text-[13px] text-mu">Para abrir, ainda precisa de internet.</p>
 
