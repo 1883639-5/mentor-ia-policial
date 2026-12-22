@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PerfilVisao } from '../../../shared/canais'
 import { useEstado } from '../estado'
 import { Brasao, nomeDoFormato, usePerfis } from '../perfil'
+import { useVoltar } from '../voltar'
 import { cx } from './ui'
 
 const estudo = (dias: number): string => (dias === 0 ? 'ainda não começou' : `${dias} ${dias === 1 ? 'dia' : 'dias'} de estudo`)
@@ -18,6 +19,7 @@ export function SeletorPerfil() {
   const nome = `${atual.sigla} · ${atual.cargo}`
 
   useEffect(() => setAberto(false), [tela])
+  useVoltar(aberto, () => setAberto(false))
   useEffect(() => {
     if (aberto) painel.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus()
   }, [aberto])

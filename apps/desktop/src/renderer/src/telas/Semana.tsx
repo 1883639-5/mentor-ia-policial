@@ -14,7 +14,7 @@ import { AjustarCiclo, FaixaCiclo } from '../componentes/ciclo-semana'
 import { DuracaoCronograma } from '../componentes/duracao-cronograma'
 import { MoverPara } from '../componentes/mover-para'
 import { NovoPlanejamento, duracaoCurta } from '../componentes/novo-planejamento'
-import { PainelBloco } from '../componentes/painel-bloco'
+import { PainelBloco, useCardEmJanela } from '../componentes/painel-bloco'
 import { Botao, Cartao, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
@@ -206,6 +206,7 @@ export function Semana() {
   const [duracao, setDuracao] = useState(false)
   const [ajustando, setAjustando] = useState(false)
   const [confirmarRegerar, setConfirmarRegerar] = useState(false)
+  const cardEmJanela = useCardEmJanela()
   const agora = new Date().toISOString()
 
   const ler = useCallback(
@@ -441,7 +442,7 @@ export function Semana() {
             ) : visao === 'semana' ? (
               <GradeSemana cal={c} {...grade} />
             ) : (
-              dia && <Dia d={dia} aberto={aberto} estreito={!!aberto} onAbrir={(e) => abrirEntrada(e, dia.data)} />
+              dia && <Dia d={dia} aberto={aberto} estreito={!!aberto && !cardEmJanela} onAbrir={(e) => abrirEntrada(e, dia.data)} />
             )}
 
             {visao !== 'dia' && (

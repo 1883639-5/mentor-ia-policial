@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
-import { afirmar, base, canal, concluirComeco, consoleErros, construirEmulador, encerrar, parada, pedidosDeFora, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { afirmar, base, canal, concluirComeco, consoleErros, construirEmulador, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear } from './semear.mjs'
 
@@ -46,7 +46,10 @@ try {
       const page = await abrirNavegador(a.viewport, true)
       paginas.push({ ...a, page })
       await page.getByRole('button', { name: `Entrar como ${a.pessoa}` }).click({ timeout: 30_000 })
-      await concluirComeco(page)
+      const disciplinas = await concluirComeco(page)
+      await pf(page, 'planejamentoCriar', { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 })
+      await page.reload()
+      await esperarApp(page)
       afirmar((await formato(page)) === a.formato, `formato: ${await formato(page)}`)
       // com menos de 16 px, o iPhone dá zoom na página ao tocar no campo
       await page.keyboard.press('Control+b')
@@ -147,6 +150,87 @@ try {
       const [a, b] = [await aviso.boundingBox(), await nav(page).boundingBox()]
       const limite = f === 'celular' ? b.y : antes.height
       afirmar(a.y + a.height <= limite + 0.5 && a.x >= 0 && a.x + a.width <= antes.width, `aviso ${JSON.stringify(a)} passa de ${limite}`)
+    })
+  }
+
+  /** Janela por cima: a tela inteira no celular, sem alvo pequeno nem texto cortado. */
+  async function telaCheia(page, janela, nome) {
+    await page.waitForTimeout(450) // a janela entra animada
+    const caixa = await janela.boundingBox()
+    const { width, height } = page.viewportSize()
+    afirmar(Math.abs(caixa.width - width) < 1 && Math.abs(caixa.height - height) < 1, `${nome}: a janela mede ${caixa.width}×${caixa.height}, e a tela ${width}×${height}`)
+    const { pequenos, cortados, sobra } = await page.evaluate(medirToque)
+    afirmar(pequenos.length === 0, `${nome}: alvos pequenos: ${pequenos.join('; ')}`)
+    afirmar(cortados.length === 0 && sobra <= 0, `${nome}: cortado (sobra ${sobra}): ${cortados.join('; ')}`)
+    await foto(page, `janela-${nome}`)
+  }
+  const visao = (page, nome) => page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: nome, exact: true }).tap()
+
+  await parada('celular: voltar fecha o que está aberto, e as janelas ocupam a tela', async () => {
+    const { page } = paginas[0]
+    const sumiu = (l) => l.waitFor({ state: 'detached', timeout: 5_000 })
+    await irPara(page, 'Cronograma')
+    await visao(page, 'Dia')
+    await page.getByRole('button', { name: /^Abrir o card:/ }).first().tap()
+    const card = page.getByRole('dialog', { name: /^Card:/ })
+    await card.waitFor()
+    await telaCheia(page, card, 'card')
+    await page.goBack()
+    await sumiu(card)
+    await titulo(page, 'Cronograma de estudo')
+    await page.goBack()
+    await titulo(page, 'Ordem do dia')
+
+    await tocarNaBarra(page, 'Registrar')
+    await folha(page).waitFor()
+    await page.goBack()
+    await sumiu(folha(page))
+
+    await registrar(page, 'Tempo de estudo')
+    const manual = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+    await manual.waitFor()
+    await telaCheia(page, manual, 'estudo-manual')
+    await page.goBack()
+    await sumiu(manual)
+    await titulo(page, 'Ordem do dia')
+
+    await page.getByRole('button', { name: /^Concurso:/ }).tap()
+    const perfis = page.getByRole('dialog', { name: 'Trocar de perfil' })
+    await perfis.waitFor()
+    await page.goBack()
+    await sumiu(perfis)
+
+    await irPara(page, 'Mais')
+    await page.locator('main').getByRole('button', { name: 'Buscar' }).tap()
+    const busca = page.getByRole('dialog', { name: 'Paleta de comandos' })
+    await busca.waitFor()
+    await page.goBack()
+    await sumiu(busca)
+    await titulo(page, 'Mais')
+
+    // fechar pelo botão gasta a entrada: o voltar seguinte ainda leva ao Hoje
+    await registrar(page, 'Tempo de estudo')
+    await page.getByRole('dialog').getByRole('button', { name: 'Fechar' }).tap()
+    await sumiu(manual)
+    await page.goBack()
+    await titulo(page, 'Ordem do dia')
+  })
+
+  for (const { nome, page, viewport } of paginas.slice(1)) {
+    const emPe = viewport.width < 1000
+    await parada(`${nome}: o card abre ${emPe ? 'numa janela' : 'ao lado'}, e o voltar o fecha`, async () => {
+      await irPara(page, 'Cronograma')
+      await visao(page, 'Dia')
+      await page.getByRole('button', { name: /^Abrir o card:/ }).first().tap()
+      const card = emPe ? page.getByRole('dialog', { name: /^Card:/ }) : page.getByRole('complementary', { name: /^Card:/ })
+      await card.waitFor()
+      afirmar((await page.getByRole('dialog').count()) === (emPe ? 1 : 0), 'janelas abertas')
+      await foto(page, `card-${nome}`)
+      await page.goBack()
+      await card.waitFor({ state: 'detached', timeout: 5_000 })
+      await titulo(page, 'Cronograma de estudo')
+      await page.goBack()
+      await titulo(page, 'Ordem do dia')
     })
   }
 

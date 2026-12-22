@@ -3,6 +3,7 @@ import { Search } from 'lucide-react'
 import { useEffect } from 'react'
 import { artigosDaAjuda, artigosDisponiveis } from '../ajuda/artigos'
 import { useEstado, type Tela } from '../estado'
+import { useVoltar } from '../voltar'
 import { usePerfis } from '../perfil'
 import { recursos } from '../recursos'
 import { Kbd } from './ui'
@@ -66,14 +67,18 @@ export function Paleta() {
     return () => window.removeEventListener('keydown', esc)
   }, [paletaAberta, setPaletaAberta])
 
+  useVoltar(paletaAberta, () => setPaletaAberta(false))
+
   if (!paletaAberta) return null
   return (
-    <div role="dialog" aria-modal="true" aria-label="Paleta de comandos" className="fixed inset-0 z-50 flex items-start justify-center bg-veu pt-[110px]" onMouseDown={(e) => e.target === e.currentTarget && setPaletaAberta(false)}>
+    <div role="dialog" aria-modal="true" aria-label="Paleta de comandos" className="fixed inset-0 z-50 flex items-start justify-center bg-veu pt-[110px] celular:pt-[calc(12px+env(safe-area-inset-top))]" onMouseDown={(e) => e.target === e.currentTarget && setPaletaAberta(false)}>
       <Command label="Paleta de comandos" loop className="flex w-[640px] max-w-[92%] flex-col overflow-hidden rounded-xl border border-bd bg-sf text-tx shadow-sombra">
         <div className="flex h-[54px] items-center gap-2.5 border-b border-bd px-4">
           <Search size={18} className="text-mu" aria-hidden />
           <Command.Input autoFocus placeholder="Digite um comando ou busque…" className="flex-1 border-0 bg-transparent text-base font-medium text-tx outline-none placeholder:text-mu focus-visible:outline-none" />
-          <Kbd>Esc</Kbd>
+          <span className="toque:hidden">
+            <Kbd>Esc</Kbd>
+          </span>
         </div>
         <Command.List className="max-h-[420px] overflow-y-auto p-2">
           <Command.Empty className="px-2.5 py-6 text-center text-sm text-mu">Nenhum comando encontrado.</Command.Empty>
@@ -91,17 +96,17 @@ export function Paleta() {
                     setPaletaAberta(false)
                     i.acao()
                   }}
-                  className="flex h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 text-tx data-[selected=true]:bg-gold-bg data-[selected=true]:text-gold-tx"
+                  className="flex h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 text-tx data-[selected=true]:bg-gold-bg data-[selected=true]:text-gold-tx toque:h-11"
                 >
                   <span className="flex-1 text-sm font-medium">{i.nome}</span>
                   <span className="text-xs text-mu">{i.dica}</span>
-                  {i.atalho && <kbd className="num text-[11px] font-medium text-mu">{i.atalho}</kbd>}
+                  {i.atalho && <kbd className="num text-[11px] font-medium text-mu toque:hidden">{i.atalho}</kbd>}
                 </Command.Item>
               ))}
             </Command.Group>
           ))}
         </Command.List>
-        <div className="flex gap-4 border-t border-bd px-4 py-2.5 text-xs text-mu">
+        <div className="flex gap-4 border-t border-bd px-4 py-2.5 text-xs text-mu toque:hidden">
           <span>↑ ↓ navegar</span>
           <span>Enter executar</span>
           <span>Ctrl K abrir de qualquer tela</span>

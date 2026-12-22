@@ -11,6 +11,7 @@ import { Premios } from './componentes/premio'
 import { cx } from './componentes/ui'
 import { ProvedorEstado, useEstado } from './estado'
 import { useFormato } from './formato-tela'
+import { useVoltar } from './voltar'
 import { ProvedorPerfis, usePerfis } from './perfil'
 import { Arena } from './telas/Arena'
 import { Atualizacoes } from './telas/Atualizacoes'
@@ -75,6 +76,13 @@ function Atalhos() {
   return null
 }
 
+/** No celular e no tablet, voltar numa tela leva ao Hoje. Vem antes de tudo na árvore, para a entrada dela ficar embaixo das janelas. */
+function VoltarParaHoje() {
+  const { tela, navegar } = useEstado()
+  useVoltar(tela !== 'briefing', () => navegar('briefing'))
+  return null
+}
+
 /** `administracao`: a tela, pronta, de quem a tem (só a web). O Windows não leva o código dela. */
 type Props = { administracao?: ReactNode }
 
@@ -104,6 +112,7 @@ function Conteudo({ administracao }: Props) {
   if (!config.onboardingConcluido) return <Onboarding />
   return (
     <div className="fundo-pontos flex h-full text-tx toque:pr-[env(safe-area-inset-right)] toque:pl-[env(safe-area-inset-left)]">
+      <VoltarParaHoje />
       <Atalhos />
       {formato === 'computador' && <BarraLateral />}
       <div className="flex min-w-0 flex-1 flex-col">

@@ -121,7 +121,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
           </p>
         )}
         <div className="flex items-center justify-end gap-2.5">
-          <span className="flex-1 text-xs text-mu">Ctrl Enter salva · Esc fecha</span>
+          <span className="flex-1 text-xs text-mu toque:invisible">Ctrl Enter salva · Esc fecha</span>
           <Botao onClick={onFechar}>Cancelar</Botao>
           <Botao variante="primario" onClick={salvar} disabled={salvando || !valido}>
             Lançar estudo

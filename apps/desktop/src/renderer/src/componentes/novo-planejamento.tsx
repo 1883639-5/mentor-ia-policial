@@ -363,7 +363,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
         )}
 
         <div className="flex items-center justify-between">
-          <span className="num text-xs text-mu">{passo === RESUMO ? 'Ctrl Enter cria · Esc fecha' : 'Esc fecha'}</span>
+          <span className="num text-xs text-mu toque:invisible">{passo === RESUMO ? 'Ctrl Enter cria · Esc fecha' : 'Esc fecha'}</span>
           <div className="flex gap-2">
             {passo > 0 && <Botao onClick={() => setPasso(passo - 1)}>Voltar</Botao>}
             <Botao variante="primario" onClick={avancar} disabled={!podeAvancar || criando || (passo === RESUMO && !previa)}>

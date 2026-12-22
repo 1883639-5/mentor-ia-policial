@@ -8,6 +8,7 @@ import { DOC_VAZIO, docVazio, normalizarDoc, textoDoDoc, type DocBizu } from '@p
 import type { TopicoEdital } from '../../../../shared/canais'
 import { pf } from '../../api'
 import { useEstado } from '../../estado'
+import { useVoltar } from '../../voltar'
 import { registrarPendencia } from '../../pendencias'
 import { recursos } from '../../recursos'
 import { criarSalvador, type EstadoSalvamento } from '../../salvamento'
@@ -196,6 +197,8 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
     if (await salvador.gravarJa()) aoFechar()
     else setSemSalvar(true)
   }, [salvador, aoFechar])
+  // o voltar do aparelho faz o mesmo que o botão Fechar: grava antes
+  useVoltar(true, () => void fechar())
 
   // Esc e Ctrl+S valem para a janela, antes dos atalhos das telas que estão atrás dela
   const esc = useRef(() => {})
@@ -400,6 +403,7 @@ function EscolherAssunto({ alvo, aoEscolher, aoFechar }: { alvo: Extract<AlvoJan
   const [topicos, setTopicos] = useState<TopicoEdital[] | null>(null)
   const [antigo, setAntigo] = useState('')
   const [escolha, setEscolha] = useState('')
+  useVoltar(true, aoFechar)
   useEffect(() => {
     void Promise.all([pf('editalProgresso'), pf('bizuAntigoDoBloco', alvo.metaItemId)])
       .then(([ds, md]) => (setTopicos(ds.find((d) => d.id === alvo.disciplinaId)?.topicos ?? []), setAntigo(md)))

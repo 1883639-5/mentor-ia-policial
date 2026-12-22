@@ -33,6 +33,11 @@
 :is([data-formato='celular'], [data-formato='tablet']), :is([data-formato='celular'], [data-formato='tablet']) :is(body, #root) { height: 100dvh; }
 /* abaixo de 16 px o iPhone dá zoom na página ao tocar no campo */
 :is([data-formato='celular'], [data-formato='tablet']) :is(input, select, textarea) { font-size: 16px !important; }
+/* alvos de 44 px nas telas e janelas do toque. Em `base`: uma classe `toque:min-h-*` ainda pode mandar */
+@layer base {
+  :is([data-formato='celular'], [data-formato='tablet']) :is(main, [role='dialog']) :is(button, [role='button'], select, textarea, input:not([type='checkbox'], [type='radio'])) { min-height: 44px; min-width: 44px; }
+  :is([data-formato='celular'], [data-formato='tablet']) :is(main, [role='dialog']) label:has(> input:is([type='checkbox'], [type='radio'])) { min-height: 44px; }
+}
 
 /* Divisa: uma cor à escolha em Configurações (data-cor) nos dois temas (data-tema). --gold* é a cor escolhida, qualquer que seja.
    Não há verde: "feito" e "acima da régua" usam a cor escolhida; o tijolo (--al) fica para atraso, prazo e abaixo da régua. */
