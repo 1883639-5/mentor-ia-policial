@@ -1,5 +1,23 @@
 [
   {
+    "versao": "0.11.0",
+    "data": null,
+    "itens": [
+      {
+        "tipo": "novidade",
+        "texto": "O dossiê do concurso agora é um arquivo que você importa na página Concurso. Os editais não trazem mais a incidência pronta."
+      },
+      {
+        "tipo": "novidade",
+        "texto": "O DelogoCon continua no navegador, com a sua conta Google e os registros salvos na nuvem. Peça o endereço a quem administra."
+      },
+      {
+        "tipo": "melhoria",
+        "texto": "Esta é a última versão do app do Windows com novidades. Ele continua funcionando, e correções graves ainda chegam por aqui."
+      }
+    ]
+  },
+  {
     "versao": "0.10.0",
     "data": "2026-12-20",
     "itens": [

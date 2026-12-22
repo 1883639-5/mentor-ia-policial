@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/1883639-5/mentor-ia-policial/releases/latest"><b>⬇ Baixar para Windows</b></a>
+  <a href="#no-navegador"><b>Usar no navegador</b></a>
   &nbsp;·&nbsp;
-  <a href="#como-instalar">Como instalar</a>
+  <a href="#como-instalar-no-windows">App para Windows</a>
   &nbsp;·&nbsp;
   <a href="#o-que-o-app-faz">O que faz</a>
   &nbsp;·&nbsp;
@@ -14,11 +14,22 @@
 
 > **🚧 O app ainda não está concluído.** O DelogoCon está em desenvolvimento ativo: telas, regras e textos mudam de uma versão para outra, e pode haver erros. Cada versão nova traz a lista do que mudou na tela **Atualizações** do próprio app. Se achar algo estranho, abra uma [issue](https://github.com/1883639-5/mentor-ia-policial/issues).
 
-O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta o seu cronograma de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria: o **Inspetor Coruja**, o mascote do app. Funciona no seu computador, **sem internet e sem conta**: seus dados não saem da sua máquina.
+O **DelogoCon** é um app de estudo para quem vai prestar concurso policial. Ele monta o seu cronograma de estudo a partir do edital, mede o tempo, registra as questões que você resolve, mostra onde você está errando e cobra o combinado, como um mentor faria: o **Inspetor Coruja**, o mascote do app. Há duas formas de usar.
 
 O nome vem do sobrenome do autor com o **Con** de Concurso.
 
-### Concursos disponíveis
+## No navegador
+
+É a versão que recebe novidades. Abre no Chrome e no Edge, com a sua conta Google, e os seus registros ficam salvos na nuvem e abrem em qualquer computador. Só entra quem o administrador liberar: **peça o endereço a quem administra**.
+
+- **Instalar no computador:** pelo item **Instalar app**, no menu, ou em **Configurações**. O DelogoCon ganha janela própria e ícone no menu Iniciar. Para abrir, ainda precisa de internet.
+- **O que só o app do Windows faz:** Materiais e busca nos PDFs, backup em pasta, abrir PDF no bloco, notificações e uso sem internet.
+
+## No Windows
+
+**Congelado na versão 0.11.0:** continua funcionando no seu computador, sem internet e sem conta, com os dados só na sua máquina, mas não recebe mais novidades. Correções graves (perda de dados, app que não abre ou falha de segurança) ainda chegam por ele.
+
+## Concursos disponíveis
 
 | Concurso | Banca | Formato das questões |
 |---|---|---|
@@ -139,7 +150,7 @@ Cada concurso tem o próprio perfil, com as matérias e os tópicos do edital, o
   </tr>
 </table>
 
-## Como instalar
+## Como instalar no Windows
 
 Você precisa de um computador com **Windows 10 ou 11**.
 
@@ -165,14 +176,11 @@ Dúvida durante o uso? Aperte **F1**: a Ajuda tem um artigo para cada tela, com 
 
 ## Atualizações
 
-O app procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, avisa na tela **Atualizações**, onde também está a lista do que mudou em cada versão. Ela é instalada quando você clica em **Reiniciar e atualizar** ou quando fecha o app. Antes de instalar, o app faz um backup dos seus dados.
+O app do Windows procura versão nova sozinho ao abrir e a cada 6 horas. Quando baixa uma, avisa na tela **Atualizações**, onde também está a lista do que mudou em cada versão. Ela é instalada quando você clica em **Reiniciar e atualizar** ou quando fecha o app. Antes de instalar, o app faz um backup dos seus dados.
 
 ## Seus dados
 
-Tudo fica no seu computador, em `%APPDATA%\pf-mentor-os` (o nome da pasta vem das primeiras versões e não mudou, para não perder o seu histórico). O app não envia seus estudos para nenhum servidor. A pasta do backup é escolhida em **Configurações**.
-
-## No navegador (em teste)
-O mesmo app roda no Chrome e no Edge, com os dados guardados no navegador e copiados para a conta de cada pessoa no Firestore, para abrir em outro computador (sem busca nos materiais, pastas nem backup). Pede login com Google, e só entra quem o administrador liberar. Ainda não está publicado: `pnpm dev:web` abre uma versão de teste, com pessoas de mentira no emulador do Firebase (precisa de Java 21 ou mais novo). Para ligar ao seu projeto no Firebase, siga o [roteiro](docs/roteiro-firebase.md).
+No app do Windows, tudo fica no seu computador, em `%APPDATA%\pf-mentor-os` (o nome da pasta vem das primeiras versões e não mudou, para não perder o seu histórico). O app não envia seus estudos para nenhum servidor. A pasta do backup é escolhida em **Configurações**.
 
 ## Para quem programa
 
@@ -187,3 +195,5 @@ pnpm regras:web        # testes das regras de segurança
 pnpm publicar:web      # põe a versão no navegador no ar (Firebase Hosting)
 pnpm test
 ```
+
+`pnpm dev:web` abre a versão no navegador com pessoas de teste, no emulador do Firebase (precisa de Java 21 ou mais novo). Para ligar ao seu projeto no Firebase, siga o [roteiro](docs/roteiro-firebase.md).

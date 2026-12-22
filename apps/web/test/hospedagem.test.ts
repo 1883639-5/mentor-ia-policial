@@ -32,6 +32,11 @@ describe('hospedagem', () => {
     })
   })
 
+  it('o manifesto vale na hora, e os ícones ficam 1 dia, como os outros arquivos', () => {
+    expect(cabecalhos('/manifest.webmanifest')).toEqual({ 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' })
+    expect(cabecalhos('/icones/icone-192.png')).toEqual({ 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' })
+  })
+
   it.each(['/__/auth/handler', '/__/auth/iframe', '/__/auth/iframe.js'])('%s, do login do Google, não recebe nada', (endereco) => {
     expect(cabecalhos(endereco)).toEqual({})
   })

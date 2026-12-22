@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
 
@@ -407,18 +408,127 @@ try {
     afirmar(h.itens.length === 2 && cards.length === 2 && erros.itens.length === 1, `histórico ${h.itens.length}, cards ${cards.length}, erros ${erros.itens.length}`)
   })
 
+  // ---------- instalar o app (4.17) ----------
+
+  // as janelas do Playwright são anônimas, onde o navegador nunca oferece a instalação: o convite é de mentira
+  const convidar = (p, resposta) =>
+    p.evaluate((outcome) => {
+      const e = new Event('beforeinstallprompt', { cancelable: true })
+      e.prompt = async () => void (window.__convites = (window.__convites ?? 0) + 1)
+      e.userChoice = Promise.resolve({ outcome })
+      window.dispatchEvent(e)
+    }, resposta)
+  const navegadorDaFumaca = canal === 'msedge' ? 'Edge' : 'Chrome'
+  const cartaoInstalar = () => page.locator('section[aria-labelledby="titulo-instalar"]')
+  const itemInstalar = () => page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Instalar app' })
+  const comFoco = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent?.trim() || '')
+  const aparencia = () => page.evaluate(() => ({ tema: document.documentElement.dataset.tema, cor: document.documentElement.dataset.cor ?? 'amarelo' }))
+  const vestir = (a) => page.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
+  const QUATRO = ['escuro', 'claro'].flatMap((tema) => ['amarelo', 'azul'].map((cor) => ({ tema, cor })))
+  /** O cartão e, quando houver, o item do menu, nas quatro combinações de tema e cor. */
+  async function medirInstalacao() {
+    const antes = await aparencia()
+    const ruins = []
+    if (await itemInstalar().count()) await itemInstalar().evaluate((e) => e.setAttribute('data-medir', ''))
+    for (const a of QUATRO) {
+      await vestir(a)
+      const onde = 'section[aria-labelledby="titulo-instalar"] *, [data-medir], [data-medir] *'
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde })) ruins.push(`${a.tema} ${a.cor}: ${r}`)
+    }
+    await vestir(antes)
+    await page.waitForTimeout(350) // os botões levam um instante para voltar à cor, e a captura vem em seguida
+    afirmar(ruins.length === 0, `contraste abaixo de 4,5: ${ruins.join('; ')}`)
+  }
+
+  await parada('o navegador aceita instalar o site', async () => {
+    const cdp = await contexto.newCDPSession(page)
+    const { url, errors } = await cdp.send('Page.getAppManifest')
+    afirmar(url.endsWith('/manifest.webmanifest') && errors.length === 0, `manifesto: ${url} ${JSON.stringify(errors)}`)
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+    const impedimentos = installabilityErrors.filter((e) => e.errorId !== 'in-incognito')
+    afirmar(impedimentos.length === 0, JSON.stringify(impedimentos))
+    await cdp.detach()
+  })
+
+  await parada('sem convite, o cartão ensina o caminho do navegador e o menu não mostra nada', async () => {
+    await menu(page, 'Configurações')
+    await cartaoInstalar().getByText(`O ${navegadorDaFumaca} ainda não ofereceu a instalação`).waitFor()
+    await cartaoInstalar().getByText(navegadorDaFumaca === 'Edge' ? 'Instale este site como um aplicativo' : 'Instalar esta página como um app…').waitFor()
+    afirmar((await itemInstalar().count()) === 0, 'o menu mostra Instalar app sem convite')
+    await medirInstalacao()
+    await cartaoInstalar().scrollIntoViewIfNeeded()
+    await capturar(page, '10-instalar-sem-oferta')
+  })
+
+  await parada('convite: Instalar app no menu e em Configurações; cancelar some com os dois', async () => {
+    await convidar(page, 'dismissed')
+    await itemInstalar().waitFor()
+    await cartaoInstalar().getByRole('button', { name: 'Instalar app' }).waitFor()
+    await medirInstalacao()
+    await cartaoInstalar().scrollIntoViewIfNeeded()
+    await capturar(page, '10-instalar')
+    await itemInstalar().press('Enter')
+    await itemInstalar().waitFor({ state: 'detached' })
+    await cartaoInstalar().getByRole('button', { name: 'Instalar app' }).waitFor({ state: 'detached' })
+    afirmar((await page.evaluate(() => window.__convites)) === 1, 'o convite não foi usado uma vez')
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Atualizações', null, { timeout: 5_000 }).catch(async () => {
+      throw new Error(`o foco deveria estar em Atualizações, está em "${await comFoco()}"`)
+    })
+  })
+
+  await parada('aceitar: o cartão diz Instalado', async () => {
+    await convidar(page, 'accepted')
+    await cartaoInstalar().getByRole('button', { name: 'Instalar app' }).press('Enter')
+    await cartaoInstalar().getByRole('status').filter({ hasText: 'Instalado.' }).waitFor()
+    afirmar((await itemInstalar().count()) === 0, 'o item do menu continua depois de instalar')
+    await page.waitForFunction(() => document.activeElement?.id === 'titulo-instalar', null, { timeout: 5_000 }).catch(async () => {
+      throw new Error(`o foco deveria estar no título do cartão, está em "${await comFoco()}"`)
+    })
+  })
+
+  await parada('a barra da janela acompanha tema e cor', async () => {
+    const antes = await aparencia()
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForFunction(() => document.querySelector('meta[name="theme-color"]').content === getComputedStyle(document.documentElement).getPropertyValue('--sf').trim(), null, { timeout: 5_000 })
+    }
+    await vestir(antes)
+  })
+
+  await parada('na janela instalada, o cartão diz como desinstalar', async () => {
+    // o navegador da fumaça não abre janela de app: a página é que acredita estar numa
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('fumaca/na-janela')) return
+      const real = window.matchMedia.bind(window)
+      window.matchMedia = (q) => (q === '(display-mode: standalone)' ? { matches: true, addEventListener() {} } : real(q))
+    })
+    const recarregarComo = async (naJanela) => {
+      await page.evaluate((sim) => (sim ? sessionStorage.setItem('fumaca/na-janela', '1') : sessionStorage.removeItem('fumaca/na-janela')), naJanela)
+      await page.reload()
+      await esperarApp(page)
+    }
+    await recarregarComo(true)
+    await menu(page, 'Configurações')
+    await cartaoInstalar().getByText('Você está no app instalado.').waitFor({ timeout: 10_000 })
+    await cartaoInstalar().getByText('abra as Configurações do Windows').waitFor()
+    await medirInstalacao()
+    await cartaoInstalar().scrollIntoViewIfNeeded()
+    await capturar(page, '10-instalar-janela')
+    await recarregarComo(false)
+  })
+
   await parada('segunda aba mostra o aviso; "Usar aqui" passa o app para ela e a primeira mostra o aviso', async () => {
     const outra = await contexto.newPage()
     vigiar(outra)
     await outra.goto(base)
-    await outra.getByText('O DelogoCon já está aberto em outra aba').waitFor({ timeout: 20_000 })
+    await outra.getByText('O DelogoCon já está aberto em outra aba ou janela').waitFor({ timeout: 20_000 })
     await capturar(outra, '8-outra-aba').catch(() => undefined)
     await outra.getByRole('button', { name: 'Usar aqui' }).click()
     await esperarApp(outra)
-    await page.getByText('O DelogoCon já está aberto em outra aba').waitFor({ timeout: 20_000 })
+    await page.getByText('O DelogoCon já está aberto em outra aba ou janela').waitFor({ timeout: 20_000 })
     await page.getByRole('button', { name: 'Usar aqui' }).click()
     await esperarApp(page)
-    await outra.getByText('O DelogoCon já está aberto em outra aba').waitFor({ timeout: 20_000 })
+    await outra.getByText('O DelogoCon já está aberto em outra aba ou janela').waitFor({ timeout: 20_000 })
     await outra.close()
   })
 

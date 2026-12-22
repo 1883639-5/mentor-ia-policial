@@ -6,11 +6,13 @@ import { MIGRACOES } from '@pf/database/web'
 import { App } from '../../desktop/src/renderer/src/App'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { sincronizarDossie } from './acesso/dossie'
+import { pintarBarra } from './barra-da-janela'
 import { criarControle } from './acesso/controle'
 import { nuvemDoFirebase } from './acesso/firebase'
 import { esteAparelho } from './nuvem/aparelho'
 import { criarAppAberto, type AppAberto } from './nuvem/app-aberto'
 import { criarSincronizador } from './nuvem/sincronizador'
+import { criarInstalacao } from './instalacao'
 import { criarPonte, type ContaAberta, type Ponte } from './ponte'
 import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
@@ -53,7 +55,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
     uid: conta.uid,
     comServidor,
     criarPonte(daPagina) {
-      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina })
+      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao })
       window.pf = ponte.api
       return ponte
     },
@@ -110,6 +112,9 @@ const registrar = (e: unknown): void => console.error(e)
 let app: AppAberto | null = null
 const APARELHO = esteAparelho(localStorage, navigator.userAgent)
 
+// antes de qualquer espera: o convite de instalar chega uma vez, às vezes ainda na tela de entrar
+const instalacao = criarInstalacao(window)
+pintarBarra(document)
 temaDoSistema()
 const nuvem = await nuvemDoFirebase(CONFIGURACAO_DO_FIREBASE, { emulador: import.meta.env.MODE === 'emulador' })
 const controle = criarControle({

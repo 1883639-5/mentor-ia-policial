@@ -298,6 +298,11 @@ export type EstadoDaNuvem = {
   guardada: { nome: string; alteradoEm: string; guardadaEm: string } | null
 }
 
+/** O app da web como programa do computador (SPEC 4.17). */
+export type EstadoDaInstalacao =
+  | { fase: 'oferecida' | 'instalada' | 'na-janela' }
+  | { fase: 'sem-oferta'; navegador: 'Chrome' | 'Edge' | 'outro' }
+
 /** API exposta em window.pf: pelo preload no Windows, pela ponte na web. */
 export type ApiPf = {
   recursos: Recursos
@@ -306,6 +311,12 @@ export type ApiPf = {
    * `saiu: false`: não deu para enviar, e nada mudou. Com `mesmoAssim`, sai sem enviar, e os registros ficam no computador.
    */
   contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean }>>
+  /** null onde não há o que instalar (Windows) */
+  instalacaoLer(): EstadoDaInstalacao | null
+  /** Devolve a função que cancela. */
+  aoMudarInstalacao(fn: (e: EstadoDaInstalacao) => void): () => void
+  /** Abre a janela do navegador. Chame dentro do clique. Cancelar não é erro. */
+  instalar(): Promise<Resposta<null>>
   /** null onde não há nuvem */
   nuvemLer(): EstadoDaNuvem | null
   /** Devolve a função que cancela. */

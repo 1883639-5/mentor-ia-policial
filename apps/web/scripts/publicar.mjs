@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { loadEnv } from 'vite'
 import { lerConfiguracao } from '../configuracao.ts'
-import { problemasDoPacote } from './pacote.mjs'
+import { problemaDaInstalacao, problemaDasVersoes, problemasDoPacote } from './pacote.mjs'
 import { problemaDasRegras, regrasNoAr } from './regras.mjs'
 
 const web = resolve(import.meta.dirname, '..')
@@ -28,6 +28,8 @@ async function publicar() {
   if (!ensaio && execFileSync('git', ['status', '--porcelain'], { cwd: raiz, encoding: 'utf8' }).trim()) {
     throw new Error('há mudança sem commit. O que vai ao ar precisa estar guardado no git.')
   }
+  const semData = ensaio ? null : problemaDasVersoes(JSON.parse(readFileSync(join(web, 'novidades.json'), 'utf8')))
+  if (semData) throw new Error(semData)
 
   // antes dos testes, que demoram: o site novo com as regras antigas não salva nada na nuvem
   passo('Regras do Firestore no ar')
@@ -79,7 +81,7 @@ async function problemaNoAr(endereco) {
   if (guardado(await pedir('/assets/nao-existe.js')) > UM_DIA) return 'guarda por mais de 1 dia a falta de um arquivo'
   const login = await pedir('/__/auth/iframe')
   if (!login.ok || login.headers.has('x-frame-options')) return 'está com o login do Google bloqueado'
-  return null
+  return problemaDaInstalacao(pedir, readFileSync(join(web, 'dist', 'manifest.webmanifest'), 'utf8'))
 }
 
 /** A versão nova pode levar alguns segundos para chegar. */
