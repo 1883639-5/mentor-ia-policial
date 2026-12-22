@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Situação:** aprovado pelo usuário em 2026-12-22. Nada implementado.
+
 **Goal:** cada pessoa entra com a conta Google em qualquer computador e encontra os próprios registros de estudo, que sobem sozinhos para o Firestore.
 
 **Architecture:** o banco de cada concurso continua salvo inteiro no navegador; a cópia comprimida sobe em partes para um conjunto livre (`a`, `b` ou `c`), e uma transação troca o documento principal, conferindo a vez e a versão. As decisões são regras puras no `core-engine`. O Worker guarda, comprime e confere, sem conhecer o Firebase; um sincronizador na página, sem React e sem Firebase, põe tudo em ordem.
