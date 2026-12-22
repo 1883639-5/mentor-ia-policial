@@ -1,10 +1,18 @@
 // Etapa B, tarefa 10: contas de datas do calendário (mês, semana e dia). Funções puras; a semana vai de domingo a sábado.
 import { gradeDoMes, inicioDaSemana, somarDias } from '@pf/core-engine'
+import type { Formato } from './formato-tela'
 
 export type VisaoCal = 'mes' | 'semana' | 'dia'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** A visão com que o Cronograma abre: a guardada; na primeira vez, Mês no computador, Dia no celular e no tablet em pé, Semana no tablet deitado (SPEC 4.18). */
+export function visaoInicial(salva: string | null, f: Formato, larga: boolean): VisaoCal {
+  if (salva === 'mes' || salva === 'semana' || salva === 'dia') return salva
+  if (f === 'computador') return 'mes'
+  return f === 'tablet' && larga ? 'semana' : 'dia'
+}
 
 export const NOMES_MESES = MESES
 /** Domingo a sábado: a ordem das colunas do calendário. */

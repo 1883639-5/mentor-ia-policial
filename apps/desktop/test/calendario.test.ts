@@ -1,6 +1,6 @@
 // Etapa B, tarefa 10: navegação do calendário (mês, semana e dia). Semana de domingo a sábado.
 import { describe, expect, it } from 'vitest'
-import { andar, intervaloDaVisao, podeAndar, rotuloDaVisao } from '../src/renderer/src/calendario'
+import { andar, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial } from '../src/renderer/src/calendario'
 
 describe('intervaloDaVisao', () => {
   it('semana: de domingo a sábado', () => {
@@ -64,4 +64,15 @@ describe('rotuloDaVisao', () => {
     expect(rotuloDaVisao('semana', '2026-12-23')).toBe('20/12 a 26/12')
     expect(rotuloDaVisao('dia', '2026-12-20')).toBe('domingo, 20 de dezembro')
   })
+})
+
+describe('visão com que o Cronograma abre (SPEC 4.18)', () => {
+  it.each([
+    [null, 'celular', false, 'dia'],
+    [null, 'tablet', false, 'dia'],
+    [null, 'tablet', true, 'semana'],
+    [null, 'computador', true, 'mes'],
+    ['mes', 'celular', false, 'mes'],
+    ['xis', 'computador', true, 'mes']
+  ] as const)('visão salva %s em %s (larga: %s): %s', (salva, f, larga, v) => expect(visaoInicial(salva, f, larga)).toBe(v))
 })

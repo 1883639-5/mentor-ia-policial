@@ -3,6 +3,7 @@
 import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
 import { afirmar, base, canal, concluirComeco, consoleErros, construirEmulador, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
@@ -166,6 +167,40 @@ try {
   }
   const visao = (page, nome) => page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: nome, exact: true }).tap()
 
+  const QUATRO = ['escuro', 'claro'].flatMap((tema) => ['amarelo', 'azul'].map((cor) => ({ tema, cor })))
+  /** As medidas das telas ajustadas: sem rolar para o lado, alvos de 44 px, nada cortado e contraste nos quatro temas. */
+  async function medir(page, nome) {
+    await page.waitForTimeout(450) // a tela entra animada
+    const { sobra, pequenos, cortados } = await page.evaluate(medirToque)
+    const antes = await page.evaluate(() => ({ ...document.documentElement.dataset }))
+    const fracos = []
+    for (const a of QUATRO) {
+      await page.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
+      await page.screenshot({ path: join(capturas, `${nome.replaceAll(' ', '-')}-${a.tema}-${a.cor}.png`) })
+    }
+    // a tela rola por dentro: a janela alta mostra o que fica abaixo da dobra
+    const janela = page.viewportSize()
+    await page.setViewportSize({ width: janela.width, height: 2200 })
+    await page.screenshot({ path: join(capturas, `${nome.replaceAll(' ', '-')}-inteira.png`) })
+    await page.setViewportSize(janela)
+    await page.evaluate((v) => {
+      document.documentElement.dataset.tema = v.tema
+      if (v.cor) document.documentElement.dataset.cor = v.cor
+      else delete document.documentElement.dataset.cor
+    }, antes)
+    const ruins = [
+      sobra > 0 && `rola ${sobra} px para o lado`,
+      pequenos.length && `alvos pequenos: ${pequenos.join('; ')}`,
+      cortados.length && `cortados: ${cortados.join('; ')}`,
+      fracos.length && `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`
+    ].filter(Boolean)
+    afirmar(ruins.length === 0, `${nome}: ${ruins.join(' | ')}`)
+  }
+  /** Amanhã no fuso do app, como o campo de data pede (AAAA-MM-DD). */
+  const amanha = (page) => page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now() + 86_400_000))
+
   await parada('celular: voltar fecha o que está aberto, e as janelas ocupam a tela', async () => {
     const { page } = paginas[0]
     const sumiu = (l) => l.waitFor({ state: 'detached', timeout: 5_000 })
@@ -233,6 +268,79 @@ try {
       await titulo(page, 'Ordem do dia')
     })
   }
+
+  for (const { nome, formato: f, page, viewport } of paginas) {
+    const deitado = f === 'tablet' && viewport.width >= 1000
+    await parada(`${nome}: Hoje cabe na tela, e um bloco se marca como feito`, async () => {
+      const { disciplinas } = await pf(page, 'editalLer')
+      await pf(page, 'cardCriar', { tipo: 'pergunta_resposta', disciplinaId: disciplinas[0].id, frente: 'Pergunta de teste', verso: 'Resposta de teste' })
+      await irPara(page, 'Cronograma')
+      await irPara(page, 'Hoje')
+      await titulo(page, 'Ordem do dia')
+      const revisar = page.getByRole('button', { name: /cards? para revisar$/ })
+      await revisar.waitFor({ timeout: 10_000 })
+      afirmar(!(await page.locator('main kbd').first().isVisible()), 'a dica da tecla Enter aparece numa tela de toque')
+      await medir(page, `hoje ${nome}`)
+      if (f === 'celular') {
+        const iniciar = await page.getByRole('button', { name: /Iniciar missão|Voltar ao bloco/ }).boundingBox()
+        afirmar(iniciar.width >= viewport.width - 40, `Iniciar missão com ${Math.round(iniciar.width)} px, não a largura toda`)
+        const bloco = await page.locator('main ol li').last().boundingBox()
+        const soma = await page.locator('main').getByText(/de \d+ blocos? feitos?$/).boundingBox()
+        afirmar(soma.y >= bloco.y + bloco.height, 'a contagem de blocos fica ao lado da lista, não embaixo')
+      }
+      await revisar.tap()
+      await titulo(page, 'Revisão do dia')
+      await irPara(page, 'Hoje')
+      const contagem = page.locator('main').getByText(/de \d+ blocos? feitos?$/)
+      const antes = await contagem.innerText()
+      await page.getByRole('button', { name: /^Marcar como feito:/ }).first().tap()
+      await page.waitForFunction((t) => [...document.querySelectorAll('main p')].some((p) => /blocos? feitos?$/.test(p.innerText) && p.innerText !== t), antes, { timeout: 10_000 })
+    })
+
+    await parada(`${nome}: Cronograma abre em ${deitado ? 'Semana' : 'Dia'}, cabe na tela em cada visão, e um estudo muda de dia sem arrastar`, async () => {
+      await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('cronograma-visao')).forEach((k) => localStorage.removeItem(k)))
+      await irPara(page, 'Cronograma')
+      await titulo(page, 'Cronograma de estudo')
+      const aberta = page.getByRole('group', { name: 'Visão' }).locator('[aria-pressed="true"]')
+      afirmar((await aberta.innerText()).trim().toLowerCase() === (deitado ? 'semana' : 'dia'), `abriu em ${await aberta.innerText()}`)
+      for (const v of ['Mês', 'Semana', 'Dia', 'Prioridades']) {
+        await visao(page, v)
+        await medir(page, `cronograma ${v} ${nome}`)
+        if (v === 'Semana') {
+          const escondido = await page.locator('.cal-sem').evaluate((e) => e.scrollWidth - e.clientWidth)
+          afirmar(escondido <= 0, `a semana rola ${escondido} px para o lado`)
+        }
+      }
+      await visao(page, 'Dia')
+      afirmar((await page.locator('[draggable="true"]').count()) === 0, 'há o que arrastar numa tela de toque')
+
+      const pendente = page.locator('button.cal-linha', { hasText: 'previsto' }).first()
+      const nomeDoCard = (await pendente.getAttribute('aria-label')).replace('Abrir o card: ', '')
+      await pendente.tap()
+      const card = page.getByRole(f === 'tablet' && deitado ? 'complementary' : 'dialog', { name: /^Card:/ })
+      const dia = await amanha(page)
+      await card.locator('input[type=date]').fill(dia)
+      await card.getByRole('button', { name: /^Mover .* para / }).tap()
+      await page.waitForTimeout(600)
+      await page.goBack()
+      await card.waitFor({ state: 'detached', timeout: 5_000 })
+      const tira = page.getByRole('group', { name: 'Dias da semana' })
+      const botaoDeAmanha = tira.getByRole('button', { name: new RegExp(`${dia.slice(8)}/${dia.slice(5, 7)}`) })
+      await botaoDeAmanha.tap()
+      await page.getByRole('button', { name: `Abrir o card: ${nomeDoCard}` }).first().waitFor({ timeout: 10_000 })
+      await medir(page, `cronograma amanhã ${nome}`)
+    })
+  }
+
+  await parada('celular: no Mês, tocar num dia o abre', async () => {
+    const { page } = paginas[0]
+    await irPara(page, 'Cronograma')
+    await visao(page, 'Mês')
+    await page.locator('.cal-mes .cal-ponto').first().waitFor({ timeout: 10_000 })
+    afirmar((await page.locator('.cal-mes .cal-ent').count()) === 0, 'o mês do celular mostra os nomes, não os pontos')
+    await page.locator('.cal-mes').getByRole('button', { name: /^Abrir o dia/ }).nth(20).tap()
+    await page.getByRole('group', { name: 'Visão' }).locator('[aria-pressed="true"]', { hasText: 'Dia' }).waitFor()
+  })
 
   await parada('computador (1280 × 800): o formato é computador', async () => {
     const page = await abrirNavegador({ width: 1280, height: 800 }, false)

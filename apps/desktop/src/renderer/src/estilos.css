@@ -577,6 +577,73 @@ button.cal-linha[aria-pressed='true'] {
   }
 }
 
+/* Calendário no celular e no tablet (SPEC 4.18). Vem depois das regras de largura para valer sobre elas. */
+:is([data-formato='celular'], [data-formato='tablet']) .cal-mes .cal-ent {
+  align-items: center;
+}
+[data-formato='celular'] .cal-mes {
+  gap: 3px;
+}
+[data-formato='celular'] .cal-mes .cal-ds {
+  padding: 0;
+  text-align: center;
+  font-size: 11px;
+}
+[data-formato='celular'] .cal-mes .cal-cel {
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 3px 0;
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-formato='celular'] .cal-mes .cal-cel.outro {
+  color: var(--mu);
+  font-weight: 500;
+}
+.cal-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  height: 7px;
+}
+.cal-ponto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t);
+}
+.cal-ponto.falha {
+  border: 1px solid var(--mu);
+  background: transparent;
+}
+[data-formato='celular'] .cal-sem {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+}
+[data-formato='celular'] .cal-sem .cal-cel {
+  min-height: 0;
+}
+/* tablet em pé: sete colunas não cabem; os dias ficam lado a lado onde couber */
+@media (max-width: 999px) {
+  [data-formato='tablet'] .cal-sem {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    overflow: visible;
+  }
+  [data-formato='tablet'] .cal-sem .cal-cel {
+    min-height: 0;
+  }
+}
+[data-formato='celular'] .desafio {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 14px;
+}
+[data-formato='celular'] .desafio .quadro-corpo {
+  display: none;
+}
+
 .placar {
   border-collapse: separate;
   border-spacing: 0;

@@ -6,8 +6,9 @@ import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
 import { chaveLocal } from '../recursos'
-import { andar, diaMes, intervaloDaVisao, podeAndar, rotuloDaVisao, type VisaoCal } from '../calendario'
+import { andar, diaMes, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial, type VisaoCal } from '../calendario'
 import { Dia } from '../componentes/calendario/dia'
+import { FaixaDias } from '../componentes/calendario/faixa-dias'
 import { Mes } from '../componentes/calendario/mes'
 import { GradeSemana } from '../componentes/calendario/semana'
 import { AjustarCiclo, FaixaCiclo } from '../componentes/ciclo-semana'
@@ -17,6 +18,7 @@ import { NovoPlanejamento, duracaoCurta } from '../componentes/novo-planejamento
 import { PainelBloco, useCardEmJanela } from '../componentes/painel-bloco'
 import { Botao, Cartao, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { lerFormato, lerLarga, useFormato } from '../formato-tela'
 import { horas } from '../formato'
 import { chipItem, detalheItem, rotuloItem } from '../itens'
 import { usePerfis } from '../perfil'
@@ -32,6 +34,7 @@ type Acoes = {
 /** Card da bandeja: o que não coube no cronograma ou foi adiado. Os dias vão pelo calendário. */
 function CartaoItem({ i, s, agora, acoes, arrastando, setArrastando, aberto }: { i: ItemSemana; s: DadosSemana; agora: string; acoes: Acoes; arrastando: string | null; setArrastando(id: string | null): void; aberto: boolean }) {
   const [menu, setMenu] = useState(false)
+  const computador = useFormato() === 'computador'
   const { abrirBizu } = useEstado()
   const caixa = useRef<HTMLDivElement>(null)
   const feito = i.status === 'concluido'
@@ -55,7 +58,7 @@ function CartaoItem({ i, s, agora, acoes, arrastando, setArrastando, aberto }: {
   return (
     <div ref={caixa} className="relative min-w-0">
       <div
-        draggable={!feito}
+        draggable={computador && !feito}
         onDragStart={(e) => {
           e.dataTransfer.setData('text/plain', i.id)
           e.dataTransfer.effectAllowed = 'move'
@@ -65,7 +68,7 @@ function CartaoItem({ i, s, agora, acoes, arrastando, setArrastando, aberto }: {
         className={cx(
           'flex min-w-0 flex-col gap-[3px] rounded border px-1.5 py-[7px]',
           reforco ? 'border-al bg-al-bg' : i.kind === 'deepening' ? 'border-dashed border-bd bg-transparent' : 'border-bd bg-sf',
-          !feito && 'cursor-grab',
+          computador && !feito && 'cursor-grab',
           brilha && 'an-brilho',
           arrastando === i.id && 'opacity-50',
           aberto && 'border-gold ring-1 ring-gold'
@@ -136,7 +139,7 @@ function Prioridades({ s, agora }: { s: DadosSemana; agora: string }) {
   ] as const
   return (
     <>
-      <div className="grid grid-cols-3 items-start gap-3">
+      <div className="grid grid-cols-3 items-start gap-3 celular:grid-cols-1">
         {grupos.map((g) => {
           const lista = pendentes.filter((i) => i.prioridade === g.id)
           return (
@@ -178,15 +181,16 @@ const VISOES: { v: VisaoCal; r: string }[] = [
   { v: 'dia', r: 'Dia' }
 ]
 
-/** A última visão fica guardada, por concurso. A primeira vez abre em Mês. */
+/** A última visão fica guardada, por concurso. A primeira vez depende do aparelho (SPEC 4.18). */
 const chaveVisao = (perfil: string) => chaveLocal(`pf.cronograma-visao.${perfil}`)
 function visaoSalva(perfil: string): VisaoCal {
+  let salva: string | null = null
   try {
-    const v = localStorage.getItem(chaveVisao(perfil))
-    return v === 'semana' || v === 'dia' ? v : 'mes'
+    salva = localStorage.getItem(chaveVisao(perfil))
   } catch {
-    return 'mes'
+    // sem armazenamento, vale a do aparelho
   }
+  return visaoInicial(salva, lerFormato(), lerLarga())
 }
 
 export function Semana() {
@@ -207,6 +211,10 @@ export function Semana() {
   const [ajustando, setAjustando] = useState(false)
   const [confirmarRegerar, setConfirmarRegerar] = useState(false)
   const cardEmJanela = useCardEmJanela()
+  const formato = useFormato()
+  const toque = formato !== 'computador'
+  const celular = formato === 'celular'
+  const [semanaDaFaixa, setSemanaDaFaixa] = useState<Calendario | null>(null)
   const agora = new Date().toISOString()
 
   const ler = useCallback(
@@ -252,6 +260,19 @@ export function Semana() {
       vivo = false
     }
   }, [visao, refAtual, prioridades, versao, avisar])
+
+  // a faixa de dias (toque, visão Dia) lê a semana à parte da leitura do dia
+  const inicioFaixa = toque && !prioridades && visao === 'dia' && refAtual ? inicioDaSemana(refAtual) : null
+  useEffect(() => {
+    if (!inicioFaixa) return
+    let vivo = true
+    pf('calendarioLer', inicioFaixa, somarDias(inicioFaixa, 6))
+      .then((c) => vivo && setSemanaDaFaixa(c))
+      .catch((e: Error) => avisar('erro', e.message))
+    return () => {
+      vivo = false
+    }
+  }, [inicioFaixa, versao, avisar])
 
   const acoes: Acoes = {
     mover: (id, data, ordem) => {
@@ -333,6 +354,16 @@ export function Semana() {
     if (alvo !== 'bandeja') setAlvo('bandeja')
   }
   const dia = visao === 'dia' && c ? c.dias[0]! : null
+  const faixa = inicioFaixa && semanaDaFaixa?.dias[0]?.data === inicioFaixa ? semanaDaFaixa : null
+  const planejamento = (
+    <>
+      <Botao onClick={() => setDuracao(true)}>Duração: {nDias} dias</Botao>
+      <Botao onClick={() => setNovo(true)}>Novo planejamento</Botao>
+      <Botao onClick={regerar} variante={confirmarRegerar ? 'perigo' : 'secundario'}>
+        {confirmarRegerar ? 'Confirmar: refazer pendentes' : 'Refazer cronograma'}
+      </Botao>
+    </>
+  )
 
   return (
     <>
@@ -356,11 +387,7 @@ export function Semana() {
               <div className="h-1 rounded-sm bg-gold" style={{ width: `${pct}%` }} />
             </div>
           </div>
-          <Botao onClick={() => setDuracao(true)}>Duração: {nDias} dias</Botao>
-          <Botao onClick={() => setNovo(true)}>Novo planejamento</Botao>
-          <Botao onClick={regerar} variante={confirmarRegerar ? 'perigo' : 'secundario'}>
-            {confirmarRegerar ? 'Confirmar: refazer pendentes' : 'Refazer cronograma'}
-          </Botao>
+          {!celular && planejamento}
         </div>
       </header>
 
@@ -383,11 +410,11 @@ export function Semana() {
         <div className="flex flex-wrap items-center gap-2">
           {!prioridades && (
             <>
-              <button type="button" aria-label="Anterior" disabled={!podeAndar(visao, refAtual, -1, limite)} onClick={() => setRef(andar(visao, refAtual, -1))} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40">
+              <button type="button" aria-label="Anterior" disabled={!podeAndar(visao, refAtual, -1, limite)} onClick={() => setRef(andar(visao, refAtual, -1))} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
                 <ChevronLeft size={18} aria-hidden />
               </button>
               <Botao onClick={() => setRef(s.hoje)}>Hoje</Botao>
-              <button type="button" aria-label="Próximo" disabled={!podeAndar(visao, refAtual, 1, limite)} onClick={() => setRef(andar(visao, refAtual, 1))} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40">
+              <button type="button" aria-label="Próximo" disabled={!podeAndar(visao, refAtual, 1, limite)} onClick={() => setRef(andar(visao, refAtual, 1))} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
                 <ChevronRight size={18} aria-hidden />
               </button>
             </>
@@ -396,7 +423,7 @@ export function Semana() {
             {prioridades ? 'Prioridades' : rotuloDaVisao(visao, refAtual)}
           </h2>
         </div>
-        <div role="group" aria-label="Visão" className="flex gap-0.5 rounded-lg border border-bd bg-sf p-[3px]">
+        <div role="group" aria-label="Visão" className="flex gap-0.5 rounded-lg border border-bd bg-sf p-[3px] celular:w-full">
           {[...VISOES, { v: 'prioridades' as const, r: 'Prioridades' }].map((o) => {
             const on = o.v === 'prioridades' ? prioridades : !prioridades && visao === o.v
             return (
@@ -405,7 +432,7 @@ export function Semana() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => (o.v === 'prioridades' ? setPrioridades(true) : (setPrioridades(false), setVisao(o.v)))}
-                className={cx('h-8 cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-8 cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1 celular:px-1', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {o.r}
               </button>
@@ -419,20 +446,32 @@ export function Semana() {
       ) : (
         <div className="flex items-start gap-4">
           <div className="flex min-w-0 flex-1 flex-col gap-4">
+            {faixa && <FaixaDias cal={faixa} dia={refAtual} onAbrirDia={irParaDia} />}
             {visao !== 'dia' && ciclo && <FaixaCiclo c={ciclo} onAjustar={() => setAjustando(true)} />}
-            <div className="cal-legenda" aria-label="Legenda das cores">
-              {LEGENDA_TIPOS.map((t) => (
-                <span key={t} className={TIPOS_UI[t].cor}>
-                  <span className="cal-sig" aria-hidden>
-                    {TIPOS_UI[t].sigla}
+            {/* na visão Dia do celular, a lista já diz o tipo de cada estudo */}
+            {!(celular && visao === 'dia') && (
+              <div className="cal-legenda" aria-label="Legenda das cores">
+                {LEGENDA_TIPOS.map((t) => (
+                  <span key={t} className={TIPOS_UI[t].cor}>
+                    <span className="cal-sig" aria-hidden>
+                      {TIPOS_UI[t].sigla}
+                    </span>
+                    {TIPOS_UI[t].nome}
                   </span>
-                  {TIPOS_UI[t].nome}
-                </span>
-              ))}
-              <span className="text-mu">✓ feito · tracejado = não cumprido</span>
-            </div>
+                ))}
+                <span className="text-mu">✓ feito · tracejado = não cumprido</span>
+              </div>
+            )}
             {visao !== 'dia' && (
-              <p className="m-0 text-xs text-mu">{ciclo ? 'No ciclo a ordem manda: os dias futuros não se arrastam. Clique num card para registrar.' : `Arraste um card pendente para outro dia, de hoje até ${diaMes(s.fim)}. Bloco = ${duracaoCurta(s.planejamento?.blocoMin ?? 60)}.`}</p>
+              <p className="m-0 text-xs text-mu">
+                {toque
+                  ? ciclo
+                    ? 'No ciclo a ordem manda: os dias futuros não mudam de lugar. Toque num card para registrar.'
+                    : 'Toque num card para registrar ou mudar de dia.'
+                  : ciclo
+                    ? 'No ciclo a ordem manda: os dias futuros não se arrastam. Clique num card para registrar.'
+                    : `Arraste um card pendente para outro dia, de hoje até ${diaMes(s.fim)}. Bloco = ${duracaoCurta(s.planejamento?.blocoMin ?? 60)}.`}
+              </p>
             )}
 
             {!c ? (
@@ -445,7 +484,7 @@ export function Semana() {
               dia && <Dia d={dia} aberto={aberto} estreito={!!aberto && !cardEmJanela} onAbrir={(e) => abrirEntrada(e, dia.data)} />
             )}
 
-            {visao !== 'dia' && (
+            {(visao !== 'dia' || toque) && (
               <section
                 aria-label="Bandeja"
                 onDragOver={sobreBandeja}
@@ -453,12 +492,12 @@ export function Semana() {
                 onDrop={soltarNaBandeja}
                 className={cx('flex flex-wrap items-stretch gap-2 rounded border p-3', alvo === 'bandeja' && arrastando ? 'border-2 border-dashed border-gold bg-gold-bg' : 'border-bd bg-sf')}
               >
-                <div className="flex w-[180px] flex-col gap-1">
+                <div className="flex w-[180px] flex-col gap-1 celular:w-full">
                   <h2 className="m-0 font-titulo text-[15px] font-bold">Bandeja · {s.bandeja.length}</h2>
-                  <span className="text-xs leading-snug text-mu">Não coube no cronograma ou você adiou. Arraste para um dia.</span>
+                  <span className="text-xs leading-snug text-mu">Não coube no cronograma ou você adiou. {toque ? 'Toque num card para mudar de dia.' : 'Arraste para um dia.'}</span>
                 </div>
                 {s.bandeja.map((i) => (
-                  <div key={i.id} className="w-[200px]">
+                  <div key={i.id} className="w-[200px] celular:w-full">
                     <CartaoItem i={i} s={s} agora={agora} acoes={acoes} arrastando={arrastando} setArrastando={setArrastando} aberto={aberto === i.id} />
                   </div>
                 ))}
@@ -468,6 +507,8 @@ export function Semana() {
           {aberto && <PainelBloco itemId={aberto} fim={s.fim} hoje={s.hoje} agora={agora} onFechar={() => setAberto(null)} onMudou={() => void ler()} mover={acoes.mover} />}
         </div>
       )}
+
+      {celular && <div className="flex flex-col gap-2">{planejamento}</div>}
 
       {novo && <NovoPlanejamento onFechar={() => setNovo(false)} onCriado={() => (setNovo(false), setAberto(null), setRef(null), void ler())} />}
       {duracao && <DuracaoCronograma s={s} onFechar={() => setDuracao(false)} onNovo={(n) => (setDuracao(false), setAberto(null), setRef(null), setS(n), setVersao((v) => v + 1))} />}
