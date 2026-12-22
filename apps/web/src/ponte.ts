@@ -6,21 +6,25 @@ import novidades from '../../desktop/novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
 import { imprimir } from './imprimir'
+import type { NuvemLocal } from './worker/nuvem-local'
 import type { EstadoInicial } from './worker/sessao'
 
-export type TipoDePedido = 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar'
+export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal
 export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unknown[] }
 export type Retorno = { id: number; valor?: unknown; erro?: string }
-/** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. */
-export type Aviso = { aviso: 'motor' | 'pediram' | 'perdeu' }
+/** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. `mudou`: a pessoa mudou algo, e já está gravado. */
+export type Aviso = { aviso: 'motor' | 'mudou' | 'pediram' | 'perdeu' }
+export type VezDaAba = 'minha' | 'outra-aba'
 
 export type ContaAberta = Pessoa & { administrador: boolean }
 export type OpcoesDaPonte = { conta: ContaAberta; sair(): Promise<void>; recarregar?(): void }
 
-export type Ponte = {
+export type Ponte = NuvemLocal & {
   api: ApiPf
-  /** Rejeita com a mensagem para a pessoa se o app não puder abrir. */
-  iniciar(tomar?: boolean): Promise<EstadoInicial>
+  /** Uma aba por vez. Vem antes de tudo; com `encerrar`, a aba cede a vez a quem pediu. */
+  pegar(tomar: boolean): Promise<VezDaAba>
+  /** Só depois de `pegar`. Rejeita com a mensagem para a pessoa se o app não puder abrir. */
+  iniciar(): Promise<EstadoInicial>
   acordar(): Promise<void>
   recomecar(perfil: string): Promise<void>
   abrirOutro(perfil: string): Promise<void>
@@ -41,7 +45,7 @@ export function criarPonte(
   { conta, sair, recarregar = () => location.reload() }: OpcoesDaPonte
 ): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
-  const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), pediram: new Set(), perdeu: new Set() }
+  const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), mudou: new Set(), pediram: new Set(), perdeu: new Set() }
   /** quem espera a ponte ficar ociosa: conferem de novo a cada pedido e a cada resposta */
   const aoMexer = new Set<() => void>()
   let ultimo = 0
@@ -156,12 +160,21 @@ export function criarPonte(
 
   return {
     api,
-    iniciar: (tomar = false) =>
+    pegar: (tomar) =>
       Promise.race([
-        pedir<EstadoInicial>('iniciar', [conta.uid, tomar]),
+        pedir<VezDaAba>('pegar', [conta.uid, tomar]),
         // Worker que nem carregou não responde nada
         new Promise<never>((_ok, falhou) => porta.addEventListener('error', () => falhou(new Error('Não consegui carregar o app neste navegador.'))))
       ]),
+    iniciar: () => pedir('iniciar', []),
+    estados: () => pedir('estados', []),
+    exportar: (concurso) => pedir('exportar', [concurso]),
+    enviado: (concurso, versao, mudancas) => pedir('enviado', [concurso, versao, mudancas]),
+    receber: (concurso, partes, copia) => pedir('receber', [concurso, partes, copia]),
+    comparar: (concurso, partes, sha256) => pedir('comparar', [concurso, partes, sha256]),
+    trazerDeNovo: (concurso) => pedir('trazerDeNovo', [concurso]),
+    escolherUltimo: (concurso) => pedir('escolherUltimo', [concurso]),
+    esquecer: () => pedir('esquecer', []),
     acordar: () => pedir('acordar', []),
     recomecar: (perfil) => pedir('recomecar', [perfil]),
     abrirOutro: (perfil) => pedir('abrirOutro', [perfil]),

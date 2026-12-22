@@ -27,16 +27,19 @@ import {
 import type { Publicado } from '../acesso/nuvem'
 import { carregarParte } from '../carregar'
 import type { Armazem } from './armazem'
+import { criarNuvemLocal, type NuvemLocal } from './nuvem-local'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
 
-export type EstadoInicial = { fase: 'pronto' } | { fase: 'outra-aba' } | { fase: 'estragado'; perfil: string }
+export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string }
 
-export type Sessao = {
+/** O que é da nuvem vale com o banco aberto ou fechado, salvo quando NuvemLocal diz o contrário. */
+export type Sessao = NuvemLocal & {
   /** Abre o último concurso usado. Rejeita com a mensagem para a pessoa se não der (sem espaço, por exemplo); dá para tentar de novo. */
   iniciar(): Promise<EstadoInicial>
   chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>
   /** A aba voltou à frente: o relógio pode ter ficado parado, então o motor roda agora. */
   acordar(): Promise<void>
+  /** Põe um concurso vazio no lugar; o que está na nuvem vira a cópia guardada no próximo envio. */
   recomecar(perfil: string): Promise<void>
   abrirOutro(perfil: string): Promise<void>
   /** Grava e fecha; `iniciar` abre de novo. */
@@ -49,12 +52,16 @@ export type OpcoesDaSessao = {
   conta: string
   armazem: Armazem
   motor: MotorSqlite
-  avisar(e: 'motor'): void
+  /** `mudou`: a pessoa mudou algo, e já está gravado neste navegador */
+  avisar(e: 'motor' | 'mudou'): void
   agora?(): string
 }
 
 const SO_NO_WINDOWS: ReadonlySet<string> = new Set([...CANAIS_DO_WINDOWS, CANAIS.atualizacaoProcurar, CANAIS.atualizacaoInstalar])
 const FORMATOS = Object.fromEntries(PERFIS.map((p) => [p.id, p.formato]))
+
+/** Gravam sozinhos, sem a pessoa pedir: não contam como mudança dela (SPEC 6.28). */
+const AUTOMATICOS: ReadonlySet<string> = new Set([CANAIS.desafiosLer, CANAIS.conquistasConferir, INTERNOS.dossie])
 
 type Internos = Record<string, (...args: unknown[]) => unknown>
 
@@ -125,6 +132,9 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
     return p
   }
 
+  const bancos = { conta, armazem, motor: sqlite, editais: EDITAIS, formatos: FORMATOS, agora }
+  const nuvem = criarNuvemLocal({ conta, armazem, motor: sqlite, concursos: Object.keys(EDITAIS), agora, emFila, aberto: () => aberto !== null })
+
   /** Motor e tratadores do banco ativo. Chamado de novo sempre que o banco ativo muda; o motor anterior para. */
   function ligar(g: GerenciadorWeb, cicloInicial: boolean): void {
     // não espera: quem chama está na fila, então nenhum ciclo do anterior está em andamento
@@ -138,7 +148,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       emFila: (fn) =>
         emFila(async () => {
           const r = await fn()
-          if (!perdida) await aberto?.g.salvar()
+          if (!perdida) await aberto?.g.salvar(false)
           return r
         }),
       agora,
@@ -182,18 +192,15 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
   }
 
   return {
+    ...nuvem,
+
     iniciar: () =>
       emFila(async (): Promise<EstadoInicial> => {
         if (aberto) return { fase: 'pronto' }
         perdida = false
         try {
           const g: GerenciadorWeb = await abrirGerenciadorWeb({
-            conta,
-            armazem,
-            motor: sqlite,
-            editais: EDITAIS,
-            formatos: FORMATOS,
-            agora,
+            ...bancos,
             // sem ciclo inicial: ele tentaria gravar logo depois de uma gravação falhar, e de novo a cada reabertura, sem parar
             aoReabrir: () => ligar(g, false)
           })
@@ -212,7 +219,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
         const r = await responder(() => tratar(tratadores, internos, canal, args))
         try {
           // mesmo com erro: o que o tratador chegou a mudar antes de falhar está no banco, como no Windows
-          await g.salvar()
+          if ((await g.salvar(!AUTOMATICOS.has(canal))) && !AUTOMATICOS.has(canal)) avisar('mudou')
         } catch (e) {
           return r.ok ? { ok: false, erro: (e as Error).message } : r
         }
@@ -223,16 +230,16 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       emFila(async () => {
         if (perdida) return
         await aberto?.motor.mudou()
-        await aberto?.g.salvar()
+        await aberto?.g.salvar(false)
       }),
 
-    recomecar: (perfil) => emFila(() => recomecarConcurso(armazem, conta, perfil)),
+    recomecar: (perfil) => emFila(() => recomecarConcurso(bancos, perfil)),
     abrirOutro: (perfil) => emFila(() => escolherConcurso(armazem, conta, perfil)),
 
     encerrar: () =>
       emFila(async () => {
         try {
-          if (!perdida) await aberto?.g.salvar()
+          if (!perdida) await aberto?.g.salvar(false)
         } finally {
           await fechar()
         }

@@ -74,7 +74,10 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
 
   async function abrir(tomar: boolean): Promise<void> {
     try {
-      const estado = await ponte.iniciar(tomar)
+      const vez = await ponte.pegar(tomar)
+      if (!viva) return
+      if (vez === 'outra-aba') return mostrarAvisoDeAba()
+      const estado = await ponte.iniciar()
       if (!viva) return
       if (estado.fase === 'pronto') {
         comAVez = true
@@ -84,8 +87,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
         naoSalvos = []
         naTela = true
         mostrar(<App administracao={administracao} />)
-      } else if (estado.fase === 'outra-aba') mostrarAvisoDeAba()
-      else {
+      } else {
         const { perfil } = estado
         mostrar(
           <Suspense>

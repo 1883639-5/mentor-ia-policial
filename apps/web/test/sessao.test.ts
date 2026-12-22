@@ -2,22 +2,24 @@
 import { carregarSqlite, type Config } from '@pf/database/web'
 import { CANAIS, CANAIS_DO_WINDOWS, INTERNOS, type PerfisVisao, type Resposta } from '@pf/servicos'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Armazem } from '../src/worker/armazem'
 import { criarSessao, type Sessao } from '../src/worker/sessao'
+import { armazemFalso } from './apoio/armazem-falso'
 
 const AGORA = '2026-12-14T13:00:00.000Z'
 const motor = await carregarSqlite()
 const semEspaco = () => new DOMException('sem espaço', 'QuotaExceededError')
 
 let guardado: Map<string, Uint8Array>
-let gravar: ReturnType<typeof vi.fn<Armazem['gravar']>>
-let avisar: ReturnType<typeof vi.fn<(e: 'motor') => void>>
+let armazem: ReturnType<typeof armazemFalso>
+let gravar: (typeof armazem)['gravar']
+let avisar: ReturnType<typeof vi.fn<(e: 'motor' | 'mudou') => void>>
 let agora: string
 const abertas: Sessao[] = []
 
 beforeEach(() => {
   guardado = new Map()
-  gravar = vi.fn(async (chave, dados) => void guardado.set(chave, dados.slice()))
+  armazem = armazemFalso(guardado)
+  gravar = armazem.gravar
   avisar = vi.fn()
   agora = AGORA
 })
@@ -28,7 +30,7 @@ afterEach(async () => {
 function criar(): Sessao {
   const s = criarSessao({
     conta: 'local',
-    armazem: { ler: async (chave) => guardado.get(chave)?.slice(), gravar, apagar: async (chave) => void guardado.delete(chave) },
+    armazem,
     motor,
     avisar,
     agora: () => agora

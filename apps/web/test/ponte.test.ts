@@ -114,10 +114,14 @@ describe('perfilTrocar', () => {
 })
 
 describe('abertura', () => {
-  it('iniciar devolve o estado e leva a conta e o pedido de tomar a vez', async () => {
-    const r = ponte.iniciar(true)
-    expect(pedidos[0]).toMatchObject({ tipo: 'iniciar', args: ['uid-1', true] })
-    responder(pedidos[0]!, { fase: 'pronto' })
+  it('pegar leva a conta e o pedido de tomar a aba; iniciar vem depois e devolve o estado', async () => {
+    const vez = ponte.pegar(true)
+    expect(pedidos[0]).toMatchObject({ tipo: 'pegar', args: ['uid-1', true] })
+    responder(pedidos[0]!, 'outra-aba')
+    expect(await vez).toBe('outra-aba')
+    const r = ponte.iniciar()
+    expect(pedidos[1]).toMatchObject({ tipo: 'iniciar', args: [] })
+    responder(pedidos[1]!, { fase: 'pronto' })
     expect(await r).toEqual({ fase: 'pronto' })
   })
 
@@ -127,8 +131,8 @@ describe('abertura', () => {
     await expect(r).rejects.toThrow('o espaço acabou')
   })
 
-  it('Worker que não carrega rejeita iniciar, em vez de esperar para sempre', async () => {
-    const r = ponte.iniciar()
+  it('Worker que não carrega rejeita pegar, em vez de esperar para sempre', async () => {
+    const r = ponte.pegar(false)
     ouvintes['error']!({})
     await expect(r).rejects.toThrow('Não consegui carregar o app')
   })
@@ -144,6 +148,33 @@ describe('abertura', () => {
     for (const p of pedidos) chegar({ id: p.id })
     await Promise.all(todas)
   })
+})
+
+it('o que é da nuvem vai ao Worker com os argumentos na ordem, e a resposta volta', async () => {
+  const partes = [new Uint8Array([1])]
+  const copia = { sha256: 'abc', versao: 3 }
+  const todas = [
+    ponte.estados(),
+    ponte.exportar('prf'),
+    ponte.enviado('prf', 3, 7),
+    ponte.receber('prf', partes, copia),
+    ponte.comparar('prf', partes, 'abc'),
+    ponte.trazerDeNovo('prf'),
+    ponte.escolherUltimo('prf'),
+    ponte.esquecer()
+  ]
+  expect(pedidos.map((p) => [p.tipo, p.args])).toEqual([
+    ['estados', []],
+    ['exportar', ['prf']],
+    ['enviado', ['prf', 3, 7]],
+    ['receber', ['prf', partes, copia]],
+    ['comparar', ['prf', partes, 'abc']],
+    ['trazerDeNovo', ['prf']],
+    ['escolherUltimo', ['prf']],
+    ['esquecer', []]
+  ])
+  pedidos.forEach((p, i) => responder(p, i))
+  expect(await Promise.all(todas as Promise<unknown>[])).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
 })
 
 it('aoMudarMotor devolve a função que cancela', () => {
@@ -165,6 +196,10 @@ it('pedido e perda da vez chegam à página, cada um a quem ouve', () => {
   expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 0, 0])
   chegar({ aviso: 'perdeu' })
   expect([pediram, perdeu, motor].map((f) => f.mock.calls.length)).toEqual([1, 1, 0])
+  const mudou = vi.fn()
+  ponte.quando('mudou', mudou)
+  chegar({ aviso: 'mudou' })
+  expect(mudou).toHaveBeenCalledTimes(1)
 })
 
 it('ociosa só resolve sem chamadas pendentes por 50 ms', async () => {

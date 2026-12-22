@@ -1,9 +1,12 @@
 // O armazenamento no IndexedDB, com a imitação do fake-indexeddb.
-import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { armazemIndexedDb } from '../src/worker/armazem'
 
-beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
+beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.stubGlobal('IDBKeyRange', IDBKeyRange)
+})
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
@@ -84,5 +87,60 @@ describe('assumir', () => {
     await a.gravar('ana/prf', new Uint8Array([5]))
     await b.gravar('bia/prf', new Uint8Array([6]))
     expect(await a.ler('ana/prf')).toEqual(new Uint8Array([5]))
+  })
+})
+
+describe('banco e estado da nuvem', () => {
+  const estado = (n: number) => ({ chave: 'local/prf/nuvem', dados: bytes(n) })
+
+  it('são gravados juntos, e caem juntos quando a transação falha', async () => {
+    const a = armazemIndexedDb()
+    await a.gravar('local/prf', bytes(1), estado(1))
+    expect(await a.ler('local/prf/nuvem')).toEqual(bytes(1))
+    const put = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put')
+      .mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+        return put.apply(this, args)
+      })
+      .mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+        const pedido = put.apply(this, args)
+        pedido.addEventListener('success', () => this.transaction.abort())
+        return pedido
+      })
+    await expect(a.gravar('local/prf', bytes(2), estado(2))).rejects.toThrow()
+    expect(await a.ler('local/prf')).toEqual(bytes(1))
+    expect(await a.ler('local/prf/nuvem')).toEqual(bytes(1))
+  })
+
+  it('apagar aceita os dois de uma vez', async () => {
+    const a = armazemIndexedDb()
+    await a.gravar('local/prf', bytes(1), estado(1))
+    await a.apagar('local/prf', 'local/prf/nuvem')
+    expect([await a.ler('local/prf'), await a.ler('local/prf/nuvem')]).toEqual([undefined, undefined])
+  })
+})
+
+describe('apagarConta', () => {
+  it('apaga tudo da conta, sem tocar nas outras nem no dono da aba', async () => {
+    const a = armazemIndexedDb('conta')
+    const b = armazemIndexedDb('conta')
+    for (const conta of ['x', 'xy', 'w']) for (const chave of ['prf', 'prf/nuvem', 'perfis']) await a.gravar(`${conta}/${chave}`, bytes(1))
+    await a.assumir('x')
+    await a.apagarConta('x')
+    for (const chave of ['prf', 'prf/nuvem', 'perfis']) {
+      expect(await a.ler(`x/${chave}`)).toBeUndefined()
+      expect(await a.ler(`xy/${chave}`)).toEqual(bytes(1))
+      expect(await a.ler(`w/${chave}`)).toEqual(bytes(1))
+    }
+    await expect(b.gravar('x/prf', bytes(2))).rejects.toThrow('outra aba') // o dono continua lá
+  })
+
+  it('quem perdeu a aba não apaga', async () => {
+    const [a, b] = [armazemIndexedDb('conta'), armazemIndexedDb('conta')]
+    await a.assumir('x')
+    await a.gravar('x/prf', bytes(1))
+    await b.assumir('x')
+    await expect(a.apagarConta('x')).rejects.toThrow('outra aba')
+    expect(await b.ler('x/prf')).toEqual(bytes(1))
   })
 })

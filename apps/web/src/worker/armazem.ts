@@ -1,9 +1,11 @@
 // Onde os bancos ficam no navegador: um IndexedDB simples, de chave e bytes.
 export type Armazem = {
   ler(chave: string): Promise<Uint8Array | undefined>
-  /** Só resolve depois de gravado. Se rejeitar, o conteúdo anterior continua lá. */
-  gravar(chave: string, dados: Uint8Array): Promise<void>
-  apagar(chave: string): Promise<void>
+  /** Só resolve depois de gravado. Se rejeitar, o conteúdo anterior continua lá. `junto` entra na mesma transação. */
+  gravar(chave: string, dados: Uint8Array, junto?: { chave: string; dados: Uint8Array }): Promise<void>
+  apagar(...chaves: string[]): Promise<void>
+  /** Tudo o que começa com `<conta>/`, menos o dono da aba. */
+  apagarConta(conta: string): Promise<void>
 }
 
 export type ArmazemDaAba = Armazem & {
@@ -55,10 +57,12 @@ export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
     })
   }
 
+  const contaDe = (chave: string): string => chave.slice(0, chave.indexOf('/'))
+
   /** Só mexe se a vez ainda for desta aba (ou se ninguém assumiu). */
-  async function mexer(chave: string, fn: (s: IDBObjectStore) => void): Promise<void> {
+  async function mexer(conta: string, fn: (s: IDBObjectStore) => void): Promise<void> {
     await usar<string | undefined>('readwrite', (s, cancelar) => {
-      const dono = s.get(chaveDoDono(chave.slice(0, chave.indexOf('/'))))
+      const dono = s.get(chaveDoDono(conta))
       dono.onsuccess = () => {
         if (dono.result === undefined || dono.result === eu) fn(s)
         else cancelar(new Error('O DelogoCon foi aberto em outra aba.'))
@@ -69,8 +73,23 @@ export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
 
   return {
     ler: (chave) => usar<Uint8Array | undefined>('readonly', (s) => s.get(chave)),
-    gravar: (chave, dados) => mexer(chave, (s) => void s.put(dados, chave)),
-    apagar: (chave) => mexer(chave, (s) => void s.delete(chave)),
+    gravar: (chave, dados, junto) =>
+      mexer(contaDe(chave), (s) => {
+        s.put(dados, chave)
+        if (junto) s.put(junto.dados, junto.chave)
+      }),
+    apagar: (...chaves) =>
+      mexer(contaDe(chaves[0] ?? ''), (s) => {
+        for (const c of chaves) s.delete(c)
+      }),
+    apagarConta: (conta) =>
+      mexer(conta, (s) => {
+        // '0' vem logo depois de '/': o intervalo é tudo o que começa com `<conta>/`
+        const todas = s.getAllKeys(IDBKeyRange.bound(`${conta}/`, `${conta}0`, false, true))
+        todas.onsuccess = () => {
+          for (const c of todas.result) if (c !== chaveDoDono(conta)) s.delete(c)
+        }
+      }),
     assumir: async (conta) => void (await usar('readwrite', (s) => s.put(eu, chaveDoDono(conta))))
   }
 }

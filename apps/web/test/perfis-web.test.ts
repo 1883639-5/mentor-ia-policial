@@ -2,8 +2,8 @@
 import { abrirBancoWasm, carregarSqlite, lerConfig, registrarBateria, salvarConfig, type Banco, type Edital } from '@pf/database/web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import edital from '../../../packages/database/test/edital-teste.json'
-import type { Armazem } from '../src/worker/armazem'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from '../src/worker/perfis-web'
+import { armazemFalso } from './apoio/armazem-falso'
 
 const AGORA = '2026-12-14T13:00:00.000Z'
 const E = edital as Edital
@@ -11,33 +11,23 @@ const motor = await carregarSqlite()
 const ESTRAGADO = new Uint8Array(4096).fill(7)
 
 let guardado: Map<string, Uint8Array>
-let armazem: Armazem
+let armazem: ReturnType<typeof armazemFalso>
 let aoReabrir: ReturnType<typeof vi.fn<() => void>>
 const abertos: GerenciadorWeb[] = []
 
 beforeEach(() => {
   guardado = new Map()
-  armazem = {
-    ler: async (chave) => guardado.get(chave)?.slice(),
-    gravar: vi.fn(async (chave: string, dados: Uint8Array) => void guardado.set(chave, dados.slice())),
-    apagar: async (chave) => void guardado.delete(chave)
-  }
+  armazem = armazemFalso(guardado)
   aoReabrir = vi.fn()
 })
 afterEach(() => {
   for (const g of abertos.splice(0)) g.fechar()
 })
 
+const opcoes = () => ({ conta: 'local', armazem, motor, editais: { 'pf-agente': E, prf: E }, formatos: { 'pf-agente': 'ce' as const, prf: 'me' as const }, agora: () => AGORA })
+
 async function abrir(): Promise<GerenciadorWeb> {
-  const g = await abrirGerenciadorWeb({
-    conta: 'local',
-    armazem,
-    motor,
-    editais: { 'pf-agente': E, prf: E },
-    formatos: { 'pf-agente': 'ce', prf: 'me' },
-    agora: () => AGORA,
-    aoReabrir
-  })
+  const g = await abrirGerenciadorWeb({ ...opcoes(), aoReabrir })
   abertos.push(g)
   return g
 }
@@ -66,14 +56,14 @@ describe('salvar', () => {
   it('abre o PF na primeira vez e já o deixa guardado', async () => {
     const g = await abrir()
     expect(g.ativo().id).toBe('pf-agente')
-    expect([...guardado.keys()].sort()).toEqual(['local/perfis', 'local/pf-agente'])
+    expect([...guardado.keys()].sort()).toEqual(['local/perfis', 'local/pf-agente', 'local/pf-agente/nuvem'])
     expect(registro()).toEqual({ ultimo: 'pf-agente', criados: ['pf-agente'] })
   })
 
   it('reabre com o que foi salvo', async () => {
     const g = await abrir()
     await bateria(g.ativo().banco, 17)
-    expect(await g.salvar()).toBe(true)
+    expect(await g.salvar(true)).toBe(true)
     g.fechar()
     expect(baterias(await abrir())).toEqual([17])
   })
@@ -81,9 +71,9 @@ describe('salvar', () => {
   it('não grava quando nada mudou', async () => {
     const g = await abrir()
     await bateria(g.ativo().banco, 17)
-    await g.salvar()
+    await g.salvar(true)
     vi.mocked(armazem.gravar).mockClear()
-    expect(await g.salvar()).toBe(false)
+    expect(await g.salvar(true)).toBe(false)
     expect(armazem.gravar).not.toHaveBeenCalled()
   })
 
@@ -91,13 +81,13 @@ describe('salvar', () => {
     const g = await abrir()
     await bateria(g.ativo().banco, 17)
     falharUmaVez('QuotaExceededError')
-    await expect(g.salvar()).rejects.toThrow('Não consegui salvar neste navegador: o espaço acabou. A última alteração não foi registrada.')
+    await expect(g.salvar(true)).rejects.toThrow('Não consegui salvar neste navegador: o espaço acabou. A última alteração não foi registrada.')
     expect(aoReabrir).toHaveBeenCalledTimes(1)
     expect(baterias(g)).toEqual([])
     // desfeito, não há o que salvar; registrar de novo deixa uma só
-    expect(await g.salvar()).toBe(false)
+    expect(await g.salvar(true)).toBe(false)
     await bateria(g.ativo().banco, 17)
-    expect(await g.salvar()).toBe(true)
+    expect(await g.salvar(true)).toBe(true)
     g.fechar()
     expect(baterias(await abrir())).toEqual([17])
   })
@@ -109,7 +99,7 @@ describe('salvar', () => {
     aoReabrir.mockImplementation(() => void (visto = g.ativo().banco))
     await bateria(antigo, 17)
     falharUmaVez('QuotaExceededError')
-    await expect(g.salvar()).rejects.toThrow()
+    await expect(g.salvar(true)).rejects.toThrow()
     expect(visto).toBe(g.ativo().banco)
     expect(visto).not.toBe(antigo)
     expect(antigo.raw.isOpen).toBe(false)
@@ -118,10 +108,10 @@ describe('salvar', () => {
   it('a falha volta ao último salvamento, não ao começo', async () => {
     const g = await abrir()
     await bateria(g.ativo().banco, 17)
-    await g.salvar()
+    await g.salvar(true)
     await bateria(g.ativo().banco, 5)
     falharUmaVez('QuotaExceededError')
-    await expect(g.salvar()).rejects.toThrow()
+    await expect(g.salvar(true)).rejects.toThrow()
     expect(baterias(g)).toEqual([17])
   })
 
@@ -129,7 +119,7 @@ describe('salvar', () => {
     const g = await abrir()
     await bateria(g.ativo().banco, 17)
     falharUmaVez('UnknownError')
-    await expect(g.salvar()).rejects.toThrow('Não consegui salvar neste navegador. A última alteração não foi registrada.')
+    await expect(g.salvar(true)).rejects.toThrow('Não consegui salvar neste navegador. A última alteração não foi registrada.')
   })
 
   it('sem espaço para abrir, diz isso e não fala em alteração', async () => {
@@ -148,7 +138,7 @@ describe('troca de concurso', () => {
     expect(baterias(g)).toEqual([])
     expect(await lerConfig(g.ativo().banco)).toMatchObject({ tema: 'claro', nome: 'Fulano', formatoPadrao: 'me' })
     await bateria(g.ativo().banco, 5)
-    await g.salvar()
+    await g.salvar(true)
     g.fechar()
 
     const outro = await abrir()
@@ -168,7 +158,7 @@ describe('troca de concurso', () => {
   it('troca que não consegue salvar mantém o concurso atual', async () => {
     const g = await abrir()
     await bateria(g.ativo().banco, 17)
-    await g.salvar()
+    await g.salvar(true)
     falharUmaVez('QuotaExceededError') // sem alteração pendente, a primeira gravação é a do concurso novo
     await expect(g.trocar('prf')).rejects.toThrow('Não consegui salvar neste navegador: o espaço acabou.')
     expect(g.ativo().id).toBe('pf-agente')
@@ -226,7 +216,7 @@ describe('concurso estragado', () => {
     expect((erro as ConcursoEstragado).perfil).toBe('prf')
     expect(guardado.get('local/prf')).toEqual(ESTRAGADO)
 
-    await recomecarConcurso(armazem, 'local', 'prf')
+    await recomecarConcurso(opcoes(), 'prf')
     const g = await abrir()
     expect(g.ativo().id).toBe('prf')
     expect(baterias(g)).toEqual([])
@@ -235,7 +225,7 @@ describe('concurso estragado', () => {
 
   it('recomeçar não apaga o nome e o tema dos outros concursos', async () => {
     await comPrfEstragado()
-    await recomecarConcurso(armazem, 'local', 'prf')
+    await recomecarConcurso(opcoes(), 'prf')
     const g = await abrir()
     expect(await lerConfig(g.ativo().banco)).toMatchObject({ nome: 'Fulano', tema: 'claro' })
     await g.trocar('pf-agente')

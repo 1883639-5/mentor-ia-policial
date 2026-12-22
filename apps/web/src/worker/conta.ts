@@ -1,5 +1,5 @@
 // Um Worker abre os bancos de uma conta só (desenho da etapa 2, seção 3.3): trocar de conta é criar outro Worker.
-/** Devolve quem confere a conta de cada `iniciar`: a primeira fica. O uid vira começo de chave no IndexedDB e nome da trava. */
+/** Devolve quem confere a conta de cada `pegar`: a primeira fica. O uid vira começo de chave no IndexedDB e nome da trava. */
 export function umaConta(): (uid: unknown) => string {
   let conta: string | null = null
   return (uid) => {
