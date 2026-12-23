@@ -16,6 +16,7 @@ definirPartes({
   pacote: [],
   concurso: ['comeco'],
   planejamento: ['comeco'],
+  revisoes: ['comeco'],
   instalar: ['comeco'],
   abas: ['estudo'],
   contas: ['comeco'],
@@ -446,6 +447,77 @@ try {
     const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
     const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
     afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  parte('revisoes')
+  await parada('revisões marcadas no estudo manual: aparecem em Hoje e no calendário, sobrevivem a um cronograma novo e a exclusão avisa (6.4)', async () => {
+    const dia = (n) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    const [hoje, amanha, longe] = [dia(0), dia(1), dia(60)]
+    const antes = await aparencia()
+    const fracos = []
+    /** Mede o contraste e fotografa o trecho nos dois temas e nas duas cores. */
+    async function medir(nome, onde) {
+      for (const a of QUATRO) {
+        await vestir(a)
+        await page.waitForTimeout(350)
+        for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde })) fracos.push(`${nome} ${a.tema} ${a.cor}: ${r}`)
+        await page.screenshot({ path: join(capturas, `${nome}-${a.tema}-${a.cor}.png`) })
+      }
+      await vestir(antes)
+      await page.waitForTimeout(350)
+    }
+
+    await page.keyboard.press('Control+7')
+    await page.getByRole('button', { name: 'Registrar estudo manual' }).click()
+    const janela = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+    const peca = janela.getByRole('group', { name: /^Revisar est/ })
+    await peca.getByRole('button', { name: /^24h/ }).click()
+    await peca.getByRole('button', { name: /^60 dias/ }).click()
+    await peca.getByRole('button', { name: /^Outro dia/ }).click()
+    await peca.getByLabel('Dia da revisão').fill(hoje)
+    await medir('revisoes-marcar', '[role=dialog] *')
+    await janela.getByRole('button', { name: /Lançar estudo/ }).click()
+    await janela.waitFor({ state: 'detached' })
+
+    // a exclusão do registro diz o que vai junto, e Cancelar não apaga
+    await page.getByRole('button', { name: /^Excluir tempo de estudo de/ }).first().click()
+    const confirmar = page.getByRole('alertdialog', { name: 'Confirmar exclusão' })
+    await confirmar.getByText('Saem também 3 revisões marcadas que você ainda não fez.').waitFor()
+    await confirmar.getByRole('button', { name: 'Cancelar' }).click()
+
+    await page.keyboard.press('Control+1')
+    const quadro = page.locator('[aria-label="Revisões de hoje"]')
+    await quadro.waitFor()
+    await page.getByText(/\+ 20 min de revisões|· 20 min de revisões/).first().waitFor()
+    await medir('revisoes-hoje', '[aria-label="Revisões de hoje"] *')
+
+    /** Anda pela Semana até o dia e devolve a revisão que está nele. */
+    async function noCalendario(data) {
+      await page.keyboard.press('Control+3')
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+      const celula = page.getByRole('region', { name: new RegExp(`, ${data.slice(8)}/${data.slice(5, 7)}$`) })
+      for (let i = 0; i < 12 && !(await celula.count()); i++) await page.getByRole('button', { name: 'Próximo' }).click()
+      const revisao = celula.getByRole('button', { name: /^Revisão · .*20 min/ })
+      await revisao.first().waitFor({ timeout: 10_000 })
+      return revisao.first()
+    }
+    await noCalendario(longe)
+    await medir('revisoes-semana', '.cal-sem *')
+    const deAmanha = await noCalendario(amanha)
+    await deAmanha.click()
+    await page.getByRole('button', { name: 'Concluir revisão' }).waitFor()
+    await page.getByRole('group', { name: /^Revisar de novo/ }).waitFor()
+    await medir('revisoes-painel', '[aria-label^="Card"] *')
+    await page.keyboard.press('Escape')
+
+    // cronograma novo não leva as revisões, e elas estão lá depois de recarregar
+    await pf(page, 'planejamentoCriar', { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 })
+    await page.reload()
+    await esperarApp(page)
+    await noCalendario(amanha)
+    await noCalendario(longe)
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
   })
 
   parte('instalar')
