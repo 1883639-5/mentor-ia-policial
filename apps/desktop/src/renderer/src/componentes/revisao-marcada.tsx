@@ -128,7 +128,7 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
               </Botao>
             ))}
           </div>
-          <MarcarRevisoes topicoId={item.topicoId} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} titulo="Revisar de novo?" estreito={encostado} />
+          <MarcarRevisoes topicoId={item.topicoId} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} titulo="Revisar de novo?" />
           <Botao variante="primario" onClick={concluir} disabled={!valido || salvando}>
             Concluir revisão
           </Botao>

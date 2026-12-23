@@ -269,7 +269,7 @@ export function Briefing() {
               return (
                 <li key={r.id} className="border-t border-bd">
                   <button type="button" onClick={() => setRevisaoAberta(r.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 py-3 text-left text-tx hover:bg-hv">
-                    <span className={chipItem(r)}>Revisão</span>
+                    <span className={cx('flex-none rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(r))}>Revisão</span>
                     <span className="min-w-0 flex-1">
                       <b className={cx('block font-semibold', feita && 'text-mu line-through decoration-1')}>{r.topico ?? r.disciplina}</b>
                       <span className="text-[13px] text-mu">{r.topico ? r.disciplina : 'Matéria inteira'}</span>

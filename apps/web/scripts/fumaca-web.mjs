@@ -480,7 +480,7 @@ try {
     await janela.waitFor({ state: 'detached' })
 
     // a exclusão do registro diz o que vai junto, e Cancelar não apaga
-    await page.getByRole('button', { name: /^Excluir tempo de estudo de/ }).first().click()
+    await page.getByRole('button', { name: /^Excluir estudo de / }).first().click()
     const confirmar = page.getByRole('alertdialog', { name: 'Confirmar exclusão' })
     await confirmar.getByText('Saem também 3 revisões marcadas que você ainda não fez.').waitFor()
     await confirmar.getByRole('button', { name: 'Cancelar' }).click()
@@ -497,7 +497,9 @@ try {
       await page.getByRole('button', { name: 'Semana', exact: true }).click()
       await page.getByRole('button', { name: 'Hoje', exact: true }).click()
       const celula = page.getByRole('region', { name: new RegExp(`, ${data.slice(8)}/${data.slice(5, 7)}$`) })
-      for (let i = 0; i < 12 && !(await celula.count()); i++) await page.getByRole('button', { name: 'Próximo' }).click()
+      // quantas semanas à frente, de domingo a sábado: contar a célula logo após o clique passaria direto
+      const domingo = (d) => { const t = new Date(`${d}T12:00:00Z`); return t.getTime() - t.getUTCDay() * 864e5 }
+      for (let i = Math.round((domingo(data) - domingo(hoje)) / (7 * 864e5)); i > 0; i--) await page.getByRole('button', { name: 'Próximo' }).click()
       const revisao = celula.getByRole('button', { name: /^Revisão · .*20 min/ })
       await revisao.first().waitFor({ timeout: 10_000 })
       return revisao.first()

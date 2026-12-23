@@ -459,7 +459,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   <input type="datetime-local" max={campoAgora} value={quando} onChange={(e) => setQuando(e.target.value)} className={cx(campoBase, 'num')} />
                 </label>
               )}
-              {!precisaDisciplina && <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} estreito={!janela} />}
+              {!precisaDisciplina && <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />}
               <div className="flex flex-wrap gap-2">
                 <Botao variante="primario" onClick={registrar} disabled={salvando || minutos < 1 || precisaDisciplina} className="w-full whitespace-nowrap">
                   <Check size={15} aria-hidden /> Registrar {minutos || 0} min

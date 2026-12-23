@@ -38,11 +38,9 @@ type Props = {
   valor: EscolhaRevisoes
   onChange(v: EscolhaRevisoes): void
   titulo?: string
-  /** no painel lateral cabem três opções por linha */
-  estreito?: boolean
 }
 
-export function MarcarRevisoes({ topicoId, diaEstudo, marcadas, valor, onChange, titulo, estreito = false }: Props) {
+export function MarcarRevisoes({ topicoId, diaEstudo, marcadas, valor, onChange, titulo }: Props) {
   const rotulo = useId()
   const hoje = diaDeEstudo(new Date())
   const outroAberto = valor.outro !== null
@@ -73,7 +71,8 @@ export function MarcarRevisoes({ topicoId, diaEstudo, marcadas, valor, onChange,
       <span id={rotulo} className="text-sm font-bold text-tx">
         {titulo ?? tituloRevisoes(!!topicoId)} <span className="font-normal text-mu">(opcional)</span>
       </span>
-      <div className={cx('grid gap-2 celular:grid-cols-2', estreito ? 'grid-cols-3' : 'grid-cols-5')}>
+      {/* as colunas seguem a largura de onde a peça está: 5 na janela, 3 no painel ou num cartão estreito */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2 celular:grid-cols-2">
         {opcoesDeRevisao(diaEstudo, hoje, marcadas).map((o) => {
           const livre = o.situacao === 'livre'
           const ligada = livre && valor.intervalos.includes(o.dias)
