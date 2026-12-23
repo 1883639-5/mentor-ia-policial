@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEstado } from '../estado'
 import { CartaoCronometro } from './cartao-cronometro'
+import { SinalDeFim } from './sinal-de-fim'
 import { cx } from './ui'
 
 const TITULOS = { ok: 'Feito. ', erro: 'Não deu certo. ', 'sem-resposta': 'Sem resposta. ' } as const
@@ -27,6 +28,7 @@ export function Avisos() {
       </AnimatePresence>
       </div>
       <CartaoCronometro />
+      <SinalDeFim />
     </div>
   )
 }

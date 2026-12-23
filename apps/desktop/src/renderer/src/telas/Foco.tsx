@@ -5,6 +5,7 @@ import { acionar, diaDeEstudo, NOMES_LINHA, lerCronometro, pausarEstudo, somarMi
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
+import { prepararSom } from '../componentes/sinal-de-fim'
 import { TelaCheia } from '../componentes/tela-cheia'
 import { CamposDoCronometro, NOME_DO_MODO, SeletorModo } from '../componentes/escolha-do-cronometro'
 import { EstudoManual } from '../componentes/estudo-manual'
@@ -61,6 +62,7 @@ export function Foco() {
   /** Toda ação relê o relógio: sem isso a tela só muda no próximo quarto de segundo. */
   const mudarCrono = (f: (c: typeof crono, t: number) => typeof crono) => {
     const t = Date.now()
+    prepararSom()
     setAgora(t)
     setCrono((c) => f(c, t))
   }
@@ -203,6 +205,10 @@ export function Foco() {
         <label className="flex items-center gap-2 text-[13px] text-mu">
           <input type="checkbox" checked={crono.abrirBateria} onChange={(e) => setCrono((c) => ({ ...c, abrirBateria: e.target.checked }))} className="h-4 w-4 accent-gold" />
           Ao concluir, abrir o registro de bateria
+        </label>
+        <label className="flex items-center gap-2 text-[13px] text-mu">
+          <input type="checkbox" checked={prefCrono.som} onChange={(e) => setPrefCrono({ som: e.target.checked })} className="h-4 w-4 accent-gold" />
+          Som ao terminar
         </label>
       </Cartao>
 

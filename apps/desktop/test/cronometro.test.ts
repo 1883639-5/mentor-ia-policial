@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import type { Cronometro } from '../src/renderer/src/estado'
@@ -149,5 +149,23 @@ describe('6.30 teclado na tela cheia', () => {
     expect(teclaDaTelaCheia('Escape', 'estudando')).toBe('sair')
     expect(teclaDaTelaCheia('KeyF', 'encerrado')).toBe('sair')
     expect(teclaDaTelaCheia('KeyA', 'estudando')).toBeNull()
+  })
+})
+
+describe('6.30 sinal de fim', () => {
+  const l = (situacao: 'encerrado' | 'descansando' | 'esperando' | 'pausado', desde: number | null) => ({ situacao, desde, estudadoMs: 0, mostradorSeg: 0, fracao: 0, rodada: 1 })
+  const agora = 10_000_000
+  it('toca na mudança, se o fim for recente', () => {
+    expect(sinalDeFim('estudando', l('descansando', agora - 1000), agora)).toBe('descansando')
+    expect(sinalDeFim('estudando', l('encerrado', agora - 60_000), agora)).toBe('encerrado')
+    expect(sinalDeFim('descansando', l('esperando', agora - 90_000), agora)).toBe('esperando')
+  })
+  it('quem reabre muito depois não ouve som atrasado', () => {
+    expect(sinalDeFim('estudando', l('descansando', agora - 3_600_000), agora)).toBeNull()
+  })
+  it('na primeira leitura, sem mudança ou numa pausa, não há sinal', () => {
+    expect(sinalDeFim(null, l('encerrado', agora), agora)).toBeNull()
+    expect(sinalDeFim('encerrado', l('encerrado', agora), agora)).toBeNull()
+    expect(sinalDeFim('estudando', l('pausado', null), agora)).toBeNull()
   })
 })

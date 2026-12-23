@@ -162,3 +162,13 @@ export function teclaDaTelaCheia(code: string, situacao: SituacaoCronometro): 'a
   if (code === 'Escape' || code === 'KeyF') return 'sair'
   return code === 'Space' && situacao !== 'encerrado' ? 'acionar' : null
 }
+
+/** Cobre o atraso de até um minuto que o navegador impõe a uma aba escondida. */
+const SINAL_VALE_MS = 90_000
+
+/** Há sinal quando uma etapa acabou de terminar; quem reabre o app depois não ouve som atrasado. */
+export function sinalDeFim(antes: SituacaoCronometro | null, l: LeituraCronometro, agora: number): 'encerrado' | 'descansando' | 'esperando' | null {
+  const s = l.situacao
+  if (antes === null || antes === s || l.desde === null || agora - l.desde > SINAL_VALE_MS) return null
+  return s === 'encerrado' || s === 'descansando' || s === 'esperando' ? s : null
+}
