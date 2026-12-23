@@ -311,6 +311,10 @@ describe('leituras com revisões marcadas', () => {
     const d = await briefingDoMotor(b, em(HOJE))
     expect(d.revisoesHoje.map((r) => [r.id, r.eraDe, r.status])).toEqual([[atrasada, '2026-12-22', 'pendente'], [deHoje, null, 'pendente'], [feita, null, 'concluido']])
     expect([d.totalHoje, d.blocosHoje.map((x) => x.id), d.feitosHoje.map((x) => x.id)]).toEqual([antes.totalHoje, antes.blocosHoje.map((x) => x.id), antes.feitosHoje.map((x) => x.id)])
+    // o total do subtítulo de Hoje é o dos blocos, mesmo os que a lista não mostra
+    const dosBlocos = (b.raw.prepare("select sum(duration_min) as t from meta_items where scheduled_date = ? and kind <> 'deepening' and revisao_marcada = 0").get(HOJE) as { t: number }).t
+    expect(dosBlocos).toBeGreaterThan(0)
+    expect([antes.minutosDosBlocos, d.minutosDosBlocos]).toEqual([dosBlocos, dosBlocos])
   })
 
   it('no Ciclo, a revisão tem data e o tempo dela não encurta as sessões do dia', async () => {
@@ -320,5 +324,14 @@ describe('leituras com revisões marcadas', () => {
     await registrarBloco(b, { itemId: id!, minutos: 90, terminou: true }, em(HOJE))
     expect((await lerCiclo(b, em(HOJE)))!.hoje).toEqual(antes)
     expect((await entradas(HOJE, HOJE, em(HOJE))).map((e) => e.itemId)).toContain(id)
+  })
+})
+
+describe('o calendário diz até onde há revisão marcada', () => {
+  it('a última pendente, ou nada', async () => {
+    const ler = async () => (await lerCalendario(b, '2026-12-20', '2026-12-26', em(HOJE))).ultimaRevisao
+    expect(await ler()).toBeNull()
+    await marcar(['2026-12-24', '2027-02-21'])
+    expect(await ler()).toBe('2027-02-21')
   })
 })

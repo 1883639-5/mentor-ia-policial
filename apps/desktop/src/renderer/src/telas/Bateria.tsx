@@ -13,7 +13,7 @@ import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 import { reforcoDaTela, tipoDaTela } from '../cronometro'
 import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
-import { avisoMarcadas } from '../revisoes-textos'
+import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
@@ -381,7 +381,11 @@ export function Bateria() {
                 tamanho="sm"
                 aria-label={`Excluir bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}`}
                 onClick={async () => {
-                  if (!window.confirm(`Excluir a bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}?`)) return
+                  // 6.4: as revisões marcadas por este registro, ainda por fazer, saem junto
+                  const levar = await pf('sessaoPreverEstorno', s.id, null)
+                    .then((r) => avisoSaem(r.revisoes))
+                    .catch(() => '')
+                  if (!window.confirm([`Excluir a bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}?`, levar].filter(Boolean).join(' '))) return
                   try {
                     await pf('sessaoExcluir', s.id)
                     await recarregar()

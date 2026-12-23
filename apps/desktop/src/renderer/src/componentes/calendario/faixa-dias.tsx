@@ -1,7 +1,9 @@
 // SPEC 4.18: a semana no alto da visão Dia, no celular e no tablet. Um toque abre o dia.
 import { DIAS_DA_SEMANA, diaDoCalendario, diaMes } from '../../calendario'
 import type { Calendario } from '../../../../shared/canais'
+import { horas } from '../../formato'
 import { cx } from '../ui'
+import { maisRevisoes } from './entrada'
 
 export function FaixaDias({ cal, dia, onAbrirDia }: { cal: Calendario; dia: string; onAbrirDia(data: string): void }) {
   return (
@@ -15,7 +17,7 @@ export function FaixaDias({ cal, dia, onAbrirDia }: { cal: Calendario; dia: stri
           <button
             key={d.data}
             type="button"
-            aria-label={`${nome}, ${diaMes(d.data)}, ${feito ? 'tudo feito' : pendente ? 'há estudo pendente' : 'sem estudo'}`}
+            aria-label={`${nome}, ${diaMes(d.data)}, ${feito ? 'tudo feito' : pendente ? 'há estudo pendente' : 'sem estudo'}${maisRevisoes(d) > 0 ? `, com ${horas(maisRevisoes(d))} de revisões` : ''}`}
             aria-pressed={aberto}
             aria-current={d.estado === 'hoje' ? 'date' : undefined}
             onClick={() => onAbrirDia(d.data)}

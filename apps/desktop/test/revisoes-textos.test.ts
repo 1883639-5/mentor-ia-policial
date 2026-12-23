@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoMarcadas, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes } from '../src/renderer/src/revisoes-textos'
+import { avisoMarcadas, avisoSaem, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes } from '../src/renderer/src/revisoes-textos'
 
 const HOJE = '2026-12-23'
 const com = (extra: Partial<typeof SEM_REVISOES>) => ({ ...SEM_REVISOES, ...extra })
@@ -39,5 +39,13 @@ describe('revisões marcadas: o pedido', () => {
     }
     expect(erroDoOutro('2027-12-23', HOJE, [])).toBeNull()
     expect(erroDoOutro('', HOJE, [])).toBeNull()
+  })
+})
+
+describe('o aviso de quem apaga o registro que marcou', () => {
+  it('só quando há revisão por fazer, no singular e no plural', () => {
+    expect(avisoSaem(0)).toBe('')
+    expect(avisoSaem(1)).toBe('Sai também 1 revisão marcada que você ainda não fez.')
+    expect(avisoSaem(3)).toBe('Saem também 3 revisões marcadas que você ainda não fez.')
   })
 })

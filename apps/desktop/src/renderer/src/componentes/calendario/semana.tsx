@@ -2,7 +2,7 @@
 import { DIAS_DA_SEMANA, diaDoCalendario, diaMes } from '../../calendario'
 import { horas } from '../../formato'
 import { cx } from '../ui'
-import { alvoDoDia, diaSoltavel, diaVazio, Entrada, totalDoDia, type PropsGrade } from './entrada'
+import { alvoDoDia, arrastandoMarcada, diaSoltavel, diaVazio, Entrada, maisRevisoes, totalDoDia, type PropsGrade } from './entrada'
 
 export function GradeSemana({ ...p }: PropsGrade) {
   return (
@@ -10,7 +10,7 @@ export function GradeSemana({ ...p }: PropsGrade) {
       {p.cal.dias.map((d) => {
         const k = diaDoCalendario(d.data)
         const total = totalDoDia(d)
-        const ativo = p.alvo === d.data && p.arrastando !== null && diaSoltavel(d)
+        const ativo = p.alvo === d.data && p.arrastando !== null && diaSoltavel(d, arrastandoMarcada(p.cal, p.arrastando))
         const cheio = d.estado !== 'passado' && d.noCronograma && d.previstoMin > d.disponivelMin
         return (
           <section
@@ -26,6 +26,7 @@ export function GradeSemana({ ...p }: PropsGrade) {
               </button>
               <small className="num">{total > 0 ? horas(total) : ''}</small>
             </header>
+            {maisRevisoes(d) > 0 && <small className="num font-semibold text-revisao">+ {horas(maisRevisoes(d))} de revisões</small>}
             {d.estado !== 'passado' && d.noCronograma && (
               <>
                 <small className="num text-mu">de {horas(d.disponivelMin)} disponíveis</small>

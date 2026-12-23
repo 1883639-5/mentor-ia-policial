@@ -746,6 +746,8 @@ export type Briefing2 = {
   /** concluídos hoje, na ordem em que foram feitos */
   feitosHoje: ItemSemana[]
   totalHoje: number
+  /** minutos dos blocos de hoje, feitos e por fazer, sem o aprofundamento e sem as revisões */
+  minutosDosBlocos: number
   aprofundamentoHoje: boolean
   reforcosProximos: ItemSemana[]
   /** 6.4: pendentes até hoje, as atrasadas primeiro (`eraDe`), e depois as feitas hoje */
@@ -777,6 +779,7 @@ export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing
     blocosHoje: ordenarBriefing(comPeso, p),
     feitosHoje: (b.raw.prepare(`${SELECT_ITENS} where m.status = 'concluido' and m.kind <> 'deepening' and m.revisao_marcada = 0 and m.completed_at >= ? order by m.completed_at`).all(inicioDoDiaUTC(semana.hoje)) as Record<string, unknown>[]).map(normalizar),
     totalHoje: deHoje.filter((i) => i.kind !== 'deepening').length,
+    minutosDosBlocos: semana.itens.filter((i) => i.data === semana.hoje && i.kind !== 'deepening' && !i.revisaoMarcada).reduce((a, i) => a + i.duracaoMin, 0),
     aprofundamentoHoje: deHoje.some((i) => i.kind === 'deepening'),
     reforcosProximos,
     revisoesHoje: revisoesDeHoje(b, semana.hoje),

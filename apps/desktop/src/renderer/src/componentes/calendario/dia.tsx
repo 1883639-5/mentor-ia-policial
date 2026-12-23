@@ -3,7 +3,7 @@ import { REGRAS_REFORCO, type DiaCal, type EntradaCal } from '@pf/core-engine'
 import { horas } from '../../formato'
 import { TIPOS_UI } from '../../tipos-estudo'
 import { Cartao, cx } from '../ui'
-import { naoCumprida, nomeDaEntrada, placarTexto } from './entrada'
+import { maisRevisoes, naoCumprida, nomeDaEntrada, placarTexto, situacaoTexto } from './entrada'
 
 function Linha({ e, aberto, onAbrir }: { e: EntradaCal; aberto: boolean; onAbrir(e: EntradaCal): void }) {
   const tipo = TIPOS_UI[e.tipo]
@@ -38,7 +38,7 @@ function Linha({ e, aberto, onAbrir }: { e: EntradaCal; aberto: boolean; onAbrir
         ) : (
           <>
             <b>{horas(e.previstoMin ?? 0)}</b>
-            <small>{e.situacao === 'projecao' ? 'projeção do ciclo' : 'previsto'}</small>
+            <small>{e.situacao === 'projecao' ? 'projeção do ciclo' : situacaoTexto(e) || 'previsto'}</small>
           </>
         )}
       </div>
@@ -93,6 +93,7 @@ export function Dia({ d, aberto, estreito, onAbrir }: { d: DiaCal; aberto: strin
     <div className={cx('cal-dia', estreito && 'estreito', d.estado === 'passado' && 'cal-passado')}>
       <Cartao aria-label={titulo} className="px-[18px] py-4">
         <h2 className="m-0 font-titulo text-base font-semibold uppercase">{titulo}</h2>
+        {maisRevisoes(d) > 0 && <p className="num m-0 mt-1 text-[13px] font-semibold text-revisao">+ {horas(maisRevisoes(d))} de revisões</p>}
         <div className="mt-3">
           {d.entradas.length === 0 ? (
             <p className="m-0 text-sm text-mu">{d.estado === 'passado' ? 'Nada registrado neste dia.' : 'Nada programado para este dia.'}</p>

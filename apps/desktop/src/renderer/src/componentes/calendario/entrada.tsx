@@ -3,12 +3,13 @@ import type { DiaCal, EntradaCal, PlacarCal } from '@pf/core-engine'
 import type { DragEvent } from 'react'
 import type { Calendario } from '../../../../shared/canais'
 import { useFormato } from '../../formato-tela'
+import { diaMes } from '../../calendario'
 import { horas } from '../../formato'
 import { TIPOS_UI } from '../../tipos-estudo'
 import { cx } from '../ui'
 
 /** Atrasado e não cumprido aparecem iguais no calendário: "Não cumprido". */
-export const naoCumprida = (e: EntradaCal): boolean => e.situacao === 'atrasado' || e.situacao === 'nao_cumprido'
+export const naoCumprida = (e: EntradaCal): boolean => !e.marcada && (e.situacao === 'atrasado' || e.situacao === 'nao_cumprido')
 
 /** Só se arrasta o que ainda está pendente num card: programado ou atrasado (a projeção do Ciclo e o feito não). */
 export const arrastavel = (e: EntradaCal): boolean => e.origem === 'card' && !!e.itemId && (e.situacao === 'programado' || e.situacao === 'atrasado')
@@ -19,6 +20,8 @@ export const placarTexto = (p: PlacarCal): string => `${p.certas} C · ${p.errad
 
 /** "Feito", "Parei no meio · 40 min", "Não cumprido", "Projeção do ciclo" ou nada. */
 export function situacaoTexto(e: EntradaCal): string {
+  // a marcada não vence: atrasada, ela espera em hoje
+  if (e.marcada && e.situacao === 'atrasado') return e.eraDe ? `atrasada, era ${diaMes(e.eraDe)}` : 'atrasada'
   switch (e.situacao) {
     case 'feito':
       return 'feito'
@@ -119,17 +122,23 @@ export type PropsGrade = {
 }
 
 /** Do primeiro dia estudado ao fim do cronograma; o resto fica vazio. */
-export const diaVazio = (d: DiaCal, cal: Calendario): boolean => d.data < cal.primeiroDia || (d.estado === 'futuro' && !d.noCronograma)
+export const diaVazio = (d: DiaCal, cal: Calendario): boolean => d.data < cal.primeiroDia || (d.estado === 'futuro' && !d.noCronograma && !d.entradas.some((e) => e.marcada))
 
-/** Só se solta de hoje até o fim do cronograma. */
-export const diaSoltavel = (d: DiaCal): boolean => d.noCronograma && d.estado !== 'passado'
+/** Um bloco só se solta de hoje até o fim do cronograma; a revisão marcada, de hoje em diante. */
+export const diaSoltavel = (d: DiaCal, marcada = false): boolean => (marcada || d.noCronograma) && d.estado !== 'passado'
+
+/** O que está sendo arrastado é uma revisão marcada? */
+export const arrastandoMarcada = (cal: Calendario, id: string | null): boolean => !!id && cal.dias.some((d) => d.entradas.some((e) => e.itemId === id && e.marcada))
 
 /** Total do dia: o estudado no passado, o previsto de hoje em diante. */
 export const totalDoDia = (d: DiaCal): number => (d.estado === 'passado' ? d.feitoMin : d.previstoMin)
 
+/** O que as revisões marcadas somam por cima do total; no passado, o total já as conta. */
+export const maisRevisoes = (d: DiaCal): number => (d.estado === 'passado' ? 0 : d.revisoesMin)
+
 /** Eventos de arrastar e soltar de um dia. */
-export function alvoDoDia(d: DiaCal, p: Pick<PropsGrade, 'alvo' | 'arrastando' | 'onAlvo' | 'onSoltar'>) {
-  if (!diaSoltavel(d)) return {}
+export function alvoDoDia(d: DiaCal, p: Pick<PropsGrade, 'cal' | 'alvo' | 'arrastando' | 'onAlvo' | 'onSoltar'>) {
+  if (!diaSoltavel(d, arrastandoMarcada(p.cal, p.arrastando))) return {}
   return {
     onDragOver: (ev: DragEvent) => {
       ev.preventDefault()

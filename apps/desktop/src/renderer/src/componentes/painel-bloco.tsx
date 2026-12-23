@@ -14,9 +14,10 @@ import { VisorBizu } from './bizu/visor'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
 import { MoverPara } from './mover-para'
+import { RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { doCard } from '../cronometro'
-import { avisoMarcadas } from '../revisoes-textos'
+import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
@@ -38,6 +39,8 @@ type Props = {
   /** recarrega a semana depois de qualquer mudança */
   onMudou(): void
   mover(id: string, data: string | null, ordem: number): void
+  /** sempre como janela: para telas sem coluna onde encostar o painel */
+  emJanela?: boolean
 }
 
 function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; onFechar(): void; onSalvo(): void }) {
@@ -114,7 +117,7 @@ export function useCardEmJanela(): boolean {
   return formato === 'celular' || (formato === 'tablet' && !larga)
 }
 
-export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover }: Props) {
+export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela }: Props) {
   const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, abrirBizu, versaoBizu } = useEstado()
   const [d, setD] = useState<DetalheBloco | null>(null)
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
@@ -177,7 +180,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const marcadas = useMarcadas(item ? (disciplinaId ?? '') : '', assunto, versao)
   const diaEstudo = diaDeEstudo(quando ? deCampo(quando) : new Date())
 
-  const janela = useCardEmJanela()
+  const janela = useCardEmJanela() || !!emJanela
   // como janela, quem cuida do voltar é o Modal
   useVoltar(!janela, onFechar)
 
@@ -259,10 +262,13 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     navegar('foco')
   }
 
-  const desfazer = () =>
+  const desfazer = () => {
+    // as revisões que este registro marcou saem junto: avisa antes
+    if (d.revisoesPendentes > 0 && !window.confirm(`Desfazer o registro deste card? ${avisoSaem(d.revisoesPendentes)}`)) return
     void pf('blocoDesfazer', itemId)
       .then(() => (avisar('ok', 'Registro desfeito. O card voltou a pendente.'), atualizar(), recarregar()))
       .catch((e: Error) => avisar('erro', e.message))
+  }
 
   const apagar = () => {
     if (!excluir) return setExcluir(true)
@@ -274,7 +280,19 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const secao = 'flex flex-col gap-2 border-t border-bd pt-3'
   const sobre = 'num text-[11px] font-medium text-mu'
 
-  const conteudo = (
+  const conteudo = item.revisaoMarcada ? (
+    <RevisaoMarcada
+      key={item.id}
+      d={d}
+      hoje={hoje}
+      versao={versao}
+      encostado={!janela}
+      onFechar={onFechar}
+      onMudou={atualizar}
+      onExcluida={() => (onMudou(), onFechar())}
+      mover={(data) => (mover(item.id, data, 99), setVersao((v) => v + 1))}
+    />
+  ) : (
     <>
       <div className="flex items-start justify-between gap-2">
         <span className={sobre}>

@@ -11,6 +11,8 @@ export type Calendario = {
   /** primeiro dia com estudo ou com cronograma: até onde dá para voltar */
   primeiroDia: string
   cronograma: { inicio: string; fim: string } | null
+  /** a revisão marcada pendente mais distante: a navegação vai até ela */
+  ultimaRevisao: string | null
   /** quando o próximo cronograma começa */
   proximoEm: string | null
   dias: DiaCal[]
@@ -80,8 +82,10 @@ export async function lerCalendario(b: Banco, de: string, ate: string, agora: st
     projecao: ciclo ? [{ data: hoje, sessoes: ciclo.hoje }, ...ciclo.futuro] : []
   })
   const primeiro = b.raw.prepare('select min(d) as d from (select min(dia_estudo) as d from study_sessions union all select min(week_start) from weekly_metas)').get() as { d: string | null }
+  const revisao = b.raw.prepare("select max(scheduled_date) as d from meta_items where revisao_marcada = 1 and status = 'pendente'").get() as { d: string | null }
   return {
     hoje,
+    ultimaRevisao: revisao.d,
     primeiroDia: primeiro.d && primeiro.d < hoje ? primeiro.d : hoje,
     cronograma: atual && { inicio: atual.inicio, fim: atual.fim },
     proximoEm: atual && somarDias(atual.fim, 1),
