@@ -320,7 +320,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         {item.status === 'concluido' && <span className="rounded bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
       </div>
 
-      {item.horario !== undefined && <HorarioDoBloco key={item.id} item={item} sessoes={d.sessoes} hoje={hoje} versao={versao} onMudou={atualizar} />}
+      {item.horario !== undefined && <HorarioDoBloco key={item.id} item={item} sessoes={d.sessoes} versao={versao} onMudou={atualizar} />}
 
       {pendente && !!item.data && item.data < hoje && (
         <p className="m-0 rounded-md border border-dashed border-mu px-3 py-2 text-[13px] leading-snug">

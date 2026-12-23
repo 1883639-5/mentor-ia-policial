@@ -191,39 +191,17 @@ describe('linhaDoTempo', () => {
 })
 
 describe('opcoesDeTroca', () => {
-  const HOJE = '2026-12-28'
-  const card = (id: string, ini: number | null, extra: Partial<ItemSemana> = {}): ItemSemana =>
-    ({
-      id, kind: 'activity', activityType: 'teoria', nivelReforco: null, disciplina: id, duracaoMin: 60, data: HOJE, status: 'pendente',
-      grupo: null, extra: false, revisaoMarcada: false, volta: null, horario: ini === null ? null : { ini, fim: ini + 60 }, ...extra
-    }) as ItemSemana
-  const ids = (itens: ItemSemana[], item: ItemSemana, minuto = 0) => opcoesDeTroca(itens, item, HOJE, minuto).map((o) => o.id)
-  const eu = card('eu', 360)
+  const card = (id: string, ini: number, extra: Partial<ItemSemana> = {}): ItemSemana =>
+    ({ id, kind: 'activity', activityType: 'teoria', nivelReforco: null, disciplina: id, duracaoMin: 60, grupo: null, horario: { ini, fim: ini + 60 }, ...extra }) as ItemSemana
 
-  it('lista os outros blocos pendentes do dia, na ordem da hora', () => {
-    expect(ids([card('b', 1200), eu, card('a', 1140)], eu)).toEqual(['a', 'b'])
+  it('mostra só os cards que o motor liberou, na ordem da hora', () => {
+    const itens = [card('b', 1200), card('fora', 420), card('a', 1140)]
+    expect(opcoesDeTroca(itens, ['b', 'a']).map((o) => o.id)).toEqual(['a', 'b'])
+    expect(opcoesDeTroca(itens, [])).toEqual([])
   })
-  it('sem os feitos, os do mentor, os de outro dia, os sem hora e as revisões marcadas', () => {
-    const itens = [
-      card('feito', 420, { status: 'concluido' }),
-      card('mentor', 480, { extra: true }),
-      card('amanha', 540, { data: '2026-12-29' }),
-      card('sem', null),
-      card('marcada', 600, { revisaoMarcada: true }),
-      card('ciclo', 660, { volta: 1 })
-    ]
-    expect(ids(itens, eu)).toEqual([])
-  })
-  it('sem os de hora já passada, só no dia de hoje', () => {
-    const itens = [card('manha', 420), card('noite', 1140)]
-    expect(ids(itens, eu, 600)).toEqual(['noite'])
-    const amanha = card('eu', 360, { data: '2026-12-29' })
-    expect(opcoesDeTroca([card('manha', 420, { data: '2026-12-29' })], amanha, HOJE, 600)).toHaveLength(1)
-  })
-  it('teoria e questões do mesmo bloco viram uma opção só, e o próprio bloco fica de fora', () => {
-    const meu = card('t', 360, { grupo: 1 })
-    const itens = [meu, card('q', 420, { grupo: 1 }), card('t2', 1140, { grupo: 2, disciplina: 'Português' }), card('q2', 1200, { grupo: 2, disciplina: 'Português', activityType: 'questoes', duracaoMin: 40, horario: { ini: 1200, fim: 1240 } })]
-    expect(opcoesDeTroca(itens, meu, HOJE, 0)).toEqual([{ id: 't2', hora: { ini: 1140, fim: 1240 }, nome: 'Português', tipos: 'Teoria e Questões', min: 100 }])
+  it('teoria e questões do mesmo bloco viram uma opção só', () => {
+    const itens = [card('t2', 1140, { grupo: 2, disciplina: 'Português' }), card('q2', 1200, { grupo: 2, disciplina: 'Português', activityType: 'questoes', duracaoMin: 40, horario: { ini: 1200, fim: 1240 } })]
+    expect(opcoesDeTroca(itens, ['t2', 'q2'])).toEqual([{ id: 't2', hora: { ini: 1140, fim: 1240 }, nome: 'Português', tipos: 'Teoria e Questões', min: 100 }])
   })
 })
 

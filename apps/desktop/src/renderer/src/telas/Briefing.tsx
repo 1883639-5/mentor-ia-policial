@@ -58,6 +58,8 @@ function LinhaBloco({ b, feito, agora, marcar, hora, abrir }: { b: ItemSemana; f
   const nota = reforco ? (feito ? 'feito no prazo' : b.expiresAt ? textoPrazo(b.expiresAt, agora) : null) : b.topico ? b.disciplina : null
   // o que foi concluído por registro (com minutos) se desfaz no card do Cronograma
   const desfazivel = feito && b.concluidoMin === null
+  // no celular a situação vai para baixo do título: ao lado, "feito 06:05–06:57" espreme o nome do bloco
+  const situacao = hora?.situacao ? <span className={cx('num text-[12.5px]', !celular && 'text-right', hora.aviso ? 'font-semibold text-gold-tx' : 'text-mu')}>{hora.situacao}</span> : null
   return (
     <li className="flex items-center gap-4 border-t border-bd py-3 celular:gap-2.5">
       {hora ? (
@@ -76,9 +78,10 @@ function LinhaBloco({ b, feito, agora, marcar, hora, abrir }: { b: ItemSemana; f
           )}
           {b.extra && ', tempo do mentor'}
         </span>
+        {celular && situacao}
       </div>
       {hora ? (
-        <span className={cx('num text-right text-[12.5px] celular:w-[76px] celular:flex-none', hora.aviso ? 'font-semibold text-gold-tx' : 'text-mu')}>{hora.situacao}</span>
+        !celular && situacao
       ) : (
         <span className={cx('num text-sm font-bold', feito && 'text-mu line-through decoration-1')}>{b.duracaoMin} min</span>
       )}

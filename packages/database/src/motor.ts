@@ -614,8 +614,10 @@ function travaDoDia(b: Banco, itens: ItemSemana[], doDia: ItemSemana[], data: st
   return null
 }
 
+const ehDoCiclo = (b: Banco, id: string): boolean => (b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null
+
 const recusarCiclo = (b: Banco, id: string): void => {
-  if ((b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
+  if (ehDoCiclo(b, id)) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
 }
 
 export async function moverItem(b: Banco, id: string, data: string | null, ordem: number, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
@@ -659,12 +661,49 @@ function questoesAntesDaTeoria(b: Banco, antes: ItemSemana[], depois: ItemSemana
   return x ? { ok: false, mensagem: `Trava didática: as questões de ${nomes[x.topicoId!] ?? x.topicoId} exigem a teoria antes.` } : null
 }
 
+/** A troca de dois blocos: a ordem que o dia teria. */
+type Troca = { data: string; um: ItemSemana; doDia: ItemSemana[]; novo: ItemSemana[]; movidos: Set<string> }
+
+const recusa = (mensagem: string): Recusa => ({ ok: false, mensagem })
+
+/** 6.31: o que a troca pede dos dois cards. Cada bloco vai inteiro (o que falta dele). */
+function montarTroca(semana: Semana, um: ItemSemana, outro: ItemSemana, agora: string): Troca | Recusa {
+  const { data } = um
+  if (!data || data !== outro.data || data < semana.hoje) return recusa('Só dá para trocar blocos do mesmo dia.')
+  if (um.status !== 'pendente' || outro.status !== 'pendente') return recusa('Só blocos por fazer trocam de horário.')
+  if (um.extra || outro.extra) return recusa('Os blocos do tempo do mentor não trocam de horário.')
+
+  // na ordem das horas, que é a que se vê: um bloco curto pode ter ocupado um vão antes de um que vinha na frente
+  const inicio = (x: ItemSemana) => x.horario?.ini ?? Number.MAX_SAFE_INTEGER
+  const doDia = semana.itens.filter((x) => x.data === data && x.volta === null).sort((x, y) => inicio(x) - inicio(y) || x.ordem - y.ordem)
+  const blocoDe = (x: ItemSemana) => (x.grupo === null ? [x] : doDia.filter((y) => y.grupo === x.grupo && y.status === 'pendente'))
+  const [a, c] = [blocoDe(um), blocoDe(outro)]
+  if (a.includes(outro) || um === outro) return recusa('Os dois cards são do mesmo bloco.')
+  const fim = Math.max(...c.map((x) => x.horario?.fim ?? 0))
+  if (fim === 0) return recusa('Esse bloco está sem horário.')
+  if (data === semana.hoje && fim <= minutoDoDia(agora)) return recusa('Esse horário já passou.')
+
+  const novo = doDia.flatMap((x) => (x === a[0] ? c : x === c[0] ? a : a.includes(x) || c.includes(x) ? [] : [x]))
+  return { data, um, doDia, novo, movidos: new Set([...a, ...c].map((x) => x.id)) }
+}
+
+/** 6.31: a ordem didática vale na troca; vem antes de `cabeNaTroca`, porque a conta das horas também a respeita. */
+const travaNaTroca = (b: Banco, semana: Semana, t: Troca): Recusa | null => travaDoDia(b, semana.itens, t.novo, t.data, t.movidos) ?? questoesAntesDaTeoria(b, t.doDia, t.novo)
+
 /**
- * 6.31: dois blocos do dia trocam de lugar, cada um inteiro (o que falta dele). Ao contrário de mover, não reagrupa por
- * matéria: a escolha é da pessoa.
+ * 6.31: na ordem nova, ninguém perde a hora e o bloco escolhido muda de lugar — cada um vai para a primeira faixa em que
+ * cabe, e a troca pode não mudar nada ou deixar alguém sem lugar. Não grava nada.
+ */
+async function cabeNaTroca(b: Banco, t: Troca, agora: string): Promise<boolean> {
+  const horas = (await horasDosCards(b, t.data, t.data, agora, new Map(t.novo.map((x, i) => [x.id, i]))))!.cards
+  const perdeu = t.doDia.some((x) => x.horario && !x.extra && !horas.get(x.id))
+  return !perdeu && horas.get(t.um.id)?.ini !== t.um.horario?.ini
+}
+
+/**
+ * 6.31: dois blocos do dia trocam de lugar. Ao contrário de mover, não reagrupa por matéria: a escolha é da pessoa.
  */
 export async function trocarItens(b: Banco, id: string, comId: string, agora: string): Promise<{ ok: true } | Recusa> {
-  const recusa = (mensagem: string): Recusa => ({ ok: false, mensagem })
   for (const x of [id, comId]) {
     recusarMarcada(b, x)
     recusarCiclo(b, x)
@@ -676,39 +715,33 @@ export async function trocarItens(b: Banco, id: string, comId: string, agora: st
     return item
   }
   const [um, outro] = [achar(id), achar(comId)]
-  const { data } = um
   if (!(await horasDosCards(b, semana.hoje, semana.hoje, agora))) return recusa('Os horários fixos estão desligados.')
-  if (!data || data !== outro.data || data < semana.hoje) return recusa('Só dá para trocar blocos do mesmo dia.')
-  if (um.status !== 'pendente' || outro.status !== 'pendente') return recusa('Só blocos por fazer trocam de horário.')
-  if (um.extra || outro.extra) return recusa('Os blocos do tempo do mentor não trocam de horário.')
 
-  const doDia = semana.itens.filter((x) => x.data === data && x.volta === null).sort((x, y) => x.ordem - y.ordem)
-  const blocoDe = (x: ItemSemana) => (x.grupo === null ? [x] : doDia.filter((y) => y.grupo === x.grupo && y.status === 'pendente'))
-  const [a, c] = [blocoDe(um), blocoDe(outro)]
-  if (a.includes(outro) || um === outro) return recusa('Os dois cards são do mesmo bloco.')
-  const fim = Math.max(...c.map((x) => x.horario?.fim ?? 0))
-  if (fim === 0) return recusa('Esse bloco está sem horário.')
-  if (data === semana.hoje && fim <= minutoDoDia(agora)) return recusa('Esse horário já passou.')
-
-  const novo = doDia.flatMap((x) => (x === a[0] ? c : x === c[0] ? a : a.includes(x) || c.includes(x) ? [] : [x]))
-  const barrado = travaDoDia(b, semana.itens, novo, data, new Set([...a, ...c].map((x) => x.id))) ?? questoesAntesDaTeoria(b, doDia, novo)
+  const troca = montarTroca(semana, um, outro, agora)
+  if ('ok' in troca) return troca
+  const barrado = travaNaTroca(b, semana, troca)
   if (barrado) return barrado
+  if (!(await cabeNaTroca(b, troca, agora))) return recusa('Esses blocos não cabem um no horário do outro.')
 
-  const NAO_CABE = new Error('Esses blocos não cabem um no horário do outro.')
-  try {
-    await b.transacao(async () => {
-      for (const [i, x] of novo.entries()) await b.orm.update(metaItems).set({ dayOrder: i }).where(eq(metaItems.id, x.id))
-      // cada bloco vai para a primeira faixa em que cabe: a troca pode não mudar nada, ou deixar alguém sem lugar
-      const horas = (await horasDosCards(b, data, data, agora))!.cards
-      const perdeu = doDia.some((x) => x.horario && !x.extra && !horas.get(x.id))
-      if (perdeu || horas.get(id)?.ini === um.horario?.ini) throw NAO_CABE
-    })
-  } catch (e) {
-    if (e === NAO_CABE) return recusa(NAO_CABE.message)
-    throw e
-  }
+  await b.transacao(async () => {
+    for (const [i, x] of troca.novo.entries()) await b.orm.update(metaItems).set({ dayOrder: i }).where(eq(metaItems.id, x.id))
+  })
   await avaliarModoAtraso(b, agora)
   return { ok: true }
+}
+
+/** 6.31: os cards com que cabe trocar este de horário. A trava didática não tira da lista: ela explica na hora. */
+export async function trocaveisCom(b: Banco, id: string, agora: string): Promise<string[]> {
+  if (ehMarcada(b, id) || ehDoCiclo(b, id)) return []
+  const semana = await lerSemana(b, agora)
+  const um = semana.itens.find((x) => x.id === id)
+  if (!um || !(await horasDosCards(b, semana.hoje, semana.hoje, agora))) return []
+  const cabem: string[] = []
+  for (const outro of semana.itens.filter((x) => x.data === um.data && x.volta === null && !x.revisaoMarcada)) {
+    const troca = montarTroca(semana, um, outro, agora)
+    if (!('ok' in troca) && (travaNaTroca(b, semana, troca) || (await cabeNaTroca(b, troca, agora)))) cabem.push(outro.id)
+  }
+  return cabem
 }
 
 export async function concluirItem(b: Banco, id: string, agora: string, concluido = true): Promise<void> {

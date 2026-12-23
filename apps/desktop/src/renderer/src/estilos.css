@@ -476,6 +476,8 @@ kbd {
 }
 .cal-sem .cal-ent {
   flex-direction: column;
+  /* esticados, para o nome comprido quebrar dentro do card em vez de sair dele */
+  align-items: stretch;
   gap: 1px;
   padding: 7px 9px;
 }
@@ -484,6 +486,8 @@ kbd {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .cal-sem .cal-ent small {
   font-size: 12px;

@@ -117,14 +117,13 @@ export function linhaDoTempo(dia: DiaCal, minuto: number | null): LinhaTempo[] {
 export type OpcaoDeTroca = { id: string; hora: Horario; nome: string; tipos: string; min: number }
 
 /**
- * Com quem o bloco pode trocar de horário: os pendentes do mesmo dia com hora ainda não passada, sem os do tempo do
- * mentor. Teoria e questões do mesmo bloco trocam juntas, então são uma opção só.
+ * As opções de troca na tela, dos cards que o motor liberou (`itensTrocaveis`). Teoria e questões do mesmo bloco trocam
+ * juntas, então são uma opção só.
  */
-export function opcoesDeTroca(itens: ItemSemana[], item: ItemSemana, hoje: string, minuto: number): OpcaoDeTroca[] {
+export function opcoesDeTroca(itens: ItemSemana[], cabem: string[]): OpcaoDeTroca[] {
   const blocos = new Map<string, ItemSemana[]>()
   for (const x of itens) {
-    const doDia = x.data === item.data && x.status === 'pendente' && !x.extra && !x.revisaoMarcada && x.volta === null && !!x.horario
-    if (!doDia || x.id === item.id || (item.grupo !== null && x.grupo === item.grupo)) continue
+    if (!cabem.includes(x.id) || !x.horario) continue
     const chave = x.grupo === null ? x.id : `g${x.grupo}`
     blocos.set(chave, [...(blocos.get(chave) ?? []), x])
   }
@@ -140,7 +139,6 @@ export function opcoesDeTroca(itens: ItemSemana[], item: ItemSemana, hoje: strin
         min: emOrdem.reduce((a, x) => a + x.duracaoMin, 0)
       }
     })
-    .filter((o) => item.data !== hoje || o.hora.fim > minuto)
     .sort((a, b) => a.hora.ini - b.hora.ini)
 }
 

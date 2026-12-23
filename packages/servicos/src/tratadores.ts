@@ -53,6 +53,7 @@ import {
   salvarDisponibilidade,
   salvarTempo,
   trocarItens,
+  trocaveisCom,
   salvarNiveis,
   ultimaDisciplina,
   abrirBizu,
@@ -418,6 +419,7 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     if (r.ok) await motor.mudou()
     return r
   })
+  lidar(CANAIS.itensTrocaveis, (id) => trocaveisCom(b, esquemas.id.parse(id), agora()))
   lidar(CANAIS.itemConcluir, async (id, feito) => {
     await concluirItem(b, esquemas.id.parse(id), agora(), z.boolean().parse(feito))
     await motor.mudou()

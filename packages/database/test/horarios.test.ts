@@ -4,7 +4,7 @@ import type { Faixa, Horario } from '@pf/core-engine'
 import edital from './edital-teste.json'
 import {
   abrirBanco, aplicarSeed, briefingDoMotor, concluirItem, criarPlanejamento, desfazerRegistroBloco, detalheDoBloco, gerarMetaSemanal, horasDosCards, inserirRevisoes, lerCalendario, lerConfig, lerDisponibilidade, lerSemana, lerTempo,
-  livresDasDatas, migrar, moverItem, previaPlanejamento, registrarBloco, salvarConfig, salvarDisponibilidade, salvarNiveis, salvarTempo, schema, trocarItens, type Banco, type Edital, type EntradaPlanejamento, type Tempo
+  livresDasDatas, migrar, moverItem, previaPlanejamento, registrarBloco, salvarConfig, salvarDisponibilidade, salvarNiveis, salvarTempo, schema, trocarItens, trocaveisCom, type Banco, type Edital, type EntradaPlanejamento, type Tempo
 } from '../src/index'
 
 let b: Banco
@@ -446,6 +446,48 @@ describe('6.31 trocar de horário', () => {
     expect(ordem()).toEqual(guardada)
   })
 
+  it('troca o que se vê, pela hora, mesmo que a ordem do dia seja outra', async () => {
+    await vazio()
+    // o de 45 não cabe no resto da manhã: na ordem do dia vem antes do de 30, na hora vem depois
+    const [hora, meia2, meia] = [await por(), await por({ durationMin: 45, disciplineId: 'rlm' }), await por({ durationMin: 30, disciplineId: 'informatica' })]
+    expect(await mapa()).toEqual({ [hora!]: '360-420', [meia]: '420-450', [meia2]: '1140-1185' })
+    expect(await trocaveisCom(b, meia, CEDO)).toEqual([hora])
+    expect(await trocarItens(b, meia, hora!, CEDO)).toEqual({ ok: true })
+    expect(await mapa()).toEqual({ [meia]: '360-390', [hora!]: '390-450', [meia2]: '1140-1185' })
+  })
+
+  it('a lista para trocar só tem quem cabe no lugar', async () => {
+    await criar()
+    const [seis, curto, longo, medio] = [await naHora(360), await naHora(420), await naHora(1140), await naHora(1200)]
+    expect(await trocaveisCom(b, curto.id, CEDO)).toEqual([seis.id])
+    expect(await trocaveisCom(b, longo.id, CEDO)).toEqual([seis.id, medio.id])
+    const antes = await mapa()
+    for (const outro of [longo, medio]) expect(await recusa(trocarItens(b, curto.id, outro.id, CEDO))).toBe('Esses blocos não cabem um no horário do outro.')
+    expect(await mapa()).toEqual(antes)
+  })
+
+  it('a lista fica sem o que a troca recusa por outro motivo', async () => {
+    await vazio()
+    const a = await por()
+    await por({ scheduledDate: TER })
+    await por({ extra: true, durationMin: 30 })
+    await concluirItem(b, await por({ durationMin: 30 }), CEDO)
+    const ciclo = await por({ volta: 1, metaId: null, scheduledDate: null })
+    const [marcada] = await revisar([SEG])
+    for (const id of [a, ciclo, marcada!, 'nao-existe']) expect(await trocaveisCom(b, id, CEDO)).toEqual([])
+  })
+
+  it('na lista, a hora do outro não pode ter passado; desligados, não há lista', async () => {
+    await vazio()
+    const manha = await por()
+    const noite = await por({ disciplineId: 'rlm', durationMin: 90 })
+    const agora = as(SEG, '10:00')
+    expect(await trocaveisCom(b, noite, agora)).toEqual([])
+    expect(await trocaveisCom(b, manha, agora)).toEqual([noite])
+    await salvarDisponibilidade(b, Array(7).fill(210))
+    expect(await trocaveisCom(b, manha, CEDO)).toEqual([])
+  })
+
   it('trava didática: as questões não passam para antes da teoria do mesmo tópico', async () => {
     await vazio(todos([[360, 600]]))
     await topicos('t1', 't2')
@@ -457,6 +499,8 @@ describe('6.31 trocar de horário', () => {
     expect(await trocarItens(b, teoria, questoes, CEDO)).toEqual({ ok: false, mensagem: 'Trava didática: as questões de Tópico t1 exigem a teoria antes.' })
     expect(await recusa(trocarItens(b, teoria, seguinte, CEDO))).toContain('Trava didática: Tópico t2')
     expect(await mapa()).toEqual(antes)
+    // continuam na lista: quem escolhe lê o motivo
+    expect(await trocaveisCom(b, teoria, CEDO)).toEqual([questoes, seguinte])
   })
 
   it('com os horários desligados não há o que trocar', async () => {

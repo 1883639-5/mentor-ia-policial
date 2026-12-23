@@ -77,7 +77,7 @@ function Dia({ dia, faixas, onMudar, onCopiar }: { dia: number; faixas: Faixa[];
     onMudar(faixas.map((f, j): Faixa => (j !== i ? f : k === 0 ? [lerHora(texto, false) ?? Number.NaN, f[1]] : [f[0], lerHora(texto, true) ?? Number.NaN])))
   const para = dia < 5 ? 'Copiar seg a sex' : 'Copiar a todos'
   return (
-    <div className="grid min-h-[52px] grid-cols-[86px_minmax(0,1fr)_62px_126px] items-center gap-x-2.5 gap-y-1.5 border-t border-bd py-2 celular:grid-cols-[1fr_auto]">
+    <div className="grid min-h-[52px] grid-cols-[76px_minmax(0,1fr)_48px_112px] items-center gap-x-2 gap-y-1.5 border-t border-bd py-2 celular:grid-cols-[1fr_auto]">
       <strong className="text-sm font-semibold text-tx">{nome}</strong>
       <div className="flex min-w-0 flex-wrap items-center gap-2 celular:col-span-full celular:row-start-2">
         {faixas.map((f, i) => (

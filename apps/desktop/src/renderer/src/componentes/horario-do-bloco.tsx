@@ -11,27 +11,27 @@ import { Botao } from './ui'
 type Props = {
   item: ItemSemana
   sessoes: DetalheBloco['sessoes']
-  hoje: string
   /** muda quando o card muda: a lista de troca é lida de novo */
   versao: number
   onMudou(): void
 }
 
-export function HorarioDoBloco({ item, sessoes, hoje, versao, onMudou }: Props) {
+export function HorarioDoBloco({ item, sessoes, versao, onMudou }: Props) {
   const { avisar } = useEstado()
   const minuto = useMinuto()
-  const [itens, setItens] = useState<ItemSemana[]>([])
+  const [lista, setLista] = useState<{ itens: ItemSemana[]; cabem: string[] }>({ itens: [], cabem: [] })
   const [trocando, setTrocando] = useState(false)
   const troca = item.status === 'pendente' && !item.extra && !!item.data
 
   useEffect(() => {
     if (!troca) return
-    void pf('semanaLer')
-      .then((s) => setItens(s.itens))
+    // quem cabe depende do card, da ordem do dia e da hora que passa: a conta é do motor
+    void Promise.all([pf('semanaLer'), pf('itensTrocaveis', item.id)])
+      .then(([s, cabem]) => setLista({ itens: s.itens, cabem }))
       .catch((e: Error) => avisar('erro', e.message))
-  }, [troca, item.id, item.horario?.ini, versao, avisar])
+  }, [troca, item.id, item.horario?.ini, versao, minuto, avisar])
 
-  const opcoes = troca ? opcoesDeTroca(itens, item, hoje, minuto) : []
+  const opcoes = troca ? opcoesDeTroca(lista.itens, lista.cabem) : []
   const estudado = item.data ? estudadoNoDia(sessoes, item.data) : null
   const trocarCom = (comId: string) =>
     void pf('itensTrocar', item.id, comId)

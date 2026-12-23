@@ -107,6 +107,7 @@ export const CANAIS = {
   metaRegerar: 'semana:regerar',
   itemMover: 'item:mover',
   itensTrocar: 'itens:trocar',
+  itensTrocaveis: 'itens:trocaveis',
   itemConcluir: 'item:concluir',
   itemAdiar: 'item:adiar',
   briefingMotor: 'briefing:motor',
@@ -378,6 +379,8 @@ export type ApiPf = {
   itemMover(id: string, data: string | null, ordem: number): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
   /** 6.31: dois blocos do mesmo dia trocam de horário */
   itensTrocar(id: string, comId: string): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
+  /** 6.31: os cards com que cabe trocar este de horário */
+  itensTrocaveis(id: string): Promise<Resposta<string[]>>
   itemConcluir(id: string, concluido: boolean): Promise<Resposta<null>>
   itemAdiar(id: string): Promise<Resposta<null>>
   briefingMotor(): Promise<Resposta<Briefing2>>

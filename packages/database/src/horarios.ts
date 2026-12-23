@@ -63,6 +63,7 @@ type Linha = {
   /** continuação, card de falso domínio ou de desafio: refazer não o troca por outro */
   protegido: number
   geradaEm: string | null
+  ordem: number
 }
 
 /** Os cards que ocupam faixa, na ordem de cada dia: sem as revisões marcadas (6.4) e sem os do Ciclo (6.17). */
@@ -70,7 +71,7 @@ const lerLinhas = (b: Banco, de: string, ate: string): Linha[] =>
   b.raw
     .prepare(
       `select m.id, m.scheduled_date as data, m.kind, m.activity_type as tipo, m.topic_id as topicoId, m.duration_min as duracaoMin, m.concluido_min as concluidoMin, m.parcial, m.status, m.grupo,
-              m.extra, m.expires_at as expiresAt, m.created_at as criadoEm, m.completed_at as concluidoEm, ${PROTEGIDO} as protegido, w.gerada_em as geradaEm
+              m.extra, m.expires_at as expiresAt, m.created_at as criadoEm, m.completed_at as concluidoEm, ${PROTEGIDO} as protegido, w.gerada_em as geradaEm, m.day_order as ordem
          from meta_items m left join weekly_metas w on w.id = m.meta_id
         where m.scheduled_date between ? and ? and m.status <> 'adiado' and m.revisao_marcada = 0 and m.volta is null
         order by m.scheduled_date, m.day_order, m.id`
@@ -158,8 +159,9 @@ function porData(linhas: Linha[]): Map<string, Linha[]> {
 /**
  * A hora dos cards e da Arena, de hoje em diante (o dia passado não entra). Null com os horários desligados ou no
  * Ciclo. É a única conta de horas do app: Semana, calendário, Hoje e o painel do bloco leem daqui.
+ * `ensaio`: a posição de cada card numa ordem que ainda não foi gravada (a troca de horário).
  */
-export async function horasDosCards(b: Banco, de: string, ate: string, agora: string): Promise<{ cards: Map<string, Horario | null>; arena: Map<string, Horario> } | null> {
+export async function horasDosCards(b: Banco, de: string, ate: string, agora: string, ensaio?: Map<string, number>): Promise<{ cards: Map<string, Horario | null>; arena: Map<string, Horario> } | null> {
   const cfg = await lerConfig(b)
   if (!cfg.horarios.ativo || (await planejamentoAtivo(b))?.modo === 'ciclo') return null
   const cards = new Map<string, Horario | null>()
@@ -167,7 +169,9 @@ export async function horasDosCards(b: Banco, de: string, ate: string, agora: st
   const hoje = diaDeEstudo(agora)
   const inicio = de > hoje ? de : hoje
   if (inicio > ate) return { cards, arena }
-  const linhas = porData(lerLinhas(b, inicio, ate))
+  const lidas = lerLinhas(b, inicio, ate)
+  if (ensaio) lidas.sort((x, y) => (ensaio.get(x.id) ?? x.ordem) - (ensaio.get(y.id) ?? y.ordem) || (x.id < y.id ? -1 : 1))
+  const linhas = porData(lidas)
   const prereqs = lerPrereqs(b)
   for (const data of datasEntre(inicio, ate)) {
     const dia = separarArena(cfg.horarios.faixas[diaDaSemana(data)] ?? [], cfg.arenaMinDia)
