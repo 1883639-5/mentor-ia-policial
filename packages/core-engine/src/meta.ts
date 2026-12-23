@@ -1,5 +1,6 @@
 // SPEC 6.4 — Geração da Meta Semanal.
 import { agruparPorMateria } from './cronograma'
+import { repartir } from './divisao'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDeEstudo, somarDias, FUSO } from './tempo'
@@ -51,6 +52,8 @@ export type EntradaMeta = {
   blocoMin?: number
   /** 6.20: máximo de matérias diferentes por dia (reforços não contam); null/ausente = sem limite */
   maxMateriasDia?: number | null
+  /** 6.16: peso de cada matéria na divisão dos blocos; ausente = s(d) */
+  pesosBlocos?: Record<string, number>
   /**
    * 6.20: cards pendentes que a regeração mantém no dia (Mapeamento de falso domínio e afins). Não ocupam bloco,
    * mas a matéria deles conta no limite de matérias do dia.
@@ -107,6 +110,14 @@ export function distribuirBlocos(n: number, disciplinas: DisciplinaMeta[], p: Pa
     resto--
   }
   return r
+}
+
+/** Passo 4: pelo ajuste da pessoa (6.16), como proporção; sem ele, por s(d). */
+export function blocosPorMateria(n: number, disciplinas: DisciplinaMeta[], pesos: Record<string, number> | undefined, p: Parametros = PARAMETROS_PADRAO): Record<string, number> {
+  const v = disciplinas.map((d) => pesos?.[d.id] ?? 0)
+  if (!v.some((x) => x > 0)) return distribuirBlocos(n, disciplinas, p)
+  const partes = repartir(Math.max(0, n), v)
+  return Object.fromEntries(disciplinas.map((d, i) => [d.id, partes[i]!]))
 }
 
 type Bloco = { disciplinaId: string; activityType: TipoAtividade | null; topicoId: string | null }
@@ -292,7 +303,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
 
   // Passo 4 — blocos por disciplina
   const n = dias.reduce((a, d) => a + d.blocos, 0)
-  const porDisciplina = distribuirBlocos(n, e.disciplinas, p)
+  const porDisciplina = blocosPorMateria(n, e.disciplinas, e.pesosBlocos, p)
 
   // Passo 5 — tipo de cada bloco
   const concluidos = new Set(e.topicos.filter((t) => t.teoriaConcluidaEm).map((t) => t.id))
