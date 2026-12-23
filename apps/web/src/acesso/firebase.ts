@@ -1,12 +1,14 @@
 // A nuvem de verdade: Firebase Auth e Firestore Lite (desenho da etapa 2, seções 3 e 6). Fora daqui, só emulador.ts importa `firebase`.
-import type { ConcursoNaNuvem, Consulta, CopiaNaNuvem, RegistroNaNuvem, SituacaoDaPessoa, Vez } from '@pf/core-engine'
+import { PARTES_MAX, type ConcursoNaNuvem, type Conjunto, type Consulta, type CopiaNaNuvem, type Marca, type RegistroNaNuvem, type SituacaoDaPessoa, type Vez } from '@pf/core-engine'
 import { initializeApp } from 'firebase/app'
 import {
   browserPopupRedirectResolver,
+  deleteUser,
   GoogleAuthProvider,
   indexedDBLocalPersistence,
   initializeAuth,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut,
   type Persistence,
@@ -26,6 +28,7 @@ import {
   setLogLevel,
   Timestamp,
   updateDoc,
+  writeBatch,
   type DocumentReference,
   type Transaction
 } from 'firebase/firestore/lite'
@@ -46,6 +49,9 @@ const LOGIN_RECUSADO = [
   // fora da lista do SDK: ele monta o código com o INVALID_REFRESH_TOKEN que veio no JSON do servidor
   'auth/invalid-refresh-token'
 ]
+const CONJUNTOS: Conjunto[] = ['a', 'b', 'c']
+/** O Firestore aceita até 500 mudanças por lote. */
+const POR_LOTE = 240
 /** O Firestore leu o pedido e disse não. Sem rede o código é `unknown`, que fica de fora. */
 const PEDIDO_RECUSADO = [
   'permission-denied',
@@ -150,7 +156,9 @@ export async function nuvemDoFirebase(
   // sem rede, o Firestore escreve erros no console
   setLogLevel('silent')
   const banco = getFirestore(app)
-  emulador?.ligar(auth, banco, opcoes.portaDoFirestore)
+  // lê a marca de dados apagados sem login nenhum: no outro aparelho, o login apagado já não consegue pedir nada
+  const semLogin = getFirestore(initializeApp(c, `${app.name}-sem-login`))
+  emulador?.ligar(auth, [banco, semLogin], opcoes.portaDoFirestore)
 
   const { leitura, escrita } = opcoes.prazos ?? PRAZOS
 
@@ -192,14 +200,14 @@ export async function nuvemDoFirebase(
       return d.exists() ? lerRegistro(d.data()) : null
     },
 
-    async tomarVez(uid, { id, nome }: Aparelho) {
+    async tomarVez(uid, { id, nome }: Aparelho, depois) {
       const tomar = async (t: Transaction): Promise<RegistroNaNuvem> => {
         const d = await t.get(principal(uid))
         const antes: RegistroNaNuvem = d.exists() ? lerRegistro(d.data()) : { vez: null, ultimo: '', concursos: {} }
         const desde = d.exists() && antes.vez?.aparelho === id ? (d.data().vez as VezGuardada).desde : null
         const vez = { aparelho: id, nome, desde: desde ?? serverTimestamp(), vistoEm: serverTimestamp() }
         if (d.exists()) t.update(principal(uid), { vez })
-        else t.set(principal(uid), { ...antes, vez })
+        else t.set(principal(uid), { ...antes, vez, ...(depois && { depois: Timestamp.fromDate(new Date(depois)) }) })
         // a hora do servidor só se sabe depois de gravar; ninguém decide por ela neste computador
         const agora = new Date().toISOString()
         return { ...antes, vez: { aparelho: id, nome, desde: desde ? iso(desde) : agora, vistoEm: agora } }
@@ -358,8 +366,16 @@ export async function nuvemDoFirebase(
     return {
       tipo: 'resposta',
       administrador: adm.exists(),
-      situacao: pessoa.exists() ? (pessoa.data().situacao as SituacaoDaPessoa) : null
+      situacao: pessoa.exists() ? (pessoa.data().situacao as SituacaoDaPessoa) : null,
+      decididoEm: pessoa.data()?.decididoEm ? iso(pessoa.data()!.decididoEm as Timestamp) : null
     }
+  }
+
+  async function sair(): Promise<void> {
+    gravarCopia('saiu')
+    const fim = deixar()
+    if (lido) await fim
+    else fim.catch(() => undefined)
   }
 
   return {
@@ -404,12 +420,7 @@ export async function nuvemDoFirebase(
       }
     },
 
-    async sair() {
-      gravarCopia('saiu')
-      const fim = deixar()
-      if (lido) await fim
-      else fim.catch(() => undefined)
-    },
+    sair,
 
     async consultar(p) {
       const resta = prazoDaAbertura === null ? 0 : prazoDaAbertura - Date.now()
@@ -449,6 +460,67 @@ export async function nuvemDoFirebase(
     },
     async retirarDossie(concurso) {
       await pedir(deleteDoc(publicado(concurso)), escrita)
+    },
+
+    async marca(uid) {
+      const d = await pedir(getDoc(doc(semLogin, 'apagados', uid)), leitura)
+      return d.exists() ? { em: iso(d.data().em as Timestamp), login: d.data().login as Marca['login'] } : null
+    },
+
+    async confirmarConta(teste) {
+      const u = saindo ? null : auth.currentUser
+      if (!u) throw new ErroDeLogin('auth/no-current-user')
+      entrando = true
+      try {
+        const google = new GoogleAuthProvider()
+        google.setCustomParameters({ login_hint: u.email ?? '' })
+        await (emulador ? emulador.confirmarComo(u, teste) : reauthenticateWithPopup(u, google, browserPopupRedirectResolver))
+      } catch (e) {
+        throw new ErroDeLogin(codigoDe(e))
+      } finally {
+        entrando = false
+        if (avisoPerdido) acertar()
+      }
+    },
+
+    async marcar(uid, login) {
+      await gravar(() => {
+        const lote = writeBatch(banco)
+        lote.set(doc(banco, 'apagados', uid), { em: serverTimestamp(), login })
+        lote.delete(principal(uid))
+        if (login === 'sai') lote.delete(cadastro(uid))
+        return lote.commit()
+      })
+    },
+
+    async limparPartes(uid, concursos) {
+      // pelo nome: listar traria os dados junto, até 20 MB por concurso
+      const todas = concursos.flatMap((concurso) => CONJUNTOS.flatMap((conjunto) => Array.from({ length: PARTES_MAX }, (_, n) => daParte(uid, { concurso, conjunto, n }))))
+      for (let i = 0; i < todas.length; i += POR_LOTE) {
+        await gravar(() => {
+          const lote = writeBatch(banco)
+          for (const onde of todas.slice(i, i + POR_LOTE)) lote.delete(onde)
+          return lote.commit()
+        })
+      }
+    },
+
+    async apagarLogin(uid) {
+      const apagar = async (): Promise<true> => {
+        await pronto
+        const u = saindo ? null : auth.currentUser
+        if (u?.uid !== uid) throw new ErroDeLogin(u ? 'auth/user-mismatch' : 'auth/no-current-user')
+        await deleteUser(u)
+        return true
+      }
+      try {
+        if (!(await noPrazo(apagar(), escrita))) throw new ErroDeLogin('auth/timeout')
+      } catch (e) {
+        if (!LOGIN_RECUSADO.includes(codigoDe(e))) throw e instanceof ErroDeLogin ? e : new ErroDeLogin(codigoDe(e))
+      }
+      // o login já não existe no servidor: tira o que sobrou dele aqui. Outra aba pode já ter entrado com outra conta
+      const copia = lerCopia()
+      if (auth.currentUser?.uid === uid || (copia && copia !== 'saiu' && copia.uid === uid)) await sair()
     }
   }
 }

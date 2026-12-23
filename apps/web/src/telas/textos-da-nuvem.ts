@@ -7,6 +7,8 @@ export { quandoFoi }
 // só os perfil.json: `@pf/servicos/perfis` traria os editais junto, e estas telas abrem sem internet
 const PERFIS = Object.values(import.meta.glob('../../../../data/perfis/*/perfil.json', { eager: true, import: 'default' }) as Record<string, Perfil>)
 
+export const CONCURSOS: string[] = PERFIS.map((p) => p.id)
+
 /** "PF · Agente" */
 export function nomeDoConcurso(id: string): string {
   const p = PERFIS.find((x) => x.id === id)

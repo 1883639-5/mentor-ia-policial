@@ -89,9 +89,9 @@ describe('pessoas e dossiês', () => {
     pessoa = await doBruno.entrar(bruno)
     expect(pessoa).toEqual({ uid: expect.stringMatching(/^[\w-]{1,128}$/), nome: bruno.nome, email: bruno.email })
     expect(await doBruno.usuario()).toEqual(pessoa)
-    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: null })
+    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: null, decididoEm: null })
     await doBruno.pedirAcesso(pessoa)
-    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: 'pendente' })
+    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: 'pendente', decididoEm: null })
   })
 
   it('quem está pendente não lê dossiê nem a lista de pessoas', async () => {
@@ -101,12 +101,12 @@ describe('pessoas e dossiês', () => {
 
   it('a administradora semeada lista e libera', async () => {
     const quem = (await daAna.usuario())!
-    expect(await daAna.consultar(quem)).toEqual({ tipo: 'resposta', administrador: true, situacao: null })
+    expect(await daAna.consultar(quem)).toEqual({ tipo: 'resposta', administrador: true, situacao: null, decididoEm: null })
     const iso = expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)
     expect(await daAna.listarPessoas()).toEqual([{ ...pessoa, situacao: 'pendente', pedidoEm: iso, decididoEm: null }])
     await daAna.decidir(pessoa.uid, 'liberada')
     expect(await daAna.listarPessoas()).toEqual([{ ...pessoa, situacao: 'liberada', pedidoEm: iso, decididoEm: iso }])
-    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: 'liberada' })
+    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: 'liberada', decididoEm: expect.any(String) })
   })
 
   it('publica e retira um dossiê', async () => {
@@ -120,7 +120,7 @@ describe('pessoas e dossiês', () => {
 
   it('remover apaga o cadastro', async () => {
     await daAna.remover(pessoa.uid)
-    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: null })
+    expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: null, decididoEm: null })
   })
 })
 
@@ -543,5 +543,116 @@ describe('login guardado', () => {
     LoginGuardado.dados.clear()
     expect(await (await abrirPagina()).usuario()).toBeNull()
     expect(guardados.size).toBe(0)
+  })
+})
+
+// SPEC 6.29, no projeto de verdade só muda a janela do Google
+describe('apagar os próprios dados', () => {
+  type Completa = Awaited<ReturnType<typeof nuvemDoFirebase>>
+  const aparelho = { id: 'casa', nome: 'Chrome no Windows' }
+  const parte = { concurso: 'pf-agente', conjunto: 'a' as const, n: 0 }
+  const abrir = (opcoes: Opcoes = {}) => nova(opcoes) as Promise<Completa>
+  let daAna: Completa
+  beforeAll(async () => {
+    daAna = await abrir()
+    await daAna.entrar(ana)
+  })
+
+  /** Alguém liberado, com registros na nuvem. */
+  async function comRegistros(sub: string): Promise<{ nuvem: Completa; pessoa: Pessoa }> {
+    const nuvem = await abrir()
+    const pessoa = await nuvem.entrar(avulsa(sub))
+    await nuvem.pedirAcesso(pessoa)
+    await daAna.decidir(pessoa.uid, 'liberada')
+    await nuvem.registros.tomarVez(pessoa.uid, aparelho, null)
+    await nuvem.registros.gravarParte(pessoa.uid, aparelho.id, parte, new Uint8Array([1, 2, 3]))
+    return { nuvem, pessoa }
+  }
+
+  it('apagar tudo: registro, partes, cadastro e login somem, e a marca fica', async () => {
+    const { nuvem, pessoa } = await comRegistros('dora')
+    expect(await nuvem.marca(pessoa.uid)).toBeNull()
+    await nuvem.confirmarConta()
+    await nuvem.marcar(pessoa.uid, 'sai')
+    expect(await nuvem.registros.ler(pessoa.uid).catch((e: ErroDaNuvem) => e.codigo)).toBe('recusado') // já não está liberada
+    expect(await nuvem.consultar(pessoa)).toMatchObject({ tipo: 'resposta', situacao: null })
+    await nuvem.limparPartes(pessoa.uid, ['pf-agente', 'prf'])
+    await nuvem.limparPartes(pessoa.uid, ['pf-agente', 'prf']) // repetir não faz mal
+    await nuvem.apagarLogin(pessoa.uid)
+    expect(await nuvem.usuario()).toBeNull()
+    expect(guardados.has('delogocon/login')).toBe(false)
+    expect(await (await abrir()).marca(pessoa.uid)).toEqual({ em: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/), login: 'sai' })
+    const sobra = await fetch(`${FIRESTORE}/v1/projects/demo-delogocon/databases/(default)/documents/registros/${pessoa.uid}/partes`, { headers: dona })
+    expect(await sobra.json()).toEqual({})
+  })
+
+  it('quem entra de novo com a mesma conta Google é outra pessoa', async () => {
+    const { nuvem, pessoa } = await comRegistros('eva')
+    await nuvem.marcar(pessoa.uid, 'sai')
+    await nuvem.apagarLogin(pessoa.uid)
+    const volta = await nuvem.entrar(avulsa('eva'))
+    expect(volta.uid).not.toBe(pessoa.uid)
+    expect(await nuvem.consultar(volta)).toMatchObject({ tipo: 'resposta', situacao: null })
+    expect(await nuvem.marca(volta.uid)).toBeNull()
+    await nuvem.pedirAcesso(volta)
+  })
+
+  it('o outro aparelho lê a marca mesmo com o login dele recusado, e apagar o login já apagado dá certo', async () => {
+    const { nuvem, pessoa } = await comRegistros('fabio')
+    const outro = await abrir()
+    await outro.entrar(avulsa('fabio'))
+    await nuvem.marcar(pessoa.uid, 'sai')
+    await nuvem.apagarLogin(pessoa.uid)
+    await comCredencialVencida(async () => {
+      expect(await outro.marca(pessoa.uid)).toMatchObject({ login: 'sai' })
+      await outro.apagarLogin(pessoa.uid)
+      expect(await outro.consultar(pessoa)).toEqual({ tipo: 'sem-login' })
+    })
+    expect(await outro.usuario()).toBeNull()
+    expect(guardados.has('delogocon/login')).toBe(false)
+  })
+
+  it('sem servidor, ler a marca rejeita em vez de dizer null', async () => {
+    const parado = await servidorParado()
+    const nuvem = await abrir({ portaDoFirestore: parado.porta, prazos: { leitura: 300, escrita: 300 } })
+    await expect(nuvem.marca('alguem')).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'prazo-esgotado' })
+    await parado.cair()
+    await expect(nuvem.marca('alguem')).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'sem-resposta' })
+  })
+
+  it('bloqueada: "sai" é recusado sem mudar nada; "fica" mantém o cadastro e o login', async () => {
+    const { nuvem, pessoa } = await comRegistros('gil')
+    await daAna.decidir(pessoa.uid, 'bloqueada')
+    await expect(nuvem.marcar(pessoa.uid, 'sai')).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'recusado' })
+    expect(await nuvem.marca(pessoa.uid)).toBeNull()
+    await nuvem.marcar(pessoa.uid, 'fica')
+    await nuvem.limparPartes(pessoa.uid, ['pf-agente'])
+    expect(await nuvem.marca(pessoa.uid)).toMatchObject({ login: 'fica' })
+    expect(await nuvem.consultar(pessoa)).toMatchObject({ situacao: 'bloqueada', decididoEm: expect.any(String) })
+  })
+
+  it('confirmar com outra conta é recusado, e quem estava logado continua', async () => {
+    const nuvem = await abrir()
+    const pessoa = await nuvem.entrar(avulsa('hugo'))
+    await expect(nuvem.confirmarConta(avulsa('iris'))).rejects.toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/user-mismatch' })
+    expect(await nuvem.usuario()).toEqual(pessoa)
+    expect(await nuvem.consultar(pessoa)).toMatchObject({ tipo: 'resposta' })
+    await nuvem.confirmarConta(avulsa('hugo'))
+    expect(await nuvem.usuario()).toEqual(pessoa)
+  })
+
+  it('só apaga o login pedido: nem o de quem entrou no lugar, nem dá por apagado o de quem saiu', async () => {
+    const nuvem = await abrir()
+    const joao = await nuvem.entrar(avulsa('joao'))
+    const lara = await nuvem.entrar(avulsa('lara'))
+    await expect(nuvem.apagarLogin(joao.uid)).rejects.toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/user-mismatch' })
+    expect(await nuvem.consultar(lara)).toMatchObject({ tipo: 'resposta' })
+    await nuvem.sair()
+    await expect(nuvem.apagarLogin(lara.uid)).rejects.toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/no-current-user' })
+    expect(await nuvem.entrar(avulsa('lara'))).toEqual(lara)
+  })
+
+  it('confirmar sem ninguém logado é recusado', async () => {
+    await expect((await abrir()).confirmarConta()).rejects.toMatchObject({ name: 'ErroDeLogin' })
   })
 })

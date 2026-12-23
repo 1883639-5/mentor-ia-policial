@@ -225,7 +225,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
       return 'reabrir'
     }
     if (appAntigo(lido)) return 'reabrir'
-    registro = minha ? lido : await registros.tomarVez(uid, aparelho)
+    registro = minha ? lido : await registros.tomarVez(uid, aparelho, null)
     comVez = true
     return precisaReabrir(await reconhecer()) ? 'reabrir' : 'segue'
   }
@@ -385,7 +385,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
         const salvos = Object.values(lido.concursos).map((c) => c.atual.salvoEm)
         return { tipo: 'outro-computador', nome: lido.vez.nome, salvoEm: salvos.sort().at(-1) ?? null }
       }
-      registro = await registros.tomarVez(uid, aparelho)
+      registro = await registros.tomarVez(uid, aparelho, null)
     } catch (e) {
       return semResposta(faseDoErro(e))
     }

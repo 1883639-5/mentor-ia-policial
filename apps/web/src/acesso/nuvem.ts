@@ -1,5 +1,5 @@
 // O que a página pede à nuvem (desenho da etapa 2, seções 3, 4 e 6). Sem Firebase aqui: o controlador e as telas só conhecem isto.
-import type { Consulta, SituacaoDaPessoa } from '@pf/core-engine'
+import type { Consulta, Marca, SituacaoDaPessoa } from '@pf/core-engine'
 import type { PessoaDeTeste } from './pessoas-de-teste'
 
 export type Pessoa = { uid: string; nome: string; email: string }
@@ -7,7 +7,7 @@ export type Pessoa = { uid: string; nome: string; email: string }
 export type Cadastro = Pessoa & { situacao: SituacaoDaPessoa; pedidoEm: string; decididoEm: string | null }
 export type Publicado = { arquivo: string; publicadoEm: string }
 
-/** Fora `entrar` e `consultar`, o que falha rejeita com ErroDaNuvem: 8 segundos para ler e pedir acesso, 30 para o administrador gravar. */
+/** Fora `entrar`, `confirmarConta`, `apagarLogin` e `consultar`, o que falha rejeita com ErroDaNuvem: 8 segundos para ler e pedir acesso, 30 para gravar. */
 export type Nuvem = {
   /** Espera a leitura do login guardado. Com a rede parada, devolve em 4 segundos quem entrou por último neste navegador. */
   usuario(): Promise<Pessoa | null>
@@ -27,6 +27,21 @@ export type Nuvem = {
   remover(uid: string): Promise<void>
   publicarDossie(concurso: string, arquivo: string): Promise<void>
   retirarDossie(concurso: string): Promise<void>
+
+  // Apagar os próprios dados (SPEC 6.29), nesta ordem.
+  /** Não precisa de login. null só com o servidor confirmando que não existe. */
+  marca(uid: string): Promise<Marca | null>
+  /** Abre a janela do Google para a conta que está logada: chame no clique. Rejeita com ErroDeLogin; outra conta é `auth/user-mismatch`. */
+  confirmarConta(teste?: PessoaDeTeste): Promise<void>
+  /** Num lote só: grava a marca, apaga o registro principal e, com 'sai', o cadastro. */
+  marcar(uid: string, login: Marca['login']): Promise<void>
+  /** Só depois de `marcar`. O que não existe não atrapalha, e repetir não faz mal. */
+  limparPartes(uid: string, concursos: string[]): Promise<void>
+  /**
+   * Login que o servidor diz que já não existe conta como apagado. Rejeita com ErroDeLogin: login antigo é `auth/requires-recent-login`;
+   * outra conta entrou no lugar, `auth/user-mismatch`; a pessoa saiu, `auth/no-current-user` (sair não é apagar).
+   */
+  apagarLogin(uid: string): Promise<void>
 }
 
 export class ErroDeLogin extends Error {
