@@ -121,7 +121,7 @@ Vale a primeira tentativa em que todas as normais têm hora; se nenhuma, a que d
 **Consome:** `Faixa`, `tamanhosPorFaixa`, `encaixar`.
 **Produz:** campo opcional `livres?: Record<string, Faixa[]>` em `EntradaMeta`, `EntradaCronograma` e no parâmetro de `blocosDoPeriodo`: data → intervalos já sem Arena, sem o que está ocupado e, hoje, só o que resta. Data ausente = dia sem tempo. Com `livres`, a disponibilidade em minutos é ignorada na capacidade, e `blocoMin` ausente vale 60.
 
-- [ ] **Passo 1: testes**
+- [x] **Passo 1: testes**
   - EX-131, EX-132 e EX-133 por `gerarCronograma`: conferir os tamanhos dos blocos da segunda e o reforço nela.
   - Reforço de 30 só entra em dia com intervalo contínuo de 30 ou mais: `[[360, 380], [600, 620]]` não serve, e o dia seguinte com `[[360, 420]]` serve.
   - Reforço que vence no dia D às 08:00 com D só à noite: vai para o dia anterior com lugar.
@@ -129,10 +129,10 @@ Vale a primeira tentativa em que todas as normais têm hora; se nenhuma, a que d
   - Aprofundamento: só de bloco vago; sobras de 20 min em três faixas não viram um de 60.
   - **Sorteio** (gerador com semente fixa, 2.000 casos; de 1 a 4 faixas; blocos de 60, 80, 90, 120, 150 e 180; de 0 a 2 reforços de 15 a 45): todo item com data ganha hora em `encaixar`, com os cards do mesmo `bloco` numa unidade só.
   - Sem `livres`, os testes atuais de `meta`, `blocos` e `cronograma` passam sem edição.
-- [ ] **Passo 2:** `pnpm --filter @pf/core-engine test horarios-cronograma` → falha.
-- [ ] **Passo 3: implementar.** Em `gerarMeta`, com `livres`: cada dia guarda uma cópia dos intervalos; o reforço tira a duração do começo do primeiro em que cabe (e termina antes do prazo, no dia em que vence); `tamanhos = tamanhosPorFaixa(restante, blocoMin)`. Os passos 4 a 7 não mudam. O tempo do mentor (`extraMin`) continua por fora.
-- [ ] **Passo 4:** `pnpm --filter @pf/core-engine test` → tudo passa.
-- [ ] **Passo 5:** commit `Horários fixos: o cronograma faz blocos que cabem nas faixas`.
+- [x] **Passo 2:** `pnpm --filter @pf/core-engine test horarios-cronograma` → falha.
+- [x] **Passo 3: implementar.** Em `gerarMeta`, com `livres`: cada dia guarda uma cópia dos intervalos; o reforço tira a duração do começo do primeiro em que cabe (e termina antes do prazo, no dia em que vence); `tamanhos = tamanhosPorFaixa(restante, blocoMin)`. Os passos 4 a 7 não mudam. O tempo do mentor (`extraMin`) continua por fora.
+- [x] **Passo 4:** `pnpm --filter @pf/core-engine test` → tudo passa.
+- [x] **Passo 5:** commit `Horários fixos: o cronograma faz blocos que cabem nas faixas`.
 
 ### Tarefa 3: Guardar, calcular e trocar
 
