@@ -98,7 +98,12 @@ describe('depois de apagar os registros', () => {
     // e o que vem depois segue como sempre
     await emCasa.renovarVez(uid, 'casa')
     expect(await emCasa.trocar(uid, 'casa', 'prf', primeira)).not.toBeNull()
+    // o outro aparelho, aberto desde antes, não traz de volta o que foi apagado, nem com a vez livre
+    await expect(noNote.tomarVez(uid, note, null)).rejects.toMatchObject({ codigo: 'recusado' })
+    await emCasa.liberarVez(uid, 'casa')
+    await expect(noNote.tomarVez(uid, note, null)).rejects.toMatchObject({ codigo: 'recusado' })
     expect((await noNote.tomarVez(uid, note, em)).ultimo).toBe('prf')
+    expect((await noNote.ler(uid))!.vez).toEqual({ aparelho: 'note', nome: 'Edge no Windows', desde: ISO, vistoEm: ISO })
   })
 })
 

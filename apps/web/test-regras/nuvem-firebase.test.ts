@@ -612,6 +612,16 @@ describe('apagar os próprios dados', () => {
     expect(guardados.has('delogocon/login')).toBe(false)
   })
 
+  it('o pedido que passou do prazo ainda está a caminho: marcar só avisa que assentou quando ele termina', async () => {
+    const parado = await servidorParado()
+    const nuvem = await abrir({ portaDoFirestore: parado.porta, prazos: { leitura: 300, escrita: 300 } })
+    const aoAssentar = vi.fn()
+    await expect(nuvem.marcar('alguem', 'fica', aoAssentar)).rejects.toMatchObject({ codigo: 'prazo-esgotado' })
+    expect(aoAssentar).not.toHaveBeenCalled()
+    await parado.cair()
+    await vi.waitFor(() => expect(aoAssentar).toHaveBeenCalledOnce())
+  })
+
   it('sem servidor, ler a marca rejeita em vez de dizer null', async () => {
     const parado = await servidorParado()
     const nuvem = await abrir({ portaDoFirestore: parado.porta, prazos: { leitura: 300, escrita: 300 } })

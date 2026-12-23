@@ -33,8 +33,11 @@ export type Nuvem = {
   marca(uid: string): Promise<Marca | null>
   /** Abre a janela do Google para a conta que está logada: chame no clique. Rejeita com ErroDeLogin; outra conta é `auth/user-mismatch`. */
   confirmarConta(teste?: PessoaDeTeste): Promise<void>
-  /** Num lote só: grava a marca, apaga o registro principal e, com 'sai', o cadastro. */
-  marcar(uid: string, login: Marca['login']): Promise<void>
+  /**
+   * Num lote só: grava a marca, apaga o registro principal e, com 'sai', o cadastro.
+   * `aoAssentar`: o pedido terminou, bem ou mal. Depois do prazo ele ainda pode chegar ao servidor, e só isto diz que não chega mais.
+   */
+  marcar(uid: string, login: Marca['login'], aoAssentar?: () => void): Promise<void>
   /** Só depois de `marcar`. O que não existe não atrapalha, e repetir não faz mal. */
   limparPartes(uid: string, concursos: string[]): Promise<void>
   /**

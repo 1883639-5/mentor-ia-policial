@@ -54,7 +54,7 @@ Coleção nova, `apagados/{uid}`, com dois campos: `em` (hora do servidor) e `lo
 - **Quem grava:** só a própria pessoa, com `em` igual à hora do servidor. `sai` é recusado para bloqueada e para administrador.
 - **Ninguém apaga** pela tela, nem o administrador.
 
-O registro da nuvem ganha um campo opcional, `depois`: a data da marca que aquele aparelho conhece. Havendo marca, o servidor só aceita gravar com `depois` igual a ela. Assim, uma aba antiga, um aparelho desligado há meses ou uma versão velha do app não conseguem reenviar.
+A vez de gravar, no registro da nuvem, ganha um campo opcional, `depois`: a data da marca que aquele aparelho conhece. Havendo marca, o servidor só deixa tomar a vez com `depois` igual a ela. (Correção da revisão do ramo: solto no registro, o campo era herdado por quem tomasse a vez depois de os registros serem recriados.) Assim, uma aba antiga, um aparelho desligado há meses ou uma versão velha do app não conseguem reenviar.
 
 ## 6. A ordem de apagar
 
@@ -109,7 +109,7 @@ O resumo da entrada e o texto completo estão na prévia e valem como estão lá
 | Documento | Muda |
 |---|---|
 | `apagados/{uid}` | Novo, como na seção 5 |
-| `registros/{uid}` | Apagar: a própria pessoa, em qualquer situação, só no mesmo lote que grava a marca. Gravar: havendo marca, exige `depois` igual a ela |
+| `registros/{uid}` | Apagar: a própria pessoa, em qualquer situação, só no mesmo lote que grava a marca. Gravar: havendo marca, exige `vez.depois` igual a ela |
 | `registros/{uid}/partes/*` | Apagar: a própria pessoa, só havendo marca e com `registros/{uid}` já apagado. Listar continua proibido |
 | `pessoas/{uid}` | Apagar: também a própria pessoa, se não estiver bloqueada, só no mesmo lote que grava a marca `sai`. Criar: recusado com marca `sai` |
 

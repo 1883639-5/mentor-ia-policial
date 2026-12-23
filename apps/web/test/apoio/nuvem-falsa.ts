@@ -78,8 +78,8 @@ export function nuvemFalsa(agora: () => string) {
     ler: () => operar('ler', () => registro),
     tomarVez: (_uid, eu, depois) =>
       operar('tomarVez', () => {
-        // como a regra do Firestore: com marca de dados apagados, só cria quem conhece a data dela
-        if (!registro && depois !== marca) throw recusado()
+        // como a regra do Firestore: com marca de dados apagados, só toma a vez quem conhece a data dela
+        if (depois !== marca) throw recusado()
         registro ??= { vez: null, ultimo: '', concursos: {} }
         registro.vez = { aparelho: eu.id, nome: eu.nome, desde: agora(), vistoEm: agora() }
         return registro

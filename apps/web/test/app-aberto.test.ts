@@ -29,6 +29,7 @@ let conferir: () => Promise<'segue' | 'reabrir'>
 let escolher: () => Promise<void>
 let encerrar: () => Promise<void>
 let liberar: () => Promise<void>
+let estadoDoSinc: EstadoDaNuvem
 /** o que o controlador de acesso descobre quando os registros somem da nuvem */
 let conferirAcesso: () => Promise<void>
 let memoria: Map<string, string>
@@ -66,7 +67,7 @@ function criar(comServidor = true, aviso?: string): AppAberto {
     tudoNaNuvem: async () => tudoNaNuvem,
     voltarCopia: async (c) => anotar(`voltarCopia ${c}`),
     parar: async (o) => (o.liberar ? (anotar('liberar a vez'), liberar()) : undefined),
-    estado: () => SALVO,
+    estado: () => estadoDoSinc,
     salvoNaNuvem: () => salvoNaNuvem
   }
   return criarAppAberto({
@@ -105,6 +106,7 @@ beforeEach(() => {
   encerrar = async () => undefined
   liberar = async () => undefined
   conferirAcesso = async () => undefined
+  estadoDoSinc = SALVO
   memoria = new Map()
   sair = vi.fn(async () => true)
   avisos = {}
@@ -302,7 +304,7 @@ describe('com o app aberto', () => {
     naoGrava = ['texto do Bizu']
     doSinc.aoPerderAVez(VEZ, false)
     await assentar()
-    expect(passos).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'mostrar passou'])
+    expect(passos).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'mostrar passou', 'conferir acesso'])
     expect(tela()).toMatchObject({ t: { tela: 'passou', vez: VEZ, faltaEnviar: false, salvoEm: SALVO.salvoEm }, naoSalvos: ['texto do Bizu'] })
     passos = []
     await acoes().usarAqui()
@@ -560,12 +562,22 @@ describe('dados apagados', () => {
     expect(passos).not.toContain('conferir acesso')
   })
 
-  it('a vez passou para outro computador: não precisa conferir o acesso', async () => {
+  it('a vez passou para outro computador: mostra já, e confere o acesso, porque lá os dados podem ter sido apagados', async () => {
     await aberto()
+    conferirAcesso = () => new Promise(() => undefined)
     doSinc.aoPerderAVez(VEZ, false)
     await assentar()
-    expect(passos).not.toContain('conferir acesso')
+    expect(passos.slice(-2)).toEqual(['mostrar passou', 'conferir acesso'])
     expect(tela()).toMatchObject({ tela: 'nuvem', t: { tela: 'passou', vez: VEZ } })
+  })
+
+  it('recusado ao abrir, sem registros aqui: confere o acesso, e não fica dando voltas', async () => {
+    abertura = async () => ({ tipo: 'sem-registros' })
+    estadoDoSinc = { ...SALVO, fase: 'recusado' }
+    conferirAcesso = () => app.confirmado() // o controlador não achou nada de errado
+    await app.abrir()
+    await assentar()
+    expect(passos.filter((p) => p === 'conferir acesso')).toHaveLength(1)
   })
 
   it('o aviso de abertura aparece uma vez, e não volta ao reabrir', async () => {

@@ -6,6 +6,7 @@ import {
   horaDeConferir,
   loginDaMarca,
   type Consulta,
+  type CopiaDaqui,
   type LeituraDaMarca,
   type Marca,
   type UltimaConferencia
@@ -80,6 +81,7 @@ const chaveDoAcesso = (uid: string): string => `${uid}/acesso`
 /** O uid de quem pediu para apagar aqui, até terminar: separa a limpeza que parou no meio da que foi feita em outro aparelho. */
 const CHAVE_APAGANDO = 'delogocon/apagando'
 const NADA = 'Nada foi apagado.'
+const SAIU_NO_MEIO = 'Falta terminar de apagar os seus dados. Entre de novo com a mesma conta para terminar.'
 const SEM_SERVIDOR = 'Não consegui falar com o servidor. Confira a internet e tente de novo.'
 
 /** Por que a limpeza parou, para a tela 'falta-terminar'. */
@@ -103,6 +105,8 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
   let apagando: Promise<{ erro: string | null }> | null = null
   /** o servidor confirmou a marca pedida aqui, nesta página */
   let marcou = false
+  /** o pedido de marcar ainda pode chegar ao servidor: não ver a marca não prova que nada foi apagado */
+  let aCaminho = false
   /** apagar o login pede uma confirmação recente, e a janela do Google só abre num clique */
   let confirmarAntes = false
 
@@ -151,7 +155,8 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
       (marca) => ({ tipo: 'resposta', marca }),
       () => ({ tipo: 'sem-resposta' })
     )
-  const lerCopia = (uid: string) => copia.ler(uid).catch(() => ({ conhecida: null, temRegistros: false }))
+  /** null: não deu para ler, e então não se sabe o que há aqui */
+  const lerCopia = (uid: string): Promise<CopiaDaqui | null> => copia.ler(uid).catch(() => null)
 
   function assumir(p: Pessoa): void {
     pessoa = p
@@ -216,7 +221,7 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
     // o login mudou no meio: a resposta é de outra conta, e a vez de quem chegou já está na fila
     if (daNuvem?.uid !== p.uid) return
 
-    const daqui = await lerCopia(p.uid)
+    const lida = await lerCopia(p.uid)
     const pediuAqui = quemApagaAqui() === p.uid
     if (leitura.tipo === 'sem-resposta' && pediuAqui) {
       await fecharApp()
@@ -224,8 +229,14 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
       return
     }
     const logado = consulta.tipo !== 'sem-login'
-    const oQueFazer = decidirMarca(leitura, daqui, logado)
     const marca = leitura.tipo === 'resposta' ? leitura.marca : null
+    if (!lida && pediuAqui && !marcou && marca?.login === 'fica') {
+      await fecharApp()
+      mostrar({ tela: 'nao-sei', naoSalvos })
+      return
+    }
+    // sem ler a cópia, só se apaga o que foi pedido nesta página: pode haver registros feitos depois, ainda não enviados
+    const oQueFazer = decidirMarca(leitura, lida ?? { conhecida: marcou ? null : (marca?.em ?? null), temRegistros: marcou }, logado)
     let aviso: string | undefined
     if (marca && oQueFazer !== 'seguir') {
       if (!(await limpar(p, marca, logado))) return
@@ -241,6 +252,10 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
       }
       if (pediuAqui) aviso = 'Os seus registros foram apagados.'
       else if (oQueFazer === 'apagar-daqui') aviso = 'Os seus registros foram apagados em outro aparelho.'
+    } else if (pediuAqui && aCaminho) {
+      await fecharApp()
+      mostrar({ tela: 'nao-sei', naoSalvos })
+      return
     } else if (pediuAqui) {
       // o servidor respondeu, e a marca pedida não está lá
       guardarQuemApaga(null)
@@ -259,7 +274,9 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
       aberto = true
       naoSalvos = []
       if (!respondeu) quem = administrador ? 'admin' : 'comum'
-      await abrir({ ...p, administrador, marca: leitura.tipo === 'resposta' ? (marca?.em ?? null) : daqui.conhecida }, respondeu, aviso)
+      // sem ler a cópia, abre como quem não conhece marca nenhuma: se houver uma, o servidor recusa e nada antigo sobe
+      const conhecida = lida && (leitura.tipo === 'resposta' ? (marca?.em ?? null) : lida.conhecida)
+      await abrir({ ...p, administrador, marca: conhecida }, respondeu, aviso)
       return
     }
     if (decisao === 'entrar') return deixar(erro)
@@ -277,8 +294,9 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
     if (consulta.tipo !== 'resposta' || antes.tipo !== 'resposta') return { erro: `${mensagemDaConfirmacao('auth/network-request-failed', p.email)} ${NADA}` }
     guardarQuemApaga(p.uid)
     marcou = false
+    aCaminho = true
     try {
-      await nuvem.marcar(p.uid, loginDaMarca(consulta))
+      await nuvem.marcar(p.uid, loginDaMarca(consulta), () => (aCaminho = false))
       marcou = true
     } catch (e) {
       if (e instanceof ErroDaNuvem && e.codigo === 'recusado') {
@@ -307,11 +325,13 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
           // entrou enquanto isso: quem cuida é `conferir`
           if (pessoa?.uid === uid) return
           const daqui = await lerCopia(uid)
-          if (daqui.conhecida === marca.em) return
-          await copia.apagar(uid, marca.em)
-          const outro = quemApagaAqui() !== uid
-          if (!outro) guardarQuemApaga(null)
-          if (!pessoa && decidirMarca(leitura, daqui, false) === 'apagar-daqui') mostrar({ tela: 'apagado', em: marca.em, outro, email: null, naoSalvos })
+          if (!daqui || daqui.conhecida === marca.em) return
+          // com o login mantido, a data fica por aprender: é o que faz a próxima entrada limpar a nuvem, se a limpeza parou no meio
+          await copia.apagar(uid, marca.login === 'sai' ? marca.em : null)
+          if (pessoa || decidirMarca(leitura, daqui, false) !== 'apagar-daqui') return
+          // pedido aqui e ainda anotado: a limpeza não chegou ao fim, e só com o login dá para terminar
+          if (quemApagaAqui() === uid) mostrar({ tela: 'entrar', erro: SAIU_NO_MEIO, naoSalvos })
+          else mostrar({ tela: 'apagado', em: marca.em, outro: true, email: null, naoSalvos })
         })
       })
     )

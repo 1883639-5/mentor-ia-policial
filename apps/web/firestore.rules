@@ -93,10 +93,12 @@ service cloud.firestore {
       }
       allow get: if dona();
       allow create, update: if dona()
-        && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos', 'depois'])
+        && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos'])
         && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos'])
-        // aparelho que não sabe que os dados foram apagados não os traz de volta
-        && request.resource.data.get('depois', null) == (temMarca(uid) ? marca(uid).em : null);
+        // Aparelho que não sabe que os dados foram apagados não os traz de volta. A data vai na vez, que é trocada inteira:
+        // solta no documento, quem não a conhece a herdaria de quem recriou os registros. Soltar a vez não precisa dela
+        && ((resource != null && request.resource.data.vez == null)
+          || request.resource.data.vez.get('depois', null) == (temMarca(uid) ? marca(uid).em : null));
       allow delete: if eu(uid) && marcando(uid).em == request.time;
 
       // só grava parte quem está com a vez: um computador que a perdeu não estraga o envio do outro.

@@ -18,7 +18,7 @@ export type Registros = {
   ler(uid: string): Promise<RegistroNaNuvem | null>
   /**
    * Sempre toma; quem decide se pode é `vezLivre` ou o clique em "Usar aqui". Cria o documento se faltar.
-   * `depois`: a data da marca de dados apagados que este aparelho conhece (SPEC 6.29). Sem ela, o servidor recusa criar.
+   * `depois`: a data da marca de dados apagados que este aparelho conhece (SPEC 6.29). Sem ela, o servidor recusa.
    */
   tomarVez(uid: string, eu: Aparelho, depois: string | null): Promise<RegistroNaNuvem>
   /** Rejeita com PerdeuAVez. */

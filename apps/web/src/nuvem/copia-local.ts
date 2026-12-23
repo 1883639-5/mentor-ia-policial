@@ -8,10 +8,10 @@ export type CopiaLocal = {
   contas(): Promise<string[]>
   ler(uid: string): Promise<CopiaDaqui>
   /**
-   * Apaga tudo da conta (bancos, preferências, conferência e o tempo por registrar) e guarda `em` como a data conhecida.
+   * Apaga tudo da conta (bancos, preferências, conferência e o tempo por registrar) e guarda `em` como a data conhecida; com null, fica a que havia.
    * Assume a conta: outra aba, mesmo congelada, não grava mais por cima. Se parar no meio, a data não muda e a próxima vez apaga de novo.
    */
-  apagar(uid: string, em: string): Promise<void>
+  apagar(uid: string, em: string | null): Promise<void>
 }
 
 type Opcoes = {
@@ -45,7 +45,7 @@ export function criarCopiaLocal({ armazem, memoria }: Opcoes): CopiaLocal {
       await armazem.assumir(uid)
       await armazem.apagarConta(uid)
       for (const chave of naMemoria()) if (chave.startsWith(`${uid}/`)) memoria.removeItem(chave)
-      await armazem.gravar(chaveDaMarca(uid), new TextEncoder().encode(em))
+      if (em !== null) await armazem.gravar(chaveDaMarca(uid), new TextEncoder().encode(em))
     }
   }
 }

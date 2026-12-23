@@ -950,6 +950,11 @@ try {
     await bateria(velho.page, 21)
     await salvar(velho.page)
     await velho.page.close()
+    // e outro que fica aberto o tempo todo
+    const aberta = (await novoNavegador()).page
+    await entrarComo(aberta, 'Ana Exemplo')
+    await abrirAqui(aberta)
+    afirmar((await baterias(aberta)).split(',').includes('21'), 'a bateria não chegou ao navegador aberto')
 
     await ana.reload()
     await abrirAqui(ana)
@@ -970,6 +975,14 @@ try {
     await menu(ana, 'Administração')
     await acaoDaAna('Pessoas')
     await grupo('Bloqueadas', 1)
+
+    const naNuvem = JSON.stringify((await registroNaNuvem(await uidDe(ana))).fields.concursos)
+    await aba(aberta, 'visible')
+    // o app antigo fecha, a cópia dele some, e só então ele volta a perguntar
+    await titulo(aberta, 'O DelogoCon está aberto em outro aparelho')
+    await abrirAqui(aberta)
+    afirmar(JSON.stringify((await registroNaNuvem(await uidDe(ana))).fields.concursos) === naNuvem, 'o navegador aberto mexeu nos registros da nuvem')
+    afirmar((await baterias(aberta)) === '17', `o navegador aberto trouxe de volta o que foi apagado: ${await baterias(aberta)}`)
 
     const volta = await velho.contexto.newPage()
     vigiar(volta)

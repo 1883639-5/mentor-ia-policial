@@ -862,6 +862,24 @@ describe('dados apagados em outro aparelho', () => {
     expect(nuvem.registro()!.vez).toMatchObject({ aparelho: 'casa' })
   })
 
+  it('já recriados pelo outro aparelho, "Usar aqui" não devolve os antigos', async () => {
+    await jaNaNuvem('antigo')
+    const casa = computador()
+    await casa.abrir()
+    nuvem.apagarTudo(EM)
+    const note = computador(NOTE, MIGRACAO, EM)
+    note.por('vazio')
+    await note.abrir()
+    await casa.s.conferir()
+    expect(casa.aoPerderAVez).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ aparelho: 'note' }), false)
+    await casa.s.preparar({ comServidor: true, tomar: true })
+    expect(casa.s.estado().fase).toBe('recusado')
+    casa.s.comecar('pf')
+    await casa.s.enviarTudo()
+    expect(nuvem.registro()!.vez).toMatchObject({ aparelho: 'note' })
+    expect(nuvem.conteudo()).not.toBe('antigo')
+  })
+
   it('com a vez aqui e o registro sumido da nuvem, conferir perde a vez em vez de criar outro', async () => {
     await jaNaNuvem('um')
     const casa = computador()

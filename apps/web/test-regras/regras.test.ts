@@ -366,22 +366,33 @@ describe('apagar os próprios dados', () => {
     }
   })
 
+  const vezDe = (aparelho: string, depois?: unknown) => ({ aparelho, nome: 'Chrome no Windows', desde: serverTimestamp(), vistoEm: serverTimestamp(), ...(depois !== undefined && { depois }) })
   it('depois da marca, só cria registros quem conhece a data dela', async () => {
     await assertSucceeds(lote('ana', 'fica'))
     await assertFails(gravar(como('ana'), 'registros/ana', registro()))
-    await assertFails(gravar(como('ana'), 'registros/ana', { ...registro(), depois: Timestamp.fromMillis(0) }))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro(null)))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', Timestamp.fromMillis(0)))))
     const depois = await emDaMarca('ana')
-    await assertSucceeds(gravar(como('ana'), 'registros/ana', { ...registro(), depois }))
+    await assertSucceeds(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', depois))))
     await assertSucceeds(mudar(como('ana'), 'registros/ana', { ultimo: 'prf' }))
     await assertSucceeds(gravar(como('ana'), 'registros/ana/partes/pf-agente-a-0', parte()))
+  })
+  it('com os registros já recriados, um aparelho que não conhece a data não toma a vez', async () => {
+    await assertSucceeds(lote('ana', 'fica'))
+    const depois = await emDaMarca('ana')
+    await assertSucceeds(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', depois))))
+    for (const vez of [vezDe('note'), vezDe('note', Timestamp.fromMillis(0))]) await assertFails(mudar(como('ana'), 'registros/ana', { vez }))
+    await assertSucceeds(mudar(como('ana'), 'registros/ana', { vez: null })) // liberada, também não serve a quem não conhece
+    await assertFails(mudar(como('ana'), 'registros/ana', { vez: vezDe('note') }))
+    await assertSucceeds(mudar(como('ana'), 'registros/ana', { vez: vezDe('note', depois) }))
   })
   it('apagou de novo: a data antiga deixa de servir', async () => {
     await assertSucceeds(lote('ana', 'fica'))
     const antiga = await emDaMarca('ana')
     await assertSucceeds(lote('ana', 'fica'))
-    await assertFails(gravar(como('ana'), 'registros/ana', { ...registro(), depois: antiga }))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', antiga))))
   })
-  it('sem marca, `depois` é recusado', () => assertFails(gravar(como('lia'), 'registros/lia', { ...registro(), depois: Timestamp.now() })))
+  it('sem marca, `depois` é recusado', () => assertFails(gravar(como('lia'), 'registros/lia', registro(vezDe('casa', Timestamp.now())))))
   it('envio a caminho não grava parte depois da marca', async () => {
     await semRegras('registros/ana', registro())
     await assertSucceeds(lote('ana', 'fica'))

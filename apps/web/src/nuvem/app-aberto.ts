@@ -108,6 +108,13 @@ export function criarAppAberto({
     return ++passagem
   }
 
+  const conferir = (): Promise<void> => conferirAcesso().catch((e: unknown) => console.error(e))
+  /** A nuvem passou a recusar: bloqueio, cadastro removido ou dados apagados em outro aparelho. O controlador descobre qual, sem esperar a hora de conferir. */
+  function acompanharFase(fase: EstadoDaNuvem['fase']): void {
+    if (fase === 'recusado' && faseAnterior !== 'recusado') void conferir()
+    faseAnterior = fase
+  }
+
   const ponte = criarPonte({
     ler: () => sincronizador.estado(),
     aoMudar(fn) {
@@ -127,9 +134,7 @@ export function criarAppAberto({
     worker: ponte,
     aoMudar(e) {
       for (const fn of [...ouvintes]) fn(e)
-      // bloqueio, cadastro removido ou dados apagados em outro aparelho: o controlador descobre qual, sem esperar a hora de conferir
-      if (e.fase === 'recusado' && faseAnterior !== 'recusado') void conferirAcesso().catch((erro: unknown) => console.error(erro))
-      faseAnterior = e.fase
+      acompanharFase(e.fase)
     },
     aoPerderAVez: (vez, falta) =>
       void (async () => {
@@ -141,8 +146,11 @@ export function criarAppAberto({
           (locais) => Object.values(locais).some((e) => e.sujo),
           () => falta
         )
-        if (!vez) await conferirAcesso().catch((e: unknown) => console.error(e))
-        if (vale(n)) pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
+        if (!vez) await conferir()
+        if (!vale(n)) return
+        pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
+        // o outro aparelho pode ter apagado os dados antes de tomar a vez
+        if (vez) void conferir()
       })(),
     aoReabrir: () => void reabrir()
   })
@@ -206,7 +214,10 @@ export function criarAppAberto({
       const abertura = await sincronizador.preparar({ comServidor: servidor, tomar })
       clearTimeout(buscando)
       if (!vale(n)) return
-      if (abertura.tipo !== 'abrir') return pagina(telaDe(abertura))
+      if (abertura.tipo !== 'abrir') {
+        pagina(telaDe(abertura))
+        return acompanharFase(sincronizador.estado().fase)
+      }
 
       bancoAberto = true
       const inicial = await ponte.iniciar()

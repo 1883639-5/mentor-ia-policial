@@ -909,9 +909,9 @@ Cada pessoa apaga os próprios registros e a própria conta em **Configurações
 | Bloqueada | Apaga | **Fica** | **Fica** |
 | Administrador | Apaga | Não tem | **Fica** |
 
-- **A marca:** `apagados/<uid>`, com a hora do servidor (`em`) e se o login saiu (`login`: `sai` ou `fica`). Sem nome, e-mail nem registro. Lê-se sem login, só por quem sabe o identificador. Havendo marca, o servidor só aceita registros de quem conhece a data dela.
+- **A marca:** `apagados/<uid>`, com a hora do servidor (`em`) e se o login saiu (`login`: `sai` ou `fica`). Sem nome, e-mail nem registro. Lê-se sem login, só por quem sabe o identificador. Havendo marca, só toma a vez de gravar quem conhece a data dela, mesmo que outro aparelho já tenha recriado os registros.
 - **A ordem:** digitar APAGAR e confirmar a conta no Google; num lote só, gravar a marca e apagar o registro principal e o cadastro; fechar o app; apagar as partes na nuvem, a cópia deste aparelho (inclusive o tempo do cronômetro por registrar) e, por fim, o login.
-- "Seus dados foram apagados" só aparece com tudo confirmado. Parou no meio: **Falta terminar de apagar**, e o app termina ao reabrir. Sem resposta do servidor, o app confere a marca antes de dizer se apagou.
+- "Seus dados foram apagados" só aparece com tudo confirmado. Parou no meio: **Falta terminar de apagar**, e o app termina ao reabrir. Sem resposta do servidor, o app confere a marca antes de dizer se apagou, e não diz que nada foi apagado enquanto o pedido puder chegar. Quem sai da conta com a limpeza no meio lê, em **Entrar**, que falta terminar.
 - **Outros aparelhos:** ao abrir com internet, e com o app aberto em até 3 minutos ou ao voltar para a aba, apagam a cópia deles.
 - Falha de rede nunca é tratada como marca, nem como falta dela.
 - **Limites:** aparelho que nunca mais abrir o app com internet continua com a cópia. O Firebase guarda registros técnicos do login por até 180 dias.
@@ -973,7 +973,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `pessoas/<uid>` | `nome`, `email`, `situacao` (pendente/liberada/bloqueada), `pedidoEm`, `decididoEm` | A própria pessoa e o administrador | A pessoa só cria o próprio, como pendente, e o apaga ao apagar os dados (6.29), se não estiver bloqueada; o administrador muda a situação e apaga |
 | `administradores/<uid>` | nenhum | A própria pessoa | Ninguém pelo app (criado à mão no console) |
 | `dossies/<concurso>` | `arquivo` (texto do dossiê, até 900 KB), `publicadoEm` | Liberadas e administrador | Administrador |
-| `registros/<uid>` | `vez` (qual computador grava e o último sinal), `ultimo` (o último envio), `concursos` (por concurso: a versão atual e a cópia guardada, cada uma com o conjunto, o tamanho e a conferência), `depois` (só havendo marca: a data dela) | A própria pessoa, liberada ou administrador | A própria pessoa |
+| `registros/<uid>` | `vez` (qual computador grava, o último sinal e, só havendo marca, `depois`: a data dela), `ultimo` (o último envio), `concursos` (por concurso: a versão atual e a cópia guardada, cada uma com o conjunto, o tamanho e a conferência) | A própria pessoa, liberada ou administrador | A própria pessoa |
 | `registros/<uid>/partes/<concurso>-<a\|b\|c>-<n>` | `dados` (pedaço do banco comprimido, até 921.600 bytes), `aparelho` | A própria pessoa | A própria pessoa, só o computador que está com a vez, e só no conjunto que não é o da cópia atual nem o da guardada |
 | `apagados/<uid>` | `em` (hora do servidor), `login` (`sai` ou `fica`) (6.29) | Quem sabe o identificador, mesmo sem login; listar é proibido | A própria pessoa; ninguém apaga |
 

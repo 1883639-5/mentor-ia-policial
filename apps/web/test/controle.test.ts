@@ -33,7 +33,10 @@ let marcas: Record<string, Marca | 'fora'>
 /** os bancos de cada um neste navegador */
 let daqui: Record<string, CopiaDaqui>
 /** o que cada passo de apagar faz de diferente: rejeitar, ou mudar o servidor antes */
-let ao: Partial<Record<'confirmarConta' | 'marcar' | 'limparPartes' | 'copia.apagar' | 'apagarLogin', () => void>>
+let ao: Partial<Record<'confirmarConta' | 'marcar' | 'limparPartes' | 'copia.ler' | 'copia.apagar' | 'apagarLogin', () => void>>
+/** o pedido de marcar passou do prazo e ainda está a caminho; chamar é ele terminar */
+let aCaminho: (() => void) | null
+let prender: boolean
 /** com que marca e com que aviso o app abriu */
 let aberturas: { marca: string | null; aviso?: string }[]
 let controle: Controle
@@ -55,6 +58,8 @@ beforeEach(() => {
   marcas = {}
   daqui = {}
   ao = {}
+  aCaminho = null
+  prender = false
   aberturas = []
   aoEntrar = async () => bruno
   aoPedir = async (p) => void (servidor[p.uid] = resposta('pendente'))
@@ -96,7 +101,9 @@ beforeEach(() => {
       return m
     },
     confirmarConta: async () => passo('confirmarConta'),
-    marcar: async (uid: string, login: Marca['login']) => {
+    marcar: async (uid: string, login: Marca['login'], aoAssentar: () => void) => {
+      if (prender) aCaminho = aoAssentar
+      else aoAssentar()
       passo('marcar', `marcar ${login}`)
       marcas[uid] = { em: relogio, login }
       if (login === 'sai') servidor[uid] = resposta(null)
@@ -115,10 +122,10 @@ beforeEach(() => {
     concursos: ['pf-agente', 'prf'],
     copia: {
       contas: async () => Object.keys(daqui).filter((uid) => daqui[uid]!.temRegistros),
-      ler: async (uid) => daqui[uid] ?? { conhecida: null, temRegistros: false },
+      ler: async (uid) => (ao['copia.ler']?.(), daqui[uid] ?? { conhecida: null, temRegistros: false }),
       apagar: async (uid, em) => {
         passo('copia.apagar', `copia.apagar ${uid}`)
-        daqui[uid] = { conhecida: em, temRegistros: false }
+        daqui[uid] = { conhecida: em ?? daqui[uid]?.conhecida ?? null, temRegistros: false }
         for (const k of [...guardado.keys()]) if (k.startsWith(`${uid}/`)) guardado.delete(k)
       }
     },
@@ -568,6 +575,22 @@ describe('apagar os próprios dados', () => {
       expect([...guardado.keys()]).toEqual(['uid-bruno/acesso'])
     })
 
+    it('com o pedido ainda a caminho, não ver a marca não prova nada: continua sem saber', async () => {
+      await aberto()
+      prender = true
+      ao.marcar = semRede
+      await controle.apagar()
+      await controle.conferirDeNovo()
+      expect(tela()).toMatchObject({ tela: 'nao-sei' })
+      expect(aberturas).toHaveLength(1)
+      nuncaDisse('ada foi apagado')
+
+      marcas[bruno.uid] = { em: INICIO, login: 'sai' }
+      aCaminho!()
+      await controle.conferirDeNovo()
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
     it('fechou a página e abriu sem internet: continua sem saber, e não abre os registros', async () => {
       await aberto()
       ao.marcar = semRede
@@ -641,6 +664,36 @@ describe('apagar os próprios dados', () => {
       expect(tela()).toMatchObject({ tela: 'falta-terminar', erro: expect.stringContaining('deste navegador') })
       expect(aberturas).toEqual([])
     })
+  })
+
+  describe('saiu da conta com a limpeza no meio', () => {
+    const CONTINUA = 'Falta terminar de apagar os seus dados. Entre de novo com a mesma conta para terminar.'
+    it.each(['fica', 'sai'] as const)('login %s: apaga a cópia, não diz que terminou, e entrar de novo termina', async (login) => {
+      marcas[bruno.uid] = { em: ONTEM, login }
+      servidor[bruno.uid] = { ...resposta(login === 'fica' ? 'bloqueada' : null), decididoEm: '2026-12-01T12:00:00.000Z' } as Consulta
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      guardado.set('delogocon/apagando', bruno.uid)
+      await controle.comecar()
+      expect(passos).toContain('copia.apagar uid-bruno')
+      expect(tela()).toEqual({ tela: 'entrar', erro: CONTINUA, naoSalvos: [] })
+      nuncaDisse('"apagado"')
+
+      await controle.entrar()
+      expect(passos).toContain('limparPartes')
+      expect(tela()).toMatchObject(login === 'fica' ? { tela: 'bloqueado', apagadoEm: ONTEM } : { tela: 'apagado', outro: false })
+      expect(guardado.has('delogocon/apagando')).toBe(false)
+    })
+  })
+
+  it('não conseguiu ler a cópia daqui: não apaga nada, e abre sem a data, que o servidor recusa se fizer falta', async () => {
+    marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+    daqui[bruno.uid] = { conhecida: ONTEM, temRegistros: true }
+    ao['copia.ler'] = () => {
+      throw new Error('banco ocupado')
+    }
+    await aberto()
+    expect(daqui[bruno.uid]).toEqual({ conhecida: ONTEM, temRegistros: true })
+    expect(aberturas).toEqual([{ marca: null }])
   })
 
   describe('apagado em outro aparelho', () => {

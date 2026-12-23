@@ -92,6 +92,14 @@ it('Sair preserva a data conhecida: os registros feitos depois não são tomados
   expect(await copia.ler(BRUNO)).toEqual({ conhecida: T1, temRegistros: false })
 })
 
+it('sem data para aprender, apaga e mantém a que conhecia', async () => {
+  await copia.apagar(BRUNO, T1)
+  await armazem.assumir(BRUNO)
+  await armazem.gravar(`${BRUNO}/pf-agente`, bytes)
+  await copia.apagar(BRUNO, null)
+  expect(await copia.ler(BRUNO)).toEqual({ conhecida: T1, temRegistros: false })
+})
+
 it('se apagar falhar, rejeita e a data conhecida não muda', async () => {
   await copia.apagar(BRUNO, T1)
   await armazem.assumir(BRUNO)

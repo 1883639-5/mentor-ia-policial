@@ -68,11 +68,11 @@ const codigoDe = (e: unknown): string => (e as { code?: string } | null)?.code ?
 const iso = (t: Timestamp): string => t.toDate().toISOString()
 
 /** Como a vez e as cópias ficam no Firestore: as horas dadas pelo servidor são Timestamp; o resto é igual. */
-type VezGuardada = Omit<Vez, 'desde' | 'vistoEm'> & { desde: Timestamp; vistoEm: Timestamp }
+type VezGuardada = Omit<Vez, 'desde' | 'vistoEm'> & { desde: Timestamp; vistoEm: Timestamp; /** só para a regra do servidor (SPEC 6.29) */ depois?: Timestamp }
 type CopiaGuardada = Omit<CopiaNaNuvem, 'salvoEm'> & { salvoEm: Timestamp }
 type ConcursoGuardado = { atual: CopiaGuardada; guardada: CopiaGuardada | null; guardadaEm: string | null }
 
-const lerVez = (v: VezGuardada | null): Vez | null => v && { ...v, desde: iso(v.desde), vistoEm: iso(v.vistoEm) }
+const lerVez = (v: VezGuardada | null): Vez | null => v && { aparelho: v.aparelho, nome: v.nome, desde: iso(v.desde), vistoEm: iso(v.vistoEm) }
 const lerCopiaGuardada = (c: CopiaGuardada): CopiaNaNuvem => ({ ...c, salvoEm: iso(c.salvoEm) })
 const lerConcurso = (c: ConcursoGuardado): ConcursoNaNuvem => ({ ...c, atual: lerCopiaGuardada(c.atual), guardada: c.guardada && lerCopiaGuardada(c.guardada) })
 /** Cópia que acabou de subir chega sem hora: quem dá é o servidor. */
@@ -205,9 +205,9 @@ export async function nuvemDoFirebase(
         const d = await t.get(principal(uid))
         const antes: RegistroNaNuvem = d.exists() ? lerRegistro(d.data()) : { vez: null, ultimo: '', concursos: {} }
         const desde = d.exists() && antes.vez?.aparelho === id ? (d.data().vez as VezGuardada).desde : null
-        const vez = { aparelho: id, nome, desde: desde ?? serverTimestamp(), vistoEm: serverTimestamp() }
+        const vez = { aparelho: id, nome, desde: desde ?? serverTimestamp(), vistoEm: serverTimestamp(), ...(depois && { depois: Timestamp.fromDate(new Date(depois)) }) }
         if (d.exists()) t.update(principal(uid), { vez })
-        else t.set(principal(uid), { ...antes, vez, ...(depois && { depois: Timestamp.fromDate(new Date(depois)) }) })
+        else t.set(principal(uid), { ...antes, vez })
         // a hora do servidor só se sabe depois de gravar; ninguém decide por ela neste computador
         const agora = new Date().toISOString()
         return { ...antes, vez: { aparelho: id, nome, desde: desde ? iso(desde) : agora, vistoEm: agora } }
@@ -483,13 +483,19 @@ export async function nuvemDoFirebase(
       }
     },
 
-    async marcar(uid, login) {
+    async marcar(uid, login, aoAssentar) {
+      let saiu = false
       await gravar(() => {
+        saiu = true
         const lote = writeBatch(banco)
         lote.set(doc(banco, 'apagados', uid), { em: serverTimestamp(), login })
         lote.delete(principal(uid))
         if (login === 'sai') lote.delete(cadastro(uid))
-        return lote.commit()
+        return lote.commit().finally(aoAssentar)
+      }).catch((e: unknown) => {
+        // desistiu na espera: não sai mais
+        if (!saiu) aoAssentar?.()
+        throw e
       })
     },
 
