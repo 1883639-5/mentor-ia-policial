@@ -1,5 +1,5 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { TIPOS_CRONOMETRO, type TipoSessao } from '@pf/core-engine'
+import { TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type TipoSessao } from '@pf/core-engine'
 import type { Cronometro } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
 
@@ -85,4 +85,34 @@ export function espacoLigaRelogio(alvo: { tagName: string; type?: string; checke
   if (janelaAberta) return false
   if (alvo.tagName === 'INPUT') return alvo.type === 'radio' && alvo.checked === true
   return !['SELECT', 'TEXTAREA', 'BUTTON'].includes(alvo.tagName)
+}
+
+const plural = (n: number, um: string): string => `${n} ${um}${n === 1 ? '' : 's'}`
+
+/** "1 hora, 1 minuto e 1 segundo", para quem ouve a tela. */
+export function tempoFalado(seg: number): string {
+  const partes = [
+    [Math.floor(seg / 3600), 'hora'],
+    [Math.floor((seg % 3600) / 60), 'minuto'],
+    [seg % 60, 'segundo']
+  ] as const
+  const ditas = partes.filter(([n]) => n > 0).map(([n, nome]) => plural(n, nome))
+  if (ditas.length === 0) return '0 segundos'
+  const ultima = ditas.pop()!
+  return ditas.length ? `${ditas.join(', ')} e ${ultima}` : ultima
+}
+
+export function rotuloDoMostrador(l: LeituraCronometro, modo: ModoCronometro): string {
+  if (l.situacao === 'encerrado') return 'Tempo encerrado'
+  if (l.situacao === 'esperando') return 'Descanso encerrado'
+  if (l.situacao === 'descansando') return `Descanso, faltam ${tempoFalado(l.mostradorSeg)}`
+  return modo === 'livre' ? tempoFalado(l.mostradorSeg) : `Faltam ${tempoFalado(l.mostradorSeg)}`
+}
+
+/** Os grupos de algarismos: [mm, ss], com a hora na frente quando existe. */
+export function partesDoRelogio(seg: number): string[] {
+  const dois = (n: number): string => String(n).padStart(2, '0')
+  const horasCheias = Math.floor(seg / 3600)
+  const resto = [dois(Math.floor((seg % 3600) / 60)), dois(seg % 60)]
+  return horasCheias ? [String(horasCheias), ...resto] : resto
 }

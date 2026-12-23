@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { acionar, diaDeEstudo, lerCronometro, pausarEstudo, TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { recursos } from '../recursos'
+import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
@@ -13,9 +14,6 @@ import { Botao, Cartao, Kbd, campoBase, cx, lerInteiro } from '../componentes/ui
 import { useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
 import { registrosDoDia } from '../sessoes'
-
-const RAIO = 136
-const CIRC = 2 * Math.PI * RAIO
 
 export function Foco() {
   const { crono, setCrono, prefCrono, setPrefCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
@@ -37,9 +35,9 @@ export function Foco() {
     if (!crono.disciplinaId && disciplinas[0]) setCrono((c) => ({ ...c, disciplinaId: disciplinas[0]!.id }))
   }, [crono.disciplinaId, disciplinas, setCrono])
 
-  const seg = lerCronometro(crono, agora).estudadoMs / 1000
+  const leitura = lerCronometro(crono, agora)
+  const seg = leitura.estudadoMs / 1000
   const alvo = (crono.alvoMin ?? 0) * 60
-  const fracao = alvo ? Math.min(1, seg / alvo) : 0
   const passou = alvo > 0 && seg > alvo
   const disciplina = disciplinas.find((d) => d.id === crono.disciplinaId)
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === crono.disciplinaId)
@@ -135,30 +133,11 @@ export function Foco() {
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
 
-        <div className="relative h-[300px] w-[300px] toque:aspect-square toque:h-auto toque:w-full toque:max-w-[300px]">
-          <svg className="toque:h-auto toque:w-full" width="300" height="300" viewBox="0 0 300 300" role="img" aria-label={`${relogio(seg)} de ${relogio(alvo)}`}>
-            <circle cx="150" cy="150" r={RAIO} fill="none" className="stroke-bd" strokeWidth="10" />
-            <circle
-              cx="150"
-              cy="150"
-              r={RAIO}
-              fill="none"
-              className={passou ? 'stroke-ok' : 'stroke-gold'}
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeDasharray={CIRC}
-              strokeDashoffset={CIRC * (1 - fracao)}
-              transform="rotate(-90 150 150)"
-              style={{ transition: 'stroke-dashoffset 250ms linear' }}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1">
-            <span className="num text-[64px] font-bold tracking-[-2px]">{relogio(seg)}</span>
-            <span className={cx('num text-[13px] font-medium', passou ? 'text-ok-tx' : 'text-mu')}>
-              {passou ? `alvo cumprido · +${relogio(seg - alvo)}` : `de ${relogio(alvo)} · faltam ${relogio(alvo - seg)}`}
-            </span>
-          </div>
-        </div>
+        <MostradorDoCronometro mostrador={prefCrono.mostrador} leitura={leitura} modo={crono.modo} />
+        <p className={cx('num m-0 text-center text-[13px] font-medium', passou ? 'text-ok-tx' : 'text-mu')}>
+          {passou ? `alvo cumprido · +${relogio(seg - alvo)}` : `de ${relogio(alvo)} · faltam ${relogio(alvo - seg)}`}
+        </p>
+        <SeletorMostrador valor={prefCrono.mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
 
         <div className="flex flex-wrap justify-center gap-2.5 celular:w-full celular:flex-col">
           {comecou && (
