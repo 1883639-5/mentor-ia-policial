@@ -1,5 +1,5 @@
 // SPEC 4.2 / 6.11 / 4.14 — Briefing: recado do mentor, blocos do dia com as divisas, desafio e panorama.
-import { MENTORES, REGRAS_REFORCO, estadoReforco, falaDoDia, falaReforcoVencendo, regrasDoReforco, textoPrazo, type Fala, type NivelMentor } from '@pf/core-engine'
+import { MENTORES, REGRAS_REFORCO, agoraOuProximo, estadoReforco, falaDoDia, falaReforcoVencendo, regrasDoReforco, textoPrazo, type Fala, type Horario, type NivelMentor } from '@pf/core-engine'
 import { BookOpen, Check, ChevronRight, ClipboardCheck, LifeBuoy, Map as Mapa, Pencil, Play, Repeat, Scale, Shield, Timer, Undo2, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Briefing2, ItemSemana, MudancaNivel, ResumoBriefing, ResumoMentor } from '../../../shared/canais'
@@ -16,6 +16,8 @@ import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas, fra
 import { registrosDoDia } from '../sessoes'
 import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
 import { abrirDoCard } from '../cronometro'
+import { faixaTexto, fraseDoAgora, horaTexto, situacaoDaHora } from '../horarios'
+import { useMinuto } from '../minuto'
 
 const nomeDoBloco = (b: ItemSemana): string => b.topico ?? b.disciplina ?? rotuloItem(b)
 
@@ -43,8 +45,14 @@ function recadoDoDia(r: ResumoBriefing): string {
 
 const ICONE_DO_TIPO: Record<string, LucideIcon> = { teoria: BookOpen, revisao: Repeat, mapeamento: Mapa, lei_seca: Scale, questoes: ClipboardCheck, teste: Timer, sos: LifeBuoy, livre: Pencil }
 
-function LinhaBloco({ b, feito, agora, marcar }: { b: ItemSemana; feito: boolean; agora: string; marcar(concluido: boolean): void }) {
+/** 6.31: a hora de um bloco na lista de Hoje; `aviso`: passou da hora ou não coube. */
+type Hora = { horario: Horario | null; situacao: string; aviso: boolean }
+
+function LinhaBloco({ b, feito, agora, marcar, hora, abrir }: { b: ItemSemana; feito: boolean; agora: string; marcar(concluido: boolean): void; hora: Hora | null; abrir(): void }) {
+  const celular = useFormato() === 'celular'
   const reforco = b.kind === 'reinforcement'
+  // o aprofundamento não se marca como feito: abre o card, onde se escolhe a disciplina
+  const vago = b.kind === 'deepening'
   const Icone = reforco ? Shield : (ICONE_DO_TIPO[b.activityType ?? 'livre'] ?? Pencil)
   const urgente = !feito && reforco && b.expiresAt && estadoReforco(b.expiresAt, agora).expirando
   const nota = reforco ? (feito ? 'feito no prazo' : b.expiresAt ? textoPrazo(b.expiresAt, agora) : null) : b.topico ? b.disciplina : null
@@ -52,11 +60,15 @@ function LinhaBloco({ b, feito, agora, marcar }: { b: ItemSemana; feito: boolean
   const desfazivel = feito && b.concluidoMin === null
   return (
     <li className="flex items-center gap-4 border-t border-bd py-3 celular:gap-2.5">
-      <Icone size={22} strokeWidth={1.6} aria-hidden className={cx('flex-none', reforco && !feito ? 'text-al-tx' : 'text-mu')} />
+      {hora ? (
+        <span className={cx('num w-[96px] flex-none text-sm font-bold celular:w-11', feito && 'text-mu')}>{hora.horario ? (celular ? horaTexto(hora.horario.ini) : faixaTexto(hora.horario)) : '—'}</span>
+      ) : (
+        <Icone size={22} strokeWidth={1.6} aria-hidden className={cx('flex-none', reforco && !feito ? 'text-al-tx' : 'text-mu')} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         <span className={cx('text-base font-semibold', feito && 'text-mu line-through decoration-1')}>{nomeDoBloco(b)}</span>
         <span className="text-[13px] text-mu">
-          {rotuloItem(b)}
+          {vago ? 'Opcional, você escolhe a disciplina' : rotuloItem(b)}
           {nota && (
             <>
               , <span className={cx(urgente && 'text-al-tx')}>{nota}</span>
@@ -65,8 +77,16 @@ function LinhaBloco({ b, feito, agora, marcar }: { b: ItemSemana; feito: boolean
           {b.extra && ', tempo do mentor'}
         </span>
       </div>
-      <span className={cx('num text-sm font-bold', feito && 'text-mu line-through decoration-1')}>{b.duracaoMin} min</span>
-      {feito && !desfazivel ? (
+      {hora ? (
+        <span className={cx('num text-right text-[12.5px] celular:w-[76px] celular:flex-none', hora.aviso ? 'font-semibold text-gold-tx' : 'text-mu')}>{hora.situacao}</span>
+      ) : (
+        <span className={cx('num text-sm font-bold', feito && 'text-mu line-through decoration-1')}>{b.duracaoMin} min</span>
+      )}
+      {vago ? (
+        <button type="button" aria-label="Abrir o aprofundamento" onClick={abrir} className="flex size-10 flex-none cursor-pointer items-center justify-center rounded border border-bd2 bg-transparent text-mu hover:bg-hv hover:text-tx">
+          <ChevronRight size={17} aria-hidden />
+        </button>
+      ) : feito && !desfazivel ? (
         <span role="img" aria-label="Feito" className="flex size-10 flex-none items-center justify-center text-gold-tx">
           <Check size={17} strokeWidth={2.2} aria-hidden />
         </span>
@@ -110,7 +130,21 @@ export function Briefing() {
   const toque = formato !== 'computador'
   const celular = formato === 'celular'
   const [motor, setMotor] = useState<Briefing2 | null>(null)
-  const lerMotor = useCallback(() => pf('briefingMotor').then(setMotor).catch((e: Error) => avisar('erro', e.message)), [avisar])
+  /** 6.31: quando cada bloco feito hoje foi estudado; o calendário é quem sabe */
+  const [estudados, setEstudados] = useState(new Map<string, Horario>())
+  const lerMotor = useCallback(
+    () =>
+      pf('briefingMotor')
+        .then(async (m) => {
+          const comHora = [...m.blocosHoje, ...m.feitosHoje].some((b) => b.horario !== undefined)
+          const hoje = comHora ? (await pf('calendarioLer', hojeISO(), hojeISO())).dias[0] : undefined
+          setEstudados(new Map(hoje?.entradas.flatMap((e) => (e.itemId && e.estudado ? [[e.itemId, e.estudado] as const] : []))))
+          setMotor(m)
+        })
+        .catch((e: Error) => avisar('erro', e.message)),
+    [avisar]
+  )
+  const minuto = useMinuto()
   useEffect(() => void lerMotor(), [lerMotor, versaoMotor])
   const [mentor, setMentor] = useState<ResumoMentor | null>(null)
   useEffect(() => {
@@ -125,14 +159,29 @@ export function Briefing() {
       .catch(() => undefined)
   }, [versaoMotor])
   const agora = new Date().toISOString()
-  const [revisaoAberta, setRevisaoAberta] = useState<string | null>(null)
+  /** o card na janela: uma revisão marcada ou o aprofundamento */
+  const [cardAberto, setCardAberto] = useState<string | null>(null)
 
-  /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia. */
+  // 6.31: com horários fixos, a lista segue a hora e o quadro diz o bloco de agora ou o próximo
+  const doDia = [...(motor?.feitosHoje ?? []).map((b) => ({ b, feito: true })), ...(motor?.blocosHoje ?? []).map((b) => ({ b, feito: false }))]
+  const comHorarios = doDia.some((x) => x.b.horario !== undefined)
+  if (comHorarios) doDia.sort((x, y) => (x.b.horario?.ini ?? Infinity) - (y.b.horario?.ini ?? Infinity) || 0)
+  const noRelogio = doDia
+    // o aprofundamento é opcional: passada a hora dele, não conta como bloco que falta
+    .filter((x) => x.b.kind !== 'deepening' || (x.b.horario && x.b.horario.fim > minuto))
+    .map((x) => ({ b: x.b, nome: x.b.disciplina ?? rotuloItem(x.b), horario: x.b.horario ?? null, feito: x.feito }))
+  const doAgora = comHorarios ? agoraOuProximo(noRelogio, minuto) : null
+  const quadro = fraseDoAgora(doAgora)
+  const alvo = !comHorarios ? motor?.blocosHoje.find((b) => b.disciplinaId) : doAgora && doAgora.tipo !== 'acabou' ? doAgora.bloco.b : noRelogio.find((x) => !x.feito)?.b
+
+  /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia ou, com hora marcada, do de agora. */
   const iniciar = useCallback(() => {
-    const primeiro = motor?.blocosHoje.find((b) => b.disciplinaId)
-    if (primeiro?.disciplinaId && !crono.iniciadaEm) setCrono((c) => abrirDoCard(c, { ...primeiro, disciplinaId: primeiro.disciplinaId! }, primeiro.duracaoMin - (primeiro.concluidoMin ?? 0), prefCrono))
+    if (alvo && !crono.iniciadaEm) {
+      if (!alvo.disciplinaId) return setCardAberto(alvo.id)
+      setCrono((c) => abrirDoCard(c, { ...alvo, disciplinaId: alvo.disciplinaId! }, alvo.duracaoMin - (alvo.concluidoMin ?? 0), prefCrono))
+    }
     navegar('foco')
-  }, [motor, crono.iniciadaEm, setCrono, prefCrono, navegar])
+  }, [alvo, crono.iniciadaEm, setCrono, prefCrono, navegar])
 
   const marcar = (id: string, concluido: boolean) =>
     void pf('itemConcluir', id, concluido)
@@ -238,16 +287,46 @@ export function Briefing() {
               <Botao onClick={() => navegar('semana')}>Abrir a semana</Botao>
             </div>
           )}
+          {quadro && doAgora && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3.5 gap-y-2 rounded border border-gold bg-gold-bg px-4 py-3">
+              <p className="m-0 min-w-0">
+                <b className="num block text-[17px] leading-snug">{quadro.titulo}</b>
+                <span className="text-[13px] text-mu">
+                  {doAgora.tipo === 'acabou'
+                    ? doAgora.restam === 1
+                      ? 'Falta 1 bloco. Dá para fazer até a meia-noite.'
+                      : `Faltam ${doAgora.restam} blocos. Dá para fazer até a meia-noite.`
+                    : [rotuloItem(doAgora.bloco.b), doAgora.bloco.b.topico].filter(Boolean).join(' · ')}
+                </span>
+              </p>
+              <Botao variante="primario" onClick={iniciar} className="celular:w-full">
+                {quadro.botao}
+              </Botao>
+            </div>
+          )}
           <ol className="m-0 list-none p-0">
-            {feitos.map((b) => (
-              <LinhaBloco key={b.id} b={b} feito agora={agora} marcar={(c) => marcar(b.id, c)} />
-            ))}
-            {motor?.blocosHoje.map((b) => (
-              <LinhaBloco key={b.id} b={b} feito={false} agora={agora} marcar={(c) => marcar(b.id, c)} />
+            {doDia.map(({ b, feito }) => (
+              <LinhaBloco
+                key={b.id}
+                b={b}
+                feito={feito}
+                agora={agora}
+                marcar={(c) => marcar(b.id, c)}
+                abrir={() => setCardAberto(b.id)}
+                hora={
+                  comHorarios
+                    ? {
+                        horario: b.horario ?? null,
+                        situacao: situacaoDaHora({ horario: b.horario ?? null, feito, estudado: estudados.get(b.id), min: b.duracaoMin }, minuto),
+                        aviso: !feito && (!b.horario || b.horario.fim <= minuto)
+                      }
+                    : null
+                }
+              />
             ))}
           </ol>
           {aMais > 0 && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">E mais {aMais} hoje. Veja todos no Cronograma.</p>}
-          {motor?.aprofundamentoHoje && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">Hoje também: 30 min de aprofundamento opcional, você escolhe a disciplina.</p>}
+          {motor?.aprofundamentoHoje && !comHorarios && <p className="m-0 border-t border-bd py-2.5 text-[13px] text-mu">Hoje também: 30 min de aprofundamento opcional, você escolhe a disciplina.</p>}
         </div>
         <div className="flex flex-col items-center justify-center gap-4 bg-sf2 p-5 text-mu celular:bg-transparent celular:p-0 celular:pt-3">
           {!celular && <Divisas feitos={feitos.length} total={totalDoDia} />}
@@ -268,7 +347,7 @@ export function Briefing() {
               const feita = r.status !== 'pendente'
               return (
                 <li key={r.id} className="border-t border-bd">
-                  <button type="button" onClick={() => setRevisaoAberta(r.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 py-3 text-left text-tx hover:bg-hv">
+                  <button type="button" onClick={() => setCardAberto(r.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 py-3 text-left text-tx hover:bg-hv">
                     <span className={cx('flex-none rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(r))}>Revisão</span>
                     <span className="min-w-0 flex-1">
                       <b className={cx('block font-semibold', feita && 'text-mu line-through decoration-1')}>{r.topico ?? r.disciplina}</b>
@@ -285,14 +364,14 @@ export function Briefing() {
         </Cartao>
       )}
 
-      {revisaoAberta && (
+      {cardAberto && (
         <PainelBloco
           emJanela
-          itemId={revisaoAberta}
+          itemId={cardAberto}
           fim={hojeISO()}
           hoje={hojeISO()}
           agora={agora}
-          onFechar={() => setRevisaoAberta(null)}
+          onFechar={() => setCardAberto(null)}
           onMudou={() => void Promise.all([lerMotor(), recarregar()])}
           mover={(id, data, ordem) =>
             void pf('itemMover', id, data, ordem)

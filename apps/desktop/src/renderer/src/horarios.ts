@@ -1,6 +1,9 @@
-// SPEC 6.31 — Horários fixos nas telas: as horas em texto e a edição das faixas. A hora de cada bloco vem pronta do banco.
-import { juntarFaixas, validarFaixas, type Faixa } from '@pf/core-engine'
-import type { Tempo } from '../../shared/canais'
+// SPEC 6.31 — Horários fixos nas telas: as horas em texto, a edição das faixas, o agora e a linha do tempo. A hora de cada
+// bloco vem pronta do banco.
+import { diaDeEstudo, juntarFaixas, minutoDoDia, validarFaixas, type agoraOuProximo, type DiaCal, type EntradaCal, type Faixa, type Horario } from '@pf/core-engine'
+import type { ItemSemana, Tempo } from '../../shared/canais'
+import { duracaoCurta } from './formato'
+import { rotuloItem } from './itens'
 import { DIAS_SEMANA } from './textos'
 
 const doisDigitos = (n: number) => String(n).padStart(2, '0')
@@ -47,4 +50,102 @@ export function novaFaixa(faixas: Faixa[]): Faixa {
     livre = fim
   }
   return [1140, 1200]
+}
+
+export const faixaTexto = (h: Horario): string => `${horaTexto(h.ini)}–${horaTexto(h.fim)}`
+
+/** O quadro acima da lista de Hoje; null quando não há nada por fazer. `nome`: a matéria do bloco. */
+export function fraseDoAgora(r: ReturnType<typeof agoraOuProximo<{ nome: string; horario: Horario | null; feito: boolean }>>): { titulo: string; botao: string } | null {
+  if (!r) return null
+  if (r.tipo === 'acabou') return { titulo: 'Os horários de hoje acabaram', botao: 'Fazer agora' }
+  const { nome, horario } = r.bloco
+  if (r.tipo === 'agora') return { titulo: `Agora: ${nome}, até ${horaTexto(horario!.fim)}`, botao: 'Iniciar' }
+  return { titulo: `Próximo: ${nome} às ${horaTexto(horario!.ini)}, em ${duracaoCurta(r.faltaMin)}`, botao: 'Adiantar' }
+}
+
+/** O que aparece à direita de um bloco de hoje, no lugar da duração. */
+export function situacaoDaHora(b: { horario: Horario | null; feito: boolean; estudado?: Horario | undefined; min: number }, minuto: number): string {
+  if (b.feito) return b.estudado ? `feito ${faixaTexto(b.estudado)}` : 'feito'
+  if (!b.horario) return 'sem horário'
+  return b.horario.fim <= minuto ? `era às ${horaTexto(b.horario.ini)}` : duracaoCurta(b.min)
+}
+
+export type LinhaTempo =
+  | { tipo: 'bloco'; entrada: EntradaCal; hora: Horario }
+  | { tipo: 'livre'; ini: number; min: number }
+  | { tipo: 'agora'; minuto: number }
+  | { tipo: 'arena'; hora: Horario }
+  | { tipo: 'sem-hora'; entrada: EntradaCal }
+
+/**
+ * O dia em ordem de hora, com os intervalos livres de 30 min ou mais, a marca de agora (`minuto`; null fora de hoje) e
+ * a Arena. O que não tem hora vai para o fim. No dia passado não há intervalo livre: só o que foi estudado tem hora.
+ */
+export function linhaDoTempo(dia: DiaCal, minuto: number | null): LinhaTempo[] {
+  const r: LinhaTempo[] = []
+  const semHora: LinhaTempo[] = []
+  let marcado = minuto === null
+  const marcar = (ate: number) => {
+    if (marcado || minuto! >= ate) return
+    marcado = true
+    r.push({ tipo: 'agora', minuto: minuto! })
+  }
+  let fim: number | null = null
+  for (const entrada of dia.entradas) {
+    const hora = entrada.horario ?? entrada.estudado
+    if (!hora) {
+      semHora.push({ tipo: 'sem-hora', entrada })
+      continue
+    }
+    if (dia.estado !== 'passado' && fim !== null && hora.ini - fim >= 30) {
+      // a marca cai antes do intervalo em que se está
+      if (minuto !== null && minuto >= fim) marcar(hora.ini)
+      r.push({ tipo: 'livre', ini: fim, min: hora.ini - fim })
+    }
+    marcar(hora.ini)
+    r.push({ tipo: 'bloco', entrada, hora })
+    fim = Math.max(fim ?? 0, hora.fim)
+  }
+  if (dia.arena && dia.noCronograma && !dia.entradas.some((e) => e.origem === 'arena')) {
+    marcar(dia.arena.ini)
+    r.push({ tipo: 'arena', hora: dia.arena })
+  }
+  marcar(1440)
+  return [...r, ...semHora]
+}
+
+export type OpcaoDeTroca = { id: string; hora: Horario; nome: string; tipos: string; min: number }
+
+/**
+ * Com quem o bloco pode trocar de horário: os pendentes do mesmo dia com hora ainda não passada, sem os do tempo do
+ * mentor. Teoria e questões do mesmo bloco trocam juntas, então são uma opção só.
+ */
+export function opcoesDeTroca(itens: ItemSemana[], item: ItemSemana, hoje: string, minuto: number): OpcaoDeTroca[] {
+  const blocos = new Map<string, ItemSemana[]>()
+  for (const x of itens) {
+    const doDia = x.data === item.data && x.status === 'pendente' && !x.extra && !x.revisaoMarcada && x.volta === null && !!x.horario
+    if (!doDia || x.id === item.id || (item.grupo !== null && x.grupo === item.grupo)) continue
+    const chave = x.grupo === null ? x.id : `g${x.grupo}`
+    blocos.set(chave, [...(blocos.get(chave) ?? []), x])
+  }
+  return [...blocos.values()]
+    .map((partes) => {
+      const emOrdem = [...partes].sort((a, b) => a.horario!.ini - b.horario!.ini)
+      const [um] = emOrdem as [ItemSemana, ...ItemSemana[]]
+      return {
+        id: um.id,
+        hora: { ini: um.horario!.ini, fim: Math.max(...emOrdem.map((x) => x.horario!.fim)) },
+        nome: um.disciplina ?? rotuloItem(um),
+        tipos: [...new Set(emOrdem.map((x) => rotuloItem(x)))].join(' e '),
+        min: emOrdem.reduce((a, x) => a + x.duracaoMin, 0)
+      }
+    })
+    .filter((o) => item.data !== hoje || o.hora.fim > minuto)
+    .sort((a, b) => a.hora.ini - b.hora.ini)
+}
+
+/** Do começo da primeira sessão do dia ao fim da última (como o calendário); null sem sessão nesse dia. */
+export function estudadoNoDia(sessoes: { quando: string; minutos: number }[], dia: string): Horario | null {
+  const doDia = sessoes.filter((s) => diaDeEstudo(s.quando) === dia).map((s) => ({ ini: minutoDoDia(s.quando), fim: Math.min(1440, minutoDoDia(s.quando) + s.minutos) }))
+  return doDia.length ? { ini: Math.min(...doDia.map((h) => h.ini)), fim: Math.max(...doDia.map((h) => h.fim)) } : null
 }

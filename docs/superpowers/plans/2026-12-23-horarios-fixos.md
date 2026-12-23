@@ -226,16 +226,16 @@ itensTrocar(id: string, comId: string): Resposta<{ ok: true } | { ok: false; men
 **Consome:** `ItemSemana.horario`, `EntradaCal.horario/estudado`, `DiaCal.arena`, `agoraOuProximo`, `itensTrocar`.
 **Produz:** `faixaTexto(h: Horario): string` ("06:00–07:00"); `fraseDoAgora(r): { titulo: string; botao: string } | null`; `situacaoDaHora(b, minuto): string`; `linhaDoTempo(dia: DiaCal, minuto: number | null): LinhaTempo[]`, com linhas `bloco`, `livre` (30 min ou mais), `agora`, `arena` e `sem-hora`.
 
-- [ ] **Passo 1: testes dos textos**
+- [x] **Passo 1: testes dos textos**
   - "Agora: Português, até 20:00" (Iniciar); "Próximo: Informática às 19:00, em 25 min" (Adiantar); "Próximo: Português às 19:00, em 9h"; "Os horários de hoje acabaram" (Fazer agora).
   - EX-137: "era às 06:00". Feito: "feito 06:05–06:57". Sem hora: "sem horário".
   - `linhaDoTempo` às 600 na segunda de EX-131: bloco, bloco, agora, livre de 690 min, bloco, bloco, arena. Num dia futuro, sem linha `agora`.
-- [ ] **Passo 2:** falha; implementar; passa.
-- [ ] **Passo 3: Hoje.** Quadro do agora acima da lista, hora à esquerda de cada bloco (no celular, só o começo) e situação à direita. **Iniciar Missão** e o botão do quadro abrem o bloco de agora ou o próximo. Sem horários fixos, a tela fica como está.
-- [ ] **Passo 4: Semana, Dia e Mês.** Semana em lista, com a hora em cada entrada, "11h30 livres" entre faixas e a Arena no fim. Dia como linha do tempo. Mês só na dica do bloco. `descricaoDaEntrada` ganha a hora, para o leitor de tela. "Sem horário: não cabe nas faixas deste dia." nos que não couberam.
-- [ ] **Passo 5: painel.** "Horário" nos dados do bloco e **Trocar de horário**, com a lista dos blocos possíveis (pendentes, com hora ainda não passada, sem os do tempo do mentor). Recusa da trava aparece como a de Mover. O botão some quando não há com quem trocar.
-- [ ] **Passo 6:** conferir no navegador Hoje, Semana, Dia e painel, nos dois temas, nas duas cores e em 375 px, com `FUMACA_HORA` ou relógio simulado em 06:20, 10:00, 19:20 e 21:30. Deixar a aba aberta numa virada de hora.
-- [ ] **Passo 7:** commit `Horários fixos: agora, próximo e linha do tempo`.
+- [x] **Passo 2:** falha; implementar; passa.
+- [x] **Passo 3: Hoje.** Quadro do agora acima da lista, hora à esquerda de cada bloco (no celular, só o começo) e situação à direita. **Iniciar Missão** e o botão do quadro abrem o bloco de agora ou o próximo. Sem horários fixos, a tela fica como está.
+- [x] **Passo 4: Semana, Dia e Mês.** Semana em lista, com a hora em cada entrada, "11h30 livres" entre faixas e a Arena no fim. Dia como linha do tempo. Mês só na dica do bloco. `descricaoDaEntrada` ganha a hora, para o leitor de tela. "Sem horário: não cabe nas faixas deste dia." nos que não couberam.
+- [x] **Passo 5: painel.** "Horário" nos dados do bloco e **Trocar de horário**, com a lista dos blocos possíveis (pendentes, com hora ainda não passada, sem os do tempo do mentor). Recusa da trava aparece como a de Mover. O botão some quando não há com quem trocar.
+- [x] **Passo 6:** conferir no navegador Hoje, Semana, Dia e painel, nos dois temas, nas duas cores e em 375 px, com `FUMACA_HORA` ou relógio simulado em 06:20, 10:00, 19:20 e 21:30. Deixar a aba aberta numa virada de hora.
+- [x] **Passo 7:** commit `Horários fixos: agora, próximo e linha do tempo`.
 
 ### Tarefa 6: Fumaça, SPEC, Ajuda e novidades
 
