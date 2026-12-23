@@ -3,6 +3,7 @@ import { agruparPorMateria } from './cronograma'
 import type { Formato } from './formato'
 import type { KindItem, TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
+import { diaDaRevisao } from './revisoes'
 import { datasEntre, disponibilidadeDasDatas, inicioDaSemana, somarDias } from './tempo'
 import { linhaDoTipo, type LinhaTipo, type SessaoTipada, type TipoSessao } from './tipo-sessao'
 
@@ -27,6 +28,10 @@ export type EntradaCal = {
   nivelReforco: NivelReforco | null
   expiresAt: string | null
   ordem: number
+  /** revisão marcada: soma por cima do tempo do dia */
+  marcada: boolean
+  /** na revisão atrasada, o dia em que deveria ter sido feita */
+  eraDe: string | null
 }
 
 export type DiaCal = {
@@ -36,7 +41,9 @@ export type DiaCal = {
   noCronograma: boolean
   /** disponibilidade, sem a reserva da Arena */
   disponivelMin: number
+  /** programado nos blocos; as revisões marcadas ficam em `revisoesMin` */
   previstoMin: number
+  revisoesMin: number
   feitoMin: number
   entradas: EntradaCal[]
 }
@@ -61,6 +68,8 @@ export type CardCal = {
   concluidoEm: string | null
   /** é do cronograma em curso */
   emCurso: boolean
+  /** revisão marcada pela pessoa: não pertence a cronograma e não vence */
+  marcada?: boolean
 }
 
 export type SessaoCal = {
@@ -105,7 +114,7 @@ export function gradeDoMes(mes: string): { de: string; ate: string } {
   return { de: inicioDaSemana(`${mes}-01`), ate: somarDias(inicioDaSemana(ultimo), 6) }
 }
 
-const VAZIA = { itemId: null, disciplinaId: null, disciplina: null, topico: null, titulo: null, previstoMin: null, feitoMin: 0, placar: null, nivelReforco: null, expiresAt: null, ordem: 0 }
+const VAZIA = { itemId: null, disciplinaId: null, disciplina: null, topico: null, titulo: null, previstoMin: null, feitoMin: 0, placar: null, nivelReforco: null, expiresAt: null, ordem: 0, marcada: false, eraDe: null }
 const tipada = (s: SessaoCal): SessaoTipada => ({ source: s.source, tipo: s.tipo, temPlacar: s.certas !== null })
 const minutos = (ss: SessaoCal[]) => ss.reduce((a, s) => a + s.duracaoMin, 0)
 
@@ -128,6 +137,7 @@ function grupos<T>(xs: T[], chave: (x: T) => string): T[][] {
 export function montarCalendario(e: EntradaMontagem): DiaCal[] {
   const feitas = new Map<string, (EntradaCal & { quando: string })[]>()
   const abertas = new Map<string, EntradaCal[]>()
+  const marcadas = new Map<string, EntradaCal[]>() // revisões pendentes, depois dos blocos
   const guardar = <T>(m: Map<string, T[]>, dia: string, x: T) => void m.set(dia, [...(m.get(dia) ?? []), x])
   const cards = new Map(e.cards.map((c) => [c.id, c]))
   const sessoes = [...e.sessoes].sort((a, b) => a.inicio.localeCompare(b.inicio))
@@ -141,7 +151,7 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
   }
 
   for (const c of [...e.cards].sort((a, b) => a.ordem - b.ordem)) {
-    const base = { ...VAZIA, chave: `c:${c.id}`, itemId: c.id, origem: 'card' as const, tipo: tipoDoCard(c), disciplinaId: c.disciplinaId, disciplina: c.disciplina, topico: c.topico, nivelReforco: c.nivelReforco, expiresAt: c.expiresAt }
+    const base = { ...VAZIA, chave: `c:${c.id}`, itemId: c.id, origem: 'card' as const, tipo: tipoDoCard(c), disciplinaId: c.disciplinaId, disciplina: c.disciplina, topico: c.topico, nivelReforco: c.nivelReforco, expiresAt: c.expiresAt, marcada: !!c.marcada }
     const concluido = c.status === 'concluido'
     const dias = grupos(doCard.get(c.id) ?? [], (s) => s.dia)
     dias.forEach((ss, i) => {
@@ -153,6 +163,10 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
     if (concluido) {
       const dia = c.concluidoEm ?? c.data
       if (!dias.length && dia) guardar(feitas, dia, { ...base, situacao: c.parcial ? 'parcial' : 'feito', previstoMin: c.previstoMin, feitoMin: c.concluidoMin ?? c.previstoMin, quando: dia })
+    } else if (c.marcada) {
+      if (c.status !== 'pendente' || !c.data) continue
+      const { dia, atrasada } = diaDaRevisao(c.data, e.hoje)
+      guardar(marcadas, dia, { ...base, situacao: atrasada ? 'atrasado' : 'programado', previstoMin: c.previstoMin, eraDe: atrasada ? c.data : null })
     } else if (c.data && !dias.some((ss) => ss[0]!.dia === c.data)) {
       const perdido = c.status === 'expirado' || c.status === 'nao_cumprido'
       const situacao = perdido || (c.data < e.hoje && !c.emCurso) ? 'nao_cumprido' : c.data < e.hoje ? 'atrasado' : 'programado'
@@ -175,13 +189,15 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
   return datas.map((data, i) => {
     const doDia = (feitas.get(data) ?? []).sort((a, b) => a.quando.localeCompare(b.quando)).map(({ quando: _q, ...x }) => x)
     const emSequencia = agruparPorMateria((abertas.get(data) ?? []).map((x) => ({ x, disciplinaId: x.disciplinaId, kind: kindDe(x.tipo) }))).map((g) => g.x)
-    const entradas = [...doDia, ...emSequencia].map((x, ordem) => ({ ...x, ordem }))
+    const revisoes = (marcadas.get(data) ?? []).sort((a, b) => (a.eraDe ?? data).localeCompare(b.eraDe ?? data))
+    const entradas = [...doDia, ...emSequencia, ...revisoes].map((x, ordem) => ({ ...x, ordem }))
     return {
       data,
       estado: data < e.hoje ? 'passado' : data === e.hoje ? 'hoje' : 'futuro',
       noCronograma: !!e.cronograma && data >= e.cronograma.inicio && data <= e.cronograma.fim,
       disponivelMin: Math.max(0, livres[i]! - e.arenaMinDia),
-      previstoMin: entradas.reduce((a, x) => a + (x.previstoMin ?? 0), 0),
+      previstoMin: entradas.reduce((a, x) => a + (x.marcada ? 0 : (x.previstoMin ?? 0)), 0),
+      revisoesMin: entradas.reduce((a, x) => a + (x.marcada ? (x.previstoMin ?? 0) : 0), 0),
       feitoMin: entradas.reduce((a, x) => a + x.feitoMin, 0),
       entradas
     }

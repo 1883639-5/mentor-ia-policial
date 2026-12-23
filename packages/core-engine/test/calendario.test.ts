@@ -98,3 +98,28 @@ describe('4.4 calendário', () => {
     expect(new Set(dia.entradas.map((x) => x.chave)).size).toBe(3)
   })
 })
+
+describe('revisões marcadas no calendário', () => {
+  const rev = (id: string, extra: Partial<CardCal> = {}) => card(id, { activityType: 'revisao', previstoMin: 20, marcada: true, emCurso: false, ...extra })
+  it('EX-110 as revisões somam por cima do programado', () => {
+    const blocos = [card('a', { data: '2026-12-23', previstoMin: 135 }), card('b', { data: '2026-12-23', previstoMin: 120 })]
+    const dia = montar({ cards: [...blocos, rev('r1', { data: '2026-12-23' }), rev('r2', { data: '2026-12-23' })] })[3]!
+    expect(dia).toMatchObject({ previstoMin: 255, revisoesMin: 40, disponivelMin: 120 })
+    expect(dia.entradas.filter((e) => !e.marcada).map((e) => e.itemId)).toEqual(['a', 'b'])
+    expect(dia.entradas.slice(-2).every((e) => e.marcada)).toBe(true) // depois dos blocos
+  })
+  it('EX-112 a atrasada aparece em hoje, e não no dia dela', () => {
+    const dias = montar({ de: '2026-12-24', ate: '2026-12-26', hoje: '2026-12-26', cards: [rev('r', { data: '2026-12-24' })] })
+    expect(dias[0]!.entradas).toEqual([])
+    expect(dias[2]!.entradas).toMatchObject([{ itemId: 'r', situacao: 'atrasado', eraDe: '2026-12-24', previstoMin: 20 }])
+  })
+  it('as atrasadas vêm antes das de hoje, a mais antiga primeiro', () => {
+    const dia = montar({ cards: [rev('hoje', { data: '2026-12-23' }), rev('b', { data: '2026-12-22' }), rev('a', { data: '2026-12-21' })] })[3]!
+    expect(dia.entradas.map((e) => e.itemId)).toEqual(['a', 'b', 'hoje'])
+  })
+  it('revisão fora do cronograma é programada; a feita conta no dia em que foi feita', () => {
+    expect(montar({ cronograma: null, cards: [rev('r', { data: '2026-12-25' })] })[5]!.entradas[0]!.situacao).toBe('programado')
+    const feita = rev('f', { data: '2026-12-21', status: 'concluido', concluidoMin: 15, concluidoEm: '2026-12-23' })
+    expect(montar({ cards: [feita] })[3]).toMatchObject({ feitoMin: 15, previstoMin: 0, revisoesMin: 20 })
+  })
+})
