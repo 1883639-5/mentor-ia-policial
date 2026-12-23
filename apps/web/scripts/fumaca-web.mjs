@@ -17,6 +17,7 @@ definirPartes({
   concurso: ['comeco'],
   planejamento: ['comeco'],
   revisoes: ['comeco'],
+  cronometro: ['comeco'],
   instalar: ['comeco'],
   abas: ['estudo'],
   contas: ['comeco'],
@@ -524,6 +525,182 @@ try {
     await noCalendario(amanha)
     await noCalendario(longe)
     afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+  })
+
+  // SPEC 4.3 e 6.30: os modos, os mostradores e a tela cheia. O relógio da página é adiantado, sem esperar de verdade
+  parte('cronometro')
+  const regiao = () => page.getByRole('region', { name: 'Bloco em andamento' })
+  const relogio = () => regiao().getByRole('timer')
+  const noBloco = (nome) => regiao().getByRole('button', { name: nome })
+  const adiantar = (ms) => page.evaluate((v) => sessionStorage.setItem('fumaca.adiante', String(v)), ms)
+  const notas = () => page.evaluate(() => window.__notas)
+  const irAoCronometro = async () => {
+    await page.keyboard.press('Control+2')
+    await regiao().waitFor()
+  }
+  const comecarDoZero = async (modo) => {
+    await irAoCronometro()
+    await noBloco(modo).click()
+    await regiao().getByRole('checkbox', { name: /abrir o registro de bateria/ }).uncheck()
+  }
+  /** Conclui, confere o único registro novo e o apaga, para as contagens das outras partes não mudarem. */
+  const concluirERegistrar = async (minutos, antes) => {
+    await noBloco(/Concluir bloco/).click()
+    const perguntar = page.getByRole('dialog', { name: 'Estudo gravado' })
+    await perguntar.getByRole('button', { name: 'Agora não' }).click()
+    await perguntar.waitFor({ state: 'detached' })
+    await adiantar(0)
+    const novos = (await registros(page)).filter((i) => !antes.has(i.id))
+    afirmar(novos.length === 1, `esperado um registro, vieram ${novos.length}`)
+    afirmar(novos[0].duracaoMin === minutos, `registro de ${novos[0].duracaoMin} min, e não ${minutos}`)
+    await pf(page, 'sessaoExcluir', novos[0].id)
+  }
+  const idsDeAgora = async () => new Set((await registros(page)).map((i) => i.id))
+
+  await parada('regressivo de 60 para no zero, soma 10 min e grava 70', async () => {
+    // o adiantamento fica na aba, para valer também depois de recarregar; o som é contado, não tocado
+    await page.addInitScript(() => {
+      const agora = Date.now.bind(Date)
+      Date.now = () => agora() + Number(sessionStorage.getItem('fumaca.adiante') ?? 0)
+      window.__notas = 0
+      const nada = () => undefined
+      const volume = () => ({ gain: { setValueAtTime: nada, linearRampToValueAtTime: nada }, connect: (x) => x })
+      window.AudioContext = class {
+        state = 'running'
+        currentTime = 0
+        destination = {}
+        resume = async () => undefined
+        createGain = volume
+        createOscillator = () => ({ frequency: {}, connect: (x) => x, start: () => window.__notas++, stop: nada })
+      }
+    })
+    await page.reload()
+    await esperarApp(page)
+    const antes = await idsDeAgora()
+    await comecarDoZero('Regressivo')
+    afirmar((await regiao().getByRole('spinbutton', { name: 'Tempo (min)' }).inputValue()) === '60', 'o regressivo não começa em 60')
+    await noBloco(/^Iniciar/).click()
+    await adiantar(3 * 3600_000)
+    await regiao().getByText('Tempo encerrado').waitFor()
+    afirmar((await relogio().getAttribute('aria-label')) === 'Tempo encerrado', 'o mostrador não diz que acabou')
+    await noBloco('+10 min').click()
+    await adiantar(3 * 3600_000 + 10 * 60_000 + 1000)
+    await regiao().getByText('Tempo encerrado').waitFor()
+    await concluirERegistrar(70, antes)
+  })
+
+  await parada('Pomodoro: descanso que sobrevive a recarregar, e um registro só', async () => {
+    const antes = await idsDeAgora()
+    await comecarDoZero('Pomodoro')
+    const estudo = regiao().getByRole('spinbutton', { name: 'Estudo (min)' })
+    // digitar não pode pular para o mínimo no primeiro algarismo
+    await estudo.fill('')
+    await estudo.pressSequentially('25')
+    await estudo.blur()
+    afirmar((await estudo.inputValue()) === '25', `o campo Estudo virou ${await estudo.inputValue()}`)
+    await noBloco(/^Iniciar/).click()
+    await adiantar(27 * 60_000)
+    await regiao().getByText('Descanso', { exact: true }).waitFor()
+    await capturar(page, '7-pomodoro-descanso')
+    await page.reload()
+    await esperarApp(page)
+    await irAoCronometro()
+    await regiao().getByText('Descanso', { exact: true }).waitFor()
+    await noBloco(/Voltar ao estudo/).click()
+    await adiantar(37 * 60_000)
+    await regiao().getByText(/35 min estudados/).waitFor()
+    await concluirERegistrar(35, antes)
+  })
+
+  await parada('fim de etapa em outra tela: som, aviso e cartão; sem a caixa, só o aviso', async () => {
+    for (const [comSom, rodada] of [[true, 1], [false, 2]]) {
+      await comecarDoZero('Pomodoro')
+      await regiao().getByRole('checkbox', { name: 'Som ao terminar' }).setChecked(comSom)
+      await noBloco(/^Iniciar/).click()
+      await page.keyboard.press('Control+1')
+      const antes = await notas()
+      await adiantar(25 * 60_000 + 5000)
+      await page.getByRole('status').or(page.locator('[aria-live="polite"]')).getByText('Hora do descanso: 5 min.').first().waitFor()
+      const cartao = page.getByRole('region', { name: 'Cronômetro ativo' })
+      await cartao.getByText('Pomodoro · descanso').waitFor()
+      afirmar((await notas()) - antes === (comSom ? 2 : 0), `rodada ${rodada}: ${(await notas()) - antes} notas`)
+      if (comSom) await capturar(page, '7-cartao-descanso')
+      await irAoCronometro()
+      page.once('dialog', (d) => d.accept())
+      await noBloco('Zerar').click()
+      await adiantar(0)
+    }
+    await regiao().getByRole('checkbox', { name: 'Som ao terminar' }).check()
+  })
+
+  await parada('os quatro mostradores no meio do bloco e a tela cheia pelo teclado', async () => {
+    await comecarDoZero('Livre')
+    await noBloco(/^Iniciar/).click()
+    await adiantar(75 * 60_000)
+    await regiao().getByText('alvo cumprido').waitFor()
+    for (const m of ['Círculo', 'Ponteiros', 'Digital', 'Placas']) {
+      await noBloco(m).click()
+      const nome = await relogio().getAttribute('aria-label')
+      // o relógio segue andando: os segundos mudam entre um mostrador e outro
+      afirmar(/^1 hora(,| e) 15 minutos/.test(nome), `${m}: o relógio mostra ${nome}`)
+      await capturar(page, `7-mostrador-${m.toLowerCase()}`)
+    }
+    const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+    await page.keyboard.press('f')
+    await cheia.waitFor()
+    afirmar((await cheia.getByRole('button').count()) === 2, 'a tela cheia tem um botão, fora o ×')
+    await capturar(page, '7-tela-cheia')
+    // com a paleta por cima, as teclas são dela: nem o Espaço pausa, nem o F e o Esc fecham a tela cheia
+    await page.keyboard.press('Control+K')
+    const paleta = page.getByRole('dialog', { name: 'Paleta de comandos' })
+    await paleta.waitFor()
+    await page.keyboard.type('f f')
+    afirmar((await paleta.locator('input').inputValue()) === 'f f', 'a paleta não recebeu o que foi digitado')
+    await page.keyboard.press('Escape')
+    await paleta.waitFor({ state: 'detached' })
+    await cheia.getByRole('button', { name: 'Pausar' }).waitFor()
+    await page.keyboard.press('Space')
+    await cheia.getByRole('button', { name: 'Continuar' }).waitFor()
+    await page.keyboard.press('Escape')
+    await cheia.waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.activeElement?.textContent?.includes('Tela cheia'))
+    page.once('dialog', (d) => d.accept())
+    await noBloco('Zerar').click()
+    await adiantar(0)
+  })
+
+  await parada('com o regressivo no zero, o Espaço não conclui o bloco', async () => {
+    const antes = await idsDeAgora()
+    const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+    await comecarDoZero('Regressivo')
+    await noBloco(/^Iniciar/).click()
+    await page.keyboard.press('f')
+    await cheia.getByRole('button', { name: 'Pausar' }).click()
+    await cheia.getByRole('button', { name: 'Continuar' }).click()
+    await adiantar(61 * 60_000)
+    await cheia.getByRole('button', { name: 'Concluir bloco' }).waitFor()
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(800)
+    afirmar(await cheia.isVisible(), 'o Espaço fechou a tela cheia')
+    await page.keyboard.press('Escape')
+    await cheia.waitFor({ state: 'detached' })
+    page.once('dialog', (d) => d.accept())
+    await noBloco('Zerar').click()
+    await adiantar(0)
+    // o mesmo na tela do cronômetro, com o foco vindo do Pausar
+    await noBloco(/^Iniciar/).click()
+    await noBloco(/Pausar/).click()
+    await noBloco(/Continuar/).click()
+    await adiantar(61 * 60_000)
+    await noBloco('+5 min').waitFor()
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(800)
+    afirmar((await idsDeAgora()).size === antes.size, 'o Espaço concluiu o bloco')
+    page.once('dialog', (d) => d.accept())
+    await noBloco('Zerar').click()
+    await adiantar(0)
+    await noBloco('Livre').click()
+    await noBloco('Círculo').click()
   })
 
   parte('instalar')

@@ -1,8 +1,8 @@
 // Barra do topo: concurso aberto, tempo do bloco, busca e tema (prévia do redesign Divisa).
 import { patenteDe } from '@pf/core-engine'
 import { Moon, PanelLeftClose, PanelLeftOpen, Pause, Play, Search, Sun, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { decorridoMs, useEstado } from '../estado'
+import { useEstado } from '../estado'
+import { useLeituraDoCrono } from './leitura-do-crono'
 import { useFormato } from '../formato-tela'
 import { AvisoNuvem } from './aviso-nuvem'
 import { Avatar } from './mentor'
@@ -36,19 +36,14 @@ function BotaoIcone({ rotulo, icone: Icone, onClick }: { rotulo: string; icone: 
 /** Tempo do bloco em qualquer tela; clicar leva ao Cronômetro, onde ele é iniciado e pausado. */
 function TempoDoBloco() {
   const { crono, navegar } = useEstado()
-  const correndo = crono.correndoDesde !== null
-  const [agora, setAgora] = useState(Date.now())
-  useEffect(() => {
-    if (!correndo) return
-    setAgora(Date.now())
-    const t = setInterval(() => setAgora(Date.now()), 1000)
-    return () => clearInterval(t)
-  }, [correndo])
+  const { leitura } = useLeituraDoCrono(crono)
+  const correndo = leitura.situacao === 'estudando' || leitura.situacao === 'descansando'
+  const descansa = leitura.situacao === 'descansando' || leitura.situacao === 'esperando'
   const Icone = correndo ? Pause : Play
   return (
-    <button type="button" aria-label="Tempo do bloco: abrir o cronômetro" title="Abrir o cronômetro (Ctrl 2)" onClick={() => navegar('foco')} className="num flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded border-0 bg-sf2 px-3 text-base font-semibold text-tx transition-colors hover:bg-hv toque:h-11 celular:gap-2 celular:px-2.5">
-      <Icone size={14} fill="currentColor" className={correndo ? 'text-gold-tx' : 'text-mu'} aria-hidden />
-      <span aria-hidden>{relogio(decorridoMs(crono, agora) / 1000)}</span>
+    <button type="button" aria-label={descansa ? 'Tempo do bloco: abrir o cronômetro (descanso)' : 'Tempo do bloco: abrir o cronômetro'} title="Abrir o cronômetro (Ctrl 2)" onClick={() => navegar('foco')} className="num flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded border-0 bg-sf2 px-3 text-base font-semibold text-tx transition-colors hover:bg-hv toque:h-11 celular:gap-2 celular:px-2.5">
+      <Icone size={14} fill="currentColor" className={correndo && !descansa ? 'text-gold-tx' : 'text-mu'} aria-hidden />
+      <span aria-hidden>{relogio(leitura.mostradorSeg)}</span>
     </button>
   )
 }

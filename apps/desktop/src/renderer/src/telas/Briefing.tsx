@@ -15,7 +15,7 @@ import { useFormato } from '../formato-tela'
 import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas, frase } from '../formato'
 import { registrosDoDia } from '../sessoes'
 import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
-import { doCard } from '../cronometro'
+import { abrirDoCard } from '../cronometro'
 
 const nomeDoBloco = (b: ItemSemana): string => b.topico ?? b.disciplina ?? rotuloItem(b)
 
@@ -104,7 +104,7 @@ function Andamento({ c }: { c: NonNullable<ResumoMentor['andamento']>['itens'][n
 }
 
 export function Briefing() {
-  const { resumo, config, navegar, crono, setCrono, versaoMotor, avisar, recarregar, abrirAvaliacao, setAbaPaineis, setAbaConquistas } = useEstado()
+  const { resumo, config, navegar, crono, setCrono, prefCrono, versaoMotor, avisar, recarregar, abrirAvaliacao, setAbaPaineis, setAbaConquistas } = useEstado()
   const desafios = useDesafios()
   const formato = useFormato()
   const toque = formato !== 'computador'
@@ -130,9 +130,9 @@ export function Briefing() {
   /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia. */
   const iniciar = useCallback(() => {
     const primeiro = motor?.blocosHoje.find((b) => b.disciplinaId)
-    if (primeiro?.disciplinaId && !crono.iniciadaEm) setCrono((c) => ({ ...c, disciplinaId: primeiro.disciplinaId!, ...doCard(primeiro) }))
+    if (primeiro?.disciplinaId && !crono.iniciadaEm) setCrono((c) => abrirDoCard(c, { ...primeiro, disciplinaId: primeiro.disciplinaId! }, primeiro.duracaoMin - (primeiro.concluidoMin ?? 0), prefCrono))
     navegar('foco')
-  }, [motor, crono.iniciadaEm, setCrono, navegar])
+  }, [motor, crono.iniciadaEm, setCrono, prefCrono, navegar])
 
   const marcar = (id: string, concluido: boolean) =>
     void pf('itemConcluir', id, concluido)

@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest'
+import { lerPreferencias, minutosDoCampo, PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
+
+describe('preferências do cronômetro neste aparelho (6.30)', () => {
+  it('padrões: Livre, Círculo, 60, 60, 25, 5 e som ligado', () => {
+    expect(PREFERENCIAS_PADRAO).toEqual({ modo: 'livre', mostrador: 'circulo', alvoMin: 60, tempoMin: 60, estudoMin: 25, descansoMin: 5, som: true })
+  })
+  it('nada salvo ou texto quebrado: tudo no padrão', () => {
+    expect(lerPreferencias(null)).toEqual(PREFERENCIAS_PADRAO)
+    expect(lerPreferencias('{')).toEqual(PREFERENCIAS_PADRAO)
+    expect(lerPreferencias('null')).toEqual(PREFERENCIAS_PADRAO)
+  })
+  it('campo fora do limite volta ao padrão, e os outros ficam', () => {
+    expect(lerPreferencias('{"estudoMin":999,"descansoMin":10,"mostrador":"placas","modo":"x"}')).toEqual({ ...PREFERENCIAS_PADRAO, descansoMin: 10, mostrador: 'placas' })
+  })
+  it('o alvo vazio é guardado', () => {
+    expect(lerPreferencias('{"alvoMin":null,"som":false}')).toMatchObject({ alvoMin: null, som: false })
+  })
+  it('o que se digita é cortado nos limites; vazio só vale no alvo', () => {
+    expect(minutosDoCampo('', 'alvoMin', 60)).toBeNull()
+    expect(minutosDoCampo('', 'tempoMin', 60)).toBe(60)
+    expect(minutosDoCampo('2', 'estudoMin', 25)).toBe(5)
+    expect(minutosDoCampo('500', 'tempoMin', 60)).toBe(240)
+    expect(minutosDoCampo('abc', 'descansoMin', 5)).toBe(5)
+  })
+})

@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.5.0",
+    "data": "2026-12-23",
+    "itens": [
+      { "tipo": "novidade", "texto": "Escolha como contar o tempo: Livre, Regressivo ou Pomodoro, com o descanso que você quiser." },
+      { "tipo": "novidade", "texto": "O relógio agora tem quatro mostradores: Círculo, Ponteiros, Digital e Placas." },
+      { "tipo": "novidade", "texto": "Tela cheia no cronômetro: só o relógio e um botão." }
+    ]
+  },
+  {
     "versao": "1.4.0",
     "data": "2026-12-23",
     "itens": [

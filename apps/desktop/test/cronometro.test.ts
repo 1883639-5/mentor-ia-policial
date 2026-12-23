@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { acionar, lerCronometro } from '@pf/core-engine'
+import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
+import type { Cronometro } from '../src/renderer/src/estado'
 
 // Desenho 2026-12-19, seção 6: o cronômetro também pede o tipo de estudo
 const reforcos = [
@@ -60,5 +63,130 @@ describe('6 Cronômetro e tipo de estudo', () => {
     expect(doCard({ id: 'm2', kind: 'activity', activityType: 'lei_seca' })).toEqual({ tipo: 'lei_seca', reforcoId: null, abrirBateria: false })
     expect(doCard({ id: 'm3', kind: 'activity', activityType: 'sos' })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true })
     expect(doCard({ id: 'm4', kind: 'deepening', activityType: null })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true })
+  })
+})
+
+describe('6.30 Cronômetro aberto a partir de um card', () => {
+  const base = { disciplinaId: 'a', arquivo: null, abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro
+  const prefs = { ...PREFERENCIAS_PADRAO, modo: 'regressivo' as const }
+  const card = { id: 'm1', kind: 'activity', activityType: 'lei_seca', disciplinaId: 'b' }
+  const parado = novoBloco(base, prefs)
+
+  it('EX-129', () => {
+    const c = abrirDoCard(parado, card, 40, prefs)
+    expect(c).toMatchObject({ tempoMin: 40, blocoMin: 40, disciplinaId: 'b', tipo: 'lei_seca' })
+    expect(lerCronometro(c, 0)).toMatchObject({ situacao: 'parado', mostradorSeg: 2400 })
+    expect(prefs.tempoMin).toBe(60)
+  })
+  it('faltando menos de 5 min, vale o que falta', () => {
+    expect(abrirDoCard(parado, card, 3, prefs).tempoMin).toBe(3)
+  })
+  it('com um bloco em andamento, modo e tempos não mudam', () => {
+    const andando = acionar(parado, 1000)
+    const c = abrirDoCard(andando, card, 10, { ...prefs, modo: 'livre' })
+    expect(c).toMatchObject({ modo: 'regressivo', tempoMin: 60, acumuladoMs: 0, correndoDesde: 1000, disciplinaId: 'b', tipo: 'lei_seca' })
+  })
+  it('no Livre em andamento, o alvo passa a ser o que falta do card', () => {
+    const andando = acionar(novoBloco(base, PREFERENCIAS_PADRAO), 1000)
+    expect(abrirDoCard(andando, card, 10, PREFERENCIAS_PADRAO).alvoMin).toBe(10)
+  })
+  it('bloco novo zera o tempo e o card, e mantém as escolhas', () => {
+    const c = novoBloco(abrirDoCard(parado, card, 40, prefs), PREFERENCIAS_PADRAO)
+    expect(c).toMatchObject({ modo: 'livre', alvoMin: 60, tempoMin: 60, blocoMin: null, iniciadaEm: null, disciplinaId: 'b', tipo: 'lei_seca' })
+  })
+})
+
+describe('6.30 legenda e botão do cronômetro', () => {
+  const base = novoBloco({ disciplinaId: 'a', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, PREFERENCIAS_PADRAO)
+  const MIN = 60_000
+  const de = (extra: Partial<Cronometro>, agora: number): string => {
+    const c = { ...base, iniciadaEm: '2026-12-23T11:00:00.000Z', ...extra }
+    const t = legendaDoCronometro(c, lerCronometro(c, agora))
+    return t.forte ? `**${t.forte}**${t.resto}` : t.resto
+  }
+  const parado = { iniciadaEm: null }
+
+  it('Livre', () => {
+    expect(de({ correndoDesde: 0 }, 1476 * 1000)).toBe('de 1:00:00 · faltam 35:24')
+    expect(de({ correndoDesde: 0 }, 75 * MIN)).toBe('**alvo cumprido** · +15:00')
+    expect(de({ alvoMin: null, correndoDesde: 0 }, 75 * MIN)).toBe('sem alvo')
+  })
+  it('Regressivo', () => {
+    expect(de({ modo: 'regressivo', ...parado }, 0)).toBe('o tempo desce até 00:00 e para')
+    expect(de({ modo: 'regressivo', correndoDesde: 0 }, 24 * MIN + 30_000)).toBe('24 min estudados de 1h00')
+    expect(de({ modo: 'regressivo', correndoDesde: 0 }, 90 * MIN)).toBe('**Tempo encerrado** · 1h00 estudados')
+  })
+  it('Pomodoro', () => {
+    expect(de({ modo: 'pomodoro', ...parado }, 0)).toBe('25 min de estudo, 5 de descanso')
+    expect(de({ modo: 'pomodoro', acumuladoMs: 25 * MIN, rodada: 2, correndoDesde: 0 }, 24 * MIN)).toBe('**Estudo** · 2º pomodoro · 49 min estudados')
+    expect(de({ modo: 'pomodoro', correndoDesde: 0 }, 27 * MIN)).toBe('**Descanso** · 25 min estudados')
+    expect(de({ modo: 'pomodoro', correndoDesde: 0 }, 40 * MIN)).toBe('**Descanso encerrado** · 25 min estudados')
+    expect(de({ modo: 'pomodoro', correndoDesde: 0, blocoMin: 60 }, 27 * MIN)).toBe('**Descanso** · 25 de 60 min do bloco')
+  })
+  it('o texto do botão principal', () => {
+    expect(ROTULO_DO_BOTAO).toEqual({ parado: 'Iniciar', estudando: 'Pausar', pausado: 'Continuar', encerrado: 'Concluir bloco', descansando: 'Voltar ao estudo', esperando: 'Voltar ao estudo' })
+  })
+})
+
+describe('6.30 mudar o modo ou um campo antes de iniciar', () => {
+  const base = { disciplinaId: 'a', arquivo: 'x.pdf', abrirBateria: true, tipo: 'questoes', reforcoId: null, blocoMin: null, iniciadaEm: null } as Cronometro
+
+  it('recomeça o bloco com a escolha nova, sem largar o PDF', () => {
+    expect(comEscolhas(base, PREFERENCIAS_PADRAO, { modo: 'pomodoro' })).toMatchObject({ modo: 'pomodoro', estudoMin: 25, alvoMin: 60, arquivo: 'x.pdf' })
+  })
+  it('vindo de um card, o tempo do card continua', () => {
+    const doCartao = abrirDoCard(base, { id: 'm1', kind: 'activity', activityType: 'teoria', disciplinaId: 'b' }, 40, PREFERENCIAS_PADRAO)
+    expect(comEscolhas(doCartao, PREFERENCIAS_PADRAO, { modo: 'regressivo' })).toMatchObject({ modo: 'regressivo', tempoMin: 40, alvoMin: 40, blocoMin: 40 })
+    expect(comEscolhas(doCartao, PREFERENCIAS_PADRAO, { tempoMin: 30 })).toMatchObject({ tempoMin: 30, alvoMin: 40 })
+  })
+})
+
+describe('6.30 teclado na tela cheia', () => {
+  it('Espaço faz o do botão, menos concluir; Esc e F saem', () => {
+    expect(teclaDaTelaCheia('Space', 'estudando')).toBe('acionar')
+    expect(teclaDaTelaCheia('Space', 'descansando')).toBe('acionar')
+    expect(teclaDaTelaCheia('Space', 'encerrado')).toBeNull()
+    expect(teclaDaTelaCheia('Escape', 'estudando')).toBe('sair')
+    expect(teclaDaTelaCheia('KeyF', 'encerrado')).toBe('sair')
+    expect(teclaDaTelaCheia('KeyA', 'estudando')).toBeNull()
+  })
+})
+
+describe('6.30 sinal de fim', () => {
+  const l = (situacao: 'encerrado' | 'descansando' | 'esperando' | 'pausado', desde: number | null) => ({ situacao, desde, estudadoMs: 0, mostradorSeg: 0, fracao: 0, rodada: 1 })
+  const agora = 10_000_000
+  it('toca na mudança, se o fim for recente', () => {
+    expect(sinalDeFim('estudando', l('descansando', agora - 1000), agora)).toBe('descansando')
+    expect(sinalDeFim('estudando', l('encerrado', agora - 60_000), agora)).toBe('encerrado')
+    expect(sinalDeFim('descansando', l('esperando', agora - 90_000), agora)).toBe('esperando')
+  })
+  it('quem reabre muito depois não ouve som atrasado', () => {
+    expect(sinalDeFim('estudando', l('descansando', agora - 3_600_000), agora)).toBeNull()
+  })
+  it('na primeira leitura, sem mudança ou numa pausa, não há sinal', () => {
+    expect(sinalDeFim(null, l('encerrado', agora), agora)).toBeNull()
+    expect(sinalDeFim('encerrado', l('encerrado', agora), agora)).toBeNull()
+    expect(sinalDeFim('estudando', l('pausado', null), agora)).toBeNull()
+  })
+})
+
+describe('6.30 achados da revisão', () => {
+  const MIN = 60_000
+  const pomodoro = acionar(novoBloco({ disciplinaId: 'a', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, { ...PREFERENCIAS_PADRAO, modo: 'pomodoro' }), 0)
+
+  it('Pausar no instante em que o estudo acaba não começa outro estudo', () => {
+    const c = acionarVisto(pomodoro, 'estudando', 25 * MIN + 100)
+    expect(lerCronometro(c, 26 * MIN)).toMatchObject({ situacao: 'descansando', rodada: 1 })
+  })
+  it('o botão visto como Voltar ao estudo continua voltando', () => {
+    expect(lerCronometro(acionarVisto(pomodoro, 'descansando', 27 * MIN), 28 * MIN)).toMatchObject({ situacao: 'estudando', rodada: 2 })
+  })
+  it('concluir no descanso para o relógio, e Continuar abre uma etapa inteira', () => {
+    const c = pararParaRegistrar(pomodoro, 27 * MIN)
+    expect(lerCronometro(c, 60 * MIN)).toMatchObject({ situacao: 'pausado', estudadoMs: 25 * MIN })
+    expect(lerCronometro(acionar(c, 60 * MIN), 60 * MIN)).toMatchObject({ situacao: 'estudando', mostradorSeg: 1500 })
+  })
+  it('concluir no meio do estudo só pausa', () => {
+    expect(pararParaRegistrar(pomodoro, 10 * MIN)).toMatchObject({ acumuladoMs: 10 * MIN, etapaMs: 10 * MIN, correndoDesde: null })
   })
 })

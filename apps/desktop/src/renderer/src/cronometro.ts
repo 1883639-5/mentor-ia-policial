@@ -1,5 +1,8 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { TIPOS_CRONOMETRO, type TipoSessao } from '@pf/core-engine'
+import { acionar, lerCronometro, pausarEstudo, TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { horas, relogio } from './formato'
+import type { Cronometro } from './estado'
+import type { PreferenciasCronometro } from './preferencias-cronometro'
 
 export type EscolhaDoCrono = { tipo: TipoSessao; reforcoId: string | null; abrirBateria: boolean }
 type Reforcos = { itemId: string; disciplinaId: string }[]
@@ -37,6 +40,39 @@ export function doCard(card: { id: string; kind: string; activityType: string | 
   return tipo ? { tipo, reforcoId: null, abrirBateria: abreBateria(tipo) } : PADRAO
 }
 
+/** Bloco novo: o tempo vai embora; matéria, tipo, reforço e caixa da bateria ficam. */
+export function novoBloco(c: Cronometro, p: PreferenciasCronometro): Cronometro {
+  return {
+    disciplinaId: c.disciplinaId,
+    tipo: c.tipo,
+    reforcoId: c.reforcoId,
+    abrirBateria: c.abrirBateria,
+    arquivo: null,
+    modo: p.modo,
+    alvoMin: p.alvoMin,
+    tempoMin: p.tempoMin,
+    estudoMin: p.estudoMin,
+    descansoMin: p.descansoMin,
+    blocoMin: null,
+    acumuladoMs: 0,
+    etapaMs: 0,
+    correndoDesde: null,
+    descansoDesde: null,
+    rodada: 1,
+    iniciadaEm: null
+  }
+}
+
+type CardDoCrono = Parameters<typeof doCard>[0] & { disciplinaId: string }
+
+/** Abrir o cronômetro por um card. Com um bloco em andamento, modo e tempos não mudam (o alvo do Livre, sim). */
+export function abrirDoCard(c: Cronometro, card: CardDoCrono, faltaMin: number, p: PreferenciasCronometro): Cronometro {
+  const falta = Math.max(1, faltaMin)
+  const escolha = { disciplinaId: card.disciplinaId, ...doCard(card) }
+  if (c.iniciadaEm) return { ...c, ...escolha, ...(c.modo === 'livre' ? { alvoMin: falta } : {}) }
+  return { ...novoBloco(c, p), ...escolha, alvoMin: falta, tempoMin: falta, blocoMin: falta }
+}
+
 type Pre = { disciplinaId: string; metaItemId?: string | null; tipo?: TipoSessao } | null
 
 /** Na tela de bateria, o card só é ligado se a matéria continuar a mesma. */
@@ -50,4 +86,102 @@ export function espacoLigaRelogio(alvo: { tagName: string; type?: string; checke
   if (janelaAberta) return false
   if (alvo.tagName === 'INPUT') return alvo.type === 'radio' && alvo.checked === true
   return !['SELECT', 'TEXTAREA', 'BUTTON'].includes(alvo.tagName)
+}
+
+const plural = (n: number, um: string): string => `${n} ${um}${n === 1 ? '' : 's'}`
+
+/** "1 hora, 1 minuto e 1 segundo", para quem ouve a tela. */
+export function tempoFalado(seg: number): string {
+  const partes = [
+    [Math.floor(seg / 3600), 'hora'],
+    [Math.floor((seg % 3600) / 60), 'minuto'],
+    [seg % 60, 'segundo']
+  ] as const
+  const ditas = partes.filter(([n]) => n > 0).map(([n, nome]) => plural(n, nome))
+  if (ditas.length === 0) return '0 segundos'
+  const ultima = ditas.pop()!
+  return ditas.length ? `${ditas.join(', ')} e ${ultima}` : ultima
+}
+
+export function rotuloDoMostrador(l: LeituraCronometro, modo: ModoCronometro): string {
+  if (l.situacao === 'encerrado') return 'Tempo encerrado'
+  if (l.situacao === 'esperando') return 'Descanso encerrado'
+  if (l.situacao === 'descansando') return `Descanso, faltam ${tempoFalado(l.mostradorSeg)}`
+  return modo === 'livre' ? tempoFalado(l.mostradorSeg) : `Faltam ${tempoFalado(l.mostradorSeg)}`
+}
+
+/** Os grupos de algarismos: [mm, ss], com a hora na frente quando existe. */
+export function partesDoRelogio(seg: number): string[] {
+  const dois = (n: number): string => String(n).padStart(2, '0')
+  const horasCheias = Math.floor(seg / 3600)
+  const resto = [dois(Math.floor((seg % 3600) / 60)), dois(seg % 60)]
+  return horasCheias ? [String(horasCheias), ...resto] : resto
+}
+
+/** Antes de iniciar, mudar o modo ou um campo recomeça o bloco; o tempo de um card continua. */
+export function comEscolhas(c: Cronometro, p: PreferenciasCronometro, mudanca: Partial<PreferenciasCronometro>): Cronometro {
+  const n = { ...novoBloco(c, { ...p, ...mudanca }), arquivo: c.arquivo }
+  if (c.blocoMin === null) return n
+  return { ...n, blocoMin: c.blocoMin, alvoMin: 'alvoMin' in mudanca ? n.alvoMin : c.alvoMin, tempoMin: 'tempoMin' in mudanca ? n.tempoMin : c.tempoMin }
+}
+
+export const ROTULO_DO_BOTAO: Record<SituacaoCronometro, string> = {
+  parado: 'Iniciar',
+  estudando: 'Pausar',
+  pausado: 'Continuar',
+  encerrado: 'Concluir bloco',
+  descansando: 'Voltar ao estudo',
+  esperando: 'Voltar ao estudo'
+}
+
+/** A linha embaixo do mostrador: `forte` vai em negrito. */
+export function legendaDoCronometro(c: Cronometro, l: LeituraCronometro): { forte: string; resto: string } {
+  const so = (resto: string) => ({ forte: '', resto })
+  const estudado = horas(Math.floor(l.estudadoMs / 60_000))
+  if (c.modo === 'livre') {
+    if (c.alvoMin === null) return so('sem alvo')
+    const alvo = c.alvoMin * 60
+    const seg = Math.floor(l.estudadoMs / 1000)
+    if (seg >= alvo && l.situacao !== 'parado') return { forte: 'alvo cumprido', resto: ` · +${relogio(seg - alvo)}` }
+    return so(`de ${relogio(alvo)} · faltam ${relogio(alvo - seg)}`)
+  }
+  if (c.modo === 'regressivo') {
+    if (l.situacao === 'parado') return so('o tempo desce até 00:00 e para')
+    if (l.situacao === 'encerrado') return { forte: 'Tempo encerrado', resto: ` · ${estudado} estudados` }
+    return so(`${estudado} estudados de ${horas(c.tempoMin)}`)
+  }
+  if (l.situacao === 'parado') return so(`${c.estudoMin} min de estudo, ${c.descansoMin} de descanso`)
+  const total = c.blocoMin === null ? `${estudado} estudados` : `${Math.floor(l.estudadoMs / 60_000)} de ${c.blocoMin} min do bloco`
+  if (l.situacao === 'descansando') return { forte: 'Descanso', resto: ` · ${total}` }
+  if (l.situacao === 'esperando') return { forte: 'Descanso encerrado', resto: ` · ${total}` }
+  return { forte: 'Estudo', resto: ` · ${l.rodada}º pomodoro · ${total}` }
+}
+
+/** Na tela cheia há um botão só: o Espaço faz o mesmo que ele, menos concluir, para um toque sem querer não encerrar o bloco. */
+export function teclaDaTelaCheia(code: string, situacao: SituacaoCronometro): 'acionar' | 'sair' | null {
+  if (code === 'Escape' || code === 'KeyF') return 'sair'
+  return code === 'Space' && situacao !== 'encerrado' ? 'acionar' : null
+}
+
+/**
+ * O botão principal faz o que estava escrito nele quando a pessoa tocou: a tela pode estar um passo atrás do relógio,
+ * e um "Pausar" dado no instante em que o estudo acaba não pode começar outro estudo.
+ */
+export const acionarVisto = (c: Cronometro, visto: SituacaoCronometro, agora: number): Cronometro => (visto === 'estudando' ? pausarEstudo(c, agora) : acionar(c, agora))
+
+/** Concluir para ir à bateria: nada continua correndo. Um descanso acaba ali, e "Continuar" abre uma etapa inteira. */
+export function pararParaRegistrar(c: Cronometro, agora: number): Cronometro {
+  const parado = pausarEstudo(c, agora)
+  const { situacao } = lerCronometro(parado, agora)
+  return situacao === 'descansando' || situacao === 'esperando' ? { ...parado, descansoDesde: null, etapaMs: 0 } : parado
+}
+
+/** Cobre o atraso de até um minuto que o navegador impõe a uma aba escondida. */
+const SINAL_VALE_MS = 90_000
+
+/** Há sinal quando uma etapa acabou de terminar; quem reabre o app depois não ouve som atrasado. */
+export function sinalDeFim(antes: SituacaoCronometro | null, l: LeituraCronometro, agora: number): 'encerrado' | 'descansando' | 'esperando' | null {
+  const s = l.situacao
+  if (antes === null || antes === s || l.desde === null || agora - l.desde > SINAL_VALE_MS) return null
+  return s === 'encerrado' || s === 'descansando' || s === 'esperando' ? s : null
 }

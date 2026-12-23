@@ -1,9 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AlvoJanela } from './componentes/bizu/janela'
+import { pausarEstudo, type RelogioGuardado } from '@pf/core-engine'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
 import { chaveLocal } from './recursos'
-import { tipoInicial } from './cronometro'
+import { novoBloco, tipoInicial } from './cronometro'
+import { lerPreferencias, PREFERENCIAS_PADRAO, type PreferenciasCronometro } from './preferencias-cronometro'
 
 export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'perfil' | 'administracao' | 'mais'
 
@@ -12,19 +14,15 @@ export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'fav
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
 export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; tipo?: TipoSessao }
 
-export type Cronometro = {
+export type Cronometro = RelogioGuardado & {
   disciplinaId: string
-  alvoMin: number
-  /** ms (Date.now) em que o trecho atual começou a correr; null = pausado ou parado */
-  correndoDesde: number | null
-  acumuladoMs: number
-  /** instante UTC do primeiro início; null = ainda não começou */
-  iniciadaEm: string | null
   arquivo: string | null
   abrirBateria: boolean
   tipo: TipoSessao
   /** card de reforço que recebe o tempo, quando o tipo é Reforço */
   reforcoId: string | null
+  /** minutos que faltavam do card que abriu o cronômetro; null = avulso */
+  blocoMin: number | null
 }
 
 /** `sem-resposta`: foi enviado e não se sabe se valeu (versão web). */
@@ -47,6 +45,9 @@ type Estado = {
   setPreBateria(p: PreBateria | null): void
   crono: Cronometro
   setCrono(f: (c: Cronometro) => Cronometro): void
+  /** modo, mostrador, tempos e som do cronômetro neste aparelho */
+  prefCrono: PreferenciasCronometro
+  setPrefCrono(mudanca: Partial<PreferenciasCronometro>): void
   paletaAberta: boolean
   setPaletaAberta(v: boolean): void
   /** Pedido para abrir o assistente "Novo planejamento" no Cronograma (paleta, Configurações). */
@@ -81,21 +82,25 @@ const Ctx = createContext<Estado | null>(null)
 /** Vale só até a janela recarregar na troca de perfil: quem acabou de escolher o concurso não o escolhe de novo. */
 export const CHAVE_ESCOLHIDO = 'pf.concurso-escolhido'
 
-const CRONO_VAZIO: Cronometro = { disciplinaId: '', alvoMin: 60, correndoDesde: null, acumuladoMs: 0, iniciadaEm: null, arquivo: null, abrirBateria: true, tipo: 'questoes', reforcoId: null }
+const CRONO_VAZIO: Cronometro = novoBloco({ disciplinaId: '', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, PREFERENCIAS_PADRAO)
 const CHAVE_CRONO = 'pf.cronometro'
 
 /** Um cronômetro por perfil; o do PF continua na chave de antes. */
 const chaveDoCrono = (perfil: string): string => chaveLocal(perfil === 'pf-agente' ? CHAVE_CRONO : `${CHAVE_CRONO}.${perfil}`)
 
-function lerCrono(chave: string): Cronometro {
+const chaveDasPreferencias = (): string => chaveLocal('pf.mostrador')
+
+function lerCrono(chave: string, prefs: PreferenciasCronometro): Cronometro {
   try {
     const s = localStorage.getItem(chave)
-    if (!s) return CRONO_VAZIO
+    if (!s) return novoBloco(CRONO_VAZIO, prefs)
     const salvo = JSON.parse(s) as Partial<Cronometro>
     const tipo = tipoInicial({ ...(salvo.tipo ? { tipo: salvo.tipo } : {}), abrirBateria: salvo.abrirBateria ?? CRONO_VAZIO.abrirBateria })
-    return { ...CRONO_VAZIO, ...salvo, tipo }
+    const c = { ...CRONO_VAZIO, ...salvo, tipo }
+    // parado e sem card: não traz o modo nem os tempos de outro dia
+    return !c.iniciadaEm && c.blocoMin === null ? { ...novoBloco(c, prefs), arquivo: c.arquivo } : c
   } catch {
-    return CRONO_VAZIO
+    return novoBloco(CRONO_VAZIO, prefs)
   }
 }
 
@@ -107,7 +112,15 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   const [tela, setTela] = useState<Tela>('briefing')
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [preBateria, setPreBateria] = useState<PreBateria | null>(null)
-  const [crono, setCronoState] = useState<Cronometro>(() => lerCrono(chaveCrono))
+  const [prefCrono, setPrefCronoState] = useState<PreferenciasCronometro>(() => lerPreferencias(localStorage.getItem(chaveDasPreferencias())))
+  const [crono, setCronoState] = useState<Cronometro>(() => lerCrono(chaveCrono, prefCrono))
+  const setPrefCrono = useCallback((mudanca: Partial<PreferenciasCronometro>) => {
+    setPrefCronoState((p) => {
+      const n = { ...p, ...mudanca }
+      localStorage.setItem(chaveDasPreferencias(), JSON.stringify(n))
+      return n
+    })
+  }, [])
   const [paletaAberta, setPaletaAberta] = useState(false)
   const [planejamentoAberto, setPlanejamentoAberto] = useState(false)
   const [versaoMotor, setVersaoMotor] = useState(0)
@@ -223,17 +236,15 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   const trocarPerfil = useCallback(
     async (id: string) => {
       // o tempo não continua correndo num perfil enquanto se estuda no outro
-      if (crono.correndoDesde) {
-        const pausado = { ...crono, acumuladoMs: decorridoMs(crono, Date.now()), correndoDesde: null }
-        setCrono(() => pausado)
-      }
+      const pausado = pausarEstudo(crono, Date.now())
+      if (pausado !== crono) setCrono(() => pausado)
       sessionStorage.setItem(CHAVE_ESCOLHIDO, id)
       try {
         await pf('perfilTrocar', id)
       } catch (err) {
         sessionStorage.removeItem(CHAVE_ESCOLHIDO)
         // a troca não aconteceu: o cronômetro volta a correr como estava
-        if (crono.correndoDesde) setCrono(() => crono)
+        if (pausado !== crono) setCrono(() => crono)
         avisar('erro', (err as Error).message)
       }
     },
@@ -257,6 +268,8 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       setPreBateria,
       crono,
       setCrono,
+      prefCrono,
+      setPrefCrono,
       paletaAberta,
       setPaletaAberta,
       planejamentoAberto,
@@ -278,7 +291,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       fecharBizu,
       versaoBizu
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }
@@ -291,7 +304,3 @@ export function useEstado(): Estado {
 
 export const CRONOMETRO_VAZIO = CRONO_VAZIO
 
-/** Milissegundos decorridos no cronômetro em `agora`. */
-export function decorridoMs(c: Cronometro, agora: number): number {
-  return c.acumuladoMs + (c.correndoDesde ? agora - c.correndoDesde : 0)
-}

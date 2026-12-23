@@ -1003,3 +1003,39 @@ button.cal-linha[aria-pressed='true'] {
 .bizu-previa h2 {
   font-size: 14px;
 }
+
+/* Mostradores do cronômetro (SPEC 4.3): medidas da prévia */
+.mostr { container-type: inline-size; display: flex; width: 100%; justify-content: center; }
+.mostr-redondo { display: block; width: min(100%, 300px); aspect-ratio: 1; }
+.mostr-larg { display: flex; flex-direction: column; gap: 14px; width: min(100%, 420px); }
+.mostr-dig { display: flex; justify-content: center; align-items: center; gap: 3%; }
+.mostr-dig svg { display: block; }
+.mostr-placas { --u: min(74px, 16cqw); display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 0.2); }
+.mostr-par { display: flex; gap: calc(var(--u) * 0.07); }
+.placa { position: relative; width: calc(var(--u) * 0.82); height: calc(var(--u) * 1.3); perspective: calc(var(--u) * 5); font-weight: 700; font-size: calc(var(--u) * 1.12); color: var(--tx); }
+.placa-meia { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: var(--fed-bg); border: 1px solid var(--bd2); }
+.placa-meia span { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.placa-t { top: 0; border-bottom: 0; }
+.placa-t span { top: 0; }
+.placa-d { bottom: 0; border-top: 2px solid var(--bg); }
+.placa-d span { bottom: 0; }
+.placa-cai { transform-origin: bottom; animation: cai 0.22s ease-in both; z-index: 2; }
+.placa-sobe { transform-origin: top; animation: sobe 0.22s 0.22s ease-out both; z-index: 2; }
+.mostr-descanso .placa { color: var(--mu); }
+@keyframes cai { to { transform: rotateX(-90deg); } }
+@keyframes sobe { from { transform: rotateX(90deg); } to { transform: none; } }
+
+/* Tela cheia do cronômetro: o mostrador no maior tamanho que couber */
+.cheia { container-type: size; }
+.cheia .mostr { container-type: normal; flex: 1; min-height: 0; align-items: center; }
+.cheia .mostr-redondo { width: min(94cqw, 100cqh - 135px); }
+.cheia .mostr-larg { width: min(94cqw, (100cqh - 160px) * 2.6); gap: 3cqh; }
+.cheia .mostr-placas { --u: min(24cqw, (100cqh - 140px) * 0.74); }
+.cheia .mostr-placas.mostr-h { --u: min(19cqw, (100cqh - 140px) * 0.74); }
+/* celular em pé (deitado já conta como tablet): minutos sobre segundos */
+[data-formato='celular'] .cheia .mostr-placas { flex-direction: column; --u: min(48cqw, (100cqh - 190px) * 0.35); }
+[data-formato='celular'] .cheia .mostr-placas.mostr-h { --u: min(48cqw, (100cqh - 190px) * 0.24); }
+[data-formato='celular'] .cheia .mostr-dig { flex-direction: column; gap: 3cqh; }
+[data-formato='celular'] .cheia .mostr-dois { display: none; }
+[data-formato='celular'] .cheia .mostr-num { width: auto !important; height: min(34cqh, 58cqw); }
+[data-formato='celular'] .cheia .mostr-h .mostr-num { height: 22cqh; }

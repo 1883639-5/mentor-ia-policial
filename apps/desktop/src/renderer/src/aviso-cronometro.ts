@@ -1,9 +1,12 @@
-import type { Cronometro, Tela } from './estado'
+import type { SituacaoCronometro } from '@pf/core-engine'
+import type { Tela } from './estado'
 
 /**
- * O cartão "Cronômetro ativo" aparece quando o tempo está correndo e a pessoa não está na tela Foco
- * (lá o relógio já é o assunto). Pausado ou parado, não aparece.
+ * O cartão do cronômetro aparece fora da tela Foco (lá o relógio já é o assunto) enquanto há o que acompanhar:
+ * estudo, descanso ou um fim à espera da pessoa. Pausado ou parado, não aparece.
+ * `registrando`: a bateria aberta veio deste bloco; um fim à espera não fica por cima dela.
  */
-export function avisoDoCronometroVisivel(crono: Pick<Cronometro, 'correndoDesde'>, tela: Tela): boolean {
-  return crono.correndoDesde !== null && tela !== 'foco'
+export function avisoDoCronometroVisivel(situacao: SituacaoCronometro, tela: Tela, registrando = false): boolean {
+  if (tela === 'bateria' && registrando && situacao === 'encerrado') return false
+  return tela !== 'foco' && situacao !== 'parado' && situacao !== 'pausado'
 }
