@@ -462,11 +462,11 @@ try {
       await page.waitForTimeout(3000)
       await irPara(page, 'Hoje')
       await page.locator('[data-barra-topo]').getByRole('button', { name: 'Tempo do bloco: abrir o cronômetro' }).tap()
-      const tempo = await bloco.getByRole('img').getAttribute('aria-label')
-      afirmar(!tempo.startsWith('00:00') && !tempo.startsWith('00:01'), `o relógio não seguiu contando: ${tempo}`)
+      const tempo = await bloco.getByRole('timer').getAttribute('aria-label')
+      afirmar(/segundos/.test(tempo) && !/^(0 segundos|1 segundo)$/.test(tempo), `o relógio não seguiu contando: ${tempo}`)
       await medir(page, `cronometro ${nome}`)
       await semDicaDeTecla()
-      const relogio = await bloco.getByRole('img').boundingBox()
+      const relogio = await bloco.getByRole('timer').locator('svg').first().boundingBox()
       afirmar(relogio.width <= 300.5, `relógio com ${Math.round(relogio.width)} px`)
       if (f === 'celular') {
         for (const b of ['Pausar', 'Concluir bloco']) {
@@ -474,6 +474,18 @@ try {
           afirmar(caixa.width >= viewport.width - 80, `${b} com ${Math.round(caixa.width)} px, não a largura toda`)
         }
       }
+      // SPEC 4.18: na tela cheia, sem rolagem, botão de dedo, e o voltar do aparelho fecha só ela
+      await bloco.getByRole('button', { name: 'Tela cheia' }).tap()
+      const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+      await cheia.waitFor()
+      const sobra = await cheia.evaluate((e) => [e.scrollWidth - e.clientWidth, e.scrollHeight - e.clientHeight])
+      afirmar(sobra[0] <= 0 && sobra[1] <= 0, `a tela cheia rola: ${sobra}`)
+      const principal = await cheia.getByRole('button', { name: 'Pausar' }).boundingBox()
+      afirmar(principal.height >= 44 && principal.y + principal.height <= viewport.height, `botão da tela cheia: ${JSON.stringify(principal)}`)
+      await foto(page, `tela cheia ${nome}`)
+      await page.goBack()
+      await cheia.waitFor({ state: 'detached' })
+      await bloco.waitFor()
       // um minuto a mais: menos que isso o bloco não se registra
       await page.evaluate(() => {
         const agora = Date.now.bind(Date)

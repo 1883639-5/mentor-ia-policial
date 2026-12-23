@@ -644,3 +644,13 @@ Desenho em `docs/superpowers/specs/2026-12-23-revisoes-design.md`; regras no SPE
 - **A revisão é um card sem cronograma** (`meta_items` com `meta_id` nulo e `revisao_marcada = 1`). Assim ela usa o calendário, a cor, o painel e o registro que já existem, e refazer, encerrar ou trocar de modo não a levam junto. O preço: toda regra que soma ou move cards (Modo Atraso, limite do dia, avaliação, "não cumprido") precisa separá-la, e isso está num filtro por `revisao_marcada`.
 - **`baixa_por` guarda qual revisão deu baixa na atrasada.** Fazer uma revisão conclui as atrasadas do mesmo assunto com zero minuto; desfazer o registro precisa devolver exatamente essas, e não outra concluída no mesmo instante.
 - **`b.transacao` não aninha.** Estudo e revisões são gravados juntos: quem insere as revisões (`inserirRevisoes`) roda dentro da transação de quem registra o estudo e não abre a própria.
+
+## Versão web: cronômetros (2026-12-23)
+
+Desenho em `docs/superpowers/specs/2026-12-23-cronometros-design.md`; regras no SPEC 6.30.
+
+- **A situação é calculada pelos instantes guardados** (`core-engine/src/cronometro.ts`), e não trocada por temporizador: o navegador congela temporizadores em aba escondida e no celular bloqueado, e o descanso viraria estudo.
+- **O regressivo para no zero,** para um relógio esquecido não virar hora de estudo.
+- **O descanso termina esperando a pessoa,** pela mesma razão: ninguém acumula horas longe da mesa.
+- **Modo, mostrador, tempos e som são deste aparelho** (`localStorage`); o cronômetro em si continua um por concurso. Nada muda no banco nem na nuvem.
+- **Mudar o modo com um card aberto mantém o tempo do card;** só o campo editado à mão vale por cima.

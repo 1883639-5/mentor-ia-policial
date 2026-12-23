@@ -349,7 +349,11 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
 
 - Ao terminar um bloco de teoria, mapeamento, lei seca ou revisão, registre o tempo e escolha **Terminei o conteúdo** ou **Parei no meio**.
 - Em **Questões** e **Teste**, o fim do cronômetro abre o registro da bateria já preenchido com a matéria e o tempo. A caixa **Ao concluir, abrir o registro de bateria** pode ser marcada ou desmarcada à mão.
-- Com o tempo correndo, se você for para outra tela, um cartão **Cronômetro ativo** aparece no canto inferior direito com a matéria, o tempo e os botões **Pausar** e **Voltar ao Foco**. No Foco ele não aparece, e pausado também não.
+- Na versão web há três modos, escolhidos antes de iniciar: **Livre** (conta para cima, com um alvo que pode ficar vazio), **Regressivo** (desce e para no zero; depois dá para somar **+5 min** ou **+10 min**) e **Pomodoro** (estudo e descanso; o descanso começa sozinho, não conta como estudo, e o relógio espera você tocar em **Voltar ao estudo**). **Concluir bloco** grava um registro só, com o tempo de estudo.
+- O relógio tem quatro mostradores: **Círculo**, **Ponteiros**, **Digital** e **Placas**. Trocar não pausa nem zera, e a escolha fica neste aparelho.
+- **Tela cheia** (ou a tecla **F**) deixa só o relógio e um botão. Sai com Esc, com o × ou com o voltar do celular. O Espaço pausa e continua, mas não conclui. No Safari do iPhone, a barra do navegador continua à vista.
+- **Som ao terminar** toca um sinal curto no fim de cada etapa. Com a aba escondida ele pode atrasar até um minuto, e com o celular bloqueado pode não tocar. A conta do tempo não muda.
+- Se você for para outra tela, um cartão aparece no canto inferior direito com o modo, o tempo e **Voltar ao Foco**. No Foco ele não aparece, e pausado também não.
 
 ## Tipo de estudo
 Escolha o que vai estudar: Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou **Reforço**. O tipo vai junto com o tempo e aparece em **Painéis › Jornada**. Aberto a partir de um card, o cronômetro já vem com o tipo dele.

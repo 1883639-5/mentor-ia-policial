@@ -168,6 +168,11 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 
 ### 4.3 Cronômetro e registro de bateria
 - Cronômetro de foco (inicia a partir de um bloco da meta ou avulso).
+- **Modos (só na web; regras no 6.30):** **Livre** (padrão: conta para cima, com alvo de 5 a 240 min, que pode ficar vazio), **Regressivo** (5 a 240 min, para no zero) e **Pomodoro** (estudo de 5 a 120 e descanso de 1 a 60; padrões 25 e 5). O modo se escolhe antes de iniciar e só muda ao zerar ou concluir. Aberto por um card, o tempo do Livre e do Regressivo é o que falta dele; no Pomodoro a legenda mostra quanto do bloco já foi.
+- **Mostradores:** Círculo (padrão), Ponteiros, Digital e Placas. São desenhos do mesmo número: trocar não pausa nem zera. Modo, mostrador, tempos e som ficam neste aparelho, iguais para todos os concursos.
+- **Tela cheia** (botão ou **F**): o relógio, a matéria, o tipo e um botão. Sai com Esc, com o × (some depois de 3 s com o tempo correndo) ou com o voltar do aparelho. O Espaço faz o do botão, menos concluir. O app pede para a tela não apagar enquanto o tempo corre.
+- **Sinal de fim:** som curto (caixa **Som ao terminar**, ligada) e aviso quando acaba o regressivo, o estudo ou o descanso. Aba escondida pode atrasar o som em até um minuto; com o celular bloqueado ele pode não tocar. Quem reabre depois não ouve som atrasado.
+- **Cartão flutuante:** fora da tela do cronômetro, mostra o modo, o mesmo número do mostrador e a barra, no estudo, no descanso e nos fins. O tempo no alto da tela segue a mesma conta.
 - Ao fechar uma bateria: disciplina, tópico (opcional), C, E, B, "revisei antes?" (sim/não), "quando vi o gabarito?" (após cada questão / ao final / não consultei) e **classificação das E erradas** nas 6 causas: Desconhecimento, Esquecimento, Confusão Conceitual, Interpretação, Falta de Atenção, Falta de Tempo. Validação: a soma das causas = E.
 - Meta de usabilidade: registrar uma bateria em até 15 segundos (atalhos de teclado, último tópico pré-selecionado).
 - Mostra na hora a Calculadora Cebraspe (6.1).
@@ -296,6 +301,8 @@ O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. D
 - A página não rola para o lado, de 360 px de largura para cima; nada depende de passar o mouse ou de arrastar; as indicações de teclado somem.
 - As bordas do aparelho (entalhe e barra de gestos) são respeitadas, e o texto dos campos tem 16 px, para o iPhone não dar zoom.
 - O **voltar** do aparelho fecha o que está aberto por cima; numa tela, volta para Hoje. Se a janela não puder fechar (o Bizu com texto por gravar), ela continua aberta e o voltar seguinte ainda é dela. No computador o histórico não é mexido.
+
+**Tela cheia do cronômetro (4.3):** em pé, Digital e Placas empilham minutos sobre segundos; deitado, ficam lado a lado. Não rola, o botão tem 44 px ou mais e o voltar do aparelho fecha só ela. O Safari do iPhone não deixa o site ocupar a tela inteira: lá o relógio cobre o app (falta conferir num iPhone).
 
 **Entre aparelhos:** um por vez (6.28). Ao esconder o app, ele envia o que falta. O cronômetro conta pela hora do relógio, então a tela apagada não perde tempo; ele fica no aparelho onde começou.
 
@@ -969,6 +976,29 @@ Cada pessoa apaga os próprios registros e a própria conta em **Configurações
 - **EX-100** Login ainda válido com marca "sai": falta terminar.
 - **EX-101** O login fica para quem está bloqueado e para quem administra.
 
+### 6.30 Cronômetro: situação pelos instantes (só na web)
+
+O que fica guardado são escolhas e instantes. A situação (parado, estudando, pausado, encerrado, descansando ou esperando), o tempo estudado e o número do mostrador saem deles e do "agora"; nenhum temporizador muda o estado. Fechar a aba, recarregar ou bloquear o celular não muda a conta.
+
+- O descanso nunca entra no tempo estudado. No Pomodoro ele começa sozinho quando o estudo acaba, não pausa, e depois dele o relógio **espera a pessoa** tocar em **Voltar ao estudo** (que também encurta um descanso).
+- O Regressivo para em 00:00. **+5 min** e **+10 min** contam a partir do clique.
+- **Concluir bloco** vale a qualquer momento e grava um registro só, com a soma dos tempos de estudo. Menos de 1 minuto não se registra.
+- Um relógio do aparelho atrasado nunca gera tempo negativo.
+
+- **EX-117** Livre, alvo de 60, 75 min corridos: mostra 1:15:00 e "+15:00"; registra 75.
+- **EX-118** Livre sem alvo, 75 min: mostra 1:15:00, sem "faltam"; registra 75.
+- **EX-119** Regressivo de 60, concluído com 20:00 na tela: registra 40.
+- **EX-120** Regressivo de 60 esquecido por 3 horas: mostra 00:00; registra 60.
+- **EX-121** Regressivo de 60 encerrado às 9h00; às 9h30, "+10 min": acaba às 9h40; registra 70.
+- **EX-122** Regressivo de 60 iniciado às 8h00, pausado das 8h20 às 8h35: acaba às 9h15; registra 60.
+- **EX-123** Pomodoro 25/5 iniciado às 8h00: às 8h27, descanso com 03:00 na tela e 25 min estudados.
+- **EX-124** O mesmo, às 9h00, sem ninguém tocar: esperando, 25 min estudados.
+- **EX-125** Pomodoro 25/5 com dois estudos completos e 10 min do terceiro: um registro de 60 min.
+- **EX-126** Descanso de 5 min encurtado aos 2: o segundo estudo começa na hora, e o descanso não entra no registro.
+- **EX-127** App fechado às 8h10 e reaberto às 8h28: descanso com 02:00 na tela, 25 min estudados.
+- **EX-128** Pomodoro 25/5 iniciado às 8h00, pausado das 8h10 às 8h20: o descanso começa às 8h35.
+- **EX-129** Card com 40 min pendentes aberto no Regressivo: começa em 40:00.
+
 ## 7. Modelo de dados
 
 Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
@@ -1041,7 +1071,7 @@ Direção **Divisa** (a partir da 0.7.0; prévia em `docs/design/previas/redesig
 - **Contraste:** todo texto passa de 4,5:1 (WCAG AA) nas duas cores e nos dois temas; o teste de fumaça mede em cada tela que captura.
 - Cor nunca é o único sinal: reforço expirando também tem ícone e texto ("expira em 14 h").
 - **Casca:** barra lateral recolhível (72 ou 248 px) e barra do topo com o concurso aberto, o tempo do bloco, a busca e o tema.
-- O cronômetro mantém o **anel** de progresso.
+- O cronômetro mantém o **anel** de progresso, que é o mostrador padrão (4.3). Nos quatro mostradores, o **estudo** usa a cor escolhida (`--gold`) e o **descanso**, o cinza do tema (`--mu`), com o nome da etapa sempre escrito.
 - **Stack visual:** Tailwind CSS v4, `cmdk` (paleta `Ctrl+K`), **Motion** (animações), Lucide.
 - **Fontes empacotadas localmente** (`@fontsource`), para funcionar off-line: Saira na interface. O texto do Bizu e os PDFs exportados continuam em Inter e Plus Jakarta Sans, mais as fontes à escolha no editor (4.8).
 - Bordas de 1 px, alta densidade limpa, sem efeitos de vidro nem gradientes. A linha de apoio vem abaixo do título, nunca uma etiqueta em caixa alta acima dele.
