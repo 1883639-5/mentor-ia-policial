@@ -627,3 +627,12 @@ Desenho em `docs/superpowers/specs/2026-12-22-privacidade-design.md`; regras no 
 - **Confirmar a conta antes de apagar:** o Google exige login recente para apagar a conta, e a janela dele só abre dentro de um clique. Se a confirmação vencer no meio, o clique seguinte em **Terminar de apagar** a pede de novo.
 - **Sem resposta não é "não apagou":** se o lote sai e a resposta não chega, o app diz que não sabe e confere de novo. "Seus dados foram apagados" só aparece com tudo confirmado.
 - **Situação relida antes de marcar:** quem foi bloqueado há pouco não pode apagar o cadastro, porque isso desfaria o bloqueio.
+
+## Versão web: porcentagem no planejamento (2026-12-23)
+
+Desenho em `docs/superpowers/specs/2026-12-22-porcentagem-planejamento-design.md`; regras no SPEC 6.16 e 6.17.
+
+- **Os trechos de 7 dias passaram a dividir pelo que falta.** Antes cada trecho dividia os seus blocos por s(d) e arredondava sozinho: num cronograma de 20 dias a soma podia não bater com o Resumo. Agora a conta é feita uma vez no período inteiro, e cada trecho recebe o que ainda falta a cada matéria. Vale com ou sem ajuste.
+- **O ajuste é guardado como proporção** (`planejamentos.blocos_json`, com os blocos pedidos para aquele período): o próximo cronograma pode ter outra duração ou outra disponibilidade, e quantidades fixas não caberiam nele.
+- **As contas são em passos inteiros** (meia hora no Ciclo, um bloco no Cronograma): a tela nunca mostra um valor que o app não consiga criar.
+

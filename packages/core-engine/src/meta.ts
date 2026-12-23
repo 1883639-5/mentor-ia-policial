@@ -1,5 +1,6 @@
 // SPEC 6.4 — Geração da Meta Semanal.
 import { agruparPorMateria } from './cronograma'
+import { dividirComLimites, repartir } from './divisao'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDeEstudo, somarDias, FUSO } from './tempo'
@@ -51,6 +52,8 @@ export type EntradaMeta = {
   blocoMin?: number
   /** 6.20: máximo de matérias diferentes por dia (reforços não contam); null/ausente = sem limite */
   maxMateriasDia?: number | null
+  /** 6.16: peso de cada matéria na divisão dos blocos; ausente = s(d) */
+  pesosBlocos?: Record<string, number>
   /**
    * 6.20: cards pendentes que a regeração mantém no dia (Mapeamento de falso domínio e afins). Não ocupam bloco,
    * mas a matéria deles conta no limite de matérias do dia.
@@ -107,6 +110,17 @@ export function distribuirBlocos(n: number, disciplinas: DisciplinaMeta[], p: Pa
     resto--
   }
   return r
+}
+
+/** Passo 4: pelo ajuste da pessoa (6.16), como proporção; sem ele, por s(d). Com `maximo`, quem passa para nele e o resto vai para as outras. */
+export function blocosPorMateria(n: number, disciplinas: DisciplinaMeta[], pesos: Record<string, number> | undefined, p: Parametros = PARAMETROS_PADRAO, maximo = Infinity): Record<string, number> {
+  const v = disciplinas.map((d) => pesos?.[d.id] ?? 0)
+  const ajustado = v.some((x) => x > 0)
+  const partes = ajustado ? repartir(Math.max(0, n), v) : null
+  const r = partes ? Object.fromEntries(disciplinas.map((d, i) => [d.id, partes[i]!])) : distribuirBlocos(n, disciplinas, p)
+  if (!Object.values(r).some((x) => x > maximo)) return r
+  const itens = disciplinas.map((d, i) => ({ id: d.id, s: ajustado ? v[i]! : d.w * fator(p, d.nivel) }))
+  return dividirComLimites(Math.min(n, maximo * itens.length), itens, 0, maximo)
 }
 
 type Bloco = { disciplinaId: string; activityType: TipoAtividade | null; topicoId: string | null }
@@ -292,7 +306,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
 
   // Passo 4 — blocos por disciplina
   const n = dias.reduce((a, d) => a + d.blocos, 0)
-  const porDisciplina = distribuirBlocos(n, e.disciplinas, p)
+  const porDisciplina = blocosPorMateria(n, e.disciplinas, e.pesosBlocos, p)
 
   // Passo 5 — tipo de cada bloco
   const concluidos = new Set(e.topicos.filter((t) => t.teoriaConcluidaEm).map((t) => t.id))
@@ -356,22 +370,63 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
     const num = longo ? { bloco: ++nBloco } : {}
     return b.partes.flatMap((x, k) => (durs[k]! > 0 ? [{ chave: chave('b'), kind: 'activity' as const, activityType: x.activityType, disciplinaId: b.disciplinaId, topicoId: x.topicoId, duracaoMin: durs[k]!, data, ordem: 0, ...num }] : []))
   }
+  // o lugar de cada bloco, na ordem em que entrou; os cards só são criados depois, porque um bloco ainda pode trocar de dia
+  const postos: { bloco: BlocoP; dia: number; vaga: number }[] = []
+  const cabeNaMateria = (i: number, disciplina: string): boolean => {
+    const ja = contagem[i]!.get(disciplina) ?? 0
+    if (ja >= 2) return false
+    return !(e.maxMateriasDia && ja === 0 && !fixas[i]!.has(disciplina) && materiasDoDia(i) >= e.maxMateriasDia)
+  }
+  const contar = (i: number, disciplina: string, mais: number) => {
+    const n = (contagem[i]!.get(disciplina) ?? 0) + mais
+    if (n > 0) contagem[i]!.set(disciplina, n)
+    else contagem[i]!.delete(disciplina)
+  }
+  const por = (b: BlocoP, i: number, vaga: number) => {
+    postos.push({ bloco: b, dia: i, vaga })
+    contar(i, b.disciplinaId, 1)
+    for (const t of estudosDo(b)) diaDoEstudo.set(t, i)
+  }
+  /** tópicos de que outro bloco da semana depende: quem os carrega não troca de dia */
+  const dependidos = new Set(
+    sequencia.flatMap((b) => {
+      const proprios = new Set(estudosDo(b))
+      return b.partes.flatMap((x) => (x.topicoId ? [...(ehEstudo(x.activityType) ? [] : [x.topicoId]), ...(prereqs.get(x.topicoId) ?? [])].filter((r) => !proprios.has(r)) : []))
+    })
+  )
+  /** Os dias com vaga já têm 2 blocos da matéria: um bloco de outra matéria vai para um deles e abre lugar para este. */
+  const trocar = (b: BlocoP, min: number): boolean => {
+    for (let i = min; i < dias.length; i++)
+      for (const q of postos) {
+        if (q.dia !== i || q.bloco.disciplinaId === b.disciplinaId || estudosDo(q.bloco).some((t) => dependidos.has(t))) continue
+        const outro = q.bloco.disciplinaId
+        contar(i, outro, -1)
+        if (cabeNaMateria(i, b.disciplinaId)) {
+          const minimo = diaMinimo(q.bloco)!
+          const j = dias.findIndex((d, k) => k !== i && k >= minimo && usados[k]! < d.blocos && cabeNaMateria(k, outro))
+          if (j >= 0) {
+            const vaga = q.vaga
+            q.dia = j
+            q.vaga = usados[j]!++
+            contar(j, outro, 1)
+            for (const t of estudosDo(q.bloco)) diaDoEstudo.set(t, j)
+            por(b, i, vaga)
+            return true
+          }
+        }
+        contar(i, outro, 1)
+      }
+    return false
+  }
   const tentar = (b: BlocoP): boolean => {
     const min = diaMinimo(b)
     if (min === null) return false
     for (let i = min; i < dias.length; i++) {
-      if (usados[i]! >= dias[i]!.blocos) continue
-      const ja = contagem[i]!.get(b.disciplinaId) ?? 0
-      const nova = ja === 0 && !fixas[i]!.has(b.disciplinaId)
-      if (ja >= 2 || (e.maxMateriasDia && nova && materiasDoDia(i) >= e.maxMateriasDia)) continue
-      const tamanho = longo ? dias[i]!.tamanhos![usados[i]!]! : BLOCO_MIN
-      usados[i]!++
-      contagem[i]!.set(b.disciplinaId, ja + 1)
-      porDia[i]!.push(...cards(b, tamanho, dias[i]!.data))
-      for (const t of estudosDo(b)) diaDoEstudo.set(t, i)
+      if (usados[i]! >= dias[i]!.blocos || !cabeNaMateria(i, b.disciplinaId)) continue
+      por(b, i, usados[i]!++)
       return true
     }
-    return false
+    return trocar(b, min)
   }
   const adiados: BlocoP[] = []
   const semLugar: BlocoP[] = []
@@ -389,6 +444,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
       }
     }
   }
+  for (const q of postos) porDia[q.dia]!.push(...cards(q.bloco, longo ? dias[q.dia]!.tamanhos![q.vaga]! : BLOCO_MIN, dias[q.dia]!.data))
   for (const b of [...adiados, ...semLugar]) bandeja.push(...cards(b, blocoMin, null))
 
   // 6.20: blocos que ficaram vazios (limite de matérias) viram aprofundamento

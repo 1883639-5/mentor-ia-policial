@@ -1,11 +1,13 @@
 // O que as fumaças da web têm em comum: construir, servir, vigiar o console e a rede, e as paradas.
 import { spawn } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const canal = process.env.CANAL ?? 'chrome'
+const { deslocarRelogio } = createRequire(import.meta.url)('../../desktop/scripts/relogio-fumaca.cjs')
 const PORTA = 4175
 export const base = `http://localhost:${PORTA}/`
 const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js')
@@ -17,6 +19,43 @@ export const rodar = (args, env = {}) =>
   })
 
 export const construirEmulador = () => rodar(['build', '--mode', 'emulador', '--outDir', 'dist-emulador'])
+
+// FUMACA_HORA=00:05 roda a fumaça como se fosse essa hora em São Paulo (a última que passou): serve para conferir,
+// de dia, o que só acontece perto da meia-noite. Vale no roteiro, na página e no worker; o emulador segue a hora real.
+function desvioAte(hora) {
+  if (!hora) return 0
+  const [h, m] = hora.split(':').map(Number)
+  if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) throw new Error(`FUMACA_HORA pede HH:MM, veio "${hora}"`)
+  const agora = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', timeStyle: 'medium' }).format(new Date())
+  const [ha, ma, sa] = agora.split(':').map(Number)
+  return -((ha * 3600 + ma * 60 + sa - (h * 3600 + m * 60) + 86_400) % 86_400) * 1000
+}
+export const DESVIO = desvioAte(process.env.FUMACA_HORA)
+if (DESVIO) deslocarRelogio(DESVIO)
+
+/** O endereço do worker no pacote do emulador, já construído: é ele que grava as datas. */
+export function enderecoDoWorker() {
+  const assets = join(raiz, 'dist-emulador', 'assets')
+  const worker = readdirSync(assets)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => readFileSync(join(assets, f), 'utf8').match(/new Worker\(new URL\([`'"]\/assets\/([^`'"]+)/)?.[1])
+    .find(Boolean)
+  if (!worker) throw new Error('não achei o arquivo do worker no pacote')
+  return `**/assets/${worker}`
+}
+
+/** Para `contexto.route` no worker: entrega o arquivo com o relógio deslocado (a mesma função da fumaça do Windows). */
+export const comRelogio = (desvio) => async (rota) => {
+  const resposta = await rota.fetch()
+  await rota.fulfill({ response: resposta, body: `;(${deslocarRelogio})(${desvio});\n${await resposta.text()}` })
+}
+
+/** A hora de FUMACA_HORA num navegador novo. Sem ela, não faz nada. */
+export async function acertarRelogio(contexto) {
+  if (!DESVIO) return
+  await contexto.addInitScript(deslocarRelogio, DESVIO)
+  await contexto.route(enderecoDoWorker(), comRelogio(DESVIO))
+}
 
 /** Serve a construção do emulador e só devolve quando ela responde. */
 export async function servir() {
@@ -32,11 +71,41 @@ export const falhas = []
 export const consoleErros = []
 export const pedidosDeFora = []
 let n = 0
+
+// Rodar só um pedaço: PARTES=instalar,abas roda essas partes e as de que elas dependem; no toque, APARELHO=celular
+// roda só esse aparelho. Sem nenhum dos dois, roda tudo.
+let partes = null
+let atual = null
+let foraDaVez = []
+
+/** `dependencias`: o nome de cada parte e as partes que precisam rodar antes dela. */
+export function definirPartes(dependencias, aparelhos = []) {
+  const escolher = (variavel, nomes) => {
+    const pedidos = (process.env[variavel] ?? '').split(',').map((p) => p.trim()).filter(Boolean)
+    const errados = pedidos.filter((p) => !nomes.includes(p))
+    if (errados.length) throw new Error(`${variavel} desconhecido: ${errados.join(', ')}. Existem: ${nomes.join(', ')}`)
+    return pedidos.length ? pedidos : null
+  }
+  const pedidas = escolher('PARTES', Object.keys(dependencias))
+  if (pedidas) {
+    partes = new Set()
+    const incluir = (p) => partes.has(p) || (partes.add(p), dependencias[p].forEach(incluir))
+    pedidas.forEach(incluir)
+  }
+  const escolhidos = escolher('APARELHO', aparelhos)
+  if (escolhidos) foraDaVez = aparelhos.filter((x) => !escolhidos.includes(x))
+}
+/** As paradas daqui até a próxima chamada são desta parte. `null`: rodam sempre. */
+export const parte = (nome) => void (atual = nome)
+export const roda = (nome) => !partes || nome === null || partes.has(nome)
+
 export async function parada(titulo, fn) {
-  n++
+  n++ // conta também a que não roda: o número é o mesmo da fumaça completa
+  if (!roda(atual) || foraDaVez.some((x) => titulo.startsWith(`${x}: `))) return
+  const inicio = Date.now()
   try {
     await fn()
-    console.log(`ok    ${n}. ${titulo}`)
+    console.log(`ok    ${n}. ${titulo} (${((Date.now() - inicio) / 1000).toFixed(1).replace('.', ',')} s)`)
   } catch (e) {
     falhas.push(`${n}. ${titulo}: ${e.message}`)
     console.log(`FALHOU ${n}. ${titulo}\n      ${e.message.split('\n')[0]}`)
@@ -93,6 +162,7 @@ export async function concluirComeco(p) {
 
 /** Fecha a fumaça: lista as falhas e sai com erro, ou diz onde estão as capturas. */
 export function encerrar(capturas) {
+  if (partes || foraDaVez.length) console.log(`\nFumaça parcial${partes ? `, partes: ${[...partes].join(', ')}` : ''}${foraDaVez.length ? `, sem: ${foraDaVez.join(', ')}` : ''}. Não vale como a completa.`)
   if (falhas.length) {
     console.log(`\n${falhas.length} falha(s) no ${canal}:\n${falhas.join('\n')}`)
     process.exit(1)

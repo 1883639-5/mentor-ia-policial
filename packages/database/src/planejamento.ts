@@ -3,14 +3,15 @@ import { eq } from 'drizzle-orm'
 import {
   blocosDoFluxo,
   duracoesDoBloco,
-  tamanhosDoDia,
+  blocosDoPeriodo,
+  blocosSemDia,
+  MENTORES,
   DIAS_CRONOGRAMA,
   DURACOES_BLOCO,
   calcularVolta,
   datasEntre,
   diaDeEstudo,
   disponibilidadeDasDatas,
-  distribuirBlocos,
   estornarRegistro,
   fluxoDeSessoes,
   inicioDaSemana,
@@ -129,6 +130,8 @@ export type EntradaPlanejamento = {
   conteudo: ConteudoPlano
   disciplinas: string[]
   voltaMin?: Record<string, number>
+  /** 6.16: Cronograma: blocos por matéria; ausente = pela prioridade */
+  blocos?: Record<string, number>
   /** 6.20: duração do bloco (min); ausente = 60 como antes */
   blocoMin?: number | null
   /** 6.20: máximo de matérias por dia; ausente/null = sem limite */
@@ -152,6 +155,9 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
     if (!e.disciplinas.includes(d) || !Number.isInteger(m) || m < 30 || m > 24 * 60 * 7) throw new Error('Ajuste da volta inválido: use minutos inteiros (30 ou mais) das matérias escolhidas.')
   }
+  const blocos = Object.entries(e.blocos ?? {})
+  if (blocos.length > 0 && (blocos.some(([d, n]) => !e.disciplinas.includes(d) || !Number.isInteger(n) || n < 0) || blocos.every(([, n]) => n === 0)))
+    throw new Error('Ajuste dos blocos inválido: use números inteiros das matérias escolhidas.')
 }
 
 /** Minutos por semana para estudo: Σ (disponibilidade − Arena) dos 7 dias (6.17: V). */
@@ -220,8 +226,14 @@ export type PreviaPlanejamento = {
   volta: { id: string; nome: string; s: number; minutos: number; sessoes: number }[]
   /** Ciclo: as primeiras sessões, na ordem */
   primeirasSessoes: { disciplina: string; topico: string | null; tipo: TipoAtividade; minutos: number }[]
-  /** Cronograma: blocos por matéria no período (do tamanho escolhido; o último do dia pode ser menor) */
-  blocosPorDisciplina: { id: string; nome: string; blocos: number }[]
+  /** Cronograma: blocos por matéria no período (do tamanho escolhido; o último do dia pode ser menor), por s(d) */
+  blocosPorDisciplina: { id: string; nome: string; s: number; blocos: number }[]
+  /** Cronograma: até onde o ajuste de uma matéria vai (2 blocos por dia); 0 no Ciclo */
+  maxBlocosPorMateria: number
+  /** Cronograma: blocos mostrados que não ganham dia, pelos limites de matérias por dia e de 2 por matéria */
+  semDia: { id: string; nome: string; blocos: number }[]
+  /** Cronograma: blocos do tempo livre que nenhuma matéria pode receber (todas no máximo) */
+  blocosSemMateria: number
   /** cards pendentes do Mentor que saem ao criar */
   cardsQueSaem: number
   reforcosQueFicam: number
@@ -251,13 +263,46 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
       ...base,
       volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)) })),
       primeirasSessoes: v.sessoes.slice(0, 6).map((s) => ({ disciplina: nomes.get(s.disciplinaId) ?? s.disciplinaId, topico: s.topicoId ? (titulos.get(s.topicoId) ?? null) : null, tipo: s.activityType, minutos: s.previstoMin })),
-      blocosPorDisciplina: []
+      blocosPorDisciplina: [],
+      maxBlocosPorMateria: 0,
+      semDia: [],
+      blocosSemMateria: 0
     }
   }
-  const cap = (d: number) => Math.max(0, d - p.arenaMinDia)
-  const nBlocos = disponibilidadeDasDatas(await lerDisponibilidade(b), datasEntre(hoje, fim)).reduce((a, d) => a + (e.blocoMin ? tamanhosDoDia(cap(d), e.blocoMin).length : Math.floor(cap(d) / BLOCO_MIN)), 0)
-  const blocos = distribuirBlocos(nBlocos, ds, p)
-  return { ...base, volta: [], primeirasSessoes: [], blocosPorDisciplina: ds.map((d) => ({ id: d.id, nome: d.nome, blocos: blocos[d.id] ?? 0 })).sort((x, y) => y.blocos - x.blocos) }
+  // o mesmo ensaio da criação, sem gravar: reforços ficam de fora, porque o Resumo não os conta
+  const cfg = await lerConfig(b)
+  const ensaio = {
+    inicio: hoje,
+    fim,
+    aPartirDe: hoje,
+    inicioUso: cfg.inicioUso || hoje,
+    disponibilidade: await lerDisponibilidade(b),
+    disciplinas: ds,
+    reforcos: [],
+    topicos: await topicosParaMeta(b, p),
+    extraSemanal: MENTORES[cfg.nivelMentor].extraMin,
+    extraUsado: [],
+    conteudo: e.conteudo,
+    modo: e.modo,
+    ...(e.blocoMin ? { blocoMin: e.blocoMin } : {}),
+    ...(e.blocos ? { pesosBlocos: e.blocos } : {}),
+    maxMateriasDia: e.maxMateriasDia ?? null
+  }
+  const periodo = blocosDoPeriodo(ensaio, p)
+  const semDia = blocosSemDia(ensaio, p)
+  // por prioridade, não por blocos: a linha não muda de lugar enquanto a pessoa ajusta
+  const blocosPorDisciplina = ds
+    .map((d) => ({ id: d.id, nome: d.nome, s: prioridadeDisciplina(d, p), blocos: periodo.porDisciplina[d.id] ?? 0 }))
+    .sort((x, y) => y.s - x.s || x.id.localeCompare(y.id))
+  return {
+    ...base,
+    volta: [],
+    primeirasSessoes: [],
+    blocosPorDisciplina,
+    maxBlocosPorMateria: periodo.maximo,
+    semDia: blocosPorDisciplina.flatMap((d) => (semDia[d.id] ? [{ id: d.id, nome: d.nome, blocos: semDia[d.id]! }] : [])),
+    blocosSemMateria: periodo.total - blocosPorDisciplina.reduce((a, d) => a + d.blocos, 0)
+  }
 }
 
 /** Grava as sessões que faltam da volta atual (6.17). Devolve quantas criou. */
@@ -333,6 +378,7 @@ export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora:
       conteudo: e.conteudo,
       disciplinasJson: JSON.stringify(e.disciplinas),
       voltaMinJson: e.voltaMin && Object.keys(e.voltaMin).length ? JSON.stringify(e.voltaMin) : null,
+      blocosJson: e.modo === 'cronograma' && Object.values(e.blocos ?? {}).some((n) => n > 0) ? JSON.stringify(e.blocos) : null,
       voltaAtual: 1,
       blocoMin: e.blocoMin ?? null,
       maxMateriasDia: e.maxMateriasDia ?? null,
@@ -752,7 +798,10 @@ export type SessaoVisao = { itemId: string | null; disciplinaId: string; discipl
 
 export type CicloVisao = {
   volta: number
-  resumo: { disciplinaId: string; disciplina: string; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
+  /** tamanho de uma sessão (6.20) */
+  blocoMin: number
+  /** `s`: a prioridade s(d), que divide o tempo de quem cede no ajuste */
+  resumo: { disciplinaId: string; disciplina: string; s: number; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
   sequencia: { itemId: string; disciplinaId: string; minutos: number; status: 'feita' | 'proxima' | 'pendente' }[]
   hoje: SessaoVisao[]
   futuro: { data: string; sessoes: SessaoVisao[] }[]
@@ -782,6 +831,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
     return {
       disciplinaId: d,
       disciplina: ds.get(d)?.nome ?? d,
+      s: ds.has(d) ? prioridadeDisciplina(ds.get(d)!, p) : 0,
       previstoMin: dele.reduce((a, l) => a + l.duration_min, 0),
       feitoMin: dele.reduce((a, l) => a + (l.concluido_min ?? 0), 0),
       status: (abertas.length === 0 ? 'fechada' : proxima?.discipline_id === d ? 'proxima' : 'aberta') as 'fechada' | 'proxima' | 'aberta',
@@ -826,7 +876,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
       grupo: l?.grupo ?? null
     }
   }
-  return { volta: plano.voltaAtual, resumo, sequencia, hoje: proj[0]!.map(paraVisao), futuro: datas.slice(1).map((data, k) => ({ data, sessoes: proj[k + 1]!.map(paraVisao) })) }
+  return { volta: plano.voltaAtual, blocoMin: plano.blocoMin ?? BLOCO_MIN, resumo, sequencia, hoje: proj[0]!.map(paraVisao), futuro: datas.slice(1).map((data, k) => ({ data, sessoes: proj[k + 1]!.map(paraVisao) })) }
 }
 
 export type SemanaCompleta = Semana & {

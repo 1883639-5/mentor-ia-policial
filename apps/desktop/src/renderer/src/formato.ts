@@ -2,6 +2,9 @@ import { inicioDoDiaUTC } from '@pf/core-engine'
 
 export { formatarNumero, formatarPct } from '@pf/core-engine'
 
+/** 60 → "1h", 80 → "1h20", 150 → "2h30" */
+export const duracaoCurta = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`)
+
 /** 95 → "1h35"; 40 → "40 min"; 0 → "0 min" */
 export function horas(min: number): string {
   if (min < 60) return `${min} min`

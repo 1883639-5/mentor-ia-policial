@@ -106,7 +106,7 @@ Cada bloco tem **dia marcado**, e o cronograma dura de **7 a 30 dias**, que voc�
 ## Ciclo
 Não há datas: há uma **sequência de sessões** que você segue na ordem. Uma volta do ciclo equivale a mais ou menos uma semana do seu tempo. Faltou um dia? Nada atrasa: você continua de onde parou. É bom para quem tem horários que mudam.
 
-No Ciclo, cada matéria recebe na volta um tempo proporcional à prioridade dela, arredondado em meias horas (mínimo de 30 min). Você pode ajustar esses minutos em **Ajustar a volta**; o que já foi estudado na volta é descontado.
+No Ciclo, cada matéria recebe na volta um tempo proporcional à prioridade dela, arredondado em meias horas (mínimo de 30 min). Você pode mudar o tempo de cada matéria no Resumo e em **Ajustar ciclo**; o que já foi estudado na volta é descontado.
 
 ## Os passos do assistente
 1. **Modo**: Por dia ou Ciclo.
@@ -114,7 +114,17 @@ No Ciclo, cada matéria recebe na volta um tempo proporcional à prioridade dela
 3. **Conteúdo**: o Mentor escolhe o assunto ou você estuda livre.
 4. **Período**: quantos dias dura o cronograma, de 7 a 30 (atalhos de 7, 15, 20 e 30), e quando ele termina.
 5. **Blocos**: a duração de cada bloco e o máximo de matérias por dia.
-6. **Resumo**: quanto cada matéria recebe, antes de criar.
+6. **Resumo**: quanto cada matéria recebe, em % e em tempo (ou blocos), antes de criar. Você pode mudar.
+
+## Mudar quanto cada matéria recebe
+Escolha em **Editar em** como prefere ajustar: **%**, **Sessões** ou **Horas** no Ciclo; **%** ou **Blocos** no modo Por dia. Digite o valor ou use **−** e **+**.
+
+- Em **%** (e sempre no modo Por dia), o total não muda: o que uma matéria ganha sai das outras, e as que você já ajustou ficam como estão enquanto der.
+- Em **Sessões** ou **Horas**, no Ciclo, só a matéria mexida muda, e a volta cresce ou encolhe junto.
+- O tempo anda em meias horas e o modo Por dia em blocos inteiros. Se o valor digitado não couber, o app mostra no que ele virou.
+- **Recalcular** desfaz os ajustes.
+
+No modo Por dia, uma matéria vai até 2 blocos por dia, e o ajuste continua valendo, na mesma proporção, para os próximos cronogramas, até você criar outro planejamento. Um reforço com prazo pode tirar um bloco do que foi mostrado. Se os limites do dia não deixarem encaixar tudo, o Resumo diz quantos blocos não cabem, e de quais matérias.
 
 > Criar um planejamento novo tira os cards pendentes do plano anterior. O que você já registrou, os reforços e as continuações ficam.`,
     veja: ['como-monta', 'blocos', 'mentor-ou-livre', 'calendario']

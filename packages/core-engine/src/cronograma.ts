@@ -1,5 +1,6 @@
 // SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
-import { gerarMeta, type DiaMeta, type EntradaMeta, type ItemMeta, type TopicoMeta } from './meta'
+import { BLOCO_MIN, blocosPorMateria, gerarMeta, type DiaMeta, type DisciplinaMeta, type EntradaMeta, type ItemMeta, type TopicoMeta } from './meta'
+import { tamanhosDoDia } from './planejamento'
 import { PARAMETROS_PADRAO, type KindItem, type Parametros } from './parametros'
 import { datasEntre, disponibilidadeDasDatas, somarDias } from './tempo'
 
@@ -78,7 +79,42 @@ export type EntradaCronograma = Omit<EntradaMeta, 'semanaInicio' | 'disponibilid
   extraUsado: { data: string; minutos: number }[]
 }
 
-/** SPEC 6.16: um `gerarMeta` por trecho de 7 dias, cada um partindo do que o anterior deixou agendado. */
+/** Blocos de cada matéria no período, antes dos reforços: o que o Resumo mostra. `maximo`: Σ min(2, blocos do dia). */
+export function blocosDoPeriodo(
+  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number> },
+  p: Parametros = PARAMETROS_PADRAO
+): { total: number; maximo: number; porDisciplina: Record<string, number> } {
+  const porDia = disponibilidadeDasDatas(e.disponibilidade, datasEntre(e.inicio, e.fim)).map((disp) => {
+    const cap = Math.max(0, disp - p.arenaMinDia)
+    return e.blocoMin === undefined ? Math.floor(cap / BLOCO_MIN) : tamanhosDoDia(cap, e.blocoMin).length
+  })
+  const total = porDia.reduce((a, x) => a + x, 0)
+  const maximo = porDia.reduce((a, x) => a + Math.min(2, x), 0)
+  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p, maximo) }
+}
+
+/** 6.16: do que o Resumo mostra, os blocos que o cronograma não consegue pôr em nenhum dia (limites do dia). */
+export function blocosSemDia(e: EntradaCronograma, p: Parametros = PARAMETROS_PADRAO): Record<string, number> {
+  const { porDisciplina } = blocosDoPeriodo({ ...e, inicio: e.inicio > e.aPartirDe ? e.inicio : e.aPartirDe }, p)
+  const postos = blocosPostos(gerarCronograma(e, p).itens)
+  return Object.fromEntries(Object.entries(porDisciplina).flatMap(([d, n]) => (n > (postos.get(d) ?? 0) ? [[d, n - (postos.get(d) ?? 0)]] : [])))
+}
+
+/** Blocos de cada matéria que ganharam um dia. */
+function blocosPostos(itens: ItemMeta[]): Map<string, number> {
+  const vistos = new Map<string, Set<number | string>>()
+  for (const i of itens) {
+    if (i.kind !== 'activity' || !i.data) continue
+    const dela = vistos.get(i.disciplinaId) ?? new Set()
+    vistos.set(i.disciplinaId, dela.add(i.bloco ?? i.chave))
+  }
+  return new Map([...vistos].map(([d, b]) => [d, b.size]))
+}
+
+/**
+ * SPEC 6.16: um `gerarMeta` por trecho de 7 dias, cada um partindo do que o anterior deixou agendado. Os blocos de cada
+ * trecho são divididos pelo que ainda falta a cada matéria, para a soma dar o que o Resumo mostrou.
+ */
 export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS_PADRAO): { itens: ItemMeta[]; bandeja: ItemMeta[]; dias: DiaMeta[] } {
   const { inicio, fim, inicioUso, extraSemanal, extraUsado, ...comum } = e
   const itens: ItemMeta[] = []
@@ -86,6 +122,8 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
   let bandeja: ItemMeta[] = []
   let { topicos, reforcos } = e
   let blocos = 0
+  const de = inicio > e.aPartirDe ? inicio : e.aPartirDe
+  const falta = e.modo === 'ciclo' ? undefined : blocosDoPeriodo({ ...e, inicio: de }, p).porDisciplina
   trechosDoCronograma(inicio, fim).forEach((t, k) => {
     if (t.fim < e.aPartirDe) return
     const datas = datasEntre(t.inicio, t.fim)
@@ -93,6 +131,7 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
     const m = gerarMeta(
       {
         ...comum,
+        ...(falta ? { pesosBlocos: { ...falta } } : {}),
         topicos,
         reforcos,
         semanaInicio: t.inicio,
@@ -107,6 +146,7 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
     bandeja = m.bandeja.map(numerar)
     blocos = Math.max(blocos, ...[...doTrecho, ...bandeja].map((i) => i.bloco ?? 0))
     itens.push(...doTrecho)
+    if (falta) for (const [d, postos] of blocosPostos(doTrecho)) falta[d] = Math.max(0, (falta[d] ?? 0) - postos)
     dias.push(...m.dias)
     const alocados = new Set(doTrecho.map((i) => i.reforcoId))
     reforcos = reforcos.filter((r) => !alocados.has(r.id))

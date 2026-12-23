@@ -1,11 +1,14 @@
 // SPEC 6.17 — a Semana em modo Ciclo: faixa das matérias, sequência da volta, sugestão de hoje e projeção.
+import type { Partes } from '@pf/core-engine'
 import type { CicloVisao } from '../../../shared/canais'
 import { useState } from 'react'
 import { pf } from '../api'
+import type { Conta } from '../divisao-tempo'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
+import { DivisaoTempo } from './divisao-tempo'
 import { Modal } from './modal'
-import { Botao, campoBase, cx, lerInteiro } from './ui'
+import { Botao, cx } from './ui'
 
 export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void }) {
   const feitas = c.sequencia.filter((x) => x.status === 'feita').length
@@ -59,29 +62,20 @@ export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void 
 
 export function AjustarCiclo({ c, onFechar, onSalvo }: { c: CicloVisao; onFechar(): void; onSalvo(): void }) {
   const { avisar, recarregar } = useEstado()
-  const [v, setV] = useState<Record<string, number>>(() => Object.fromEntries(c.resumo.map((r) => [r.disciplinaId, r.previstoMin])))
+  // em meias horas; "Recalcular" volta ao que a volta tinha quando a janela abriu
+  const [inicial] = useState<Partes>(() => ({ valores: Object.fromEntries(c.resumo.map((r) => [r.disciplinaId, Math.max(1, Math.round(r.previstoMin / 30))])), ajustadas: [] }))
+  const [partes, setPartes] = useState(inicial)
   const [erro, setErro] = useState<string | null>(null)
+  const conta: Conta = { modo: 'ciclo', blocoMin: c.blocoMin, linhas: c.resumo.map((r) => ({ id: r.disciplinaId, nome: r.disciplina, s: r.s })) }
   const salvar = () =>
-    void pf('cicloAjustar', v)
+    void pf('cicloAjustar', Object.fromEntries(Object.entries(partes.valores).map(([d, n]) => [d, n * 30])))
       .then(() => (avisar('ok', 'Ciclo ajustado. As sessões pendentes da volta foram refeitas; o que você já estudou conta.'), recarregar(), onSalvo()))
       .catch((e: Error) => setErro(e.message))
-  const total = Object.values(v).reduce((a, b) => a + b, 0)
   return (
-    <Modal titulo={`Ajustar a volta ${c.volta}`} onFechar={onFechar} largura={520}>
+    <Modal titulo={`Ajustar a volta ${c.volta}`} onFechar={onFechar} largura={640}>
       <div className="flex flex-col gap-3">
-        <p className="m-0 text-[13px] leading-normal text-mu">Minutos de cada matéria nesta volta e nas próximas (30 ou mais). O que você já estudou na volta é descontado; as sessões pendentes são refeitas.</p>
-        <div className="rounded-lg border border-bd">
-          {c.resumo.map((r) => (
-            <label key={r.disciplinaId} className="flex items-center justify-between gap-3 border-t border-bd px-3 py-1.5 text-[13px] first:border-t-0">
-              <span>{r.disciplina}</span>
-              <span className="flex items-center gap-1.5">
-                <input type="number" min={30} step={30} aria-label={`Minutos de ${r.disciplina}`} value={v[r.disciplinaId] || ''} onChange={(e) => setV({ ...v, [r.disciplinaId]: lerInteiro(e.target.value) })} className={cx(campoBase, 'num h-8 w-[88px] font-semibold')} />
-                <span className="num w-[52px] text-xs text-mu">{horas(v[r.disciplinaId] ?? 0)}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-        <span className="num text-xs text-mu">Total da volta: {horas(total)}</span>
+        <p className="m-0 text-[13px] leading-normal text-mu">Vale para esta volta e para as próximas. O que você já estudou é descontado, e as sessões pendentes são refeitas.</p>
+        <DivisaoTempo conta={conta} partes={partes} onMudar={setPartes} onRecalcular={() => setPartes(inicial)} />
         {erro && (
           <p role="alert" className="m-0 rounded-md border border-al bg-al-bg px-3 py-2 text-[13px] text-al-tx">
             {erro}
@@ -89,7 +83,7 @@ export function AjustarCiclo({ c, onFechar, onSalvo }: { c: CicloVisao; onFechar
         )}
         <div className="flex justify-end gap-2">
           <Botao onClick={onFechar}>Cancelar</Botao>
-          <Botao variante="primario" onClick={salvar} disabled={Object.values(v).some((x) => x < 30)}>
+          <Botao variante="primario" onClick={salvar}>
             Salvar ajuste
           </Botao>
         </div>

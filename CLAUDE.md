@@ -16,6 +16,13 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - A fumaça do Windows é obrigatória só ao mexer em `src/main` ou `src/preload`, ou ao lançar correção.
 - As versões da web ficam em `apps/web/novidades.json` (as do Windows, em `apps/desktop/novidades.json`).
 
+## Tamanho da mudança (decisão do usuário, 2026-12-23)
+Diga no começo qual é o caso. Isto vale acima do roteiro de qualquer plugin ou skill (Superpowers e outros).
+- **Pequena** (texto, cor, ajuste de tela, correção pontual): sem documento de desenho, prévia, plano nem revisão por subagente. Leia só a seção afetada do SPEC, faça o código, rode os testes do que mudou e o `pnpm typecheck`, e confira só a tela alterada: no navegador ou com a parte dela na fumaça (`PARTES`). Regra da Seção 6 continua teste primeiro.
+- **Média ou grande** (tela nova, regra nova, banco, nuvem, login, fase): desenho, prévia e plano como antes. Durante o trabalho, só as partes afetadas da fumaça; as duas completas, uma vez, no fim. Se uma falhar, corrija, repita só a parte que falhou e, por último, a completa dela.
+- **Antes de publicar:** `pnpm test`, `pnpm typecheck` e as duas fumaças completas, sempre, sobre o código que vai ao ar. Fumaça parcial não vale.
+- Se a pequena crescer (mexe em banco, nuvem, login ou várias telas), avise e trate como média.
+
 ## Regras
 - Cada regra da Seção 6 é escrita **teste primeiro**. Os exemplos `EX-xx` do SPEC são testes com o mesmo nome no `describe`/`it`.
 - Instantes em UTC (ISO 8601); "dia de estudo" e datas de calendário em `America/Sao_Paulo`.
@@ -38,4 +45,5 @@ App desktop (Electron) de mentoria para concursos policiais, com um perfil por c
 - `pnpm regras:web` — testes de `apps/web/firestore.rules` no emulador. Não rode junto com a fumaça da web nem com `dev:web`: as portas são as mesmas.
 - `pnpm --filter @pf/web fumaca` — fumaça da web com Playwright e o emulador, com três pessoas de teste (Chrome; `CANAL=msedge` para o Edge).
 - `pnpm --filter @pf/web fumaca:toque` — fumaça do toque: celular e tablet (em pé e deitado) simulados (Chrome; `CANAL=msedge` para o Edge). Mesmas portas da `fumaca`.
+- Fumaça por partes: `PARTES=instalar,abas pnpm --filter @pf/web fumaca` roda só essas partes e as de que elas dependem; no toque, também `APARELHO=celular` (ou `tablet em pé`, `tablet deitado`). As partes estão no alto de cada script (`definirPartes`); parada nova entra numa delas. No PowerShell: `$env:PARTES='instalar'` antes e `Remove-Item Env:PARTES` depois.
 - `pnpm --filter @pf/desktop fumaca` — teste de fumaça com Playwright (abre o app, captura as telas nos dois temas).

@@ -1,6 +1,6 @@
 // SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
 import { describe, expect, it } from 'vitest'
-import { agruparPorMateria, diaDoReforco, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
+import { agruparPorMateria, blocosDoPeriodo, blocosSemDia, diaDoReforco, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
 
 type Card = { id: string; disciplinaId: string | null; kind: 'activity' | 'reinforcement' | 'deepening' }
 /** "A1 rB ·" → cards: a letra é a matéria, r = reforço, · = aprofundamento */
@@ -191,6 +191,68 @@ describe('6.16 trechos de 7 dias', () => {
     const c = gerarCronograma(cron({ fim: '2026-12-26', topicos, disciplinas, disponibilidade }))
     const m = gerarMeta(entrada({ topicos, disciplinas, disponibilidade: [240, 60, 90, 120, 150, 180, 210] }))
     expect({ itens: c.itens, bandeja: c.bandeja, dias: c.dias }).toEqual({ itens: m.itens, bandeja: m.bandeja, dias: m.dias })
+  })
+})
+
+describe('6.16 blocos de cada matéria no período (gerarCronograma)', () => {
+  const sete = ['inf', 'cont', 'penal', 'port', 'rl', 'adm', 'const'].map((id) => ({ id, w: 1 / 7, nivel: 3 }))
+  const pedido = { inf: 13, cont: 8, penal: 3, port: 3, rl: 3, adm: 2, const: 2 }
+  // 22/12/2026 (terça) a 10/01/2027: 2 blocos de 2h por dia e 1 na quarta e na quinta = 34
+  const vinte = { inicio: '2026-12-22', fim: '2027-01-10', aPartirDe: '2026-12-22', inicioUso: '2026-12-22', disponibilidade: [255, 255, 135, 135, 255, 255, 255], disciplinas: sete, topicos: [], reforcos: [], blocoMin: 120, maxMateriasDia: 3 }
+  const contar = (itens: ItemMeta[]) => {
+    const vistos = new Map<string, Set<number>>()
+    for (const i of itens) if (i.kind === 'activity') vistos.set(i.disciplinaId, (vistos.get(i.disciplinaId) ?? new Set()).add(i.bloco!))
+    return Object.fromEntries([...vistos].map(([d, b]) => [d, b.size]))
+  }
+
+  it('EX-107: os blocos pedidos para 20 dias saem inteiros na soma dos trechos', () => {
+    expect(blocosDoPeriodo({ ...vinte, pesosBlocos: pedido })).toEqual({ total: 34, maximo: 34, porDisciplina: pedido })
+    expect(contar(gerarCronograma(cron({ ...vinte, pesosBlocos: pedido })).itens)).toEqual(pedido)
+  })
+  it('sem ajuste, o que é criado também bate com o Resumo', () => {
+    const disciplinas = sete.map((d, i) => ({ ...d, w: [0.3, 0.2, 0.12, 0.12, 0.1, 0.08, 0.08][i]! }))
+    const c = contar(gerarCronograma(cron({ ...vinte, disciplinas })).itens)
+    expect(c).toEqual(blocosDoPeriodo({ ...vinte, disciplinas }).porDisciplina)
+  })
+  // 7 dias, 5 blocos de 1h por dia: 35 blocos, e uma matéria vai até 14
+  const semana = { ...vinte, fim: '2026-12-28', disponibilidade: Array(7).fill(315) as number[], blocoMin: 60, maxMateriasDia: undefined }
+  const quatro = (pesos: number[]) => pesos.map((w, i) => ({ id: 'abcd'[i]!, w, nivel: 3 }))
+
+  it('o Resumo não passa de 2 blocos por dia: o que sobra vai para as outras', () => {
+    const disciplinas = quatro([0.45, 0.2, 0.2, 0.15])
+    const r = blocosDoPeriodo({ ...semana, disciplinas })
+    expect(r).toEqual({ total: 35, maximo: 14, porDisciplina: { a: 14, b: 8, c: 7, d: 6 } })
+  })
+  it('quando os dias livres já têm 2 da matéria, um bloco troca de dia e todos entram', () => {
+    const e = cron({ ...semana, disciplinas: quatro([0.45, 0.2, 0.2, 0.15]) })
+    const itens = gerarCronograma(e).itens
+    expect(contar(itens)).toEqual({ a: 14, b: 8, c: 7, d: 6 })
+    expect(blocosSemDia(e)).toEqual({})
+    for (const data of new Set(itens.map((i) => i.data))) {
+      const doDia = Object.values(contar(itens.filter((i) => i.data === data)))
+      expect(doDia.every((n) => n <= 2)).toBe(true)
+      expect(doDia.reduce((x, n) => x + n, 0)).toBe(5)
+    }
+  })
+  it('o que mesmo assim não ganha dia é contado: mostrado menos criado', () => {
+    // uma matéria por dia: só 2 blocos por dia têm lugar
+    const e = cron({ ...semana, disciplinas: quatro([0.45, 0.2, 0.2, 0.15]), maxMateriasDia: 1 })
+    const criado = Object.values(contar(gerarCronograma(e).itens)).reduce((x, n) => x + n, 0)
+    expect(criado).toBe(14)
+    expect(Object.values(blocosSemDia(e)).reduce((x, n) => x + n, 0)).toBe(35 - 14)
+    expect(blocosSemDia(cron({ ...vinte, pesosBlocos: pedido }))).toEqual({})
+  })
+  it('um ajuste guardado também respeita o máximo do novo período', () => {
+    expect(blocosDoPeriodo({ ...semana, disciplinas: quatro([0.25, 0.25, 0.25, 0.25]), pesosBlocos: { a: 20, b: 5, c: 5, d: 5 } }).porDisciplina).toEqual({ a: 14, b: 7, c: 7, d: 7 })
+  })
+  it('tempo demais para as matérias: cada uma para no máximo, e o resto fica de fora', () => {
+    const disciplinas = quatro([0.9, 0.1])
+    expect(blocosDoPeriodo({ ...semana, disciplinas })).toEqual({ total: 35, maximo: 14, porDisciplina: { a: 14, b: 14 } })
+  })
+  it('o ajuste vale como proporção em outra duração', () => {
+    const r = blocosDoPeriodo({ ...vinte, fim: '2026-12-28', pesosBlocos: pedido })
+    expect(r.total).toBe(12)
+    expect(r.porDisciplina).toEqual({ inf: 4, cont: 3, penal: 1, port: 1, rl: 1, adm: 1, const: 1 })
   })
 })
 

@@ -5,7 +5,7 @@
 > **Fonte única de verdade do projeto.** Substitui o PDF "PF Mentor OS — Especificação Técnica para Claude Code" (v1).
 > Toda regra de negócio está na Seção 6 com fórmula e exemplo numérico. Cada exemplo tem um código `EX-xx`
 > e **vira um teste automatizado** no `packages/core-engine`. Se o código e este documento divergirem, o documento manda
-> até ser atualizado. Os códigos vão de EX-01 a EX-58; o EX-12 não existe (número pulado na primeira versão e mantido
+> até ser atualizado. Os códigos vão de EX-01 a EX-107; o EX-12 não existe (número pulado na primeira versão e mantido
 > assim para não renomear testes), e EX-07b e EX-19b são variações do exemplo de mesmo número.
 
 Data desta versão: 2026-12-14.
@@ -280,6 +280,7 @@ O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. D
 
 **Telas ajustadas**
 - **Hoje:** uma coluna.
+- **Planejamento (6.16, 6.17):** no passo Resumo e em **Ajustar a volta**, cada matéria ocupa duas linhas (o nome em cima; o campo com − e + e as outras medidas embaixo).
 - **Cronograma:** na primeira vez abre em **Dia** no celular e no tablet em pé, e em **Semana** no tablet deitado; a visão escolhida é lembrada. No celular, a semana fica no alto da visão Dia, o Mês mostra pontos por dia e a Semana empilha os dias. Mudar um estudo de dia é por **Mover para**, sem arrastar.
 - **Registrar:** folha com Bateria de questões, Tempo de estudo e Placar de simulado.
 - **Cronômetro, Bateria, Simulado, Cards, Painéis e Avaliações:** disposição de toque. O que no computador só aparecia ao passar o mouse vira toque (os números do Padrão de erros e as semanas da Jornada).
@@ -427,7 +428,7 @@ Não dispara de novo para as mesmas duas baterias.
 
 ### 6.4 Geração do cronograma
 
-O cronograma tem de 7 a 30 dias (6.16) e é gerado em **trechos de 7 dias** (o último pode ser menor; `trechosDoCronograma`). Cada trecho roda os passos abaixo considerando como já programado o que os anteriores programaram; por isso "1 revisão por matéria" e "1 teste" valem **por trecho**. Refazer só troca o que é de hoje em diante; card pendente de dia passado fica como histórico "não cumprido". A semana do app vai de domingo a sábado, mas a regra é a mesma para qualquer dia de início. Entradas: minutos por dia (`disp[dia]`), disciplinas com w e ℓ efetivo, reforços abertos, tópicos e grafo.
+O cronograma tem de 7 a 30 dias (6.16) e é gerado em **trechos de 7 dias** (o último pode ser menor; `trechosDoCronograma`). Cada trecho roda os passos abaixo considerando como já programado o que os anteriores programaram; por isso "1 revisão por matéria" e "1 teste" valem **por trecho**. Os blocos de cada matéria são contados no período inteiro, de hoje ao fim (o passo 4 sobre o total de blocos, ou o ajuste da pessoa, 6.16), e cada trecho divide os seus pelo que **ainda falta** a cada uma, para o último fechar a conta. Reforço com prazo, que entra antes, e bloco que não couber no dia (vai para a bandeja) ainda podem tirar blocos do que foi mostrado no Resumo. Refazer só troca o que é de hoje em diante; card pendente de dia passado fica como histórico "não cumprido". A semana do app vai de domingo a sábado, mas a regra é a mesma para qualquer dia de início. Entradas: minutos por dia (`disp[dia]`), disciplinas com w e ℓ efetivo, reforços abertos, tópicos e grafo.
 
 **Passo 1 — capacidade por dia**
 ```
@@ -630,11 +631,18 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Criar** um planejamento tira os cards pendentes do Mentor do cronograma e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
 - EX-71: um cronograma de 20 dias (de 20/12/2026 a 08/01/2027) vira três trechos, de 7, 7 e 6 dias; o trecho de uma data fora do período não existe.
 - EX-23: com 4 de N matérias, são as 4 de maior s(d), e os blocos do 6.4 se distribuem só entre elas.
+- **Quanto cada matéria ocupa** (passo **Resumo**, nos dois modos, e **Ajustar a volta**): a porcentagem é inteira, pelo maior resto, e soma sempre 100; no empate de resto vale a de maior tempo e, persistindo, a que vem antes. Por isso duas matérias com o mesmo tempo podem aparecer com 1 ponto de diferença. O tempo se edita em **%**, **Sessões** ou **Horas** no Ciclo e em **%** ou **Blocos** no Cronograma; o padrão é %, e a escolha é lembrada no aparelho. O digitado vale ao sair do campo ou com Enter; − e + andam sempre um passo real. Valor que não cai num passo real é arredondado, e a tela diz o que aconteceu. **Recalcular** desfaz os ajustes.
+- **Quem cede, quando o total é fixo** (Ciclo em %, Cronograma sempre): a matéria mexida fica com o pedido, arredondado para o passo real; as já ajustadas continuam como estão; o resto é dividido entre as não ajustadas na proporção de s(d), com o mínimo de um passo para cada; se não sobrar o mínimo para elas, ou não houver nenhuma, os ajustes anteriores são soltos. O máximo de uma matéria é o total menos um passo para cada outra.
+- **Blocos no Cronograma:** o total vem da disponibilidade e não muda; uma matéria vai até 2 blocos por dia, e o Resumo já respeita esse máximo: o que passaria dele vai para as outras, na mesma proporção, e, se todas estiverem no máximo, a tela diz quantos blocos ficam sem matéria. Quando os dias com vaga já têm 2 blocos da matéria, um bloco de outra matéria troca de dia para ela entrar. O limite de matérias por dia e os pré-requisitos ainda podem deixar blocos sem lugar; o Resumo faz o mesmo ensaio da criação (sem os reforços) e diz quantos e de quais matérias. O mínimo de um bloco por matéria vale sempre que há blocos para todas. O ajuste fica guardado no planejamento e vale como **proporção** para os próximos cronogramas, mesmo de outra duração, até criar outro planejamento. Mudar o período ou os blocos no assistente desfaz o ajuste.
+- EX-102: 480, 330, 150, 150, 120, 60 e 60 min → 36, 25, 11, 11, 9, 4 e 4%. EX-103: 13, 8, 3, 3, 3, 2 e 2 blocos → 38, 23, 9, 9, 9, 6 e 6%.
+- EX-106: com todas as matérias já ajustadas e uma nova mudança em %, os ajustes anteriores são soltos, e a soma continua 100. EX-107: num cronograma de 20 dias, sem reforços, 13 blocos de uma matéria no Resumo são 13 blocos somando os três trechos.
 
 ### 6.17 Modo Ciclo
 
 - O Ciclo continua: o cronograma define o período, a projeção das sessões vai até o último dia e a avaliação segue esse período; a volta continua independente.
 - **Volta**: `V = Σ máx(0, disponibilidade − Arena)` dos 7 dias. Cada matéria recebe `arredondar_para_30(V · s / Σ s)`, mínimo 30 min, com ajuste manual por matéria (`voltaMin`).
+- **Ajuste (6.16):** em % o total da volta não muda, e as outras matérias cedem; em sessões ou horas só a matéria mexida muda, e o total acompanha. Uma sessão vale o tamanho do bloco (6.20), e o passo é de meia hora (mínimo 30 min).
+- EX-104: na volta de EX-102 (22h30), a primeira em 40% fica com 9h, e as outras dividem 13h30 (5h, 2h30, 2h, 2h, 1h e 1h). EX-105: na mesma volta, ela passa de 4 para 5 sessões de 2h → 10h; as outras não mudam, e o total vai a 24h30.
 - A volta vira **sessões de até 60 min intercaladas**: a matéria de maior saldo relativo vai primeiro; empate pela ordem de s(d). Cada sessão é uma linha de `meta_items` com `volta` preenchida, sem `meta_id` e sem data enquanto pendente; a ordem é `day_order`.
 - **Registrar** abate a sessão clicada e, se o tempo passar dela, as próximas da mesma matéria; "Terminei" fecha a sessão mesmo curta; "Parei no meio" deixa o saldo. Ao concluir, o card ganha a data do dia de estudo. Fechadas todas as sessões, `volta_atual` sobe e a volta seguinte é gerada.
 - **Semana em Ciclo**: faixa com o progresso por matéria e a próxima sessão, sequência da volta, **sugestão de hoje** (sessões na ordem até encher a capacidade do dia, depois dos reforços) e **projeção** tracejada nos dias futuros, recalculada a cada registro. A meta da semana só leva reforços; futuros não se arrastam (`moverItem` recusa itens do ciclo).
@@ -667,7 +675,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - O planejamento guarda `bloco_min` ∈ {60, 80, 90, 120, 150, 180} e `max_materias_dia` ∈ 1..5 ou nulo (sem limite). O assistente pergunta os dois no passo **Blocos** (padrão 1h e 3 matérias). `bloco_min` nulo é o comportamento anterior: blocos de 60, sem bloco menor e sem grupo.
 - **Dia**: os reforços entram primeiro na capacidade (disponibilidade − Arena). O resto vira blocos inteiros de `bloco_min`; a sobra ≥ 30 min vira um último bloco menor.
 - **Bloco** = uma matéria só. Até 60 min, um card. Acima de 60, **teoria ⅔ + questões ⅓ do mesmo tópico**; pendências (questões de tópicos vistos, revisão) se agrupam de 3 em 3 (terços) ou de 2 em 2 (metades); uma pendência sozinha divide o bloco com a teoria do tópico seguinte, e as questões dele abrem o próximo bloco. Estudo livre, Teste e "questões da matéria" (sem tópico) ocupam o bloco sozinhos. Durações arredondadas a 5; parte < 15 min passa o tempo à vizinha. Os cards de um bloco têm o mesmo `meta_items.grupo`.
-- **Distribuição**: o número de blocos por matéria segue s(d) (6.4); no máximo 2 blocos da mesma matéria por dia; o limite conta matérias distintas do dia, sem os reforços; o que não couber vai à bandeja. Sobra de 30 min ou mais no dia vira aprofundamento.
+- **Distribuição**: o número de blocos por matéria segue s(d) (6.4), ou o ajuste do Resumo (6.16); no máximo 2 blocos da mesma matéria por dia; o limite conta matérias distintas do dia, sem os reforços; o que não couber vai à bandeja. Sobra de 30 min ou mais no dia vira aprofundamento.
 - **Ciclo**: sessões de até `bloco_min`; a sessão longa se divide em teoria + questões com o mesmo grupo. A sugestão de hoje e a projeção fecham o dia quando a próxima matéria passaria do limite.
 - **Registro**: teoria do bloco concluída com "Terminei" antes do previsto passa a sobra às questões pendentes do mesmo grupo; desfazer devolve (mínimo 15).
 - EX-34: 210 min com blocos de 2h → 2h + 1h30; 140 → um bloco de 2h (sobra de 20 fica). EX-35: 6 matérias, 5h15 por dia, limite 3 → nenhum dia com mais de 3 matérias. EX-36: bloco de 2h no tópico Escrituração → teoria 80 + questões 40, mesmo grupo. EX-37: blocos de 2h30 e 5h15 livres → 2 blocos (5h).

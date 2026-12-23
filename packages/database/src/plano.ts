@@ -13,6 +13,8 @@ export type Planejamento = {
   disciplinas: string[]
   /** ajustes manuais da volta do ciclo (minutos por disciplina) */
   voltaMin: Record<string, number>
+  /** 6.16: blocos por matéria ajustados no Resumo do cronograma; {} sem ajuste */
+  blocos: Record<string, number>
   voltaAtual: number
   inicio: string
   /** 6.20: null = blocos de 60 como antes */
@@ -30,6 +32,7 @@ export async function planejamentoAtivo(b: Banco): Promise<Planejamento | null> 
     conteudo: r.conteudo,
     disciplinas: JSON.parse(r.disciplinasJson) as string[],
     voltaMin: r.voltaMinJson ? (JSON.parse(r.voltaMinJson) as Record<string, number>) : {},
+    blocos: r.blocosJson ? (JSON.parse(r.blocosJson) as Record<string, number>) : {},
     voltaAtual: r.voltaAtual,
     inicio: r.inicio,
     blocoMin: r.blocoMin ?? null,

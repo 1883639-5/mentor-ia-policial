@@ -4,9 +4,26 @@ import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
-import { afirmar, canal, concluirComeco, consoleErros, construirEmulador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { acertarRelogio, afirmar, canal, concluirComeco, consoleErros, construirEmulador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
+import { definirPartes, parte, roda } from './apoio-fumaca.mjs'
+
+// PARTES=instalar,abas roda só essas, com as de que elas dependem
+definirPartes({
+  comeco: [],
+  estudo: ['comeco'],
+  pacote: [],
+  concurso: ['comeco'],
+  planejamento: ['comeco'],
+  instalar: ['comeco'],
+  abas: ['estudo'],
+  contas: ['comeco'],
+  nuvem: ['contas'],
+  rede: ['comeco'],
+  pessoas: ['nuvem'],
+  privacidade: ['contas']
+})
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'web')
 mkdirSync(capturas, { recursive: true })
@@ -26,7 +43,7 @@ async function capturar(page, nome) {
 // duas construções que não tocam em `dist`: a do emulador, para navegar, e a de produção com chaves inventadas, para conferir
 await Promise.all([
   construirEmulador(),
-  rodar(['build', '--outDir', 'dist-conferencia'], {
+  roda('pacote') && rodar(['build', '--outDir', 'dist-conferencia'], {
     VITE_FIREBASE_API_KEY: 'chave-inventada',
     VITE_FIREBASE_AUTH_DOMAIN: 'conferencia-exemplo.firebaseapp.com',
     VITE_FIREBASE_PROJECT_ID: 'conferencia-exemplo',
@@ -62,6 +79,7 @@ try {
       })
     })
     vigiarRede(contexto)
+    await acertarRelogio(contexto)
     const page = await contexto.newPage()
     vigiar(page)
     await page.goto(base)
@@ -136,6 +154,7 @@ try {
   let topico = null
   const agora = () => new Date().toISOString()
 
+  parte('comeco')
   await parada('Bruno entra e aguarda; Ana vê o pedido e libera; Bruno confere de novo e usa', async () => {
     await page.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 30_000 })
     await page.screenshot({ path: join(capturas, '0-entrar.png') })
@@ -176,6 +195,7 @@ try {
     await pf(page, 'planejamentoCriar', { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 })
     await page.reload()
     await esperarApp(page)
+    topico = (await pf(page, 'editalProgresso')).find((x) => x.topicos.length)
     await capturar(page, '1-briefing')
   })
 
@@ -185,6 +205,7 @@ try {
     afirmar((await nav.getByRole('button', { name: 'Administração' }).count()) === 0, 'Bruno não deveria ver Administração')
   })
 
+  parte('estudo')
   await parada('tempo e bateria com erro e causa; a nota líquida aparece', async () => {
     const d = disciplinas[0].id
     await pf(page, 'tempoRegistrar', { disciplinaId: d, duracaoMin: 30, iniciadaEm: new Date(Date.now() - 40 * 60_000).toISOString(), source: 'cronometro' })
@@ -196,7 +217,7 @@ try {
   })
 
   await parada('bateria na régua salva pela tela: o Coruja comenta', async () => {
-    const antes = new Set((await pf(page, 'briefing')).sessoesHoje.map((s) => s.id))
+    const antes = new Set((await registros(page)).map((i) => i.id))
     await page.keyboard.press('Control+B')
     await titulo(page, 'Registrar bateria')
     for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Aumentar certas' }).click()
@@ -208,8 +229,11 @@ try {
     const caixa = await recado.boundingBox()
     afirmar(caixa.y >= 60 && caixa.y + caixa.height <= page.viewportSize().height, `o recado do Coruja ficou fora da tela (y = ${Math.round(caixa.y)})`)
     await capturar(page, '2-bateria-coruja')
-    // as contagens dos passos seguintes não incluem esta bateria
-    for (const s of (await pf(page, 'briefing')).sessoesHoje) if (!antes.has(s.id)) await pf(page, 'sessaoExcluir', s.id)
+    // as contagens dos passos seguintes não incluem esta bateria. Procura no histórico inteiro, e não em "hoje": salva
+    // pela tela, ela começa 30 min antes, e logo depois da meia-noite isso é ontem
+    const novas = (await registros(page)).filter((i) => !antes.has(i.id))
+    afirmar(novas.length === 1, `a bateria salva pela tela deveria ser o único registro novo (${novas.length})`)
+    await pf(page, 'sessaoExcluir', novas[0].id)
   })
 
   await parada('CSV importado, card respondido na Arena e erro no Caderno', async () => {
@@ -224,8 +248,6 @@ try {
     const fila = await pf(page, 'arenaFila')
     afirmar(fila.length >= 1, 'a Arena deveria ter card na fila')
     await pf(page, 'arenaResponder', { cardId: fila[0].id, confianca: 3, elapsedMs: 5000 })
-    const prog = await pf(page, 'editalProgresso')
-    topico = prog.find((x) => x.topicos.length)
     await pf(page, 'erroRegistrar', { disciplinaId: topico.id, topicoId: topico.topicos[0].id, motivo: 'confundi', enunciado: 'Enunciado do erro da fumaça', respostaCerta: 'E', anotacao: '' })
     await page.keyboard.press('Control+E')
     await page.getByText('Enunciado do erro da fumaça').first().waitFor()
@@ -312,11 +334,13 @@ try {
     afirmar(impressos[0].includes('@page{size:A4'), 'falta o @page')
   })
 
+  parte('pacote')
   await parada('pacote de produção sem marca do emulador e sem incidência (6.26, 6.27)', async () => {
     const problemas = problemasDoPacote(join(raiz, 'dist-conferencia'))
     afirmar(problemas.length === 0, problemas.join('; '))
   })
 
+  parte('concurso')
   await parada('página Concurso sem dossiê: avisa e não oferece importar (6.26)', async () => {
     await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Concurso', exact: true }).click()
     await page.getByText('Nenhum dossiê neste concurso.').waitFor()
@@ -325,6 +349,7 @@ try {
   })
 
   let tema
+  parte('estudo')
   await parada('troca para a PRF e volta: dados e tema preservados', async () => {
     tema = (await pf(page, 'configLer')).tema
     await page.evaluate(() => window.pf.perfilTrocar('prf'))
@@ -381,6 +406,53 @@ try {
     afirmar(ruins.length === 0, `contraste abaixo de 4,5: ${ruins.join('; ')}`)
   }
 
+  parte('planejamento')
+  await parada('Resumo do cronograma em %: ajusta uma matéria, e o que é criado bate com a tabela (6.16)', async () => {
+    await page.keyboard.press('Control+3')
+    await page.getByRole('button', { name: 'Novo planejamento' }).click()
+    const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+    await janela.getByRole('radio', { name: /Por dia/ }).click()
+    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
+    const materia = (await tabela.locator('tbody th').first().innerText()).trim()
+    const campo = janela.getByRole('textbox', { name: `Porcentagem de ${materia}` })
+    await campo.fill('40')
+    await campo.press('Enter')
+    await tabela.getByText('ajustada por você').waitFor()
+    const total = await tabela.locator('tfoot td').first().innerText()
+    afirmar(total.trim() === '100%', `total: ${total}`)
+
+    const antes = await aparencia()
+    const fracos = []
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde: '[role=dialog] *' })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.screenshot({ path: join(capturas, `resumo-planejamento-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(antes)
+    await page.waitForTimeout(350)
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+
+    const mostrados = {}
+    for (const linha of await tabela.locator('tbody tr').all()) {
+      const nome = (await linha.locator('th').innerText()).split('\n')[0].trim()
+      mostrados[nome] = parseInt(await linha.locator('td').nth(1).innerText(), 10)
+    }
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+    const semana = await pf(page, 'semanaLer')
+    const blocos = {}
+    for (const i of semana.itens)
+      if (i.kind === 'activity' && i.status === 'pendente' && i.data && !i.continuacao) (blocos[i.disciplina] ??= new Set()).add(i.grupo ?? i.id)
+    const criados = Object.fromEntries(Object.entries(blocos).map(([d, b]) => [d, b.size]))
+    // um reforço com prazo entra antes e pode tirar um bloco do que foi mostrado (6.16)
+    const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
+    const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
+    afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  parte('instalar')
   await parada('o navegador aceita instalar o site', async () => {
     const cdp = await contexto.newCDPSession(page)
     const { url, errors } = await cdp.send('Page.getAppManifest')
@@ -458,6 +530,7 @@ try {
     await recarregarComo(false)
   })
 
+  parte('abas')
   await parada('segunda aba mostra o aviso; "Usar aqui" passa o app para ela e a primeira mostra o aviso', async () => {
     const outra = await contexto.newPage()
     vigiar(outra)
@@ -513,6 +586,7 @@ try {
     await page.getByText('Não consegui abrir os dados deste concurso').waitFor({ timeout: 20_000 })
   }
 
+  parte('contas')
   await parada('bytes estragados no IndexedDB: "Trazer da nuvem" recupera, e "Começar de novo" também', async () => {
     const antes = (await registros(page)).length
     await salvar(page)
@@ -588,6 +662,7 @@ try {
   /** O segundo computador do Bruno. */
   let note = null
 
+  parte('nuvem')
   await parada('nuvem: o que um computador registra aparece no outro, com "Usar aqui"', async () => {
     await bateria(page, 11)
     await salvar(page)
@@ -686,6 +761,7 @@ try {
     afirmar((await baterias(page)) === '9,11,13,15', `o primeiro computador ficou com ${await baterias(page)}`)
   })
 
+  parte('rede')
   await parada('sem servidor o app abre; depois de 8 dias pede internet; com o servidor de volta, abre', async () => {
     const antes = consoleErros.length
     await contexto.route(DO_EMULADOR, (r) => r.abort())
@@ -731,6 +807,7 @@ try {
   /** Com o acesso tirado, o Firestore recusa o que ainda estava a caminho. */
   const RECUSADO = /403|PERMISSION_DENIED|permission-denied|Missing or insufficient permissions/
 
+  parte('pessoas')
   await parada('bloqueio com o app aberto e texto novo no Bizu: fecha, e o texto está lá ao voltar', async () => {
     const antes = consoleErros.length
     await abrirBizuNoEdital()
@@ -829,6 +906,7 @@ try {
 
   let carla = null
 
+  parte('privacidade')
   await parada('privacidade: o resumo está na entrada, e o texto completo abre e fecha com Esc', async () => {
     carla = (await novoNavegador()).page
     await carla.getByText('Antes de entrar:').waitFor({ timeout: 30_000 })
@@ -992,6 +1070,7 @@ try {
     perdoar(antes, APAGADO)
   })
 
+  parte(null)
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {
     afirmar(consoleErros.length === 0, `erros no console: ${consoleErros.slice(0, 3).join(' | ')}`)
     afirmar(pedidosDeFora.length === 0, `chamadas para fora: ${pedidosDeFora.slice(0, 3).join(', ')}`)
