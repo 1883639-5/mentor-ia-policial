@@ -381,6 +381,51 @@ try {
     afirmar(ruins.length === 0, `contraste abaixo de 4,5: ${ruins.join('; ')}`)
   }
 
+  await parada('Resumo do cronograma em %: ajusta uma matéria, e o que é criado bate com a tabela (6.16)', async () => {
+    await page.keyboard.press('Control+3')
+    await page.getByRole('button', { name: 'Novo planejamento' }).click()
+    const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+    await janela.getByRole('radio', { name: /Por dia/ }).click()
+    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
+    const materia = (await tabela.locator('tbody th').first().innerText()).trim()
+    const campo = janela.getByRole('textbox', { name: `Porcentagem de ${materia}` })
+    await campo.fill('40')
+    await campo.press('Enter')
+    await tabela.getByText('ajustada por você').waitFor()
+    const total = await tabela.locator('tfoot td').first().innerText()
+    afirmar(total.trim() === '100%', `total: ${total}`)
+
+    const antes = await aparencia()
+    const fracos = []
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde: '[role=dialog] *' })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.screenshot({ path: join(capturas, `resumo-planejamento-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(antes)
+    await page.waitForTimeout(350)
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+
+    const mostrados = {}
+    for (const linha of await tabela.locator('tbody tr').all()) {
+      const nome = (await linha.locator('th').innerText()).split('\n')[0].trim()
+      mostrados[nome] = parseInt(await linha.locator('td').nth(1).innerText(), 10)
+    }
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+    const semana = await pf(page, 'semanaLer')
+    const blocos = {}
+    for (const i of semana.itens)
+      if (i.kind === 'activity' && i.status === 'pendente' && i.data && !i.continuacao) (blocos[i.disciplina] ??= new Set()).add(i.grupo ?? i.id)
+    const criados = Object.fromEntries(Object.entries(blocos).map(([d, b]) => [d, b.size]))
+    // um reforço com prazo entra antes e pode tirar um bloco do que foi mostrado (6.16)
+    const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
+    const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
+    afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
   await parada('o navegador aceita instalar o site', async () => {
     const cdp = await contexto.newCDPSession(page)
     const { url, errors } = await cdp.send('Page.getAppManifest')

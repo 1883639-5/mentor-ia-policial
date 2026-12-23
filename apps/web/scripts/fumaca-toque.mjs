@@ -304,6 +304,30 @@ try {
     await titulo(page, 'Ordem do dia')
   })
 
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: o Resumo do planejamento cabe na tela, e − e + têm 44 px`, async () => {
+      await irPara(page, 'Cronograma')
+      for (const modo of ['Por dia', 'Ciclo']) {
+        await page.getByRole('button', { name: 'Novo planejamento' }).tap()
+        const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+        await janela.getByRole('radio', { name: new RegExp(`^${modo}`) }).tap()
+        for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
+        const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
+        await tabela.waitFor()
+        const mais = tabela.getByRole('button', { name: /^Aumentar / }).first()
+        for (const botao of [mais, tabela.getByRole('button', { name: /^Diminuir / }).first()]) {
+          const caixa = await botao.boundingBox()
+          afirmar(caixa.width >= 43.5 && caixa.height >= 43.5, `− ou + mede ${caixa.width}×${caixa.height}`)
+        }
+        await mais.tap()
+        await tabela.getByText('ajustada por você').waitFor()
+        await medir(page, `resumo-${modo === 'Ciclo' ? 'ciclo' : 'cronograma'}-${nome}`)
+        await janela.getByRole('button', { name: 'Fechar' }).tap()
+        await janela.waitFor({ state: 'detached', timeout: 5_000 })
+      }
+    })
+  }
+
   for (const { nome, page, viewport } of paginas.slice(1)) {
     const emPe = viewport.width < 1000
     await parada(`${nome}: o card abre ${emPe ? 'numa janela' : 'ao lado'}, e o voltar o fecha`, async () => {
