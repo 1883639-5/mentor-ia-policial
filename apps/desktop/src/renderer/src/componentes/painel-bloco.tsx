@@ -1,5 +1,5 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
-import { docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
+import { diaDeEstudo, docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, Timer, Trash2, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
@@ -16,6 +16,8 @@ import { Modal } from './modal'
 import { MoverPara } from './mover-para'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { doCard } from '../cronometro'
+import { avisoMarcadas } from '../revisoes-textos'
+import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
   { v: 'teoria', r: 'Teoria' },
@@ -130,6 +132,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const [salvando, setSalvando] = useState(false)
   const [versao, setVersao] = useState(0)
   const campoAgora = useMemo(() => paraCampo(new Date().toISOString()), [])
+  const [escolha, setEscolha] = useState(SEM_REVISOES)
 
   const ler = useCallback(
     () =>
@@ -143,6 +146,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     setExcluir(false)
     setSoTempo(false)
     setQuando(null)
+    setEscolha(SEM_REVISOES)
   }, [itemId])
   useEffect(() => void ler(), [ler, versao])
 
@@ -167,6 +171,11 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     setMinutos(Math.max(1, falta))
     setFim(item.kind === 'reinforcement' ? 'parei' : item.volta !== null ? 'terminei' : 'terminei')
   }, [item?.id, item?.duracaoMin, item?.concluidoMin, item?.status]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 6.4: no bloco livre e no aprofundamento, o assunto é o escolhido aqui
+  const assunto = !item ? null : item.activityType === 'livre' || item.kind === 'deepening' ? escolhaTopico || null : item.topicoId
+  const marcadas = useMarcadas(item ? (disciplinaId ?? '') : '', assunto, versao)
+  const diaEstudo = diaDeEstudo(quando ? deCampo(quando) : new Date())
 
   const janela = useCardEmJanela()
   // como janela, quem cuida do voltar é o Modal
@@ -215,6 +224,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const registrar = () => {
     if (salvando || minutos < 1 || precisaDisciplina) return
     setSalvando(true)
+    const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     void pf('blocoRegistrar', {
       itemId,
       minutos,
@@ -222,13 +232,16 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       ...(quando ? { iniciadaEm: deCampo(quando) } : {}),
       ...(aprofundamento ? { disciplinaId: escolhaDisc } : {}),
       ...(livre || aprofundamento ? { topicoId: escolhaTopico || null } : {}),
-      ...(livre ? { tipo: escolhaTipo } : {})
+      ...(livre ? { tipo: escolhaTipo } : {}),
+      ...(pedido ? { revisoes: pedido } : {})
     })
       .then((r) => {
         const partes = [`${horas(minutos)} registrados.`]
         if (r.sobraMin > 0) partes.push(`Os ${r.sobraMin} min que faltaram viraram um card na bandeja.`)
         if (!r.concluido && r.pendenteMin > 0) partes.push(`Faltam ${r.pendenteMin} min.`)
+        if (pedido) partes.push(avisoMarcadas(pedido.datas.length))
         avisar('ok', partes.join(' '))
+        setEscolha(SEM_REVISOES)
         atualizar()
         void recarregar()
       })
@@ -426,6 +439,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   <input type="datetime-local" max={campoAgora} value={quando} onChange={(e) => setQuando(e.target.value)} className={cx(campoBase, 'num')} />
                 </label>
               )}
+              {!precisaDisciplina && <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} estreito={!janela} />}
               <div className="flex flex-wrap gap-2">
                 <Botao variante="primario" onClick={registrar} disabled={salvando || minutos < 1 || precisaDisciplina} className="w-full whitespace-nowrap">
                   <Check size={15} aria-hidden /> Registrar {minutos || 0} min

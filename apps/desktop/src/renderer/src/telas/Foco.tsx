@@ -1,10 +1,11 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { diaDeEstudo, TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { EstudoManual } from '../componentes/estudo-manual'
+import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
 import { destino, escolherTipo, espacoLigaRelogio, trocarMateria } from '../cronometro'
@@ -20,6 +21,8 @@ export function Foco() {
   const { crono, setCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
   const [agora, setAgora] = useState(Date.now())
   const [manual, setManual] = useState(false)
+  // 6.4: o que acabou de ser gravado, para marcar as revisões
+  const [revisar, setRevisar] = useState<Omit<Parameters<typeof JanelaRevisoes>[0], 'onFechar'> | null>(null)
   const { reforcos, reler } = useReforcosAbertos()
   const correndo = crono.correndoDesde !== null
   const comecou = crono.iniciadaEm !== null
@@ -68,16 +71,19 @@ export function Foco() {
       navegar('bateria')
       return
     }
+    const gravado = { disciplina: disciplina?.nome ?? '', disciplinaId: crono.disciplinaId, minutos, diaEstudo: diaDeEstudo(crono.iniciadaEm) }
     try {
       if (para === 'reforco') {
         const r = await pf('blocoRegistrar', { itemId: crono.reforcoId!, minutos, terminou: false, iniciadaEm: crono.iniciadaEm, source: 'cronometro' })
         avisar('ok', `${horas(minutos)} no reforço de ${disciplina?.nome ?? ''}.${r.concluido ? ' Reforço concluído.' : ` Faltam ${r.pendenteMin} min.`}`)
+        setRevisar({ ...gravado, sessaoId: r.sessaoId, topicoId: daMateria.find((x) => x.itemId === crono.reforcoId)?.topicoId ?? null })
         // o próximo bloco não herda o reforço: volta ao padrão
         setCrono((c) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin }))
         reler()
       } else {
-        await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo })
+        const s = await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo })
         avisar('ok', `${horas(minutos)} de ${disciplina?.nome ?? ''} registrados.`)
+        setRevisar({ ...gravado, sessaoId: s.id, topicoId: null })
         setCrono(zerado)
       }
       await recarregar()
@@ -251,6 +257,7 @@ export function Foco() {
         <PalavraDoCoruja registros={resumo?.sessoesHoje.length} />
       </aside>
       {manual && <EstudoManual onFechar={() => setManual(false)} onSalvo={() => setManual(false)} />}
+      {revisar && <JanelaRevisoes {...revisar} onFechar={() => setRevisar(null)} />}
     </div>
   )
 }

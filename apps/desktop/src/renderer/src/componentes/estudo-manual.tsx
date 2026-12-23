@@ -1,11 +1,13 @@
 // Lançamento manual de estudo feito fora do computador (tablet, papel, aula). Só tempo, com o tipo de estudo;
 // para questões, use "Registrar bateria".
 import { useEffect, useMemo, useState } from 'react'
-import { TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
+import { diaDeEstudo, TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
 import type { DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { deCampo, horas, paraCampo } from '../formato'
 import { useEstado } from '../estado'
+import { avisoMarcadas } from '../revisoes-textos'
+import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { Modal } from './modal'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from './seletor-tipo'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
@@ -28,6 +30,11 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === disciplinaId)
   const reforco = tipo === 'reforco' ? (daMateria.find((r) => r.itemId === reforcoId) ?? daMateria[0]) : undefined
   const semReforco = reforcos !== null && daMateria.length === 0
+  // 6.4: o assunto da revisão é o do registro; o reforço tem o dele
+  const assunto = reforco ? reforco.topicoId : topicoId || null
+  const marcadas = useMarcadas(disciplinaId, assunto)
+  const [escolha, setEscolha] = useState(SEM_REVISOES)
+  const diaEstudo = diaDeEstudo(deCampo(quando))
 
   // o reforço é de uma matéria: ao trocar de matéria (ou se ele expirar), o tipo volta a Teoria
   useEffect(() => {
@@ -44,12 +51,14 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
     setSalvando(true)
     setErro(null)
     const iniciadaEm = deCampo(quando)
+    const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
+    const revisoes = pedido ? { revisoes: pedido } : {}
     const gravar: Promise<unknown> = reforco
-      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual' })
-      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo })
+      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...revisoes })
+      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...revisoes })
     gravar
       .then(() => {
-        avisar('ok', `Estudo de ${horas(duracao)} lançado.`)
+        avisar('ok', `Estudo de ${horas(duracao)} lançado.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`)
         void recarregar()
         onSalvo()
       })
@@ -112,6 +121,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         {reforco && (
           <p className="m-0 text-xs text-mu">{duracao < reforco.faltaMin ? `Vão faltar ${reforco.faltaMin - duracao} min; o prazo do reforço não muda.` : 'Com este tempo, o reforço fica concluído.'}</p>
         )}
+        <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
         <button type="button" onClick={() => (onFechar(), navegar('bateria'))} className="cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-fed-tx underline">
           Resolveu questões? Registre como bateria, com placar e causas dos erros.
         </button>
