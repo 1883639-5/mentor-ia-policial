@@ -211,13 +211,13 @@ itensTrocar(id: string, comId: string): Resposta<{ ok: true } | { ok: false; men
 **Consome:** `Tempo`, `validarFaixas`, `tamanhosPorFaixa`, `separarArena`, `encaixar`.
 **Produz:** `horaTexto(min): string` ("06:00"; 1440 → "24:00"); `lerHora(texto, ehFim): number | null` ("00:00" no fim → 1440); `erroDoTempo(t: Tempo): string | null`; `copiarFaixas(faixas, dia, para: 'uteis' | 'todos')`; `novaFaixa(faixas): Faixa`; `<TempoDisponivel valor={Tempo} onChange />`.
 
-- [ ] **Passo 1: testes** de `horaTexto`, `lerHora` ("", "7:3" e "25:00" → null), `copiarFaixas` (cópia, não referência) e `novaFaixa` (dia vazio → 19:00–20:00; depois de 19:00–21:00 → 22:00–23:00; dia cheio até 24:00 → a primeira brecha de 30 min ou mais).
-- [ ] **Passo 2:** `pnpm --filter @pf/desktop test horarios` → falha; implementar; passa.
-- [ ] **Passo 3: `TempoDisponivel`** como na prévia: duas opções (`radiogroup`), sete linhas, `input type="time"` com `step=300`, "+ Faixa", ×, "Copiar seg a sex" (dias úteis) ou "Copiar a todos" (fim de semana), total do dia e da semana, erro na linha com `role="alert"`. Cada campo tem nome acessível ("Segunda, faixa 1, começo"). Campo apagado mantém a linha com "Preencha a hora."
-- [ ] **Passo 4: assistente.** Passo **Horários** entre Período e Blocos, só no modo Por dia. Os passos viram uma lista por modo, e as comparações usam o nome, não o número. Continuar fica desligado com `erroDoTempo`. `tempo` entra em `entradaCom` e, no Por dia, invalida o ajuste do Resumo como o período já faz. O exemplo de Blocos (`ExemploDia`) mostra as horas quando ligado e diz quanto fica livre.
-- [ ] **Passo 5: Configurações.** O quadro do tempo disponível usa `TempoDisponivel` e `tempoSalvar`. Aviso: "Horários atualizados. De hoje em diante, os blocos já estão nas horas novas." Com `semHorario > 0`: "N blocos ficaram sem horário." e o botão **Refazer cronograma**, com a confirmação que ele já tem. No Ciclo: "As horas aparecem nos planejamentos Por dia. No Ciclo, só a soma é usada."
-- [ ] **Passo 6:** conferir as duas telas no navegador (`pnpm dev:web`), nos dois temas, nas duas cores e em 375 px. `pnpm typecheck`.
-- [ ] **Passo 7:** commit `Horários fixos: escolha das faixas no planejamento e em Configurações`.
+- [x] **Passo 1: testes** de `horaTexto`, `lerHora` ("", "7:3" e "25:00" → null), `copiarFaixas` (cópia, não referência) e `novaFaixa` (dia vazio → 19:00–20:00; depois de 19:00–21:00 → 22:00–23:00; dia cheio até 24:00 → a primeira brecha de 30 min ou mais).
+- [x] **Passo 2:** `pnpm --filter @pf/desktop test horarios` → falha; implementar; passa.
+- [x] **Passo 3: `TempoDisponivel`** como na prévia: duas opções (`radiogroup`), sete linhas, `input type="time"` com `step=300`, "+ Faixa", ×, "Copiar seg a sex" (dias úteis) ou "Copiar a todos" (fim de semana), total do dia e da semana, erro na linha com `role="alert"`. Cada campo tem nome acessível ("Segunda, faixa 1, começo"). Campo apagado mantém a linha com "Preencha a hora."
+- [x] **Passo 4: assistente.** Passo **Horários** entre Período e Blocos, só no modo Por dia. Os passos viram uma lista por modo, e as comparações usam o nome, não o número. Continuar fica desligado com `erroDoTempo`. `tempo` entra em `entradaCom` e, no Por dia, invalida o ajuste do Resumo como o período já faz. O exemplo de Blocos (`ExemploDia`) mostra as horas quando ligado e diz quanto fica livre.
+- [x] **Passo 5: Configurações.** O quadro do tempo disponível usa `TempoDisponivel` e `tempoSalvar`. Aviso: "Horários atualizados. De hoje em diante, os blocos já estão nas horas novas." Com `semHorario > 0`: "N blocos ficaram sem horário." e o botão **Refazer cronograma**, com a confirmação que ele já tem. No Ciclo: "As horas aparecem nos planejamentos Por dia. No Ciclo, só a soma é usada."
+- [x] **Passo 6:** conferir as duas telas no navegador (`pnpm dev:web`), nos dois temas, nas duas cores e em 375 px. `pnpm typecheck`.
+- [x] **Passo 7:** commit `Horários fixos: escolha das faixas no planejamento e em Configurações`.
 
 ### Tarefa 5: Ver os horários
 

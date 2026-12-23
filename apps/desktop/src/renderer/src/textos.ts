@@ -2,6 +2,9 @@
 import type { MudancasDoDossie } from '@pf/core-engine'
 import type { Perfil } from '@pf/database'
 
+/** Os dias como o banco os guarda: 0 = segunda. A tela os mostra de domingo a sábado (`paraOrdemDaTela`). */
+export const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
+
 export const NOME_DO_APP = 'DelogoCon'
 
 /** "I · Gerais e Direitos" quando o perfil dá nome ao bloco; senão "Bloco I". */

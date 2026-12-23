@@ -106,3 +106,16 @@ export function lerInteiro(s: string): number {
 }
 
 export const campoBase = 'h-[38px] rounded border border-bd2 bg-sf2 px-2.5 text-sm text-tx'
+
+/** Uma escolha grande, com explicação, dentro de um `radiogroup`. */
+export function Opcao({ on, titulo, texto, onClick }: { on: boolean; titulo: string; texto: string; onClick(): void }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={cx('flex cursor-pointer gap-3 rounded border px-4 py-3.5 text-left', on ? 'border-gold bg-gold-bg' : 'border-bd bg-transparent hover:bg-hv')}>
+      <span className={cx('mt-0.5 h-[18px] w-[18px] flex-none rounded-full border-2', on ? 'border-[6px] border-gold' : 'border-mu')} aria-hidden />
+      <span className="flex flex-col gap-1">
+        <strong className="text-[14.5px] text-tx">{titulo}</strong>
+        <span className="text-[12.5px] leading-normal text-mu">{texto}</span>
+      </span>
+    </button>
+  )
+}
