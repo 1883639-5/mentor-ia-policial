@@ -1,10 +1,11 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
-import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { acionar, diaDeEstudo, lerCronometro, pausarEstudo, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { acionar, diaDeEstudo, NOMES_LINHA, lerCronometro, pausarEstudo, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
+import { TelaCheia } from '../componentes/tela-cheia'
 import { CamposDoCronometro, NOME_DO_MODO, SeletorModo } from '../componentes/escolha-do-cronometro'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
@@ -24,6 +25,13 @@ export function Foco() {
   // 6.4: o que acabou de ser gravado, para marcar as revisões
   const [revisar, setRevisar] = useState<Omit<Parameters<typeof JanelaRevisoes>[0], 'onFechar'> | null>(null)
   const { reforcos, reler } = useReforcosAbertos()
+  const [cheia, setCheia] = useState(false)
+  const botaoCheia = useRef<HTMLDivElement>(null)
+  const sairDaCheia = () => {
+    setCheia(false)
+    // o foco volta para quem abriu
+    requestAnimationFrame(() => botaoCheia.current?.querySelector('button')?.focus())
+  }
   const leitura = lerCronometro(crono, agora)
   const { situacao } = leitura
   // o tempo anda no estudo e no descanso
@@ -102,7 +110,12 @@ export function Foco() {
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       const alvoEl = e.target as HTMLElement
-      if (e.code === 'Space' && espacoLigaRelogio(alvoEl as HTMLInputElement, !!document.querySelector('[role="dialog"]'))) {
+      const janela = !!document.querySelector('[role="dialog"]')
+      if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !e.altKey && !janela && !e.repeat && !['INPUT', 'SELECT', 'TEXTAREA'].includes(alvoEl.tagName)) {
+        e.preventDefault()
+        setCheia(true)
+      }
+      if (e.code === 'Space' && espacoLigaRelogio(alvoEl as HTMLInputElement, janela)) {
         e.preventDefault()
         iniciarOuPausar()
       }
@@ -146,7 +159,14 @@ export function Foco() {
           <b className="text-tx">{legenda.forte}</b>
           {legenda.resto}
         </p>
-        <SeletorMostrador valor={prefCrono.mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
+        <div className="flex flex-wrap items-center justify-center gap-2.5 celular:w-full">
+          <SeletorMostrador valor={prefCrono.mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
+          <div ref={botaoCheia} className="celular:w-full">
+            <Botao tamanho="sm" onClick={() => setCheia(true)} className="toque:h-11 celular:w-full">
+              <Maximize size={14} aria-hidden /> Tela cheia <Kbd className="toque:hidden">F</Kbd>
+            </Botao>
+          </div>
+        </div>
 
         <div className="flex flex-wrap justify-center gap-2.5 celular:w-full celular:flex-col">
           {comecou && (
@@ -251,6 +271,22 @@ export function Foco() {
         <PalavraDoCoruja registros={resumo?.sessoesHoje.length} />
       </aside>
       {manual && <EstudoManual onFechar={() => setManual(false)} onSalvo={() => setManual(false)} />}
+      {cheia && (
+        <TelaCheia
+          crono={crono}
+          leitura={leitura}
+          mostrador={prefCrono.mostrador}
+          materia={disciplina?.nome ?? ''}
+          tipo={NOMES_LINHA[crono.tipo]}
+          onAcionar={iniciarOuPausar}
+          onConcluir={() => {
+            // fecha antes de concluir, para a janela de revisões ou a bateria aparecer
+            setCheia(false)
+            void concluir()
+          }}
+          onSair={sairDaCheia}
+        />
+      )}
       {revisar && <JanelaRevisoes {...revisar} onFechar={() => setRevisar(null)} />}
     </div>
   )

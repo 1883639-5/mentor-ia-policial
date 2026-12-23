@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import type { Cronometro } from '../src/renderer/src/estado'
@@ -138,5 +138,16 @@ describe('6.30 mudar o modo ou um campo antes de iniciar', () => {
     const doCartao = abrirDoCard(base, { id: 'm1', kind: 'activity', activityType: 'teoria', disciplinaId: 'b' }, 40, PREFERENCIAS_PADRAO)
     expect(comEscolhas(doCartao, PREFERENCIAS_PADRAO, { modo: 'regressivo' })).toMatchObject({ modo: 'regressivo', tempoMin: 40, alvoMin: 40, blocoMin: 40 })
     expect(comEscolhas(doCartao, PREFERENCIAS_PADRAO, { tempoMin: 30 })).toMatchObject({ tempoMin: 30, alvoMin: 40 })
+  })
+})
+
+describe('6.30 teclado na tela cheia', () => {
+  it('Espaço faz o do botão, menos concluir; Esc e F saem', () => {
+    expect(teclaDaTelaCheia('Space', 'estudando')).toBe('acionar')
+    expect(teclaDaTelaCheia('Space', 'descansando')).toBe('acionar')
+    expect(teclaDaTelaCheia('Space', 'encerrado')).toBeNull()
+    expect(teclaDaTelaCheia('Escape', 'estudando')).toBe('sair')
+    expect(teclaDaTelaCheia('KeyF', 'encerrado')).toBe('sair')
+    expect(teclaDaTelaCheia('KeyA', 'estudando')).toBeNull()
   })
 })

@@ -156,3 +156,9 @@ export function legendaDoCronometro(c: Cronometro, l: LeituraCronometro): { fort
   if (l.situacao === 'esperando') return { forte: 'Descanso encerrado', resto: ` · ${total}` }
   return { forte: 'Estudo', resto: ` · ${l.rodada}º pomodoro · ${total}` }
 }
+
+/** Na tela cheia há um botão só: o Espaço faz o mesmo que ele, menos concluir, para um toque sem querer não encerrar o bloco. */
+export function teclaDaTelaCheia(code: string, situacao: SituacaoCronometro): 'acionar' | 'sair' | null {
+  if (code === 'Escape' || code === 'KeyF') return 'sair'
+  return code === 'Space' && situacao !== 'encerrado' ? 'acionar' : null
+}
