@@ -12,6 +12,24 @@ service cloud.firestore {
     function liberada() {
       return logado() && get(/databases/$(database)/documents/pessoas/$(request.auth.uid)).data.situacao == 'liberada';
     }
+    function eu(uid) {
+      return logado() && request.auth.uid == uid;
+    }
+    function bloqueada(uid) {
+      return exists(/databases/$(database)/documents/pessoas/$(uid))
+        && get(/databases/$(database)/documents/pessoas/$(uid)).data.situacao == 'bloqueada';
+    }
+    // A marca de quem apagou os próprios dados (SPEC 6.29).
+    function temMarca(uid) {
+      return exists(/databases/$(database)/documents/apagados/$(uid));
+    }
+    function marca(uid) {
+      return get(/databases/$(database)/documents/apagados/$(uid)).data;
+    }
+    // A marca está sendo gravada agora, no mesmo lote.
+    function marcando(uid) {
+      return getAfter(/databases/$(database)/documents/apagados/$(uid)).data;
+    }
 
     // Criado à mão no console: nenhuma regra deixa escrever aqui.
     match /administradores/{uid} {
@@ -28,12 +46,31 @@ service cloud.firestore {
         && request.resource.data.nome.size() >= 1 && request.resource.data.nome.size() <= 100
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.situacao == 'pendente'
-        && request.resource.data.pedidoEm == request.time;
+        && request.resource.data.pedidoEm == request.time
+        // apagou os dados e o login ainda não saiu: quem volta, volta com outro identificador
+        && !(temMarca(uid) && marca(uid).login == 'sai');
       allow update: if admin() && request.auth.uid != uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['situacao', 'decididoEm'])
         && request.resource.data.situacao in ['liberada', 'bloqueada']
         && request.resource.data.decididoEm == request.time;
-      allow delete: if admin() && request.auth.uid != uid;
+      allow delete: if (admin() && request.auth.uid != uid)
+        || (eu(uid) && (resource == null || resource.data.situacao != 'bloqueada')
+          && marcando(uid).login == 'sai' && marcando(uid).em == request.time);
+    }
+
+    // Quem apagou os próprios dados, e quando. Lê-se sem login: apagado o login, o outro aparelho da pessoa já não
+    // consegue se identificar, e ainda tem a cópia para apagar. O documento não diz quem é, e listar é proibido.
+    match /apagados/{uid} {
+      allow get: if true;
+      // no mesmo lote que apaga os registros e, saindo o login, o cadastro
+      allow create, update: if eu(uid)
+        && request.resource.data.keys().hasOnly(['em', 'login'])
+        && request.resource.data.keys().hasAll(['em', 'login'])
+        && request.resource.data.em == request.time
+        && !existsAfter(/databases/$(database)/documents/registros/$(uid))
+        && (request.resource.data.login == 'fica'
+          || (request.resource.data.login == 'sai' && !admin() && !bloqueada(uid)
+            && !existsAfter(/databases/$(database)/documents/pessoas/$(uid))));
     }
 
     match /dossies/{concurso} {
@@ -48,7 +85,8 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Registros de estudo (SPEC 6.28): só da própria pessoa. Quem administra não lê os dos outros, e ninguém apaga pelo app.
+    // Registros de estudo (SPEC 6.28): só da própria pessoa. Quem administra não lê os dos outros.
+    // Só ela apaga, em qualquer situação, e só deixando a marca (SPEC 6.29).
     match /registros/{uid} {
       function dona() {
         return logado() && request.auth.uid == uid && (liberada() || admin());
@@ -56,7 +94,12 @@ service cloud.firestore {
       allow get: if dona();
       allow create, update: if dona()
         && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos'])
-        && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos']);
+        && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos'])
+        // Aparelho que não sabe que os dados foram apagados não os traz de volta. A data vai na vez, que é trocada inteira:
+        // solta no documento, quem não a conhece a herdaria de quem recriou os registros. Soltar a vez não precisa dela
+        && ((resource != null && request.resource.data.vez == null)
+          || request.resource.data.vez.get('depois', null) == (temMarca(uid) ? marca(uid).em : null));
+      allow delete: if eu(uid) && marcando(uid).em == request.time;
 
       // só grava parte quem está com a vez: um computador que a perdeu não estraga o envio do outro.
       // E só no conjunto livre: nada cai por cima da cópia atual nem da guardada
@@ -76,6 +119,7 @@ service cloud.firestore {
           && request.resource.data.dados is bytes
           && request.resource.data.dados.size() <= 921600
           && podeGravar(get(/databases/$(database)/documents/registros/$(uid)).data, parte.split('-'), request.resource.data.aparelho);
+        allow delete: if eu(uid) && temMarca(uid) && !exists(/databases/$(database)/documents/registros/$(uid));
       }
     }
   }

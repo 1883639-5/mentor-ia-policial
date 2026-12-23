@@ -1,7 +1,7 @@
 // Quem lê e escreve no Firestore (desenho da etapa 2, 3 e 6.1), no emulador: rode com `pnpm regras:web`.
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { Bytes, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore } from 'firebase/firestore'
+import { Bytes, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch, type Firestore } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 /** em bytes (UTF-8), como o app mede */
@@ -272,6 +272,160 @@ describe.each(['lia', 'ana'])('registros de %s', (uid) => {
   it.each(['pf-agente-d-0', 'pf-agente-a-20', 'pf-agente-a-01', 'pf-agente-a', 'PRF-a-0'])('não grava parte com o nome %s', async (nome) => {
     await semRegras(meu, registro())
     await assertFails(gravar(banco(), `${meu}/partes/${nome}`, parte()))
+  })
+})
+
+// SPEC 6.29: a marca, o registro principal e o cadastro mudam juntos ou não mudam
+describe('apagar os próprios dados', () => {
+  type Login = 'sai' | 'fica'
+  const marca = (login: Login, em: unknown = serverTimestamp()) => ({ em, login })
+  /** O lote do app. As exceções tiram ou trocam uma parte dele. */
+  const lote = (uid: string, login: Login, troca: { marca?: object; registro?: boolean; cadastro?: boolean; semMarca?: boolean } = {}) => {
+    const banco = como(uid)
+    const l = writeBatch(banco)
+    if (!troca.semMarca) l.set(doc(banco, `apagados/${uid}`), troca.marca ?? marca(login))
+    if (troca.registro ?? true) l.delete(doc(banco, `registros/${uid}`))
+    if (troca.cadastro ?? login === 'sai') l.delete(doc(banco, `pessoas/${uid}`))
+    return l.commit()
+  }
+  /** O que está no banco de verdade, sem as regras. */
+  const existe = async (caminho: string): Promise<boolean> => {
+    let sim = false
+    await ambiente.withSecurityRulesDisabled(async (livre) => void (sim = (await ler(livre.firestore() as unknown as Firestore, caminho)).exists()))
+    return sim
+  }
+  const emDaMarca = async (uid: string): Promise<Timestamp> => (await ler(semLogin(), `apagados/${uid}`)).data()!.em as Timestamp
+
+  it.each(['lia', 'pia'])('%s apaga os registros e o cadastro, e a marca fica', async (uid) => {
+    await semRegras(`registros/${uid}`, registro())
+    await assertSucceeds(lote(uid, 'sai'))
+    expect(await existe(`registros/${uid}`)).toBe(false)
+    expect(await existe(`pessoas/${uid}`)).toBe(false)
+    expect(await existe(`apagados/${uid}`)).toBe(true)
+  })
+  it('quem não tem cadastro nem registros também consegue, e repetir não faz mal', async () => {
+    await assertSucceeds(lote('nina', 'sai'))
+    await assertSucceeds(lote('nina', 'sai'))
+  })
+  it('bloqueada: apaga os registros, mas não o cadastro', async () => {
+    await semRegras('registros/beto', registro())
+    await assertFails(lote('beto', 'sai'))
+    await assertFails(apagar(como('beto'), 'pessoas/beto'))
+    await assertFails(lote('beto', 'fica', { cadastro: true }))
+    expect(await existe('registros/beto')).toBe(true)
+    await assertSucceeds(lote('beto', 'fica'))
+    expect(await existe('registros/beto')).toBe(false)
+    expect((await ler(como('beto'), 'pessoas/beto')).data()?.situacao).toBe('bloqueada')
+  })
+  it('quem administra apaga só os registros', async () => {
+    await semRegras('registros/ana', registro())
+    await assertFails(lote('ana', 'sai'))
+    await assertSucceeds(lote('ana', 'fica'))
+    expect(await existe('administradores/ana')).toBe(true)
+  })
+
+  it.each<[string, Login, Parameters<typeof lote>[2]]>([
+    ['marca sem apagar os registros', 'sai', { registro: false }],
+    ['marca "sai" sem apagar o cadastro', 'sai', { cadastro: false }],
+    ['registros e cadastro sem marca', 'sai', { semMarca: true }],
+    ['marca com a data do próprio relógio', 'sai', { marca: marca('sai', Timestamp.now()) }],
+    ['marca com campo a mais', 'sai', { marca: { ...marca('sai'), nota: 'x' } }],
+    ['marca sem dizer o login', 'fica', { marca: { em: serverTimestamp() } }],
+    ['marca com login inventado', 'fica', { marca: { em: serverTimestamp(), login: 'talvez' } }],
+    ['cadastro com marca "fica"', 'fica', { cadastro: true }]
+  ])('lote recusado: %s', async (_caso, login, troca) => {
+    await semRegras('registros/lia', registro())
+    await assertFails(lote('lia', login, troca))
+    expect(await existe('registros/lia')).toBe(true)
+    expect(await existe('pessoas/lia')).toBe(true)
+  })
+  it('marca antiga não serve para apagar de novo sem marcar', async () => {
+    await assertSucceeds(lote('lia', 'fica'))
+    await semRegras('registros/lia', registro())
+    await assertFails(apagar(como('lia'), 'registros/lia'))
+    await assertFails(apagar(como('lia'), 'pessoas/lia'))
+  })
+  it('ninguém apaga nem marca pelos outros', async () => {
+    await semRegras('registros/ana', registro())
+    await semRegras('registros/ana/partes/pf-agente-a-0', parte())
+    for (const banco of [como('lia'), semLogin()]) {
+      await assertFails(gravar(banco, 'apagados/ana', marca('fica')))
+      await assertFails(apagar(banco, 'registros/ana'))
+      await assertFails(apagar(banco, 'registros/ana/partes/pf-agente-a-0'))
+    }
+    await assertFails(gravar(como('ana'), 'apagados/lia', marca('fica')))
+  })
+
+  it('a marca se lê sem login, mas não se lista nem se apaga', async () => {
+    expect((await assertSucceeds(ler(semLogin(), 'apagados/lia'))).exists()).toBe(false)
+    await assertSucceeds(lote('lia', 'sai'))
+    expect((await assertSucceeds(ler(semLogin(), 'apagados/lia'))).data()?.login).toBe('sai')
+    for (const banco of [semLogin(), como('lia'), como('ana')]) {
+      await assertFails(listar(banco, 'apagados'))
+      await assertFails(apagar(banco, 'apagados/lia'))
+    }
+  })
+
+  const vezDe = (aparelho: string, depois?: unknown) => ({ aparelho, nome: 'Chrome no Windows', desde: serverTimestamp(), vistoEm: serverTimestamp(), ...(depois !== undefined && { depois }) })
+  it('depois da marca, só cria registros quem conhece a data dela', async () => {
+    await assertSucceeds(lote('ana', 'fica'))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro()))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro(null)))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', Timestamp.fromMillis(0)))))
+    const depois = await emDaMarca('ana')
+    await assertSucceeds(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', depois))))
+    await assertSucceeds(mudar(como('ana'), 'registros/ana', { ultimo: 'prf' }))
+    await assertSucceeds(gravar(como('ana'), 'registros/ana/partes/pf-agente-a-0', parte()))
+  })
+  it('com os registros já recriados, um aparelho que não conhece a data não toma a vez', async () => {
+    await assertSucceeds(lote('ana', 'fica'))
+    const depois = await emDaMarca('ana')
+    await assertSucceeds(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', depois))))
+    for (const vez of [vezDe('note'), vezDe('note', Timestamp.fromMillis(0))]) await assertFails(mudar(como('ana'), 'registros/ana', { vez }))
+    await assertSucceeds(mudar(como('ana'), 'registros/ana', { vez: null })) // liberada, também não serve a quem não conhece
+    await assertFails(mudar(como('ana'), 'registros/ana', { vez: vezDe('note') }))
+    await assertSucceeds(mudar(como('ana'), 'registros/ana', { vez: vezDe('note', depois) }))
+  })
+  it('apagou de novo: a data antiga deixa de servir', async () => {
+    await assertSucceeds(lote('ana', 'fica'))
+    const antiga = await emDaMarca('ana')
+    await assertSucceeds(lote('ana', 'fica'))
+    await assertFails(gravar(como('ana'), 'registros/ana', registro(vezDe('casa', antiga))))
+  })
+  it('sem marca, `depois` é recusado', () => assertFails(gravar(como('lia'), 'registros/lia', registro(vezDe('casa', Timestamp.now())))))
+  it('envio a caminho não grava parte depois da marca', async () => {
+    await semRegras('registros/ana', registro())
+    await assertSucceeds(lote('ana', 'fica'))
+    await assertFails(gravar(como('ana'), 'registros/ana/partes/pf-agente-a-0', parte()))
+  })
+
+  const CONCURSOS = ['pf-agente', 'prf', 'pcpr-delegado', 'pmpr-cadete']
+  const NOMES = CONCURSOS.flatMap((c) => ['a', 'b', 'c'].flatMap((k) => Array.from({ length: 20 }, (_, i) => `${c}-${k}-${i}`)))
+  const apagarPartes = (uid: string, nomes: string[]) => {
+    const banco = como(uid)
+    const l = writeBatch(banco)
+    for (const n of nomes) l.delete(doc(banco, `registros/${uid}/partes/${n}`))
+    return l.commit()
+  }
+  it('as partes só se apagam depois da marca e do registro principal', async () => {
+    await semRegras('registros/lia/partes/pf-agente-a-0', parte())
+    await assertFails(apagarPartes('lia', ['pf-agente-a-0'])) // sem marca
+    await assertSucceeds(lote('lia', 'fica'))
+    await semRegras('registros/lia', registro())
+    await assertFails(apagarPartes('lia', ['pf-agente-a-0'])) // já há registro novo
+  })
+  it.each<[string, Login]>([['lia', 'sai'], ['beto', 'fica'], ['ana', 'fica']])('%s apaga as 240 partes possíveis num lote só, existam ou não', async (uid, login) => {
+    const minhas = ['pf-agente-a-0', 'prf-c-19', 'pmpr-cadete-b-7']
+    for (const n of minhas) await semRegras(`registros/${uid}/partes/${n}`, parte())
+    await assertSucceeds(lote(uid, login))
+    expect(NOMES).toHaveLength(240)
+    await assertSucceeds(apagarPartes(uid, NOMES))
+    for (const n of minhas) expect(await existe(`registros/${uid}/partes/${n}`)).toBe(false)
+  })
+
+  it('com a marca "sai", o login antigo não pede acesso de novo', async () => {
+    await assertSucceeds(lote('lia', 'sai'))
+    await assertFails(gravar(como('lia'), 'pessoas/lia', pedido('lia')))
   })
 })
 

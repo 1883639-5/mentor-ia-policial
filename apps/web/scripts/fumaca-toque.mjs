@@ -706,7 +706,7 @@ try {
     const r = await fetch(endereco, { method: 'DELETE' })
     if (!r.ok) throw new Error(`O emulador não se limpou: ${r.status}`)
   }
-  const [ana, bruno] = PESSOAS_DE_TESTE
+  const [ana, bruno, carla] = PESSOAS_DE_TESTE
   await semear([ana])
 
   /** Com as bordas de um iPhone (entalhe em cima, barra do sistema embaixo), nada da tela de entrada fica debaixo delas. */
@@ -766,6 +766,73 @@ try {
     await outro.getByRole('button', { name: `Entrar como ${bruno.nome}` }).tap({ timeout: 30_000 })
     await outro.getByRole('heading', { name: 'O DelogoCon está aberto em outro aparelho' }).waitFor({ timeout: 30_000 })
     await medir(outro, 'outro aparelho celular')
+  })
+
+  // SPEC 6.29
+  await parada('celular: ler o que o app guarda e apagar os dados, também com o teclado aberto', async () => {
+    const antes = consoleErros.length
+    const { viewport } = APARELHOS[0]
+    const page = await abrirNavegador(viewport, true, false)
+    const botao = (nome) => page.getByRole('button', { name: nome, exact: true })
+    const pagina = (nome) => page.getByRole('heading', { name: nome }).waitFor({ timeout: 30_000 })
+    await botao('O que o app guarda').tap({ timeout: 30_000 })
+    const texto = page.getByRole('dialog', { name: 'O que o app guarda' })
+    await texto.waitFor()
+    await medir(page, 'o que o app guarda celular')
+    await page.goBack()
+    await texto.waitFor({ state: 'detached' })
+    await botao(`Entrar como ${carla.nome}`).tap()
+    await pagina('Aguardando liberação')
+
+    const janela = page.getByRole('dialog', { name: 'Apagar meus dados?' })
+    const pedir = async () => {
+      await botao('Apagar meus dados').tap()
+      await janela.waitFor()
+      await janela.getByRole('textbox').fill('APAGAR')
+      return janela.getByRole('button', { name: 'Apagar meus dados' })
+    }
+    let confirmar = await pedir()
+    const letra = await janela.getByRole('textbox').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+    afirmar(letra >= 16, `o campo tem letra de ${letra} px: o iPhone ampliaria a página`)
+    await medir(page, 'apagar meus dados celular')
+    await page.setViewportSize({ width: 390, height: 500 })
+    for (const alvo of [janela.getByRole('textbox'), confirmar]) {
+      await alvo.scrollIntoViewIfNeeded()
+      const { y, height } = await alvo.boundingBox()
+      const naFrente = await alvo.evaluate((e) => {
+        const r = e.getBoundingClientRect()
+        const topo = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return e === topo || e.contains(topo)
+      })
+      afirmar(y >= 0 && y + height <= 500 && naFrente, `fora do alcance com o teclado aberto: ${Math.round(y)} a ${Math.round(y + height)} px`)
+    }
+    await foto(page, 'janela-apagar-com-teclado')
+    await page.setViewportSize(viewport)
+
+    // o pedido sai e a rede cai antes da resposta
+    const BANCO = 'http://127.0.0.1:8080/**'
+    let caiu = false
+    await page.route(BANCO, (r) => {
+      caiu ||= r.request().url().includes(':commit')
+      return caiu ? r.abort() : r.continue()
+    })
+    await confirmar.tap()
+    await pagina('Não sei se foi apagado')
+    await medir(page, 'nao sei se foi apagado celular')
+    await page.unroute(BANCO)
+    await botao('Conferir de novo').tap()
+    await pagina('Aguardando liberação')
+
+    await page.route('**/accounts:delete*', (r) => r.abort())
+    confirmar = await pedir()
+    await confirmar.tap()
+    await pagina('Falta terminar de apagar')
+    await medir(page, 'falta terminar celular')
+    await page.unroute('**/accounts:delete*')
+    await botao('Terminar de apagar').tap()
+    await pagina('Seus dados foram apagados')
+    await medir(page, 'dados apagados celular')
+    consoleErros.splice(antes, Infinity, ...consoleErros.slice(antes).filter((e) => !/net::ERR_|@firebase\/firestore/.test(e)))
   })
 
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {

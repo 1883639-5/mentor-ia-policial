@@ -12,7 +12,7 @@ export function armazemFalso(guardado: Map<string, Uint8Array>) {
     gravar,
     apagar: async (...chaves) => chaves.forEach((c) => guardado.delete(c)),
     apagarConta: async (conta) => {
-      for (const c of [...guardado.keys()]) if (c.startsWith(`${conta}/`) && c !== `${conta}/dono`) guardado.delete(c)
+      for (const c of [...guardado.keys()]) if (c.startsWith(`${conta}/`) && !['dono', 'marca'].some((x) => c === `${conta}/${x}`)) guardado.delete(c)
     }
   } satisfies Armazem
   return { ...armazem, gravar }

@@ -5,7 +5,7 @@ import { Logo } from '../../../desktop/src/renderer/src/componentes/logo'
 import { Botao, cx } from '../../../desktop/src/renderer/src/componentes/ui'
 import { depoisDe } from '../../../desktop/src/renderer/src/nuvem-textos'
 import type { Lado } from '../nuvem/sincronizador'
-import { PaginaDeAviso } from './pagina-de-aviso'
+import { BarraDeEspera, PaginaDeAviso } from './pagina-de-aviso'
 import { linhasDoLado, nomeDoConcurso, quandoFoi } from './textos-da-nuvem'
 import { TextosNaoSalvos } from './textos-nao-salvos'
 
@@ -118,9 +118,7 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
       case 'buscando':
         return (
           <>
-            <div role="progressbar" aria-label="Buscando" className="h-1 w-[220px] max-w-full overflow-hidden rounded bg-bd2">
-              <span className="block h-full w-2/5 animate-[nuvem-vai_1.4s_ease-in-out_infinite] bg-gold motion-reduce:w-full motion-reduce:animate-none" />
-            </div>
+            <BarraDeEspera nome="Buscando" />
             {texto('É a primeira vez neste aparelho. Leva alguns segundos.')}
           </>
         )

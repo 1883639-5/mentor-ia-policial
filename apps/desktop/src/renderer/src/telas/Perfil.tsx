@@ -9,6 +9,7 @@ import { useConquistas } from '../componentes/premio'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, formatarNumero, horas } from '../formato'
+import { recursos } from '../recursos'
 import { FaixaPatente } from './Conquistas'
 
 function Vitrine({ titulo, ver, aoVer, vazio, children }: { titulo: string; ver: string; aoVer(): void; vazio: string | null; children: ReactNode }) {
@@ -86,7 +87,7 @@ export function Perfil() {
                   {config.fotoAvatar ? 'Trocar foto' : 'Sua foto'}
                 </button>
               </div>
-              <p className="m-0 text-xs text-mu">A foto fica só no seu computador.</p>
+              <p className="m-0 text-xs text-mu">{recursos().nuvem ? 'A foto fica guardada com os seus registros, na nuvem.' : 'A foto fica só no seu computador.'}</p>
             </div>
           ) : (
             <dl className="m-0 mt-6 flex flex-wrap gap-x-12 gap-y-4">

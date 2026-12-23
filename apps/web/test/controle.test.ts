@@ -1,8 +1,8 @@
 // O controlador de acesso (desenho da etapa 2, seção 3), com nuvem, memória e relógio falsos.
-import type { Consulta, SituacaoDaPessoa } from '@pf/core-engine'
-import { beforeEach, describe, expect, it } from 'vitest'
+import type { Consulta, CopiaDaqui, Marca, SituacaoDaPessoa } from '@pf/core-engine'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { criarControle, type Controle, type TelaDeAcesso } from '../src/acesso/controle'
-import { ErroDeLogin, type Nuvem, type Pessoa } from '../src/acesso/nuvem'
+import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from '../src/acesso/nuvem'
 
 const bruno: Pessoa = { uid: 'uid-bruno', nome: 'Bruno', email: 'bruno@exemplo.com' }
 const carla: Pessoa = { uid: 'uid-carla', nome: 'Carla', email: 'carla@exemplo.com' }
@@ -28,7 +28,19 @@ let naoGravou: string[]
 /** o que `prepararSaida` responde: a nuvem confirmou tudo? */
 let enviouTudo: boolean
 let avisarMudanca: (p: Pessoa | null) => void
+/** a marca de dados apagados de cada um (SPEC 6.29); 'fora' é o servidor sem responder */
+let marcas: Record<string, Marca | 'fora'>
+/** os bancos de cada um neste navegador */
+let daqui: Record<string, CopiaDaqui>
+/** o que cada passo de apagar faz de diferente: rejeitar, ou mudar o servidor antes */
+let ao: Partial<Record<'confirmarConta' | 'marcar' | 'limparPartes' | 'copia.ler' | 'copia.apagar' | 'apagarLogin', () => void>>
+/** o pedido de marcar passou do prazo e ainda está a caminho; chamar é ele terminar */
+let aCaminho: (() => void) | null
+let prender: boolean
+/** com que marca e com que aviso o app abriu */
+let aberturas: { marca: string | null; aviso?: string }[]
 let controle: Controle
+let criar: () => Controle
 
 const guardarAcesso = (p: Pessoa, em = INICIO, administrador = false): void => void guardado.set(`${p.uid}/acesso`, JSON.stringify({ em, administrador }))
 const consultas = (): number => passos.filter((p) => p.startsWith('consultar')).length
@@ -43,12 +55,22 @@ beforeEach(() => {
   servidor = {}
   naoGravou = []
   enviouTudo = true
+  marcas = {}
+  daqui = {}
+  ao = {}
+  aCaminho = null
+  prender = false
+  aberturas = []
   aoEntrar = async () => bruno
   aoPedir = async (p) => void (servidor[p.uid] = resposta('pendente'))
   const ouvintes = new Set<(p: Pessoa | null) => void>()
   avisarMudanca = (p) => {
     logada = p
     for (const fn of ouvintes) fn(p)
+  }
+  const passo = (nome: keyof typeof ao, texto: string = nome): void => {
+    passos.push(texto)
+    ao[nome]?.()
   }
   const nuvem = {
     usuario: async () => logada,
@@ -72,13 +94,45 @@ beforeEach(() => {
     pedirAcesso: async (p: Pessoa) => {
       passos.push(`pedir ${p.nome}`)
       await aoPedir(p)
+    },
+    marca: async (uid: string) => {
+      const m = marcas[uid] ?? null
+      if (m === 'fora') throw new ErroDaNuvem('sem-resposta')
+      return m
+    },
+    confirmarConta: async () => passo('confirmarConta'),
+    marcar: async (uid: string, login: Marca['login'], aoAssentar: () => void) => {
+      if (prender) aCaminho = aoAssentar
+      else aoAssentar()
+      passo('marcar', `marcar ${login}`)
+      marcas[uid] = { em: relogio, login }
+      if (login === 'sai') servidor[uid] = resposta(null)
+    },
+    limparPartes: async () => passo('limparPartes'),
+    apagarLogin: async () => {
+      passo('apagarLogin')
+      avisarMudanca(null)
     }
   } as unknown as Nuvem
-  controle = criarControle({
+  criar = () =>
+    (controle = criarControle({
     nuvem,
     memoria: { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => void guardado.set(k, v), removeItem: (k) => void guardado.delete(k) },
     agora: () => relogio,
-    abrir: async (c, confirmado) => void passos.push(`abrir ${c.nome}${c.administrador ? ' (adm)' : ''} ${confirmado}`),
+    concursos: ['pf-agente', 'prf'],
+    copia: {
+      contas: async () => Object.keys(daqui).filter((uid) => daqui[uid]!.temRegistros),
+      ler: async (uid) => (ao['copia.ler']?.(), daqui[uid] ?? { conhecida: null, temRegistros: false }),
+      apagar: async (uid, em) => {
+        passo('copia.apagar', `copia.apagar ${uid}`)
+        daqui[uid] = { conhecida: em ?? daqui[uid]?.conhecida ?? null, temRegistros: false }
+        for (const k of [...guardado.keys()]) if (k.startsWith(`${uid}/`)) guardado.delete(k)
+      }
+    },
+    abrir: async (c, confirmado, aviso) => {
+      passos.push(`abrir ${c.nome}${c.administrador ? ' (adm)' : ''} ${confirmado}`)
+      aberturas.push({ marca: c.marca, aviso })
+    },
     prepararSaida: async () => {
       passos.push('preparar saída')
       return enviouTudo
@@ -92,7 +146,8 @@ beforeEach(() => {
       passos.push(`mostrar ${t.tela}`)
     },
     confirmado: () => void passos.push('confirmado')
-  })
+  }))
+  criar()
 })
 
 /** Abre a página com a pessoa já liberada e esquece os passos da abertura. */
@@ -219,7 +274,7 @@ describe('com o app aberto', () => {
     naoGravou = ['texto do Bizu']
     await controle.conferirDeNovo()
     expect(passos).toEqual(['consultar Bruno', 'fechar', 'mostrar bloqueado'])
-    expect(tela()).toEqual({ tela: 'bloqueado', pessoa: bruno, naoSalvos: ['texto do Bizu'] })
+    expect(tela()).toEqual({ tela: 'bloqueado', pessoa: bruno, apagadoEm: null, naoSalvos: ['texto do Bizu'] })
     expect(guardado.has('uid-bruno/acesso')).toBe(false)
   })
 
@@ -343,5 +398,392 @@ describe('login mudado em outra aba', () => {
     avisarMudanca({ ...bruno })
     await assentar()
     expect(passos).toEqual([])
+  })
+})
+
+// SPEC 6.29
+describe('apagar os próprios dados', () => {
+  const ONTEM = '2026-12-20T12:00:00.000Z'
+  const semRede = (): never => {
+    throw new ErroDaNuvem('sem-resposta')
+  }
+  const recusar = (): never => {
+    throw new ErroDaNuvem('recusado', 'permission-denied')
+  }
+  const erroDoGoogle = (codigo: string) => (): never => {
+    throw new ErroDeLogin(`auth/${codigo}`)
+  }
+  const nuncaDisse = (texto: string): void => expect(JSON.stringify(telas)).not.toContain(texto)
+  /** Fechou a página e abriu de novo: o servidor, o login e o que está guardado ficam. */
+  const recarregar = async (): Promise<void> => {
+    passos = []
+    await criar().comecar()
+    await assentar()
+  }
+
+  describe('quem apaga', () => {
+    it('liberada: apaga tudo na ordem, com o login por último', async () => {
+      await aberto()
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      expect(controle.quemSou()).toBe('comum')
+      expect(await controle.apagar()).toEqual({ erro: null })
+      await assentar()
+      expect(passos.filter((x) => !x.startsWith('consultar'))).toEqual([
+        'confirmarConta',
+        'marcar sai',
+        'fechar',
+        'mostrar apagando',
+        'limparPartes',
+        'copia.apagar uid-bruno',
+        'apagarLogin',
+        'mostrar apagado'
+      ])
+      expect(tela()).toEqual({ tela: 'apagado', em: INICIO, outro: false, email: bruno.email, naoSalvos: [] })
+      expect([...guardado.keys()]).toEqual([])
+      controle.irParaEntrada()
+      expect(tela()).toEqual({ tela: 'entrar', erro: null, naoSalvos: [] })
+    })
+
+    it('aguardando: também apaga', async () => {
+      logada = bruno
+      servidor[bruno.uid] = resposta('pendente')
+      await controle.comecar()
+      expect(await controle.apagar()).toEqual({ erro: null })
+      expect(passos).toContain('marcar sai')
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
+    it('bloqueada: o login fica, e a tela diz quando apagou', async () => {
+      logada = bruno
+      servidor[bruno.uid] = { ...resposta('bloqueada'), decididoEm: ONTEM } as Consulta
+      await controle.comecar()
+      expect(tela()).toMatchObject({ tela: 'bloqueado', apagadoEm: null })
+      expect(controle.quemSou()).toBe('bloqueada')
+      expect(await controle.apagar()).toEqual({ erro: null })
+      expect(passos).toContain('marcar fica')
+      expect(passos).toContain('limparPartes')
+      expect(passos).not.toContain('apagarLogin')
+      expect(tela()).toMatchObject({ tela: 'bloqueado', pessoa: bruno, apagadoEm: INICIO })
+    })
+
+    it('administrador: o app reabre vazio, com a data nova e o aviso', async () => {
+      logada = bruno
+      servidor[bruno.uid] = resposta(null, true)
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      await controle.comecar()
+      expect(controle.quemSou()).toBe('admin')
+      expect(await controle.apagar()).toEqual({ erro: null })
+      expect(passos).toContain('marcar fica')
+      expect(passos).not.toContain('apagarLogin')
+      expect(aberturas).toEqual([{ marca: null }, { marca: INICIO, aviso: 'Os seus registros foram apagados.' }])
+    })
+
+    it('dois cliques fazem uma limpeza só', async () => {
+      await aberto()
+      const [a, b] = await Promise.all([controle.apagar(), controle.apagar()])
+      expect([a, b]).toEqual([{ erro: null }, { erro: null }])
+      for (const x of ['confirmarConta', 'marcar sai', 'apagarLogin']) expect(passos.filter((y) => y === x)).toHaveLength(1)
+    })
+
+    it('a janela do Google abre no próprio clique, mesmo com uma conferência em curso', async () => {
+      await aberto()
+      void controle.conferirDeNovo()
+      const apagando = controle.apagar()
+      expect(passos).toEqual(['confirmarConta'])
+      await apagando
+    })
+
+    it('o que estava por salvar no Bizu não aparece mais em tela nenhuma', async () => {
+      await aberto()
+      naoGravou = ['meu texto']
+      await controle.apagar()
+      controle.irParaEntrada()
+      nuncaDisse('meu texto')
+    })
+  })
+
+  describe('nada foi apagado', () => {
+    afterEach(() => {
+      for (const x of ['fechar', 'limparPartes', 'copia.apagar uid-bruno', 'apagarLogin']) expect(passos).not.toContain(x)
+    })
+    it.each([
+      ['popup-closed-by-user', 'A janela do Google foi fechada antes de confirmar. Nada foi apagado.'],
+      ['cancelled-popup-request', 'A janela do Google foi fechada antes de confirmar. Nada foi apagado.'],
+      ['user-mismatch', 'Você escolheu outra conta do Google. Confirme com bruno@exemplo.com. Nada foi apagado.'],
+      ['popup-blocked', 'O navegador bloqueou a janela do Google. Libere os pop-ups deste site e tente de novo. Nada foi apagado.'],
+      ['network-request-failed', 'Sem internet. Confira a conexão e tente de novo. Nada foi apagado.'],
+      ['internal-error', 'Não consegui confirmar a sua conta. Tente de novo. Nada foi apagado.']
+    ])('o Google não confirmou (%s)', async (codigo, erro) => {
+      await aberto()
+      ao.confirmarConta = erroDoGoogle(codigo)
+      expect(await controle.apagar()).toEqual({ erro })
+      expect(passos).toEqual(['confirmarConta'])
+    })
+    it('sem internet para ler a marca de antes', async () => {
+      await aberto()
+      marcas[bruno.uid] = 'fora'
+      expect(await controle.apagar()).toEqual({ erro: 'Sem internet. Confira a conexão e tente de novo. Nada foi apagado.' })
+      expect(passos).not.toContain('marcar sai')
+    })
+    it('sem resposta para saber a situação da pessoa', async () => {
+      await aberto()
+      servidor[bruno.uid] = semResposta
+      expect((await controle.apagar()).erro).toContain('Nada foi apagado.')
+      expect(passos).not.toContain('marcar sai')
+    })
+    it('o servidor recusou', async () => {
+      await aberto()
+      ao.marcar = recusar
+      expect(await controle.apagar()).toEqual({ erro: 'O servidor recusou o pedido. Nada foi apagado.' })
+      expect([...guardado.keys()]).toEqual(['uid-bruno/acesso'])
+    })
+  })
+
+  describe('o servidor não respondeu ao pedido de apagar', () => {
+    it('mas a marca nova está lá: segue até o fim', async () => {
+      await aberto()
+      ao.marcar = () => {
+        marcas[bruno.uid] = { em: INICIO, login: 'sai' }
+        semRede()
+      }
+      expect(await controle.apagar()).toEqual({ erro: null })
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
+    it.each<[string, Marca | undefined]>([['nenhuma', undefined], ['a de antes', { em: ONTEM, login: 'fica' }]])('e a marca é %s: não diz que apagou nem que não', async (_caso, antes) => {
+      if (antes) marcas[bruno.uid] = antes
+      daqui[bruno.uid] = { conhecida: antes?.em ?? null, temRegistros: true }
+      await aberto()
+      ao.marcar = semRede
+      expect(await controle.apagar()).toEqual({ erro: null })
+      expect(tela()).toMatchObject({ tela: 'nao-sei' })
+      expect(passos).toContain('fechar')
+      nuncaDisse('ada foi apagado')
+
+      // o pedido atrasado chegou: termina, e foi aqui que ela apagou
+      marcas[bruno.uid] = { em: INICIO, login: 'sai' }
+      await controle.conferirDeNovo()
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
+    it('ao conferir, o servidor diz que nada mudou: o app volta e avisa', async () => {
+      await aberto()
+      ao.marcar = semRede
+      await controle.apagar()
+      await controle.conferirDeNovo()
+      expect(aberturas.at(-1)).toEqual({ marca: null, aviso: 'Nada foi apagado.' })
+      expect([...guardado.keys()]).toEqual(['uid-bruno/acesso'])
+    })
+
+    it('com o pedido ainda a caminho, não ver a marca não prova nada: continua sem saber', async () => {
+      await aberto()
+      prender = true
+      ao.marcar = semRede
+      await controle.apagar()
+      await controle.conferirDeNovo()
+      expect(tela()).toMatchObject({ tela: 'nao-sei' })
+      expect(aberturas).toHaveLength(1)
+      nuncaDisse('ada foi apagado')
+
+      marcas[bruno.uid] = { em: INICIO, login: 'sai' }
+      aCaminho!()
+      await controle.conferirDeNovo()
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
+    it('fechou a página e abriu sem internet: continua sem saber, e não abre os registros', async () => {
+      await aberto()
+      ao.marcar = semRede
+      await controle.apagar()
+      marcas[bruno.uid] = 'fora'
+      servidor[bruno.uid] = semResposta
+      await recarregar()
+      expect(tela()).toMatchObject({ tela: 'nao-sei' })
+      expect(passos.some((x) => x.startsWith('abrir'))).toBe(false)
+    })
+  })
+
+  describe('parou no meio', () => {
+    it.each(['limparPartes', 'apagarLogin'] as const)('%s falhou: diz que falta terminar, e terminar repete até o fim', async (qual) => {
+      await aberto()
+      ao[qual] = qual === 'apagarLogin' ? erroDoGoogle('network-request-failed') : semRede
+      expect(await controle.apagar()).toEqual({ erro: null })
+      expect(tela()).toMatchObject({ tela: 'falta-terminar', erro: 'Não consegui falar com o servidor. Confira a internet e tente de novo.' })
+      nuncaDisse('"apagado"')
+      await controle.terminarDeApagar()
+      expect(tela()).toMatchObject({ tela: 'falta-terminar' })
+      ao = {}
+      await controle.terminarDeApagar()
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
+    it('a marca foi gravada e a rede caiu: falta terminar, e o app não reabre com os registros', async () => {
+      await aberto()
+      ao.marcar = () => queueMicrotask(() => (marcas[bruno.uid] = 'fora'))
+      await controle.apagar()
+      expect(tela()).toMatchObject({ tela: 'falta-terminar' })
+      expect(passos.some((x) => x.startsWith('abrir'))).toBe(false)
+    })
+
+    it('login antigo: o clique em terminar confirma a conta antes', async () => {
+      await aberto()
+      ao.apagarLogin = erroDoGoogle('requires-recent-login')
+      await controle.apagar()
+      expect(tela()).toMatchObject({ tela: 'falta-terminar', erro: 'O Google precisa que você confirme a sua conta mais uma vez.' })
+      ao = { confirmarConta: erroDoGoogle('popup-closed-by-user') }
+      await controle.terminarDeApagar()
+      expect(tela()).toMatchObject({ tela: 'falta-terminar', erro: 'A janela do Google foi fechada antes de confirmar.' })
+      ao = {}
+      passos = []
+      const fim = controle.terminarDeApagar()
+      expect(passos).toEqual(['confirmarConta'])
+      await fim
+      expect(tela()).toMatchObject({ tela: 'apagado' })
+    })
+
+    it('recarregar termina sozinho', async () => {
+      await aberto()
+      ao.apagarLogin = erroDoGoogle('network-request-failed')
+      await controle.apagar()
+      ao = {}
+      await recarregar()
+      expect(passos).toContain('apagarLogin')
+      expect(passos.some((x) => x.startsWith('abrir') || x.startsWith('pedir'))).toBe(false)
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: false })
+    })
+
+    it('sem conseguir apagar a cópia daqui, o app não abre', async () => {
+      logada = bruno
+      servidor[bruno.uid] = resposta('liberada')
+      marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      ao['copia.apagar'] = () => {
+        throw new Error('sem espaço')
+      }
+      await controle.comecar()
+      expect(tela()).toMatchObject({ tela: 'falta-terminar', erro: expect.stringContaining('deste navegador') })
+      expect(aberturas).toEqual([])
+    })
+  })
+
+  describe('saiu da conta com a limpeza no meio', () => {
+    const CONTINUA = 'Falta terminar de apagar os seus dados. Entre de novo com a mesma conta para terminar.'
+    it.each(['fica', 'sai'] as const)('login %s: apaga a cópia, não diz que terminou, e entrar de novo termina', async (login) => {
+      marcas[bruno.uid] = { em: ONTEM, login }
+      servidor[bruno.uid] = { ...resposta(login === 'fica' ? 'bloqueada' : null), decididoEm: '2026-12-01T12:00:00.000Z' } as Consulta
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      guardado.set('delogocon/apagando', bruno.uid)
+      await controle.comecar()
+      expect(passos).toContain('copia.apagar uid-bruno')
+      expect(tela()).toEqual({ tela: 'entrar', erro: CONTINUA, naoSalvos: [] })
+      nuncaDisse('"apagado"')
+
+      await controle.entrar()
+      expect(passos).toContain('limparPartes')
+      expect(tela()).toMatchObject(login === 'fica' ? { tela: 'bloqueado', apagadoEm: ONTEM } : { tela: 'apagado', outro: false })
+      expect(guardado.has('delogocon/apagando')).toBe(false)
+    })
+  })
+
+  it('não conseguiu ler a cópia daqui: não apaga nada, e abre sem a data, que o servidor recusa se fizer falta', async () => {
+    marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+    daqui[bruno.uid] = { conhecida: ONTEM, temRegistros: true }
+    ao['copia.ler'] = () => {
+      throw new Error('banco ocupado')
+    }
+    await aberto()
+    expect(daqui[bruno.uid]).toEqual({ conhecida: ONTEM, temRegistros: true })
+    expect(aberturas).toEqual([{ marca: null }])
+  })
+
+  describe('apagado em outro aparelho', () => {
+    it('o login daqui já não vale: apaga a cópia e avisa', async () => {
+      logada = bruno
+      servidor[bruno.uid] = { tipo: 'sem-login' }
+      marcas[bruno.uid] = { em: ONTEM, login: 'sai' }
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      await controle.comecar()
+      await assentar()
+      expect(passos).toContain('copia.apagar uid-bruno')
+      expect(passos).not.toContain('limparPartes')
+      expect(tela()).toEqual({ tela: 'apagado', em: ONTEM, outro: true, email: bruno.email, naoSalvos: [] })
+      expect(logada).toBeNull()
+    })
+
+    it('o login daqui ainda vale: termina a limpeza e avisa', async () => {
+      logada = bruno
+      servidor[bruno.uid] = resposta(null)
+      marcas[bruno.uid] = { em: ONTEM, login: 'sai' }
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      await controle.comecar()
+      expect(tela()).toMatchObject({ tela: 'apagado', outro: true })
+    })
+
+    it('ninguém logado: apaga a cópia de quem apagou, e a da outra pessoa fica', async () => {
+      marcas[bruno.uid] = { em: ONTEM, login: 'sai' }
+      daqui = { [bruno.uid]: { conhecida: null, temRegistros: true }, [carla.uid]: { conhecida: null, temRegistros: true } }
+      await controle.comecar()
+      expect(telas.map((t) => t.tela)).toEqual(['entrar', 'apagado'])
+      expect(tela()).toEqual({ tela: 'apagado', em: ONTEM, outro: true, email: null, naoSalvos: [] })
+      expect(passos.filter((x) => x.startsWith('copia.apagar'))).toEqual(['copia.apagar uid-bruno'])
+      expect(daqui[carla.uid]!.temRegistros).toBe(true)
+    })
+
+    it('ninguém logado: conferir as cópias não segura o clique em Entrar', async () => {
+      marcas[bruno.uid] = { em: ONTEM, login: 'sai' }
+      daqui = { [bruno.uid]: { conhecida: null, temRegistros: true } }
+      aoEntrar = async () => carla
+      servidor[carla.uid] = resposta('liberada')
+      const comecando = controle.comecar()
+      const entrando = controle.entrar()
+      await Promise.all([comecando, entrando])
+      expect(passos).toContain('abrir Carla true')
+      expect(passos).toContain('copia.apagar uid-bruno')
+      expect(telas.map((t) => t.tela)).not.toContain('apagado')
+    })
+
+    it('com o app aberto e o login mantido: fecha, apaga a cópia e reabre vazio com o aviso', async () => {
+      await aberto()
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+      await controle.conferirDeNovo()
+      expect(passos.filter((x) => !x.startsWith('consultar'))).toEqual(['fechar', 'mostrar apagando', 'limparPartes', 'copia.apagar uid-bruno', 'abrir Bruno true'])
+      expect(aberturas.at(-1)).toEqual({ marca: ONTEM, aviso: 'Os seus registros foram apagados em outro aparelho.' })
+    })
+
+    it('já há registros novos na nuvem: as partes não se apagam, e isso não impede de abrir', async () => {
+      logada = bruno
+      servidor[bruno.uid] = resposta('liberada')
+      marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      ao.limparPartes = recusar
+      await controle.comecar()
+      expect(aberturas).toHaveLength(1)
+    })
+  })
+
+  it('marca já atendida: os registros feitos depois nunca são apagados, nem ao recarregar', async () => {
+    marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+    daqui[bruno.uid] = { conhecida: ONTEM, temRegistros: true }
+    await aberto()
+    await controle.conferirDeNovo()
+    await recarregar()
+    expect(daqui[bruno.uid]).toEqual({ conhecida: ONTEM, temRegistros: true })
+    expect(aberturas).toEqual([{ marca: ONTEM }, { marca: ONTEM }])
+  })
+
+  it('sem resposta sobre a marca, abre como sempre, com a data que já conhecia', async () => {
+    marcas[bruno.uid] = 'fora'
+    daqui[bruno.uid] = { conhecida: ONTEM, temRegistros: true }
+    await aberto()
+    expect(aberturas).toEqual([{ marca: ONTEM }])
+    expect(daqui[bruno.uid]!.temRegistros).toBe(true)
+  })
+
+  it('aparelho novo de quem já apagou: aprende a data sem aviso nenhum', async () => {
+    marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+    await aberto()
+    expect(aberturas).toEqual([{ marca: ONTEM }])
+    expect(daqui[bruno.uid]).toEqual({ conhecida: ONTEM, temRegistros: false })
   })
 })

@@ -52,6 +52,8 @@ export function nuvemFalsa(agora: () => string) {
   let registro: RegistroNaNuvem | null = null
   const partes = new Map<string, { dados: Uint8Array; aparelho: string }>()
   const chamadas: string[] = []
+  /** a data da marca de dados apagados (SPEC 6.29) */
+  let marca: string | null = null
   /** chamado antes de cada operação: pode lançar, ou mexer no que está em volta */
   let antes: (op: Operacao, vezes: number) => void | Promise<void> = () => undefined
   /** chamado depois de valer: lançar aqui é perder a resposta */
@@ -74,8 +76,10 @@ export function nuvemFalsa(agora: () => string) {
 
   const registros: Registros = {
     ler: () => operar('ler', () => registro),
-    tomarVez: (_uid, eu) =>
+    tomarVez: (_uid, eu, depois) =>
       operar('tomarVez', () => {
+        // como a regra do Firestore: com marca de dados apagados, só toma a vez quem conhece a data dela
+        if (depois !== marca) throw recusado()
         registro ??= { vez: null, ultimo: '', concursos: {} }
         registro.vez = { aparelho: eu.id, nome: eu.nome, desde: agora(), vistoEm: agora() }
         return registro
@@ -116,6 +120,11 @@ export function nuvemFalsa(agora: () => string) {
     registros,
     chamadas,
     registro: () => registro,
+    /** A pessoa apagou os dados em outro aparelho. */
+    apagarTudo: (em: string) => {
+      registro = null
+      marca = em
+    },
     por: (r: RegistroNaNuvem | null) => void (registro = r),
     antes: (fn: typeof antes) => {
       vezes.clear()

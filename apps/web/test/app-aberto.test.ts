@@ -29,6 +29,9 @@ let conferir: () => Promise<'segue' | 'reabrir'>
 let escolher: () => Promise<void>
 let encerrar: () => Promise<void>
 let liberar: () => Promise<void>
+let estadoDoSinc: EstadoDaNuvem
+/** o que o controlador de acesso descobre quando os registros somem da nuvem */
+let conferirAcesso: () => Promise<void>
 let memoria: Map<string, string>
 let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
 let avisos: Partial<Record<Aviso['aviso'], () => void>>
@@ -41,7 +44,7 @@ const tela = (): TelaDoApp => telas.at(-1)!
 /** Deixa andar tudo o que não depende de relógio. */
 const assentar = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0)
 
-function criar(comServidor = true): AppAberto {
+function criar(comServidor = true, aviso?: string): AppAberto {
   const ponte = {
     api: { perfisLer: async () => ({ ok: true, valor: { ativo: 'pf' } }) },
     pegar: async (tomar: boolean) => (anotar(`pegar aba${tomar ? ' tomando' : ''}`), aba),
@@ -64,12 +67,14 @@ function criar(comServidor = true): AppAberto {
     tudoNaNuvem: async () => tudoNaNuvem,
     voltarCopia: async (c) => anotar(`voltarCopia ${c}`),
     parar: async (o) => (o.liberar ? (anotar('liberar a vez'), liberar()) : undefined),
-    estado: () => SALVO,
+    estado: () => estadoDoSinc,
     salvoNaNuvem: () => salvoNaNuvem
   }
   return criarAppAberto({
     uid: UID,
     comServidor,
+    aviso,
+    conferirAcesso: async () => (anotar('conferir acesso'), conferirAcesso()),
     criarPonte: (n) => ((nuvem = n), ponte),
     criarSincronizador: (o) => ((doSinc = o), sincronizador),
     sincronizarDossie: async () => anotar('dossiê'),
@@ -100,6 +105,8 @@ beforeEach(() => {
   escolher = async () => undefined
   encerrar = async () => undefined
   liberar = async () => undefined
+  conferirAcesso = async () => undefined
+  estadoDoSinc = SALVO
   memoria = new Map()
   sair = vi.fn(async () => true)
   avisos = {}
@@ -297,7 +304,7 @@ describe('com o app aberto', () => {
     naoGrava = ['texto do Bizu']
     doSinc.aoPerderAVez(VEZ, false)
     await assentar()
-    expect(passos).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'mostrar passou'])
+    expect(passos).toEqual(['gravar pendências', 'mostrar nada', 'fechar banco', 'mostrar passou', 'conferir acesso'])
     expect(tela()).toMatchObject({ t: { tela: 'passou', vez: VEZ, faltaEnviar: false, salvoEm: SALVO.salvoEm }, naoSalvos: ['texto do Bizu'] })
     passos = []
     await acoes().usarAqui()
@@ -513,5 +520,73 @@ describe('sair', () => {
     expect(sair).toHaveBeenLastCalledWith(true)
     expect(await app.prepararSaida()).toBe(false)
     expect(passos).not.toContain('enviarTudo')
+  })
+})
+
+// SPEC 6.29
+describe('dados apagados', () => {
+  it('o registro sumiu da nuvem: grava, fecha e pede para conferir o acesso; quem explica é o controlador', async () => {
+    await aberto()
+    conferirAcesso = async () => void (await app.fechar())
+    doSinc.aoPerderAVez(null, false)
+    await assentar()
+    expect(passos).toEqual(expect.arrayContaining(['gravar pendências', 'fechar banco', 'conferir acesso', 'encerrar Worker']))
+    expect(telas.at(-1)).toEqual({ tela: 'nada' })
+  })
+
+  it('sumiu sem marca (apagado à mão), ou não deu para conferir: mostra que a vez passou', async () => {
+    await aberto()
+    conferirAcesso = async () => Promise.reject(new Error('sem rede'))
+    doSinc.aoPerderAVez(null, false)
+    await assentar()
+    expect(tela()).toMatchObject({ tela: 'nuvem', t: { tela: 'passou', vez: null } })
+  })
+
+  it('a nuvem passou a recusar (o cadastro também sumiu): confere o acesso na hora, uma vez por recusa', async () => {
+    await aberto()
+    const recusado: EstadoDaNuvem = { ...SALVO, fase: 'recusado' }
+    doSinc.aoMudar(recusado)
+    doSinc.aoMudar(recusado)
+    await assentar()
+    expect(passos.filter((p) => p === 'conferir acesso')).toHaveLength(1)
+    doSinc.aoMudar(SALVO)
+    doSinc.aoMudar(recusado)
+    await assentar()
+    expect(passos.filter((p) => p === 'conferir acesso')).toHaveLength(2)
+  })
+
+  it('sem internet não é recusa: não confere o acesso', async () => {
+    await aberto()
+    doSinc.aoMudar({ ...SALVO, fase: 'offline' })
+    await assentar()
+    expect(passos).not.toContain('conferir acesso')
+  })
+
+  it('a vez passou para outro computador: mostra já, e confere o acesso, porque lá os dados podem ter sido apagados', async () => {
+    await aberto()
+    conferirAcesso = () => new Promise(() => undefined)
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    expect(passos.slice(-2)).toEqual(['mostrar passou', 'conferir acesso'])
+    expect(tela()).toMatchObject({ tela: 'nuvem', t: { tela: 'passou', vez: VEZ } })
+  })
+
+  it('recusado ao abrir, sem registros aqui: confere o acesso, e não fica dando voltas', async () => {
+    abertura = async () => ({ tipo: 'sem-registros' })
+    estadoDoSinc = { ...SALVO, fase: 'recusado' }
+    conferirAcesso = () => app.confirmado() // o controlador não achou nada de errado
+    await app.abrir()
+    await assentar()
+    expect(passos.filter((p) => p === 'conferir acesso')).toHaveLength(1)
+  })
+
+  it('o aviso de abertura aparece uma vez, e não volta ao reabrir', async () => {
+    tudoNaNuvem = false // o aviso não espera envio nenhum
+    app = criar(true, 'Os seus registros foram apagados.')
+    await app.abrir()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'Os seus registros foram apagados.' })
+    doSinc.aoReabrir()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app' })
   })
 })

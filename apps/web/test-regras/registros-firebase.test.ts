@@ -47,35 +47,35 @@ describe('a vez', () => {
   it('sem registros, ler dá null; tomar cria o documento e devolve o que está lá', async () => {
     expect(await emCasa.ler(uid)).toBeNull()
     const esperado = { vez: { aparelho: 'casa', nome: 'Chrome no Windows', desde: ISO, vistoEm: ISO }, ultimo: '', concursos: {} }
-    expect(await emCasa.tomarVez(uid, casa)).toEqual(esperado)
+    expect(await emCasa.tomarVez(uid, casa, null)).toEqual(esperado)
     expect(await noNote.ler(uid)).toEqual(esperado)
   })
 
   it('renovar mexe só no sinal; quem a perdeu descobre com quem ela está', async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     const antes = (await emCasa.ler(uid))!.vez!
     await emCasa.renovarVez(uid, 'casa')
     const depois = (await emCasa.ler(uid))!.vez!
     expect(depois.desde).toBe(antes.desde)
     expect(depois.vistoEm > antes.vistoEm).toBe(true)
 
-    await noNote.tomarVez(uid, note)
+    await noNote.tomarVez(uid, note, null)
     const erro = await emCasa.renovarVez(uid, 'casa').catch((e: unknown) => e)
     expect(erro).toBeInstanceOf(PerdeuAVez)
     expect(erro).toMatchObject({ vez: { aparelho: 'note', nome: 'Edge no Windows', vistoEm: ISO } })
   })
 
   it('tomar de novo no mesmo computador continua a contar de quando ele abriu', async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     const { desde } = (await emCasa.ler(uid))!.vez!
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     expect((await emCasa.ler(uid))!.vez!.desde).toBe(desde)
   })
 
   it('liberar solta a própria vez, e não tira a do outro', async () => {
     await emCasa.liberarVez(uid, 'casa') // sem documento, não cria
     expect(await emCasa.ler(uid)).toBeNull()
-    await noNote.tomarVez(uid, note)
+    await noNote.tomarVez(uid, note, null)
     await emCasa.liberarVez(uid, 'casa')
     expect((await emCasa.ler(uid))!.vez).toMatchObject({ aparelho: 'note' })
     await noNote.liberarVez(uid, 'note')
@@ -83,27 +83,51 @@ describe('a vez', () => {
   })
 })
 
+// SPEC 6.29: quem não sabe que os dados foram apagados não os traz de volta
+describe('depois de apagar os registros', () => {
+  it('só toma a vez quem leva a data da marca, que vai e volta sem perder os milissegundos', async () => {
+    const nuvem = await nuvemDoFirebase(c, { emulador: true, persistencia: inMemoryPersistence })
+    await nuvem.entrar(ana)
+    await emCasa.tomarVez(uid, casa, null)
+    await nuvem.marcar(uid, 'fica')
+    expect(await emCasa.ler(uid)).toBeNull()
+    await expect(emCasa.renovarVez(uid, 'casa')).rejects.toBeInstanceOf(PerdeuAVez)
+    for (const depois of [null, '2026-01-01T00:00:00.000Z']) await expect(emCasa.tomarVez(uid, casa, depois)).rejects.toMatchObject({ codigo: 'recusado' })
+    const { em } = (await nuvem.marca(uid))!
+    expect((await emCasa.tomarVez(uid, casa, em)).vez).toMatchObject({ aparelho: 'casa' })
+    // e o que vem depois segue como sempre
+    await emCasa.renovarVez(uid, 'casa')
+    expect(await emCasa.trocar(uid, 'casa', 'prf', primeira)).not.toBeNull()
+    // o outro aparelho, aberto desde antes, não traz de volta o que foi apagado, nem com a vez livre
+    await expect(noNote.tomarVez(uid, note, null)).rejects.toMatchObject({ codigo: 'recusado' })
+    await emCasa.liberarVez(uid, 'casa')
+    await expect(noNote.tomarVez(uid, note, null)).rejects.toMatchObject({ codigo: 'recusado' })
+    expect((await noNote.tomarVez(uid, note, em)).ultimo).toBe('prf')
+    expect((await noNote.ler(uid))!.vez).toEqual({ aparelho: 'note', nome: 'Edge no Windows', desde: ISO, vistoEm: ISO })
+  })
+})
+
 describe('partes', () => {
   const onde = { concurso: 'pf-agente', conjunto: 'a' as const, n: 0 }
   it('vai e volta idêntica, no tamanho do limite', async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     const dados = new Uint8Array(921_600).map((_, i) => (i * 31) % 251)
     await emCasa.gravarParte(uid, 'casa', onde, dados)
     expect(Buffer.from(await noNote.lerParte(uid, onde)).equals(Buffer.from(dados))).toBe(true)
   })
   it('quem não está com a vez é recusado', async () => {
-    await noNote.tomarVez(uid, note)
+    await noNote.tomarVez(uid, note, null)
     await expect(emCasa.gravarParte(uid, 'casa', onde, new Uint8Array(3))).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'recusado' })
   })
   it('parte que não existe rejeita', async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     await expect(emCasa.lerParte(uid, onde)).rejects.toBeInstanceOf(ErroDaNuvem)
   })
 })
 
 describe('trocar', () => {
   it('grava, marca o último concurso, renova a vez e devolve as datas em ISO', async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     const antes = (await emCasa.ler(uid))!.vez!.vistoEm
     const esperado = { atual: { ...copia, versao: 1, salvoEm: ISO }, guardada: null, guardadaEm: null }
     expect(await emCasa.trocar(uid, 'casa', 'pf-agente', primeira)).toEqual(esperado)
@@ -119,13 +143,13 @@ describe('trocar', () => {
     expect(concursos['pf-agente']).toMatchObject({ atual: { versao: 2, conjunto: 'b' }, guardada: { versao: 1, conjunto: 'a', salvoEm }, guardadaEm: agora })
   })
   it('quem perdeu a vez não grava', async () => {
-    await emCasa.tomarVez(uid, casa)
-    await noNote.tomarVez(uid, note)
+    await emCasa.tomarVez(uid, casa, null)
+    await noNote.tomarVez(uid, note, null)
     await expect(emCasa.trocar(uid, 'casa', 'pf-agente', primeira)).rejects.toMatchObject({ name: 'PerdeuAVez', vez: { aparelho: 'note' } })
     expect((await noNote.ler(uid))!.concursos).toEqual({})
   })
   it('mudar que devolve null não grava nada', async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     const antes = await emCasa.ler(uid)
     expect(await emCasa.trocar(uid, 'casa', 'pf-agente', () => null)).toBeNull()
     expect(await emCasa.ler(uid)).toEqual(antes)
@@ -152,7 +176,7 @@ describe('servidor que aceita a conexão e não responde', () => {
   })
   it.each<[string, 'leitura' | 'escrita', (r: Registros) => Promise<unknown>]>([
     ['ler', 'leitura', (r) => r.ler(uid)],
-    ['tomarVez', 'escrita', (r) => r.tomarVez(uid, casa)],
+    ['tomarVez', 'escrita', (r) => r.tomarVez(uid, casa, null)],
     ['renovarVez', 'escrita', (r) => r.renovarVez(uid, 'casa')],
     ['liberarVez', 'escrita', (r) => r.liberarVez(uid, 'casa')],
     ['gravarParte', 'escrita', (r) => r.gravarParte(uid, 'casa', onde, new Uint8Array(3))],
@@ -176,7 +200,7 @@ describe('gravação que passou do prazo e ainda está a caminho', () => {
   let lento: Awaited<ReturnType<typeof servidorQueAtrasa>>
   let registros: Registros
   beforeEach(async () => {
-    await emCasa.tomarVez(uid, casa)
+    await emCasa.tomarVez(uid, casa, null)
     lento = await servidorQueAtrasa()
     registros = (await abrir({ portaDoFirestore: lento.porta, prazos: { leitura: 2000, escrita: 1500 } })).registros
     await expect(registros.gravarParte(uid, 'casa', onde, velha)).rejects.toMatchObject({ codigo: 'prazo-esgotado' })

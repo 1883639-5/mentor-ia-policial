@@ -12,6 +12,7 @@ import { criarControle } from './acesso/controle'
 import { nuvemDoFirebase } from './acesso/firebase'
 import { esteAparelho } from './nuvem/aparelho'
 import { criarAppAberto, type AppAberto } from './nuvem/app-aberto'
+import { criarCopiaLocal } from './nuvem/copia-local'
 import { criarSincronizador } from './nuvem/sincronizador'
 import { criarInstalacao } from './instalacao'
 import { criarPonte, type ContaAberta, type Ponte } from './ponte'
@@ -19,6 +20,9 @@ import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import { carregarDepois } from './telas/carregar-depois'
 import { Nuvem } from './telas/Nuvem'
+import { PrivacidadeDaConta } from './telas/Privacidade'
+import { CONCURSOS } from './telas/textos-da-nuvem'
+import { armazemIndexedDb } from './worker/armazem'
 import './estilos-web.css'
 
 // à parte: trazem os editais junto, e quase ninguém vai precisar delas
@@ -46,7 +50,7 @@ function temaDoSistema(): void {
 }
 
 /** O app de uma conta, com Worker, ponte e sincronizador só dela. Fechar encerra o Worker, e com ele a trava de aba: nenhum Worker vê duas contas. */
-function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
+function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, comServidor: boolean, aviso?: string): AppAberto {
   const worker = new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module', name: 'delogocon' })
   let ponte: Ponte
   const administracao = conta.administrador ? (
@@ -55,9 +59,13 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
     </Suspense>
   ) : undefined
 
+  const privacidade = <PrivacidadeDaConta quem={conta.administrador ? 'admin' : 'comum'} apagar={controle.apagar} />
+
   return criarAppAberto({
     uid: conta.uid,
     comServidor,
+    aviso,
+    conferirAcesso: controle.conferirDeNovo,
     criarPonte(daPagina) {
       ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao })
       window.pf = ponte.api
@@ -67,6 +75,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
       criarSincronizador({
         ...o,
         uid: conta.uid,
+        depois: marca,
         aparelho: APARELHO,
         registros: nuvem.registros,
         migracaoDoApp: MIGRACOES.at(-1)!.nome,
@@ -86,7 +95,7 @@ function abrirApp(conta: ContaAberta, comServidor: boolean): AppAberto {
         case 'nada':
           return flushSync(() => raiz.render(null))
         case 'app':
-          return mostrar(<App administracao={administracao} aviso={t.aviso} />)
+          return mostrar(<App administracao={administracao} privacidade={privacidade} aviso={t.aviso} />)
         case 'outra-aba':
           return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
         case 'erro':
@@ -125,8 +134,10 @@ const controle = criarControle({
   nuvem,
   memoria: localStorage,
   agora: () => new Date().toISOString(),
-  async abrir(conta, confirmado) {
-    app = abrirApp(conta, confirmado)
+  concursos: CONCURSOS,
+  copia: criarCopiaLocal({ armazem: armazemIndexedDb(), memoria: localStorage }),
+  async abrir(conta, confirmado, aviso) {
+    app = abrirApp(conta, confirmado, aviso)
     await app.abrir()
   },
   prepararSaida: async () => (app ? app.prepararSaida() : false),

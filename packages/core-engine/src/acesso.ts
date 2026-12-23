@@ -8,7 +8,7 @@ export const CONFERIR_A_CADA_MS = 3_600_000
 
 export type SituacaoDaPessoa = 'pendente' | 'liberada' | 'bloqueada'
 export type Consulta =
-  | { tipo: 'resposta'; administrador: boolean; /** null = sem cadastro */ situacao: SituacaoDaPessoa | null }
+  | { tipo: 'resposta'; administrador: boolean; /** null = sem cadastro */ situacao: SituacaoDaPessoa | null; /** quando o administrador decidiu */ decididoEm?: string | null }
   | { tipo: 'sem-resposta' }
   /** o Firebase recusou o login guardado */
   | { tipo: 'sem-login' }

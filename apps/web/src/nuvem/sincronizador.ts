@@ -60,6 +60,8 @@ export type Sincronizador = {
 
 export type OpcoesDoSincronizador = {
   uid: string
+  /** A data da marca de dados apagados que este aparelho conhece (SPEC 6.29). */
+  depois: string | null
   aparelho: Aparelho
   registros: Registros
   worker: DoWorker
@@ -68,7 +70,7 @@ export type OpcoesDoSincronizador = {
   /** devolve como cancelar */
   esperar(ms: number, fn: () => void): () => void
   aoMudar(e: EstadoDaNuvem): void
-  /** Os relógios já pararam: grave, feche o banco e mostre que o app passou para outro computador. */
+  /** Os relógios já pararam: grave, feche o banco e mostre que o app passou para outro computador. Sem `vez`, os registros podem ter sido apagados. */
   aoPerderAVez(vez: Vez | null, faltaEnviar: boolean): void
   /** Uma tentativa automática descobriu que a nuvem mudou: o mesmo que `conferir` responder 'reabrir'. */
   aoReabrir(): void
@@ -82,7 +84,7 @@ class Parado extends Error {}
 
 type Locais = Record<string, EstadoLocal>
 
-export function criarSincronizador({ uid, aparelho, registros, worker, migracaoDoApp, agora, esperar, aoMudar, aoPerderAVez, aoReabrir }: OpcoesDoSincronizador): Sincronizador {
+export function criarSincronizador({ uid, depois, aparelho, registros, worker, migracaoDoApp, agora, esperar, aoMudar, aoPerderAVez, aoReabrir }: OpcoesDoSincronizador): Sincronizador {
   /** O que se sabe da nuvem. Com a vez aqui, só este computador a muda. */
   let registro: RegistroNaNuvem | null = null
   let comVez = false
@@ -220,12 +222,14 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
   async function conectar(): Promise<'segue' | 'reabrir'> {
     const lido = await registros.ler(uid)
     const minha = lido?.vez?.aparelho === aparelho.id
+    // com a vez aqui, o registro não some sozinho: a pessoa apagou os dados, ou alguém apagou à mão
+    if (!lido && comVez) throw new PerdeuAVez(null)
     if (lido && !minha && !vezLivre(lido.vez, aparelho.id, agora())) {
       if (comVez) throw new PerdeuAVez(lido.vez)
       return 'reabrir'
     }
     if (appAntigo(lido)) return 'reabrir'
-    registro = minha ? lido : await registros.tomarVez(uid, aparelho)
+    registro = minha ? lido : await registros.tomarVez(uid, aparelho, depois)
     comVez = true
     return precisaReabrir(await reconhecer()) ? 'reabrir' : 'segue'
   }
@@ -385,7 +389,7 @@ export function criarSincronizador({ uid, aparelho, registros, worker, migracaoD
         const salvos = Object.values(lido.concursos).map((c) => c.atual.salvoEm)
         return { tipo: 'outro-computador', nome: lido.vez.nome, salvoEm: salvos.sort().at(-1) ?? null }
       }
-      registro = await registros.tomarVez(uid, aparelho)
+      registro = await registros.tomarVez(uid, aparelho, depois)
     } catch (e) {
       return semResposta(faseDoErro(e))
     }

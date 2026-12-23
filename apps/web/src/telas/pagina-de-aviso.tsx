@@ -13,6 +13,15 @@ type Props = {
   children: ReactNode
 }
 
+/** A barra que anda enquanto não se sabe quanto falta. */
+export function BarraDeEspera({ nome }: { nome: string }) {
+  return (
+    <div role="progressbar" aria-label={nome} className="h-1 w-[220px] max-w-full overflow-hidden rounded bg-bd2">
+      <span className="block h-full w-2/5 animate-[nuvem-vai_1.4s_ease-in-out_infinite] bg-gold motion-reduce:w-full motion-reduce:animate-none" />
+    </div>
+  )
+}
+
 /** Um cartão no meio da página inteira, para quando o app não pode abrir. */
 export function PaginaDeAviso({ figura, titulo, marca = false, focar = false, largo = false, children }: Props) {
   const h1 = useRef<HTMLHeadingElement>(null)

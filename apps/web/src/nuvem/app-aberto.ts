@@ -43,6 +43,10 @@ export type OpcoesDoAppAberto = {
   memoria: Pick<Storage, 'length' | 'key' | 'getItem' | 'removeItem'>
   /** 'nada' precisa tirar o app da tela antes de voltar. */
   mostrar(t: TelaDoApp): void
+  /** O que dizer na primeira vez que o app aparecer. */
+  aviso?: string
+  /** Os registros sumiram da nuvem, ou ela passou a recusar: se a pessoa os apagou (SPEC 6.29), o controlador de acesso fecha este app e assume a tela. */
+  conferirAcesso(): Promise<void>
   /** O do controlador de acesso. */
   sair(mesmoAssim: boolean): Promise<boolean>
   encerrarWorker(): void
@@ -75,6 +79,8 @@ export function criarAppAberto({
   gravarPendencias,
   memoria,
   mostrar,
+  aviso: avisoDeAbertura,
+  conferirAcesso,
   sair,
   encerrarWorker
 }: OpcoesDoAppAberto): AppAberto {
@@ -92,6 +98,7 @@ export function criarAppAberto({
   let naoSalvos: string[] = []
   /** A cópia guardada foi trocada: o app que já a tiver avisa. */
   let avisoPendente: string | null = null
+  let faseAnterior: EstadoDaNuvem['fase'] | null = null
   const ouvintes = new Set<(e: EstadoDaNuvem) => void>()
 
   const vale = (n: number): boolean => viva && comAba && n === passagem
@@ -99,6 +106,13 @@ export function criarAppAberto({
   function interromper(): number {
     void sincronizador.parar({ liberar: false })
     return ++passagem
+  }
+
+  const conferir = (): Promise<void> => conferirAcesso().catch((e: unknown) => console.error(e))
+  /** A nuvem passou a recusar: bloqueio, cadastro removido ou dados apagados em outro aparelho. O controlador descobre qual, sem esperar a hora de conferir. */
+  function acompanharFase(fase: EstadoDaNuvem['fase']): void {
+    if (fase === 'recusado' && faseAnterior !== 'recusado') void conferir()
+    faseAnterior = fase
   }
 
   const ponte = criarPonte({
@@ -120,6 +134,7 @@ export function criarAppAberto({
     worker: ponte,
     aoMudar(e) {
       for (const fn of [...ouvintes]) fn(e)
+      acompanharFase(e.fase)
     },
     aoPerderAVez: (vez, falta) =>
       void (async () => {
@@ -131,7 +146,11 @@ export function criarAppAberto({
           (locais) => Object.values(locais).some((e) => e.sujo),
           () => falta
         )
-        if (vale(n)) pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
+        if (!vez) await conferir()
+        if (!vale(n)) return
+        pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
+        // o outro aparelho pode ter apagado os dados antes de tomar a vez
+        if (vez) void conferir()
       })(),
     aoReabrir: () => void reabrir()
   })
@@ -195,7 +214,10 @@ export function criarAppAberto({
       const abertura = await sincronizador.preparar({ comServidor: servidor, tomar })
       clearTimeout(buscando)
       if (!vale(n)) return
-      if (abertura.tipo !== 'abrir') return pagina(telaDe(abertura))
+      if (abertura.tipo !== 'abrir') {
+        pagina(telaDe(abertura))
+        return acompanharFase(sincronizador.estado().fase)
+      }
 
       bancoAberto = true
       const inicial = await ponte.iniciar()
@@ -216,9 +238,10 @@ export function criarAppAberto({
       if (servidor) await esperarNoMaximo(sincronizarDossie(ponte), ESPERA_DO_DOSSIE_MS)
       if (!vale(n)) return
       // se a cópia trocada ainda não desceu, o aviso espera
-      const aviso = avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null
+      const aviso = avisoDeAbertura ?? (avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null)
       if (!vale(n)) return
-      if (aviso) avisoPendente = null
+      if (avisoDeAbertura) avisoDeAbertura = undefined
+      else if (aviso) avisoPendente = null
       naoSalvos = []
       naTela = true
       mostrar(aviso ? { tela: 'app', aviso } : { tela: 'app' })

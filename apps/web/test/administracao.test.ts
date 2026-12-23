@@ -70,13 +70,13 @@ describe('confirmacao', () => {
   it('Remover diz que apaga o cadastro, e não os registros', () => {
     expect(confirmacao('remover', pessoa('d', 'liberada', 'Davi Ensaio'))).toEqual({
       titulo: 'Remover Davi Ensaio?',
-      texto: 'Apaga o cadastro de Davi Ensaio, que pode pedir acesso de novo. Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa. Para impedir a volta, use Bloquear.',
+      texto: 'Apaga o cadastro de Davi Ensaio, que pode pedir acesso de novo. Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa. Só a própria pessoa pode apagá-los. Para impedir a volta, use Bloquear.',
       botao: 'Remover'
     })
   })
   it('Remover uma bloqueada diz que desfaz o bloqueio', () => {
     expect(confirmacao('remover', pessoa('e', 'bloqueada', 'Elisa Rascunho')).texto).toBe(
-      'Apaga o cadastro de Elisa Rascunho e desfaz o bloqueio: a pessoa pode pedir acesso de novo. Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa.'
+      'Apaga o cadastro de Elisa Rascunho e desfaz o bloqueio: a pessoa pode pedir acesso de novo. Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa. Só a própria pessoa pode apagá-los.'
     )
   })
 })

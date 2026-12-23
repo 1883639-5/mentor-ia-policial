@@ -16,8 +16,11 @@ export class PerdeuAVez extends Error {
 export type Registros = {
   /** null só com o servidor confirmando que não existe */
   ler(uid: string): Promise<RegistroNaNuvem | null>
-  /** Sempre toma; quem decide se pode é `vezLivre` ou o clique em "Usar aqui". Cria o documento se faltar. */
-  tomarVez(uid: string, eu: Aparelho): Promise<RegistroNaNuvem>
+  /**
+   * Sempre toma; quem decide se pode é `vezLivre` ou o clique em "Usar aqui". Cria o documento se faltar.
+   * `depois`: a data da marca de dados apagados que este aparelho conhece (SPEC 6.29). Sem ela, o servidor recusa.
+   */
+  tomarVez(uid: string, eu: Aparelho, depois: string | null): Promise<RegistroNaNuvem>
   /** Rejeita com PerdeuAVez. */
   renovarVez(uid: string, aparelho: string): Promise<void>
   /** Não faz nada se a vez já é de outro. */

@@ -1,7 +1,7 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
 import { MENTORES, NIVEIS_MENTOR, paraIndice, paraOrdemDaTela, regrasDoReforco } from '@pf/core-engine'
 import { Check, FolderOpen, LogOut } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EstadoDaNuvem } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
@@ -202,7 +202,7 @@ function CopiaGuardada({ guardada, concurso }: { guardada: NonNullable<EstadoDaN
 }
 
 /** Quem entrou, na web. No Windows não há conta. */
-function CartaoConta({ nome, email }: { nome: string; email: string }) {
+function CartaoConta({ nome, email, privacidade }: { nome: string; email: string; privacidade: ReactNode }) {
   const { avisar } = useEstado()
   const { atual } = usePerfis()
   const nuvem = useNuvem()
@@ -267,11 +267,12 @@ function CartaoConta({ nome, email }: { nome: string; email: string }) {
           </div>
         </Modal>
       )}
+      {privacidade}
     </Cartao>
   )
 }
 
-export function Configuracoes() {
+export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
   const { config, salvarConfig, avisar, recarregar } = useEstado()
   const [minutos, setMinutos] = useState<number[] | null>(null)
   const [backupando, setBackupando] = useState(false)
@@ -360,7 +361,7 @@ export function Configuracoes() {
         {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
         {conta && (
           <div className="flex min-w-0 flex-col gap-4">
-            <CartaoConta {...conta} />
+            <CartaoConta {...conta} privacidade={privacidade} />
             <CartaoInstalar />
           </div>
         )}

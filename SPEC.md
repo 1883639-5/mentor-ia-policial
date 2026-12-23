@@ -235,12 +235,12 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
-Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só neste computador ou navegador), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
+Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
 
 ### 4.16 Administração (só na web)
 Menu **Administração**, só para quem administra (`window.pf.recursos.administracao`), carregado quando é aberto. Prévia: `docs/design/previas/acesso/`.
 
-- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros da pessoa, nem no navegador dela nem na nuvem: liberada de novo, eles voltam (6.28). Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
+- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros da pessoa, nem no navegador dela nem na nuvem: liberada de novo, eles voltam (6.28). Só a própria pessoa pode apagar os registros (6.29). Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
 - **Dossiês:** um por concurso. Baixar a lista de tópicos, escolher o arquivo preenchido, conferir as mudanças (6.26), publicar e retirar do ar (com confirmação). Nada é gravado sem confirmação; publicar de novo substitui.
 - Gravação que falha nunca é mostrada como feita: recusa do servidor diz que nada mudou; sem resposta, diz que não se sabe se foi salvo.
 
@@ -845,6 +845,7 @@ Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core
 - **Sair** envia o que falta e apaga deste aparelho os registros e as preferências da conta; eles voltam da nuvem ao entrar (6.28). Só apaga o que a nuvem confirmou. Bloqueio, remoção e troca de conta em outra aba fecham o app sem apagar nada.
 - Cada conta tem os próprios bancos e preferências (`<uid>/...`). Os da etapa 1 (`local`) não passam para a conta e não são apagados.
 - Sem cadastro, o pedido só é criado quando a pessoa clica em "Entrar com Google".
+- A tela **Entrar** resume o que o app guarda da pessoa e abre o texto completo (6.29).
 
 - **EX-81** Liberada abre e renova a conferência.
 - **EX-82** Sem resposta, vale por 7 dias desde a última conferência.
@@ -862,7 +863,7 @@ Os registros de cada pessoa sobem para a conta dela no Firestore e descem em out
 |---|---|
 | Registros salvos por uma versão mais nova do app | **Há uma versão nova do app** (conferido antes de tudo) |
 | A nuvem é mais nova, e nada mudou aqui; ou este aparelho está vazio | Baixa |
-| Só este aparelho mudou, ou a nuvem foi apagada à mão | Envia |
+| Só este aparelho mudou, ou a nuvem foi apagada à mão, sem marca (6.29) | Envia |
 | Nada mudou | Abre |
 | Os dois mudaram | **Qual dos dois vale?** |
 
@@ -898,6 +899,37 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 - **EX-95** Primeiro envio no conjunto `a`, o segundo no `b`; guardando o anterior, sobra o `c`. Voltar à cópia troca as duas.
 
 ---
+
+### 6.29 Apagar os próprios dados (só na web)
+Cada pessoa apaga os próprios registros e a própria conta em **Configurações > Conta**, em **Aguardando liberação** ou em **Acesso bloqueado**. Regra pura em `core-engine` (`marca.ts`). Desenho: `docs/superpowers/specs/2026-12-22-privacidade-design.md`. Prévia: `docs/design/previas/privacidade/`.
+
+| Quem | Registros (nuvem e este aparelho) | Cadastro | Login no Firebase |
+|---|---|---|---|
+| Liberada ou aguardando | Apaga | Apaga | Apaga |
+| Bloqueada | Apaga | **Fica** | **Fica** |
+| Administrador | Apaga | Não tem | **Fica** |
+
+- **A marca:** `apagados/<uid>`, com a hora do servidor (`em`) e se o login saiu (`login`: `sai` ou `fica`). Sem nome, e-mail nem registro. Lê-se sem login, só por quem sabe o identificador. Havendo marca, só toma a vez de gravar quem conhece a data dela, mesmo que outro aparelho já tenha recriado os registros.
+- **A ordem:** digitar APAGAR e confirmar a conta no Google; num lote só, gravar a marca e apagar o registro principal e o cadastro; fechar o app; apagar as partes na nuvem, a cópia deste aparelho (inclusive o tempo do cronômetro por registrar) e, por fim, o login.
+- "Seus dados foram apagados" só aparece com tudo confirmado. Parou no meio: **Falta terminar de apagar**, e o app termina ao reabrir. Sem resposta do servidor, o app confere a marca antes de dizer se apagou, e não diz que nada foi apagado enquanto o pedido puder chegar. Quem sai da conta com a limpeza no meio lê, em **Entrar**, que falta terminar.
+- **Outros aparelhos:** ao abrir com internet, e com o app aberto em até 3 minutos ou ao voltar para a aba, apagam a cópia deles.
+- Falha de rede nunca é tratada como marca, nem como falta dela.
+- **Limites:** aparelho que nunca mais abrir o app com internet continua com a cópia. O Firebase guarda registros técnicos do login por até 180 dias.
+
+| Marca no servidor | Neste aparelho | O que faz |
+|---|---|---|
+| Sem resposta, ou nenhuma | Tanto faz | Segue |
+| Login apagado, mas ainda válido aqui | Tanto faz | Termina a limpeza |
+| Data já conhecida | Tanto faz | Segue: os registros são de depois |
+| Data desconhecida | Com registros | Apaga a cópia daqui |
+| Data desconhecida | Vazio | Aprende a data |
+
+- **EX-96** Sem resposta, nada é apagado.
+- **EX-97** Marca que o aparelho não conhece: apaga a cópia daqui.
+- **EX-98** Marca já atendida: os registros feitos depois ficam.
+- **EX-99** Aparelho vazio só aprende a data.
+- **EX-100** Login ainda válido com marca "sai": falta terminar.
+- **EX-101** O login fica para quem está bloqueado e para quem administra.
 
 ## 7. Modelo de dados
 
@@ -938,11 +970,12 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 
 | Documento | Campos | Quem lê | Quem escreve |
 |---|---|---|---|
-| `pessoas/<uid>` | `nome`, `email`, `situacao` (pendente/liberada/bloqueada), `pedidoEm`, `decididoEm` | A própria pessoa e o administrador | A pessoa só cria o próprio, como pendente; o administrador muda a situação e apaga |
+| `pessoas/<uid>` | `nome`, `email`, `situacao` (pendente/liberada/bloqueada), `pedidoEm`, `decididoEm` | A própria pessoa e o administrador | A pessoa só cria o próprio, como pendente, e o apaga ao apagar os dados (6.29), se não estiver bloqueada; o administrador muda a situação e apaga |
 | `administradores/<uid>` | nenhum | A própria pessoa | Ninguém pelo app (criado à mão no console) |
 | `dossies/<concurso>` | `arquivo` (texto do dossiê, até 900 KB), `publicadoEm` | Liberadas e administrador | Administrador |
-| `registros/<uid>` | `vez` (qual computador grava e o último sinal), `ultimo` (o último envio), `concursos` (por concurso: a versão atual e a cópia guardada, cada uma com o conjunto, o tamanho e a conferência) | A própria pessoa, liberada ou administrador | A própria pessoa |
+| `registros/<uid>` | `vez` (qual computador grava, o último sinal e, só havendo marca, `depois`: a data dela), `ultimo` (o último envio), `concursos` (por concurso: a versão atual e a cópia guardada, cada uma com o conjunto, o tamanho e a conferência) | A própria pessoa, liberada ou administrador | A própria pessoa |
 | `registros/<uid>/partes/<concurso>-<a\|b\|c>-<n>` | `dados` (pedaço do banco comprimido, até 921.600 bytes), `aparelho` | A própria pessoa | A própria pessoa, só o computador que está com a vez, e só no conjunto que não é o da cópia atual nem o da guardada |
+| `apagados/<uid>` | `em` (hora do servidor), `login` (`sai` ou `fica`) (6.29) | Quem sabe o identificador, mesmo sem login; listar é proibido | A própria pessoa; ninguém apaga |
 
 O banco de cada concurso continua inteiro no navegador; a nuvem guarda uma cópia comprimida dele, em até 20 partes. O administrador do projeto pode ver os documentos pelo console do Firebase.
 
