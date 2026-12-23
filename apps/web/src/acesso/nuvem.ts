@@ -69,6 +69,26 @@ export class ErroDaNuvem extends Error {
   }
 }
 
+const SEM_INTERNET = 'Sem internet. Confira a conexão e tente de novo.'
+const POPUP_BLOQUEADO = 'O navegador bloqueou a janela do Google. Libere os pop-ups deste site e tente de novo.'
+
+/** Por que a pessoa não confirmou a conta antes de apagar os dados (SPEC 6.29). */
+export function mensagemDaConfirmacao(codigo: string, email: string): string {
+  switch (codigo) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'A janela do Google foi fechada antes de confirmar.'
+    case 'auth/user-mismatch':
+      return `Você escolheu outra conta do Google. Confirme com ${email}.`
+    case 'auth/popup-blocked':
+      return POPUP_BLOQUEADO
+    case 'auth/network-request-failed':
+      return SEM_INTERNET
+    default:
+      return 'Não consegui confirmar a sua conta. Tente de novo.'
+  }
+}
+
 /** O que a tela Entrar mostra; null quando a pessoa só desistiu. */
 export function mensagemDoLogin(codigo: string): string | null {
   switch (codigo) {
@@ -76,9 +96,9 @@ export function mensagemDoLogin(codigo: string): string | null {
     case 'auth/cancelled-popup-request':
       return null
     case 'auth/popup-blocked':
-      return 'O navegador bloqueou a janela do Google. Libere os pop-ups deste site e tente de novo.'
+      return POPUP_BLOQUEADO
     case 'auth/network-request-failed':
-      return 'Sem internet. Confira a conexão e tente de novo.'
+      return SEM_INTERNET
     case 'auth/unauthorized-domain':
       return 'Este endereço não está autorizado no Firebase. Veja o roteiro de instalação.'
     default:
