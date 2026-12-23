@@ -1,11 +1,13 @@
 // O que as fumaças da web têm em comum: construir, servir, vigiar o console e a rede, e as paradas.
 import { spawn } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const canal = process.env.CANAL ?? 'chrome'
+const { deslocarRelogio } = createRequire(import.meta.url)('../../desktop/scripts/relogio-fumaca.cjs')
 const PORTA = 4175
 export const base = `http://localhost:${PORTA}/`
 const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin', 'vite.js')
@@ -17,6 +19,43 @@ export const rodar = (args, env = {}) =>
   })
 
 export const construirEmulador = () => rodar(['build', '--mode', 'emulador', '--outDir', 'dist-emulador'])
+
+// FUMACA_HORA=00:05 roda a fumaça como se fosse essa hora em São Paulo (a última que passou): serve para conferir,
+// de dia, o que só acontece perto da meia-noite. Vale no roteiro, na página e no worker; o emulador segue a hora real.
+function desvioAte(hora) {
+  if (!hora) return 0
+  const [h, m] = hora.split(':').map(Number)
+  if (!(h >= 0 && h < 24 && m >= 0 && m < 60)) throw new Error(`FUMACA_HORA pede HH:MM, veio "${hora}"`)
+  const agora = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', timeStyle: 'medium' }).format(new Date())
+  const [ha, ma, sa] = agora.split(':').map(Number)
+  return -((ha * 3600 + ma * 60 + sa - (h * 3600 + m * 60) + 86_400) % 86_400) * 1000
+}
+export const DESVIO = desvioAte(process.env.FUMACA_HORA)
+if (DESVIO) deslocarRelogio(DESVIO)
+
+/** O endereço do worker no pacote do emulador, já construído: é ele que grava as datas. */
+export function enderecoDoWorker() {
+  const assets = join(raiz, 'dist-emulador', 'assets')
+  const worker = readdirSync(assets)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => readFileSync(join(assets, f), 'utf8').match(/new Worker\(new URL\([`'"]\/assets\/([^`'"]+)/)?.[1])
+    .find(Boolean)
+  if (!worker) throw new Error('não achei o arquivo do worker no pacote')
+  return `**/assets/${worker}`
+}
+
+/** Para `contexto.route` no worker: entrega o arquivo com o relógio deslocado (a mesma função da fumaça do Windows). */
+export const comRelogio = (desvio) => async (rota) => {
+  const resposta = await rota.fetch()
+  await rota.fulfill({ response: resposta, body: `;(${deslocarRelogio})(${desvio});\n${await resposta.text()}` })
+}
+
+/** A hora de FUMACA_HORA num navegador novo. Sem ela, não faz nada. */
+export async function acertarRelogio(contexto) {
+  if (!DESVIO) return
+  await contexto.addInitScript(deslocarRelogio, DESVIO)
+  await contexto.route(enderecoDoWorker(), comRelogio(DESVIO))
+}
 
 /** Serve a construção do emulador e só devolve quando ela responde. */
 export async function servir() {

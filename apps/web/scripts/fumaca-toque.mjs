@@ -1,12 +1,11 @@
 // Fumaça do toque (SPEC 4.18 e 11): o app no celular e no tablet, simulados, com toque, num Chrome (ou Edge, com CANAL=msedge).
 // Roda dentro de `firebase emulators:exec` (`pnpm --filter @pf/web fumaca:toque`). Capturas em docs/design/capturas/toque/.
 import { chromium } from '@playwright/test'
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
-import { afirmar, base, canal, concluirComeco, consoleErros, construirEmulador, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { acertarRelogio, afirmar, base, canal, comRelogio, concluirComeco, consoleErros, construirEmulador, DESVIO, encerrar, enderecoDoWorker, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte } from './apoio-fumaca.mjs'
@@ -44,19 +43,9 @@ await construirEmulador()
 await semear(PESSOAS_DE_TESTE)
 
 // Quem grava as datas é o worker. Para nascer uma avaliação, o primeiro cronograma tem de ter começado há dez
-// dias: só no primeiro carregamento o worker recebe o relógio atrasado (a mesma função da fumaça do Windows).
-const { deslocarRelogio } = createRequire(import.meta.url)('../../desktop/scripts/relogio-fumaca.cjs')
-const assets = join(raiz, 'dist-emulador', 'assets')
-const worker = readdirSync(assets)
-  .filter((f) => f.endsWith('.js'))
-  .map((f) => readFileSync(join(assets, f), 'utf8').match(/new Worker\(new URL\([`'"]\/assets\/([^`'"]+)/)?.[1])
-  .find(Boolean)
-if (!worker) throw new Error('não achei o arquivo do worker no pacote')
-const DESVIO = -10 * 86_400_000
-const atrasarWorker = async (rota) => {
-  const resposta = await rota.fetch()
-  await rota.fulfill({ response: resposta, body: `;(${deslocarRelogio})(${DESVIO});\n${await resposta.text()}` })
-}
+// dias: só no primeiro carregamento o worker recebe o relógio atrasado.
+const WORKER = enderecoDoWorker()
+const atrasarWorker = comRelogio(DESVIO - 10 * 86_400_000)
 
 const servidor = await servir()
 try {
@@ -65,7 +54,8 @@ try {
   async function abrirNavegador(viewport, toque, atrasado = toque) {
     const contexto = await navegador.newContext({ viewport, isMobile: toque, hasTouch: toque, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
     vigiarRede(contexto)
-    if (atrasado) await contexto.route(`**/assets/${worker}`, atrasarWorker)
+    await acertarRelogio(contexto)
+    if (atrasado) await contexto.route(WORKER, atrasarWorker) // registrada por último, vale antes da de cima
     contexto.setDefaultTimeout(10_000) // o que não aparece em 10 s não aparece mais: a falha se vê cedo
     const page = await contexto.newPage()
     vigiar(page)
@@ -89,7 +79,7 @@ try {
       const disciplinas = await concluirComeco(page)
       const plano = { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 }
       await pf(page, 'planejamentoCriar', plano) // com o worker dez dias atrás
-      await page.context().unroute(`**/assets/${worker}`)
+      await page.context().unroute(WORKER, atrasarWorker)
       await page.reload()
       await esperarApp(page)
       await pf(page, 'tempoRegistrar', { disciplinaId: disciplinas[0].id, duracaoMin: 90, iniciadaEm: new Date(Date.now() - 5 * 86_400_000).toISOString(), tipo: 'teoria' })
@@ -510,6 +500,9 @@ try {
       await page.locator('#campo-C').fill('22')
       await page.locator('#campo-E').fill('5')
       await page.locator('#campo-B').fill('3')
+      // a bateria começa "agora menos a duração": com os 30 min de praxe, logo depois da meia-noite ela seria de ontem
+      // e não apareceria em "Baterias de hoje"
+      await page.getByLabel('Duração (min)').fill('0')
       const causas = page.getByRole('group', { name: 'Por que você errou?' })
       const mais = causas.getByRole('button', { name: /^Aumentar / })
       for (let k = 0; k < 3; k++) await mais.nth(0).tap()

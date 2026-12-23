@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
-import { afirmar, canal, concluirComeco, consoleErros, construirEmulador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { acertarRelogio, afirmar, canal, concluirComeco, consoleErros, construirEmulador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte, roda } from './apoio-fumaca.mjs'
@@ -80,6 +80,7 @@ try {
       })
     })
     vigiarRede(contexto)
+    await acertarRelogio(contexto)
     const page = await contexto.newPage()
     vigiar(page)
     await page.goto(base)
@@ -217,7 +218,7 @@ try {
   })
 
   await parada('bateria na régua salva pela tela: o Coruja comenta', async () => {
-    const antes = new Set((await pf(page, 'briefing')).sessoesHoje.map((s) => s.id))
+    const antes = new Set((await registros(page)).map((i) => i.id))
     await page.keyboard.press('Control+B')
     await titulo(page, 'Registrar bateria')
     for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Aumentar certas' }).click()
@@ -229,8 +230,11 @@ try {
     const caixa = await recado.boundingBox()
     afirmar(caixa.y >= 60 && caixa.y + caixa.height <= page.viewportSize().height, `o recado do Coruja ficou fora da tela (y = ${Math.round(caixa.y)})`)
     await capturar(page, '2-bateria-coruja')
-    // as contagens dos passos seguintes não incluem esta bateria
-    for (const s of (await pf(page, 'briefing')).sessoesHoje) if (!antes.has(s.id)) await pf(page, 'sessaoExcluir', s.id)
+    // as contagens dos passos seguintes não incluem esta bateria. Procura no histórico inteiro, e não em "hoje": salva
+    // pela tela, ela começa 30 min antes, e logo depois da meia-noite isso é ontem
+    const novas = (await registros(page)).filter((i) => !antes.has(i.id))
+    afirmar(novas.length === 1, `a bateria salva pela tela deveria ser o único registro novo (${novas.length})`)
+    await pf(page, 'sessaoExcluir', novas[0].id)
   })
 
   await parada('CSV importado, card respondido na Arena e erro no Caderno', async () => {
