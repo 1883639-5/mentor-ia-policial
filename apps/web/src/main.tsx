@@ -20,6 +20,7 @@ import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import { carregarDepois } from './telas/carregar-depois'
 import { Nuvem } from './telas/Nuvem'
+import { PrivacidadeDaConta } from './telas/Privacidade'
 import { CONCURSOS } from './telas/textos-da-nuvem'
 import { armazemIndexedDb } from './worker/armazem'
 import './estilos-web.css'
@@ -58,6 +59,8 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
     </Suspense>
   ) : undefined
 
+  const privacidade = <PrivacidadeDaConta quem={conta.administrador ? 'admin' : 'comum'} apagar={controle.apagar} />
+
   return criarAppAberto({
     uid: conta.uid,
     comServidor,
@@ -92,7 +95,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
         case 'nada':
           return flushSync(() => raiz.render(null))
         case 'app':
-          return mostrar(<App administracao={administracao} aviso={t.aviso} />)
+          return mostrar(<App administracao={administracao} privacidade={privacidade} aviso={t.aviso} />)
         case 'outra-aba':
           return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
         case 'erro':

@@ -33,7 +33,7 @@ export type Acao = 'bloquear' | 'remover'
 
 /** O que a janela de confirmação diz: o que se apaga, o que não se apaga e como desfazer. */
 export function confirmacao(acao: Acao, { nome, situacao }: Cadastro): { titulo: string; texto: string; botao: string } {
-  const voltam = 'Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa.'
+  const voltam = 'Os registros de estudo ficam guardados na nuvem e voltam se você liberar a pessoa. Só a própria pessoa pode apagá-los.'
   if (acao === 'bloquear')
     return {
       titulo: `Bloquear ${nome}?`,
