@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.6.0",
+    "data": "2026-12-23",
+    "itens": [
+      { "tipo": "novidade", "texto": "Horários fixos: diga em que horas você estuda em cada dia, e cada bloco do cronograma ganha começo e fim." },
+      { "tipo": "novidade", "texto": "Em Hoje, veja qual é o bloco de agora e a que horas começa o próximo." },
+      { "tipo": "novidade", "texto": "Trocar de horário: dois blocos do mesmo dia trocam de lugar, direto no painel do bloco." }
+    ]
+  },
+  {
     "versao": "1.5.0",
     "data": "2026-12-23",
     "itens": [

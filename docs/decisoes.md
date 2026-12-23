@@ -654,3 +654,12 @@ Desenho em `docs/superpowers/specs/2026-12-23-cronometros-design.md`; regras no 
 - **O descanso termina esperando a pessoa,** pela mesma razão: ninguém acumula horas longe da mesa.
 - **Modo, mostrador, tempos e som são deste aparelho** (`localStorage`); o cronômetro em si continua um por concurso. Nada muda no banco nem na nuvem.
 - **Mudar o modo com um card aberto mantém o tempo do card;** só o campo editado à mão vale por cima.
+
+## Versão web: horários fixos (2026-12-23)
+
+Desenho em `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md`; regras no SPEC 6.31.
+
+- **A hora é calculada, não gravada.** Ela sai das faixas do dia e da ordem dos blocos, em uma função só (`horasDosCards`). Gravada, teria de ser refeita a cada arrasto, registro, troca de faixa e "Refazer", e haveria duas versões da mesma hora quando uma dessas escapasse. O preço: dia passado não mostra a hora que estava planejada, porque as faixas podem ter mudado desde então.
+- **As faixas ficam em `settings`, sem migração,** e a soma delas é gravada em `availability`. Assim avaliação, Modo Atraso, Painéis, desafios e Ciclo continuam como estavam.
+- **A troca de horário segue a ordem das horas, e não a `day_order`.** As duas podem divergir: um bloco curto ocupa o vão antes de um que vinha na frente. Trocar pela `day_order` recusava trocas que, na tela, cabiam.
+- **A Semana ficou em lista.** A grade de horas foi comparada na prévia: gasta a tela com as horas vazias do meio do dia.

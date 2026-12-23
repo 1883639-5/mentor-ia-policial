@@ -241,13 +241,13 @@ itensTrocar(id: string, comId: string): Resposta<{ ok: true } | { ok: false; men
 
 **Arquivos:** `apps/web/scripts/fumaca-web.mjs`, `fumaca-toque.mjs`, `SPEC.md`, `docs/decisoes.md`, `apps/desktop/src/renderer/src/ajuda/artigos.ts`, `apps/web/novidades.json`.
 
-- [ ] **Passo 1: fumaça da web.** Corrigir a contagem de Continuar na parte `planejamento` (5 → 6). Parte nova `horarios: ['planejamento']`: ligar as faixas no assistente, criar, conferir a hora em Hoje, na Semana e no Dia, trocar dois blocos e conferir as horas, mudar uma faixa em Configurações, desligar e conferir que as horas somem. Contraste nos quatro visuais. A hora do teste é fixada com `FUMACA_HORA`.
-- [ ] **Passo 2: fumaça do toque.** Parte `horarios`: editor em 375 px sem rolagem lateral, alvos de 44 px, trocar de horário pelo painel.
-- [ ] **Passo 3: SPEC.** Seções 4.2, 4.4, 6.4 (passos 1 e 2), 6.11, 6.16, 6.20 e 7 (`settings.horarios`), e uma seção nova, **6.31 Horários fixos**, com as regras e EX-130 a EX-147. (6.30 é a do Cronômetro.) Em `docs/decisoes.md`: por que a hora é calculada e não gravada.
-- [ ] **Passo 4: Ajuda.** Trechos em "O calendário do cronograma", "Blocos e limite de matérias por dia" e "Briefing e Iniciar missão".
-- [ ] **Passo 5: novidades da web.** Versão seguinte à do topo do arquivo, com três itens: horários fixos, agora e próximo, trocar de horário.
-- [ ] **Passo 6: completas.** `pnpm test`, `pnpm typecheck`, `pnpm --filter @pf/web fumaca` e `pnpm --filter @pf/web fumaca:toque`, uma de cada vez. Se uma falhar, corrija, repita a parte e, por último, a completa dela.
-- [ ] **Passo 7:** commit `Horários fixos: SPEC, Ajuda, novidades e fumaça`.
+- [x] **Passo 1: fumaça da web.** Corrigir a contagem de Continuar na parte `planejamento` (5 → 6). Parte nova `horarios: ['planejamento']`: ligar as faixas no assistente, criar, conferir a hora em Hoje, na Semana e no Dia, trocar dois blocos e conferir as horas, mudar uma faixa em Configurações, desligar e conferir que as horas somem. Contraste nos quatro visuais. A hora do teste é fixada com `FUMACA_HORA`.
+- [x] **Passo 2: fumaça do toque.** Parte `horarios`: editor em 375 px sem rolagem lateral, alvos de 44 px, trocar de horário pelo painel.
+- [x] **Passo 3: SPEC.** Seções 4.2, 4.4, 6.4 (passos 1 e 2), 6.11, 6.16, 6.20 e 7 (`settings.horarios`), e uma seção nova, **6.31 Horários fixos**, com as regras e EX-130 a EX-147. (6.30 é a do Cronômetro.) Em `docs/decisoes.md`: por que a hora é calculada e não gravada.
+- [x] **Passo 4: Ajuda.** Trechos em "O calendário do cronograma", "Blocos e limite de matérias por dia" e "Briefing e Iniciar missão".
+- [x] **Passo 5: novidades da web.** Versão seguinte à do topo do arquivo, com três itens: horários fixos, agora e próximo, trocar de horário.
+- [x] **Passo 6: completas.** `pnpm test`, `pnpm typecheck`, `pnpm --filter @pf/web fumaca` e `pnpm --filter @pf/web fumaca:toque`, uma de cada vez. Se uma falhar, corrija, repita a parte e, por último, a completa dela.
+- [x] **Passo 7:** commit `Horários fixos: SPEC, Ajuda, novidades e fumaça`.
 
 ### Fechamento
 

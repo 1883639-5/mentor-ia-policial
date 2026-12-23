@@ -33,6 +33,7 @@ definirPartes(
     paineis: ['registrar'],
     telas: ['comeco'],
     bizu: ['comeco'],
+    horarios: ['comeco'],
     computador: [],
     entrada: []
   },
@@ -325,7 +326,8 @@ try {
         await page.getByRole('button', { name: 'Novo planejamento' }).tap()
         const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
         await janela.getByRole('radio', { name: new RegExp(`^${modo}`) }).tap()
-        for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
+        // no modo Por dia há também o passo Horários (6.31)
+        for (let i = 0; i < (modo === 'Ciclo' ? 5 : 6); i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
         const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
         await tabela.waitFor()
         const mais = tabela.getByRole('button', { name: /^Aumentar / }).first()
@@ -785,6 +787,77 @@ try {
     afirmar((await page.locator('.cal-mes .cal-ent').count()) === 0, 'o mês do celular mostra os nomes, não os pontos')
     await page.locator('.cal-mes').getByRole('button', { name: /^Abrir o dia/ }).nth(20).tap()
     await page.getByRole('group', { name: 'Visão' }).locator('[aria-pressed="true"]', { hasText: 'Dia' }).waitFor()
+  })
+
+  // ---------- horários fixos (6.31) ----------
+
+  parte('horarios')
+  await parada('celular: o editor de faixas cabe em 375 px, com alvos de 44 px', async () => {
+    const { page } = paginas[0]
+    await page.setViewportSize({ width: 375, height: 812 })
+    await irPara(page, 'Configurações')
+    await page.getByRole('radio', { name: /^Horários fixos/ }).tap()
+    for (const [n, ini, fim] of [[1, '06:00', '09:00'], [2, '19:00', '22:00']]) {
+      await page.getByRole('button', { name: '+ Faixa em Sábado' }).tap()
+      await page.getByLabel(`Sábado, faixa ${n}, começo`).fill(ini)
+      await page.getByLabel(`Sábado, faixa ${n}, fim`).fill(fim)
+    }
+    await page.getByRole('button', { name: 'Copiar a todos: faixas de Sábado' }).tap()
+    await page.getByText('42h por semana').waitFor()
+    await page.getByRole('button', { name: 'Salvar tempo' }).tap()
+    await page.getByText(/Horários atualizados/).waitFor()
+    await medir(page, 'horarios-editor celular')
+  })
+
+  await parada('celular: Hoje, Semana e Dia mostram a hora, e um bloco troca de horário pelo painel', async () => {
+    const { page } = paginas[0]
+    const hoje = await page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now()))
+    const semHora = async () => (await pf(page, 'semanaLer')).itens.filter((i) => i.data > hoje && i.status === 'pendente' && i.horario)
+    // o primeiro dia à frente com dois blocos: hoje depende da hora em que a fumaça roda
+    const depois = await semHora()
+    const data = [...new Set(depois.map((i) => i.data))].sort().find((d) => new Set(depois.filter((i) => i.data === d).map((i) => i.grupo ?? i.id)).size > 1)
+    afirmar(data, 'nenhum dia à frente com dois blocos com hora')
+    const ordemDoDia = async () => (await semHora()).filter((i) => i.data === data).sort((a, b) => a.horario.ini - b.horario.ini).map((i) => i.id).join()
+
+    await irPara(page, 'Hoje')
+    await medir(page, 'horarios-hoje celular')
+    await irPara(page, 'Cronograma')
+    await visao(page, 'Semana')
+    await page.locator('.cal-sem .cal-ent .h').first().waitFor()
+    await medir(page, 'horarios-semana celular')
+    await visao(page, 'Dia')
+    const tira = page.getByRole('group', { name: 'Dias da semana' })
+    const doDia = tira.getByRole('button', { name: new RegExp(`${data.slice(8)}/${data.slice(5, 7)}`) })
+    if (!(await doDia.count())) await page.getByRole('button', { name: 'Próximo' }).tap()
+    await doDia.tap()
+    await page.locator('.cal-hora .hh').first().waitFor()
+    await medir(page, 'horarios-dia celular')
+
+    const antes = await ordemDoDia()
+    await page.locator('button.cal-linha').first().tap()
+    const card = page.getByRole('dialog', { name: /^Card:/ })
+    await card.getByRole('button', { name: 'Trocar de horário' }).tap()
+    const opcoes = card.getByRole('group', { name: 'Trocar de lugar com' })
+    await medir(page, 'horarios-trocar celular')
+    await opcoes.getByRole('button').first().tap()
+    await opcoes.waitFor({ state: 'detached', timeout: 10_000 })
+    afirmar((await ordemDoDia()) !== antes, 'as horas não trocaram de lugar')
+    await page.goBack()
+    await card.waitFor({ state: 'detached', timeout: 5_000 })
+  })
+
+  await parada('celular: desligar os horários tira as horas', async () => {
+    const { page, viewport } = paginas[0]
+    const tempo = await pf(page, 'tempoLer')
+    await pf(page, 'tempoSalvar', { ...tempo, ativo: false, minutos: [120, 120, 120, 120, 120, 120, 120] })
+    await page.reload()
+    await esperarApp(page)
+    await irPara(page, 'Cronograma')
+    await visao(page, 'Dia')
+    await page.locator('button.cal-linha').first().waitFor()
+    afirmar((await page.locator('.cal-hora').count()) === 0, 'o Dia ainda é uma linha do tempo')
+    await irPara(page, 'Hoje')
+    await page.setViewportSize(viewport)
   })
 
   parte('computador')

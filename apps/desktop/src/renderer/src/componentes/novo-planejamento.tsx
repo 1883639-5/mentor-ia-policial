@@ -229,7 +229,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   return (
     <Modal titulo="Novo planejamento" onFechar={onFechar} largura={780}>
       <div onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && podeAvancar && (e.preventDefault(), nome === 'Resumo' && criar())} className="flex flex-col gap-4">
-        <ol className="m-0 flex list-none gap-1.5 p-0" aria-label="Passos">
+        <ol className="m-0 flex list-none gap-1.5 p-0 celular:gap-1" aria-label="Passos">
           {passos.map((p, k) => (
             <li key={p} aria-current={k === passo ? 'step' : undefined} className={cx('flex-1 border-t-[3px] pt-1.5 text-xs font-semibold', k < passo ? 'border-ok text-ok-tx' : k === passo ? 'border-gold text-gold-tx' : 'border-bd text-mu')}>
               {k + 1} · {p}
