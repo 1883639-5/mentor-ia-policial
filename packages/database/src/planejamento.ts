@@ -38,7 +38,7 @@ import type { Banco } from './conexao'
 import { gerarAvaliacaoPendente } from './avaliacao'
 import { cronogramaEm, encerrarCronograma, statusReaberto } from './cronograma'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, parametrosDe, PROTEGIDO, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
+import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, PROTEGIDO, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
@@ -875,7 +875,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
 
   // Capacidade líquida de cada dia, de hoje ao fim do cronograma: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
   const disp = await lerDisponibilidade(b)
-  const minutosHoje = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'").get(hoje) as { m: number }).m
+  const minutosHoje = minutosDoLimite(b, hoje)
   const reforcosPorDia = new Map(
     (
       b.raw

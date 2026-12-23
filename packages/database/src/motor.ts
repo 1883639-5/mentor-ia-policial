@@ -519,7 +519,7 @@ export function lerItemSemana(b: Banco, id: string): ItemSemana | null {
 }
 
 /** Minutos estudados hoje que gastam o limite: o tempo do mentor (6.23) e o das revisões marcadas (6.4) não contam. */
-function minutosDoLimite(b: Banco, hoje: string): number {
+export function minutosDoLimite(b: Banco, hoje: string): number {
   const estudado = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena' and coalesce(meta_item_id, '') not in (select id from meta_items where revisao_marcada = 1)").get(hoje) as { m: number }).m
   const doMentor = (b.raw.prepare("select coalesce(sum(coalesce(concluido_min, duration_min)), 0) as m from meta_items where extra = 1 and status = 'concluido' and completed_at >= ?").get(inicioDoDiaUTC(hoje)) as { m: number }).m
   return Math.max(0, estudado - doMentor)
@@ -748,11 +748,20 @@ export type Briefing2 = {
   totalHoje: number
   aprofundamentoHoje: boolean
   reforcosProximos: ItemSemana[]
+  /** 6.4: pendentes até hoje, as atrasadas primeiro (`eraDe`), e depois as feitas hoje */
+  revisoesHoje: (ItemSemana & { eraDe: string | null })[]
   modoAtraso: boolean
   alertas: Alerta[]
   metaGerada: boolean
   /** 4.2 item 2: flashcards que vencem hoje */
   arena: { devidos: number; minutosHoje: number; metaMin: number; ativos: number }
+}
+
+function revisoesDeHoje(b: Banco, hoje: string): Briefing2['revisoesHoje'] {
+  const ler = (filtro: string, ...args: string[]) => (b.raw.prepare(`${SELECT_ITENS} where m.revisao_marcada = 1 and ${filtro}`).all(...args) as Record<string, unknown>[]).map(normalizar)
+  const abertas = ler("m.status = 'pendente' and m.scheduled_date <= ? order by m.scheduled_date, m.created_at, m.id", hoje)
+  const feitas = ler("m.status = 'concluido' and m.baixa_por is null and m.completed_at >= ? order by m.completed_at", inicioDoDiaUTC(hoje))
+  return [...abertas, ...feitas].map((i) => ({ ...i, eraDe: i.status === 'pendente' && i.data! < hoje ? i.data : null }))
 }
 
 export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing2> {
@@ -766,10 +775,11 @@ export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing
     .sort((a, c) => Date.parse(a.expiresAt!) - Date.parse(c.expiresAt!))
   return {
     blocosHoje: ordenarBriefing(comPeso, p),
-    feitosHoje: (b.raw.prepare(`${SELECT_ITENS} where m.status = 'concluido' and m.kind <> 'deepening' and m.completed_at >= ? order by m.completed_at`).all(inicioDoDiaUTC(semana.hoje)) as Record<string, unknown>[]).map(normalizar),
+    feitosHoje: (b.raw.prepare(`${SELECT_ITENS} where m.status = 'concluido' and m.kind <> 'deepening' and m.revisao_marcada = 0 and m.completed_at >= ? order by m.completed_at`).all(inicioDoDiaUTC(semana.hoje)) as Record<string, unknown>[]).map(normalizar),
     totalHoje: deHoje.filter((i) => i.kind !== 'deepening').length,
     aprofundamentoHoje: deHoje.some((i) => i.kind === 'deepening'),
     reforcosProximos,
+    revisoesHoje: revisoesDeHoje(b, semana.hoje),
     modoAtraso: semana.modoAtraso,
     alertas: await listarAlertas(b),
     metaGerada: semana.metaId !== null,

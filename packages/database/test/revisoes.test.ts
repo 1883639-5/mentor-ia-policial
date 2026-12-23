@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import {
   abrirBanco, aplicarSeed, avaliarModoAtraso, encaixarNoDia, encerrarCronograma, gerarAvaliacao, gerarMetaSemanal, inserirRevisoes, lerAvaliacao, lerItemSemana, lerSemana, migrar, registrarTempo,
-  adiarItem, concluirItem, desfazerRegistroBloco, detalheDoBloco, editarItem, editarSessao, excluirItem, excluirSessao, marcarRevisoes, moverItem, moverRevisao, preverEstorno, registrarBateria, registrarBloco, revisoesDaSessao,
+  adiarItem, briefingDoMotor, criarPlanejamento, lerCalendario, lerCiclo, concluirItem, desfazerRegistroBloco, detalheDoBloco, editarItem, editarSessao, excluirItem, excluirSessao, marcarRevisoes, moverItem, moverRevisao, preverEstorno, registrarBateria, registrarBloco, revisoesDaSessao,
   revisoesDoAssunto, salvarConfig, salvarDisponibilidade, salvarNiveis, schema, type Banco, type Edital, type EntradaBateria
 } from '../src/index'
 
@@ -277,5 +277,48 @@ describe('mover, excluir e desfazer', () => {
     await expect(editarItem(b, id!, { duracaoMin: 10 }, em(HOJE))).rejects.toThrow('Revisão marcada não se edita: mova ou exclua.')
     await excluirItem(b, id!, em(HOJE))
     expect(total()).toBe(0)
+  })
+})
+
+const entradas = async (de: string, ate: string, agora: string) => (await lerCalendario(b, de, ate, agora)).dias.flatMap((d) => d.entradas.map((e) => ({ dia: d.data, ...e })))
+
+describe('leituras com revisões marcadas', () => {
+  it('o calendário traz para hoje a atrasada de semanas antes, só na semana que tem hoje', async () => {
+    const [velha] = await marcar(['2026-12-09'], { agora: em('2026-12-08') })
+    const dele = async (de: string, ate: string) => (await entradas(de, ate, em(HOJE))).filter((e) => e.itemId === velha).map((e) => [e.dia, e.eraDe, e.marcada])
+    expect(await dele(DOM, '2026-12-26')).toEqual([[HOJE, '2026-12-09', true]])
+    expect(await dele('2026-12-27', '2027-01-02')).toEqual([])
+    expect(await dele('2026-12-06', '2026-12-12')).toEqual([])
+  })
+
+  it('a que teve baixa não aparece em nenhum dia', async () => {
+    const [velha] = await marcar(['2026-12-09'], { agora: em('2026-12-08') })
+    const [hoje] = await marcar([HOJE])
+    await registrarBloco(b, { itemId: hoje!, minutos: 10, terminou: true }, em(HOJE))
+    const todos = await entradas('2026-12-06', '2026-12-26', em(HOJE))
+    expect(todos.filter((e) => e.itemId === velha)).toEqual([])
+    expect(todos.filter((e) => e.itemId === hoje).map((e) => [e.dia, e.situacao, e.feitoMin])).toEqual([[HOJE, 'feito', 10]])
+  })
+
+  it('Hoje: a atrasada, depois a de hoje, depois a feita; os blocos ficam como estavam', async () => {
+    await gerarMetaSemanal(b, em(HOJE))
+    const antes = await briefingDoMotor(b, em(HOJE))
+    const [atrasada] = await marcar(['2026-12-22'], { agora: em('2026-12-21'), topicoId: 'port-1' })
+    const [deHoje] = await marcar([HOJE], { topicoId: 'port-2' })
+    const [feita] = await marcar([HOJE], { topicoId: 'port-3' })
+    await registrarBloco(b, { itemId: feita!, minutos: 10, terminou: true }, em(HOJE))
+    await marcar(['2026-12-24'])
+    const d = await briefingDoMotor(b, em(HOJE))
+    expect(d.revisoesHoje.map((r) => [r.id, r.eraDe, r.status])).toEqual([[atrasada, '2026-12-22', 'pendente'], [deHoje, null, 'pendente'], [feita, null, 'concluido']])
+    expect([d.totalHoje, d.blocosHoje.map((x) => x.id), d.feitosHoje.map((x) => x.id)]).toEqual([antes.totalHoje, antes.blocosHoje.map((x) => x.id), antes.feitosHoje.map((x) => x.id)])
+  })
+
+  it('no Ciclo, a revisão tem data e o tempo dela não encurta as sessões do dia', async () => {
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: ['contabilidade', 'portugues', 'informatica'] }, em(HOJE))
+    const [id] = await marcar([HOJE])
+    const antes = (await lerCiclo(b, em(HOJE)))!.hoje
+    await registrarBloco(b, { itemId: id!, minutos: 90, terminou: true }, em(HOJE))
+    expect((await lerCiclo(b, em(HOJE)))!.hoje).toEqual(antes)
+    expect((await entradas(HOJE, HOJE, em(HOJE))).map((e) => e.itemId)).toContain(id)
   })
 })

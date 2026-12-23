@@ -76,6 +76,8 @@ import {
   listarHistorico,
   preverEdicao,
   preverEstorno,
+  marcarRevisoes,
+  revisoesDoAssunto,
   definirEtiquetas,
   excluirNotaCorte,
   listarErros,
@@ -117,6 +119,8 @@ const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const instante = z.iso.datetime()
 const formato = z.enum(['ce', 'me'])
 const causas = z.partialRecord(z.enum(['desconhecimento', 'esquecimento', 'confusao_conceitual', 'interpretacao', 'falta_atencao', 'falta_tempo']), inteiro)
+
+const revisoes = z.object({ datas: z.array(dia).max(5), minutos: z.number().int() }).strict()
 
 export const esquemas = {
   config: z
@@ -160,7 +164,8 @@ export const esquemas = {
     source: z.enum(['cronometro', 'manual']).optional(),
     formato: formato.optional(),
     tipo: z.enum(TIPOS_SESSAO).optional(),
-    metaItemId: z.string().min(1).nullable().optional()
+    metaItemId: z.string().min(1).nullable().optional(),
+    revisoes: revisoes.optional()
   }),
   planejamento: z
     .object({
@@ -185,7 +190,8 @@ export const esquemas = {
       source: z.enum(['cronometro', 'manual']).optional(),
       disciplinaId: z.string().min(1).optional(),
       topicoId: z.string().min(1).nullable().optional(),
-      tipo: z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre']).optional()
+      tipo: z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre']).optional(),
+      revisoes: revisoes.optional()
     })
     .strict(),
   alteracaoItem: z
@@ -198,7 +204,8 @@ export const esquemas = {
     .partial()
     .strict(),
   incidencia: z.enum(['alta', 'media', 'baixa']).nullable(),
-  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional() }),
+  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional(), revisoes: revisoes.optional() }),
+  marcarRevisoes: z.object({ sessaoId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), pedido: revisoes }).strict(),
   tiposPeriodo: z.enum(['cronograma', 'mes', 'tudo']),
   simulado: z.object({
     titulo: z.string().max(200),
@@ -346,7 +353,19 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
     return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio, blocoErro }
   })
-  lidar(CANAIS.tempoRegistrar, (p) => registrarTempo(b, esquemas.tempo.parse(p), agora()))
+  lidar(CANAIS.tempoRegistrar, async (p) => {
+    const entrada = esquemas.tempo.parse(p)
+    const s = await registrarTempo(b, entrada, agora())
+    // 6.4: com revisões marcadas, o calendário e Hoje mudaram
+    if (entrada.revisoes) await motor.mudou()
+    return s
+  })
+  lidar(CANAIS.revisoesMarcar, async (e) => {
+    const r = await marcarRevisoes(b, esquemas.marcarRevisoes.parse(e), agora())
+    await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.revisoesDoAssunto, (disciplinaId, topicoId) => revisoesDoAssunto(b, { disciplinaId: esquemas.id.parse(disciplinaId), topicoId: esquemas.id.nullable().parse(topicoId) }))
   lidar(CANAIS.sessaoExcluir, async (id) => {
     await excluirSessao(b, esquemas.id.parse(id), agora())
     // o card ligado pode ter voltado a ficar pendente ou expirado (6.15)
