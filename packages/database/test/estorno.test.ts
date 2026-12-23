@@ -188,10 +188,10 @@ describe('preverEstorno avisa antes, sem gravar', () => {
   it('diz se o card reabre ou expira', async () => {
     const id = reforco()
     const s = await registrar(id, 30)
-    expect(await preverEstorno(b, s, null, AGORA)).toEqual({ efeito: 'reabre' })
-    expect(await preverEstorno(b, s, null, mais(49))).toEqual({ efeito: 'expira' })
-    expect(await preverEstorno(b, s, 30, AGORA)).toEqual({ efeito: null })
-    expect(await preverEstorno(b, s, 10, mais(49))).toEqual({ efeito: 'expira' })
+    expect(await preverEstorno(b, s, null, AGORA)).toEqual({ efeito: 'reabre', revisoes: 0 })
+    expect(await preverEstorno(b, s, null, mais(49))).toEqual({ efeito: 'expira', revisoes: 0 })
+    expect(await preverEstorno(b, s, 30, AGORA)).toEqual({ efeito: null, revisoes: 0 })
+    expect(await preverEstorno(b, s, 10, mais(49))).toEqual({ efeito: 'expira', revisoes: 0 })
     expect(ler(id)).toMatchObject({ status: 'concluido', feito: 30 })
     expect(infracoes()).toBe(0)
   })
@@ -309,7 +309,7 @@ describe('reforço fundido sobrevive à bateria excluída', () => {
     await ligarBateria(b, { itemId: antes.id, minutos: 30, sessaoId: nova }, mais(1))
     // venceu o prazo curto da bateria nova, mas não o do reforço que já existia
     const depoisDoCurto = new Date(Date.parse(unico().expira) + H).toISOString()
-    expect(await preverEstorno(b, nova, null, depoisDoCurto)).toEqual({ efeito: 'reabre' })
+    expect(await preverEstorno(b, nova, null, depoisDoCurto)).toEqual({ efeito: 'reabre', revisoes: 0 })
     await excluirSessao(b, nova, depoisDoCurto)
     expect(unico()).toEqual(antes)
     expect(infracoes()).toBe(0)

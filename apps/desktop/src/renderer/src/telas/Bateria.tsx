@@ -1,5 +1,5 @@
 // SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1); 6.21 — formato de questão (prévia perfis/p5).
-import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, type Causa, type Fala, type Formato } from '@pf/core-engine'
+import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, diaDeEstudo, type Causa, type Fala, type Formato } from '@pf/core-engine'
 import { useEffect, useRef, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
@@ -12,6 +12,8 @@ import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 import { reforcoDaTela, tipoDaTela } from '../cronometro'
+import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
+import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
@@ -71,6 +73,11 @@ export function Bateria() {
   }, [falso, reforco, comentario])
   const [topicoId, setTopicoId] = useState('')
   const [topicos, setTopicos] = useState<TopicoEdital[]>([])
+  // 6.4: revisões a marcar junto da bateria
+  const [escolha, setEscolha] = useState(SEM_REVISOES)
+  const [registrada, setRegistrada] = useState(0)
+  const marcadas = useMarcadas(disciplinaId, topicoId || null, registrada)
+  const diaEstudo = diaDeEstudo(preBateria?.iniciadaEm ?? (quando ? deCampo(quando) : new Date()))
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
@@ -103,10 +110,16 @@ export function Bateria() {
       else if (!causasOk) avisar('erro', `Classifique as ${E} erradas nas causas (agora: ${soma}).`)
       return
     }
+    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (falta) {
+      avisar('erro', falta)
+      return
+    }
     setSalvando(true)
     try {
       const metaItemId = reforcoDaTela(preBateria, disciplinaId)
       const tipo = tipoDaTela(preBateria, disciplinaId)
+      const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
       const res = await pf('bateriaRegistrar', {
         disciplinaId,
         ...(topicoId ? { topicoId } : {}),
@@ -120,10 +133,14 @@ export function Bateria() {
         formato,
         ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: preBateria.source } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) }),
         ...(tipo ? { tipo } : {}),
-        ...(metaItemId ? { metaItemId } : {})
+        ...(metaItemId ? { metaItemId } : {}),
+        ...(pedido ? { revisoes: pedido } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
-      avisar('ok', res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
+      const salva = res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`
+      avisar('ok', pedido ? `${salva} ${avisoMarcadas(pedido.datas.length)}` : salva)
+      setEscolha(SEM_REVISOES)
+      setRegistrada((v) => v + 1)
       setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)
       setFalso(res.falsoDominio)
       setComentario(
@@ -289,6 +306,8 @@ export function Bateria() {
               ))}
             </div>
           </div>
+
+          <MarcarRevisoes topicoId={topicoId || null} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
         </Cartao>
 
         {formato === 'me' ? (
@@ -367,7 +386,11 @@ export function Bateria() {
                 tamanho="sm"
                 aria-label={`Excluir bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}`}
                 onClick={async () => {
-                  if (!window.confirm(`Excluir a bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}?`)) return
+                  // 6.4: as revisões marcadas por este registro, ainda por fazer, saem junto
+                  const levar = await pf('sessaoPreverEstorno', s.id, null)
+                    .then((r) => avisoSaem(r.revisoes))
+                    .catch(() => '')
+                  if (!window.confirm([`Excluir a bateria de ${s.disciplina} das ${horaSP(s.iniciadaEm)}?`, levar].filter(Boolean).join(' '))) return
                   try {
                     await pf('sessaoExcluir', s.id)
                     await recarregar()

@@ -1660,6 +1660,7 @@ try {
   verificar((await palavra.innerText()) === palavraAntes, 'a palavra do Coruja não muda com o cronômetro correndo')
   await page.getByRole('button', { name: 'Concluir bloco' }).click()
   await page.getByText(/no reforço de Contabilidade/).waitFor()
+  await page.getByRole('dialog', { name: 'Estudo gravado' }).getByRole('button', { name: 'Agora não' }).click()
   await acertar()
   verificar((await abertos()).find((r) => r.itemId === reforco.itemId)?.faltaMin === reforco.faltaMin - 1, 'cronômetro: o reforço abate o tempo e continua aberto')
   await page.waitForFunction((t) => document.querySelector('blockquote')?.textContent !== t, palavraAntes, { timeout: 5000 }).catch(() => undefined)
@@ -1674,6 +1675,7 @@ try {
   await page.waitForTimeout(400)
   await page.getByRole('button', { name: 'Concluir bloco' }).click()
   await page.getByText(/de Contabilidade registrados/).waitFor()
+  await page.getByRole('dialog', { name: 'Estudo gravado' }).getByRole('button', { name: 'Agora não' }).click()
   await acertar()
   verificar(await page.getByText('Revisão · 1 min').waitFor({ timeout: 5000 }).then(() => true, () => false), 'cronômetro: a sessão de hoje diz o tipo')
 

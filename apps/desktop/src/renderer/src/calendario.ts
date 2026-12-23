@@ -45,6 +45,10 @@ export function andar(v: VisaoCal, ref: string, passo: -1 | 1): string {
   return new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), Math.min(dia!, ultimo), 12)).toISOString().slice(0, 10)
 }
 
+/** Até onde o calendário anda: o fim do cronograma ou a última revisão marcada, o que vier depois. */
+export const fimDaNavegacao = (fimDoCronograma: string | null | undefined, ultimaRevisao: string | null | undefined, hoje: string): string =>
+  [fimDoCronograma ?? hoje, ultimaRevisao ?? hoje].sort()[1]!
+
 /** Não anda para uma visão que fica toda antes do primeiro dia ou toda depois do fim do cronograma. */
 export function podeAndar(v: VisaoCal, ref: string, passo: -1 | 1, limite: { primeiroDia: string; fim: string }): boolean {
   const alvo = periodoDaVisao(v, andar(v, ref, passo))

@@ -4,7 +4,7 @@ import { horas } from '../../formato'
 import { useFormato } from '../../formato-tela'
 import { TIPOS_UI } from '../../tipos-estudo'
 import { cx } from '../ui'
-import { alvoDoDia, diaSoltavel, diaVazio, Entrada, naoCumprida, totalDoDia, type PropsGrade } from './entrada'
+import { alvoDoDia, arrastandoMarcada, diaSoltavel, diaVazio, Entrada, maisRevisoes, naoCumprida, totalDoDia, type PropsGrade } from './entrada'
 
 /** `mes` é "AAAA-MM": os dias de outros meses, que completam as semanas, ficam em cinza. */
 export function Mes({ mes, ...p }: PropsGrade & { mes: string }) {
@@ -20,7 +20,7 @@ export function Mes({ mes, ...p }: PropsGrade & { mes: string }) {
         const k = diaDoCalendario(d.data)
         const visiveis = d.entradas.length > 4 ? 3 : 4
         const total = totalDoDia(d)
-        const ativo = p.alvo === d.data && p.arrastando !== null && diaSoltavel(d)
+        const ativo = p.alvo === d.data && p.arrastando !== null && diaSoltavel(d, arrastandoMarcada(p.cal, p.arrastando))
         const classes = cx('cal-cel', d.estado === 'passado' && 'cal-passado', d.estado === 'hoje' && 'hoje', d.noCronograma && 'dentro', diaVazio(d, p.cal) && 'vazio', d.data.slice(0, 7) !== mes && 'outro', ativo && 'alvo')
         if (celular)
           return (
@@ -55,6 +55,7 @@ export function Mes({ mes, ...p }: PropsGrade & { mes: string }) {
               </button>
               <small className="num">{total > 0 ? horas(total) : ''}</small>
             </header>
+            {maisRevisoes(d) > 0 && <small className="num font-semibold text-revisao">+ {horas(maisRevisoes(d))}</small>}
             {d.entradas.slice(0, visiveis).map((e) => (
               <Entrada key={e.chave} e={e} modo="mes" aberto={p.aberto !== null && p.aberto === e.itemId} arrastando={p.arrastando !== null && p.arrastando === e.itemId} onAbrir={(x) => p.onAbrirEntrada(x, d.data)} onArrastar={p.onArrastar} />
             ))}

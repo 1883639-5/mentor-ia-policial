@@ -203,7 +203,11 @@ export const metaItems = sqliteTable(
     /** SPEC 6.25: bloco criado por um desafio */
     desafioId: text('desafio_id'),
     /** SPEC 6.2: reforço — o que cada bateria pediu; nulo nos criados antes desta coluna */
-    gatilhosJson: text('gatilhos_json')
+    gatilhosJson: text('gatilhos_json'),
+    /** SPEC 6.4: revisão marcada pela pessoa; não pertence a cronograma (meta_id nulo) */
+    revisaoMarcada: integer('revisao_marcada', { mode: 'boolean' }).notNull().default(false),
+    /** id da revisão cujo registro deu baixa nesta */
+    baixaPor: text('baixa_por')
   },
   (t) => [
     index('meta_items_meta').on(t.metaId),

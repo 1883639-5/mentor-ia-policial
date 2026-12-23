@@ -144,6 +144,9 @@ Os dias que já passaram aparecem esmaecidos, com ✓ no que foi feito. Clique n
 ## Mover cards
 Arraste um card para outro dia, de hoje até o fim do cronograma, ou use o campo de data **Mover para** no painel do bloco. A trava didática vale no período inteiro. Num mesmo dia, as matérias ficam em sequência: o card solto num dia que já tem a matéria entra logo depois dos blocos dela.
 
+## Revisões marcadas
+Ao salvar uma bateria, lançar um estudo ou registrar um bloco (o cronômetro pergunta depois de gravar), dá para marcar revisões de 24h, 7, 21 e 60 dias, ou num dia que você escolher. Elas aparecem no calendário e no quadro **Revisões de hoje**, e somam por cima do tempo do dia: não tiram bloco nem mudam com um cronograma novo. A que você não fizer passa para hoje, marcada como **atrasada**, até ser feita, movida ou excluída.
+
 ## Duração
 O botão **Duração** muda o tamanho do próximo cronograma (7 a 30 dias) ou **encerra o atual e começa outro** na hora. O encerrado só é avaliado pelo Coruja se durou 7 dias ou mais. Depois do último dia, o calendário mostra "o próximo é montado em" e a data.`,
     veja: ['cronograma-ou-ciclo', 'como-monta', 'avaliacao']

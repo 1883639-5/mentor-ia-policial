@@ -184,3 +184,30 @@ describe('importação de flashcards', () => {
     expect(r[1]).toMatchObject({ arquivo: 'crase.csv', disciplinaId: 'portugues', novos: 1 })
   })
 })
+
+describe('revisões marcadas nos canais', () => {
+  it('o registro marca, a duração é conferida e os canais novos respondem', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    const tempo = { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: '2026-12-21T13:00:00.000Z' }
+    const r = await responder(() => t[CANAIS.tempoRegistrar]!({ ...tempo, revisoes: { datas: ['2026-12-22'], minutos: 20 } }))
+    expect(r.ok).toBe(true)
+    expect(motor.mudancas).toBe(1)
+    expect(await responder(() => t[CANAIS.revisoesDoAssunto]!('portugues', null))).toEqual({ ok: true, valor: ['2026-12-22'] })
+    const errada = await responder(() => t[CANAIS.tempoRegistrar]!({ ...tempo, revisoes: { datas: ['2026-12-23'], minutos: 25 } }))
+    expect(errada).toEqual({ ok: false, erro: 'A revisão dura 5, 10, 15 ou 20 min.' })
+    const sessaoId = r.ok ? (r.valor as { id: string }).id : ''
+    expect(await responder(() => t[CANAIS.revisoesMarcar]!({ sessaoId, pedido: { datas: ['2026-12-28'], minutos: 10 } }))).toEqual({ ok: true, valor: { marcadas: 1 } })
+    expect(motor.mudancas).toBe(2)
+  })
+
+  it('o registro sem revisão continua sem avisar o motor, e a bateria e o bloco aceitam o pedido', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    await responder(() => t[CANAIS.tempoRegistrar]!({ disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: '2026-12-21T13:00:00.000Z' }))
+    expect(motor.mudancas).toBe(0)
+    const bateria = { disciplinaId: 'portugues', certas: 8, erradas: 0, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: {}, duracaoMin: 20, revisoes: { datas: ['2026-12-22'], minutos: 5 } }
+    expect((await responder(() => t[CANAIS.bateriaRegistrar]!(bateria))).ok).toBe(true)
+    expect(await responder(() => t[CANAIS.revisoesDoAssunto]!('portugues', null))).toEqual({ ok: true, valor: ['2026-12-22'] })
+  })
+})

@@ -6,7 +6,9 @@ import type { Briefing2, ItemSemana, MudancaNivel, ResumoBriefing, ResumoMentor 
 import { pf } from '../api'
 import { CartaDesafio, useDesafios } from '../componentes/desafio'
 import { Divisas, FalaDoMentor, Mentor } from '../componentes/mentor'
-import { rotuloItem } from '../itens'
+import { PainelBloco } from '../componentes/painel-bloco'
+import { chipItem, rotuloItem } from '../itens'
+import { diaMes } from '../calendario'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { useFormato } from '../formato-tela'
@@ -123,6 +125,7 @@ export function Briefing() {
       .catch(() => undefined)
   }, [versaoMotor])
   const agora = new Date().toISOString()
+  const [revisaoAberta, setRevisaoAberta] = useState<string | null>(null)
 
   /** Iniciar missão: o cronômetro já vem com a disciplina do primeiro bloco do dia. */
   const iniciar = useCallback(() => {
@@ -158,6 +161,9 @@ export function Briefing() {
   const feitos = motor?.feitosHoje ?? []
   const totalDoDia = feitos.length + (motor?.totalHoje ?? 0)
   const aMais = (motor?.totalHoje ?? 0) - (motor?.blocosHoje.length ?? 0)
+  const revisoes = motor?.revisoesHoje ?? []
+  const minutosDe = (l: typeof revisoes) => l.reduce((a, r) => a + r.duracaoMin, 0)
+  const abertas = revisoes.filter((r) => r.status === 'pendente')
   const paineis = (aba: 'jornada' | 'benchmark') => () => {
     setAbaPaineis(aba)
     navegar('paineis')
@@ -180,7 +186,10 @@ export function Briefing() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1.5">
           <h1 className="m-0 font-titulo text-[32px] font-extrabold tracking-[-0.6px]">Ordem do dia</h1>
-          <span className="num text-[15px] text-mu">{frase(cabecalhoData(new Date()))}</span>
+          <span className="num text-[15px] text-mu">
+            {frase(cabecalhoData(new Date()))}
+            {motor && revisoes.length > 0 && ` · ${motor.minutosDosBlocos > 0 ? `${horas(motor.minutosDosBlocos)} + ` : ''}${horas(minutosDe(revisoes))} de revisões`}
+          </span>
         </div>
         <Botao variante="primario" tamanho="lg" onClick={iniciar} className="celular:w-full">
           <Play size={16} fill="currentColor" aria-hidden />
@@ -247,6 +256,51 @@ export function Briefing() {
           </p>
         </div>
       </Cartao>
+
+      {revisoes.length > 0 && (
+        <Cartao aria-label="Revisões de hoje" className="px-5 pt-4 pb-1.5 celular:px-3.5">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="m-0 font-titulo text-lg">Revisões de hoje</h2>
+            <span className="num text-[13px] text-mu">{abertas.length ? horas(minutosDe(abertas)) : 'todas feitas'}</span>
+          </div>
+          <ul className="m-0 list-none p-0">
+            {revisoes.map((r) => {
+              const feita = r.status !== 'pendente'
+              return (
+                <li key={r.id} className="border-t border-bd">
+                  <button type="button" onClick={() => setRevisaoAberta(r.id)} className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-0 bg-transparent p-0 py-3 text-left text-tx hover:bg-hv">
+                    <span className={cx('flex-none rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(r))}>Revisão</span>
+                    <span className="min-w-0 flex-1">
+                      <b className={cx('block font-semibold', feita && 'text-mu line-through decoration-1')}>{r.topico ?? r.disciplina}</b>
+                      <span className="text-[13px] text-mu">{r.topico ? r.disciplina : 'Matéria inteira'}</span>
+                      {feita && <span className="sr-only">, feita</span>}
+                      {!feita && r.eraDe && <span className="num text-[13px] font-semibold text-al-tx"> · atrasada, era {diaMes(r.eraDe)}</span>}
+                    </span>
+                    <b className={cx('num text-sm', feita && 'text-mu line-through decoration-1')}>{r.duracaoMin} min</b>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </Cartao>
+      )}
+
+      {revisaoAberta && (
+        <PainelBloco
+          emJanela
+          itemId={revisaoAberta}
+          fim={hojeISO()}
+          hoje={hojeISO()}
+          agora={agora}
+          onFechar={() => setRevisaoAberta(null)}
+          onMudou={() => void Promise.all([lerMotor(), recarregar()])}
+          mover={(id, data, ordem) =>
+            void pf('itemMover', id, data, ordem)
+              .then((r) => (r.ok ? lerMotor() : avisar('erro', r.mensagem)))
+              .catch((e: Error) => avisar('erro', e.message))
+          }
+        />
+      )}
 
       {toque && motor && motor.arena.devidos > 0 && (
         <button type="button" onClick={() => navegar('arena')} className="cartao flex cursor-pointer items-center justify-between gap-3 rounded border bg-sf p-4 text-left text-tx">

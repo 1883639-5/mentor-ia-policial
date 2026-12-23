@@ -20,6 +20,7 @@ import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '..
 import { useEstado } from '../estado'
 import { dataBR, deCampo, hojeISO, horaSP, horas, paraCampo } from '../formato'
 import { nomeDoFormato } from '../perfil'
+import { avisoSaem } from '../revisoes-textos'
 
 type TipoLinha = 'tudo' | 'bateria' | 'tempo' | 'simulado'
 const PERIODOS: { v: TipoPeriodo; r: string }[] = [
@@ -297,16 +298,17 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
 
 /** 6.15: o que muda no card ligado ao excluir (`duracaoMin` nula) ou mudar a duração da sessão. */
 function AvisoDoCard({ id, duracaoMin, className }: { id: string; duracaoMin: number | null; className: string }) {
-  const [efeito, setEfeito] = useState<'reabre' | 'expira' | null>(null)
+  const [previsto, setPrevisto] = useState<{ efeito: 'reabre' | 'expira' | null; revisoes: number } | null>(null)
   useEffect(() => {
     void pf('sessaoPreverEstorno', id, duracaoMin)
-      .then((r) => setEfeito(r.efeito))
-      .catch(() => setEfeito(null))
+      .then(setPrevisto)
+      .catch(() => setPrevisto(null))
   }, [id, duracaoMin])
-  if (!efeito) return null
+  if (!previsto || (!previsto.efeito && previsto.revisoes === 0)) return null
+  const doCard = previsto.efeito === 'expira' ? 'O reforço deixa de estar feito e o prazo já venceu: ele vira expirado, com infração, e o tópico entra como Indispensável na próxima meta.' : previsto.efeito ? 'O card ligado volta a ficar pendente.' : ''
   return (
     <span role="status" className={cx('text-[13px] font-semibold text-tx', className)}>
-      {efeito === 'expira' ? 'O reforço deixa de estar feito e o prazo já venceu: ele vira expirado, com infração, e o tópico entra como Indispensável na próxima meta.' : 'O card ligado volta a ficar pendente.'}
+      {[doCard, avisoSaem(previsto.revisoes)].filter(Boolean).join(' ')}
     </span>
   )
 }

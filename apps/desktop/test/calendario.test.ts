@@ -1,6 +1,9 @@
 // Etapa B, tarefa 10: navegação do calendário (mês, semana e dia). Semana de domingo a sábado.
 import { describe, expect, it } from 'vitest'
-import { andar, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial } from '../src/renderer/src/calendario'
+import type { DiaCal, EntradaCal } from '@pf/core-engine'
+import { andar, fimDaNavegacao, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial } from '../src/renderer/src/calendario'
+import { diaSoltavel, diaVazio, naoCumprida, situacaoTexto } from '../src/renderer/src/componentes/calendario/entrada'
+import type { Calendario } from '../src/shared/canais'
 
 describe('intervaloDaVisao', () => {
   it('semana: de domingo a sábado', () => {
@@ -75,4 +78,29 @@ describe('visão com que o Cronograma abre (SPEC 4.18)', () => {
     ['mes', 'celular', false, 'mes'],
     ['xis', 'computador', true, 'mes']
   ] as const)('visão salva %s em %s (larga: %s): %s', (salva, f, larga, v) => expect(visaoInicial(salva, f, larga)).toBe(v))
+})
+
+describe('revisões marcadas no calendário', () => {
+  const dia = (d: Partial<DiaCal>): DiaCal => ({ data: '2027-02-21', estado: 'futuro', noCronograma: false, entradas: [], previstoMin: 0, revisoesMin: 0, feitoMin: 0, disponivelMin: 240, ...d }) as DiaCal
+  const revisao = { marcada: true, situacao: 'atrasado', eraDe: '2026-12-24', feitoMin: 0 } as EntradaCal
+  const cal = { primeiroDia: '2026-11-23' } as Calendario
+
+  it('uma marcada solta em qualquer dia de hoje em diante; um bloco, só dentro do cronograma', () => {
+    expect(diaSoltavel(dia({}), true)).toBe(true)
+    expect(diaSoltavel(dia({}), false)).toBe(false)
+    expect(diaSoltavel(dia({ estado: 'passado' }), true)).toBe(false)
+  })
+  it('a atrasada diz de que dia era, sem contar como não cumprida', () => {
+    expect(situacaoTexto(revisao)).toBe('atrasada, era 24/12')
+    expect(naoCumprida(revisao)).toBe(false)
+  })
+  it('o dia só com revisão não está vazio', () => {
+    expect(diaVazio(dia({}), cal)).toBe(true)
+    expect(diaVazio(dia({ entradas: [revisao] }), cal)).toBe(false)
+  })
+  it('a navegação alcança a última revisão, além do fim do cronograma', () => {
+    expect(fimDaNavegacao('2027-01-03', '2027-02-21', '2026-12-23')).toBe('2027-02-21')
+    expect(fimDaNavegacao('2027-01-03', '2026-12-24', '2026-12-23')).toBe('2027-01-03')
+    expect(fimDaNavegacao(null, null, '2026-12-23')).toBe('2026-12-23')
+  })
 })

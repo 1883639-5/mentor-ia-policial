@@ -136,3 +136,20 @@ describe('6.4 passo 5 — tipo de cada bloco com tópicos', () => {
     expect(m.itens.filter((i) => i.activityType === 'teste')).toHaveLength(1)
   })
 })
+
+describe('6.4 revisão automática × revisão marcada', () => {
+  // teoria concluída 8 dias antes da semana e já com bateria: só a Revisão os puxa
+  const visto = (id: string, ordem: number, extra: object = {}) => ({ id, disciplinaId: 'contabilidade', ordem, leiSeca: false, prereqs: [] as string[], teoriaConcluidaEm: '2026-12-06', revisaoEm: null, temBateria: true, infracao: false, ...extra })
+  it.each([
+    ['blocos curtos', {}],
+    ['blocos longos', { conteudo: 'mentor' as const, blocoMin: 120, disponibilidade: [135, 135, 0, 0, 0, 0, 0] }]
+  ])('EX-115 tópico com revisão marcada não ganha a automática (%s)', (_nome, extra) => {
+    const revisoes = (topicos: ReturnType<typeof visto>[]) =>
+      gerarMeta(base({ disciplinas: [{ id: 'contabilidade', w: 0.2, nivel: 1 }], reforcos: [], disponibilidade: [75, 75, 0, 0, 0, 0, 0], topicos, ...extra }), P)
+        .itens.filter((x) => x.activityType === 'revisao')
+        .map((x) => x.topicoId)
+    expect(new Set(revisoes([visto('a', 1)]))).toEqual(new Set(['a']))
+    expect(revisoes([visto('a', 1, { revisaoMarcada: true })])).toEqual([])
+    expect(new Set(revisoes([visto('a', 1, { revisaoMarcada: true }), visto('b', 2)]))).toEqual(new Set(['b']))
+  })
+})

@@ -8,7 +8,7 @@ const AGORA = '2026-12-22T15:00:00.000Z'
 const ONTEM_20H10 = '2026-12-21T23:10:00.000Z'
 
 const estudo = (o: Partial<EstudoDeUmLado>): EstudoDeUmLado => ({ em: ONTEM_20H10, titulo: 'Português', tipo: 'bateria', questoes: 20, minutos: 30, tipoDeEstudo: null, ...o })
-const lado = (o: Partial<SoDeUmLado> = {}): SoDeUmLado => ({ estudos: [], flashcards: 0, erros: 0, bizus: [], ...o })
+const lado = (o: Partial<SoDeUmLado> = {}): SoDeUmLado => ({ estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, ...o })
 const detalhes = (so: SoDeUmLado): string[] => linhasDoLado(so, AGORA).map((l) => l.detalhe)
 
 describe('quandoFoi', () => {
@@ -47,6 +47,11 @@ describe('linhasDoLado', () => {
     expect(linhasDoLado(lado({ flashcards: 1 }), AGORA)).toEqual([{ titulo: '', detalhe: '1 flashcard respondido' }])
     expect(detalhes(lado({ flashcards: 12, erros: 1, bizus: ['Crase'] }))).toEqual(['12 flashcards respondidos', '1 erro no caderno', '1 Bizu alterado: Crase'])
     expect(detalhes(lado({ erros: 3, bizus: ['Crase', 'Pronomes'] }))).toEqual(['3 erros no caderno', '2 Bizus alterados: Crase, Pronomes'])
+  })
+
+  it('as revisões marcadas também contam (6.4)', () => {
+    expect(detalhes(lado({ revisoes: 1 }))).toEqual(['1 revisão marcada'])
+    expect(detalhes(lado({ erros: 1, revisoes: 3 }))).toEqual(['1 erro no caderno', '3 revisões marcadas'])
   })
 
   it('mais de 8 estudos: mostra 8 e diz quantos sobraram', () => {

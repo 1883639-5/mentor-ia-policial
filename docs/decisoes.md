@@ -636,3 +636,11 @@ Desenho em `docs/superpowers/specs/2026-12-22-porcentagem-planejamento-design.md
 - **O ajuste é guardado como proporção** (`planejamentos.blocos_json`, com os blocos pedidos para aquele período): o próximo cronograma pode ter outra duração ou outra disponibilidade, e quantidades fixas não caberiam nele.
 - **As contas são em passos inteiros** (meia hora no Ciclo, um bloco no Cronograma): a tela nunca mostra um valor que o app não consiga criar.
 
+
+## Versão web: revisões marcadas (2026-12-23)
+
+Desenho em `docs/superpowers/specs/2026-12-23-revisoes-design.md`; regras no SPEC 6.4.
+
+- **A revisão é um card sem cronograma** (`meta_items` com `meta_id` nulo e `revisao_marcada = 1`). Assim ela usa o calendário, a cor, o painel e o registro que já existem, e refazer, encerrar ou trocar de modo não a levam junto. O preço: toda regra que soma ou move cards (Modo Atraso, limite do dia, avaliação, "não cumprido") precisa separá-la, e isso está num filtro por `revisao_marcada`.
+- **`baixa_por` guarda qual revisão deu baixa na atrasada.** Fazer uma revisão conclui as atrasadas do mesmo assunto com zero minuto; desfazer o registro precisa devolver exatamente essas, e não outra concluída no mesmo instante.
+- **`b.transacao` não aninha.** Estudo e revisões são gravados juntos: quem insere as revisões (`inserirRevisoes`) roda dentro da transação de quem registra o estudo e não abre a própria.

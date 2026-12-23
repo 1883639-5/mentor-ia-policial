@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
 import { chaveLocal } from '../recursos'
-import { andar, diaMes, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial, type VisaoCal } from '../calendario'
+import { andar, diaMes, fimDaNavegacao, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial, type VisaoCal } from '../calendario'
 import { Dia } from '../componentes/calendario/dia'
 import { FaixaDias } from '../componentes/calendario/faixa-dias'
 import { Mes } from '../componentes/calendario/mes'
@@ -317,7 +317,7 @@ export function Semana() {
   const pct = total ? Math.round((feitos / total) * 100) : 0
   const nDias = datasEntre(s.semanaInicio, s.fim).length
   const diaAtual = Math.min(nDias, Math.max(1, datasEntre(s.semanaInicio, s.hoje > s.fim ? s.fim : s.hoje).length))
-  const limite = { primeiroDia: cal?.primeiroDia ?? s.semanaInicio, fim: cal?.cronograma?.fim ?? s.hoje }
+  const limite = { primeiroDia: cal?.primeiroDia ?? s.semanaInicio, fim: fimDaNavegacao(cal?.cronograma?.fim, cal?.ultimaRevisao, s.hoje) }
   const ate = s.fim < somarDias(inicioDaSemana(s.hoje), 6) ? 'o fim do cronograma' : 'sábado'
 
   // a leitura do calendário chega depois de trocar de visão: só se desenha a que bate com o que está na tela

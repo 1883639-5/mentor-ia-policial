@@ -14,9 +14,11 @@ type Props = {
   nome: string
   onMover(data: string): void
   className?: string
+  /** no lugar do "De dd/mm a dd/mm" (um ano à frente repetiria o dia) */
+  legenda?: string
 }
 
-export function MoverPara({ min, max, atual, nome, onMover, className }: Props) {
+export function MoverPara({ min, max, atual, nome, onMover, className, legenda }: Props) {
   const [data, setData] = useState(atual && atual >= min && atual <= max ? atual : min)
   const id = useId()
   const valida = data >= min && data <= max
@@ -41,7 +43,7 @@ export function MoverPara({ min, max, atual, nome, onMover, className }: Props) 
         </Botao>
       </div>
       <span className="text-[11px] text-mu">
-        De {diaMes(min)} a {diaMes(max)}.
+        {legenda ?? `De ${diaMes(min)} a ${diaMes(max)}.`}
       </span>
     </div>
   )

@@ -8,6 +8,7 @@ import {
   editarErro,
   excluirPagina,
   lancarSimulado,
+  marcarRevisoes,
   migrar,
   registrarBateria,
   registrarErro,
@@ -19,7 +20,7 @@ import {
 
 const AGORA = '2026-12-21T23:30:00.000Z'
 const mais = (min: number) => new Date(Date.parse(AGORA) + min * 60_000).toISOString()
-const NADA = { estudos: [], flashcards: 0, erros: 0, bizus: [] }
+const NADA = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0 }
 
 let a: Banco
 let b: Banco
@@ -153,5 +154,21 @@ describe('o que só existe em cada lado', () => {
     separar()
     for (const [disciplinaId, min] of [['portugues', 0], ['informatica', 60], ['contabilidade', 30]] as const) await registrarBateria(a, bateria({ disciplinaId, iniciadaEm: mais(min) }), mais(90))
     expect(lados()[0]!.estudos.map((e) => e.titulo)).toEqual(['Informática', 'Contabilidade', 'Português'])
+  })
+})
+
+describe('revisões marcadas na escolha do lado (6.4, 6.28)', () => {
+  it('marcada, movida ou mudada de um lado só: conta no lado que tem a versão diferente', async () => {
+    const { id } = await registrarTempo(a, { disciplinaId: 'portugues', tipo: 'teoria', duracaoMin: 30, iniciadaEm: AGORA }, AGORA)
+    separar()
+    await marcarRevisoes(a, { sessaoId: id, pedido: { datas: ['2026-12-23', '2027-01-20'], minutos: 20 } }, AGORA)
+    expect(lados().map((l) => l.revisoes)).toEqual([2, 0])
+  })
+  it('a movida aparece nos dois lados', async () => {
+    const { id } = await registrarTempo(a, { disciplinaId: 'portugues', tipo: 'teoria', duracaoMin: 30, iniciadaEm: AGORA }, AGORA)
+    await marcarRevisoes(a, { sessaoId: id, pedido: { datas: ['2026-12-23'], minutos: 20 } }, AGORA)
+    separar()
+    b.raw.exec("update meta_items set scheduled_date = '2026-12-28' where revisao_marcada = 1")
+    expect(lados().map((l) => l.revisoes)).toEqual([1, 1])
   })
 })

@@ -164,6 +164,7 @@ Mostra só três coisas, todas calculadas sem IA (regra em 6.11):
 3. reforços que expiram em menos de 48 h.
 
 Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
+- **Revisões de hoje** (6.4): quadro próprio abaixo de Blocos de hoje, só quando há revisão marcada para hoje ou atrasada. As atrasadas vêm primeiro, depois as de hoje e as feitas hoje, com o total em minutos; clicar abre o painel. O subtítulo mostra "4h15 + 35 min de revisões". Divisas, blocos obrigatórios e a fala do Coruja contam só os blocos.
 
 ### 4.3 Cronômetro e registro de bateria
 - Cronômetro de foco (inicia a partir de um bloco da meta ou avulso).
@@ -173,6 +174,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - **Tipo de estudo:** o cronômetro pede o tipo (Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço; padrão Questões). Questões e Teste marcam "Ao concluir, abrir o registro de bateria"; a pessoa pode mudar a caixa, e o tipo escolhido é o gravado. Aberto a partir de um card, o cronômetro vem com o tipo do card. O lançamento manual oferece os mesmos, menos Questões (padrão Teoria). **Reforço** lista os reforços abertos da matéria e abate o escolhido (6.15); sem reforço aberto, fica desligado.
 - **Cor do tipo:** o tipo gravado também dá a cor da entrada no calendário (4.4, Seção 8). O lançamento manual entra no tempo do dia e do cronograma, na data em que aconteceu.
 - **Palavra do Coruja:** cartão abaixo de "Sessão de hoje" com uma frase ou um versículo (Bíblia Livre, com a referência; crédito na Ajuda). Muda quando a tela abre e quando entra um registro no dia, nunca com o relógio correndo. Em Configurações › Aparência dá para desligar os versículos.
+- **Marcar revisões** (6.4): a bateria, o estudo manual e o registro no painel do bloco têm a peça "Revisar este assunto?"; o cronômetro grava sem formulário e, depois, abre uma janela com a mesma peça e **Agora não**. Destino Bateria não abre a janela: a peça está na própria bateria.
 
 ### 4.4 Cronograma de estudo e calendário
 Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da semana" é o **Cronograma de estudo** (menu, título e textos), com duração de **7 a 30 dias** (padrão 7), definida no passo **Período** do assistente de planejamento e mudada depois pelo botão **Duração** (6.16). Os dias depois do fim aparecem vazios, com "o próximo é montado em DD/MM".
@@ -182,6 +184,7 @@ Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da seman
 - **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
 - **Encerrar e começar outro** vale na hora; o encerrado só é avaliado se durou 7 dias ou mais (6.19).
 - Modo Atraso (6.6) ativado automaticamente.
+- **Revisões marcadas** (6.4): aparecem no calendário na cor de Revisão, e o dia mostra "+ 40 min de revisões". Arrastar uma delas aceita hoje e qualquer dia futuro, e a navegação vai até a última marcada. O painel tem os minutos, "Revisar de novo?", "Concluir revisão", "Mover para" (até um ano) e "Excluir revisão"; não tem tipo, tópico, "Parei no meio" nem bandeja.
 
 ### 4.5 Reforços
 Criados pela regra 6.2, com contagem regressiva, alerta carmesim abaixo de 24 h e infração ao expirar.
@@ -468,6 +471,26 @@ Empate de resto: maior w primeiro; persistindo, ordem alfabética do id.
   - Passo 4: n = 1+2+2+2+2+4+2 = **15**. s: Inf 0,375; Cont 0,300; Port 0,150; Dir 0,350; Σ = 1,175. q: Inf 4,787; Cont 3,830; Port 1,915; Dir 4,468. Pisos 4+3+1+4 = 12; os 3 restantes vão para os maiores restos (Port 0,915; Cont 0,830; Inf 0,787) → **Inf 5, Cont 4, Port 2, Dir 4**.
   - Conferência da segunda (o exemplo é de um trecho que começa na segunda): 15 (Arena) + 60 (bloco) + 30 (Intenso) + 15 (Leve) + 30 (aprofundamento) = 150 ✓.
 
+**Revisões marcadas** (marcadas pela pessoa ao registrar um estudo)
+
+- **Opções:** 24h, 7, 21 e 60 dias e "Outro dia" (de hoje até um ano). Dá para marcar várias; nada vem marcado. A conta parte do dia em que o estudo aconteceu (America/Sao_Paulo); a opção cuja data passou fica desligada ("já passou"), e a que já existe para o assunto, também ("já marcada").
+- **Duração:** 5, 10, 15 ou 20 min (padrão 20), igual para as datas daquele registro. **Assunto:** o tópico do registro; sem tópico, a matéria. Estudo e revisões são gravados juntos, ou nada.
+- **"Outro dia" aberto** exige uma data que valha: sem ela, o registro não é gravado e a tela diz o motivo.
+- **O card:** tipo Revisão, com data própria, fora de qualquer cronograma. Refazer ou encerrar o cronograma, criar outro planejamento e trocar de modo não mexem nele, e matéria fora do planejamento mantém as suas.
+- **Tempo:** soma por cima da disponibilidade; não tira bloco nem gasta a capacidade do dia. O que é estudado nela conta no tempo do dia, nos Painéis, na sequência e nas conquistas.
+- **Atrasada:** passa para hoje ("atrasada, era 24/12") até ser feita, movida ou excluída; não vira "não cumprido". Fazer uma dá baixa nas atrasadas do mesmo assunto, e o tempo conta uma vez.
+- **Fazer:** qualquer registro conclui a revisão, e ela conta como Revisão do tópico (6.10). Mover não passa pela trava didática (6.5) nem pelo limite de matérias por dia. Excluir a revisão não apaga o estudo.
+- **Automática:** tópico com revisão marcada pendente não recebe a revisão automática.
+- **EX-108** Estudo em 23/12/2026 com 24h, 7, 21 e 60 dias → 24/12, 30/12, 13/01 e 21/02.
+- **EX-109** Estudo de 20/12 registrado em 23/12 → 24h (21/12) desligada; 7 dias → 27/12.
+- **EX-110** Dia com 4h15 programadas e duas revisões de 20 → "4h15 + 40 min de revisões", com os mesmos blocos de antes.
+- **EX-111** Capacidade 300 min, 300 pendentes e três revisões de 20 → Modo Atraso desligado.
+- **EX-112** Revisão de 24/12 não feita, em 26/12 → aparece em hoje, "atrasada, era 24/12"; em 24/12 não aparece.
+- **EX-113** Atrasada de 24/12 e outra do mesmo tópico em 30/12: registrar 15 min em 30/12 conclui as duas e soma 15 min ao dia.
+- **EX-114** Cronograma até 10/01 encerrado e refeito → a revisão de 21/02 continua lá.
+- **EX-115** Tópico visto há 8 dias, com revisão marcada pendente → o cronograma não cria a automática dele.
+- **EX-116** Excluir o registro que marcou quatro revisões, uma já feita → saem três, e a feita fica.
+
 ### 6.5 Trava didática
 
 Mover (ou criar) um item do tópico t para o dia D, posição p, é **permitido** se, para todo pré-requisito r de t:
@@ -500,6 +523,7 @@ Dispensáveis ficam ocultos e voltam como candidatos na próxima meta. Desempate
 - **EX-14** Quinta-feira, capacidade restante 300 min. Pendentes (360 min, então o modo ativa): Reforço Intenso Contabilidade 30; Teoria Redes 60 (pré-requisito de Segurança, pendente); Teoria Direito 60 (P = 0,35·1,0·1,0 = 0,350); Questões Contabilidade 60 (0,20·1,5·1,0 = 0,300); Revisão Direito 60 (0,35·1,0·0,7 = 0,245); Questões Português 60 (0,15·1,0·1,0 = 0,150); Aprofundamento 30.
   - Forçados: Reforço + Redes = 90 → Indispensável.
   - Teoria Dir → 150 ≤ 300 → I. Questões Cont → 210 → I. Revisão Dir → 270 → I. Questões Port → 330 ≤ 390 → **Desejável**. Aprofundamento → **Dispensável**.
+- Revisão marcada (6.4) pendente não conta como pendência, e o tempo gasto nela não gasta a capacidade do dia (EX-111).
 
 ### 6.7 Prioridade do Briefing e alertas de tempo
 
@@ -553,6 +577,7 @@ concl(disciplina) = média simples de concl(tópico)
 1. Itens de hoje ordenados: reforços por `expires_at`; depois Indispensáveis por P (6.6); depois o resto por P. Mostra os 3 primeiros que não são aprofundamento.
 2. Cards da Arena com `due ≤ fim do dia de hoje`.
 3. Reforços com menos de 48 h.
+- As revisões marcadas (6.4) vão num quadro à parte (4.2) e não ocupam os três blocos obrigatórios.
 
 ### 6.12 Nota projetada e Benchmark
 
@@ -622,6 +647,8 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Editar** (duração, tipo, tópico, material) passa pela trava didática (6.5); **excluir** vale só para card do Mentor que não seja reforço, não esteja concluído e não tenha sessão.
 - EX-20: Teoria 60, registra 45 e "Parei no meio" → concluído com 45 e sobra de 15 na bandeja. EX-21: registra 50 → sem sobra (10 < 15). EX-22: Reforço intenso (30 min) registra 20 → pendente com 10 min e o mesmo prazo.
 - EX-69: Reforço intenso (30 min) concluído por uma sessão de 30; exclui a sessão no prazo → pendente, com os 30 min e o mesmo prazo. EX-70: o mesmo com o prazo vencido → `expirado`, com infração. EX-71: registros de 20 e de 10; editar o de 20 para 5 → pendente, faltando 15. EX-72: reforço Leve com 5 min feitos; uma segunda bateria o leva a Intenso; excluída essa bateria, volta a Leve, com os 5 min e o prazo de antes.
+- **Revisão marcada (6.4):** não se edita; move-se ou exclui-se. Excluir ou desfazer o registro que marcou revisões tira as que ainda não foram feitas, e a confirmação avisa quantas são (EX-116).
+- **Corrigir a matéria ou o tópico** de um estudo leva junto as revisões marcadas por ele que ainda esperam; a data que o assunto novo já tem sai (6.4).
 
 ### 6.16 Planejamento
 
@@ -648,6 +675,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Semana em Ciclo**: faixa com o progresso por matéria e a próxima sessão, sequência da volta, **sugestão de hoje** (sessões na ordem até encher a capacidade do dia, depois dos reforços) e **projeção** tracejada nos dias futuros, recalculada a cada registro. A meta da semana só leva reforços; futuros não se arrastam (`moverItem` recusa itens do ciclo).
 - Simplificações desta versão: o Ciclo não cria sessões de revisão espaçada próprias (o reforço e a Arena cobrem), e **Ajustar ciclo** refaz as sessões pendentes da volta descontando o que já foi estudado.
 - EX-24: V = 1200 min, s = 0,375 / 0,300 / 0,150 / 0,350 → 390 / 300 / 150 / 360. EX-25: sequência Inf · Cont · Inf · Port; registrar Inf 60 → próxima Cont; Cont 45 "Parei" → próxima Cont com 15; Port 60 fora da ordem fecha a de Port e a próxima segue Cont.
+- A revisão marcada (6.4) tem data também no Ciclo e não entra nas sessões da volta.
 
 ### 6.18 Conteúdo: Livre ou Mentor
 
@@ -669,6 +697,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Texto**: montado no próprio app com um banco de frases, sem IA; o relatório com IA fica para a Fase 5.
 - EX-73: um cronograma de 20 dias avalia exatamente os 20, com o plano somado dia a dia. EX-74: 10 h em 10 dias e o próximo de 20 → alvo de **24 h** (nunca acima do plano do próximo).
 - EX-27: 13 de 14 dias → frequência 93%, tom conforme as horas × plano. EX-28: Informática 50% em 24 → crítico com o pior tópico; Português 75% em 8 → amostra pequena. EX-29: 7 de 12 erradas por falta de atenção → contramedida de ler o comando. EX-30: mapeamento de 60 levando 95 → 1,6 vez e orientação de parar em 60 min. EX-31: compromisso de 32 h com 27 h → parcial (84%); com 18 h → não cumprido. EX-32: duas avaliações em Alerta → a terceira, ainda em alerta, é Bronca. EX-33: 120 tópicos a 6 por semana, em 15/12/2026 → fecham em maio/2027; a 2 por semana passam de dez/2027 e a orientação pede 2,3 por semana.
+- Revisões marcadas (6.4) não entram nas atividades previstas nem no plano de horas; o tempo estudado nelas entra nas horas, como Revisão.
 
 ### 6.20 Blocos do planejamento
 
@@ -905,6 +934,7 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 - **EX-93** A vez vale por 10 minutos sem sinal; com 10 minutos e 1 milésimo, está livre.
 - **EX-94** Mudança única: envia em 20 s. Mudando sem parar: em 5 min. Enviou há 10 s: espera completar 3 min.
 - **EX-95** Primeiro envio no conjunto `a`, o segundo no `b`; guardando o anterior, sobra o `c`. Voltar à cópia troca as duas.
+- **Revisões marcadas (6.4)** entram na comparação dos dois lados como uma contagem ("3 revisões marcadas"): o app não as refaz sozinho.
 
 ---
 
@@ -956,7 +986,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `topic_prereqs` | `topic_id`, `prereq_id` (PK composta) |
 | `availability` | `weekday` (0=seg … 6=dom), `minutos` |
 | `weekly_metas` | `id`, `week_start` (início do cronograma), `fim` (último dia), `legado` (meta de segunda a domingo, de antes dos cronogramas), `gerada_em`, `modo_atraso` |
-| `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md` (só texto antigo de bloco sem assunto, 4.8), `is_favorite`, `tags_json`, `origem_session_id` |
+| `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md` (só texto antigo de bloco sem assunto, 4.8), `is_favorite`, `tags_json`, `origem_session_id`; `revisao_marcada` (0/1: revisão marcada pela pessoa, 6.4, sem `meta_id`), `baixa_por` (a revisão feita que deu baixa nesta atrasada) |
 | `study_sessions` | `id`, `source` (cronometro/manual/simulado/arena), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `tipo` (tipo de estudo, 4.3; pode ser nulo), `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
 | `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
 | `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `formato` (ce/me, 6.21), `created_at` (o placar fica em `study_sessions`) |

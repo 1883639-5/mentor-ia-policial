@@ -32,6 +32,8 @@ export type TopicoMeta = {
   incidencia?: Incidencia | null
   /** há um card de continuação pendente deste tópico (6.15): não agendar outro bloco de estudo */
   emAndamento?: boolean
+  /** há revisão marcada pendente deste tópico (6.4): não criar a automática */
+  revisaoMarcada?: boolean
 }
 
 export type EntradaMeta = {
@@ -148,7 +150,7 @@ function escolherTipos(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], con
   // 1. infração → Questões do tópico
   for (const t of ts) if (t.infracao && !questoes.has(t.id)) add('questoes', t.id), questoes.add(t.id)
   // 2. no máximo uma Revisão por semana
-  const rev = ts.find((t) => t.teoriaConcluidaEm && diasEntre(t.teoriaConcluidaEm, semanaInicio) >= 7 && (!t.revisaoEm || diasEntre(t.revisaoEm, semanaInicio) >= 30))
+  const rev = ts.find((t) => t.teoriaConcluidaEm && diasEntre(t.teoriaConcluidaEm, semanaInicio) >= 7 && (!t.revisaoEm || diasEntre(t.revisaoEm, semanaInicio) >= 30) && !t.revisaoMarcada)
   // 3. Teoria concluída e sem bateria válida → Questões
   const semBateria = ts.filter((t) => t.teoriaConcluidaEm && !t.temBateria && !questoes.has(t.id))
   // 4. próximo tópico liberado (recomeça após cada inclusão para liberar dependentes)
@@ -202,7 +204,7 @@ function fluxoLongo(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], conclu
     return Array.from({ length: nd }, () => [{ topicoId: null, activityType: estudo }, { topicoId: null, activityType: 'questoes' as const }]).flat()
   }
   const infracao = ts.filter((t) => t.infracao).map((t) => ({ topicoId: t.id, activityType: 'questoes' as const }))
-  const rev = ts.find((t) => t.teoriaConcluidaEm && diasEntre(t.teoriaConcluidaEm, semanaInicio) >= 7 && (!t.revisaoEm || diasEntre(t.revisaoEm, semanaInicio) >= 30))
+  const rev = ts.find((t) => t.teoriaConcluidaEm && diasEntre(t.teoriaConcluidaEm, semanaInicio) >= 7 && (!t.revisaoEm || diasEntre(t.revisaoEm, semanaInicio) >= 30) && !t.revisaoMarcada)
   const pend: SessaoPlanejada[] = [
     ...(rev ? [{ topicoId: rev.id, activityType: 'revisao' as const }] : []),
     ...ts.filter((t) => t.teoriaConcluidaEm && !t.temBateria && !t.infracao).map((t) => ({ topicoId: t.id, activityType: 'questoes' as const }))

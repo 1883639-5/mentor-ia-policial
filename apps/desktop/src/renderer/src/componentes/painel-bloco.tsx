@@ -1,5 +1,5 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
-import { docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
+import { diaDeEstudo, docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, Timer, Trash2, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
@@ -14,8 +14,11 @@ import { VisorBizu } from './bizu/visor'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
 import { MoverPara } from './mover-para'
+import { RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { doCard } from '../cronometro'
+import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
+import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
   { v: 'teoria', r: 'Teoria' },
@@ -36,6 +39,8 @@ type Props = {
   /** recarrega a semana depois de qualquer mudança */
   onMudou(): void
   mover(id: string, data: string | null, ordem: number): void
+  /** sempre como janela: para telas sem coluna onde encostar o painel */
+  emJanela?: boolean
 }
 
 function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; onFechar(): void; onSalvo(): void }) {
@@ -112,7 +117,7 @@ export function useCardEmJanela(): boolean {
   return formato === 'celular' || (formato === 'tablet' && !larga)
 }
 
-export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover }: Props) {
+export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela }: Props) {
   const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, abrirBizu, versaoBizu } = useEstado()
   const [d, setD] = useState<DetalheBloco | null>(null)
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
@@ -130,6 +135,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const [salvando, setSalvando] = useState(false)
   const [versao, setVersao] = useState(0)
   const campoAgora = useMemo(() => paraCampo(new Date().toISOString()), [])
+  const [escolha, setEscolha] = useState(SEM_REVISOES)
 
   const ler = useCallback(
     () =>
@@ -143,6 +149,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     setExcluir(false)
     setSoTempo(false)
     setQuando(null)
+    setEscolha(SEM_REVISOES)
   }, [itemId])
   useEffect(() => void ler(), [ler, versao])
 
@@ -168,7 +175,12 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     setFim(item.kind === 'reinforcement' ? 'parei' : item.volta !== null ? 'terminei' : 'terminei')
   }, [item?.id, item?.duracaoMin, item?.concluidoMin, item?.status]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const janela = useCardEmJanela()
+  // 6.4: no bloco livre e no aprofundamento, o assunto é o escolhido aqui
+  const assunto = !item ? null : item.activityType === 'livre' || item.kind === 'deepening' ? escolhaTopico || null : item.topicoId
+  const marcadas = useMarcadas(item ? (disciplinaId ?? '') : '', assunto, versao)
+  const diaEstudo = diaDeEstudo(quando ? deCampo(quando) : new Date())
+
+  const janela = useCardEmJanela() || !!emJanela
   // como janela, quem cuida do voltar é o Modal
   useVoltar(!janela, onFechar)
 
@@ -214,7 +226,10 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
 
   const registrar = () => {
     if (salvando || minutos < 1 || precisaDisciplina) return
+    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (falta) return avisar('erro', falta)
     setSalvando(true)
+    const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     void pf('blocoRegistrar', {
       itemId,
       minutos,
@@ -222,13 +237,16 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       ...(quando ? { iniciadaEm: deCampo(quando) } : {}),
       ...(aprofundamento ? { disciplinaId: escolhaDisc } : {}),
       ...(livre || aprofundamento ? { topicoId: escolhaTopico || null } : {}),
-      ...(livre ? { tipo: escolhaTipo } : {})
+      ...(livre ? { tipo: escolhaTipo } : {}),
+      ...(pedido ? { revisoes: pedido } : {})
     })
       .then((r) => {
         const partes = [`${horas(minutos)} registrados.`]
         if (r.sobraMin > 0) partes.push(`Os ${r.sobraMin} min que faltaram viraram um card na bandeja.`)
         if (!r.concluido && r.pendenteMin > 0) partes.push(`Faltam ${r.pendenteMin} min.`)
+        if (pedido) partes.push(avisoMarcadas(pedido.datas.length))
         avisar('ok', partes.join(' '))
+        setEscolha(SEM_REVISOES)
         atualizar()
         void recarregar()
       })
@@ -246,10 +264,13 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     navegar('foco')
   }
 
-  const desfazer = () =>
+  const desfazer = () => {
+    // as revisões que este registro marcou saem junto: avisa antes
+    if (d.revisoesPendentes > 0 && !window.confirm(`Desfazer o registro deste card? ${avisoSaem(d.revisoesPendentes)}`)) return
     void pf('blocoDesfazer', itemId)
       .then(() => (avisar('ok', 'Registro desfeito. O card voltou a pendente.'), atualizar(), recarregar()))
       .catch((e: Error) => avisar('erro', e.message))
+  }
 
   const apagar = () => {
     if (!excluir) return setExcluir(true)
@@ -261,7 +282,19 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const secao = 'flex flex-col gap-2 border-t border-bd pt-3'
   const sobre = 'num text-[11px] font-medium text-mu'
 
-  const conteudo = (
+  const conteudo = item.revisaoMarcada ? (
+    <RevisaoMarcada
+      key={item.id}
+      d={d}
+      hoje={hoje}
+      versao={versao}
+      encostado={!janela}
+      onFechar={onFechar}
+      onMudou={atualizar}
+      onExcluida={() => (onMudou(), onFechar())}
+      mover={(data) => (mover(item.id, data, 99), setVersao((v) => v + 1))}
+    />
+  ) : (
     <>
       <div className="flex items-start justify-between gap-2">
         <span className={sobre}>
@@ -426,6 +459,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   <input type="datetime-local" max={campoAgora} value={quando} onChange={(e) => setQuando(e.target.value)} className={cx(campoBase, 'num')} />
                 </label>
               )}
+              {!precisaDisciplina && <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />}
               <div className="flex flex-wrap gap-2">
                 <Botao variante="primario" onClick={registrar} disabled={salvando || minutos < 1 || precisaDisciplina} className="w-full whitespace-nowrap">
                   <Check size={15} aria-hidden /> Registrar {minutos || 0} min

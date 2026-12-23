@@ -46,7 +46,7 @@ const lerSessoes = (b: Banco): Sessao[] =>
 
 const lerItens = (b: Banco): Item[] =>
   b.raw
-    .prepare('select id, kind, activity_type as tipo, duration_min as previsto, concluido_min as feito, status, completed_at as concluidoEm, scheduled_date as data, expires_at as expira, parcial, topic_id as topico from meta_items')
+    .prepare('select id, kind, activity_type as tipo, duration_min as previsto, concluido_min as feito, status, completed_at as concluidoEm, scheduled_date as data, expires_at as expira, parcial, topic_id as topico from meta_items where revisao_marcada = 0')
     .all() as Item[]
 
 /** Desempenho em 0–100 (6.21: líquido no Certo ou Errado, acerto na múltipla escolha), ou null sem questões. Não mistura formatos: passe sessões de um só. */
@@ -125,9 +125,11 @@ function coletar(
     somar(i.tipo, reais, i.previsto, 1)
     contados.add(i.id)
   }
+  // 6.4: as revisões marcadas não são previstas, mas o tempo estudado nelas é de Revisão
+  const marcadas = new Set((b.raw.prepare('select id from meta_items where revisao_marcada = 1').all() as { id: string }[]).map((x) => x.id))
   for (const s of estudo) {
     if (s.item && contados.has(s.item)) continue
-    somar(s.C === null ? 'livre' : 'questoes', s.min, 0, 0)
+    somar(s.item && marcadas.has(s.item) ? 'revisao' : s.C === null ? 'livre' : 'questoes', s.min, 0, 0)
   }
 
   const reforcos = itens.filter((i) => i.kind === 'reinforcement')

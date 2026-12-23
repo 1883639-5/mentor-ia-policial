@@ -1,5 +1,5 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
-import type { DocBizu, MudancasDoDossie } from '@pf/core-engine'
+import type { DocBizu, MudancasDoDossie, PedidoRevisoes } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -86,6 +86,8 @@ export const CANAIS = {
   niveisSalvar: 'niveis:salvar',
   bateriaRegistrar: 'bateria:registrar',
   tempoRegistrar: 'tempo:registrar',
+  revisoesMarcar: 'revisoes:marcar',
+  revisoesDoAssunto: 'revisoes:assunto',
   sessaoExcluir: 'sessao:excluir',
   ultimaDisciplina: 'sessao:ultima-disciplina',
   simuladoLancar: 'simulado:lancar',
@@ -348,7 +350,7 @@ export type ApiPf = {
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
   /** Com `metaItemId`, a bateria também conclui o card do calendário (Questões e Teste). */
   bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null }): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
-  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao }): Promise<Resposta<{ id: string }>>
+  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes }): Promise<Resposta<{ id: string }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>
   simuladoLancar(e: EntradaSimulado): Promise<Resposta<{ id: string; resultado: ResultadoSimulado; reforcos: ReforcoCriado[] }>>
@@ -427,7 +429,10 @@ export type ApiPf = {
   sessaoEditar(id: string, alt: AlteracaoSessao): Promise<Resposta<ResultadoEdicao>>
   sessaoPrever(id: string, alt: AlteracaoSessao): Promise<Resposta<PreviaEdicao>>
   /** o que acontece com o card da sessão (6.15); `duracaoMin` nula = excluir */
-  sessaoPreverEstorno(id: string, duracaoMin: number | null): Promise<Resposta<{ efeito: EfeitoNoCard }>>
+  sessaoPreverEstorno(id: string, duracaoMin: number | null): Promise<Resposta<{ efeito: EfeitoNoCard; revisoes: number }>>
+  /** 6.4: marcar depois de gravar (cronômetro) e as datas já marcadas do assunto */
+  revisoesMarcar(e: { sessaoId: string; topicoId?: string | null; pedido: PedidoRevisoes }): Promise<Resposta<{ marcadas: number }>>
+  revisoesDoAssunto(disciplinaId: string, topicoId: string | null): Promise<Resposta<string[]>>
   planejamentoLer(): Promise<Resposta<PlanejamentoLido>>
   planejamentoPrevia(e: EntradaPlanejamento): Promise<Resposta<PreviaPlanejamento>>
   planejamentoCriar(e: EntradaPlanejamento): Promise<Resposta<Planejamento>>
