@@ -195,6 +195,23 @@ try {
     await capturar(page, '2-historico')
   })
 
+  await parada('bateria na régua salva pela tela: o Coruja comenta', async () => {
+    const antes = new Set((await pf(page, 'briefing')).sessoesHoje.map((s) => s.id))
+    await page.keyboard.press('Control+B')
+    await titulo(page, 'Registrar bateria')
+    for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Aumentar certas' }).click()
+    await page.getByRole('button', { name: 'Salvar bateria' }).click()
+    const recado = page.getByRole('region', { name: 'Recado do Inspetor Coruja' })
+    await recado.getByText(/^100% em .*Na régua/).waitFor()
+    // quem salvou está rolado até o formulário: o recado precisa aparecer na tela, abaixo da barra do topo
+    await page.waitForTimeout(500)
+    const caixa = await recado.boundingBox()
+    afirmar(caixa.y >= 60 && caixa.y + caixa.height <= page.viewportSize().height, `o recado do Coruja ficou fora da tela (y = ${Math.round(caixa.y)})`)
+    await capturar(page, '2-bateria-coruja')
+    // as contagens dos passos seguintes não incluem esta bateria
+    for (const s of (await pf(page, 'briefing')).sessoesHoje) if (!antes.has(s.id)) await pf(page, 'sessaoExcluir', s.id)
+  })
+
   await parada('CSV importado, card respondido na Arena e erro no Caderno', async () => {
     await page.keyboard.press('Control+4')
     await page.getByRole('button', { name: 'Cards', exact: true }).click()

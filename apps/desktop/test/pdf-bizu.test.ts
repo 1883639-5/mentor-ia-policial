@@ -169,3 +169,12 @@ describe('gravação do PDF', () => {
     expect(readdirSync(pasta)).toEqual([])
   })
 })
+
+describe('marca no PDF', () => {
+  it('é a mesma do ícone atual do app', () => {
+    const icone = readFileSync(join(import.meta.dirname, '../build/icone.svg'), 'utf8')
+    const desenho = icone.match(/<svg[^>]*>(.*)<\/svg>/s)![1]!.trim()
+    const html = htmlDoCaderno({ concurso: 'PF', materia: 'Português', assunto: null, geradoEm: '2026-12-22T12:00:00Z', fontes: '', grupos: [] })
+    expect(html).toContain(desenho)
+  })
+})
