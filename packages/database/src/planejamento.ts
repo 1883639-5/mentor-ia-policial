@@ -31,7 +31,8 @@ import {
   estadoReforco,
   type NivelReforco,
   type TipoAtividade,
-  type TipoSessao
+  type TipoSessao,
+  type PedidoRevisoes
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { gerarAvaliacaoPendente } from './avaliacao'
@@ -39,6 +40,7 @@ import { cronogramaEm, encerrarCronograma, statusReaberto } from './cronograma'
 import { uuidv7 } from './ids'
 import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, parametrosDe, PROTEGIDO, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
+import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
 import { metaItems, planejamentos, studySessions } from './schema'
 
@@ -64,6 +66,8 @@ type Linha = {
   infracao: number
   completed_at: string | null
   expires_at: string | null
+  revisao_marcada: number
+  origem_session_id: string | null
 }
 
 /** O card ainda pode receber estudo: o não cumprido também (6.16). */
@@ -422,6 +426,8 @@ export type EntradaBloco = {
   disciplinaId?: string
   topicoId?: string | null
   tipo?: TipoAtividade
+  /** 6.4: revisões a marcar junto */
+  revisoes?: PedidoRevisoes
 }
 
 export type ResultadoBloco = { sessaoId: string; concluido: boolean; sobraId: string | null; sobraMin: number; pendenteMin: number; contaComoVisto: boolean; voltaFechada: boolean }
@@ -439,8 +445,11 @@ export async function ligarBateria(b: Banco, e: { itemId: string; minutos: numbe
 export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): Promise<ResultadoBloco> {
   const item = exigirLinha(b, e.itemId)
   const reforco = item.kind === 'reinforcement'
+  // 6.4: a revisão marcada conclui com qualquer registro e não muda de tópico nem de tipo
+  const marcada = !!item.revisao_marcada
+  const tipoInformado = marcada ? undefined : e.tipo
   // uma bateria num reforço é tempo gasto nele: só conclui quando cobre o que falta (6.15)
-  const terminou = reforco && e.sessaoId ? false : e.terminou
+  const terminou = marcada || (reforco && e.sessaoId ? false : e.terminou)
   if (reforco && (item.status === 'expirado' || (item.status === 'pendente' && item.expires_at !== null && estadoReforco(item.expires_at, agora).expirado))) throw new Error('Este reforço já expirou.')
   if (!aberto(item)) throw new Error('Este card já foi concluído.')
   validarDuracao(e.minutos)
@@ -452,10 +461,10 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   const disciplinaId = item.discipline_id ?? e.disciplinaId ?? sessaoExistente?.d
   if (!disciplinaId) throw new Error('Escolha a disciplina estudada.')
   // o reforço é do assunto e da matéria para os quais nasceu: o que vier de fora não vale
-  const topicoEscolhido = reforco ? undefined : e.topicoId
+  const topicoEscolhido = reforco || marcada ? undefined : e.topicoId
   const topicoId = topicoEscolhido !== undefined ? topicoEscolhido : item.topic_id
-  const tipo = item.kind === 'activity' ? (e.tipo ?? item.activity_type) : null
-  const tipoSessao = (card: { kind: string; activity_type: TipoAtividade | null }): TipoSessao | null => (card.kind === 'reinforcement' ? 'reforco' : (e.tipo ?? card.activity_type))
+  const tipo = item.kind === 'activity' ? (tipoInformado ?? item.activity_type) : null
+  const tipoSessao = (card: { kind: string; activity_type: TipoAtividade | null }): TipoSessao | null => (card.kind === 'reinforcement' ? 'reforco' : (tipoInformado ?? card.activity_type))
   const ligarSessao = (card: { id: string; kind: string; activity_type: TipoAtividade | null }) =>
     b.raw.prepare('update study_sessions set meta_item_id = ?, tipo = coalesce(?, tipo) where id = ?').run(card.id, tipoSessao(card), e.sessaoId!)
   const fim = new Date(Math.min(Date.parse(agora), Date.parse(iniciadaEm) + e.minutos * 60_000)).toISOString()
@@ -482,10 +491,10 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
 
   let sessaoId = e.sessaoId ?? ''
   let resultado: Omit<ResultadoBloco, 'sessaoId' | 'voltaFechada'> = { concluido: false, sobraId: null, sobraMin: 0, pendenteMin: 0, contaComoVisto: false }
-  await b.transacao(async () => {
+  const gravar = async (): Promise<void> => {
     // O que o estudo real mudou no card (blocos livres e aprofundamentos).
     const ajustes: Partial<typeof metaItems.$inferInsert> = {}
-    if (item.kind === 'activity' && e.tipo) ajustes.activityType = e.tipo
+    if (item.kind === 'activity' && tipoInformado) ajustes.activityType = tipoInformado
     if (topicoEscolhido !== undefined) ajustes.topicId = topicoEscolhido
     if (!item.discipline_id && e.disciplinaId) ajustes.disciplineId = e.disciplinaId
 
@@ -543,7 +552,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
       .set({
         concluidoMin: (item.concluido_min ?? 0) + e.minutos,
         ...ajustes,
-        ...(r.concluido ? { status: 'concluido' as const, completedAt: fim, scheduledDate: item.scheduled_date ?? diaFim, parcial: item.kind === 'activity' && !e.terminou && !r.contaComoVisto } : {})
+        ...(r.concluido ? { status: 'concluido' as const, completedAt: fim, scheduledDate: item.scheduled_date ?? diaFim, parcial: item.kind === 'activity' && !terminou && !r.contaComoVisto } : {})
       })
       .where(eq(metaItems.id, item.id))
     let sobraId: string | null = null
@@ -565,7 +574,12 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
       })
     }
     passarSobraDoEstudo(b, item.id)
+    if (marcada) darBaixa(b, item, fim, agora)
     resultado = { concluido: r.concluido, sobraId, sobraMin, pendenteMin: r.pendenteMin, contaComoVisto: r.contaComoVisto }
+  }
+  await b.transacao(async () => {
+    await gravar()
+    if (e.revisoes) await inserirRevisoes(b, { disciplinaId, topicoId: topicoId ?? null, sessaoId: sessaoId || null, pedido: e.revisoes }, agora)
   })
   const voltaFechada = item.volta !== null ? await avancarSeFechada(b, agora) : false
   await avaliarModoAtraso(b, agora)
@@ -597,7 +611,10 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
   if (sessoes.some((s) => s.correct !== null)) throw new Error('Este registro veio de uma bateria: exclua a bateria no Histórico.')
   if (sobraMexida(b, itemId)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
   await b.transacao(async () => {
-    for (const s of sessoes) b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
+    for (const s of sessoes) {
+      apagarRevisoesDaSessao(b, s.id)
+      b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
+    }
     reabrirCard(b, item, null, agora)
   })
   await avaliarModoAtraso(b, agora)
@@ -613,6 +630,7 @@ function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agora: stri
   const falta = item.duration_min - (item.concluido_min ?? 0)
   if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
   b.raw.prepare('delete from meta_items where origem_item_id = ?').run(item.id)
+  desfazerBaixa(b, item.id)
   b.raw
     .prepare('update meta_items set status = ?, completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?')
     .run(statusReaberto(b, item.id, agora), feitoMin, item.id)
@@ -691,10 +709,12 @@ export async function depoisDoEstorno(b: Banco, card: { volta: number | null }, 
 }
 
 /** Para a confirmação de exclusão e o aviso da edição. `duracaoMin` nula = excluir. */
-export async function preverEstorno(b: Banco, sessaoId: string, duracaoMin: number | null, agora: string): Promise<{ efeito: EfeitoNoCard }> {
+export async function preverEstorno(b: Banco, sessaoId: string, duracaoMin: number | null, agora: string): Promise<{ efeito: EfeitoNoCard; revisoes: number }> {
   const s = b.raw.prepare('select started_at as ini from study_sessions where id = ?').get(sessaoId) as { ini: string } | undefined
   const p = s && planejarEstorno(b, sessaoId, duracaoMin === null ? null : { duracaoMin, iniciadaEm: s.ini }, agora)
-  return { efeito: !p?.reabre ? null : p.expira ? 'expira' : 'reabre' }
+  // 6.4: excluir o registro tira as revisões que ele marcou e ainda não foram feitas
+  const revisoes = duracaoMin === null ? revisoesDaSessao(b, sessaoId).length : 0
+  return { efeito: !p?.reabre ? null : p.expira ? 'expira' : 'reabre', revisoes }
 }
 
 export type DetalheBloco = {
@@ -707,6 +727,10 @@ export type DetalheBloco = {
   podeDesfazer: boolean
   /** AL = desempenho do formato da bateria: líquido no Certo ou Errado, acerto na múltipla escolha (6.21) */
   ultimaBateria: { em: string; N: number; AL: number; formato: 'ce' | 'me' } | null
+  /** 6.4: na revisão marcada, o dia do estudo que a criou */
+  marcadaEm: string | null
+  /** revisões ainda não feitas que os registros deste card marcaram */
+  revisoesPendentes: number
 }
 
 const VISTO = "status = 'concluido' and parcial = 0 and activity_type in ('teoria','mapeamento','lei_seca')"
@@ -731,8 +755,11 @@ export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): 
     ? (b.raw.prepare('select started_at as em, correct as c, wrong as e, blank as bl, formato as f from study_sessions where topic_id = ? and correct is not null order by started_at desc limit 1').get(item.topic_id) as { em: string; c: number; e: number; bl: number; f: 'ce' | 'me' } | undefined)
     : undefined
   const N = bat ? bat.c + bat.e + bat.bl : 0
+  const origem = item.revisao_marcada && item.origem_session_id ? (b.raw.prepare('select dia_estudo as dia from study_sessions where id = ?').get(item.origem_session_id) as { dia: string } | undefined) : undefined
   return {
     id: itemId,
+    marcadaEm: origem?.dia ?? null,
+    revisoesPendentes: sessoes.reduce((n, s) => n + revisoesDaSessao(b, s.id).length, 0),
     item: lerItemSemana(b, itemId)!,
     motivos: motivosDoBloco({ kind: item.kind, activityType: item.activity_type, incidencia: nivel, incidenciaOrigem: t?.u ? 'usuario' : 'dossie', visto, infracao: !!item.infracao, abre, continuacao: item.origem_item_id !== null }),
     incidencia: nivel ? { nivel, origem: t?.u ? 'usuario' : 'dossie', fonte: t?.u ? null : (t?.fonte ?? null) } : null,
@@ -748,6 +775,7 @@ export type AlteracaoItem = { duracaoMin?: number; topicoId?: string | null; tip
 /** Edita um card pendente. Mudar tópico ou tipo de um card agendado passa pela trava didática (6.5). */
 export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
   const item = exigirLinha(b, id)
+  recusarMarcada(b, id)
   if (item.status === 'concluido') throw new Error('Card concluído não pode ser editado: desfaça o registro antes.')
   if (alt.duracaoMin !== undefined && (!Number.isInteger(alt.duracaoMin) || alt.duracaoMin < 1 || alt.duracaoMin > 24 * 60)) throw new Error('A duração deve ser um número inteiro de minutos (1 a 1440).')
   if (item.kind === 'reinforcement' && (alt.tipo !== undefined || alt.topicoId !== undefined)) throw new Error('Reforço não muda de tópico nem de tipo: ele nasceu de uma bateria.')

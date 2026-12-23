@@ -6,6 +6,7 @@ import {
   validarCausas,
   diaDeEstudo,
   datasEntre,
+  type PedidoRevisoes,
   disponibilidadeDasDatas,
   inicioDaSemana,
   somarDias,
@@ -26,6 +27,7 @@ import { CONFIG_PADRAO, type Config } from './seed'
 import { pontosSql } from './formato'
 import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { fecharReforcos, retirarPedidos } from './motor'
+import { apagarRevisoesDaSessao, inserirRevisoes } from './revisoes'
 import { availability, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
 
 // ---------- configurações ----------
@@ -121,6 +123,8 @@ export type EntradaBateria = {
   formato?: Formato
   /** sem tipo, a bateria conta como Questões */
   tipo?: TipoSessao
+  /** 6.4: revisões a marcar junto */
+  revisoes?: PedidoRevisoes
 }
 
 /** Estudo lançado depois pode ter qualquer data passada, mas não futura (folga de 5 min para relógios diferentes). */
@@ -168,6 +172,7 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
       createdAt: agora
     })
     await inserirCausas(b, id, e.causas)
+    if (e.revisoes) await inserirRevisoes(b, { disciplinaId: e.disciplinaId, topicoId: e.topicoId ?? null, sessaoId: id, pedido: e.revisoes }, agora)
   })
   return { id, resultado }
 }
@@ -175,23 +180,26 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
 /** Tempo de estudo sem placar (ex.: bloco de Teoria no cronômetro). */
 export async function registrarTempo(
   b: Banco,
-  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao },
+  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes },
   agora: string
 ): Promise<{ id: string }> {
   validarDuracao(e.duracaoMin)
   if (e.duracaoMin === 0) throw new Error('Sessão sem tempo: nada a registrar.')
   validarNaoFuturo(e.iniciadaEm, agora)
   const id = uuidv7(Date.parse(agora))
-  await b.orm.insert(studySessions).values({
-    id,
-    source: e.source ?? 'cronometro',
-    disciplineId: e.disciplinaId,
-    topicId: e.topicoId ?? null,
-    tipo: e.tipo ?? null,
-    startedAt: e.iniciadaEm,
-    diaEstudo: diaDeEstudo(e.iniciadaEm),
-    durationMin: e.duracaoMin,
-    createdAt: agora
+  await b.transacao(async () => {
+    await b.orm.insert(studySessions).values({
+      id,
+      source: e.source ?? 'cronometro',
+      disciplineId: e.disciplinaId,
+      topicId: e.topicoId ?? null,
+      tipo: e.tipo ?? null,
+      startedAt: e.iniciadaEm,
+      diaEstudo: diaDeEstudo(e.iniciadaEm),
+      durationMin: e.duracaoMin,
+      createdAt: agora
+    })
+    if (e.revisoes) await inserirRevisoes(b, { disciplinaId: e.disciplinaId, topicoId: e.topicoId ?? null, sessaoId: id, pedido: e.revisoes }, agora)
   })
   return { id }
 }
@@ -210,7 +218,8 @@ export function desfazerMudancaDaSessao(b: Banco, sessionIds: string[]): void {
     if (!ultimo || !(JSON.parse(ultimo.s) as string[]).includes(sid)) continue
     b.raw.prepare('update disciplines set nivel_efetivo = ? where id = ?').run(ultimo.de, disc.d)
     b.raw.prepare('delete from level_changes where id = ?').run(ultimo.id)
-    b.raw.prepare("delete from meta_items where kind = 'activity' and status in ('pendente', 'nao_cumprido') and origem_session_id = ?").run(sid)
+    // 6.4: a revisão marcada não é o Mapeamento: fica
+    b.raw.prepare("delete from meta_items where kind = 'activity' and status in ('pendente', 'nao_cumprido') and origem_session_id = ? and revisao_marcada = 0").run(sid)
   }
 }
 
@@ -221,6 +230,7 @@ export async function excluirSessao(b: Banco, id: string, agora: string): Promis
     desfazerMudancaDaSessao(b, [id])
     card = estornarSessao(b, id, null, agora)
     const reforcos = retirarPedidos(b, id, agora)
+    apagarRevisoesDaSessao(b, id) // antes da sessão: depois a ligação vira nula
     await b.orm.delete(studySessions).where(eq(studySessions.id, id))
     fecharReforcos(b, reforcos, agora)
   })

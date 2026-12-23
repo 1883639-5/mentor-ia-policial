@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import {
   abrirBanco, aplicarSeed, avaliarModoAtraso, encaixarNoDia, encerrarCronograma, gerarAvaliacao, gerarMetaSemanal, inserirRevisoes, lerAvaliacao, lerItemSemana, lerSemana, migrar, registrarTempo,
-  revisoesDoAssunto, salvarConfig, salvarDisponibilidade, salvarNiveis, schema, type Banco, type Edital
+  adiarItem, concluirItem, desfazerRegistroBloco, detalheDoBloco, editarItem, editarSessao, excluirItem, excluirSessao, marcarRevisoes, moverItem, moverRevisao, preverEstorno, registrarBateria, registrarBloco, revisoesDaSessao,
+  revisoesDoAssunto, salvarConfig, salvarDisponibilidade, salvarNiveis, schema, type Banco, type Edital, type EntradaBateria
 } from '../src/index'
 
 let b: Banco
@@ -121,5 +122,160 @@ describe('as revisões ficam fora do cronograma', () => {
     expect([depois.desempenho.atividades, depois.desempenho.previstas, depois.desempenho.ignoradas, depois.desempenho.planoMin]).toEqual([antes.desempenho.atividades, antes.desempenho.previstas, antes.desempenho.ignoradas, antes.desempenho.planoMin])
     expect(depois.desempenho.minutos).toBe(45)
     expect(depois.eficiencia.linhas.find((l) => l.tipo === 'revisao')).toMatchObject({ reaisMin: 25, previstoMin: 0 })
+  })
+})
+
+const sessoes = () => b.raw.prepare('select id, duration_min as min, meta_item_id as item, topic_id as topico from study_sessions order by created_at, id').all() as { id: string; min: number; item: string | null; topico: string | null }[]
+const estado = (id: string) => b.raw.prepare('select status, concluido_min as feito, completed_at as em, baixa_por as baixa, parcial, scheduled_date as data from meta_items where id = ?').get(id) as { status: string; feito: number | null; em: string | null; baixa: string | null; parcial: number; data: string }
+const total = () => (b.raw.prepare('select count(*) as n from meta_items where revisao_marcada = 1').get() as { n: number }).n
+const bateria: EntradaBateria = { disciplinaId: 'portugues', certas: 8, erradas: 2, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 2 }, duracaoMin: 20 }
+const PEDIDO = { datas: ['2026-12-24', '2026-12-30', '2027-01-13', '2027-02-21'], minutos: 20 }
+
+describe('6.4 fazer uma revisão marcada', () => {
+  it('EX-113 registrar dá baixa na atrasada do mesmo assunto e o tempo conta uma vez; desfazer devolve as duas', async () => {
+    const [atrasada, de30] = await marcar(['2026-12-24', '2026-12-30'], { topicoId: 'port-1' })
+    const [outroAssunto] = await marcar(['2026-12-24'], { topicoId: 'port-2' })
+    const agora = em('2026-12-30')
+    await registrarBloco(b, { itemId: de30!, minutos: 15, terminou: true }, agora)
+    expect(estado(de30!)).toMatchObject({ status: 'concluido', feito: 15, baixa: null })
+    expect(estado(atrasada!)).toMatchObject({ status: 'concluido', feito: 0, baixa: de30, data: '2026-12-24' })
+    expect(estado(atrasada!).em).not.toBeNull()
+    expect(estado(outroAssunto!).status).toBe('pendente')
+    expect(sessoes().map((s) => [s.min, s.item])).toEqual([[15, de30]])
+    await desfazerRegistroBloco(b, de30!, agora)
+    for (const [id, data] of [[atrasada!, '2026-12-24'], [de30!, '2026-12-30']] as const) expect(estado(id)).toMatchObject({ status: 'pendente', feito: null, em: null, baixa: null, data })
+  })
+
+  it('revisão futura do mesmo assunto não leva baixa', async () => {
+    const [de24, de30] = await marcar(['2026-12-24', '2026-12-30'])
+    await registrarBloco(b, { itemId: de24!, minutos: 20, terminou: true }, em('2026-12-24'))
+    expect(estado(de30!).status).toBe('pendente')
+  })
+
+  it.each([5, 35])('qualquer registro conclui, sem sobra (%i min)', async (minutos) => {
+    const [id] = await marcar([HOJE])
+    const r = await registrarBloco(b, { itemId: id!, minutos, terminou: false, tipo: 'questoes', topicoId: 'port-3' }, em(HOJE))
+    expect(r).toMatchObject({ concluido: true, sobraId: null })
+    expect(estado(id!)).toMatchObject({ status: 'concluido', parcial: 0, feito: minutos })
+    expect(card(id!)).toMatchObject({ tipo: 'revisao', topico: null }) // o registro não muda o que a revisão é
+    expect(sessoes().map((s) => s.min)).toEqual([minutos])
+  })
+
+  it('concluir sem tempo dá a mesma baixa, e reabrir devolve', async () => {
+    const [atrasada, hoje] = await marcar(['2026-12-24', '2026-12-26'])
+    await concluirItem(b, hoje!, em('2026-12-26'))
+    expect(estado(atrasada!)).toMatchObject({ status: 'concluido', baixa: hoje })
+    await concluirItem(b, hoje!, em('2026-12-26'), false)
+    expect(estado(atrasada!)).toMatchObject({ status: 'pendente', baixa: null })
+  })
+
+  it('o registro de uma revisão marca a seguinte, e o detalhe conta de onde veio', async () => {
+    const { id: origem } = await estudar(HOJE)
+    const [id] = await marcar(['2026-12-24'], { sessaoId: origem })
+    expect(await detalheDoBloco(b, id!, em(HOJE))).toMatchObject({ marcadaEm: HOJE, revisoesPendentes: 0, item: { revisaoMarcada: true } })
+    await registrarBloco(b, { itemId: id!, minutos: 20, terminou: true, revisoes: { datas: ['2026-12-31'], minutos: 10 } }, em('2026-12-24'))
+    expect(await detalheDoBloco(b, id!, em('2026-12-24'))).toMatchObject({ revisoesPendentes: 1 })
+  })
+})
+
+describe('marcar junto do registro', () => {
+  it('os três registros marcam, ligadas à sessão e ao assunto estudado', async () => {
+    await gerarMetaSemanal(b, em(HOJE))
+    const t = await registrarTempo(b, { disciplinaId: 'portugues', topicoId: 'port-1', duracaoMin: 30, iniciadaEm: em(HOJE, 10), revisoes: { datas: ['2026-12-24'], minutos: 5 } }, em(HOJE, 11))
+    const q = await registrarBateria(b, { ...bateria, topicoId: 'port-2', revisoes: { datas: ['2026-12-24'], minutos: 10 } }, em(HOJE, 12))
+    const item = (b.raw.prepare("select id from meta_items where meta_id is not null and kind = 'activity' and discipline_id is not null and status = 'pendente' limit 1").get() as { id: string }).id
+    const bloco = await registrarBloco(b, { itemId: item, minutos: 20, terminou: true, revisoes: { datas: ['2026-12-31'], minutos: 15 } }, em(HOJE, 14))
+    expect([t.id, q.id, bloco.sessaoId].map((s) => revisoesDaSessao(b, s).length)).toEqual([1, 1, 1])
+    expect(revisoesDoAssunto(b, { disciplinaId: 'portugues', topicoId: 'port-1' })).toEqual(['2026-12-24'])
+    expect(revisoesDoAssunto(b, { disciplinaId: 'portugues', topicoId: 'port-2' })).toEqual(['2026-12-24'])
+  })
+
+  it('estudo e revisões juntos ou nada', async () => {
+    await gerarMetaSemanal(b, em(HOJE))
+    const item = (b.raw.prepare("select id from meta_items where meta_id is not null and kind = 'activity' and discipline_id is not null and status = 'pendente' limit 1").get() as { id: string }).id
+    const passado = { datas: ['2026-12-22'], minutos: 20 }
+    await expect(registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: em(HOJE, 10), revisoes: passado }, em(HOJE))).rejects.toThrow('Este dia já passou.')
+    await expect(registrarBateria(b, { ...bateria, revisoes: passado }, em(HOJE))).rejects.toThrow('Este dia já passou.')
+    await expect(registrarBloco(b, { itemId: item, minutos: 20, terminou: true, revisoes: passado }, em(HOJE))).rejects.toThrow('Este dia já passou.')
+    expect([sessoes().length, total(), estado(item).status]).toEqual([0, 0, 'pendente'])
+  })
+
+  it('o dia é o de São Paulo: depois da meia-noite UTC ainda vale o dia anterior', async () => {
+    await registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: em(HOJE, 10), revisoes: { datas: [HOJE], minutos: 20 } }, '2026-12-24T02:30:00.000Z')
+    expect(revisoesDoAssunto(b, { disciplinaId: 'portugues', topicoId: null })).toEqual([HOJE])
+  })
+
+  it('cronômetro: marca depois de gravar e o tópico escolhido vai para a sessão sem tópico', async () => {
+    const semTopico = (await estudar(HOJE)).id
+    expect(await marcarRevisoes(b, { sessaoId: semTopico, topicoId: 'port-1', pedido: { datas: ['2026-12-24', '2026-12-30'], minutos: 20 } }, em(HOJE))).toEqual({ marcadas: 2 })
+    expect(sessoes()[0]!.topico).toBe('port-1')
+    await marcarRevisoes(b, { sessaoId: semTopico, topicoId: 'port-2', pedido: { datas: ['2026-12-31'], minutos: 20 } }, em(HOJE))
+    expect(sessoes()[0]!.topico).toBe('port-1')
+    expect(revisoesDoAssunto(b, { disciplinaId: 'portugues', topicoId: 'port-1' })).toHaveLength(3)
+    await b.orm.insert(schema.topics).values({ id: 'cont-1', disciplineId: 'contabilidade', ordem: 1, titulo: 'Escrituração' })
+    const outra = (await estudar(HOJE)).id
+    await expect(marcarRevisoes(b, { sessaoId: outra, topicoId: 'cont-1', pedido: { datas: ['2026-12-24'], minutos: 20 } }, em(HOJE))).rejects.toThrow('O tópico precisa ser da mesma disciplina.')
+  })
+})
+
+describe('mover, excluir e desfazer', () => {
+  it('EX-116 excluir o registro tira as revisões ainda não feitas, e a feita fica', async () => {
+    const { id: origem } = await registrarTempo(b, { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: em(HOJE, 10), revisoes: PEDIDO }, em(HOJE))
+    const feita = (b.raw.prepare("select id from meta_items where revisao_marcada = 1 and scheduled_date = '2026-12-24'").get() as { id: string }).id
+    await registrarBloco(b, { itemId: feita, minutos: 20, terminou: true }, em('2026-12-24'))
+    expect(await preverEstorno(b, origem, 10, em('2026-12-24'))).toMatchObject({ revisoes: 0 })
+    expect(await preverEstorno(b, origem, null, em('2026-12-24'))).toMatchObject({ revisoes: 3 })
+    await excluirSessao(b, origem, em('2026-12-24'))
+    expect(total()).toBe(1)
+    expect(estado(feita).status).toBe('concluido')
+  })
+
+  it('excluir ou editar o registro de uma revisão: excluir reabre, editar não', async () => {
+    const [atrasada, id] = await marcar(['2026-12-24', '2026-12-26'])
+    const { sessaoId } = await registrarBloco(b, { itemId: id!, minutos: 25, terminou: true }, em('2026-12-26'))
+    expect(estado(atrasada!).status).toBe('concluido')
+    await editarSessao(b, sessaoId, { duracaoMin: 5 }, em('2026-12-26'))
+    expect(estado(id!)).toMatchObject({ status: 'concluido', feito: 5 })
+    await excluirSessao(b, sessaoId, em('2026-12-26'))
+    expect([estado(id!).status, estado(atrasada!).status]).toEqual(['pendente', 'pendente'])
+  })
+
+  it('editar a bateria não apaga as revisões, mesmo quando ela desfaz uma mudança de nível', async () => {
+    const { id } = await registrarBateria(b, { ...bateria, revisoes: PEDIDO }, em(HOJE))
+    b.raw.prepare("insert into level_changes (id, discipline_id, de, para, motivo, sessions_json, created_at) values ('l', 'portugues', 3, 2, 'x', ?, ?)").run(JSON.stringify([id]), em(HOJE))
+    await editarSessao(b, id, { duracaoMin: 25 }, em(HOJE))
+    expect(total()).toBe(4)
+  })
+
+  it('desfazer o registro de um bloco tira as revisões que ele marcou', async () => {
+    await gerarMetaSemanal(b, em(HOJE))
+    const item = (b.raw.prepare("select id from meta_items where meta_id is not null and kind = 'activity' and discipline_id is not null and status = 'pendente' limit 1").get() as { id: string }).id
+    await registrarBloco(b, { itemId: item, minutos: 20, terminou: true, revisoes: PEDIDO }, em(HOJE))
+    await desfazerRegistroBloco(b, item, em(HOJE))
+    expect(total()).toBe(0)
+  })
+
+  it('mover aceita depois do fim do cronograma e recusa ontem, além de um ano e dia já marcado', async () => {
+    await gerarMetaSemanal(b, em(HOJE))
+    const [id] = await marcar(['2026-12-24', '2026-12-30'])
+    await moverRevisao(b, id!, '2027-03-15', em(HOJE))
+    expect(card(id!)).toMatchObject({ data: '2027-03-15', meta: null })
+    expect(await moverItem(b, id!, HOJE, 0, em(HOJE))).toEqual({ ok: true })
+    expect(card(id!).data).toBe(HOJE)
+    await moverRevisao(b, id!, HOJE, em(HOJE))
+    await expect(moverRevisao(b, id!, '2026-12-22', em(HOJE))).rejects.toThrow('Este dia já passou.')
+    await expect(moverRevisao(b, id!, '2027-12-24', em(HOJE))).rejects.toThrow('Escolha até um ano à frente.')
+    await expect(moverRevisao(b, id!, '2026-12-30', em(HOJE))).rejects.toThrow('Este assunto já tem revisão neste dia.')
+    await expect(moverItem(b, id!, null, 0, em(HOJE))).rejects.toThrow('Revisão marcada não vai para a bandeja.')
+    await concluirItem(b, id!, em(HOJE))
+    await expect(moverRevisao(b, id!, '2026-12-27', em(HOJE))).rejects.toThrow('Só uma revisão pendente pode ser movida.')
+  })
+
+  it('a revisão marcada não se adia nem se edita, mas se exclui', async () => {
+    const [id] = await marcar(['2026-12-24'])
+    await expect(adiarItem(b, id!, em(HOJE))).rejects.toThrow('Revisão marcada não se edita: mova ou exclua.')
+    await expect(editarItem(b, id!, { duracaoMin: 10 }, em(HOJE))).rejects.toThrow('Revisão marcada não se edita: mova ou exclua.')
+    await excluirItem(b, id!, em(HOJE))
+    expect(total()).toBe(0)
   })
 })

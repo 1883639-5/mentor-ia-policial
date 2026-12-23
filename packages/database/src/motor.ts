@@ -44,6 +44,7 @@ import { lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from '
 import { alerts, metaItems, weeklyMetas, type ITEM_STATUS } from './schema'
 import { resumoArena } from './arena'
 import { planejamentoAtivo } from './plano'
+import { darBaixa, desfazerBaixa, ehMarcada, moverRevisao, recusarMarcada } from './revisoes'
 
 const ESTUDO = ['teoria', 'mapeamento', 'lei_seca']
 /** 95 → "1h35"; 40 → "40 min" */
@@ -574,6 +575,12 @@ export function contextoTrava(b: Banco): { prereqs: Record<string, string[]>; co
 export const valeNaTrava = (i: { status: StatusItem }): boolean => i.status !== 'adiado' && i.status !== 'nao_cumprido'
 
 export async function moverItem(b: Banco, id: string, data: string | null, ordem: number, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+  // 6.4: a revisão marcada vai para qualquer dia até um ano, sem trava didática nem cronograma
+  if (ehMarcada(b, id)) {
+    if (data === null) throw new Error('Revisão marcada não vai para a bandeja.')
+    await moverRevisao(b, id, data, agora)
+    return { ok: true }
+  }
   if ((b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
   const semana = await lerSemana(b, agora)
   const item = [...semana.itens, ...semana.bandeja].find((x) => x.id === id)
@@ -608,15 +615,19 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
 }
 
 export async function concluirItem(b: Banco, id: string, agora: string, concluido = true): Promise<void> {
+  const marcada = b.raw.prepare('select id, discipline_id, topic_id, status from meta_items where id = ? and revisao_marcada = 1').get(id) as { id: string; discipline_id: string | null; topic_id: string | null; status: string } | undefined
   await b.orm
     .update(metaItems)
     .set(concluido ? { status: 'concluido', completedAt: agora } : { status: statusReaberto(b, id, agora), completedAt: null })
     .where(and(eq(metaItems.id, id), inArray(metaItems.status, concluido ? ['pendente', 'adiado', 'nao_cumprido'] : ['concluido'])))
+  if (marcada && concluido && marcada.status === 'pendente') darBaixa(b, marcada, agora, agora)
+  if (marcada && !concluido) desfazerBaixa(b, id)
   await avaliarModoAtraso(b, agora)
 }
 
 /** Adiar devolve o item para a bandeja. Reforço não pode ser adiado. */
 export async function adiarItem(b: Banco, id: string, agora: string): Promise<void> {
+  recusarMarcada(b, id)
   const r = await b.orm.select({ kind: metaItems.kind, status: metaItems.status }).from(metaItems).where(eq(metaItems.id, id))
   if (r[0]?.kind === 'reinforcement') throw new Error('Reforço não pode ser adiado: ele tem prazo.')
   if (r[0]?.status === 'nao_cumprido') throw new Error('Card não cumprido fica no dia dele, como histórico.')
