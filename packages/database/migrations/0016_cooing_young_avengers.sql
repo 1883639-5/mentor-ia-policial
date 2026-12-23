@@ -1,0 +1,1 @@
+ALTER TABLE `planejamentos` ADD `blocos_json` text;

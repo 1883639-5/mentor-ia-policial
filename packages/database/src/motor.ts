@@ -404,6 +404,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
         conteudo: plano?.conteudo,
         modo: plano?.modo,
         ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}),
+        ...(plano && Object.keys(plano.blocos).length ? { pesosBlocos: plano.blocos } : {}),
         maxMateriasDia: plano?.maxMateriasDia ?? null,
         fixos
       },

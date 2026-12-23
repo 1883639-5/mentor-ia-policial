@@ -168,6 +168,7 @@ export const esquemas = {
       conteudo: z.enum(['mentor', 'livre']),
       disciplinas: z.array(z.string().min(1)).min(1).max(40),
       voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)).optional(),
+      blocos: z.record(z.string(), z.number().int().min(0).max(300)).optional(),
       blocoMin: z.number().int().min(60).max(180).nullable().optional(),
       maxMateriasDia: z.number().int().min(1).max(5).nullable().optional(),
       // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa

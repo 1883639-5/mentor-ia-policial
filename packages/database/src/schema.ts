@@ -434,6 +434,8 @@ export const planejamentos = sqliteTable('planejamentos', {
   disciplinasJson: text('disciplinas_json').notNull(),
   /** ajustes manuais da volta do ciclo: { disciplinaId: minutos } */
   voltaMinJson: text('volta_min_json'),
+  /** SPEC 6.16: blocos por matéria ajustados no Resumo do cronograma: { disciplinaId: blocos } */
+  blocosJson: text('blocos_json'),
   voltaAtual: integer('volta_atual').notNull().default(1),
   /** SPEC 6.20: duração do bloco (min); null = blocos de 60 como antes */
   blocoMin: integer('bloco_min'),

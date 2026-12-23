@@ -450,3 +450,32 @@ describe('Briefing: o cronograma no lugar da semana (etapa B, tarefa 11)', () =>
     expect(r.metaSemanaMin).toBe(1050)
   })
 })
+
+describe('blocos ajustados no Resumo (SPEC 6.16)', () => {
+  const plano = { modo: 'cronograma' as const, conteudo: 'livre' as const, dias: 14, blocoMin: 60, maxMateriasDia: null }
+  const duas = () => (edital as Edital).disciplinas.slice(0, 2).map((d) => d.id)
+  // 14 dias com 2 blocos de 1h (150 min menos 30 da Arena) = 28 blocos
+  const porMateria = (de: string, ate: string) =>
+    Object.fromEntries((b.raw.prepare("select discipline_id as d, count(*) as n from meta_items where kind = 'activity' and scheduled_date between ? and ? group by 1").all(de, ate) as { d: string; n: number }[]).map((x) => [x.d, x.n]))
+
+  it('a prévia e o que é criado seguem o ajuste', async () => {
+    const [x, y] = duas() as [string, string]
+    const e = { ...plano, disciplinas: [x, y], blocos: { [x]: 20, [y]: 8 } }
+    const p = await previaPlanejamento(b, e, em(DOM))
+    expect(Object.fromEntries(p.blocosPorDisciplina.map((d) => [d.id, d.blocos]))).toEqual(e.blocos)
+    expect(p.maxBlocosPorMateria).toBe(28)
+    expect((await criarPlanejamento(b, e, em(DOM))).blocos).toEqual(e.blocos)
+    expect(porMateria('2026-12-20', '2027-01-02')).toEqual(e.blocos)
+  })
+  it('o próximo cronograma mantém a proporção, em outra duração', async () => {
+    const [x, y] = duas() as [string, string]
+    await criarPlanejamento(b, { ...plano, disciplinas: [x, y], blocos: { [x]: 21, [y]: 7 } }, em(DOM))
+    await encerrarEComecar(b, 8, em('2027-01-03'))
+    expect(porMateria('2027-01-03', '2027-01-10')).toEqual({ [x]: 12, [y]: 4 })
+  })
+  it('recusa matéria fora do plano, número quebrado, negativo e tudo zero', async () => {
+    const [x, y] = duas() as [string, string]
+    for (const blocos of [{ outra: 3 }, { [x]: 1.5 }, { [x]: -1, [y]: 3 }, { [x]: 0, [y]: 0 }])
+      await expect(previaPlanejamento(b, { ...plano, disciplinas: [x, y], blocos }, em(DOM))).rejects.toThrow('Ajuste dos blocos inválido')
+  })
+})
