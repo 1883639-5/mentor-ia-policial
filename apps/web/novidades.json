@@ -1,7 +1,7 @@
 [
   {
     "versao": "1.1.1",
-    "data": null,
+    "data": "2026-12-22",
     "itens": [
       { "tipo": "melhoria", "texto": "O Inspetor Coruja agora comenta a bateria também quando ela não gera reforço." },
       { "tipo": "melhoria", "texto": "Os PDFs exportados saem com a marca atual do app." }
