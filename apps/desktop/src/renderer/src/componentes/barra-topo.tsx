@@ -38,10 +38,11 @@ function TempoDoBloco() {
   const { crono, navegar } = useEstado()
   const { leitura } = useLeituraDoCrono(crono)
   const correndo = leitura.situacao === 'estudando' || leitura.situacao === 'descansando'
+  const descansa = leitura.situacao === 'descansando' || leitura.situacao === 'esperando'
   const Icone = correndo ? Pause : Play
   return (
-    <button type="button" aria-label="Tempo do bloco: abrir o cronômetro" title="Abrir o cronômetro (Ctrl 2)" onClick={() => navegar('foco')} className="num flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded border-0 bg-sf2 px-3 text-base font-semibold text-tx transition-colors hover:bg-hv toque:h-11 celular:gap-2 celular:px-2.5">
-      <Icone size={14} fill="currentColor" className={correndo ? 'text-gold-tx' : 'text-mu'} aria-hidden />
+    <button type="button" aria-label={descansa ? 'Tempo do bloco: abrir o cronômetro (descanso)' : 'Tempo do bloco: abrir o cronômetro'} title="Abrir o cronômetro (Ctrl 2)" onClick={() => navegar('foco')} className="num flex h-10 shrink-0 cursor-pointer items-center gap-2.5 rounded border-0 bg-sf2 px-3 text-base font-semibold text-tx transition-colors hover:bg-hv toque:h-11 celular:gap-2 celular:px-2.5">
+      <Icone size={14} fill="currentColor" className={correndo && !descansa ? 'text-gold-tx' : 'text-mu'} aria-hidden />
       <span aria-hidden>{relogio(leitura.mostradorSeg)}</span>
     </button>
   )

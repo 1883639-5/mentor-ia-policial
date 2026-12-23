@@ -41,6 +41,18 @@ export function SinalDeFim() {
   const { leitura, agora } = useLeituraDoCrono(crono)
   const antes = useRef<typeof leitura.situacao | null>(null)
 
+  // depois de recarregar, ou com o áudio suspenso pelo aparelho, qualquer toque ou tecla o devolve
+  const esperaSom = prefCrono.som && (crono.correndoDesde !== null || crono.descansoDesde !== null)
+  useEffect(() => {
+    if (!esperaSom) return
+    window.addEventListener('pointerdown', prepararSom)
+    window.addEventListener('keydown', prepararSom)
+    return () => {
+      window.removeEventListener('pointerdown', prepararSom)
+      window.removeEventListener('keydown', prepararSom)
+    }
+  }, [esperaSom])
+
   useEffect(() => {
     const sinal = sinalDeFim(antes.current, leitura, agora)
     antes.current = leitura.situacao

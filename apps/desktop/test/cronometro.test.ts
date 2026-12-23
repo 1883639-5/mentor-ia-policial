@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import type { Cronometro } from '../src/renderer/src/estado'
@@ -167,5 +167,26 @@ describe('6.30 sinal de fim', () => {
     expect(sinalDeFim(null, l('encerrado', agora), agora)).toBeNull()
     expect(sinalDeFim('encerrado', l('encerrado', agora), agora)).toBeNull()
     expect(sinalDeFim('estudando', l('pausado', null), agora)).toBeNull()
+  })
+})
+
+describe('6.30 achados da revisão', () => {
+  const MIN = 60_000
+  const pomodoro = acionar(novoBloco({ disciplinaId: 'a', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, { ...PREFERENCIAS_PADRAO, modo: 'pomodoro' }), 0)
+
+  it('Pausar no instante em que o estudo acaba não começa outro estudo', () => {
+    const c = acionarVisto(pomodoro, 'estudando', 25 * MIN + 100)
+    expect(lerCronometro(c, 26 * MIN)).toMatchObject({ situacao: 'descansando', rodada: 1 })
+  })
+  it('o botão visto como Voltar ao estudo continua voltando', () => {
+    expect(lerCronometro(acionarVisto(pomodoro, 'descansando', 27 * MIN), 28 * MIN)).toMatchObject({ situacao: 'estudando', rodada: 2 })
+  })
+  it('concluir no descanso para o relógio, e Continuar abre uma etapa inteira', () => {
+    const c = pararParaRegistrar(pomodoro, 27 * MIN)
+    expect(lerCronometro(c, 60 * MIN)).toMatchObject({ situacao: 'pausado', estudadoMs: 25 * MIN })
+    expect(lerCronometro(acionar(c, 60 * MIN), 60 * MIN)).toMatchObject({ situacao: 'estudando', mostradorSeg: 1500 })
+  })
+  it('concluir no meio do estudo só pausa', () => {
+    expect(pararParaRegistrar(pomodoro, 10 * MIN)).toMatchObject({ acumuladoMs: 10 * MIN, etapaMs: 10 * MIN, correndoDesde: null })
   })
 })

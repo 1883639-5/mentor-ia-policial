@@ -1,8 +1,7 @@
-import { acionar, pausarEstudo } from '@pf/core-engine'
 import { AnimatePresence, motion } from 'motion/react'
 import { Pause, Play } from 'lucide-react'
 import { avisoDoCronometroVisivel } from '../aviso-cronometro'
-import { legendaDoCronometro, ROTULO_DO_BOTAO } from '../cronometro'
+import { acionarVisto, legendaDoCronometro, ROTULO_DO_BOTAO } from '../cronometro'
 import { useEstado, type Cronometro } from '../estado'
 import { relogio } from '../formato'
 import { useFormato } from '../formato-tela'
@@ -19,11 +18,11 @@ function titulo(crono: Cronometro, situacao: string): string {
 
 /** Canto inferior direito, em qualquer tela menos o Foco, enquanto há estudo, descanso ou um fim à espera. */
 export function CartaoCronometro() {
-  const { crono, setCrono, tela, navegar, disciplinas } = useEstado()
+  const { crono, setCrono, preBateria, tela, navegar, disciplinas } = useEstado()
   const { leitura } = useLeituraDoCrono(crono)
   const { situacao } = leitura
   // no celular o cartão cobriria a tela, e o tempo já está no alto
-  const visivel = useFormato() !== 'celular' && avisoDoCronometroVisivel(situacao, tela)
+  const visivel = useFormato() !== 'celular' && avisoDoCronometroVisivel(situacao, tela, preBateria?.source === 'cronometro')
   const nome = disciplinas.find((d) => d.id === crono.disciplinaId)?.nome ?? 'Estudo'
   const descansa = situacao === 'descansando' || situacao === 'esperando'
   const legenda = legendaDoCronometro(crono, leitura)
@@ -31,7 +30,7 @@ export function CartaoCronometro() {
   const principal = () => {
     const t = Date.now()
     prepararSom()
-    setCrono((c) => (situacao === 'estudando' ? pausarEstudo(c, t) : acionar(c, t)))
+    setCrono((c) => acionarVisto(c, situacao, t))
   }
 
   return (

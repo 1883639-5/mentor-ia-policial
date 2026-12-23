@@ -1,7 +1,7 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { acionar, diaDeEstudo, NOMES_LINHA, lerCronometro, pausarEstudo, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { diaDeEstudo, NOMES_LINHA, lerCronometro, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
@@ -12,7 +12,7 @@ import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
-import { comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, novoBloco, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
+import { acionarVisto, comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, novoBloco, pararParaRegistrar, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horaSP, horas } from '../formato'
@@ -42,9 +42,15 @@ export function Foco() {
 
   useEffect(() => {
     if (!correndo) return
-    setAgora(Date.now())
-    const t = setInterval(() => setAgora(Date.now()), 250)
-    return () => clearInterval(t)
+    const reler = (): void => setAgora(Date.now())
+    reler()
+    const t = setInterval(reler, 250)
+    // ao voltar para a aba, sem esperar o próximo passo
+    document.addEventListener('visibilitychange', reler)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', reler)
+    }
   }, [correndo])
 
   useEffect(() => {
@@ -66,7 +72,7 @@ export function Foco() {
     setAgora(t)
     setCrono((c) => f(c, t))
   }
-  const iniciarOuPausar = () => mudarCrono(acionar)
+  const iniciarOuPausar = () => mudarCrono((c, t) => acionarVisto(c, situacao, t))
 
   const escolher = (mudanca: Partial<PreferenciasCronometro>) => {
     setPrefCrono(mudanca)
@@ -82,7 +88,7 @@ export function Foco() {
     if (para === 'bateria') {
       const reforco = crono.tipo === 'reforco' ? daMateria.find((r) => r.itemId === crono.reforcoId) : undefined
       setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
-      setCrono((c) => pausarEstudo(c, Date.now()))
+      setCrono((c) => pararParaRegistrar(c, Date.now()))
       navegar('bateria')
       return
     }

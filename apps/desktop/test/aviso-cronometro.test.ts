@@ -10,4 +10,8 @@ describe('aviso do cronômetro', () => {
   it('não aparece no Foco, onde o relógio já está na tela', () => {
     expect(situacoes.filter((s) => avisoDoCronometroVisivel(s, 'foco'))).toEqual([])
   })
+  it('não fica por cima do registro da bateria que veio do cronômetro', () => {
+    expect(avisoDoCronometroVisivel('encerrado', 'bateria', true)).toBe(false)
+    expect(avisoDoCronometroVisivel('estudando', 'bateria', false)).toBe(true)
+  })
 })

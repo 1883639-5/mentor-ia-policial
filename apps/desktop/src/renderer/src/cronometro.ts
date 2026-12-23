@@ -1,5 +1,5 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { acionar, lerCronometro, pausarEstudo, TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
 import { horas, relogio } from './formato'
 import type { Cronometro } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
@@ -161,6 +161,19 @@ export function legendaDoCronometro(c: Cronometro, l: LeituraCronometro): { fort
 export function teclaDaTelaCheia(code: string, situacao: SituacaoCronometro): 'acionar' | 'sair' | null {
   if (code === 'Escape' || code === 'KeyF') return 'sair'
   return code === 'Space' && situacao !== 'encerrado' ? 'acionar' : null
+}
+
+/**
+ * O botão principal faz o que estava escrito nele quando a pessoa tocou: a tela pode estar um passo atrás do relógio,
+ * e um "Pausar" dado no instante em que o estudo acaba não pode começar outro estudo.
+ */
+export const acionarVisto = (c: Cronometro, visto: SituacaoCronometro, agora: number): Cronometro => (visto === 'estudando' ? pausarEstudo(c, agora) : acionar(c, agora))
+
+/** Concluir para ir à bateria: nada continua correndo. Um descanso acaba ali, e "Continuar" abre uma etapa inteira. */
+export function pararParaRegistrar(c: Cronometro, agora: number): Cronometro {
+  const parado = pausarEstudo(c, agora)
+  const { situacao } = lerCronometro(parado, agora)
+  return situacao === 'descansando' || situacao === 'esperando' ? { ...parado, descansoDesde: null, etapaMs: 0 } : parado
 }
 
 /** Cobre o atraso de até um minuto que o navegador impõe a uma aba escondida. */

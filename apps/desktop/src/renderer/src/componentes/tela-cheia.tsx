@@ -98,12 +98,16 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
   useEffect(() => {
     const tecla = (e: KeyboardEvent): void => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      // com a paleta (ou outra janela) por cima, ou num campo, a tecla não é do cronômetro
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName) || document.querySelectorAll('[role="dialog"]').length > 1) return
       // num botão focado, o Espaço é dele
       if (e.code === 'Space' && (e.target as HTMLElement).tagName === 'BUTTON') return
       const o = teclaDaTelaCheia(e.code, situacao)
       if (e.code === 'Space') e.preventDefault()
+      // tecla segurada não abre e fecha, nem pausa e continua
+      if (e.repeat) return
       if (o === 'sair') sair.current()
-      else if (o === 'acionar' && !e.repeat) onAcionar()
+      else if (o === 'acionar') onAcionar()
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
