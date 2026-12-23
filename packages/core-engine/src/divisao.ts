@@ -26,7 +26,7 @@ export type Partes = { valores: Record<string, number>; ajustadas: string[] }
 export type ItemDivisao = { id: string; s: number }
 
 /** Divide `total` por s(d) sem deixar ninguém abaixo do `minimo` nem acima do `maximo`: quem passa fica preso no limite. */
-function dividirComLimites(total: number, itens: ItemDivisao[], minimo: number, maximo: number): Record<string, number> {
+export function dividirComLimites(total: number, itens: ItemDivisao[], minimo: number, maximo: number): Record<string, number> {
   const fixos: Record<string, number> = {}
   let livres = itens
   let resto = total

@@ -1,6 +1,6 @@
 // SPEC 6.4 — Geração da Meta Semanal.
 import { agruparPorMateria } from './cronograma'
-import { repartir } from './divisao'
+import { dividirComLimites, repartir } from './divisao'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDeEstudo, somarDias, FUSO } from './tempo'
@@ -112,12 +112,15 @@ export function distribuirBlocos(n: number, disciplinas: DisciplinaMeta[], p: Pa
   return r
 }
 
-/** Passo 4: pelo ajuste da pessoa (6.16), como proporção; sem ele, por s(d). */
-export function blocosPorMateria(n: number, disciplinas: DisciplinaMeta[], pesos: Record<string, number> | undefined, p: Parametros = PARAMETROS_PADRAO): Record<string, number> {
+/** Passo 4: pelo ajuste da pessoa (6.16), como proporção; sem ele, por s(d). Com `maximo`, quem passa para nele e o resto vai para as outras. */
+export function blocosPorMateria(n: number, disciplinas: DisciplinaMeta[], pesos: Record<string, number> | undefined, p: Parametros = PARAMETROS_PADRAO, maximo = Infinity): Record<string, number> {
   const v = disciplinas.map((d) => pesos?.[d.id] ?? 0)
-  if (!v.some((x) => x > 0)) return distribuirBlocos(n, disciplinas, p)
-  const partes = repartir(Math.max(0, n), v)
-  return Object.fromEntries(disciplinas.map((d, i) => [d.id, partes[i]!]))
+  const ajustado = v.some((x) => x > 0)
+  const partes = ajustado ? repartir(Math.max(0, n), v) : null
+  const r = partes ? Object.fromEntries(disciplinas.map((d, i) => [d.id, partes[i]!])) : distribuirBlocos(n, disciplinas, p)
+  if (!Object.values(r).some((x) => x > maximo)) return r
+  const itens = disciplinas.map((d, i) => ({ id: d.id, s: ajustado ? v[i]! : d.w * fator(p, d.nivel) }))
+  return dividirComLimites(Math.min(n, maximo * itens.length), itens, 0, maximo)
 }
 
 type Bloco = { disciplinaId: string; activityType: TipoAtividade | null; topicoId: string | null }

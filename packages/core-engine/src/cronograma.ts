@@ -90,7 +90,14 @@ export function blocosDoPeriodo(
   })
   const total = porDia.reduce((a, x) => a + x, 0)
   const maximo = porDia.reduce((a, x) => a + Math.min(2, x), 0)
-  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p) }
+  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p, maximo) }
+}
+
+/** 6.16: do que o Resumo mostra, os blocos que o cronograma não consegue pôr em nenhum dia (limites do dia). */
+export function blocosSemDia(e: EntradaCronograma, p: Parametros = PARAMETROS_PADRAO): Record<string, number> {
+  const { porDisciplina } = blocosDoPeriodo({ ...e, inicio: e.inicio > e.aPartirDe ? e.inicio : e.aPartirDe }, p)
+  const postos = blocosPostos(gerarCronograma(e, p).itens)
+  return Object.fromEntries(Object.entries(porDisciplina).flatMap(([d, n]) => (n > (postos.get(d) ?? 0) ? [[d, n - (postos.get(d) ?? 0)]] : [])))
 }
 
 /** Blocos de cada matéria que ganharam um dia. */

@@ -1,6 +1,6 @@
 // SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
 import { describe, expect, it } from 'vitest'
-import { agruparPorMateria, blocosDoPeriodo, diaDoReforco, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
+import { agruparPorMateria, blocosDoPeriodo, blocosSemDia, diaDoReforco, gerarCronograma, gerarMeta, reordenarDia, trechoDe, trechosDoCronograma, type EntradaCronograma, type EntradaMeta, type ItemMeta, type TopicoMeta } from '../src/index'
 
 type Card = { id: string; disciplinaId: string | null; kind: 'activity' | 'reinforcement' | 'deepening' }
 /** "A1 rB ·" → cards: a letra é a matéria, r = reforço, · = aprofundamento */
@@ -213,6 +213,29 @@ describe('6.16 blocos de cada matéria no período (gerarCronograma)', () => {
     const disciplinas = sete.map((d, i) => ({ ...d, w: [0.3, 0.2, 0.12, 0.12, 0.1, 0.08, 0.08][i]! }))
     const c = contar(gerarCronograma(cron({ ...vinte, disciplinas })).itens)
     expect(c).toEqual(blocosDoPeriodo({ ...vinte, disciplinas }).porDisciplina)
+  })
+  // 7 dias, 5 blocos de 1h por dia: 35 blocos, e uma matéria vai até 14
+  const semana = { ...vinte, fim: '2026-12-28', disponibilidade: Array(7).fill(315) as number[], blocoMin: 60, maxMateriasDia: undefined }
+  const quatro = (pesos: number[]) => pesos.map((w, i) => ({ id: 'abcd'[i]!, w, nivel: 3 }))
+
+  it('o Resumo não passa de 2 blocos por dia: o que sobra vai para as outras', () => {
+    const disciplinas = quatro([0.45, 0.2, 0.2, 0.15])
+    const r = blocosDoPeriodo({ ...semana, disciplinas })
+    expect(r).toEqual({ total: 35, maximo: 14, porDisciplina: { a: 14, b: 8, c: 7, d: 6 } })
+  })
+  it('o que mesmo assim não ganha dia é contado: mostrado menos criado', () => {
+    const e = cron({ ...semana, disciplinas: quatro([0.45, 0.2, 0.2, 0.15]) })
+    const criado = contar(gerarCronograma(e).itens)
+    expect(criado).toEqual({ a: 11, b: 8, c: 7, d: 6 })
+    expect(blocosSemDia(e)).toEqual({ a: 3 })
+    expect(blocosSemDia(cron({ ...vinte, pesosBlocos: pedido }))).toEqual({})
+  })
+  it('um ajuste guardado também respeita o máximo do novo período', () => {
+    expect(blocosDoPeriodo({ ...semana, disciplinas: quatro([0.25, 0.25, 0.25, 0.25]), pesosBlocos: { a: 20, b: 5, c: 5, d: 5 } }).porDisciplina).toEqual({ a: 14, b: 7, c: 7, d: 7 })
+  })
+  it('tempo demais para as matérias: cada uma para no máximo, e o resto fica de fora', () => {
+    const disciplinas = quatro([0.9, 0.1])
+    expect(blocosDoPeriodo({ ...semana, disciplinas })).toEqual({ total: 35, maximo: 14, porDisciplina: { a: 14, b: 14 } })
   })
   it('o ajuste vale como proporção em outra duração', () => {
     const r = blocosDoPeriodo({ ...vinte, fim: '2026-12-28', pesosBlocos: pedido })

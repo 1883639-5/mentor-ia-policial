@@ -5,7 +5,7 @@
     "itens": [
       { "tipo": "novidade", "texto": "No Novo planejamento, veja quanto cada matéria ocupa e ajuste em %, sessões ou horas, sem fazer conta." },
       { "tipo": "novidade", "texto": "No modo Cronograma, agora dá para mudar quantos blocos cada matéria recebe." },
-      { "tipo": "correcao", "texto": "O cronograma criado passa a bater com o Resumo também nos períodos de mais de 7 dias." }
+      { "tipo": "correcao", "texto": "O cronograma criado passa a bater com o Resumo também nos períodos de mais de 7 dias, e o Resumo avisa quando algum bloco não cabe nos dias." }
     ]
   },
   {

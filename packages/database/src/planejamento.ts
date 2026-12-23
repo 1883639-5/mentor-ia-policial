@@ -4,6 +4,8 @@ import {
   blocosDoFluxo,
   duracoesDoBloco,
   blocosDoPeriodo,
+  blocosSemDia,
+  MENTORES,
   DIAS_CRONOGRAMA,
   DURACOES_BLOCO,
   calcularVolta,
@@ -228,6 +230,10 @@ export type PreviaPlanejamento = {
   blocosPorDisciplina: { id: string; nome: string; s: number; blocos: number }[]
   /** Cronograma: até onde o ajuste de uma matéria vai (2 blocos por dia); 0 no Ciclo */
   maxBlocosPorMateria: number
+  /** Cronograma: blocos mostrados que não ganham dia, pelos limites de matérias por dia e de 2 por matéria */
+  semDia: { id: string; nome: string; blocos: number }[]
+  /** Cronograma: blocos do tempo livre que nenhuma matéria pode receber (todas no máximo) */
+  blocosSemMateria: number
   /** cards pendentes do Mentor que saem ao criar */
   cardsQueSaem: number
   reforcosQueFicam: number
@@ -258,18 +264,45 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
       volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)) })),
       primeirasSessoes: v.sessoes.slice(0, 6).map((s) => ({ disciplina: nomes.get(s.disciplinaId) ?? s.disciplinaId, topico: s.topicoId ? (titulos.get(s.topicoId) ?? null) : null, tipo: s.activityType, minutos: s.previstoMin })),
       blocosPorDisciplina: [],
-      maxBlocosPorMateria: 0
+      maxBlocosPorMateria: 0,
+      semDia: [],
+      blocosSemMateria: 0
     }
   }
-  const periodo = blocosDoPeriodo(
-    { disponibilidade: await lerDisponibilidade(b), inicio: hoje, fim, disciplinas: ds, ...(e.blocoMin ? { blocoMin: e.blocoMin } : {}), ...(e.blocos ? { pesosBlocos: e.blocos } : {}) },
-    p
-  )
+  // o mesmo ensaio da criação, sem gravar: reforços ficam de fora, porque o Resumo não os conta
+  const cfg = await lerConfig(b)
+  const ensaio = {
+    inicio: hoje,
+    fim,
+    aPartirDe: hoje,
+    inicioUso: cfg.inicioUso || hoje,
+    disponibilidade: await lerDisponibilidade(b),
+    disciplinas: ds,
+    reforcos: [],
+    topicos: await topicosParaMeta(b, p),
+    extraSemanal: MENTORES[cfg.nivelMentor].extraMin,
+    extraUsado: [],
+    conteudo: e.conteudo,
+    modo: e.modo,
+    ...(e.blocoMin ? { blocoMin: e.blocoMin } : {}),
+    ...(e.blocos ? { pesosBlocos: e.blocos } : {}),
+    maxMateriasDia: e.maxMateriasDia ?? null
+  }
+  const periodo = blocosDoPeriodo(ensaio, p)
+  const semDia = blocosSemDia(ensaio, p)
   // por prioridade, não por blocos: a linha não muda de lugar enquanto a pessoa ajusta
   const blocosPorDisciplina = ds
     .map((d) => ({ id: d.id, nome: d.nome, s: prioridadeDisciplina(d, p), blocos: periodo.porDisciplina[d.id] ?? 0 }))
     .sort((x, y) => y.s - x.s || x.id.localeCompare(y.id))
-  return { ...base, volta: [], primeirasSessoes: [], blocosPorDisciplina, maxBlocosPorMateria: periodo.maximo }
+  return {
+    ...base,
+    volta: [],
+    primeirasSessoes: [],
+    blocosPorDisciplina,
+    maxBlocosPorMateria: periodo.maximo,
+    semDia: blocosPorDisciplina.flatMap((d) => (semDia[d.id] ? [{ id: d.id, nome: d.nome, blocos: semDia[d.id]! }] : [])),
+    blocosSemMateria: periodo.total - blocosPorDisciplina.reduce((a, d) => a + d.blocos, 0)
+  }
 }
 
 /** Grava as sessões que faltam da volta atual (6.17). Devolve quantas criou. */

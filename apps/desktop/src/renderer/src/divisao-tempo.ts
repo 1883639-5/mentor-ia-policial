@@ -31,7 +31,7 @@ export function percentuais(c: Conta, p: Partes): Record<string, number> {
 
 /** No Ciclo em % e sempre no Cronograma o total não muda: para um ganhar, as outras cedem. */
 const totalFixo = (c: Conta, u: Unidade) => c.modo === 'cronograma' || u === 'pct'
-const minimoDe = (c: Conta, p: Partes): 0 | 1 => (c.modo === 'ciclo' || c.linhas.every((l) => valor(p, l.id) >= 1) ? 1 : 0)
+const minimoDe = (c: Conta, p: Partes): 0 | 1 => (c.modo === 'ciclo' || total(c, p) >= c.linhas.length ? 1 : 0)
 /** O máximo por matéria só vale quando o total cabe nele. */
 const maximoDe = (c: Conta, p: Partes) => (c.maximo !== undefined && total(c, p) <= c.maximo * c.linhas.length ? c.maximo : undefined)
 
@@ -45,7 +45,8 @@ function aplicar(c: Conta, p: Partes, id: string, u: Unidade, passos: number): P
     const n = Math.max(1, Math.min(MAXIMO_PASSOS, passos))
     novo = { valores: { ...p.valores, [id]: n }, ajustadas: [...p.ajustadas.filter((x) => x !== id), id] }
   }
-  return novo.valores[id] === valor(p, id) ? p : novo
+  // só muda no sentido pedido: o mínimo não faz um − aumentar
+  return Math.sign(novo.valores[id]! - valor(p, id)) === Math.sign(passos - valor(p, id)) && novo.valores[id] !== valor(p, id) ? novo : p
 }
 
 const numero = (t: string) => Number(t.replace(',', '.'))

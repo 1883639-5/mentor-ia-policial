@@ -72,6 +72,19 @@ describe('editar o tempo das matérias', () => {
     expect(r.valores.port).toBe(1)
     expect(total(r)).toBe(4)
   })
+  // 14 blocos e 7 matérias: a prévia deixa duas com 0, mas há blocos para todas
+  const comZero = [6, 4, 2, 1, 1, 0, 0]
+  const quatorze = conta('cronograma', B, { maximo: 14 })
+  it('uma matéria com 0 não derruba o mínimo das outras quando há blocos para todas', () => {
+    const r = mudar(quatorze, de(comZero), 'inf', 'pct', '99')
+    expect(r.partes.valores).toEqual(de([8, 1, 1, 1, 1, 1, 1]).valores)
+    expect(r.aviso).toBe('O máximo aqui é 58%: cada uma das outras matérias fica com pelo menos 1 bloco.')
+  })
+  it('− numa matéria com 0 não a faz subir', () => {
+    const p = de(comZero)
+    expect(andar(quatorze, p, 'const', 'blocos', -1)).toBe(p)
+    expect(pode(quatorze, p, 'const', 'blocos')).toEqual({ descer: false, subir: true })
+  })
   it('a unidade guardada só vale se existe no modo', () => {
     expect(unidadeSalva('cronograma', 'horas')).toBe('pct')
     expect(unidadeSalva('ciclo', 'horas')).toBe('horas')

@@ -124,7 +124,7 @@ Escolha em **Editar em** como prefere ajustar: **%**, **Sessões** ou **Horas** 
 - O tempo anda em meias horas e o modo Por dia em blocos inteiros. Se o valor digitado não couber, o app mostra no que ele virou.
 - **Recalcular** desfaz os ajustes.
 
-No modo Por dia, uma matéria vai até 2 blocos por dia, e o ajuste continua valendo, na mesma proporção, para os próximos cronogramas, até você criar outro planejamento. Um reforço com prazo pode tirar um bloco do que foi mostrado.
+No modo Por dia, uma matéria vai até 2 blocos por dia, e o ajuste continua valendo, na mesma proporção, para os próximos cronogramas, até você criar outro planejamento. Um reforço com prazo pode tirar um bloco do que foi mostrado. Se os limites do dia não deixarem encaixar tudo, o Resumo diz quantos blocos não cabem, e de quais matérias.
 
 > Criar um planejamento novo tira os cards pendentes do plano anterior. O que você já registrou, os reforços e as continuações ficam.`,
     veja: ['como-monta', 'blocos', 'mentor-ou-livre', 'calendario']

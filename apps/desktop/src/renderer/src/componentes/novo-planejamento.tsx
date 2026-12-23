@@ -167,6 +167,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
       ? { modo, blocoMin, linhas: previa.volta.map((v) => ({ id: v.id, nome: v.nome, s: v.s })) }
       : { modo, blocoMin, maximo: previa.maxBlocosPorMateria, linhas: previa.blocosPorDisciplina.map((b) => ({ id: b.id, nome: b.nome, s: b.s })) }
   const daPrevia: Partes | null = !conta ? null : { valores: Object.fromEntries(modo === 'ciclo' ? previa!.volta.map((v) => [v.id, v.minutos / 30]) : previa!.blocosPorDisciplina.map((b) => [b.id, b.blocos])), ajustadas: [] }
+  const foraDosDias = previa?.semDia.reduce((a, d) => a + d.blocos, 0) ?? 0
   const sugerir = () => {
     const top = sugerirDisciplinas(lido.disciplinas.map((d) => ({ id: d.id, w: d.w, nivel: d.nivel })), quantas)
     setEscolhidas(new Set(top.map((d) => d.id)))
@@ -318,6 +319,18 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                   Blocos de {duracaoCurta(blocoMin)} nos {dias} dias, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade, sem a Arena):
                 </p>
                 <DivisaoTempo key="cronograma" conta={conta} partes={partes ?? daPrevia!} onMudar={guardar} onRecalcular={() => guardar(null)} />
+                <div role="status" className="flex flex-col gap-1 text-[13px] leading-normal font-medium text-gold-tx empty:hidden">
+                  {foraDosDias > 0 && (
+                    <p className="num m-0">
+                      {foraDosDias} {foraDosDias === 1 ? 'bloco não cabe' : 'blocos não cabem'} nos dias, com {limite ? `até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia e ` : ''}no máximo 2 blocos de cada: {previa!.semDia.map((d) => `${d.nome} ${d.blocos}`).join(', ')}.
+                    </p>
+                  )}
+                  {previa!.blocosSemMateria > 0 && (
+                    <p className="num m-0">
+                      Cada matéria vai até 2 blocos por dia: {previa!.blocosSemMateria} {previa!.blocosSemMateria === 1 ? 'bloco do seu tempo livre fica' : 'blocos do seu tempo livre ficam'} sem matéria.
+                    </p>
+                  )}
+                </div>
               </>
             )}
             {previa && (

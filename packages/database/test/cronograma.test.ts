@@ -473,6 +473,18 @@ describe('blocos ajustados no Resumo (SPEC 6.16)', () => {
     await encerrarEComecar(b, 8, em('2027-01-03'))
     expect(porMateria('2027-01-03', '2027-01-10')).toEqual({ [x]: 12, [y]: 4 })
   })
+  it('o Resumo conta o que não ganha dia e o que fica sem matéria', async () => {
+    const [x, y] = duas() as [string, string]
+    // 5 blocos de 1h por dia: 35, mas duas matérias vão só até 14 cada; e com 1 matéria por dia, 2 blocos por dia
+    await salvarDisponibilidade(b, [330, 330, 330, 330, 330, 330, 330])
+    const e = { ...plano, dias: 7, maxMateriasDia: 1, disciplinas: [x, y] }
+    const p = await previaPlanejamento(b, e, em(DOM))
+    await criarPlanejamento(b, e, em(DOM))
+    const criado = porMateria('2026-12-20', '2026-12-26')
+    expect(p.blocosSemMateria).toBe(7)
+    expect(Object.fromEntries(p.semDia.map((d) => [d.id, d.blocos]))).toEqual(Object.fromEntries(p.blocosPorDisciplina.map((d) => [d.id, d.blocos - (criado[d.id] ?? 0)])))
+    expect(p.semDia.reduce((a, d) => a + d.blocos, 0)).toBe(14)
+  })
   it('recusa matéria fora do plano, número quebrado, negativo e tudo zero', async () => {
     const [x, y] = duas() as [string, string]
     for (const blocos of [{ outra: 3 }, { [x]: 1.5 }, { [x]: -1, [y]: 3 }, { [x]: 0, [y]: 0 }])
