@@ -223,11 +223,23 @@ describe('6.16 blocos de cada matéria no período (gerarCronograma)', () => {
     const r = blocosDoPeriodo({ ...semana, disciplinas })
     expect(r).toEqual({ total: 35, maximo: 14, porDisciplina: { a: 14, b: 8, c: 7, d: 6 } })
   })
-  it('o que mesmo assim não ganha dia é contado: mostrado menos criado', () => {
+  it('quando os dias livres já têm 2 da matéria, um bloco troca de dia e todos entram', () => {
     const e = cron({ ...semana, disciplinas: quatro([0.45, 0.2, 0.2, 0.15]) })
-    const criado = contar(gerarCronograma(e).itens)
-    expect(criado).toEqual({ a: 11, b: 8, c: 7, d: 6 })
-    expect(blocosSemDia(e)).toEqual({ a: 3 })
+    const itens = gerarCronograma(e).itens
+    expect(contar(itens)).toEqual({ a: 14, b: 8, c: 7, d: 6 })
+    expect(blocosSemDia(e)).toEqual({})
+    for (const data of new Set(itens.map((i) => i.data))) {
+      const doDia = Object.values(contar(itens.filter((i) => i.data === data)))
+      expect(doDia.every((n) => n <= 2)).toBe(true)
+      expect(doDia.reduce((x, n) => x + n, 0)).toBe(5)
+    }
+  })
+  it('o que mesmo assim não ganha dia é contado: mostrado menos criado', () => {
+    // uma matéria por dia: só 2 blocos por dia têm lugar
+    const e = cron({ ...semana, disciplinas: quatro([0.45, 0.2, 0.2, 0.15]), maxMateriasDia: 1 })
+    const criado = Object.values(contar(gerarCronograma(e).itens)).reduce((x, n) => x + n, 0)
+    expect(criado).toBe(14)
+    expect(Object.values(blocosSemDia(e)).reduce((x, n) => x + n, 0)).toBe(35 - 14)
     expect(blocosSemDia(cron({ ...vinte, pesosBlocos: pedido }))).toEqual({})
   })
   it('um ajuste guardado também respeita o máximo do novo período', () => {
