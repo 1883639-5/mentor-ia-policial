@@ -11,7 +11,7 @@ import { useFormato } from '../formato-tela'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
-import { reforcoDaTela, tipoDaTela } from '../cronometro'
+import { reforcoDaTela, tipoDaTela, novoBloco } from '../cronometro'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 
@@ -47,7 +47,7 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
 }
 
 export function Bateria() {
-  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config } = useEstado()
+  const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config, prefCrono } = useEstado()
   const { atual } = usePerfis()
   const toque = useFormato() !== 'computador'
   const [formato, setFormato] = useState<Formato>(atual.formato)
@@ -156,7 +156,7 @@ export function Bateria() {
       if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
       if (preBateria) {
         setPreBateria(null)
-        if (preBateria.source === 'cronometro') setCrono(() => ({ ...CRONOMETRO_VAZIO, disciplinaId }))
+        if (preBateria.source === 'cronometro') setCrono(() => novoBloco({ ...CRONOMETRO_VAZIO, disciplinaId }, prefCrono))
         if (metaItemId && preBateria.source !== 'cronometro' && !res.blocoErro) navegar('semana')
       }
       setC(0)

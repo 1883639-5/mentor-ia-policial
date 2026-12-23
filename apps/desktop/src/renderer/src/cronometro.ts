@@ -1,5 +1,7 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
 import { TIPOS_CRONOMETRO, type TipoSessao } from '@pf/core-engine'
+import type { Cronometro } from './estado'
+import type { PreferenciasCronometro } from './preferencias-cronometro'
 
 export type EscolhaDoCrono = { tipo: TipoSessao; reforcoId: string | null; abrirBateria: boolean }
 type Reforcos = { itemId: string; disciplinaId: string }[]
@@ -35,6 +37,39 @@ export function doCard(card: { id: string; kind: string; activityType: string | 
   if (card.kind === 'reinforcement') return { tipo: 'reforco', reforcoId: card.id, abrirBateria: false }
   const tipo = TIPOS_CRONOMETRO.find((t) => t === card.activityType)
   return tipo ? { tipo, reforcoId: null, abrirBateria: abreBateria(tipo) } : PADRAO
+}
+
+/** Bloco novo: o tempo vai embora; matéria, tipo, reforço e caixa da bateria ficam. */
+export function novoBloco(c: Cronometro, p: PreferenciasCronometro): Cronometro {
+  return {
+    disciplinaId: c.disciplinaId,
+    tipo: c.tipo,
+    reforcoId: c.reforcoId,
+    abrirBateria: c.abrirBateria,
+    arquivo: null,
+    modo: p.modo,
+    alvoMin: p.alvoMin,
+    tempoMin: p.tempoMin,
+    estudoMin: p.estudoMin,
+    descansoMin: p.descansoMin,
+    blocoMin: null,
+    acumuladoMs: 0,
+    etapaMs: 0,
+    correndoDesde: null,
+    descansoDesde: null,
+    rodada: 1,
+    iniciadaEm: null
+  }
+}
+
+type CardDoCrono = Parameters<typeof doCard>[0] & { disciplinaId: string }
+
+/** Abrir o cronômetro por um card. Com um bloco em andamento, modo e tempos não mudam (o alvo do Livre, sim). */
+export function abrirDoCard(c: Cronometro, card: CardDoCrono, faltaMin: number, p: PreferenciasCronometro): Cronometro {
+  const falta = Math.max(1, faltaMin)
+  const escolha = { disciplinaId: card.disciplinaId, ...doCard(card) }
+  if (c.iniciadaEm) return { ...c, ...escolha, ...(c.modo === 'livre' ? { alvoMin: falta } : {}) }
+  return { ...novoBloco(c, p), ...escolha, alvoMin: falta, tempoMin: falta, blocoMin: falta }
 }
 
 type Pre = { disciplinaId: string; metaItemId?: string | null; tipo?: TipoSessao } | null

@@ -1,16 +1,16 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { diaDeEstudo, TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { acionar, diaDeEstudo, lerCronometro, pausarEstudo, TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
-import { destino, escolherTipo, espacoLigaRelogio, trocarMateria } from '../cronometro'
+import { destino, escolherTipo, espacoLigaRelogio, novoBloco, trocarMateria } from '../cronometro'
 import { Botao, Cartao, Kbd, campoBase, cx, lerInteiro } from '../componentes/ui'
-import { CRONOMETRO_VAZIO, decorridoMs, useEstado } from '../estado'
+import { useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
 import { registrosDoDia } from '../sessoes'
 
@@ -18,7 +18,7 @@ const RAIO = 136
 const CIRC = 2 * Math.PI * RAIO
 
 export function Foco() {
-  const { crono, setCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
+  const { crono, setCrono, prefCrono, setPrefCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
   const [agora, setAgora] = useState(Date.now())
   const [manual, setManual] = useState(false)
   // 6.4: o que acabou de ser gravado, para marcar as revisões
@@ -37,29 +37,25 @@ export function Foco() {
     if (!crono.disciplinaId && disciplinas[0]) setCrono((c) => ({ ...c, disciplinaId: disciplinas[0]!.id }))
   }, [crono.disciplinaId, disciplinas, setCrono])
 
-  const seg = decorridoMs(crono, agora) / 1000
-  const alvo = crono.alvoMin * 60
+  const seg = lerCronometro(crono, agora).estudadoMs / 1000
+  const alvo = (crono.alvoMin ?? 0) * 60
   const fracao = alvo ? Math.min(1, seg / alvo) : 0
-  const passou = seg > alvo
+  const passou = alvo > 0 && seg > alvo
   const disciplina = disciplinas.find((d) => d.id === crono.disciplinaId)
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === crono.disciplinaId)
   const semReforco = reforcos !== null && daMateria.length === 0
 
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
-  const zerado = (c: typeof crono) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin, abrirBateria: c.abrirBateria, tipo: c.tipo, reforcoId: c.reforcoId })
+  const zerado = (c: typeof crono) => novoBloco(c, prefCrono)
 
   const iniciarOuPausar = () => {
     const t = Date.now()
     setAgora(t)
-    setCrono((c) =>
-      c.correndoDesde !== null
-        ? { ...c, correndoDesde: null, acumuladoMs: c.acumuladoMs + (t - c.correndoDesde) }
-        : { ...c, correndoDesde: t, iniciadaEm: c.iniciadaEm ?? new Date(t).toISOString() }
-    )
+    setCrono((c) => acionar(c, t))
   }
 
   const concluir = async () => {
-    const minutos = Math.round(decorridoMs(crono, Date.now()) / 60_000)
+    const minutos = Math.round(lerCronometro(crono, Date.now()).estudadoMs / 60_000)
     if (!crono.iniciadaEm) return
     if (minutos < 1) return avisar('erro', 'Menos de 1 minuto: nada a registrar. Use "Zerar" para descartar.')
     const para = destino(crono)
@@ -67,7 +63,7 @@ export function Foco() {
     if (para === 'bateria') {
       const reforco = crono.tipo === 'reforco' ? daMateria.find((r) => r.itemId === crono.reforcoId) : undefined
       setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
-      setCrono((c) => ({ ...c, correndoDesde: null, acumuladoMs: decorridoMs(c, Date.now()) }))
+      setCrono((c) => pausarEstudo(c, Date.now()))
       navegar('bateria')
       return
     }
@@ -78,7 +74,7 @@ export function Foco() {
         avisar('ok', `${horas(minutos)} no reforço de ${disciplina?.nome ?? ''}.${r.concluido ? ' Reforço concluído.' : ` Faltam ${r.pendenteMin} min.`}`)
         setRevisar({ ...gravado, sessaoId: r.sessaoId, topicoId: daMateria.find((x) => x.itemId === crono.reforcoId)?.topicoId ?? null })
         // o próximo bloco não herda o reforço: volta ao padrão
-        setCrono((c) => ({ ...CRONOMETRO_VAZIO, disciplinaId: c.disciplinaId, alvoMin: c.alvoMin }))
+        setCrono((c) => novoBloco({ ...c, tipo: 'questoes', reforcoId: null, abrirBateria: true }, prefCrono))
         reler()
       } else {
         const s = await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo })
@@ -113,7 +109,7 @@ export function Foco() {
     <div className="flex flex-wrap gap-6">
       <Cartao aria-label="Bloco em andamento" className="flex flex-[3_1_420px] flex-col items-center justify-center gap-[22px] rounded-xl p-8 celular:min-w-0 celular:basis-full celular:p-4">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-3 text-center">
-          <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">Bloco avulso · alvo de {crono.alvoMin} min</span>
+          <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">Bloco avulso · {crono.alvoMin === null ? 'sem alvo' : `alvo de ${crono.alvoMin} min`}</span>
           {comecou ? (
             <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
           ) : (
@@ -130,7 +126,7 @@ export function Foco() {
               </label>
               <label className="flex flex-col gap-1.5 text-xs text-mu">
                 Alvo (min)
-                <input type="number" min={5} max={240} value={crono.alvoMin} onChange={(e) => setCrono((c) => ({ ...c, alvoMin: Math.min(240, Math.max(1, lerInteiro(e.target.value))) }))} className={cx(campoBase, 'num font-bold')} />
+                <input type="number" min={5} max={240} value={crono.alvoMin ?? ''} onChange={(e) => { const alvoMin = Math.min(240, Math.max(1, lerInteiro(e.target.value))); setCrono((c) => ({ ...c, alvoMin })); setPrefCrono({ alvoMin }) }} className={cx(campoBase, 'num font-bold')} />
               </label>
             </div>
           )}

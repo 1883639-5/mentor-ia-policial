@@ -16,7 +16,7 @@ import { Modal } from './modal'
 import { MoverPara } from './mover-para'
 import { RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
-import { doCard } from '../cronometro'
+import { abrirDoCard } from '../cronometro'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 
@@ -118,7 +118,7 @@ export function useCardEmJanela(): boolean {
 }
 
 export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela }: Props) {
-  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, abrirBizu, versaoBizu } = useEstado()
+  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, prefCrono, abrirBizu, versaoBizu } = useEstado()
   const [d, setD] = useState<DetalheBloco | null>(null)
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
   const [bizu, setBizu] = useState<{ paginas: Bizu['paginas'] } | { antigo: string } | null>(null)
@@ -260,7 +260,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   }
 
   const abrirNoCronometro = () => {
-    setCrono((c) => ({ ...c, disciplinaId, alvoMin: Math.max(1, falta), ...doCard(item) }))
+    setCrono((c) => abrirDoCard(c, { ...item, disciplinaId }, falta, prefCrono))
     navegar('foco')
   }
 

@@ -482,6 +482,16 @@ describe('sair', () => {
     expect([...memoria.keys()]).toEqual([`${UID}/pf.cronometro`, `${UID}/pf.cronometro.prf`, 'uid-2/pf.cronograma-visao.pf', 'delogocon/aparelho'])
   })
 
+  it('um Pomodoro no descanso fica, e as preferências do cronômetro saem', async () => {
+    memoria = new Map([
+      [`${UID}/pf.cronometro`, JSON.stringify({ acumuladoMs: 1_500_000, correndoDesde: null, descansoDesde: 1 })],
+      [`${UID}/pf.mostrador`, '{"mostrador":"placas"}']
+    ])
+    await app.prepararSaida()
+    await app.fechar({ sair: true })
+    expect([...memoria.keys()]).toEqual([`${UID}/pf.cronometro`])
+  })
+
   it('banco que não fecha direito não impede a saída', async () => {
     const erro = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     await app.prepararSaida()

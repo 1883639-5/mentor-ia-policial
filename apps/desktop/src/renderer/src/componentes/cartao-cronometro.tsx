@@ -1,8 +1,9 @@
+import { lerCronometro, pausarEstudo } from '@pf/core-engine'
 import { AnimatePresence, motion } from 'motion/react'
 import { Pause } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { avisoDoCronometroVisivel } from '../aviso-cronometro'
-import { decorridoMs, useEstado } from '../estado'
+import { useEstado } from '../estado'
 import { horas, relogio } from '../formato'
 import { useFormato } from '../formato-tela'
 import { cx } from './ui'
@@ -21,14 +22,14 @@ export function CartaoCronometro() {
     return () => clearInterval(t)
   }, [visivel])
 
-  const seg = decorridoMs(crono, agora) / 1000
-  const alvo = crono.alvoMin * 60
-  const passou = seg > alvo
+  const seg = lerCronometro(crono, agora).estudadoMs / 1000
+  const alvo = (crono.alvoMin ?? 0) * 60
+  const passou = alvo > 0 && seg > alvo
   const nome = disciplinas.find((d) => d.id === crono.disciplinaId)?.nome ?? 'Estudo'
 
   const pausar = () => {
     const t = Date.now()
-    setCrono((c) => (c.correndoDesde !== null ? { ...c, correndoDesde: null, acumuladoMs: c.acumuladoMs + (t - c.correndoDesde) } : c))
+    setCrono((c) => pausarEstudo(c, t))
   }
 
   return (
@@ -49,7 +50,7 @@ export function CartaoCronometro() {
           <div className="flex items-baseline justify-between gap-3">
             <div className="min-w-0">
               <div className="truncate text-[13.5px] font-semibold">{nome}</div>
-              <div className="text-xs text-mu">alvo de {horas(crono.alvoMin)}</div>
+              <div className="text-xs text-mu">{crono.alvoMin === null ? 'sem alvo' : `alvo de ${horas(crono.alvoMin)}`}</div>
             </div>
             <span className={cx('num text-2xl font-bold tracking-[-0.5px]', passou && 'text-ok-tx')} role="timer" aria-live="off">
               {relogio(seg)}

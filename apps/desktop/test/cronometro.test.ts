@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { acionar, lerCronometro } from '@pf/core-engine'
+import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
+import type { Cronometro } from '../src/renderer/src/estado'
 
 // Desenho 2026-12-19, seção 6: o cronômetro também pede o tipo de estudo
 const reforcos = [
@@ -60,5 +63,35 @@ describe('6 Cronômetro e tipo de estudo', () => {
     expect(doCard({ id: 'm2', kind: 'activity', activityType: 'lei_seca' })).toEqual({ tipo: 'lei_seca', reforcoId: null, abrirBateria: false })
     expect(doCard({ id: 'm3', kind: 'activity', activityType: 'sos' })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true })
     expect(doCard({ id: 'm4', kind: 'deepening', activityType: null })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true })
+  })
+})
+
+describe('6.30 Cronômetro aberto a partir de um card', () => {
+  const base = { disciplinaId: 'a', arquivo: null, abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro
+  const prefs = { ...PREFERENCIAS_PADRAO, modo: 'regressivo' as const }
+  const card = { id: 'm1', kind: 'activity', activityType: 'lei_seca', disciplinaId: 'b' }
+  const parado = novoBloco(base, prefs)
+
+  it('EX-129', () => {
+    const c = abrirDoCard(parado, card, 40, prefs)
+    expect(c).toMatchObject({ tempoMin: 40, blocoMin: 40, disciplinaId: 'b', tipo: 'lei_seca' })
+    expect(lerCronometro(c, 0)).toMatchObject({ situacao: 'parado', mostradorSeg: 2400 })
+    expect(prefs.tempoMin).toBe(60)
+  })
+  it('faltando menos de 5 min, vale o que falta', () => {
+    expect(abrirDoCard(parado, card, 3, prefs).tempoMin).toBe(3)
+  })
+  it('com um bloco em andamento, modo e tempos não mudam', () => {
+    const andando = acionar(parado, 1000)
+    const c = abrirDoCard(andando, card, 10, { ...prefs, modo: 'livre' })
+    expect(c).toMatchObject({ modo: 'regressivo', tempoMin: 60, acumuladoMs: 0, correndoDesde: 1000, disciplinaId: 'b', tipo: 'lei_seca' })
+  })
+  it('no Livre em andamento, o alvo passa a ser o que falta do card', () => {
+    const andando = acionar(novoBloco(base, PREFERENCIAS_PADRAO), 1000)
+    expect(abrirDoCard(andando, card, 10, PREFERENCIAS_PADRAO).alvoMin).toBe(10)
+  })
+  it('bloco novo zera o tempo e o card, e mantém as escolhas', () => {
+    const c = novoBloco(abrirDoCard(parado, card, 40, prefs), PREFERENCIAS_PADRAO)
+    expect(c).toMatchObject({ modo: 'livre', alvoMin: 60, tempoMin: 60, blocoMin: null, iniciadaEm: null, disciplinaId: 'b', tipo: 'lei_seca' })
   })
 })
