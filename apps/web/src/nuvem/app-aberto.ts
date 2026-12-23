@@ -45,7 +45,7 @@ export type OpcoesDoAppAberto = {
   mostrar(t: TelaDoApp): void
   /** O que dizer na primeira vez que o app aparecer. */
   aviso?: string
-  /** Os registros sumiram da nuvem: se a pessoa os apagou (SPEC 6.29), o controlador de acesso fecha este app e assume a tela. */
+  /** Os registros sumiram da nuvem, ou ela passou a recusar: se a pessoa os apagou (SPEC 6.29), o controlador de acesso fecha este app e assume a tela. */
   conferirAcesso(): Promise<void>
   /** O do controlador de acesso. */
   sair(mesmoAssim: boolean): Promise<boolean>
@@ -98,6 +98,7 @@ export function criarAppAberto({
   let naoSalvos: string[] = []
   /** A cópia guardada foi trocada: o app que já a tiver avisa. */
   let avisoPendente: string | null = null
+  let faseAnterior: EstadoDaNuvem['fase'] | null = null
   const ouvintes = new Set<(e: EstadoDaNuvem) => void>()
 
   const vale = (n: number): boolean => viva && comAba && n === passagem
@@ -126,6 +127,9 @@ export function criarAppAberto({
     worker: ponte,
     aoMudar(e) {
       for (const fn of [...ouvintes]) fn(e)
+      // bloqueio, cadastro removido ou dados apagados em outro aparelho: o controlador descobre qual, sem esperar a hora de conferir
+      if (e.fase === 'recusado' && faseAnterior !== 'recusado') void conferirAcesso().catch((erro: unknown) => console.error(erro))
+      faseAnterior = e.fase
     },
     aoPerderAVez: (vez, falta) =>
       void (async () => {

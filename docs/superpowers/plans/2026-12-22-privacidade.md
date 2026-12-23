@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Situação:** aprovado pelo usuário em 2026-12-22. Em execução.
+**Situação:** aprovado pelo usuário em 2026-12-22. Tarefas 1 a 8 feitas no mesmo dia; falta a tarefa 9 (publicar), a pedido do usuário.
 
 **Goal:** cada pessoa lê, antes de entrar, o que o app guarda dela, e apaga tudo sozinha, sem que outro aparelho devolva o que foi apagado.
 

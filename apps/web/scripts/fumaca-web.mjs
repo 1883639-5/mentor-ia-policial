@@ -786,6 +786,199 @@ try {
     perdoar(antes, RECUSADO)
   })
 
+  // ---------- privacidade: cada um apaga o que é seu (6.29) ----------
+
+  /** Das páginas sem o app aberto, que não têm o atalho de tema. */
+  const capturarAviso = async (p, nome) => {
+    const antes = await p.evaluate(() => document.documentElement.dataset.tema)
+    for (const tema of ['escuro', 'claro']) {
+      await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema)
+      await p.waitForTimeout(200)
+      await p.screenshot({ path: join(capturas, `${nome}-${tema}.png`) })
+    }
+    await p.evaluate((t) => (document.documentElement.dataset.tema = t), antes)
+  }
+  /** Entra e, se o app estiver em outro aparelho, traz para cá. */
+  const abrirAqui = async (p) => {
+    const outro = p.getByRole('heading', { name: 'O DelogoCon está aberto em outro aparelho' })
+    await outro.or(p.locator('nav[aria-label="Navegação principal"]')).first().waitFor({ timeout: 30_000 })
+    if (await outro.isVisible()) await botao(p, 'Usar aqui')
+    await esperarApp(p)
+  }
+  const janelaDeApagar = (p) => p.getByRole('dialog', { name: 'Apagar meus dados?' })
+  const pedirParaApagar = async (p) => {
+    await botao(p, 'Apagar meus dados')
+    await janelaDeApagar(p).waitFor()
+    const confirmar = janelaDeApagar(p).getByRole('button', { name: 'Apagar meus dados' })
+    afirmar(await confirmar.isDisabled(), 'o botão de apagar já nasce aceso')
+    await janelaDeApagar(p).getByRole('textbox').fill('apagar')
+    return confirmar
+  }
+  /** O que ficou deste navegador, fora o que não diz nada de ninguém. */
+  const sobrasDe = async (p, uid) => [
+    ...(await chaves(p)).filter((c) => c.startsWith(uid) && !/\/(dono|marca)$/.test(c)),
+    ...(await p.evaluate((u) => Object.keys(localStorage).filter((c) => c.includes(u) && !/\/(dono|marca)$/.test(c)), uid))
+  ]
+  const uidDe = async (p) => (await chaves(p)).find((c) => c.endsWith('/dono')).split('/')[0]
+  const registroNaNuvem = async (uid) => {
+    const r = await fetch(`http://127.0.0.1:8080/v1/projects/demo-delogocon/databases/(default)/documents/registros/${uid}`, { headers: { Authorization: 'Bearer owner' } })
+    return r.status === 404 ? null : r.json()
+  }
+  /** O que o servidor recusa a quem ficou sem os registros ou sem o login. */
+  const APAGADO = /40[03]|PERMISSION_DENIED|permission-denied|Missing or insufficient permissions|net::ERR_|Failed to load resource|@firebase\/firestore/
+
+  let carla = null
+
+  await parada('privacidade: o resumo está na entrada, e o texto completo abre e fecha com Esc', async () => {
+    carla = (await novoNavegador()).page
+    await carla.getByText('Antes de entrar:').waitFor({ timeout: 30_000 })
+    await capturarAviso(carla, '14-entrada')
+    await botao(carla, 'O que o app guarda')
+    const texto = carla.getByRole('dialog', { name: 'O que o app guarda' })
+    await texto.getByText('Quem administra o app').first().waitFor()
+    await capturarAviso(carla, '14-o-que-guarda')
+    await carla.keyboard.press('Escape')
+    await texto.waitFor({ state: 'detached' })
+  })
+
+  await parada('privacidade: Carla apaga tudo; some da Administração, dos dois navegadores e da nuvem', async () => {
+    const antes = consoleErros.length
+    const outra = (await novoNavegador()).page
+    await entrarComo(outra, 'Carla Exemplo')
+    await abrirAqui(outra)
+    await bateria(outra, 19)
+    await salvar(outra)
+    await entrarComo(carla, 'Carla Exemplo')
+    await abrirAqui(carla)
+    const uid = await uidDe(carla)
+    afirmar((await registroNaNuvem(uid)) !== null, 'os registros da Carla deveriam estar na nuvem antes de apagar')
+
+    await menu(carla, 'Configurações')
+    await carla.getByRole('heading', { name: 'Privacidade' }).scrollIntoViewIfNeeded()
+    await capturar(carla, '14-conta')
+    const confirmar = await pedirParaApagar(carla)
+    await capturarAviso(carla, '14-apagar')
+    // com o Google demorando, Esc não fecha a janela e o botão não aceita outro clique
+    await carla.route('**/accounts:signInWithIdp*', async (r) => {
+      await new Promise((ok) => setTimeout(ok, 1500))
+      await r.continue()
+    })
+    await confirmar.click()
+    await carla.getByRole('button', { name: 'Esperando o Google…' }).waitFor()
+    await carla.keyboard.press('Escape')
+    afirmar(await janelaDeApagar(carla).isVisible(), 'Esc fechou a janela no meio')
+    afirmar(await carla.getByRole('button', { name: 'Esperando o Google…' }).isDisabled(), 'dá para clicar duas vezes')
+    await titulo(carla, 'Seus dados foram apagados')
+    await capturarAviso(carla, '14-apagado')
+
+    await aba(outra, 'visible')
+    await titulo(outra, 'Seus dados foram apagados')
+    await outra.getByText(/Você apagou os dados de .*, em outro aparelho/).waitFor()
+    await capturarAviso(outra, '14-apagado-em-outro')
+    for (const p of [carla, outra]) {
+      const sobrou = await sobrasDe(p, uid)
+      afirmar(sobrou.length === 0, `sobrou neste navegador: ${sobrou.join(', ')}`)
+    }
+    afirmar((await registroNaNuvem(uid)) === null, 'o registro continua na nuvem')
+    await atualizarPessoas()
+    await grupo('Liberadas', 1)
+    perdoar(antes, APAGADO)
+  })
+
+  await parada('privacidade: Carla entra de novo, espera a liberação e começa do zero', async () => {
+    await botao(carla, 'Ir para a entrada')
+    await entrarComo(carla, 'Carla Exemplo')
+    await titulo(carla, 'Aguardando liberação')
+    await capturarAviso(carla, '14-aguardando')
+    await atualizarPessoas()
+    await acaoDaAna('Liberar Carla Exemplo')
+    await grupo('Liberadas', 2)
+    await conferirDeNovo(carla)
+    await concluirComeco(carla)
+    afirmar((await registros(carla)).length === 0, 'os registros antigos voltaram')
+  })
+
+  await parada('privacidade: o login que não se apagou deixa "Falta terminar", e recarregar termina', async () => {
+    const antes = consoleErros.length
+    await carla.unroute('**/accounts:signInWithIdp*')
+    await carla.route('**/accounts:delete*', (r) => r.abort())
+    await menu(carla, 'Configurações')
+    await (await pedirParaApagar(carla)).click()
+    await titulo(carla, 'Falta terminar de apagar')
+    await capturarAviso(carla, '14-falta-terminar')
+    await carla.unroute('**/accounts:delete*')
+    await carla.reload()
+    await titulo(carla, 'Seus dados foram apagados')
+    await carla.getByText('Os registros, o cadastro e o login foram apagados do app e deste aparelho.').waitFor()
+    await atualizarPessoas()
+    await grupo('Liberadas', 1)
+    perdoar(antes, APAGADO)
+  })
+
+  await parada('privacidade: bloqueado, Bruno apaga os registros e continua bloqueado', async () => {
+    const antes = consoleErros.length
+    const limpo = (await novoNavegador()).page
+    await entrarComo(limpo, 'Bruno Exemplo')
+    await abrirAqui(limpo)
+    const uid = await uidDe(limpo)
+    await acaoDaAna('Bloquear Bruno Exemplo')
+    await confirmarDaAna('Bloquear')
+    await grupo('Bloqueadas', 1)
+    await limpo.evaluate(() => dispatchEvent(new Event('online')))
+    await titulo(limpo, 'Acesso bloqueado')
+    await capturarAviso(limpo, '14-bloqueado')
+    await (await pedirParaApagar(limpo)).click()
+    const apagou = () => limpo.getByText(/Você apagou os seus registros em \d\d\/\d\d\/\d{4}\./).waitFor({ timeout: 30_000 })
+    await apagou()
+    await capturarAviso(limpo, '14-bloqueado-apagado')
+    await limpo.reload()
+    await titulo(limpo, 'Acesso bloqueado')
+    await apagou()
+    afirmar((await limpo.getByRole('button', { name: 'Apagar meus dados' }).count()) === 0, 'ainda oferece apagar o que já foi apagado')
+    afirmar((await registroNaNuvem(uid)) === null, 'o registro continua na nuvem')
+    await atualizarPessoas()
+    await grupo('Bloqueadas', 1)
+    perdoar(antes, APAGADO)
+  })
+
+  await parada('privacidade: Ana apaga, registra de novo, e nem recarregar, nem sair, nem uma cópia velha desfazem', async () => {
+    const antes = consoleErros.length
+    // um navegador que fica fechado, com a cópia de antes
+    const velho = await novoNavegador()
+    await entrarComo(velho.page, 'Ana Exemplo')
+    await abrirAqui(velho.page)
+    await bateria(velho.page, 21)
+    await salvar(velho.page)
+    await velho.page.close()
+
+    await ana.reload()
+    await abrirAqui(ana)
+    afirmar((await baterias(ana)).split(',').includes('21'), 'a bateria do outro navegador não chegou')
+    await menu(ana, 'Configurações')
+    await (await pedirParaApagar(ana)).click()
+    await concluirComeco(ana)
+    afirmar((await registros(ana)).length === 0, 'os registros da Ana continuam')
+    await bateria(ana, 17)
+    await salvar(ana)
+    await ana.reload()
+    await esperarApp(ana)
+    afirmar((await baterias(ana)) === '17', `depois de recarregar: ${await baterias(ana)}`)
+    await sairDaConta(ana)
+    await entrarComo(ana, 'Ana Exemplo')
+    await esperarApp(ana)
+    afirmar((await baterias(ana)) === '17', `depois de sair e entrar: ${await baterias(ana)}`)
+    await menu(ana, 'Administração')
+    await acaoDaAna('Pessoas')
+    await grupo('Bloqueadas', 1)
+
+    const volta = await velho.contexto.newPage()
+    vigiar(volta)
+    await volta.goto(base)
+    await abrirAqui(volta)
+    afirmar((await baterias(volta)) === '17', `a cópia velha voltou: ${await baterias(volta)}`)
+    perdoar(antes, APAGADO)
+  })
+
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {
     afirmar(consoleErros.length === 0, `erros no console: ${consoleErros.slice(0, 3).join(' | ')}`)
     afirmar(pedidosDeFora.length === 0, `chamadas para fora: ${pedidosDeFora.slice(0, 3).join(', ')}`)

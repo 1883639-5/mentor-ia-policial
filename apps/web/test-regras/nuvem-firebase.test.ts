@@ -631,6 +631,22 @@ describe('apagar os próprios dados', () => {
     expect(await nuvem.consultar(pessoa)).toMatchObject({ situacao: 'bloqueada', decididoEm: expect.any(String) })
   })
 
+  // é por esta recusa que um aparelho atrasado sabe que não há o que limpar (SPEC 6.29)
+  it.each([['o registro de um concurso', ['pf-agente']], ['todos os concursos', ['pf-agente', 'prf', 'pcpr-delegado', 'pmpr-cadete']]])(
+    'com registros feitos depois de apagar, limpar as partes é recusado e não toca nelas: %s',
+    async (quantos, concursos) => {
+      const { nuvem, pessoa } = await comRegistros(`noel${concursos.length}`)
+      await daAna.decidir(pessoa.uid, 'bloqueada')
+      await nuvem.marcar(pessoa.uid, 'fica')
+      await daAna.decidir(pessoa.uid, 'liberada')
+      const { em } = (await nuvem.marca(pessoa.uid))!
+      await nuvem.registros.tomarVez(pessoa.uid, aparelho, em)
+      await nuvem.registros.gravarParte(pessoa.uid, aparelho.id, parte, new Uint8Array([4]))
+      await expect(nuvem.limparPartes(pessoa.uid, concursos), quantos).rejects.toMatchObject({ name: 'ErroDaNuvem', codigo: 'recusado', detalhe: 'permission-denied' })
+      expect(await nuvem.registros.lerParte(pessoa.uid, parte)).toEqual(new Uint8Array([4]))
+    }
+  )
+
   it('confirmar com outra conta é recusado, e quem estava logado continua', async () => {
     const nuvem = await abrir()
     const pessoa = await nuvem.entrar(avulsa('hugo'))

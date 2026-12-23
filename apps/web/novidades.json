@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.2.0",
+    "data": null,
+    "itens": [
+      { "tipo": "novidade", "texto": "Agora você vê o que o app guarda antes de entrar e em Configurações, no cartão Conta." },
+      { "tipo": "novidade", "texto": "Apagar meus dados: apague os seus registros e a sua conta quando quiser, em Configurações." },
+      { "tipo": "correcao", "texto": "O Perfil diz onde a foto fica guardada de verdade." }
+    ]
+  },
+  {
     "versao": "1.1.1",
     "data": "2026-12-22",
     "itens": [

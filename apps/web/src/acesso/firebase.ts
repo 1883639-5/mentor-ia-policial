@@ -496,13 +496,15 @@ export async function nuvemDoFirebase(
     async limparPartes(uid, concursos) {
       // pelo nome: listar traria os dados junto, até 20 MB por concurso
       const todas = concursos.flatMap((concurso) => CONJUNTOS.flatMap((conjunto) => Array.from({ length: PARTES_MAX }, (_, n) => daParte(uid, { concurso, conjunto, n }))))
-      for (let i = 0; i < todas.length; i += POR_LOTE) {
-        await gravar(() => {
+      const apagar = (quais: typeof todas) =>
+        gravar(() => {
           const lote = writeBatch(banco)
-          for (const onde of todas.slice(i, i + POR_LOTE)) lote.delete(onde)
+          for (const onde of quais) lote.delete(onde)
           return lote.commit()
         })
-      }
+      // a primeira vai só: a regra responde igual para todas, e a recusa de um lote cheio chega grande demais para se ler
+      await apagar(todas.slice(0, 1))
+      for (let i = 1; i < todas.length; i += POR_LOTE) await apagar(todas.slice(i, i + POR_LOTE))
     },
 
     async apagarLogin(uid) {

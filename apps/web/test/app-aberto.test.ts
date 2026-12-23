@@ -540,6 +540,26 @@ describe('dados apagados', () => {
     expect(tela()).toMatchObject({ tela: 'nuvem', t: { tela: 'passou', vez: null } })
   })
 
+  it('a nuvem passou a recusar (o cadastro também sumiu): confere o acesso na hora, uma vez por recusa', async () => {
+    await aberto()
+    const recusado: EstadoDaNuvem = { ...SALVO, fase: 'recusado' }
+    doSinc.aoMudar(recusado)
+    doSinc.aoMudar(recusado)
+    await assentar()
+    expect(passos.filter((p) => p === 'conferir acesso')).toHaveLength(1)
+    doSinc.aoMudar(SALVO)
+    doSinc.aoMudar(recusado)
+    await assentar()
+    expect(passos.filter((p) => p === 'conferir acesso')).toHaveLength(2)
+  })
+
+  it('sem internet não é recusa: não confere o acesso', async () => {
+    await aberto()
+    doSinc.aoMudar({ ...SALVO, fase: 'offline' })
+    await assentar()
+    expect(passos).not.toContain('conferir acesso')
+  })
+
   it('a vez passou para outro computador: não precisa conferir o acesso', async () => {
     await aberto()
     doSinc.aoPerderAVez(VEZ, false)

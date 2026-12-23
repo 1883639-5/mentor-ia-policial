@@ -16,7 +16,7 @@ export function Liga({ ruim = false, onClick, children }: { ruim?: boolean; onCl
 }
 
 const Secao = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
-  <section className="flex flex-col gap-2 text-sm [&_b]:font-semibold [&_p]:m-0 [&_ul]:m-0 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[18px]">
+  <section className="flex flex-col gap-2 text-sm [&_b]:font-semibold [&_p]:m-0 [&_ul]:m-0 [&_ul]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_ul]:pl-[18px]">
     <h3 className="m-0 mt-1 text-[15px] font-bold">{titulo}</h3>
     {children}
   </section>
@@ -144,7 +144,7 @@ export function JanelaDeApagar({ quem, apagar, aoFechar }: { quem: QuemApaga; ap
           Digite <b className="font-semibold">APAGAR</b> para confirmar
         </span>
         {/* 16 px: abaixo disso o iPhone amplia a página ao focar */}
-        <input value={digitado} onChange={(e) => setDigitado(e.target.value)} disabled={esperando} autoComplete="off" autoCapitalize="characters" spellCheck={false} className={cx(campoBase, 'h-11 text-base')} />
+        <input value={digitado} onChange={(e) => setDigitado(e.target.value)} disabled={esperando} autoComplete="off" autoCapitalize="characters" spellCheck={false} className={cx(campoBase, 'h-11! text-base!')} />
       </label>
       <p role="status" className="m-0 text-[13px] text-mu">
         {esperando ? 'Confirme a sua conta na janela do Google que se abriu.' : 'Em seguida, o Google pede para você confirmar a conta.'}

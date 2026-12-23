@@ -615,3 +615,15 @@ Desenho em `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; re
 - **Revisão final:** a fumaça do toque passou a medir também a 360 px e o texto que passa do botão ou do cartão, e não só da tela. Achou, entre outros, os contadores de Editar bateria uns sobre os outros e o texto do Bizu com largura zero no celular. Abaixo de 360 px nada é garantido.
 - **Aviso da trava no toque:** vai para o `body`, acima do card; dentro da tela, a animação de entrada prende o `fixed` e o aviso ficava fora da vista.
 - **Computador sem mudança:** as capturas do app do Windows antes e depois só diferem em horário, avisos na tela, pasta temporária, frase sorteada, intervalo dos cards e posição de rolagem.
+
+## Versão web: privacidade (2026-12-22)
+
+Desenho em `docs/superpowers/specs/2026-12-22-privacidade-design.md`; regras no SPEC 6.29.
+
+- **Marca com data, em `apagados/{uid}`:** gravada no mesmo lote que apaga o registro principal. As regras do Firestore recusam dali em diante quem não traz a data dela, e por isso um aparelho com cópia antiga não devolve o que foi apagado, mesmo com uma versão velha do app.
+- **A marca se lê sem login:** quem apagou os dados perdeu o login, e o outro aparelho precisa saber disso para apagar a cópia dele. Ela só tem a data e se o login também saiu, e só se acha sabendo o uid. A leitura usa um segundo aplicativo do Firebase sem login: com um login que já não existe, o Firestore recusaria até o que é público.
+- **`dono` e `marca` ficam no aparelho:** `dono` é um número sorteado que diz qual aba assumiu por último, e sem ele uma aba antiga ainda aberta voltaria a gravar; `marca` guarda a data já conhecida, para o aparelho não apagar de novo o que a pessoa registrar depois. Nenhum dos dois tem nome, e-mail ou registro.
+- **As partes se apagam pelo nome, sem listar:** a regra que deixasse listar abriria uma leitura a mais. Os nomes são previsíveis (concurso, lado e número), e apagar o que não existe é aceito. Um lote só, com 240 exclusões, passou no emulador. A primeira vai sozinha: a recusa de um lote cheio traz uma explicação por exclusão, chega ilegível, e o app a tomava por falta de internet.
+- **Confirmar a conta antes de apagar:** o Google exige login recente para apagar a conta, e a janela dele só abre dentro de um clique. Se a confirmação vencer no meio, o clique seguinte em **Terminar de apagar** a pede de novo.
+- **Sem resposta não é "não apagou":** se o lote sai e a resposta não chega, o app diz que não sabe e confere de novo. "Seus dados foram apagados" só aparece com tudo confirmado.
+- **Situação relida antes de marcar:** quem foi bloqueado há pouco não pode apagar o cadastro, porque isso desfaria o bloqueio.

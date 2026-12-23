@@ -1,6 +1,6 @@
 # Privacidade na versão web: saber o que é guardado e poder apagar
 
-Data: 2026-12-22. Situação: **aprovado em 2026-12-22**. Prévia das telas, aprovada no mesmo dia: `docs/design/previas/privacidade/index.html`.
+Data: 2026-12-22. Situação: **aprovado em 2026-12-22** e implementado no mesmo dia (SPEC 6.29); ainda não publicado. Prévia das telas, aprovada no mesmo dia: `docs/design/previas/privacidade/index.html`.
 
 Continua o [desenho do login](2026-12-21-web-etapa-2-login-design.md) e o [da nuvem](2026-12-22-web-etapa-3-nuvem-design.md). Mexe nas seções 4.15, 4.16, 6.27 e 6.28 do SPEC.
 
