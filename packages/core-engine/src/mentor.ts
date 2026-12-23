@@ -35,11 +35,18 @@ export function falaDoDia(e: { nivel: NivelMentor; feitos: number; total: number
 
 /** Fala sobre o resultado de uma bateria: desempenho e régua em fração. */
 export function falaDaBateria(nivel: NivelMentor, disciplina: string, desempenho: number, regua: number, reforco: boolean): Fala {
-  const pct = `${Math.round(desempenho * 100)}%`
+  // abaixo da régua, o arredondamento não pode mostrar o número dela
+  const arredondado = Math.round(desempenho * 100)
+  const pct = `${desempenho < regua && arredondado >= Math.round(regua * 100) ? arredondado - 1 : arredondado}%`
   if (desempenho >= regua && !reforco) return { expressao: 'satisfeito', texto: porNivel(nivel, [`${pct} em ${disciplina}. Muito bem, continue.`, `${pct} em ${disciplina}. Na régua.`, `${pct} em ${disciplina}. É o mínimo. Agora mantenha.`]) }
   if (desempenho >= regua) return { expressao: 'cobrando', texto: `${pct} em ${disciplina}. Passou raspando, e raspando não basta. Reforço aberto.` }
   if (desempenho < regua - 0.3) return { expressao: 'bravo', texto: porNivel(nivel, [`${pct} em ${disciplina}. Vamos reler o Bizu e tentar de novo.`, `${pct} em ${disciplina} não passa em prova nenhuma.`, `${pct} em ${disciplina}. Isso é chute, não é estudo.`]) }
   return { expressao: 'cobrando', texto: porNivel(nivel, [`${pct} em ${disciplina}. Falta pouco para a régua.`, `${pct} em ${disciplina}. Abaixo da régua.`, `${pct} em ${disciplina}. Abaixo da régua não serve.`]) }
+}
+
+/** O que o Coruja diz depois de salvar uma bateria (SPEC 4.14); null quando o aviso de reforço ou de falso domínio já está na tela. */
+export function comentarioDaBateria(e: { nivel: NivelMentor; disciplina: string; desempenho: number; regua: number; reforco: boolean; rebaixou: boolean }): Fala | null {
+  return e.reforco || e.rebaixou ? null : falaDaBateria(e.nivel, e.disciplina, e.desempenho, e.regua, false)
 }
 
 /** Acréscimo do mentor ao recado de um reforço nas últimas horas. */

@@ -1,8 +1,9 @@
 // SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1); 6.21 — formato de questão (prévia perfis/p5).
-import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, type Causa, type Formato } from '@pf/core-engine'
-import { useEffect, useState } from 'react'
+import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, type Causa, type Fala, type Formato } from '@pf/core-engine'
+import { useEffect, useRef, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
+import { FalaDoMentor, useNivelMentor } from '../componentes/mentor'
 import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
 import { Botao, CampoContagem, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
@@ -60,7 +61,14 @@ export function Bateria() {
   const [causas, setCausas] = useState(ZERO_CAUSAS)
   const [salvando, setSalvando] = useState(false)
   const [reforco, setReforco] = useState<ReforcoCriado | null>(null)
+  const [comentario, setComentario] = useState<Fala | null>(null)
+  const nivelMentor = useNivelMentor()
   const [falso, setFalso] = useState<FalsoDominio | null>(null)
+  // os avisos ficam no alto, e quem salvou está rolado no formulário (no celular, lá embaixo)
+  const avisos = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    avisos.current?.scrollIntoView({ block: 'start' })
+  }, [falso, reforco, comentario])
   const [topicoId, setTopicoId] = useState('')
   const [topicos, setTopicos] = useState<TopicoEdital[]>([])
 
@@ -118,6 +126,16 @@ export function Bateria() {
       avisar('ok', res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`)
       setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)
       setFalso(res.falsoDominio)
+      setComentario(
+        comentarioDaBateria({
+          nivel: nivelMentor,
+          disciplina: nome,
+          desempenho: res.resultado.AL,
+          regua: res.resultado.formato === 'me' ? (config?.reguaMe ?? 0.7) : (config?.regua ?? 0.6),
+          reforco: !!res.reforco,
+          rebaixou: res.falsoDominio?.tipo === 'rebaixar'
+        })
+      )
       if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
       if (preBateria) {
         setPreBateria(null)
@@ -129,7 +147,8 @@ export function Bateria() {
       setB(0)
       setCausas(ZERO_CAUSAS())
       await recarregar()
-      document.getElementById('campo-C')?.focus()
+      // sem rolar: o aviso no alto continua à vista
+      document.getElementById('campo-C')?.focus({ preventScroll: true })
     } catch (e) {
       avisar('erro', (e as Error).message)
     } finally {
@@ -155,8 +174,13 @@ export function Bateria() {
   return (
     <>
       <Titulo sub={`${dataCurta(new Date())}${preBateria ? (preBateria.source === 'cronometro' ? ' · do cronômetro' : ' · do calendário') : ''}`}>Registrar bateria</Titulo>
-      {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
-      {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
+      {(falso || reforco || comentario) && (
+        <div ref={avisos} className="flex scroll-mt-4 flex-col gap-4">
+          {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
+          {reforco && <AvisoReforco r={reforco} onFechar={() => setReforco(null)} />}
+          {comentario && <FalaDoMentor fala={comentario} />}
+        </div>
+      )}
 
       <div className="grid grid-cols-5 items-start gap-4 celular:grid-cols-1 toque:min-[640px]:max-[999px]:grid-cols-2">
         <Cartao className="col-span-3 flex flex-col gap-[18px] p-5 celular:col-span-1 celular:p-3.5 toque:min-[640px]:max-[999px]:col-span-1 toque:min-[640px]:max-[999px]:p-3.5">

@@ -1,5 +1,5 @@
 // docs/plano-perfis.md, Etapa 1 — uma pasta de dados por perfil: migração dos dados antigos e troca de perfil.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -289,6 +289,11 @@ describe('perfis embutidos (data/perfis)', () => {
       expect(['ce', 'me']).toContain(p.formato)
       expect(existsSync(join(pasta, id, 'brasao.png')), `${id}/brasao.png`).toBe(true)
     }
+  })
+
+  // o brasão aparece com no máximo 112 px de altura e desce pela rede na web
+  it('nenhum brasão passa de 400 KB', () => {
+    for (const id of readdirSync(pasta)) expect(statSync(join(pasta, id, 'brasao.png')).size, id).toBeLessThanOrEqual(400 * 1024)
   })
 
   // Etapa 5: o conteúdo de cada perfil vem do edital oficial.

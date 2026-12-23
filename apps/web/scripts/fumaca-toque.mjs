@@ -176,6 +176,10 @@ try {
       const [a, b] = [await aviso.boundingBox(), await nav(page).boundingBox()]
       const limite = f === 'celular' ? b.y : antes.height
       afirmar(a.y + a.height <= limite + 0.5 && a.x >= 0 && a.x + a.width <= antes.width, `aviso ${JSON.stringify(a)} passa de ${limite}`)
+      // o botão Salvar fica no fim do formulário: a tela precisa voltar ao recado do Coruja
+      const recado = await page.getByRole('region', { name: 'Recado do Inspetor Coruja' }).boundingBox()
+      afirmar(recado.y >= 0 && recado.y + recado.height <= antes.height, `recado do Coruja fora da tela (y = ${Math.round(recado.y)})`)
+      await page.screenshot({ path: join(capturas, `coruja-bateria-${f}-${antes.width}.png`) })
     })
   }
 

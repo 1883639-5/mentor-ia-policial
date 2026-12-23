@@ -16,7 +16,8 @@ import {
   sortearDesafio,
   type EntradaDesafios,
   type NivelMentor,
-  type Totais
+  type Totais,
+  comentarioDaBateria
 } from '../src/index'
 
 const P = (mentor: NivelMentor) => ({ ...PARAMETROS_PADRAO, mentor })
@@ -69,6 +70,24 @@ describe('6.23 níveis de mentoria', () => {
     expect(manha('facil').texto).not.toBe(manha('dificil').texto)
     expect(manha('medio').texto).toContain('Contabilidade')
     expect(falaDoDia({ nivel: 'medio', feitos: 4, total: 4, primeiro: null }).expressao).toBe('satisfeito')
+  })
+})
+
+describe('4.14 comentário do Coruja sobre a bateria', () => {
+  const base = { nivel: 'medio', disciplina: 'Direito Penal', regua: 0.6, reforco: false, rebaixou: false } as const
+
+  it('sem reforço, comenta acima e abaixo da régua', () => {
+    expect(comentarioDaBateria({ ...base, desempenho: 0.7 })).toEqual({ expressao: 'satisfeito', texto: '70% em Direito Penal. Na régua.' })
+    expect(comentarioDaBateria({ ...base, desempenho: 0.5 })).toEqual({ expressao: 'cobrando', texto: '50% em Direito Penal. Abaixo da régua.' })
+  })
+
+  it('cala quando o aviso de reforço ou de falso domínio já está na tela', () => {
+    expect(comentarioDaBateria({ ...base, desempenho: 0.5, reforco: true })).toBeNull()
+    expect(comentarioDaBateria({ ...base, desempenho: 0.5, rebaixou: true })).toBeNull()
+  })
+
+  it('abaixo da régua nunca mostra o percentual arredondado até ela', () => {
+    expect(comentarioDaBateria({ ...base, desempenho: 28 / 47 })?.texto).toBe('59% em Direito Penal. Abaixo da régua.')
   })
 })
 

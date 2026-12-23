@@ -37,8 +37,9 @@ function bloco(b: BlocoBizu): string {
   return `<${tag}${alinhar ? ` data-alinhar="${alinhar}"` : ''}>${dentro}</${tag}>`
 }
 
+// o mesmo desenho de apps/desktop/build/icone.svg; o teste da marca acusa se os dois se separarem
 const LOGO =
-  '<svg width="40" height="40" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0b0e14"/><path d="M160 128H256A128 128 0 0 1 256 384H160Z" fill="none" stroke="#e6e8ec" stroke-width="28" stroke-linejoin="round"/><path d="M206 262L246 300L318 214" fill="none" stroke="#d4af37" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  '<svg width="40" height="40" viewBox="0 0 512 512"><rect width="512" height="512" rx="72" fill="#211f1c"/><path d="M140 104 H256 A152 152 0 0 1 256 408 H140 Z" fill="none" stroke="#f1eee9" stroke-width="46"/><path d="M202 260 L248 304 L328 206" fill="none" stroke="#d6963a" stroke-width="46"/></svg>'
 
 // cores do tema claro (estilos.css)
 const CSS = `*{box-sizing:border-box;margin:0}
