@@ -114,3 +114,10 @@ describe('agora e próximo', () => {
     expect(agoraOuProximo(dia.map((x) => ({ ...x, feito: true })), 600)).toBeNull()
   })
 })
+
+describe('6.31 o que só começa depois de uma hora não perde o espaço de antes', () => {
+  it('o bloco sem hora mínima usa o intervalo que ficou vago na mesma faixa', () => {
+    const horas = encaixar([{ id: 'novo', min: 80, desde: 735 }, { id: 'antigo', min: 55 }], [[595, 815]])
+    expect(Object.fromEntries(horas)).toEqual({ novo: { ini: 735, fim: 815 }, antigo: { ini: 595, fim: 650 } })
+  })
+})

@@ -177,13 +177,13 @@ itensTrocar(id: string, comId: string): Resposta<{ ok: true } | { ok: false; men
 
 **Regras de `livresDasDatas`:** faixas do dia sem a Arena, menos as horas dos cards que ficam depois da limpeza de `gerarMetaSemanal` (sem contar reforços pendentes, extras e revisões marcadas); hoje, `desde` = agora. Na prévia, usa `e.tempo` e não desconta nada além do agora.
 
-- [ ] **Passo 1: testes de guardar**
+- [x] **Passo 1: testes de guardar**
   - EX-130: salvar ligado → `lerDisponibilidade` devolve 210 na segunda.
   - EX-141: desligar com `minutos` = 210 → 210, e as faixas continuam lá.
   - Faixa inválida → recusa com a mensagem de `validarFaixas`, e nada é gravado.
   - Todas as faixas vazias com `ativo` → recusa: "Ponha pelo menos uma faixa."
   - `disponibilidadeSalvar`, usado por fora, desliga os horários.
-- [ ] **Passo 2: testes de calcular** (blocos de 1h, sem reforços, salvo indicação)
+- [x] **Passo 2: testes de calcular** (blocos de 1h, sem reforços, salvo indicação)
   - EX-131 em `lerSemana` e em `lerCalendario`, com as mesmas horas nos dois.
   - EX-136, EX-142 e EX-145 no banco.
   - Refazer com uma revisão marcada hoje, nascida de um registro: os blocos e as horas são os mesmos que sem ela.
@@ -193,16 +193,16 @@ itensTrocar(id: string, comId: string): Resposta<{ ok: true } | { ok: false; men
   - EX-144: criar às 15:00. Refazer às 19:20 com o bloco das 06:00 feito: nenhum novo antes de 19:20, nenhuma hora sobreposta, e os novos com `day_order` maior que os mantidos.
   - Prévia e criação com o mesmo `tempo`: os blocos por matéria do Resumo são os criados.
   - Ciclo com horários ligados: nenhum card tem `horario`, e `totalSemanalMin` usa a soma.
-- [ ] **Passo 3: testes de trocar**
+- [x] **Passo 3: testes de trocar**
   - EX-143 pelas horas depois da troca.
   - Bloco com `grupo` troca inteiro, e a ordem interna fica.
   - Recusas: dias diferentes; card concluído; extra; card do Ciclo ou revisão marcada; hora do outro já passada ("Esse horário já passou.").
   - Trava: trocar a teoria com as questões do mesmo tópico em blocos separados → `ok: false`, com a mensagem de 6.5.
-- [ ] **Passo 4:** `pnpm --filter @pf/database test horarios` → falha.
-- [ ] **Passo 5: implementar.** `trocarItens` aproveita a verificação de `moverItem`: separe a parte que confere um dia inteiro na trava numa função usada pelas duas. Para a revisão marcada, chame `recusarMarcada` (`revisoes.ts`) nos dois ids. A troca **não** reagrupa por matéria. Em `montarCalendario`, com `horario` em alguma entrada do dia: ordenar por `horario.ini`, senão `estudado.ini`; sem hora vai para o fim, antes das revisões; `estudado` vem da primeira e da última sessão do dia, e só é preenchido com horários ligados. Em `briefingDoMotor`, com horários: todos os blocos de hoje, na ordem da hora.
-- [ ] **Passo 6:** canais com zod (`Tempo`: 7 listas de até 4 pares de inteiros de 0 a 1440; 7 minutos de 0 a 1440). `tempoSalvar` e `itensTrocar` chamam `motor.mudou()`. Teste: `tempoSalvar` com 6 dias é recusado.
-- [ ] **Passo 7:** `pnpm test` e `pnpm typecheck` → passam.
-- [ ] **Passo 8:** commit `Horários fixos: guardar as faixas, dar hora aos cards e trocar dois de lugar`.
+- [x] **Passo 4:** `pnpm --filter @pf/database test horarios` → falha.
+- [x] **Passo 5: implementar.** `trocarItens` aproveita a verificação de `moverItem`: separe a parte que confere um dia inteiro na trava numa função usada pelas duas. Para a revisão marcada, chame `recusarMarcada` (`revisoes.ts`) nos dois ids. A troca **não** reagrupa por matéria. Em `montarCalendario`, com `horario` em alguma entrada do dia: ordenar por `horario.ini`, senão `estudado.ini`; sem hora vai para o fim, antes das revisões; `estudado` vem da primeira e da última sessão do dia, e só é preenchido com horários ligados. Em `briefingDoMotor`, com horários: todos os blocos de hoje, na ordem da hora.
+- [x] **Passo 6:** canais com zod (`Tempo`: 7 listas de até 4 pares de inteiros de 0 a 1440; 7 minutos de 0 a 1440). `tempoSalvar` e `itensTrocar` chamam `motor.mudou()`. Teste: `tempoSalvar` com 6 dias é recusado.
+- [x] **Passo 7:** `pnpm test` e `pnpm typecheck` → passam.
+- [x] **Passo 8:** commit `Horários fixos: guardar as faixas, dar hora aos cards e trocar dois de lugar`.
 
 ### Tarefa 4: Escolher os horários
 
@@ -243,7 +243,7 @@ itensTrocar(id: string, comId: string): Resposta<{ ok: true } | { ok: false; men
 
 - [ ] **Passo 1: fumaça da web.** Corrigir a contagem de Continuar na parte `planejamento` (5 → 6). Parte nova `horarios: ['planejamento']`: ligar as faixas no assistente, criar, conferir a hora em Hoje, na Semana e no Dia, trocar dois blocos e conferir as horas, mudar uma faixa em Configurações, desligar e conferir que as horas somem. Contraste nos quatro visuais. A hora do teste é fixada com `FUMACA_HORA`.
 - [ ] **Passo 2: fumaça do toque.** Parte `horarios`: editor em 375 px sem rolagem lateral, alvos de 44 px, trocar de horário pelo painel.
-- [ ] **Passo 3: SPEC.** Seções 4.2, 4.4, 6.4 (passos 1 e 2), 6.11, 6.16, 6.20 e 7 (`settings.horarios`), e uma seção nova, **6.30 Horários fixos**, com as regras e EX-130 a EX-147. (6.29 é a última hoje.) Em `docs/decisoes.md`: por que a hora é calculada e não gravada.
+- [ ] **Passo 3: SPEC.** Seções 4.2, 4.4, 6.4 (passos 1 e 2), 6.11, 6.16, 6.20 e 7 (`settings.horarios`), e uma seção nova, **6.31 Horários fixos**, com as regras e EX-130 a EX-147. (6.30 é a do Cronômetro.) Em `docs/decisoes.md`: por que a hora é calculada e não gravada.
 - [ ] **Passo 4: Ajuda.** Trechos em "O calendário do cronograma", "Blocos e limite de matérias por dia" e "Briefing e Iniciar missão".
 - [ ] **Passo 5: novidades da web.** Versão seguinte à do topo do arquivo, com três itens: horários fixos, agora e próximo, trocar de horário.
 - [ ] **Passo 6: completas.** `pnpm test`, `pnpm typecheck`, `pnpm --filter @pf/web fumaca` e `pnpm --filter @pf/web fumaca:toque`, uma de cada vez. Se uma falhar, corrija, repita a parte e, por último, a completa dela.

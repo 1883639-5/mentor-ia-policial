@@ -21,6 +21,7 @@ import {
   inicioDaProximaSemanaUTC,
   inicioDaSemana,
   inicioDoDiaUTC,
+  minutoDoDia,
   ordenarBriefing,
   reforcosDoSimulado,
   reordenarDia,
@@ -29,6 +30,7 @@ import {
   trechoDe,
   verificarTrava,
   type Formato,
+  type Horario,
   type NivelMentor,
   type NivelReforco,
   type Reforco,
@@ -38,7 +40,8 @@ import {
   type TopicoMeta
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { cronogramaEm, encaixarNoDia, statusReaberto } from './cronograma'
+import { cronogramaEm, encaixarNoDia, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
+import { horasDosCards, livresDasDatas } from './horarios'
 import { uuidv7 } from './ids'
 import { lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
 import { alerts, metaItems, weeklyMetas, type ITEM_STATUS } from './schema'
@@ -245,7 +248,10 @@ export function fecharReforcos(b: Banco, ids: string[], agora: string): void {
     const sessoes = b.raw.prepare('select started_at as inicio, duration_min as min from study_sessions where meta_item_id = ?').all(id) as { inicio: string; min: number }[]
     const fim = new Date(Math.min(Date.parse(agora), ...(sessoes.length ? [Math.max(...sessoes.map((s) => Date.parse(s.inicio) + s.min * 60_000))] : []))).toISOString()
     if (r.expiresAt !== null && fim > r.expiresAt) continue
-    b.raw.prepare("update meta_items set status = 'concluido', completed_at = ?, scheduled_date = coalesce(scheduled_date, ?) where id = ?").run(fim, diaDeEstudo(fim), id)
+    const dia = diaDeEstudo(fim)
+    b.raw
+      .prepare("update meta_items set status = 'concluido', completed_at = ?, day_order = case when scheduled_date is null then coalesce(?, day_order) else day_order end, scheduled_date = coalesce(scheduled_date, ?) where id = ?")
+      .run(fim, ordemDepoisDosDoDia(b, dia), dia, id)
   }
 }
 
@@ -333,8 +339,6 @@ export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMe
   }))
 }
 
-/** Cards que a regeração não refaz: continuação (6.15), os que nasceram de uma sessão (6.3) e os de desafio (6.25). */
-export const PROTEGIDO = '(origem_item_id is not null or origem_session_id is not null or desafio_id is not null)'
 const ABERTO = "status = 'pendente' and kind in ('activity', 'deepening') and volta is null and revisao_marcada = 0"
 
 /**
@@ -376,6 +380,8 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
     }
     b.raw.prepare(`delete from meta_items where meta_id = ? and ${ABERTO} and (scheduled_date is null or scheduled_date >= ?) and not ${PROTEGIDO}`).run(id, hoje)
 
+    // 6.31: com horários fixos, os cards que ficaram guardam a hora, e os novos usam o que resta das faixas
+    const livres = plano?.modo === 'ciclo' ? undefined : await livresDasDatas(b, datasEntre(hoje, fim), agora)
     const topicos = await topicosParaMeta(b, p)
     const infracoes = new Set(topicos.filter((t) => t.infracao).map((t) => t.id))
     const reforcos = (await b.orm.select().from(metaItems).where(and(eq(metaItems.kind, 'reinforcement'), eq(metaItems.status, 'pendente')))).map((r) => ({
@@ -383,7 +389,8 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
       disciplinaId: r.disciplineId!,
       topicoId: r.topicId,
       nivel: r.reinforcementLevel!,
-      duracaoMin: Math.max(1, r.durationMin - (r.concluidoMin ?? 0)),
+      // a hora do reforço conta a duração inteira (6.31): reservar só o que falta deixaria um bloco sem lugar
+      duracaoMin: livres ? r.durationMin : Math.max(1, r.durationMin - (r.concluidoMin ?? 0)),
       expiresAt: r.expiresAt!
     }))
     // 6.20: ficam no dia os cards pendentes com origem em uma sessão (ex.: Mapeamento de falso domínio); a matéria deles conta no limite do dia
@@ -402,6 +409,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
         aPartirDe: hoje,
         inicioUso: cfg.inicioUso || hoje,
         disponibilidade,
+        ...(livres ? { livres } : {}),
         disciplinas,
         reforcos,
         topicos,
@@ -419,9 +427,17 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
 
     // 6.20: o número do bloco é único no banco; o motor numera cada cronograma a partir do zero
     const grupoBase = ((b.raw.prepare('select max(grupo) as g from meta_items').get() as { g: number | null }).g ?? 0) + 1
+    // a hora segue a ordem do dia: com horários fixos, os novos vêm depois dos que ficaram
+    const depoisDe = new Map<string, number>()
+    if (livres)
+      for (const x of b.raw
+        .prepare("select scheduled_date as data, max(day_order) as o from meta_items where scheduled_date between ? and ? and volta is null and revisao_marcada = 0 and not (kind = 'reinforcement' and status = 'pendente') group by scheduled_date")
+        .all(hoje, fim) as { data: string; o: number }[])
+        depoisDe.set(x.data, x.o + 1)
+    const ordemDe = (it: { data: string | null; ordem: number }) => it.ordem + ((it.data && depoisDe.get(it.data)) || 0)
     for (const it of [...m.itens, ...m.bandeja]) {
       if (it.kind === 'reinforcement') {
-        await b.orm.update(metaItems).set({ metaId: id, scheduledDate: it.data, dayOrder: it.ordem, extra: !!it.extra }).where(eq(metaItems.id, it.reforcoId!))
+        await b.orm.update(metaItems).set({ metaId: id, scheduledDate: it.data, dayOrder: ordemDe(it), extra: !!it.extra }).where(eq(metaItems.id, it.reforcoId!))
         continue
       }
       await b.orm.insert(metaItems).values({
@@ -433,7 +449,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
         topicId: it.topicoId,
         durationMin: it.duracaoMin,
         scheduledDate: it.data,
-        dayOrder: it.ordem,
+        dayOrder: ordemDe(it),
         createdAt: agora,
         grupo: it.bloco === undefined ? null : grupoBase + it.bloco,
         infracao: !!(it.topicoId && it.activityType === 'questoes' && infracoes.has(it.topicoId))
@@ -481,6 +497,8 @@ export type ItemSemana = {
   extra: boolean
   /** 6.4: revisão marcada pela pessoa */
   revisaoMarcada: boolean
+  /** 6.31: ausente sem horários fixos e nos dias passados; null = não cabe nas faixas do dia */
+  horario?: Horario | null
 }
 
 /** O cronograma em curso inteiro, de `semanaInicio` a `fim`. */
@@ -518,6 +536,9 @@ export function lerItemSemana(b: Banco, id: string): ItemSemana | null {
   return r ? normalizar(r) : null
 }
 
+/** 6.31: o card com a hora dele, quando há uma conta de horas para o dia. */
+export const comHorario = <T extends { id: string }>(x: T, horas: Map<string, Horario | null> | undefined): T & { horario?: Horario | null } => (horas?.has(x.id) ? { ...x, horario: horas.get(x.id)! } : x)
+
 /** Minutos estudados hoje que gastam o limite: o tempo do mentor (6.23) e o das revisões marcadas (6.4) não contam. */
 export function minutosDoLimite(b: Banco, hoje: string): number {
   const estudado = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena' and coalesce(meta_item_id, '') not in (select id from meta_items where revisao_marcada = 1)").get(hoje) as { m: number }).m
@@ -538,7 +559,8 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
   const daMeta = meta ? (b.raw.prepare(`${SELECT_ITENS} where m.meta_id = ? order by m.scheduled_date, m.day_order`).all(meta.id) as Record<string, unknown>[]).map(normalizar) : []
   // 6.17: sessões do Ciclo já feitas aparecem no dia em que foram estudadas
   const doCiclo = (b.raw.prepare(`${SELECT_ITENS} where m.volta is not null and m.status = 'concluido' and m.scheduled_date between ? and ? order by m.scheduled_date, m.day_order`).all(inicio, fim) as Record<string, unknown>[]).map(normalizar)
-  const itens = [...daMeta, ...doCiclo]
+  const horas = (await horasDosCards(b, inicio, fim, agora))?.cards
+  const itens = [...daMeta, ...doCiclo].map((i) => comHorario(i, horas))
   // Reforços abertos sem meta (ex.: do simulado, para a próxima semana) aparecem na bandeja.
   const soltos = (b.raw.prepare(`${SELECT_ITENS} where m.meta_id is null and m.kind = 'reinforcement' and m.status = 'pendente' order by m.expires_at`).all() as Record<string, unknown>[]).map(normalizar)
   const agendados = itens.filter((i) => i.data)
@@ -574,6 +596,28 @@ export function contextoTrava(b: Banco): { prereqs: Record<string, string[]>; co
 /** Card que conta como agendado na trava didática (6.5): o não cumprido não foi estudado nem vai ser. */
 export const valeNaTrava = (i: { status: StatusItem }): boolean => i.status !== 'adiado' && i.status !== 'nao_cumprido'
 
+type Recusa = { ok: false; mensagem: string }
+
+/**
+ * 6.5: o dia inteiro na ordem nova. Nos `movidos`, barra qualquer quebra; nos outros cards do dia, só o que a mudança estragou.
+ */
+function travaDoDia(b: Banco, itens: ItemSemana[], doDia: ItemSemana[], data: string, movidos: Set<string>): Recusa | null {
+  const ctx = contextoTrava(b)
+  const paraTrava = (x: ItemSemana) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })
+  const antes = itens.filter(valeNaTrava).map(paraTrava)
+  const noDia = new Set(doDia.map((x) => x.id))
+  const depois = [...antes.filter((x) => !noDia.has(x.id)), ...doDia.map((x, i) => ({ ...paraTrava(x), data, ordem: i }))]
+  for (const x of depois.filter((x) => noDia.has(x.id)).sort((x, y) => Number(movidos.has(y.id)) - Number(movidos.has(x.id)))) {
+    const r = verificarTrava(x, depois, ctx)
+    if (!r.ok && (movidos.has(x.id) || verificarTrava(antes.find((y) => y.id === x.id) ?? x, antes, ctx).ok)) return r
+  }
+  return null
+}
+
+const recusarCiclo = (b: Banco, id: string): void => {
+  if ((b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
+}
+
 export async function moverItem(b: Banco, id: string, data: string | null, ordem: number, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
   // 6.4: a revisão marcada vai para qualquer dia até um ano, sem trava didática nem cronograma
   if (ehMarcada(b, id)) {
@@ -581,7 +625,7 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
     await moverRevisao(b, id, data, agora)
     return { ok: true }
   }
-  if ((b.raw.prepare('select volta from meta_items where id = ?').get(id) as { volta: number | null } | undefined)?.volta != null) throw new Error('No ciclo a ordem manda: as sessões não vão para datas. Registre o estudo ou ajuste o ciclo.')
+  recusarCiclo(b, id)
   const semana = await lerSemana(b, agora)
   const item = [...semana.itens, ...semana.bandeja].find((x) => x.id === id)
   if (!item) throw new Error('Item não encontrado neste cronograma.')
@@ -591,16 +635,8 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
   // 6.20: a matéria fica em sequência; o dia novo inteiro passa pela trava, porque outros cards podem mudar de lugar junto
   const doDia = data === null ? [] : reordenarDia(semana.itens.filter((x) => x.data === data && x.volta === null).sort((a, c) => a.ordem - c.ordem), item, ordem)
   if (data !== null) {
-    const ctx = contextoTrava(b)
-    const paraTrava = (x: ItemSemana) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })
-    const antes = semana.itens.filter(valeNaTrava).map(paraTrava)
-    const noDia = new Set(doDia.map((x) => x.id))
-    const depois = [...antes.filter((x) => !noDia.has(x.id)), ...doDia.map((x, i) => ({ ...paraTrava(x), data, ordem: i }))]
-    for (const x of depois.filter((x) => noDia.has(x.id)).sort((x, y) => Number(y.id === id) - Number(x.id === id))) {
-      const r = verificarTrava(x, depois, ctx)
-      // nos outros cards do dia só barra o que a mudança estragou
-      if (!r.ok && (x.id === id || verificarTrava(antes.find((y) => y.id === x.id) ?? x, antes, ctx).ok)) return r
-    }
+    const recusa = travaDoDia(b, semana.itens, doDia, data, new Set([id]))
+    if (recusa) return recusa
   }
 
   await b.transacao(async () => {
@@ -610,6 +646,67 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
       await b.orm.update(metaItems).set({ scheduledDate: null }).where(eq(metaItems.id, id))
     }
   })
+  await avaliarModoAtraso(b, agora)
+  return { ok: true }
+}
+
+/** 6.31: questões e revisões que passaram para antes do estudo do mesmo tópico, no mesmo dia. */
+function questoesAntesDaTeoria(b: Banco, antes: ItemSemana[], depois: ItemSemana[]): Recusa | null {
+  const { concluidos, nomes } = contextoTrava(b)
+  const ehEstudo = (x: ItemSemana) => !!x.activityType && ESTUDO.includes(x.activityType)
+  const quebra = (dia: ItemSemana[], x: ItemSemana) => dia.slice(dia.indexOf(x) + 1).some((y) => y.topicoId === x.topicoId && ehEstudo(y))
+  const x = depois.find((x) => x.kind === 'activity' && x.topicoId && !ehEstudo(x) && !concluidos.includes(x.topicoId) && quebra(depois, x) && !quebra(antes, x))
+  return x ? { ok: false, mensagem: `Trava didática: as questões de ${nomes[x.topicoId!] ?? x.topicoId} exigem a teoria antes.` } : null
+}
+
+/**
+ * 6.31: dois blocos do dia trocam de lugar, cada um inteiro (o que falta dele). Ao contrário de mover, não reagrupa por
+ * matéria: a escolha é da pessoa.
+ */
+export async function trocarItens(b: Banco, id: string, comId: string, agora: string): Promise<{ ok: true } | Recusa> {
+  const recusa = (mensagem: string): Recusa => ({ ok: false, mensagem })
+  for (const x of [id, comId]) {
+    recusarMarcada(b, x)
+    recusarCiclo(b, x)
+  }
+  const semana = await lerSemana(b, agora)
+  const achar = (x: string): ItemSemana => {
+    const item = [...semana.itens, ...semana.bandeja].find((i) => i.id === x)
+    if (!item) throw new Error('Item não encontrado neste cronograma.')
+    return item
+  }
+  const [um, outro] = [achar(id), achar(comId)]
+  const { data } = um
+  if (!(await horasDosCards(b, semana.hoje, semana.hoje, agora))) return recusa('Os horários fixos estão desligados.')
+  if (!data || data !== outro.data || data < semana.hoje) return recusa('Só dá para trocar blocos do mesmo dia.')
+  if (um.status !== 'pendente' || outro.status !== 'pendente') return recusa('Só blocos por fazer trocam de horário.')
+  if (um.extra || outro.extra) return recusa('Os blocos do tempo do mentor não trocam de horário.')
+
+  const doDia = semana.itens.filter((x) => x.data === data && x.volta === null).sort((x, y) => x.ordem - y.ordem)
+  const blocoDe = (x: ItemSemana) => (x.grupo === null ? [x] : doDia.filter((y) => y.grupo === x.grupo && y.status === 'pendente'))
+  const [a, c] = [blocoDe(um), blocoDe(outro)]
+  if (a.includes(outro) || um === outro) return recusa('Os dois cards são do mesmo bloco.')
+  const fim = Math.max(...c.map((x) => x.horario?.fim ?? 0))
+  if (fim === 0) return recusa('Esse bloco está sem horário.')
+  if (data === semana.hoje && fim <= minutoDoDia(agora)) return recusa('Esse horário já passou.')
+
+  const novo = doDia.flatMap((x) => (x === a[0] ? c : x === c[0] ? a : a.includes(x) || c.includes(x) ? [] : [x]))
+  const barrado = travaDoDia(b, semana.itens, novo, data, new Set([...a, ...c].map((x) => x.id))) ?? questoesAntesDaTeoria(b, doDia, novo)
+  if (barrado) return barrado
+
+  const NAO_CABE = new Error('Esses blocos não cabem um no horário do outro.')
+  try {
+    await b.transacao(async () => {
+      for (const [i, x] of novo.entries()) await b.orm.update(metaItems).set({ dayOrder: i }).where(eq(metaItems.id, x.id))
+      // cada bloco vai para a primeira faixa em que cabe: a troca pode não mudar nada, ou deixar alguém sem lugar
+      const horas = (await horasDosCards(b, data, data, agora))!.cards
+      const perdeu = doDia.some((x) => x.horario && !x.extra && !horas.get(x.id))
+      if (perdeu || horas.get(id)?.ini === um.horario?.ini) throw NAO_CABE
+    })
+  } catch (e) {
+    if (e === NAO_CABE) return recusa(NAO_CABE.message)
+    throw e
+  }
   await avaliarModoAtraso(b, agora)
   return { ok: true }
 }
@@ -742,6 +839,7 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
 // ---------- Briefing (6.11) ----------
 
 export type Briefing2 = {
+  /** os 3 mais importantes; com horários fixos (6.31), todos os de hoje na ordem da hora, com os aprofundamentos */
   blocosHoje: ItemSemana[]
   /** concluídos hoje, na ordem em que foram feitos */
   feitosHoje: ItemSemana[]
@@ -772,13 +870,15 @@ export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing
   const emCiclo = (await planejamentoAtivo(b))?.modo === 'ciclo'
   const pesos = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
   const deHoje = semana.itens.filter((i) => i.data === semana.hoje && i.status === 'pendente')
+  const horas = (await horasDosCards(b, semana.hoje, semana.hoje, agora))?.cards
+  const porHora = (x: ItemSemana, y: ItemSemana) => (x.horario?.ini ?? Infinity) - (y.horario?.ini ?? Infinity) || x.ordem - y.ordem
   const comPeso = deHoje.map((i) => ({ ...i, w: pesos.get(i.disciplinaId ?? '')?.w ?? 0, nivel: pesos.get(i.disciplinaId ?? '')?.nivel ?? 3 }))
   const reforcosProximos = [...semana.itens, ...semana.bandeja]
     .filter((i) => i.kind === 'reinforcement' && i.status === 'pendente' && i.expiresAt && estadoReforco(i.expiresAt, agora).noBriefing)
     .sort((a, c) => Date.parse(a.expiresAt!) - Date.parse(c.expiresAt!))
   return {
-    blocosHoje: ordenarBriefing(comPeso, p),
-    feitosHoje: (b.raw.prepare(`${SELECT_ITENS} where m.status = 'concluido' and m.kind <> 'deepening' and m.revisao_marcada = 0 and m.completed_at >= ? order by m.completed_at`).all(inicioDoDiaUTC(semana.hoje)) as Record<string, unknown>[]).map(normalizar),
+    blocosHoje: horas ? [...deHoje].sort(porHora) : ordenarBriefing(comPeso, p),
+    feitosHoje: (b.raw.prepare(`${SELECT_ITENS} where m.status = 'concluido' and m.kind <> 'deepening' and m.revisao_marcada = 0 and m.completed_at >= ? order by m.completed_at`).all(inicioDoDiaUTC(semana.hoje)) as Record<string, unknown>[]).map((r) => comHorario(normalizar(r), horas)),
     totalHoje: deHoje.filter((i) => i.kind !== 'deepening').length,
     // no Ciclo, Hoje não lista as sessões da volta: sem total, para não dizer um que não é o do dia
     minutosDosBlocos: emCiclo ? 0 : semana.itens.filter((i) => i.data === semana.hoje && i.kind !== 'deepening' && !i.revisaoMarcada).reduce((a, i) => a + i.duracaoMin, 0),

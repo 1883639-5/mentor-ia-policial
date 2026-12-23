@@ -2,6 +2,7 @@
 import { diaDeEstudo, inicioDoDiaUTC, montarCalendario, somarDias, type CardCal, type DiaCal, type Formato, type KindItem, type NivelReforco, type SessaoCal, type TipoAtividade, type TipoSessao } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { cronogramaEm } from './cronograma'
+import { horasDosCards } from './horarios'
 import { parametrosDe, type StatusItem } from './motor'
 import { lerCiclo } from './planejamento'
 import { lerDisponibilidade } from './repositorios'
@@ -70,6 +71,7 @@ export async function lerCalendario(b: Banco, de: string, ate: string, agora: st
     )
     .all(de, ate, JSON.stringify(cards.map((c) => c.id))) as (Omit<SessaoCal, 'tipo' | 'formato'> & { tipo: TipoSessao | null; formato: Formato })[]
 
+  const horas = await horasDosCards(b, de, ate, agora)
   const dias = montarCalendario({
     de,
     ate,
@@ -79,6 +81,7 @@ export async function lerCalendario(b: Banco, de: string, ate: string, agora: st
     arenaMinDia: (await parametrosDe(b)).arenaMinDia,
     cards: cards.map(({ completedAt, metaId, parcial, marcada, ...c }): CardCal => ({ ...c, marcada: !!marcada, parcial: !!parcial, concluidoEm: completedAt ? diaDeEstudo(completedAt) : null, emCurso: !!atual && metaId === atual.id })),
     sessoes,
+    ...(horas ? { horarios: horas } : {}),
     projecao: ciclo ? [{ data: hoje, sessoes: ciclo.hoje }, ...ciclo.futuro] : []
   })
   const primeiro = b.raw.prepare('select min(d) as d from (select min(dia_estudo) as d from study_sessions union all select min(week_start) from weekly_metas)').get() as { d: string | null }

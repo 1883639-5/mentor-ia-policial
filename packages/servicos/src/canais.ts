@@ -57,6 +57,7 @@ import type {
   DetalheBloco,
   EntradaBloco,
   EntradaPlanejamento,
+  Tempo,
   Planejamento,
   PlanejamentoLido,
   PreviaPlanejamento,
@@ -83,6 +84,8 @@ export const CANAIS = {
   onboardingConcluir: 'onboarding:concluir',
   disponibilidadeLer: 'disponibilidade:ler',
   disponibilidadeSalvar: 'disponibilidade:salvar',
+  tempoLer: 'tempo:ler',
+  tempoSalvar: 'tempo:salvar',
   niveisSalvar: 'niveis:salvar',
   bateriaRegistrar: 'bateria:registrar',
   tempoRegistrar: 'tempo:registrar',
@@ -103,6 +106,7 @@ export const CANAIS = {
   calendarioLer: 'calendario:ler',
   metaRegerar: 'semana:regerar',
   itemMover: 'item:mover',
+  itensTrocar: 'itens:trocar',
   itemConcluir: 'item:concluir',
   itemAdiar: 'item:adiar',
   briefingMotor: 'briefing:motor',
@@ -346,7 +350,12 @@ export type ApiPf = {
   editalLer(): Promise<Resposta<{ blocos: Bloco[]; disciplinas: Disciplina[] }>>
   onboardingConcluir(dados: Onboarding): Promise<Resposta<Config>>
   disponibilidadeLer(): Promise<Resposta<number[]>>
+  /** desliga os horários fixos */
   disponibilidadeSalvar(minutos: number[]): Promise<Resposta<null>>
+  /** 6.31: os minutos de cada dia e, com horários fixos, as faixas (0 = segunda) */
+  tempoLer(): Promise<Resposta<Tempo>>
+  /** `semHorario`: blocos por fazer que não cabem nas faixas novas, de hoje até o fim do cronograma */
+  tempoSalvar(t: Tempo): Promise<Resposta<{ semHorario: number }>>
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
   /** Com `metaItemId`, a bateria também conclui o card do calendário (Questões e Teste). */
   bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null }): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
@@ -367,6 +376,8 @@ export type ApiPf = {
   metaRegerar(): Promise<Resposta<SemanaCompleta>>
   /** data null devolve o item para a bandeja. Recusa com a mensagem da trava didática. */
   itemMover(id: string, data: string | null, ordem: number): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
+  /** 6.31: dois blocos do mesmo dia trocam de horário */
+  itensTrocar(id: string, comId: string): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
   itemConcluir(id: string, concluido: boolean): Promise<Resposta<null>>
   itemAdiar(id: string): Promise<Resposta<null>>
   briefingMotor(): Promise<Resposta<Briefing2>>
@@ -537,6 +548,7 @@ export type {
   DetalheBloco,
   EntradaBloco,
   EntradaPlanejamento,
+  Tempo,
   Incidencia,
   Planejamento,
   PlanejamentoLido,

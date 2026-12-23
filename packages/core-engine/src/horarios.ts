@@ -82,9 +82,9 @@ export type Unidade = {
   depois?: string[]
 }
 
-/** Uma passada: cada unidade vai para a primeira faixa com espaço, na ordem recebida. */
+/** Uma passada: cada unidade vai para o primeiro intervalo ainda vago em que cabe, na ordem recebida. */
 function passada(ordem: Unidade[], livres: Faixa[], respeitaDepois: boolean): Map<string, Horario | null> {
-  const cursores = livres.map(([ini]) => ini)
+  let vagos = livres
   const noDia = new Set(ordem.map((u) => u.id))
   const r = new Map<string, Horario | null>()
   for (const u of ordem) {
@@ -94,14 +94,15 @@ function passada(ordem: Unidade[], livres: Faixa[], respeitaDepois: boolean): Ma
       continue
     }
     const de = Math.max(u.desde ?? 0, ...antes.map((h) => h!.fim))
-    const f = livres.findIndex(([, fim], i) => Math.max(cursores[i]!, de) + u.min <= Math.min(fim, u.ate ?? DIA_MIN))
-    if (f < 0) {
+    const onde = vagos.find(([ini, fim]) => Math.max(ini, de) + u.min <= Math.min(fim, u.ate ?? DIA_MIN))
+    if (!onde) {
       r.set(u.id, null)
       continue
     }
-    const ini = Math.max(cursores[f]!, de)
-    cursores[f] = ini + u.min
-    r.set(u.id, { ini, fim: ini + u.min })
+    const ini = Math.max(onde[0], de)
+    const h = { ini, fim: ini + u.min }
+    vagos = descontar(vagos, [h])
+    r.set(u.id, h)
   }
   return r
 }

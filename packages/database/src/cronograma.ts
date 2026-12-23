@@ -4,6 +4,9 @@ import { diaDeEstudo, reordenarDia, somarDias } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { metaItems, weeklyMetas } from './schema'
 
+/** Cards que a regeração não refaz: continuação (6.15), os que nasceram de uma sessão (6.3) e os de desafio (6.25). */
+export const PROTEGIDO = '(origem_item_id is not null or origem_session_id is not null or desafio_id is not null)'
+
 export type Cronograma = {
   id: string
   /** primeiro e último dia, inclusive */
@@ -46,6 +49,16 @@ export function statusReaberto(b: Banco, itemId: string, agora: string): 'penden
     .get(itemId) as { data: string | null; fim: string; geradaEm: string } | undefined
   const hoje = diaDeEstudo(agora)
   return r?.data && r.data < hoje && (r.fim < hoje || diaDeEstudo(r.geradaEm) > r.data) ? 'nao_cumprido' : 'pendente'
+}
+
+/**
+ * 6.31: a ordem do card que sai da bandeja já feito, depois de todos os do dia, para não tomar a hora de nenhum. Null
+ * com os horários desligados: a ordem fica como está.
+ */
+export function ordemDepoisDosDoDia(b: Banco, data: string): number | null {
+  const ligado = b.raw.prepare("select 1 from settings where key = 'horarios' and json_extract(value_json, '$.ativo') = 1").get()
+  if (!ligado) return null
+  return ((b.raw.prepare('select max(day_order) as o from meta_items where scheduled_date = ? and volta is null').get(data) as { o: number | null }).o ?? -1) + 1
 }
 
 /** 6.20: põe o card no dia, junto dos da mesma matéria, e renumera o dia. As sessões do Ciclo têm ordem própria e ficam de fora. */

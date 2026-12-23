@@ -36,9 +36,10 @@ import {
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { gerarAvaliacaoPendente } from './avaliacao'
-import { cronogramaEm, encerrarCronograma, statusReaberto } from './cronograma'
+import { cronogramaEm, encerrarCronograma, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
+import { horasDosCards, livresDasDatas, minutosDoTempo, salvarTempo, type Tempo } from './horarios'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, PROTEGIDO, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
+import { avaliarModoAtraso, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
@@ -142,6 +143,8 @@ export type EntradaPlanejamento = {
   maxMateriasDia?: number | null
   /** 6.16: dias do cronograma (7 a 30); ausente = a duração guardada */
   dias?: number
+  /** 6.31: o tempo disponível escolhido no assistente; ausente = o que está salvo */
+  tempo?: Tempo
 }
 
 function validarDias(dias: number): void {
@@ -154,6 +157,7 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   const desconhecida = e.disciplinas.find((d) => !conhecidas.has(d))
   if (desconhecida) throw new Error(`Matéria desconhecida: ${desconhecida}.`)
   if (e.dias !== undefined) validarDias(e.dias)
+  if (e.tempo) minutosDoTempo(e.tempo)
   if (e.blocoMin != null && !(DURACOES_BLOCO as readonly number[]).includes(e.blocoMin)) throw new Error('Duração do bloco inválida: use 1h, 1h20, 1h30, 2h, 2h30 ou 3h.')
   if (e.maxMateriasDia != null && (!Number.isInteger(e.maxMateriasDia) || e.maxMateriasDia < 1 || e.maxMateriasDia > 5)) throw new Error('O limite de matérias por dia vai de 1 a 5 (ou sem limite).')
   for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
@@ -165,9 +169,9 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
 }
 
 /** Minutos por semana para estudo: Σ (disponibilidade − Arena) dos 7 dias (6.17: V). */
-async function totalSemanalMin(b: Banco): Promise<number> {
+async function totalSemanalMin(b: Banco, disponibilidade?: number[]): Promise<number> {
   const p = await parametrosDe(b)
-  return (await lerDisponibilidade(b)).reduce((a, d) => a + Math.max(0, d - p.arenaMinDia), 0)
+  return (disponibilidade ?? (await lerDisponibilidade(b))).reduce((a, d) => a + Math.max(0, d - p.arenaMinDia), 0)
 }
 
 /** Um card do ciclo; `sessao` agrupa os cards da mesma sessão (teoria + questões, 6.20). */
@@ -179,14 +183,14 @@ type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: Tip
  */
 async function montarVolta(
   b: Banco,
-  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null },
+  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[] },
   feitoPorDisciplina: Record<string, number> = {}
 ): Promise<{ volta: { id: string; s: number; minutos: number }[]; sessoes: SessaoNova[] }> {
   const p = await parametrosDe(b)
   const ativas = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
   const volta = calcularVolta(
     ativas.map((d) => ({ id: d.id, s: prioridadeDisciplina(d, p) })),
-    await totalSemanalMin(b),
+    await totalSemanalMin(b, e.disponibilidade),
     e.voltaMin
   )
   const restante = volta.map((v) => ({ id: v.id, minutos: Math.max(0, v.minutos - (feitoPorDisciplina[v.id] ?? 0)) })).filter((v) => v.minutos > 0)
@@ -259,10 +263,11 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
       .get(meta?.id ?? '', hoje) as { n: number }
   ).n
   const reforcosQueFicam = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
-  const total = await totalSemanalMin(b)
+  const disponibilidade = e.tempo ? minutosDoTempo(e.tempo) : await lerDisponibilidade(b)
+  const total = await totalSemanalMin(b, disponibilidade)
   const base = { modo: e.modo, inicio: hoje, fim, avaliaEncerrado, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
   if (e.modo === 'ciclo') {
-    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null })
+    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null, disponibilidade })
     return {
       ...base,
       volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)) })),
@@ -275,12 +280,14 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   }
   // o mesmo ensaio da criação, sem gravar: reforços ficam de fora, porque o Resumo não os conta
   const cfg = await lerConfig(b)
+  const livres = await livresDasDatas(b, datasEntre(hoje, fim), agora, e.tempo)
   const ensaio = {
     inicio: hoje,
     fim,
     aPartirDe: hoje,
     inicioUso: cfg.inicioUso || hoje,
-    disponibilidade: await lerDisponibilidade(b),
+    disponibilidade,
+    ...(livres ? { livres } : {}),
     disciplinas: ds,
     reforcos: [],
     topicos: await topicosParaMeta(b, p),
@@ -372,6 +379,8 @@ export async function encerrarEComecar(b: Banco, dias: number, agora: string): P
 /** Grava o planejamento, encerra o cronograma atual e começa outro hoje. */
 export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<Planejamento> {
   await validarEntrada(b, e)
+  // antes de encerrar o atual e fora da transação dele: `b.transacao` não aninha
+  if (e.tempo) await salvarTempo(b, e.tempo, agora)
   await fecharAtual(b, e.dias, agora)
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
@@ -552,7 +561,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
       .set({
         concluidoMin: (item.concluido_min ?? 0) + e.minutos,
         ...ajustes,
-        ...(r.concluido ? { status: 'concluido' as const, completedAt: fim, scheduledDate: item.scheduled_date ?? diaFim, parcial: item.kind === 'activity' && !terminou && !r.contaComoVisto } : {})
+        ...(r.concluido ? { status: 'concluido' as const, completedAt: fim, scheduledDate: item.scheduled_date ?? diaFim, ...(item.scheduled_date ? {} : { dayOrder: ordemDepoisDosDoDia(b, diaFim) ?? item.day_order }), parcial: item.kind === 'activity' && !terminou && !r.contaComoVisto } : {})
       })
       .where(eq(metaItems.id, item.id))
     let sobraId: string | null = null
@@ -691,8 +700,8 @@ export function estornarSessao(b: Banco, sessaoId: string, nova: { duracaoMin: n
   else if (p.conclui) {
     const dia = diaDeEstudo(p.fim)
     b.raw
-      .prepare("update meta_items set status = 'concluido', completed_at = ?, concluido_min = ?, parcial = 0, scheduled_date = coalesce(case when volta is null then scheduled_date end, ?) where id = ?")
-      .run(p.fim, feitoMin, dia, item.id)
+      .prepare("update meta_items set status = 'concluido', completed_at = ?, concluido_min = ?, parcial = 0, day_order = case when volta is null and scheduled_date is null then coalesce(?, day_order) else day_order end, scheduled_date = coalesce(case when volta is null then scheduled_date end, ?) where id = ?")
+      .run(p.fim, feitoMin, ordemDepoisDosDoDia(b, dia), dia, item.id)
     passarSobraDoEstudo(b, item.id)
   } else {
     // concluído com 0 fica 0: nulo contaria como o previsto inteiro
@@ -735,8 +744,9 @@ export type DetalheBloco = {
 
 const VISTO = "status = 'concluido' and parcial = 0 and activity_type in ('teoria','mapeamento','lei_seca')"
 
-export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): Promise<DetalheBloco> {
+export async function detalheDoBloco(b: Banco, itemId: string, agora: string): Promise<DetalheBloco> {
   const item = exigirLinha(b, itemId)
+  const horas = item.scheduled_date ? (await horasDosCards(b, item.scheduled_date, item.scheduled_date, agora))?.cards : undefined
   const sessoes = b.raw.prepare('select id, started_at as quando, duration_min as minutos, correct from study_sessions where meta_item_id = ? order by started_at').all(itemId) as { id: string; quando: string; minutos: number; correct: number | null }[]
   const t = item.topic_id
     ? (b.raw.prepare('select incidencia as d, incidencia_usuario as u, incidencia_fonte as fonte from topics where id = ?').get(item.topic_id) as { d: Incidencia | null; u: Incidencia | null; fonte: string | null } | undefined)
@@ -760,7 +770,7 @@ export async function detalheDoBloco(b: Banco, itemId: string, _agora: string): 
     id: itemId,
     marcadaEm: origem?.dia ?? null,
     revisoesPendentes: sessoes.reduce((n, s) => n + revisoesDaSessao(b, s.id).length, 0),
-    item: lerItemSemana(b, itemId)!,
+    item: comHorario(lerItemSemana(b, itemId)!, horas),
     motivos: motivosDoBloco({ kind: item.kind, activityType: item.activity_type, incidencia: nivel, incidenciaOrigem: t?.u ? 'usuario' : 'dossie', visto, infracao: !!item.infracao, abre, continuacao: item.origem_item_id !== null }),
     incidencia: nivel ? { nivel, origem: t?.u ? 'usuario' : 'dossie', fonte: t?.u ? null : (t?.fonte ?? null) } : null,
     registradoMin: item.concluido_min ?? 0,
