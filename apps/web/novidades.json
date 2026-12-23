@@ -1,7 +1,7 @@
 [
   {
     "versao": "1.2.0",
-    "data": null,
+    "data": "2026-12-22",
     "itens": [
       { "tipo": "novidade", "texto": "Agora você vê o que o app guarda antes de entrar e em Configurações, no cartão Conta." },
       { "tipo": "novidade", "texto": "Apagar meus dados: apague os seus registros e a sua conta quando quiser, em Configurações." },
