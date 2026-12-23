@@ -5,11 +5,11 @@ import type { DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
-import { avisoMarcadas, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes, type EscolhaRevisoes } from '../revisoes-textos'
+import { avisoMarcadas, erroDaEscolha, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes, type EscolhaRevisoes } from '../revisoes-textos'
 import { Modal } from './modal'
 import { Botao, campoBase, cx } from './ui'
 
-export { pedidoDe, SEM_REVISOES, type EscolhaRevisoes }
+export { erroDaEscolha, pedidoDe, SEM_REVISOES, type EscolhaRevisoes }
 
 /** Datas com revisão pendente do assunto. `versao` muda para reler depois de um registro. */
 export function useMarcadas(disciplinaId: string, topicoId: string | null, versao = 0): string[] {
@@ -147,6 +147,9 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId, m
 
   const marcar = () => {
     if (salvando) return
+    // com "Outro dia" aberto e sem data boa, a janela fica: este estudo não teria outra chance de marcar
+    const falta = erroDaEscolha(escolha, hoje, marcadas)
+    if (falta) return setErro(falta)
     const pedido = pedidoDe(escolha, diaEstudo, hoje, marcadas)
     if (!pedido) return (avisar('ok', 'Nenhuma revisão marcada.'), onFechar())
     setSalvando(true)

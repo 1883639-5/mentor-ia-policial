@@ -20,6 +20,8 @@ export type SoDeUmLado = {
   erros: number
   /** título do assunto */
   bizus: string[]
+  /** revisões marcadas: o app não as refaz sozinho */
+  revisoes: number
 }
 
 type Sessao = {
@@ -38,7 +40,7 @@ type Sessao = {
   formato: string
 }
 
-/** Só o que a pessoa vê e edita: o bloco do cronograma ligado à sessão, por exemplo, o app refaz sozinho. */
+/** Só o que a pessoa vê e edita: o bloco do cronograma ligado à sessão, por exemplo, o app refaz sozinho. As revisões marcadas, não: contam à parte. */
 const conteudo = ({ id, ...s }: Sessao): string => JSON.stringify(s)
 
 /** Por id (do simulado inteiro, quando for um): o estudo e o que nele foi registrado. */
@@ -95,6 +97,7 @@ export function soDesteLado(este: SqliteBruto, outro: SqliteBruto): SoDeUmLado {
     erros: contar(este, outro, 'select id, discipline_id, topic_id, motivo, enunciado, resposta_certa, anotacao from caderno_erros'),
     bizus: bizusDe(este)
       .filter((z) => z.em > (bizusDoOutro.get(z.id) ?? ''))
-      .map((z) => z.titulo)
+      .map((z) => z.titulo),
+    revisoes: contar(este, outro, 'select id, discipline_id, topic_id, scheduled_date, duration_min, status from meta_items where revisao_marcada = 1')
   }
 }

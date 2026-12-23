@@ -9,7 +9,7 @@ import { useEstado } from '../estado'
 import { dataCurta, horas } from '../formato'
 import { chipItem } from '../itens'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
-import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
+import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { MoverPara } from './mover-para'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 
@@ -46,6 +46,8 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
 
   const concluir = () => {
     if (salvando || !valido) return
+    const erro = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (erro) return avisar('erro', erro)
     setSalvando(true)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     void pf('blocoRegistrar', { itemId: item.id, minutos: estudados, terminou: true, ...(pedido ? { revisoes: pedido } : {}) })

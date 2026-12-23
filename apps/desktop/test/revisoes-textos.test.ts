@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoMarcadas, avisoSaem, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes } from '../src/renderer/src/revisoes-textos'
+import { avisoMarcadas, avisoSaem, erroDaEscolha, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes } from '../src/renderer/src/revisoes-textos'
 
 const HOJE = '2026-12-23'
 const com = (extra: Partial<typeof SEM_REVISOES>) => ({ ...SEM_REVISOES, ...extra })
@@ -47,5 +47,18 @@ describe('o aviso de quem apaga o registro que marcou', () => {
     expect(avisoSaem(0)).toBe('')
     expect(avisoSaem(1)).toBe('Sai também 1 revisão marcada que você ainda não fez.')
     expect(avisoSaem(3)).toBe('Saem também 3 revisões marcadas que você ainda não fez.')
+  })
+})
+
+describe('"Outro dia" aberto sem uma data que valha', () => {
+  const escolha = (outro: string | null) => ({ ...SEM_REVISOES, outro })
+  it('não deixa gravar calado', () => {
+    expect(erroDaEscolha(escolha(''), '2026-12-23', [])).toBe('Escolha o dia da revisão, ou desmarque "Outro dia".')
+    expect(erroDaEscolha(escolha('2026-12-20'), '2026-12-23', [])).toBe('Este dia já passou.')
+    expect(erroDaEscolha(escolha('2026-12-30'), '2026-12-23', ['2026-12-30'])).toBe('Este assunto já tem revisão neste dia.')
+  })
+  it('fechado, ou com data boa, segue', () => {
+    expect(erroDaEscolha(escolha(null), '2026-12-23', [])).toBeNull()
+    expect(erroDaEscolha(escolha('2026-12-30'), '2026-12-23', [])).toBeNull()
   })
 })

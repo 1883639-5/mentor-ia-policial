@@ -769,6 +769,7 @@ function revisoesDeHoje(b: Banco, hoje: string): Briefing2['revisoesHoje'] {
 export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing2> {
   const semana = await lerSemana(b, agora)
   const p = await parametrosDe(b)
+  const emCiclo = (await planejamentoAtivo(b))?.modo === 'ciclo'
   const pesos = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
   const deHoje = semana.itens.filter((i) => i.data === semana.hoje && i.status === 'pendente')
   const comPeso = deHoje.map((i) => ({ ...i, w: pesos.get(i.disciplinaId ?? '')?.w ?? 0, nivel: pesos.get(i.disciplinaId ?? '')?.nivel ?? 3 }))
@@ -779,7 +780,8 @@ export async function briefingDoMotor(b: Banco, agora: string): Promise<Briefing
     blocosHoje: ordenarBriefing(comPeso, p),
     feitosHoje: (b.raw.prepare(`${SELECT_ITENS} where m.status = 'concluido' and m.kind <> 'deepening' and m.revisao_marcada = 0 and m.completed_at >= ? order by m.completed_at`).all(inicioDoDiaUTC(semana.hoje)) as Record<string, unknown>[]).map(normalizar),
     totalHoje: deHoje.filter((i) => i.kind !== 'deepening').length,
-    minutosDosBlocos: semana.itens.filter((i) => i.data === semana.hoje && i.kind !== 'deepening' && !i.revisaoMarcada).reduce((a, i) => a + i.duracaoMin, 0),
+    // no Ciclo, Hoje não lista as sessões da volta: sem total, para não dizer um que não é o do dia
+    minutosDosBlocos: emCiclo ? 0 : semana.itens.filter((i) => i.data === semana.hoje && i.kind !== 'deepening' && !i.revisaoMarcada).reduce((a, i) => a + i.duracaoMin, 0),
     aprofundamentoHoje: deHoje.some((i) => i.kind === 'deepening'),
     reforcosProximos,
     revisoesHoje: revisoesDeHoje(b, semana.hoje),

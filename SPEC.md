@@ -475,6 +475,7 @@ Empate de resto: maior w primeiro; persistindo, ordem alfabética do id.
 
 - **Opções:** 24h, 7, 21 e 60 dias e "Outro dia" (de hoje até um ano). Dá para marcar várias; nada vem marcado. A conta parte do dia em que o estudo aconteceu (America/Sao_Paulo); a opção cuja data passou fica desligada ("já passou"), e a que já existe para o assunto, também ("já marcada").
 - **Duração:** 5, 10, 15 ou 20 min (padrão 20), igual para as datas daquele registro. **Assunto:** o tópico do registro; sem tópico, a matéria. Estudo e revisões são gravados juntos, ou nada.
+- **"Outro dia" aberto** exige uma data que valha: sem ela, o registro não é gravado e a tela diz o motivo.
 - **O card:** tipo Revisão, com data própria, fora de qualquer cronograma. Refazer ou encerrar o cronograma, criar outro planejamento e trocar de modo não mexem nele, e matéria fora do planejamento mantém as suas.
 - **Tempo:** soma por cima da disponibilidade; não tira bloco nem gasta a capacidade do dia. O que é estudado nela conta no tempo do dia, nos Painéis, na sequência e nas conquistas.
 - **Atrasada:** passa para hoje ("atrasada, era 24/12") até ser feita, movida ou excluída; não vira "não cumprido". Fazer uma dá baixa nas atrasadas do mesmo assunto, e o tempo conta uma vez.
@@ -647,6 +648,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - EX-20: Teoria 60, registra 45 e "Parei no meio" → concluído com 45 e sobra de 15 na bandeja. EX-21: registra 50 → sem sobra (10 < 15). EX-22: Reforço intenso (30 min) registra 20 → pendente com 10 min e o mesmo prazo.
 - EX-69: Reforço intenso (30 min) concluído por uma sessão de 30; exclui a sessão no prazo → pendente, com os 30 min e o mesmo prazo. EX-70: o mesmo com o prazo vencido → `expirado`, com infração. EX-71: registros de 20 e de 10; editar o de 20 para 5 → pendente, faltando 15. EX-72: reforço Leve com 5 min feitos; uma segunda bateria o leva a Intenso; excluída essa bateria, volta a Leve, com os 5 min e o prazo de antes.
 - **Revisão marcada (6.4):** não se edita; move-se ou exclui-se. Excluir ou desfazer o registro que marcou revisões tira as que ainda não foram feitas, e a confirmação avisa quantas são (EX-116).
+- **Corrigir a matéria ou o tópico** de um estudo leva junto as revisões marcadas por ele que ainda esperam; a data que o assunto novo já tem sai (6.4).
 
 ### 6.16 Planejamento
 
@@ -932,6 +934,7 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 - **EX-93** A vez vale por 10 minutos sem sinal; com 10 minutos e 1 milésimo, está livre.
 - **EX-94** Mudança única: envia em 20 s. Mudando sem parar: em 5 min. Enviou há 10 s: espera completar 3 min.
 - **EX-95** Primeiro envio no conjunto `a`, o segundo no `b`; guardando o anterior, sobra o `c`. Voltar à cópia troca as duas.
+- **Revisões marcadas (6.4)** entram na comparação dos dois lados como uma contagem ("3 revisões marcadas"): o app não as refaz sozinho.
 
 ---
 

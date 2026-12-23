@@ -11,7 +11,7 @@ import type { EstadoInicial } from '../src/worker/sessao'
 const UID = 'uid-1'
 const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
 const VEZ = { aparelho: 'note', nome: 'Edge no Windows', desde: '2026-12-22T17:00:00.000Z', vistoEm: '2026-12-22T17:00:00.000Z' }
-const LADO = { alteradoEm: null, so: { estudos: [], flashcards: 0, erros: 0, bizus: [] } }
+const LADO = { alteradoEm: null, so: { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0 } }
 const LIMPO: EstadoLocal = { base: 1, sujo: false, alteradoEm: null, mudancas: 0, guardarAnterior: false, enviando: null }
 
 /** tudo o que importa a ordem, na ordem */

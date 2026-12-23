@@ -324,6 +324,9 @@ describe('leituras com revisões marcadas', () => {
     await registrarBloco(b, { itemId: id!, minutos: 90, terminou: true }, em(HOJE))
     expect((await lerCiclo(b, em(HOJE)))!.hoje).toEqual(antes)
     expect((await entradas(HOJE, HOJE, em(HOJE))).map((e) => e.itemId)).toContain(id)
+    // Hoje não lista as sessões da volta: o subtítulo não pode dizer um total de blocos que não é o do dia
+    await registrarTempo(b, { disciplinaId: 'portugues', tipo: 'teoria', duracaoMin: 60, iniciadaEm: em(HOJE, 10) }, em(HOJE))
+    expect((await briefingDoMotor(b, em(HOJE))).minutosDosBlocos).toBe(0)
   })
 })
 
@@ -333,5 +336,28 @@ describe('o calendário diz até onde há revisão marcada', () => {
     expect(await ler()).toBeNull()
     await marcar(['2026-12-24', '2027-02-21'])
     expect(await ler()).toBe('2027-02-21')
+  })
+})
+
+describe('corrigir o assunto do estudo leva as revisões dele', () => {
+  const doCard = (id: string) => b.raw.prepare('select discipline_id as d, topic_id as t, status from meta_items where id = ?').get(id) as { d: string; t: string | null; status: string } | undefined
+
+  it('as pendentes vão para o assunto novo, a feita fica, e a data que ele já tem sai', async () => {
+    const { id: sessao } = await estudar(HOJE)
+    const [feita, repetida, segue] = await marcar([HOJE, '2026-12-24', '2026-12-30'], { sessaoId: sessao, topicoId: 'port-1' })
+    const [jaTinha] = await marcar(['2026-12-24'], { disciplinaId: 'informatica' })
+    await concluirItem(b, feita!, em(HOJE))
+    await editarSessao(b, sessao, { disciplinaId: 'informatica', topicoId: null }, em(HOJE))
+    expect(doCard(segue!)).toEqual({ d: 'informatica', t: null, status: 'pendente' })
+    expect(doCard(feita!)).toMatchObject({ d: 'portugues', t: 'port-1' })
+    expect(doCard(repetida!)).toBeUndefined()
+    expect(doCard(jaTinha!)).toMatchObject({ d: 'informatica' })
+  })
+
+  it('mudar só a duração não mexe nelas', async () => {
+    const { id: sessao } = await estudar(HOJE)
+    const [r] = await marcar(['2026-12-24'], { sessaoId: sessao, topicoId: 'port-1' })
+    await editarSessao(b, sessao, { duracaoMin: 45 }, em(HOJE))
+    expect(doCard(r!)).toEqual({ d: 'portugues', t: 'port-1', status: 'pendente' })
   })
 })

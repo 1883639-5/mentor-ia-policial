@@ -28,6 +28,13 @@ export function pedidoDe(e: EscolhaRevisoes, diaEstudo: string, hoje: string, ma
   return datas.length ? { datas: [...new Set(datas)].sort(), minutos: e.minutos } : undefined
 }
 
+/** "Outro dia" aberto pede uma data que valha: sem isto, o registro sairia sem a revisão e sem aviso. */
+export function erroDaEscolha(e: EscolhaRevisoes, hoje: string, marcadas: string[]): string | null {
+  if (e.outro === null) return null
+  if (e.outro === '') return 'Escolha o dia da revisão, ou desmarque "Outro dia".'
+  return erroDoOutro(e.outro, hoje, marcadas)
+}
+
 /** O que apagar ou desfazer um registro leva junto; '' quando não há revisão por fazer. */
 export const avisoSaem = (n: number): string =>
   n === 0 ? '' : n === 1 ? 'Sai também 1 revisão marcada que você ainda não fez.' : `Saem também ${n} revisões marcadas que você ainda não fez.`

@@ -7,7 +7,7 @@ import { pf } from '../api'
 import { deCampo, horas, paraCampo } from '../formato'
 import { useEstado } from '../estado'
 import { avisoMarcadas } from '../revisoes-textos'
-import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
+import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { Modal } from './modal'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from './seletor-tipo'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
@@ -48,6 +48,8 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const valido = !!disciplinaId && duracao >= 1 && !!quando && (tipo !== 'reforco' || !!reforco)
   const salvar = () => {
     if (salvando || !valido) return
+    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (falta) return setErro(falta)
     setSalvando(true)
     setErro(null)
     const iniciadaEm = deCampo(quando)

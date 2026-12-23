@@ -5,6 +5,7 @@ import { disciplinasComPeso, fecharReforcos, parametrosDe, reforcoDaBateria, ret
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
 import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { desfazerMudancaDaSessao, validarDuracao, type Gabarito } from './repositorios'
+import { levarRevisoes } from './revisoes'
 
 export type TipoHistorico = 'bateria' | 'tempo' | 'simulado'
 export type FiltroHistorico = { de: string; ate: string; disciplinaId?: string; tipo?: TipoHistorico }
@@ -255,6 +256,7 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
     b.raw
       .prepare('update study_sessions set discipline_id = ?, topic_id = ?, started_at = ?, dia_estudo = ?, duration_min = ? where id = ?')
       .run(n.disciplinaId, n.topicoId, n.iniciadaEm, diaDeEstudo(n.iniciadaEm), n.duracaoMin, id)
+    if (n.disciplinaId !== s.d || n.topicoId !== s.t) levarRevisoes(b, id, { disciplinaId: n.disciplinaId, topicoId: n.topicoId })
     if (n.bateria) {
       b.raw
         .prepare('update study_sessions set correct = ?, wrong = ?, blank = ?, reviewed_before = ?, gabarito_timing = ?, formato = ? where id = ?')

@@ -95,3 +95,18 @@ export async function moverRevisao(b: Banco, id: string, data: string, agora: st
   validarRevisoes({ datas: [data], minutos: c.minutos }, diaDeEstudo(agora), outras)
   b.raw.prepare('update meta_items set scheduled_date = ? where id = ?').run(data, id)
 }
+
+/**
+ * O estudo mudou de matéria ou tópico: as revisões que ele marcou e ainda esperam vão junto, senão iriam creditar o
+ * assunto errado. A data que o assunto novo já tem sai. Roda dentro da transação do chamador.
+ */
+export function levarRevisoes(b: Banco, sessaoId: string, a: Assunto): void {
+  b.raw
+    .prepare(
+      "delete from meta_items where revisao_marcada = 1 and status = 'pendente' and origem_session_id = ? and scheduled_date in (select scheduled_date from meta_items where revisao_marcada = 1 and status = 'pendente' and discipline_id = ? and topic_id is ? and origem_session_id is not ?)"
+    )
+    .run(sessaoId, a.disciplinaId, a.topicoId, sessaoId)
+  b.raw
+    .prepare("update meta_items set discipline_id = ?, topic_id = ? where revisao_marcada = 1 and status = 'pendente' and origem_session_id = ?")
+    .run(a.disciplinaId, a.topicoId, sessaoId)
+}

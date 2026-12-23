@@ -12,7 +12,7 @@ import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 import { reforcoDaTela, tipoDaTela } from '../cronometro'
-import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
+import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
@@ -108,6 +108,11 @@ export function Bateria() {
     if (!pode) {
       if (N === 0) avisar('erro', 'Informe certas, erradas ou em branco.')
       else if (!causasOk) avisar('erro', `Classifique as ${E} erradas nas causas (agora: ${soma}).`)
+      return
+    }
+    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (falta) {
+      avisar('erro', falta)
       return
     }
     setSalvando(true)

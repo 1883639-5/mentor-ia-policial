@@ -18,7 +18,7 @@ import { RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { doCard } from '../cronometro'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
-import { MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
+import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
   { v: 'teoria', r: 'Teoria' },
@@ -226,6 +226,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
 
   const registrar = () => {
     if (salvando || minutos < 1 || precisaDisciplina) return
+    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (falta) return avisar('erro', falta)
     setSalvando(true)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     void pf('blocoRegistrar', {

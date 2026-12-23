@@ -46,6 +46,7 @@ export function linhasDoLado(so: SoDeUmLado, agora: string): LinhaDoLado[] {
     sobram > 0 && `e mais ${sobram}`,
     so.flashcards > 0 && contagem(so.flashcards, 'flashcard respondido', 'flashcards respondidos'),
     so.erros > 0 && contagem(so.erros, 'erro no caderno', 'erros no caderno'),
+    so.revisoes > 0 && contagem(so.revisoes, 'revisão marcada', 'revisões marcadas'),
     so.bizus.length > 0 && `${contagem(so.bizus.length, 'Bizu alterado', 'Bizus alterados')}: ${so.bizus.join(', ')}`
   ].filter((x): x is string => !!x)
   const linhas = [...estudos, ...resto.map((detalhe) => ({ titulo: '', detalhe }))]
