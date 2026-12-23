@@ -43,6 +43,10 @@ export type OpcoesDoAppAberto = {
   memoria: Pick<Storage, 'length' | 'key' | 'getItem' | 'removeItem'>
   /** 'nada' precisa tirar o app da tela antes de voltar. */
   mostrar(t: TelaDoApp): void
+  /** O que dizer na primeira vez que o app aparecer. */
+  aviso?: string
+  /** Os registros sumiram da nuvem: se a pessoa os apagou (SPEC 6.29), o controlador de acesso fecha este app e assume a tela. */
+  conferirAcesso(): Promise<void>
   /** O do controlador de acesso. */
   sair(mesmoAssim: boolean): Promise<boolean>
   encerrarWorker(): void
@@ -75,6 +79,8 @@ export function criarAppAberto({
   gravarPendencias,
   memoria,
   mostrar,
+  aviso: avisoDeAbertura,
+  conferirAcesso,
   sair,
   encerrarWorker
 }: OpcoesDoAppAberto): AppAberto {
@@ -131,6 +137,7 @@ export function criarAppAberto({
           (locais) => Object.values(locais).some((e) => e.sujo),
           () => falta
         )
+        if (!vez) await conferirAcesso().catch((e: unknown) => console.error(e))
         if (vale(n)) pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
       })(),
     aoReabrir: () => void reabrir()
@@ -216,9 +223,10 @@ export function criarAppAberto({
       if (servidor) await esperarNoMaximo(sincronizarDossie(ponte), ESPERA_DO_DOSSIE_MS)
       if (!vale(n)) return
       // se a cópia trocada ainda não desceu, o aviso espera
-      const aviso = avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null
+      const aviso = avisoDeAbertura ?? (avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null)
       if (!vale(n)) return
-      if (aviso) avisoPendente = null
+      if (avisoDeAbertura) avisoDeAbertura = undefined
+      else if (aviso) avisoPendente = null
       naoSalvos = []
       naTela = true
       mostrar(aviso ? { tela: 'app', aviso } : { tela: 'app' })

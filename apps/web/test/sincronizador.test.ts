@@ -13,13 +13,14 @@ const INICIO = { comServidor: true, tomar: false }
 let relogio: ReturnType<typeof relogioFalso>
 let nuvem: ReturnType<typeof nuvemFalsa>
 
-function computador(aparelho = CASA, migracaoDoApp = MIGRACAO) {
+function computador(aparelho = CASA, migracaoDoApp = MIGRACAO, depois: string | null = null) {
   const w = workerFalso(relogio.agora, migracaoDoApp)
   const fases: EstadoDaNuvem['fase'][] = []
   const aoPerderAVez = vi.fn<(vez: Vez | null, faltaEnviar: boolean) => void>()
   const aoReabrir = vi.fn<() => void>()
   const s: Sincronizador = criarSincronizador({
     uid: UID,
+    depois,
     aparelho,
     registros: nuvem.registros,
     worker: w.worker,
@@ -839,5 +840,51 @@ describe('sair e voltar à cópia', () => {
       throw semRede()
     })
     await casa.s.parar({ liberar: true })
+  })
+})
+
+// SPEC 6.29
+describe('dados apagados em outro aparelho', () => {
+  const EM = '2026-12-22T18:00:00.000Z'
+
+  it('toma a vez levando a data da marca; quem não a conhece não recria os registros', async () => {
+    nuvem.apagarTudo(EM)
+    const antigo = computador()
+    antigo.por('velho', { sujo: true, mudancas: 1, alteradoEm: AGORA })
+    await antigo.preparar()
+    expect(nuvem.registro()).toBeNull()
+
+    const casa = computador(CASA, MIGRACAO, EM)
+    casa.por('vazio')
+    await casa.abrir()
+    casa.registrar('novo')
+    expect(await casa.s.enviarTudo()).toBe(true)
+    expect(nuvem.registro()!.vez).toMatchObject({ aparelho: 'casa' })
+  })
+
+  it('com a vez aqui e o registro sumido da nuvem, conferir perde a vez em vez de criar outro', async () => {
+    await jaNaNuvem('um')
+    const casa = computador()
+    await casa.abrir()
+    nuvem.por(null)
+    const antes = nuvem.chamadas.filter((c) => c === 'tomarVez').length
+    await casa.s.conferir()
+    expect(casa.aoPerderAVez).toHaveBeenCalledExactlyOnceWith(null, false)
+    expect(nuvem.chamadas.filter((c) => c === 'tomarVez')).toHaveLength(antes)
+    expect(nuvem.registro()).toBeNull()
+  })
+
+  it.each(['renovar a vez', 'enviar uma mudança'])('ao %s, percebe que o registro sumiu', async (quando) => {
+    await jaNaNuvem('um')
+    const casa = computador()
+    await casa.abrir()
+    nuvem.apagarTudo(EM)
+    if (quando === 'enviar uma mudança') {
+      casa.registrar('depois')
+      await casa.s.enviarJa()
+    } else await relogio.avancar(180)
+    await assentar()
+    expect(casa.aoPerderAVez).toHaveBeenCalledExactlyOnceWith(null, quando === 'enviar uma mudança')
+    expect(nuvem.registro()).toBeNull()
   })
 })
