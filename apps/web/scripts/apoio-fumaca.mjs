@@ -32,11 +32,41 @@ export const falhas = []
 export const consoleErros = []
 export const pedidosDeFora = []
 let n = 0
+
+// Rodar só um pedaço: PARTES=instalar,abas roda essas partes e as de que elas dependem; no toque, APARELHO=celular
+// roda só esse aparelho. Sem nenhum dos dois, roda tudo.
+let partes = null
+let atual = null
+let foraDaVez = []
+
+/** `dependencias`: o nome de cada parte e as partes que precisam rodar antes dela. */
+export function definirPartes(dependencias, aparelhos = []) {
+  const escolher = (variavel, nomes) => {
+    const pedidos = (process.env[variavel] ?? '').split(',').map((p) => p.trim()).filter(Boolean)
+    const errados = pedidos.filter((p) => !nomes.includes(p))
+    if (errados.length) throw new Error(`${variavel} desconhecido: ${errados.join(', ')}. Existem: ${nomes.join(', ')}`)
+    return pedidos.length ? pedidos : null
+  }
+  const pedidas = escolher('PARTES', Object.keys(dependencias))
+  if (pedidas) {
+    partes = new Set()
+    const incluir = (p) => partes.has(p) || (partes.add(p), dependencias[p].forEach(incluir))
+    pedidas.forEach(incluir)
+  }
+  const escolhidos = escolher('APARELHO', aparelhos)
+  if (escolhidos) foraDaVez = aparelhos.filter((x) => !escolhidos.includes(x))
+}
+/** As paradas daqui até a próxima chamada são desta parte. `null`: rodam sempre. */
+export const parte = (nome) => void (atual = nome)
+export const roda = (nome) => !partes || nome === null || partes.has(nome)
+
 export async function parada(titulo, fn) {
-  n++
+  n++ // conta também a que não roda: o número é o mesmo da fumaça completa
+  if (!roda(atual) || foraDaVez.some((x) => titulo.startsWith(`${x}: `))) return
+  const inicio = Date.now()
   try {
     await fn()
-    console.log(`ok    ${n}. ${titulo}`)
+    console.log(`ok    ${n}. ${titulo} (${((Date.now() - inicio) / 1000).toFixed(1).replace('.', ',')} s)`)
   } catch (e) {
     falhas.push(`${n}. ${titulo}: ${e.message}`)
     console.log(`FALHOU ${n}. ${titulo}\n      ${e.message.split('\n')[0]}`)
@@ -93,6 +123,7 @@ export async function concluirComeco(p) {
 
 /** Fecha a fumaça: lista as falhas e sai com erro, ou diz onde estão as capturas. */
 export function encerrar(capturas) {
+  if (partes || foraDaVez.length) console.log(`\nFumaça parcial${partes ? `, partes: ${[...partes].join(', ')}` : ''}${foraDaVez.length ? `, sem: ${foraDaVez.join(', ')}` : ''}. Não vale como a completa.`)
   if (falhas.length) {
     console.log(`\n${falhas.length} falha(s) no ${canal}:\n${falhas.join('\n')}`)
     process.exit(1)

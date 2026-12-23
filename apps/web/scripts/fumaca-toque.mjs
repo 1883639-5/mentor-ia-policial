@@ -9,6 +9,7 @@ import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
 import { afirmar, base, canal, concluirComeco, consoleErros, construirEmulador, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear } from './semear.mjs'
+import { definirPartes, parte } from './apoio-fumaca.mjs'
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'toque')
 mkdirSync(capturas, { recursive: true })
@@ -19,6 +20,25 @@ const APARELHOS = [
   { nome: 'tablet em pé', formato: 'tablet', viewport: { width: 820, height: 1180 }, pessoa: 'Bruno Exemplo' },
   { nome: 'tablet deitado', formato: 'tablet', viewport: { width: 1180, height: 820 }, pessoa: 'Carla Exemplo' }
 ]
+
+// PARTES=cards roda só essa, com as de que ela depende; APARELHO=celular, só esse aparelho
+definirPartes(
+  {
+    comeco: [],
+    navegacao: ['comeco'],
+    janelas: ['comeco'],
+    planejamento: ['comeco'],
+    cronograma: ['comeco'],
+    registrar: ['comeco'],
+    cards: ['cronograma'],
+    paineis: ['registrar'],
+    telas: ['comeco'],
+    bizu: ['comeco'],
+    computador: [],
+    entrada: []
+  },
+  APARELHOS.map((a) => a.nome)
+)
 
 await construirEmulador()
 await semear(PESSOAS_DE_TESTE)
@@ -60,6 +80,7 @@ try {
   }
 
   const paginas = []
+  parte('comeco')
   for (const a of APARELHOS) {
     await parada(`${a.nome}: entra, conclui o começo e o formato é ${a.formato}`, async () => {
       const page = await abrirNavegador(a.viewport, true)
@@ -111,6 +132,7 @@ try {
     await folha(page).getByRole('button', { name: o }).tap()
   }
 
+  parte('navegacao')
   for (const { nome, formato: f, page } of paginas) {
     await parada(`${nome}: a navegação tem os itens certos e toda tela se alcança`, async () => {
       await irPara(page, 'Hoje')
@@ -254,6 +276,7 @@ try {
   /** Amanhã no fuso do app, como o campo de data pede (AAAA-MM-DD). */
   const amanha = (page) => page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now() + 86_400_000))
 
+  parte('janelas')
   await parada('celular: voltar fecha o que está aberto, e as janelas ocupam a tela', async () => {
     const { page } = paginas[0]
     const sumiu = (l) => l.waitFor({ state: 'detached', timeout: 5_000 })
@@ -304,6 +327,7 @@ try {
     await titulo(page, 'Ordem do dia')
   })
 
+  parte('planejamento')
   for (const { nome, page } of paginas) {
     await parada(`${nome}: o Resumo do planejamento cabe na tela, e − e + têm 44 px`, async () => {
       await irPara(page, 'Cronograma')
@@ -328,7 +352,8 @@ try {
     })
   }
 
-  for (const { nome, page, viewport } of paginas.slice(1)) {
+  parte('janelas')
+  for (const { nome, page, viewport } of paginas.filter((p) => p.formato === 'tablet')) {
     const emPe = viewport.width < 1000
     await parada(`${nome}: o card abre ${emPe ? 'numa janela' : 'ao lado'}, e o voltar o fecha`, async () => {
       await irPara(page, 'Cronograma')
@@ -346,6 +371,7 @@ try {
     })
   }
 
+  parte('cronograma')
   for (const { nome, formato: f, page, viewport } of paginas) {
     const deitado = f === 'tablet' && viewport.width >= 1000
     await parada(`${nome}: Hoje cabe na tela, e um bloco se marca como feito`, async () => {
@@ -431,6 +457,7 @@ try {
     })
   }
 
+  parte('registrar')
   for (const { nome, formato: f, page, viewport } of paginas) {
     const aviso = (texto) => page.getByRole('status').filter({ hasText: texto }).first().waitFor({ timeout: 10_000 })
     const semDicaDeTecla = async () => afirmar((await page.locator('main kbd').filter({ visible: true }).count()) === 0, 'há dica de tecla numa tela de toque')
@@ -576,6 +603,7 @@ try {
   }
 
   for (const { nome, formato: f, page, viewport } of paginas) {
+    parte('cards')
     await parada(`${nome}: um card se cria, se revisa com as notas no pé, e vem o próximo`, async () => {
       await irPara(page, f === 'celular' ? 'Arena de flashcards' : 'Cards')
       await titulo(page, 'Revisão do dia')
@@ -612,6 +640,7 @@ try {
       await page.waitForFunction((t) => document.querySelector('[aria-label="Card atual"] p')?.textContent !== t, antes, { timeout: 10_000 })
     })
 
+    parte('paineis')
     await parada(`${nome}: os Painéis trocam de aba sem rolar a tela, e o que estava na dica se lê com um toque`, async () => {
       await irPara(page, 'Painéis')
       const abas = page.getByRole('navigation', { name: 'Painéis' })
@@ -646,6 +675,7 @@ try {
 
   // as outras telas, o mínimo: nada cortado, a tela sem rolar para o lado (tabela larga rola dentro do cartão), alvos de 44 px e nenhuma dica de tecla
   const OUTRAS = ['Caderno de erros', 'Histórico', 'Conquistas', 'Seu perfil', 'Bizus', 'Edital', 'Concurso', 'Configurações', 'Ajuda', 'Atualizações', 'Administração']
+  parte('telas')
   for (const { nome, page } of paginas) {
     await parada(`${nome}: as outras telas abrem inteiras`, async () => {
       const ruins = []
@@ -667,6 +697,7 @@ try {
     })
   }
 
+  parte('bizu')
   await parada('celular: com a gravação recusada, o voltar não fecha o Bizu nem perde o texto', async () => {
     const { page } = paginas[0]
     const { disciplinas } = await pf(page, 'editalLer')
@@ -707,6 +738,7 @@ try {
     await titulo(page, 'Ordem do dia')
   })
 
+  parte('cronograma')
   await parada('celular: no Mês, tocar num dia o abre', async () => {
     const { page } = paginas[0]
     await irPara(page, 'Cronograma')
@@ -718,6 +750,7 @@ try {
     await page.getByRole('group', { name: 'Visão' }).locator('[aria-pressed="true"]', { hasText: 'Dia' }).waitFor()
   })
 
+  parte('computador')
   await parada('computador (1280 × 800): o formato é computador', async () => {
     const page = await abrirNavegador({ width: 1280, height: 800 }, false)
     await page.getByRole('button', { name: 'Entrar com Google' }).waitFor({ timeout: 30_000 })
@@ -755,6 +788,7 @@ try {
     afirmar(alto >= 47 && pe >= 34, `${nome}: o conteúdo entra nas bordas do aparelho (${Math.round(alto)} px no alto, ${Math.round(pe)} no pé)`)
   }
 
+  parte('entrada')
   await parada('celular: entrar, aguardar, escolher o concurso, os três passos e "aberto em outro aparelho"', async () => {
     const { viewport } = APARELHOS[0]
     const page = await abrirNavegador(viewport, true, false)
@@ -859,6 +893,7 @@ try {
     consoleErros.splice(antes, Infinity, ...consoleErros.slice(antes).filter((e) => !/net::ERR_|@firebase\/firestore/.test(e)))
   })
 
+  parte(null)
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {
     afirmar(consoleErros.length === 0, `erros no console: ${consoleErros.slice(0, 3).join(' | ')}`)
     afirmar(pedidosDeFora.length === 0, `chamadas para fora: ${pedidosDeFora.slice(0, 3).join(', ')}`)
