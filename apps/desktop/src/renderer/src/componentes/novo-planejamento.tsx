@@ -1,13 +1,15 @@
 // SPEC 6.16–6.18 e 6.20 — assistente "Novo planejamento": modo, matérias, conteúdo, blocos e resumo. Prévias aprovadas em
 // docs/design/previas/planejamento e docs/design/previas/blocos-ajuda.
-import { DURACOES_BLOCO, duracoesDoBloco, somarDias, sugerirDisciplinas, tamanhosDoDia, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
+import { DURACOES_BLOCO, duracoesDoBloco, somarDias, sugerirDisciplinas, tamanhosDoDia, type ConteudoPlano, type ModoPlano, type Partes } from '@pf/core-engine'
 import { Check } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlanejamentoLido, PreviaPlanejamento } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { diaMes } from '../calendario'
-import { hojeISO, horas } from '../formato'
+import type { Conta } from '../divisao-tempo'
+import { duracaoCurta, hojeISO, horas } from '../formato'
+import { DivisaoTempo } from './divisao-tempo'
 import { EscolhaDias } from './duracao-cronograma'
 import { Modal } from './modal'
 import { Botao, Segmentado, campoBase, cx, lerInteiro } from './ui'
@@ -17,8 +19,7 @@ const PERIODO = 3
 const BLOCOS = 4
 const RESUMO = 5
 
-/** 60 → "1h", 80 → "1h20", 150 → "2h30" */
-export const duracaoCurta = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`)
+export { duracaoCurta }
 const DIAS_SEMANA = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 
 /** 6.20: exemplo de um dia útil com a duração e o limite escolhidos (ilustração; o cronograma real sai do motor). */
@@ -93,7 +94,9 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set())
   const [quantas, setQuantas] = useState(4)
   const [previa, setPrevia] = useState<PreviaPlanejamento | null>(null)
-  const [ajuste, setAjuste] = useState<Record<string, number>>({})
+  /** o ajuste por matéria, em passos (meia hora no Ciclo, um bloco no Cronograma); null = o da prévia */
+  const [partes, setPartes] = useState<Partes | null>(null)
+  const partesRef = useRef<Partes | null>(null)
   const [blocoMin, setBlocoMin] = useState(60)
   const [limite, setLimite] = useState<number | null>(3)
   const [dias, setDias] = useState(7)
@@ -116,10 +119,24 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   }, [])
 
   const lista = [...escolhidas]
-  const entrada = useMemo(() => ({ modo, conteudo, disciplinas: lista, blocoMin, maxMateriasDia: limite, dias, ...(modo === 'ciclo' && Object.keys(ajuste).length ? { voltaMin: ajuste } : {}) }), [modo, conteudo, lista.join('|'), ajuste, blocoMin, limite, dias]) // eslint-disable-line react-hooks/exhaustive-deps
+  // o ref guarda o que acabou de ser digitado, para o Ctrl+Enter criar com ele antes de a tela redesenhar
+  const guardar = (p: Partes | null) => ((partesRef.current = p), setPartes(p))
+  const entradaCom = (p: Partes | null) => ({
+    modo,
+    conteudo,
+    disciplinas: lista,
+    blocoMin,
+    maxMateriasDia: limite,
+    dias,
+    ...(!p ? {} : modo === 'ciclo' ? { voltaMin: Object.fromEntries(Object.entries(p.valores).map(([d, n]) => [d, n * 30])) } : { blocos: p.valores })
+  })
+  const entrada = useMemo(() => entradaCom(partes), [modo, conteudo, lista.join('|'), partes, blocoMin, limite, dias]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Trocar modo ou matérias invalida os ajustes de minutos feitos antes.
-  useEffect(() => setAjuste({}), [modo, lista.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Trocar modo ou matérias invalida os ajustes; no Cronograma, mudar o período ou os blocos também, porque o total muda.
+  useEffect(() => {
+    guardar(null)
+    setPrevia(null)
+  }, [modo, lista.join('|'), modo === 'cronograma' ? `${dias}|${blocoMin}|${limite}` : '']) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A prévia é calculada no motor sempre que se chega ao resumo ou o ajuste muda.
   useEffect(() => {
@@ -144,6 +161,12 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
       else n.add(id)
       return n
     })
+  // a tabela do Resumo: as linhas e os valores que a prévia calculou, quando ela é do modo escolhido
+  const conta: Conta | null = !previa || previa.modo !== modo ? null
+    : modo === 'ciclo'
+      ? { modo, blocoMin, linhas: previa.volta.map((v) => ({ id: v.id, nome: v.nome, s: v.s })) }
+      : { modo, blocoMin, maximo: previa.maxBlocosPorMateria, linhas: previa.blocosPorDisciplina.map((b) => ({ id: b.id, nome: b.nome, s: b.s })) }
+  const daPrevia: Partes | null = !conta ? null : { valores: Object.fromEntries(modo === 'ciclo' ? previa!.volta.map((v) => [v.id, v.minutos / 30]) : previa!.blocosPorDisciplina.map((b) => [b.id, b.blocos])), ajustadas: [] }
   const sugerir = () => {
     const top = sugerirDisciplinas(lido.disciplinas.map((d) => ({ id: d.id, w: d.w, nivel: d.nivel })), quantas)
     setEscolhidas(new Set(top.map((d) => d.id)))
@@ -155,7 +178,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   const criar = () => {
     if (criando) return
     setCriando(true)
-    pf('planejamentoCriar', entrada)
+    pf('planejamentoCriar', entradaCom(partesRef.current))
       .then(() => (avisar('ok', modo === 'ciclo' ? `Ciclo criado. A primeira volta já está no Cronograma, que vai por ${dias} dias.` : `Planejamento criado. O cronograma de ${dias} dias começa hoje, com as matérias escolhidas.`), recarregar(), onCriado()))
       .catch((e: Error) => (setErro(e.message), setCriando(false)))
   }
@@ -278,74 +301,23 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                 Cronograma de {dias} dias: de {diaMes(previa.inicio)} a {diaMes(previa.fim)}. A avaliação e o próximo cronograma vêm em {diaMes(somarDias(previa.fim, 1))}.
               </p>
             )}
-            {previa && modo === 'ciclo' && (
+            {conta && modo === 'ciclo' && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-mu">
-                  <span>
-                    Uma volta ≈ uma semana da sua disponibilidade ({horas(previa.totalSemanalMin)} sem a Arena; arredondado em meias horas).
-                  </span>
-                  {Object.keys(ajuste).length > 0 && (
-                    <Botao tamanho="sm" onClick={() => setAjuste({})}>
-                      Recalcular
-                    </Botao>
-                  )}
-                </div>
-                <div role="table" aria-label="Minutos por matéria" className="rounded-lg border border-bd">
-                  <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 bg-sf2 px-3 py-2 text-[11px] font-semibold text-mu">
-                    <span role="columnheader">Matéria</span>
-                    <span role="columnheader">Por volta (min)</span>
-                    <span role="columnheader">Sessões de até {duracaoCurta(blocoMin)}</span>
-                  </div>
-                  {previa.volta.map((v) => (
-                    <div role="row" key={v.id} className="grid grid-cols-[1fr_130px_170px] items-center gap-2.5 border-t border-bd px-3 py-1.5 text-[13px]">
-                      <span role="cell">{v.nome}</span>
-                      <span role="cell" className="flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          min={30}
-                          step={30}
-                          aria-label={`Minutos por volta de ${v.nome}`}
-                          value={v.minutos}
-                          onChange={(e) => setAjuste({ ...Object.fromEntries(previa.volta.map((x) => [x.id, x.minutos])), ...ajuste, [v.id]: Math.max(30, lerInteiro(e.target.value)) })}
-                          className={cx(campoBase, 'num h-8 w-[84px] font-semibold')}
-                        />
-                        <span className="num text-xs text-mu">{horas(v.minutos)}</span>
-                      </span>
-                      <span role="cell" className="text-mu">
-                        {v.sessoes} {v.sessoes === 1 ? 'sessão' : 'sessões'}
-                      </span>
-                    </div>
-                  ))}
-                  <div role="row" className="grid grid-cols-[1fr_130px_170px] gap-2.5 border-t border-bd bg-sf2 px-3 py-2 text-[13px] font-bold">
-                    <span role="cell">Total</span>
-                    <span role="cell" className="num">
-                      {horas(previa.volta.reduce((a, v) => a + v.minutos, 0))}
-                    </span>
-                    <span role="cell" className="text-mu">
-                      {previa.volta.reduce((a, v) => a + v.sessoes, 0)} sessões, intercaladas
-                    </span>
-                  </div>
-                </div>
-                {previa.primeirasSessoes.length > 0 && (
+                <span className="text-[13px] text-mu">Uma volta ≈ uma semana da sua disponibilidade ({horas(previa!.totalSemanalMin)} sem a Arena; arredondado em meias horas).</span>
+                <DivisaoTempo key="ciclo" conta={conta} partes={partes ?? daPrevia!} onMudar={guardar} onRecalcular={() => guardar(null)} />
+                {previa!.primeirasSessoes.length > 0 && (
                   <p className="m-0 text-[13px] leading-normal text-mu">
-                    <strong className="text-tx">Começa por:</strong> {previa.primeirasSessoes.slice(0, 4).map((s) => `${s.disciplina}${s.topico ? ` · ${s.topico}` : ''}`).join(' → ')}…
+                    <strong className="text-tx">Começa por:</strong> {previa!.primeirasSessoes.slice(0, 4).map((s) => `${s.disciplina}${s.topico ? ` · ${s.topico}` : ''}`).join(' → ')}…
                   </p>
                 )}
               </>
             )}
-            {previa && modo === 'cronograma' && (
+            {conta && modo === 'cronograma' && (
               <>
                 <p className="m-0 text-[13px] text-mu">
                   Blocos de {duracaoCurta(blocoMin)} nos {dias} dias, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade, sem a Arena):
                 </p>
-                <div className="rounded-lg border border-bd">
-                  {previa.blocosPorDisciplina.map((b) => (
-                    <div key={b.id} className="flex items-center justify-between border-t border-bd px-3 py-1.5 text-[13px] first:border-t-0">
-                      <span>{b.nome}</span>
-                      <span className="num font-semibold">{b.blocos} {b.blocos === 1 ? 'bloco' : 'blocos'}</span>
-                    </div>
-                  ))}
-                </div>
+                <DivisaoTempo key="cronograma" conta={conta} partes={partes ?? daPrevia!} onMudar={guardar} onRecalcular={() => guardar(null)} />
               </>
             )}
             {previa && (
