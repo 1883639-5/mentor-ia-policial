@@ -56,7 +56,7 @@ export async function encaixarNoDia(b: Banco, itemId: string, data: string): Pro
   const dia = await b.orm
     .select(colunas)
     .from(metaItems)
-    .where(and(eq(metaItems.scheduledDate, data), ne(metaItems.id, itemId), isNull(metaItems.volta)))
+    .where(and(eq(metaItems.scheduledDate, data), ne(metaItems.id, itemId), isNull(metaItems.volta), eq(metaItems.revisaoMarcada, false)))
     .orderBy(metaItems.dayOrder)
   for (const [i, x] of reordenarDia(dia, item, dia.length).entries()) await b.orm.update(metaItems).set({ scheduledDate: data, dayOrder: i }).where(eq(metaItems.id, x.id))
 }

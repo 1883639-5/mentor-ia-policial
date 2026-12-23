@@ -294,6 +294,10 @@ export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMe
   const emAndamento = new Set(
     (b.raw.prepare("select distinct topic_id as t from meta_items where status = 'pendente' and origem_item_id is not null and topic_id is not null and activity_type in ('teoria','mapeamento','lei_seca')").all() as { t: string }[]).map((x) => x.t)
   )
+  // 6.4: tópico com revisão marcada pendente não ganha a automática
+  const marcados = new Set(
+    (b.raw.prepare("select distinct topic_id as t from meta_items where revisao_marcada = 1 and status = 'pendente' and topic_id is not null").all() as { t: string }[]).map((x) => x.t)
+  )
   const comBateria = new Set(
     (b.raw.prepare('select distinct topic_id as t from study_sessions where topic_id is not null and correct is not null and correct + wrong + blank >= ?').all(p.nMinBateria) as { t: string }[]).map((x) => x.t)
   )
@@ -323,13 +327,14 @@ export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMe
     temBateria: comBateria.has(t.id),
     infracao: infracoes.has(t.id),
     incidencia: t.inc,
-    emAndamento: emAndamento.has(t.id)
+    emAndamento: emAndamento.has(t.id),
+    revisaoMarcada: marcados.has(t.id)
   }))
 }
 
 /** Cards que a regeração não refaz: continuação (6.15), os que nasceram de uma sessão (6.3) e os de desafio (6.25). */
 export const PROTEGIDO = '(origem_item_id is not null or origem_session_id is not null or desafio_id is not null)'
-const ABERTO = "status = 'pendente' and kind in ('activity', 'deepening') and volta is null"
+const ABERTO = "status = 'pendente' and kind in ('activity', 'deepening') and volta is null and revisao_marcada = 0"
 
 /**
  * 6.16: garante o cronograma de hoje. Sem nenhum, cria um que começa hoje; com `forcar`, refaz o atual de hoje em diante.
@@ -473,6 +478,8 @@ export type ItemSemana = {
   grupo: number | null
   /** 6.23: somado pelo mentor, fora do limite da semana */
   extra: boolean
+  /** 6.4: revisão marcada pela pessoa */
+  revisaoMarcada: boolean
 }
 
 /** O cronograma em curso inteiro, de `semanaInicio` a `fim`. */
@@ -497,12 +504,12 @@ const SELECT_ITENS = `
          d.nome as disciplina, d.block_id as bloco, m.topic_id as topicoId, t.titulo as topico, m.duration_min as duracaoMin,
          m.scheduled_date as data, m.day_order as ordem, m.status, m.priority_delay as prioridade, m.expires_at as expiresAt,
          m.infracao, m.material_path as materialPath, m.is_favorite as favorita,
-         m.concluido_min as concluidoMin, m.parcial, m.origem_item_id is not null as continuacao, m.volta, m.grupo, m.extra
+         m.concluido_min as concluidoMin, m.parcial, m.origem_item_id is not null as continuacao, m.volta, m.grupo, m.extra, m.revisao_marcada as revisaoMarcada
   from meta_items m
   left join disciplines d on d.id = m.discipline_id
   left join topics t on t.id = m.topic_id`
 
-const normalizar = (x: Record<string, unknown>): ItemSemana => ({ ...(x as unknown as ItemSemana), infracao: !!x.infracao, favorita: !!x.favorita, parcial: !!x.parcial, continuacao: !!x.continuacao, extra: !!x.extra })
+const normalizar = (x: Record<string, unknown>): ItemSemana => ({ ...(x as unknown as ItemSemana), infracao: !!x.infracao, favorita: !!x.favorita, parcial: !!x.parcial, continuacao: !!x.continuacao, extra: !!x.extra, revisaoMarcada: !!x.revisaoMarcada })
 
 /** Um card (da semana, da bandeja ou de uma volta do ciclo) com os nomes da disciplina e do tópico. */
 export function lerItemSemana(b: Banco, id: string): ItemSemana | null {
@@ -510,9 +517,9 @@ export function lerItemSemana(b: Banco, id: string): ItemSemana | null {
   return r ? normalizar(r) : null
 }
 
-/** Minutos estudados hoje que gastam o limite: o tempo do mentor não conta (6.23). */
+/** Minutos estudados hoje que gastam o limite: o tempo do mentor (6.23) e o das revisões marcadas (6.4) não contam. */
 function minutosDoLimite(b: Banco, hoje: string): number {
-  const estudado = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena'").get(hoje) as { m: number }).m
+  const estudado = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena' and coalesce(meta_item_id, '') not in (select id from meta_items where revisao_marcada = 1)").get(hoje) as { m: number }).m
   const doMentor = (b.raw.prepare("select coalesce(sum(coalesce(concluido_min, duration_min)), 0) as m from meta_items where extra = 1 and status = 'concluido' and completed_at >= ?").get(inicioDoDiaUTC(hoje)) as { m: number }).m
   return Math.max(0, estudado - doMentor)
 }
