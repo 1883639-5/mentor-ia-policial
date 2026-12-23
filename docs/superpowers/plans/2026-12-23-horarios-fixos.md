@@ -99,7 +99,7 @@ maiores = reforços na ordem do dia, depois as demais da maior para a menor (emp
 Vale a primeira tentativa em que todas as normais têm hora; se nenhuma, a que deixa menos minutos de fora (empate: a primeira).
 ```
 
-- [ ] **Passo 1: testes.** Com `SEG: Faixa[] = [[360, 450], [1140, 1260]]` e Arena de 15:
+- [x] **Passo 1: testes.** Com `SEG: Faixa[] = [[360, 450], [1140, 1260]]` e Arena de 15:
   - EX-130 `somaDasFaixas(SEG)` = 210.
   - EX-131 `tamanhosPorFaixa` = `[60, 30, 60, 45]`; `encaixar` nessa ordem = 360–420, 420–450, 1140–1200, 1200–1245; arena 1245–1260.
   - EX-132 blocos de 120 → `[90, 105]`.
@@ -109,10 +109,10 @@ Vale a primeira tentativa em que todas as normais têm hora; se nenhuma, a que d
   - `separarArena([[360,450],[1140,1150]], 15)` tira a Arena da primeira (435–450). Com Arena 0, `arena` é null.
   - EX-137 às 600: `{ tipo: 'proximo', faltaMin: 540 }` com o bloco das 19:00. Às 1140 em ponto: `agora`. Às 1290, com 2 por fazer: `{ tipo: 'acabou', restam: 2 }`. Tudo feito: null. Bloco sem hora por fazer conta em `restam`.
   - `minutoDoDia('2026-12-23T22:20:00Z')` = 1160.
-- [ ] **Passo 2:** `pnpm --filter @pf/core-engine test horarios` → falha por falta do módulo.
-- [ ] **Passo 3:** implementar.
-- [ ] **Passo 4:** o mesmo comando → passa. `pnpm typecheck` limpo.
-- [ ] **Passo 5:** commit `Horários fixos: faixas e hora dos blocos no motor`.
+- [x] **Passo 2:** `pnpm --filter @pf/core-engine test horarios` → falha por falta do módulo.
+- [x] **Passo 3:** implementar.
+- [x] **Passo 4:** o mesmo comando → passa. `pnpm typecheck` limpo.
+- [x] **Passo 5:** commit `Horários fixos: faixas e hora dos blocos no motor`.
 
 ### Tarefa 2: O gerador usa as faixas
 
