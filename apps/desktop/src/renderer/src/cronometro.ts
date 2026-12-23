@@ -1,5 +1,6 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type TipoSessao } from '@pf/core-engine'
+import { TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { horas, relogio } from './formato'
 import type { Cronometro } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
 
@@ -115,4 +116,43 @@ export function partesDoRelogio(seg: number): string[] {
   const horasCheias = Math.floor(seg / 3600)
   const resto = [dois(Math.floor((seg % 3600) / 60)), dois(seg % 60)]
   return horasCheias ? [String(horasCheias), ...resto] : resto
+}
+
+/** Antes de iniciar, mudar o modo ou um campo recomeça o bloco; o tempo de um card continua. */
+export function comEscolhas(c: Cronometro, p: PreferenciasCronometro, mudanca: Partial<PreferenciasCronometro>): Cronometro {
+  const n = { ...novoBloco(c, { ...p, ...mudanca }), arquivo: c.arquivo }
+  if (c.blocoMin === null) return n
+  return { ...n, blocoMin: c.blocoMin, alvoMin: 'alvoMin' in mudanca ? n.alvoMin : c.alvoMin, tempoMin: 'tempoMin' in mudanca ? n.tempoMin : c.tempoMin }
+}
+
+export const ROTULO_DO_BOTAO: Record<SituacaoCronometro, string> = {
+  parado: 'Iniciar',
+  estudando: 'Pausar',
+  pausado: 'Continuar',
+  encerrado: 'Concluir bloco',
+  descansando: 'Voltar ao estudo',
+  esperando: 'Voltar ao estudo'
+}
+
+/** A linha embaixo do mostrador: `forte` vai em negrito. */
+export function legendaDoCronometro(c: Cronometro, l: LeituraCronometro): { forte: string; resto: string } {
+  const so = (resto: string) => ({ forte: '', resto })
+  const estudado = horas(Math.floor(l.estudadoMs / 60_000))
+  if (c.modo === 'livre') {
+    if (c.alvoMin === null) return so('sem alvo')
+    const alvo = c.alvoMin * 60
+    const seg = Math.floor(l.estudadoMs / 1000)
+    if (seg >= alvo && l.situacao !== 'parado') return { forte: 'alvo cumprido', resto: ` · +${relogio(seg - alvo)}` }
+    return so(`de ${relogio(alvo)} · faltam ${relogio(alvo - seg)}`)
+  }
+  if (c.modo === 'regressivo') {
+    if (l.situacao === 'parado') return so('o tempo desce até 00:00 e para')
+    if (l.situacao === 'encerrado') return { forte: 'Tempo encerrado', resto: ` · ${estudado} estudados` }
+    return so(`${estudado} estudados de ${horas(c.tempoMin)}`)
+  }
+  if (l.situacao === 'parado') return so(`${c.estudoMin} min de estudo, ${c.descansoMin} de descanso`)
+  const total = c.blocoMin === null ? `${estudado} estudados` : `${Math.floor(l.estudadoMs / 60_000)} de ${c.blocoMin} min do bloco`
+  if (l.situacao === 'descansando') return { forte: 'Descanso', resto: ` · ${total}` }
+  if (l.situacao === 'esperando') return { forte: 'Descanso encerrado', resto: ` · ${total}` }
+  return { forte: 'Estudo', resto: ` · ${l.rodada}º pomodoro · ${total}` }
 }

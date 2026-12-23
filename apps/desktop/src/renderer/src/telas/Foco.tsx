@@ -1,18 +1,20 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { acionar, diaDeEstudo, lerCronometro, pausarEstudo, TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { acionar, diaDeEstudo, lerCronometro, pausarEstudo, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
+import { CamposDoCronometro, NOME_DO_MODO, SeletorModo } from '../componentes/escolha-do-cronometro'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
-import { destino, escolherTipo, espacoLigaRelogio, novoBloco, trocarMateria } from '../cronometro'
-import { Botao, Cartao, Kbd, campoBase, cx, lerInteiro } from '../componentes/ui'
+import { comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, novoBloco, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
+import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { horaSP, horas, relogio } from '../formato'
+import { horaSP, horas } from '../formato'
+import type { PreferenciasCronometro } from '../preferencias-cronometro'
 import { registrosDoDia } from '../sessoes'
 
 export function Foco() {
@@ -22,11 +24,16 @@ export function Foco() {
   // 6.4: o que acabou de ser gravado, para marcar as revisões
   const [revisar, setRevisar] = useState<Omit<Parameters<typeof JanelaRevisoes>[0], 'onFechar'> | null>(null)
   const { reforcos, reler } = useReforcosAbertos()
-  const correndo = crono.correndoDesde !== null
+  const leitura = lerCronometro(crono, agora)
+  const { situacao } = leitura
+  // o tempo anda no estudo e no descanso
+  const correndo = situacao === 'estudando' || situacao === 'descansando'
+  const descansa = situacao === 'descansando' || situacao === 'esperando'
   const comecou = crono.iniciadaEm !== null
 
   useEffect(() => {
     if (!correndo) return
+    setAgora(Date.now())
     const t = setInterval(() => setAgora(Date.now()), 250)
     return () => clearInterval(t)
   }, [correndo])
@@ -35,10 +42,7 @@ export function Foco() {
     if (!crono.disciplinaId && disciplinas[0]) setCrono((c) => ({ ...c, disciplinaId: disciplinas[0]!.id }))
   }, [crono.disciplinaId, disciplinas, setCrono])
 
-  const leitura = lerCronometro(crono, agora)
-  const seg = leitura.estudadoMs / 1000
-  const alvo = (crono.alvoMin ?? 0) * 60
-  const passou = alvo > 0 && seg > alvo
+  const legenda = legendaDoCronometro(crono, leitura)
   const disciplina = disciplinas.find((d) => d.id === crono.disciplinaId)
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === crono.disciplinaId)
   const semReforco = reforcos !== null && daMateria.length === 0
@@ -46,10 +50,17 @@ export function Foco() {
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
   const zerado = (c: typeof crono) => novoBloco(c, prefCrono)
 
-  const iniciarOuPausar = () => {
+  /** Toda ação relê o relógio: sem isso a tela só muda no próximo quarto de segundo. */
+  const mudarCrono = (f: (c: typeof crono, t: number) => typeof crono) => {
     const t = Date.now()
     setAgora(t)
-    setCrono((c) => acionar(c, t))
+    setCrono((c) => f(c, t))
+  }
+  const iniciarOuPausar = () => mudarCrono(acionar)
+
+  const escolher = (mudanca: Partial<PreferenciasCronometro>) => {
+    setPrefCrono(mudanca)
+    setCrono((c) => comEscolhas(c, prefCrono, mudanca))
   }
 
   const concluir = async () => {
@@ -107,26 +118,23 @@ export function Foco() {
     <div className="flex flex-wrap gap-6">
       <Cartao aria-label="Bloco em andamento" className="flex flex-[3_1_420px] flex-col items-center justify-center gap-[22px] rounded-xl p-8 celular:min-w-0 celular:basis-full celular:p-4">
         <div className="flex w-full max-w-[420px] flex-col items-center gap-3 text-center">
-          <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">Bloco avulso · {crono.alvoMin === null ? 'sem alvo' : `alvo de ${crono.alvoMin} min`}</span>
           {comecou ? (
-            <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
+            <>
+              <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">{NOME_DO_MODO[crono.modo]} · Bloco avulso</span>
+              <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
+            </>
           ) : (
-            <div className="grid w-full grid-cols-[1fr_110px] gap-3 text-left celular:grid-cols-[minmax(0,1fr)_100px]">
-              <label className="flex flex-col gap-1.5 text-xs text-mu">
-                Disciplina
-                <select value={crono.disciplinaId} onChange={(e) => setCrono((c) => ({ ...c, ...trocarMateria(c, e.target.value, reforcos ?? []) }))} className={cx(campoBase, 'font-medium')}>
-                  {disciplinas.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.nome}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1.5 text-xs text-mu">
-                Alvo (min)
-                <input type="number" min={5} max={240} value={crono.alvoMin ?? ''} onChange={(e) => { const alvoMin = Math.min(240, Math.max(1, lerInteiro(e.target.value))); setCrono((c) => ({ ...c, alvoMin })); setPrefCrono({ alvoMin }) }} className={cx(campoBase, 'num font-bold')} />
-              </label>
-            </div>
+            <>
+              <SeletorModo valor={crono.modo} onChange={(modo) => escolher({ modo })} />
+              <CamposDoCronometro
+                modo={crono.modo}
+                minutos={crono}
+                disciplinaId={crono.disciplinaId}
+                disciplinas={disciplinas}
+                onDisciplina={(id) => setCrono((c) => ({ ...c, ...trocarMateria(c, id, reforcos ?? []) }))}
+                onMinutos={(campo, v) => escolher({ [campo]: v })}
+              />
+            </>
           )}
           {disciplina && <span className="text-sm text-mu">Bloco {disciplina.bloco}</span>}
           <SeletorTipo tipos={TIPOS_CRONOMETRO} valor={crono.tipo} onChange={(t) => setCrono((c) => ({ ...c, ...escolherTipo(t, c.disciplinaId, reforcos ?? []) }))} desligados={semReforco ? ['reforco'] : []} />
@@ -134,14 +142,16 @@ export function Foco() {
         </div>
 
         <MostradorDoCronometro mostrador={prefCrono.mostrador} leitura={leitura} modo={crono.modo} />
-        <p className={cx('num m-0 text-center text-[13px] font-medium', passou ? 'text-ok-tx' : 'text-mu')}>
-          {passou ? `alvo cumprido · +${relogio(seg - alvo)}` : `de ${relogio(alvo)} · faltam ${relogio(alvo - seg)}`}
+        <p className="num m-0 text-center text-[13.5px] text-mu">
+          <b className="text-tx">{legenda.forte}</b>
+          {legenda.resto}
         </p>
         <SeletorMostrador valor={prefCrono.mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
 
         <div className="flex flex-wrap justify-center gap-2.5 celular:w-full celular:flex-col">
           {comecou && (
             <Botao
+              key="zerar"
               variante="fantasma"
               tamanho="lg"
               onClick={() => {
@@ -151,12 +161,21 @@ export function Foco() {
               <RotateCcw size={14} aria-hidden /> Zerar
             </Botao>
           )}
-          <Botao tamanho="lg" variante={comecou ? 'secundario' : 'primario'} onClick={iniciarOuPausar} disabled={!crono.disciplinaId}>
-            {correndo ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
-            {correndo ? 'Pausar' : comecou ? 'Retomar' : 'Iniciar'} <Kbd className={cx('toque:hidden', !comecou && 'border-0 text-sobre-gold opacity-75')}>Espaço</Kbd>
-          </Botao>
+          {situacao === 'encerrado' ? (
+            // chaves próprias: o botão focado sai da tela, e um Espaço a mais não conclui o bloco
+            [5, 10].map((minutos) => (
+              <Botao key={`mais${minutos}`} tamanho="lg" onClick={() => mudarCrono((c, t) => somarMinutos(c, minutos, t))}>
+                +{minutos} min
+              </Botao>
+            ))
+          ) : (
+            <Botao key="principal" tamanho="lg" variante={!comecou || descansa ? 'primario' : 'secundario'} onClick={iniciarOuPausar} disabled={!crono.disciplinaId}>
+              {situacao === 'estudando' ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />}
+              {ROTULO_DO_BOTAO[situacao]} <Kbd className={cx('toque:hidden', (!comecou || descansa) && 'border-0 text-sobre-gold opacity-75')}>Espaço</Kbd>
+            </Botao>
+          )}
           {comecou && (
-            <Botao variante="primario" tamanho="lg" onClick={() => void concluir()}>
+            <Botao key="concluir" variante={descansa ? 'secundario' : 'primario'} tamanho="lg" onClick={() => void concluir()}>
               <Check size={15} strokeWidth={2.4} aria-hidden /> Concluir bloco
             </Botao>
           )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import type { Cronometro } from '../src/renderer/src/estado'
@@ -93,5 +93,50 @@ describe('6.30 Cronômetro aberto a partir de um card', () => {
   it('bloco novo zera o tempo e o card, e mantém as escolhas', () => {
     const c = novoBloco(abrirDoCard(parado, card, 40, prefs), PREFERENCIAS_PADRAO)
     expect(c).toMatchObject({ modo: 'livre', alvoMin: 60, tempoMin: 60, blocoMin: null, iniciadaEm: null, disciplinaId: 'b', tipo: 'lei_seca' })
+  })
+})
+
+describe('6.30 legenda e botão do cronômetro', () => {
+  const base = novoBloco({ disciplinaId: 'a', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, PREFERENCIAS_PADRAO)
+  const MIN = 60_000
+  const de = (extra: Partial<Cronometro>, agora: number): string => {
+    const c = { ...base, iniciadaEm: '2026-12-23T11:00:00.000Z', ...extra }
+    const t = legendaDoCronometro(c, lerCronometro(c, agora))
+    return t.forte ? `**${t.forte}**${t.resto}` : t.resto
+  }
+  const parado = { iniciadaEm: null }
+
+  it('Livre', () => {
+    expect(de({ correndoDesde: 0 }, 1476 * 1000)).toBe('de 1:00:00 · faltam 35:24')
+    expect(de({ correndoDesde: 0 }, 75 * MIN)).toBe('**alvo cumprido** · +15:00')
+    expect(de({ alvoMin: null, correndoDesde: 0 }, 75 * MIN)).toBe('sem alvo')
+  })
+  it('Regressivo', () => {
+    expect(de({ modo: 'regressivo', ...parado }, 0)).toBe('o tempo desce até 00:00 e para')
+    expect(de({ modo: 'regressivo', correndoDesde: 0 }, 24 * MIN + 30_000)).toBe('24 min estudados de 1h00')
+    expect(de({ modo: 'regressivo', correndoDesde: 0 }, 90 * MIN)).toBe('**Tempo encerrado** · 1h00 estudados')
+  })
+  it('Pomodoro', () => {
+    expect(de({ modo: 'pomodoro', ...parado }, 0)).toBe('25 min de estudo, 5 de descanso')
+    expect(de({ modo: 'pomodoro', acumuladoMs: 25 * MIN, rodada: 2, correndoDesde: 0 }, 24 * MIN)).toBe('**Estudo** · 2º pomodoro · 49 min estudados')
+    expect(de({ modo: 'pomodoro', correndoDesde: 0 }, 27 * MIN)).toBe('**Descanso** · 25 min estudados')
+    expect(de({ modo: 'pomodoro', correndoDesde: 0 }, 40 * MIN)).toBe('**Descanso encerrado** · 25 min estudados')
+    expect(de({ modo: 'pomodoro', correndoDesde: 0, blocoMin: 60 }, 27 * MIN)).toBe('**Descanso** · 25 de 60 min do bloco')
+  })
+  it('o texto do botão principal', () => {
+    expect(ROTULO_DO_BOTAO).toEqual({ parado: 'Iniciar', estudando: 'Pausar', pausado: 'Continuar', encerrado: 'Concluir bloco', descansando: 'Voltar ao estudo', esperando: 'Voltar ao estudo' })
+  })
+})
+
+describe('6.30 mudar o modo ou um campo antes de iniciar', () => {
+  const base = { disciplinaId: 'a', arquivo: 'x.pdf', abrirBateria: true, tipo: 'questoes', reforcoId: null, blocoMin: null, iniciadaEm: null } as Cronometro
+
+  it('recomeça o bloco com a escolha nova, sem largar o PDF', () => {
+    expect(comEscolhas(base, PREFERENCIAS_PADRAO, { modo: 'pomodoro' })).toMatchObject({ modo: 'pomodoro', estudoMin: 25, alvoMin: 60, arquivo: 'x.pdf' })
+  })
+  it('vindo de um card, o tempo do card continua', () => {
+    const doCartao = abrirDoCard(base, { id: 'm1', kind: 'activity', activityType: 'teoria', disciplinaId: 'b' }, 40, PREFERENCIAS_PADRAO)
+    expect(comEscolhas(doCartao, PREFERENCIAS_PADRAO, { modo: 'regressivo' })).toMatchObject({ modo: 'regressivo', tempoMin: 40, alvoMin: 40, blocoMin: 40 })
+    expect(comEscolhas(doCartao, PREFERENCIAS_PADRAO, { tempoMin: 30 })).toMatchObject({ tempoMin: 30, alvoMin: 40 })
   })
 })
