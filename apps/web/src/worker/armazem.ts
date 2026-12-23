@@ -4,7 +4,7 @@ export type Armazem = {
   /** Só resolve depois de gravado. Se rejeitar, o conteúdo anterior continua lá. `junto` entra na mesma transação. */
   gravar(chave: string, dados: Uint8Array, junto?: { chave: string; dados: Uint8Array }): Promise<void>
   apagar(...chaves: string[]): Promise<void>
-  /** Tudo o que começa com `<conta>/`, menos o dono da aba. */
+  /** Tudo o que começa com `<conta>/`, menos o dono da aba e a data da marca de dados apagados. */
   apagarConta(conta: string): Promise<void>
 }
 
@@ -14,10 +14,15 @@ export type ArmazemDaAba = Armazem & {
    * A conferência é na mesma transação da gravação: uma aba congelada pode voltar a rodar antes de saber que perdeu a vez.
    */
   assumir(conta: string): Promise<void>
+  /** De todas as contas. */
+  chaves(): Promise<string[]>
 }
 
 const STORE = 'arquivos'
-const chaveDoDono = (conta: string): string => `${conta}/dono`
+/** Um número sorteado: a aba que assumiu por último. */
+export const chaveDoDono = (conta: string): string => `${conta}/dono`
+/** Quando a pessoa apagou os dados, até onde este navegador sabe (SPEC 6.29). Sem ela, os registros feitos depois pareceriam antigos. */
+export const chaveDaMarca = (conta: string): string => `${conta}/marca`
 
 export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
   const eu = crypto.randomUUID()
@@ -87,9 +92,10 @@ export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
         // '0' vem logo depois de '/': o intervalo é tudo o que começa com `<conta>/`
         const todas = s.getAllKeys(IDBKeyRange.bound(`${conta}/`, `${conta}0`, false, true))
         todas.onsuccess = () => {
-          for (const c of todas.result) if (c !== chaveDoDono(conta)) s.delete(c)
+          for (const c of todas.result) if (c !== chaveDoDono(conta) && c !== chaveDaMarca(conta)) s.delete(c)
         }
       }),
+    chaves: async () => (await usar('readonly', (s) => s.getAllKeys())) as string[],
     assumir: async (conta) => void (await usar('readwrite', (s) => s.put(eu, chaveDoDono(conta))))
   }
 }

@@ -1,7 +1,7 @@
 // O armazenamento no IndexedDB, com a imitação do fake-indexeddb.
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { armazemIndexedDb } from '../src/worker/armazem'
+import { armazemIndexedDb, chaveDaMarca } from '../src/worker/armazem'
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -133,6 +133,14 @@ describe('apagarConta', () => {
       expect(await a.ler(`w/${chave}`)).toEqual(bytes(1))
     }
     await expect(b.gravar('x/prf', bytes(2))).rejects.toThrow('outra aba') // o dono continua lá
+  })
+
+  it('a data da marca de dados apagados fica (SPEC 6.29)', async () => {
+    const a = armazemIndexedDb('conta')
+    await a.gravar(chaveDaMarca('x'), bytes(7))
+    await a.gravar('x/prf', bytes(1))
+    await a.apagarConta('x')
+    expect(await a.chaves()).toEqual(['x/marca'])
   })
 
   it('quem perdeu a aba não apaga', async () => {
