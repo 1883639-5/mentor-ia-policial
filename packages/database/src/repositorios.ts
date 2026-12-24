@@ -40,16 +40,19 @@ export async function lerConfig(b: Banco): Promise<Config> {
 }
 
 export async function salvarConfig(b: Banco, parcial: Partial<Config>): Promise<Config> {
-  await b.transacao(async () => {
-    for (const [key, valor] of Object.entries(parcial)) {
-      if (!(key in CONFIG_PADRAO)) throw new Error(`Configuração desconhecida: ${key}`)
-      await b.orm
-        .insert(settings)
-        .values({ key, valueJson: JSON.stringify(valor) })
-        .onConflictDoUpdate({ target: settings.key, set: { valueJson: JSON.stringify(valor) } })
-    }
-  })
+  await b.transacao(() => gravarConfig(b, parcial))
   return lerConfig(b)
+}
+
+/** Roda DENTRO de uma transação do chamador (`b.transacao` não aninha). */
+export async function gravarConfig(b: Banco, parcial: Partial<Config>): Promise<void> {
+  for (const [key, valor] of Object.entries(parcial)) {
+    if (!(key in CONFIG_PADRAO)) throw new Error(`Configuração desconhecida: ${key}`)
+    await b.orm
+      .insert(settings)
+      .values({ key, valueJson: JSON.stringify(valor) })
+      .onConflictDoUpdate({ target: settings.key, set: { valueJson: JSON.stringify(valor) } })
+  }
 }
 
 // ---------- edital e onboarding ----------
@@ -94,13 +97,25 @@ export async function lerDisponibilidade(b: Banco): Promise<number[]> {
   return r
 }
 
-export async function salvarDisponibilidade(b: Banco, minutos: number[]): Promise<void> {
+export function validarMinutos(minutos: number[]): void {
   if (minutos.length !== 7 || minutos.some((m) => !Number.isInteger(m) || m < 0 || m > 24 * 60)) throw new Error('Informe os minutos dos 7 dias (0 a 1440).')
+}
+
+/** Quantidade por dia: desliga os horários fixos (6.31), que não somariam mais esses minutos, e guarda as faixas. */
+export async function salvarDisponibilidade(b: Banco, minutos: number[]): Promise<void> {
+  validarMinutos(minutos)
+  const { horarios } = await lerConfig(b)
   await b.transacao(async () => {
-    for (const [weekday, m] of minutos.entries()) {
-      await b.orm.insert(availability).values({ weekday, minutos: m }).onConflictDoUpdate({ target: availability.weekday, set: { minutos: m } })
-    }
+    await gravarDisponibilidade(b, minutos)
+    if (horarios.ativo) await gravarConfig(b, { horarios: { ...horarios, ativo: false } })
   })
+}
+
+/** Roda DENTRO de uma transação do chamador. */
+export async function gravarDisponibilidade(b: Banco, minutos: number[]): Promise<void> {
+  for (const [weekday, m] of minutos.entries()) {
+    await b.orm.insert(availability).values({ weekday, minutos: m }).onConflictDoUpdate({ target: availability.weekday, set: { minutos: m } })
+  }
 }
 
 // ---------- sessões e baterias ----------

@@ -8,13 +8,11 @@ import { CHAVE_ESCOLHIDO, useEstado } from '../estado'
 import { formatarPct, horas } from '../formato'
 import { Brasao, usePerfis } from '../perfil'
 import { etapasDoComeco, recursos } from '../recursos'
-import { NOME_DO_APP } from '../textos'
+import { DIAS_SEMANA, NOME_DO_APP } from '../textos'
 import { EscolhaConcurso } from './EscolhaConcurso'
 
 const NIVEIS = ['Nunca vi', 'Teoria incompleta', 'Sem confiança', 'Aparar arestas']
 /** Pelo índice gravado (0 = segunda … 6 = domingo); na tela vão de domingo a sábado, por `paraOrdemDaTela`. */
-export const DIAS_SEMANA = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
-
 export function SeletorNivel({ nome, valor, onChange }: { nome: string; valor: number | null; onChange(n: number): void }) {
   return (
     <div role="radiogroup" aria-label={`Nível em ${nome}`} className="flex gap-1">

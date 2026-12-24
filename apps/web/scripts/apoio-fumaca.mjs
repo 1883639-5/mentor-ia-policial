@@ -50,11 +50,15 @@ export const comRelogio = (desvio) => async (rota) => {
   await rota.fulfill({ response: resposta, body: `;(${deslocarRelogio})(${desvio});\n${await resposta.text()}` })
 }
 
+/** O relógio de um navegador novo deslocado em `desvio` ms, na página e no worker. */
+export async function deslocarNavegador(contexto, desvio) {
+  await contexto.addInitScript(deslocarRelogio, desvio)
+  await contexto.route(enderecoDoWorker(), comRelogio(desvio))
+}
+
 /** A hora de FUMACA_HORA num navegador novo. Sem ela, não faz nada. */
 export async function acertarRelogio(contexto) {
-  if (!DESVIO) return
-  await contexto.addInitScript(deslocarRelogio, DESVIO)
-  await contexto.route(enderecoDoWorker(), comRelogio(DESVIO))
+  if (DESVIO) await deslocarNavegador(contexto, DESVIO)
 }
 
 /** Serve a construção do emulador e só devolve quando ela responde. */

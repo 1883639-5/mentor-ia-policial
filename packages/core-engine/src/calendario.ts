@@ -1,6 +1,7 @@
 // SPEC 4.4 — os dias do calendário: o que foi feito fica no dia em que foi feito; o que não foi, no dia previsto.
 import { agruparPorMateria } from './cronograma'
 import type { Formato } from './formato'
+import { minutoDoDia, type Horario } from './horarios'
 import type { KindItem, TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDaRevisao } from './revisoes'
@@ -32,6 +33,10 @@ export type EntradaCal = {
   marcada: boolean
   /** na revisão atrasada, o dia em que deveria ter sido feita */
   eraDe: string | null
+  /** 6.31: a hora planejada, no dia previsto; ausente sem horários fixos e nos dias passados; null = não cabe nas faixas */
+  horario?: Horario | null
+  /** 6.31: da primeira à última sessão do dia, só com horários fixos */
+  estudado?: Horario
 }
 
 export type DiaCal = {
@@ -46,6 +51,8 @@ export type DiaCal = {
   revisoesMin: number
   feitoMin: number
   entradas: EntradaCal[]
+  /** 6.31: a hora reservada para a Arena, só com horários fixos */
+  arena?: Horario
 }
 
 export type CardCal = {
@@ -105,6 +112,8 @@ export type EntradaMontagem = {
   /** todas as dos cards recebidos, mesmo fora do intervalo, e as avulsas do intervalo */
   sessoes: SessaoCal[]
   projecao: ProjecaoCal[]
+  /** 6.31: a hora dos cards e da Arena; ausente sem horários fixos */
+  horarios?: { cards: Map<string, Horario | null>; arena: Map<string, Horario> }
 }
 
 /** 'AAAA-MM' → semanas completas, de domingo a sábado. */
@@ -128,6 +137,12 @@ function placarDe(ss: SessaoCal[]): PlacarCal | null {
 const tipoDoCard = (c: CardCal): TipoCalendario => (c.kind === 'reinforcement' ? 'reforco' : c.kind === 'deepening' ? 'aprofundamento' : (c.activityType ?? 'sem_tipo'))
 const kindDe = (t: TipoCalendario): KindItem => (t === 'reforco' ? 'reinforcement' : t === 'aprofundamento' ? 'deepening' : 'activity')
 
+/** Da primeira à última sessão do dia; o que passa da meia-noite para em 24:00. */
+function estudadoEm(ss: SessaoCal[]): Horario {
+  const horas = ss.map((s) => ({ ini: minutoDoDia(s.inicio), fim: Math.min(1440, minutoDoDia(s.inicio) + s.duracaoMin) }))
+  return { ini: Math.min(...horas.map((h) => h.ini)), fim: Math.max(...horas.map((h) => h.fim)) }
+}
+
 function grupos<T>(xs: T[], chave: (x: T) => string): T[][] {
   const m = new Map<string, T[]>()
   for (const x of xs) m.set(chave(x), [...(m.get(chave(x)) ?? []), x])
@@ -140,6 +155,9 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
   const marcadas = new Map<string, EntradaCal[]>() // revisões pendentes, depois dos blocos
   const guardar = <T>(m: Map<string, T[]>, dia: string, x: T) => void m.set(dia, [...(m.get(dia) ?? []), x])
   const cards = new Map(e.cards.map((c) => [c.id, c]))
+  // a hora planejada é do dia previsto: o card feito em outro dia mostra só a de quando foi estudado
+  const horarioEm = (c: CardCal, dia: string) => (c.data === dia && e.horarios?.cards.has(c.id) ? { horario: e.horarios.cards.get(c.id)! } : {})
+  const estudado = (ss: SessaoCal[]) => (e.horarios ? { estudado: estudadoEm(ss) } : {})
   const sessoes = [...e.sessoes].sort((a, b) => a.inicio.localeCompare(b.inicio))
 
   const avulsas: SessaoCal[] = []
@@ -158,11 +176,11 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
       const { dia, inicio } = ss[0]!
       const ultimo = concluido && i === dias.length - 1
       const noDiaPrevisto = !concluido && c.data === dia // o que falta é do mesmo dia: uma entrada só
-      guardar(feitas, dia, { ...base, situacao: ultimo && !c.parcial ? 'feito' : 'parcial', previstoMin: ultimo || noDiaPrevisto ? c.previstoMin : null, feitoMin: minutos(ss), placar: placarDe(ss), quando: inicio })
+      guardar(feitas, dia, { ...base, situacao: ultimo && !c.parcial ? 'feito' : 'parcial', previstoMin: ultimo || noDiaPrevisto ? c.previstoMin : null, feitoMin: minutos(ss), placar: placarDe(ss), ...horarioEm(c, dia), ...estudado(ss), quando: inicio })
     })
     if (concluido) {
       const dia = c.concluidoEm ?? c.data
-      if (!dias.length && dia) guardar(feitas, dia, { ...base, situacao: c.parcial ? 'parcial' : 'feito', previstoMin: c.previstoMin, feitoMin: c.concluidoMin ?? c.previstoMin, quando: dia })
+      if (!dias.length && dia) guardar(feitas, dia, { ...base, situacao: c.parcial ? 'parcial' : 'feito', previstoMin: c.previstoMin, feitoMin: c.concluidoMin ?? c.previstoMin, ...horarioEm(c, dia), quando: dia })
     } else if (c.marcada) {
       if (c.status !== 'pendente' || !c.data) continue
       const { dia, atrasada } = diaDaRevisao(c.data, e.hoje)
@@ -170,15 +188,15 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
     } else if (c.data && !dias.some((ss) => ss[0]!.dia === c.data)) {
       const perdido = c.status === 'expirado' || c.status === 'nao_cumprido'
       const situacao = perdido || (c.data < e.hoje && !c.emCurso) ? 'nao_cumprido' : c.data < e.hoje ? 'atrasado' : 'programado'
-      guardar(abertas, c.data, { ...base, situacao, previstoMin: Math.max(0, c.previstoMin - (c.concluidoMin ?? 0)) })
+      guardar(abertas, c.data, { ...base, situacao, previstoMin: Math.max(0, c.previstoMin - (c.concluidoMin ?? 0)), ...horarioEm(c, c.data) })
     }
   }
   for (const s of avulsas)
-    guardar(feitas, s.dia, { ...VAZIA, chave: `s:${s.id}`, origem: 'avulsa', tipo: linhaDoTipo(tipada(s)), situacao: 'feito', disciplinaId: s.disciplinaId, disciplina: s.disciplina, topico: s.topico, feitoMin: s.duracaoMin, placar: placarDe([s]), quando: s.inicio })
+    guardar(feitas, s.dia, { ...VAZIA, chave: `s:${s.id}`, origem: 'avulsa', tipo: linhaDoTipo(tipada(s)), situacao: 'feito', disciplinaId: s.disciplinaId, disciplina: s.disciplina, topico: s.topico, feitoMin: s.duracaoMin, placar: placarDe([s]), ...estudado([s]), quando: s.inicio })
   for (const ss of grupos(sessoes.filter((s) => s.simuladoId), (s) => `${s.simuladoId}:${s.dia}`))
-    guardar(feitas, ss[0]!.dia, { ...VAZIA, chave: `sim:${ss[0]!.simuladoId}`, origem: 'simulado', tipo: 'simulado', situacao: 'feito', titulo: ss[0]!.simulado, feitoMin: minutos(ss), placar: placarDe(ss), quando: ss[0]!.inicio })
+    guardar(feitas, ss[0]!.dia, { ...VAZIA, chave: `sim:${ss[0]!.simuladoId}`, origem: 'simulado', tipo: 'simulado', situacao: 'feito', titulo: ss[0]!.simulado, feitoMin: minutos(ss), placar: placarDe(ss), ...estudado(ss), quando: ss[0]!.inicio })
   for (const ss of grupos(sessoes.filter((s) => s.source === 'arena'), (s) => s.dia))
-    guardar(feitas, ss[0]!.dia, { ...VAZIA, chave: 'arena', origem: 'arena', tipo: 'arena', situacao: 'feito', feitoMin: minutos(ss), quando: ss[0]!.inicio })
+    guardar(feitas, ss[0]!.dia, { ...VAZIA, chave: 'arena', origem: 'arena', tipo: 'arena', situacao: 'feito', feitoMin: minutos(ss), ...estudado(ss), quando: ss[0]!.inicio })
   for (const p of e.projecao)
     p.sessoes.forEach((s, k) =>
       guardar(abertas, p.data, { ...VAZIA, chave: `p:${k}`, itemId: s.itemId, origem: 'card', tipo: s.tipo ?? 'sem_tipo', situacao: 'projecao', disciplinaId: s.disciplinaId, disciplina: s.disciplina, topico: s.topico, previstoMin: s.minutos })
@@ -190,7 +208,12 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
     const doDia = (feitas.get(data) ?? []).sort((a, b) => a.quando.localeCompare(b.quando)).map(({ quando: _q, ...x }) => x)
     const emSequencia = agruparPorMateria((abertas.get(data) ?? []).map((x) => ({ x, disciplinaId: x.disciplinaId, kind: kindDe(x.tipo) }))).map((g) => g.x)
     const revisoes = (marcadas.get(data) ?? []).sort((a, b) => (a.eraDe ?? data).localeCompare(b.eraDe ?? data))
-    const entradas = [...doDia, ...emSequencia, ...revisoes].map((x, ordem) => ({ ...x, ordem }))
+    const blocos = [...doDia, ...emSequencia]
+    // 6.31: com hora, a ordem é a da hora, e não a da matéria; o que não tem nenhuma vai para o fim
+    const inicio = (x: EntradaCal) => x.horario?.ini ?? x.estudado?.ini ?? Infinity
+    if (blocos.some((x) => x.horario !== undefined)) blocos.sort((a, b) => (inicio(a) === inicio(b) ? 0 : inicio(a) - inicio(b)))
+    const entradas = [...blocos, ...revisoes].map((x, ordem) => ({ ...x, ordem }))
+    const arena = e.horarios?.arena.get(data)
     return {
       data,
       estado: data < e.hoje ? 'passado' : data === e.hoje ? 'hoje' : 'futuro',
@@ -199,7 +222,8 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
       previstoMin: entradas.reduce((a, x) => a + (x.marcada ? 0 : (x.previstoMin ?? 0)), 0),
       revisoesMin: entradas.reduce((a, x) => a + (x.marcada ? (x.previstoMin ?? 0) : 0), 0),
       feitoMin: entradas.reduce((a, x) => a + x.feitoMin, 0),
-      entradas
+      entradas,
+      ...(arena ? { arena } : {})
     }
   })
 }

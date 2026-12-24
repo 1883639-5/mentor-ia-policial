@@ -144,6 +144,9 @@ Os dias que já passaram aparecem esmaecidos, com ✓ no que foi feito. Clique n
 ## Mover cards
 Arraste um card para outro dia, de hoje até o fim do cronograma, ou use o campo de data **Mover para** no painel do bloco. A trava didática vale no período inteiro. Num mesmo dia, as matérias ficam em sequência: o card solto num dia que já tem a matéria entra logo depois dos blocos dela.
 
+## Horários fixos
+Se você escolheu **Horários fixos** (no novo planejamento ou em Configurações), cada bloco tem começo e fim. A **Semana** mostra a hora de cada um, o **Dia** vira uma linha do tempo, com os intervalos livres e a marca de agora, e no **Mês** a hora aparece ao passar o ponteiro sobre o bloco. Para mudar a ordem do dia, abra um bloco e use **Trocar de horário**: os dois trocam de lugar.
+
 ## Revisões marcadas
 Ao salvar uma bateria, lançar um estudo ou registrar um bloco (o cronômetro pergunta depois de gravar), dá para marcar revisões de 24h, 7, 21 e 60 dias, ou num dia que você escolher. Elas aparecem no calendário e no quadro **Revisões de hoje**, e somam por cima do tempo do dia: não tiram bloco nem mudam com um cronograma novo. A que você não fizer passa para hoje, marcada como **atrasada**, até ser feita, movida ou excluída.
 
@@ -195,6 +198,9 @@ Intercalando as matérias, com no máximo 2 blocos da mesma matéria por dia e r
 - Bloco **acima de 1h**: a teoria e as questões do **mesmo tópico**, na proporção de 2/3 e 1/3. Um bloco de 2h tem 1h20 de teoria e 40 min de questões.
 
 Se o tempo do dia não fecha em blocos inteiros, a sobra de 30 min ou mais vira um último bloco menor. Exemplo: 3h30 livres com blocos de 2h viram um bloco de 2h e outro de 1h30.
+
+## Com horários fixos
+No passo **Horários** do novo planejamento, ou em Configurações, você pode dizer **em que horas** estuda em cada dia, em até 4 faixas. O tempo do dia passa a ser a soma das faixas, e cada bloco cabe inteiro numa delas: a conta da sobra vale para cada faixa. A hora sai das faixas e da ordem dos blocos, então mover um bloco ou mudar uma faixa acerta as horas sozinho. O bloco que não couber fica no dia, marcado como **sem horário**. No **Ciclo** não há hora marcada.
 
 ## Máximo de matérias por dia
 De 1 a 5, ou sem limite. O padrão é 3. Estudar muitas matérias no mesmo dia espalha a atenção; com o limite, cada dia fica mais focado. Reforços não contam no limite.
@@ -335,6 +341,8 @@ Um card opcional para o tempo que sobra no dia: você escolhe a matéria.`,
 3. os **reforços** que expiram em menos de 48 h.
 
 Também aparecem os avisos do Inspetor Coruja, a avaliação do cronograma quando fica pronta e o andamento dos compromissos.
+
+Com **horários fixos**, o Briefing lista todos os blocos de hoje em ordem de hora e diz qual é o de agora ou a que horas começa o próximo. O bloco que passou da hora continua pendente, com "era às", e pode ser feito a qualquer momento do dia.
 
 **Iniciar missão** (Enter) abre o cronômetro no primeiro bloco.
 

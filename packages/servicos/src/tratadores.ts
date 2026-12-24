@@ -42,6 +42,7 @@ import {
   lancarSimulado,
   lerConfig,
   lerDisponibilidade,
+  lerTempo,
   listarBlocos,
   listarDisciplinas,
   listarSimulados,
@@ -50,6 +51,9 @@ import {
   resumoBriefing,
   salvarConfig,
   salvarDisponibilidade,
+  salvarTempo,
+  trocarItens,
+  trocaveisCom,
   salvarNiveis,
   ultimaDisciplina,
   abrirBizu,
@@ -120,6 +124,11 @@ const instante = z.iso.datetime()
 const formato = z.enum(['ce', 'me'])
 const causas = z.partialRecord(z.enum(['desconhecimento', 'esquecimento', 'confusao_conceitual', 'interpretacao', 'falta_atencao', 'falta_tempo']), inteiro)
 
+const minutosDaSemana = z.array(z.number().int().min(0).max(1440)).length(7)
+const minutoDoDia = z.number().int().min(0).max(1440)
+/** 6.31: a forma; a ordem, o tamanho e os cruzamentos são conferidos no banco, com a mensagem para a pessoa */
+const tempoDisponivel = z.object({ ativo: z.boolean(), faixas: z.array(z.array(z.tuple([minutoDoDia, minutoDoDia])).max(4)).length(7), minutos: minutosDaSemana }).strict()
+
 const revisoes = z.object({ datas: z.array(dia).max(5), minutos: z.number().int() }).strict()
 
 export const esquemas = {
@@ -148,7 +157,7 @@ export const esquemas = {
     regua: z.number().min(0.3).max(0.95),
     reguaMe: z.number().min(0.3).max(0.95).optional(),
     niveis: z.record(z.string(), z.number().int().min(1).max(4)),
-    disponibilidade: z.array(z.number().int().min(0).max(1440)).length(7)
+    disponibilidade: minutosDaSemana
   }),
   bateria: z.object({
     disciplinaId: z.string().min(1),
@@ -177,7 +186,8 @@ export const esquemas = {
       blocoMin: z.number().int().min(60).max(180).nullable().optional(),
       maxMateriasDia: z.number().int().min(1).max(5).nullable().optional(),
       // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa
-      dias: z.number().optional()
+      dias: z.number().optional(),
+      tempo: tempoDisponivel.optional()
     })
     .strict(),
   voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)),
@@ -230,7 +240,8 @@ export const esquemas = {
   filtroErros: z
     .object({ disciplinaId: z.string().min(1).optional(), topicoId: z.string().min(1).optional(), motivo: z.enum(MOTIVOS_ERRO).optional(), ordem: z.enum(['recentes', 'antigos']).optional() })
     .strict(),
-  minutos: z.array(z.number().int().min(0).max(1440)).length(7),
+  minutos: minutosDaSemana,
+  tempoDisponivel,
   niveis: z.record(z.string(), z.number().int().min(1).max(4)),
   texto: z.string().max(200),
   card: z
@@ -342,6 +353,12 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await salvarDisponibilidade(b, esquemas.minutos.parse(m))
     await motor.mudou()
   })
+  lidar(CANAIS.tempoLer, () => lerTempo(b))
+  lidar(CANAIS.tempoSalvar, async (t) => {
+    const r = await salvarTempo(b, esquemas.tempoDisponivel.parse(t), agora())
+    await motor.mudou()
+    return r
+  })
   lidar(CANAIS.niveisSalvar, (n) => salvarNiveis(b, esquemas.niveis.parse(n)))
   lidar(CANAIS.bateriaRegistrar, async (p) => {
     const t = agora()
@@ -397,6 +414,12 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     if (r.ok) await motor.mudou()
     return r
   })
+  lidar(CANAIS.itensTrocar, async (id, comId) => {
+    const r = await trocarItens(b, esquemas.id.parse(id), esquemas.id.parse(comId), agora())
+    if (r.ok) await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.itensTrocaveis, (id) => trocaveisCom(b, esquemas.id.parse(id), agora()))
   lidar(CANAIS.itemConcluir, async (id, feito) => {
     await concluirItem(b, esquemas.id.parse(id), agora(), z.boolean().parse(feito))
     await motor.mudou()

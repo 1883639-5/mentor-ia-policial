@@ -1,6 +1,7 @@
 // SPEC 6.4 — Geração da Meta Semanal.
 import { agruparPorMateria } from './cronograma'
 import { dividirComLimites, repartir } from './divisao'
+import { descontar, juntarFaixas, minutoDoDia, somaDasFaixas, tamanhosPorFaixa, type Faixa } from './horarios'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
 import { diaDeEstudo, somarDias, FUSO } from './tempo'
@@ -43,6 +44,11 @@ export type EntradaMeta = {
   aPartirDe: string
   /** minutos de cada dia do período, na ordem dos dias */
   disponibilidade: number[]
+  /**
+   * Horários fixos: data → intervalos livres, já sem a Arena, sem o que está ocupado e, hoje, só o que resta. Data
+   * ausente = dia sem tempo. Com ele, os minutos de `disponibilidade` não contam, e `blocoMin` ausente vale 60.
+   */
+  livres?: Record<string, Faixa[]>
   disciplinas: DisciplinaMeta[]
   reforcos: ReforcoMeta[]
   topicos: TopicoMeta[]
@@ -239,13 +245,17 @@ const ehEstudo = (t: TipoAtividade | null): boolean => t !== null && ESTUDO.incl
 
 export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Meta {
   const fuso = e.fuso ?? FUSO
-  const longo = e.blocoMin !== undefined
+  const longo = e.blocoMin !== undefined || e.livres !== undefined
   const blocoMin = e.blocoMin ?? BLOCO_MIN
 
-  // Passo 1 — capacidade por dia
+  // Passo 1 — capacidade por dia; com horários fixos, os intervalos livres de cada data
+  const faixas = e.livres && e.disponibilidade.slice(0, 7).map((_, i) => {
+    const data = somarDias(e.semanaInicio, i)
+    return data < e.aPartirDe ? [] : juntarFaixas(e.livres![data] ?? [])
+  })
   const dias: DiaMeta[] = e.disponibilidade.slice(0, 7).map((disp, i) => {
     const data = somarDias(e.semanaInicio, i)
-    const cap = data < e.aPartirDe ? 0 : Math.max(0, disp - p.arenaMinDia)
+    const cap = data < e.aPartirDe ? 0 : faixas ? somaDasFaixas(faixas[i]!) : Math.max(0, disp - p.arenaMinDia)
     if (longo) return { data, cap, blocos: 0, sobra: cap }
     const blocos = Math.floor(cap / BLOCO_MIN)
     return { data, cap, blocos, sobra: cap - BLOCO_MIN * blocos }
@@ -264,7 +274,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
     if (candidatos.length === 0) candidatos = dias.map((d, i) => ({ d, i })).filter(({ d }) => d.data >= e.aPartirDe)
     const item: ItemMeta = { chave: chave('r'), kind: 'reinforcement', activityType: null, disciplinaId: r.disciplinaId, topicoId: r.topicoId, duracaoMin: r.duracaoMin, data: null, ordem: 0, reforcoId: r.id }
     if (r.duracaoMin <= extraLivre) {
-      const comTempo = candidatos.filter(({ i }) => (e.disponibilidade[i] ?? 0) > 0)
+      const comTempo = candidatos.filter(({ d, i }) => (faixas ? d.cap : (e.disponibilidade[i] ?? 0)) > 0)
       const [dia] = [...(comTempo.length ? comTempo : candidatos)].sort((a, b) => extraNoDia[a.i]! - extraNoDia[b.i]! || a.i - b.i)
       if (dia) {
         extraLivre -= r.duracaoMin
@@ -272,6 +282,23 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
         porDia[dia.i]!.push({ ...item, data: dia.d.data, extra: true })
         continue
       }
+    }
+    if (faixas) {
+      // no começo do primeiro intervalo em que cabe inteiro; no dia em que vence, só se terminar antes do prazo
+      const inicioEm = ({ d, i }: { d: DiaMeta; i: number }) => {
+        const ate = d.data === limite ? minutoDoDia(r.expiresAt, fuso) : Infinity
+        return faixas[i]!.find(([ini, fim]) => ini + r.duracaoMin <= Math.min(fim, ate))?.[0]
+      }
+      const onde = candidatos.find((c) => inicioEm(c) !== undefined)
+      if (!onde) {
+        bandeja.push(item)
+        continue
+      }
+      const ini = inicioEm(onde)!
+      faixas[onde.i] = descontar(faixas[onde.i]!, [{ ini, fim: ini + r.duracaoMin }])
+      onde.d.sobra -= r.duracaoMin
+      porDia[onde.i]!.push({ ...item, data: onde.d.data })
+      continue
     }
     let alvo = candidatos.find(({ d }) => d.sobra >= r.duracaoMin)
     if (!alvo) {
@@ -291,8 +318,8 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
 
   // 6.20: com a duração do bloco definida, o que sobra depois dos reforços vira blocos (e um bloco menor)
   if (longo && e.modo !== 'ciclo')
-    for (const d of dias) {
-      d.tamanhos = tamanhosDoDia(d.sobra, blocoMin)
+    for (const [i, d] of dias.entries()) {
+      d.tamanhos = faixas ? tamanhosPorFaixa(faixas[i]!, blocoMin) : tamanhosDoDia(d.sobra, blocoMin)
       d.blocos = d.tamanhos.length
       d.sobra -= d.tamanhos.reduce((a, x) => a + x, 0)
     }
@@ -452,8 +479,11 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   // 6.20: blocos que ficaram vazios (limite de matérias) viram aprofundamento
   if (longo && e.modo !== 'ciclo')
     dias.forEach((d, i) => {
-      const vago = (d.tamanhos ?? []).slice(usados[i]!).reduce((a, x) => a + x, 0)
-      if (vago >= APROFUNDAMENTO_MIN) aprofundamentos[i]!.push({ chave: chave('a'), kind: 'deepening', activityType: null, disciplinaId: '', topicoId: null, duracaoMin: vago, data: d.data, ordem: 0 })
+      const vagos = (d.tamanhos ?? []).slice(usados[i]!)
+      // com horários fixos, um por bloco vago: a soma de blocos de faixas diferentes não caberia em nenhuma
+      for (const vago of faixas ? vagos : [vagos.reduce((a, x) => a + x, 0)]) {
+        if (vago >= APROFUNDAMENTO_MIN) aprofundamentos[i]!.push({ chave: chave('a'), kind: 'deepening', activityType: null, disciplinaId: '', topicoId: null, duracaoMin: vago, data: d.data, ordem: 0 })
+      }
     })
 
   // Ordem no dia: uma matéria de cada vez, a que tem reforço primeiro; aprofundamento no fim.

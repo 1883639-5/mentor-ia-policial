@@ -476,6 +476,8 @@ kbd {
 }
 .cal-sem .cal-ent {
   flex-direction: column;
+  /* esticados, para o nome comprido quebrar dentro do card em vez de sair dele */
+  align-items: stretch;
   gap: 1px;
   padding: 7px 9px;
 }
@@ -484,6 +486,8 @@ kbd {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .cal-sem .cal-ent small {
   font-size: 12px;
@@ -495,6 +499,8 @@ kbd {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .cal-dia {
@@ -543,6 +549,91 @@ button.cal-linha[aria-pressed='true'] {
 }
 .cal-passado .cal-linha .cal-sig {
   background: color-mix(in srgb, var(--t) 6%, var(--sf2));
+}
+/* 6.31: horários fixos. Na Semana, a hora em cada entrada, os intervalos livres e a Arena; no Dia, a linha do tempo. */
+.cal-sem .cal-ent .h {
+  font-weight: 700;
+}
+.cal-vao {
+  padding-top: 3px;
+  border-top: 1px dashed var(--bd2);
+  color: var(--mu);
+  font-size: 11.5px;
+  text-align: center;
+}
+.cal-reserva {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 9px;
+  border-left: 3px solid var(--t);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--t) 14%, var(--sf));
+  font-size: 12px;
+}
+.cal-hora {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.cal-hora .hh {
+  padding-top: 11px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: right;
+}
+.cal-hora .hh small {
+  display: block;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 500;
+}
+.cal-hora .cal-linha {
+  border-top: 0;
+  border-left: 4px solid var(--t);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--t) 8%, var(--sf));
+}
+.cal-hora button.cal-linha:hover,
+.cal-hora button.cal-linha[aria-pressed='true'] {
+  background: var(--hv);
+}
+.cal-hora .cal-linha.ag {
+  outline: 2px solid var(--gold);
+}
+.cal-hora .livre {
+  padding: 5px 14px;
+  border-left: 4px dotted var(--bd2);
+  color: var(--mu);
+  font-size: 12.5px;
+}
+.cal-agora {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gold-tx);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cal-agora span {
+  width: 46px;
+  text-align: right;
+}
+.cal-agora::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid var(--gold);
+}
+[data-formato='celular'] .cal-hora {
+  gap: 8px;
+}
+[data-formato='celular'] .cal-hora .cal-linha {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px 8px;
+}
+[data-formato='celular'] .cal-hora .fim {
+  max-width: 92px;
 }
 .cal-legenda {
   display: flex;

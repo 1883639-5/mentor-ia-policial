@@ -164,6 +164,7 @@ Mostra só três coisas, todas calculadas sem IA (regra em 6.11):
 3. reforços que expiram em menos de 48 h.
 
 Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
+- **Com horários fixos** (6.31, só na web): o quadro lista todos os blocos de hoje em ordem de hora, e não só três, cada um com o seu horário. Acima da lista, uma linha diz o que importa agora ("Agora: Português, até 20:00" ou "Próximo: Informática às 19:00, em 25 min"), com o botão **Iniciar**, **Adiantar** ou **Fazer agora**. O bloco que passou da hora diz "era às 06:00"; o feito mostra a hora em que foi estudado.
 - **Revisões de hoje** (6.4): quadro próprio abaixo de Blocos de hoje, só quando há revisão marcada para hoje ou atrasada. As atrasadas vêm primeiro, depois as de hoje e as feitas hoje, com o total em minutos; clicar abre o painel. O subtítulo mostra "4h15 + 35 min de revisões". Divisas, blocos obrigatórios e a fala do Coruja contam só os blocos.
 
 ### 4.3 Cronômetro e registro de bateria
@@ -184,6 +185,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 ### 4.4 Cronograma de estudo e calendário
 Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da semana" é o **Cronograma de estudo** (menu, título e textos), com duração de **7 a 30 dias** (padrão 7), definida no passo **Período** do assistente de planejamento e mudada depois pelo botão **Duração** (6.16). Os dias depois do fim aparecem vazios, com "o próximo é montado em DD/MM".
 - **Três visões:** **Mês**, **Semana** e **Dia**, com Anterior, Próximo e Hoje, mais a lista por **Prioridades**. A visão escolhida é lembrada por concurso (`localStorage`). A semana vai de domingo a sábado. O Mês mostra os dias com as entradas coloridas por tipo, a matéria abreviada e, no que não couber, "+N"; os dias do cronograma atual têm uma barra que marca o período, e hoje tem borda. A Semana é a grade de 7 colunas; o Dia é a lista na ordem, com matéria, assunto, tipo, previsto, feito e placar.
+- **Com horários fixos** (6.31): a Semana mostra a hora em cada bloco, em lista; o Dia vira linha do tempo, com as horas à esquerda, os intervalos livres e a marca de agora; o Mês não mostra hora, por falta de espaço, mas ela aparece na dica do bloco. O painel do bloco tem a hora e **Trocar de horário**.
 - **Histórico:** o passado nunca some; vai até o primeiro dia estudado (o mês anterior aparece no Mês). Fica levemente esmaecido, com ✓ no que foi feito, e o clique abre o que foi estudado, inclusive lançamento manual, cronômetro avulso, bateria e simulado fora do programado. Programado e não feito aparece como **não cumprido** (borda tracejada âmbar e texto, nunca vermelho). O esmaecido é feito por cor, com contraste mínimo de 4,5:1.
 - **Arrastar** (`@dnd-kit/core`) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
 - **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
@@ -447,7 +449,11 @@ blocos[dia] = floor(cap[dia] / 60)
 sobra[dia]  = cap[dia] − 60 · blocos[dia]
 ```
 
+Com **horários fixos** (6.31), `disp[dia]` é a soma das faixas, e os blocos inteiros e o menor saem **por faixa**, não pelo dia: bloco não atravessa faixa. No que se monta ou refaz hoje, só conta o tempo que ainda resta das faixas.
+
 **Passo 2 — reforços primeiro.** Em ordem de `expires_at`: coloca no primeiro dia (até o dia em que expira) com `sobra ≥ duração`. Se nenhum dia tiver sobra, retira um bloco do primeiro dia possível (`blocos −= 1; sobra += 60`) e coloca ali.
+
+Com horários fixos, o reforço vai para o começo da primeira faixa em que couber e, no dia em que vence, só serve a que termina antes do prazo (6.31).
 
 **Passo 3 — aprofundamentos.** Cada dia com `sobra ≥ 30` depois do passo 2 ganha 1 aprofundamento opcional de 30 min.
 
@@ -585,6 +591,7 @@ concl(disciplina) = média simples de concl(tópico)
 2. Cards da Arena com `due ≤ fim do dia de hoje`.
 3. Reforços com menos de 48 h.
 - As revisões marcadas (6.4) vão num quadro à parte (4.2) e não ocupam os três blocos obrigatórios.
+- Com horários fixos (6.31), o passo 1 mostra todos os itens de hoje, em ordem de hora.
 
 ### 6.12 Nota projetada e Benchmark
 
@@ -663,6 +670,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Matérias**: o usuário marca as que entram. "Começar com N" sugere as N de maior `s(d) = w(d) · fatorNivel(ℓ(d))`, desempate pelo peso e depois pelo id. As demais ficam em espera: saem da meta e do ciclo e mantêm histórico, nível e reforços.
 - **Duração**: de 7 a 30 dias corridos (`diasCronograma`, padrão 7), escolhida no passo **Período** do assistente (atalhos 7, 15, 20 e 30, ou outro valor). O cronograma começa no dia em que é criado (`weekly_metas.week_start`) e termina em `fim`. Ao terminar, na primeira abertura do app, gera-se a avaliação do que fechou (6.19) e depois o próximo, com a mesma duração, a partir de hoje; se a pessoa ficou dias sem abrir, o intervalo fica sem programação. **Mudar a duração** vale a partir do próximo; **Encerrar e começar outro** vale na hora, e o encerrado só é avaliado se durou 7 dias ou mais. O que era a meta semanal em curso na atualização continua até o seu domingo (`legado`).
 - **Criar** um planejamento tira os cards pendentes do Mentor do cronograma e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
+- **Tempo disponível** (6.31, só na web): **Quantidade por dia** (padrão) ou **Horários fixos**. O assistente pergunta no passo **Horários**, entre Período e Blocos, só no modo Por dia; Configurações mostra a mesma escolha.
 - EX-71: um cronograma de 20 dias (de 20/12/2026 a 08/01/2027) vira três trechos, de 7, 7 e 6 dias; o trecho de uma data fora do período não existe.
 - EX-23: com 4 de N matérias, são as 4 de maior s(d), e os blocos do 6.4 se distribuem só entre elas.
 - **Quanto cada matéria ocupa** (passo **Resumo**, nos dois modos, e **Ajustar a volta**): a porcentagem é inteira, pelo maior resto, e soma sempre 100; no empate de resto vale a de maior tempo e, persistindo, a que vem antes. Por isso duas matérias com o mesmo tempo podem aparecer com 1 ponto de diferença. O tempo se edita em **%**, **Sessões** ou **Horas** no Ciclo e em **%** ou **Blocos** no Cronograma; o padrão é %, e a escolha é lembrada no aparelho. O digitado vale ao sair do campo ou com Enter; − e + andam sempre um passo real. Valor que não cai num passo real é arredondado, e a tela diz o que aconteceu. **Recalcular** desfaz os ajustes.
@@ -710,6 +718,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 
 - O planejamento guarda `bloco_min` ∈ {60, 80, 90, 120, 150, 180} e `max_materias_dia` ∈ 1..5 ou nulo (sem limite). O assistente pergunta os dois no passo **Blocos** (padrão 1h e 3 matérias). `bloco_min` nulo é o comportamento anterior: blocos de 60, sem bloco menor e sem grupo.
 - **Dia**: os reforços entram primeiro na capacidade (disponibilidade − Arena). O resto vira blocos inteiros de `bloco_min`; a sobra ≥ 30 min vira um último bloco menor.
+- **Com horários fixos** (6.31), a mesma conta vale para cada faixa: blocos inteiros e, se sobrarem 30 min ou mais, um menor.
 - **Bloco** = uma matéria só. Até 60 min, um card. Acima de 60, **teoria ⅔ + questões ⅓ do mesmo tópico**; pendências (questões de tópicos vistos, revisão) se agrupam de 3 em 3 (terços) ou de 2 em 2 (metades); uma pendência sozinha divide o bloco com a teoria do tópico seguinte, e as questões dele abrem o próximo bloco. Estudo livre, Teste e "questões da matéria" (sem tópico) ocupam o bloco sozinhos. Durações arredondadas a 5; parte < 15 min passa o tempo à vizinha. Os cards de um bloco têm o mesmo `meta_items.grupo`.
 - **Distribuição**: o número de blocos por matéria segue s(d) (6.4), ou o ajuste do Resumo (6.16); no máximo 2 blocos da mesma matéria por dia; o limite conta matérias distintas do dia, sem os reforços; o que não couber vai à bandeja. Sobra de 30 min ou mais no dia vira aprofundamento.
 - **Ciclo**: sessões de até `bloco_min`; a sessão longa se divide em teoria + questões com o mesmo grupo. A sugestão de hoje e a projeção fecham o dia quando a próxima matéria passaria do limite.
@@ -999,6 +1008,43 @@ O que fica guardado são escolhas e instantes. A situação (parado, estudando, 
 - **EX-128** Pomodoro 25/5 iniciado às 8h00, pausado das 8h10 às 8h20: o descanso começa às 8h35.
 - **EX-129** Card com 40 min pendentes aberto no Regressivo: começa em 40:00.
 
+### 6.31 Horários fixos (só na web)
+
+Desenho em `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md`.
+
+- É opcional. Em vez de quantos minutos, a pessoa informa **em que horas** estuda em cada dia da semana: de 0 a 4 faixas, com começo e fim de 5 em 5 minutos e pelo menos 30 min cada. Dia sem faixa é dia sem estudo. Faixas do mesmo dia não se cruzam; encostadas, valem como uma. Uma faixa termina até 24:00.
+- **O tempo do dia é a soma das faixas**, e é ele que avaliação, Modo Atraso, Painéis, desafios e Ciclo continuam usando. Voltar a Quantidade por dia mantém esses minutos e guarda as faixas.
+- **A hora é calculada, nunca gravada:** sai das faixas do dia e da ordem dos blocos. Mover um bloco ou mudar uma faixa acerta as horas sozinho.
+- **Como os blocos entram:** bloco não atravessa faixa; cada faixa recebe blocos inteiros e, se sobrarem 30 min ou mais, um menor. A Arena ocupa o fim da última faixa em que couber. Os reforços entram primeiro, no começo da primeira faixa em que couberem, e no dia em que vencem só serve faixa que termine antes do prazo. A ordem do dia manda; só se algum ficasse de fora o app tenta de novo, encaixando os reforços (o que vence antes primeiro) e os maiores, sem tirar a hora de quem a ordem do dia já atendia. Teoria e questões do mesmo bloco ficam juntas, e só se separam se o par não couber em faixa nenhuma. As questões de um assunto não ganham hora antes da teoria dele no mesmo dia, salvo se isso deixasse um bloco de fora. Os blocos do tempo do mentor entram por último e não tiram a hora de outro.
+- **Sem horário:** o bloco que não couber continua no dia, no fim da lista, marcado; os outros não mudam de hora.
+- **Hoje:** o que é montado, refeito ou posto no dia hoje só usa o tempo que ainda resta das faixas.
+- **Quem chega a um dia já montado** (card movido, vindo da bandeja ou criado depois): ninguém perde a hora por causa dele nem vai para uma que já passou, e o que foi feito não sai do lugar; se isso fosse acontecer, ele vai para o fim e, sem espaço, fica sem horário. O reforço que chega passa na frente do que ainda não começou. Matéria que a troca de horário separou não é juntada de novo.
+- **No dia:** bloco que passou da hora continua pendente e pode ser feito a qualquer momento; só vira "não cumprido" quando o dia acaba. Terminar antes ou depois não mexe nos seguintes.
+- **Trocar de horário:** dois blocos pendentes do mesmo dia trocam de lugar, na ordem das horas. A lista oferece os que cabem um na faixa do outro, sem mudar mais ninguém de faixa, e cuja hora ainda não passou; o que a trava didática (6.5) recusa aparece e explica por quê ao ser escolhido. Teoria e questões do mesmo bloco trocam juntas. A escolha pode separar blocos da mesma matéria.
+- **Mudar as faixas** vale na hora, de hoje em diante, sem trocar o dia nem o tamanho dos blocos. Se algum ficar sem horário, a tela diz quantos e oferece **Refazer cronograma**; nada é refeito sem pedido. Dia passado não muda e não mostra hora planejada.
+- **Ciclo** não tem hora marcada: só a soma das faixas é usada. **Revisões marcadas** somam por cima e aparecem em "Sem hora marcada". **Aprofundamento** só aparece se uma faixa tiver 30 min ou mais sem bloco.
+
+Nos exemplos, salvo indicação, a segunda tem 06:00–07:30 e 19:00–21:00, a Arena tem 15 min e os blocos têm 1h.
+
+- **EX-130** Segunda → 3h30 disponíveis.
+- **EX-131** Segunda sem reforços → 06:00–07:00, 07:00–07:30, 19:00–20:00, 20:00–20:45 e Arena 20:45–21:00.
+- **EX-132** Com blocos de 2h → 06:00–07:30 e 19:00–20:45.
+- **EX-133** Com um reforço de 30 min → reforço 06:00–06:30, bloco 06:30–07:30; a noite não muda.
+- **EX-134** Faixas 18:00–18:45 e 20:00–21:30, sem Arena; blocos de 60, 45 e 30, nesta ordem → 20:00–21:00, 18:00–18:45 e 21:00–21:30.
+- **EX-135** Faixas 06:00–07:30 e 19:00–20:00, sem Arena; blocos de 60 e 90, nesta ordem → o de 90 às 06:00 e o de 60 às 19:00, porque na ordem o de 90 ficaria de fora.
+- **EX-136** Mais um bloco de 60 na segunda de EX-131 → ele fica sem horário, e os outros quatro mantêm a hora.
+- **EX-137** Às 10:00, com o bloco das 06:00 por fazer → "era às 06:00", pendente; o próximo é o das 19:00, em 9h.
+- **EX-138** O bloco das 06:00 terminado às 06:40 → o seguinte continua às 07:00.
+- **EX-139** Trocar a faixa 06:00–07:30 por 07:00–08:30 → os blocos da manhã passam a 07:00 e 08:00; a segunda passada não muda.
+- **EX-140** 19:00–21:00 com 20:30–22:00 → recusado; com 21:00–22:00 → aceito, como uma faixa de 3h; 22:00–01:00 → recusado, com a explicação de dividir em dois dias.
+- **EX-141** Voltar a Quantidade por dia → a segunda fica com 210 min.
+- **EX-142** Duas revisões marcadas na segunda → as horas dos blocos não mudam; elas aparecem em "Sem hora marcada".
+- **EX-143** Trocar o bloco das 19:00 (1h) com o das 20:00 (45 min) → o de 45 às 19:00 e o de 1h às 19:45.
+- **EX-144** Cronograma criado na segunda às 15:00 → blocos 19:00–20:00 e 20:00–20:45; nada de manhã.
+- **EX-145** Bloco de 60 do tempo do mentor, primeiro na ordem da segunda de EX-131 → ele fica sem horário, e os outros quatro mantêm a hora.
+- **EX-146** Reforço de 30 min que vence na segunda às 08:00 → 06:00–06:30; se vence às 06:20, fica sem horário.
+- **EX-147** Faixas 06:00–06:45 e 19:00–20:30, sem Arena; teoria de 60 e questões de 30 do mesmo assunto → 19:00–20:00 e 20:00–20:30, e não questões às 06:00.
+
 ## 7. Modelo de dados
 
 Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
@@ -1033,6 +1079,8 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `drive_documents` | `id`, `path` (único), `tipo` (pdf/docx/gdoc), `sha256`, `mtime`, `tamanho`, `discipline_id`, `status` (ok/sem_texto/erro/pendente_export), `paginas`, `indexado_em` |
 | `drive_chunks` | `id`, `document_id`, `pagina_ini`, `pagina_fim`, `titulo`, `texto` |
 | `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
+
+**Horários fixos** (6.31): `settings.horarios` guarda `{ ativo, faixas }`, sete listas de `[começo, fim]` em minutos, de 0 = segunda a 6 = domingo. Salvar grava também a soma em `availability`, na mesma operação. Sem migração: a hora de cada bloco não é gravada. `settings.horarios_chegadas` guarda, só para o dia de hoje, o instante em que cada card foi posto no dia, para ele não começar antes disso.
 
 **Na nuvem (Firestore, só a web).** O acesso, os dossiês e os registros de estudo de cada pessoa (6.28).
 

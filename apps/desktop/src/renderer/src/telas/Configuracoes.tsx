@@ -1,8 +1,8 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
-import { MENTORES, NIVEIS_MENTOR, paraIndice, paraOrdemDaTela, regrasDoReforco } from '@pf/core-engine'
+import { MENTORES, NIVEIS_MENTOR, regrasDoReforco } from '@pf/core-engine'
 import { Check, FolderOpen, LogOut } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { EstadoDaNuvem } from '../../../shared/canais'
+import type { EstadoDaNuvem, Tempo } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { ICONES_DA_NUVEM, useNuvem } from '../componentes/aviso-nuvem'
@@ -11,10 +11,11 @@ import { Modal } from '../componentes/modal'
 import { dataDaCopia, depoisDe, situacaoDaNuvem } from '../nuvem-textos'
 import { usePerfis } from '../perfil'
 import { Mentor } from '../componentes/mentor'
+import { TempoDisponivel } from '../componentes/tempo-disponivel'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, horas } from '../formato'
-import { DIAS_SEMANA } from './Onboarding'
+import { erroDoTempo, tempoParaEnviar } from '../horarios'
 
 function quando(iso: string): string {
   if (!iso) return 'nunca'
@@ -272,14 +273,88 @@ function CartaoConta({ nome, email, privacidade }: { nome: string; email: string
   )
 }
 
-export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
-  const { config, salvarConfig, avisar, recarregar } = useEstado()
-  const [minutos, setMinutos] = useState<number[] | null>(null)
-  const [backupando, setBackupando] = useState(false)
+/**
+ * 6.31: o quadro do tempo disponível. Salvar vale na hora; o que não couber mais nas faixas é avisado, e nada é
+ * refeito sem a pessoa pedir.
+ */
+function TempoNaSemana({ tempo, onChange }: { tempo: Tempo; onChange(t: Tempo): void }) {
+  const { avisar, recarregar } = useEstado()
+  /** depois de salvar com horários fixos: quantos blocos ficaram sem hora */
+  const [semHorario, setSemHorario] = useState<number | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
+  const [refeito, setRefeito] = useState(false)
 
   useEffect(() => {
-    void pf('disponibilidadeLer')
-      .then(setMinutos)
+    if (!confirmando) return
+    const t = setTimeout(() => setConfirmando(false), 5000)
+    return () => clearTimeout(t)
+  }, [confirmando])
+
+  const mudar = (t: Tempo) => {
+    onChange(t)
+    setSemHorario(null)
+    setRefeito(false)
+  }
+  const salvar = async () => {
+    try {
+      const r = await pf('tempoSalvar', tempoParaEnviar(tempo))
+      // o banco é quem sabe os minutos que ficaram: a tela volta a mostrar o que foi gravado
+      onChange(await pf('tempoLer'))
+      await recarregar()
+      if (!tempo.ativo) return avisar('ok', 'Tempo disponível atualizado.')
+      setSemHorario(r.semHorario)
+      setRefeito(false)
+    } catch (e) {
+      avisar('erro', (e as Error).message)
+    }
+  }
+  const refazer = () => {
+    if (!confirmando) return setConfirmando(true)
+    setConfirmando(false)
+    void pf('metaRegerar')
+      .then(async () => {
+        await recarregar()
+        setSemHorario(0)
+        setRefeito(true)
+      })
+      .catch((e) => avisar('erro', (e as Error).message))
+  }
+
+  return (
+    <Cartao className="flex flex-col gap-3 p-5">
+      <h2 className="m-0 font-titulo text-base font-bold">Tempo disponível</h2>
+      <TempoDisponivel valor={tempo} onChange={mudar} />
+      {tempo.ativo && <p className="m-0 text-[13px] leading-normal text-mu">As horas aparecem nos planejamentos Por dia. No Ciclo, só a soma é usada.</p>}
+      <div className="flex justify-end">
+        <Botao variante="primario" tamanho="sm" disabled={!!erroDoTempo(tempo)} onClick={() => void salvar()}>
+          Salvar tempo
+        </Botao>
+      </div>
+      <div role="status" className="flex flex-wrap items-center justify-end gap-3 text-right text-[13px] font-semibold text-gold-tx empty:hidden">
+        {semHorario !== null && (
+          <span>{refeito ? 'Cronograma refeito.' : 'Horários atualizados. De hoje em diante, os blocos já estão nas horas novas.'}</span>
+        )}
+        {!!semHorario && (
+          <>
+            <span className="num">{semHorario === 1 ? '1 bloco ficou sem horário.' : `${semHorario} blocos ficaram sem horário.`}</span>
+            <Botao tamanho="sm" variante={confirmando ? 'perigo' : 'secundario'} onClick={refazer}>
+              {confirmando ? 'Confirmar: refazer pendentes' : 'Refazer cronograma'}
+            </Botao>
+          </>
+        )}
+      </div>
+    </Cartao>
+  )
+}
+
+export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
+  const { config, salvarConfig, avisar, recarregar } = useEstado()
+  const [backupando, setBackupando] = useState(false)
+  const [tempo, setTempo] = useState<Tempo | null>(null)
+
+  useEffect(() => {
+    void pf('tempoLer')
+      .then(setTempo)
       .catch((e) => avisar('erro', (e as Error).message))
   }, [avisar])
 
@@ -290,17 +365,6 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
     try {
       const p = await pf('escolherPasta', titulo)
       if (p) await salvarConfig({ [chave]: p })
-    } catch (e) {
-      avisar('erro', (e as Error).message)
-    }
-  }
-
-  const salvarMinutos = async () => {
-    if (!minutos) return
-    try {
-      await pf('disponibilidadeSalvar', minutos)
-      await recarregar()
-      avisar('ok', 'Tempo disponível atualizado.')
     } catch (e) {
       avisar('erro', (e as Error).message)
     }
@@ -355,7 +419,7 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
         </div>
       </Cartao>
 
-      <EscolhaDoMentor semanaMin={(minutos ?? []).reduce((a, b) => a + b, 0)} />
+      <EscolhaDoMentor semanaMin={(tempo?.minutos ?? []).reduce((a, b) => a + b, 0)} />
 
       <div className="grid grid-cols-2 items-start gap-4 celular:grid-cols-1">
         {/* na web, a conta fica onde o Windows tem Pastas e Backup */}
@@ -465,33 +529,9 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
             />
           </label>
         </Cartao>
-
-        <Cartao className="flex flex-col gap-2.5 p-5">
-          <h2 className="m-0 font-titulo text-base font-bold">Tempo disponível por dia</h2>
-          {minutos &&
-            paraOrdemDaTela(DIAS_SEMANA).map((nome, i) => (
-              <label key={nome} className="flex items-center gap-2.5 text-sm">
-                <span className="flex-1">{nome}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={1440}
-                  step={15}
-                  value={paraOrdemDaTela(minutos)[i]}
-                  onChange={(e) => setMinutos((m) => paraIndice(paraOrdemDaTela(m!).map((x, j) => (j === i ? Math.min(1440, lerInteiro(e.target.value)) : x))))}
-                  className="num h-8 w-20 rounded-md border border-bd bg-sf2 px-2 text-right text-sm font-bold text-tx"
-                />
-                <span className="w-6 text-xs text-mu">min</span>
-              </label>
-            ))}
-          <div className="flex items-center justify-between border-t border-bd pt-2.5">
-            <span className="num text-sm font-bold text-gold-tx">{horas((minutos ?? []).reduce((a, b) => a + b, 0))} por semana</span>
-            <Botao variante="primario" tamanho="sm" onClick={() => void salvarMinutos()}>
-              Salvar tempo
-            </Botao>
-          </div>
-        </Cartao>
       </div>
+
+      {tempo && <TempoNaSemana tempo={tempo} onChange={setTempo} />}
     </>
   )
 }

@@ -16,6 +16,7 @@ import { Modal } from './modal'
 import { MoverPara } from './mover-para'
 import { RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
+import { HorarioDoBloco } from './horario-do-bloco'
 import { abrirDoCard } from '../cronometro'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
@@ -318,6 +319,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         {incidencia && incidencia.nivel !== 'alta' && <span className="rounded bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold text-tx">Incidência {incidencia.nivel === 'media' ? 'média' : 'baixa'}</span>}
         {item.status === 'concluido' && <span className="rounded bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
       </div>
+
+      {item.horario !== undefined && <HorarioDoBloco key={item.id} item={item} sessoes={d.sessoes} versao={versao} onMudou={atualizar} />}
 
       {pendente && !!item.data && item.data < hoje && (
         <p className="m-0 rounded-md border border-dashed border-mu px-3 py-2 text-[13px] leading-snug">

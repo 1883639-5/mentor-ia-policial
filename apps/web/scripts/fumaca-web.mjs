@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
-import { acertarRelogio, afirmar, canal, concluirComeco, consoleErros, construirEmulador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { acertarRelogio, afirmar, canal, concluirComeco, consoleErros, construirEmulador, DESVIO, deslocarNavegador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte, roda } from './apoio-fumaca.mjs'
@@ -16,6 +16,7 @@ definirPartes({
   pacote: [],
   concurso: ['comeco'],
   planejamento: ['comeco'],
+  horarios: ['planejamento'],
   revisoes: ['comeco'],
   cronometro: ['comeco'],
   instalar: ['comeco'],
@@ -414,7 +415,7 @@ try {
     await page.getByRole('button', { name: 'Novo planejamento' }).click()
     const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
     await janela.getByRole('radio', { name: /Por dia/ }).click()
-    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    for (let i = 0; i < 6; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
     const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
     const materia = (await tabela.locator('tbody th').first().innerText()).trim()
     const campo = janela.getByRole('textbox', { name: `Porcentagem de ${materia}` })
@@ -452,6 +453,175 @@ try {
     const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
     const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
     afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  // ---------- horários fixos (6.31) ----------
+
+  // Numa sessão à parte, da Ana, às 05:00 de hoje: todos os blocos do dia ainda estão por vir, a qualquer hora que a
+  // fumaça rode. A Ana não tem cronograma, e nenhuma outra parte lê o estudo dela.
+  parte('horarios')
+  const hoje = new Date(Date.now() - DESVIO).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+  const diaDeHoje = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][new Date(`${hoje}T12:00:00Z`).getUTCDay()]
+  const hora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  const faixa = (h) => `${hora(h.ini)}–${hora(h.fim)}`
+  let h = null // a página da sessão das 05:00
+  let errosAntes = 0
+
+  const blocosDeHoje = async () => (await pf(h, 'semanaLer')).itens.filter((i) => i.data === hoje && i.horario).sort((a, b) => a.horario.ini - b.horario.ini)
+  const visaoDoCronograma = async (nome) => {
+    await h.keyboard.press('Control+3')
+    await h.getByRole('button', { name: nome, exact: true }).click()
+  }
+  /** Contraste e captura do trecho nos dois temas e nas duas cores. */
+  async function quatroVisuais(nome, onde) {
+    const antes = await h.evaluate(() => ({ tema: document.documentElement.dataset.tema, cor: document.documentElement.dataset.cor ?? 'amarelo' }))
+    const fracos = []
+    for (const a of QUATRO) {
+      await h.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
+      await h.waitForTimeout(350)
+      for (const r of await h.evaluate(contrastesBaixos, { cor: a.cor, onde })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await h.screenshot({ path: join(capturas, `${nome}-${a.tema}-${a.cor}.png`) })
+    }
+    await h.evaluate((a) => Object.assign(document.documentElement.dataset, a), antes)
+    await h.waitForTimeout(350)
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+  }
+
+  await parada('horários fixos: as faixas entram pelo assistente, e a hora aparece em Hoje, na Semana e no Dia (6.31)', async () => {
+    errosAntes = consoleErros.length
+    const contextoDasCinco = await navegador.newContext({ viewport: { width: 1280, height: 800 }, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })
+    vigiarRede(contextoDasCinco)
+    await deslocarNavegador(contextoDasCinco, Date.parse(`${hoje}T05:00:00-03:00`) - (Date.now() - DESVIO))
+    h = await contextoDasCinco.newPage()
+    vigiar(h)
+    await h.goto(base)
+    await entrarComo(h, 'Ana Exemplo')
+    const nav = h.getByRole('navigation', { name: 'Navegação principal' })
+    const usarAqui = h.getByRole('button', { name: 'Usar aqui' })
+    const comeco = h.getByText(/Passo 1 de 3/)
+    await usarAqui.or(nav).or(comeco).first().waitFor({ timeout: 30_000 })
+    if (await usarAqui.count()) await usarAqui.click()
+    await nav.or(comeco).first().waitFor({ timeout: 30_000 })
+    if (await comeco.count()) await concluirComeco(h)
+
+    await h.keyboard.press('Control+3')
+    await h.getByRole('button', { name: 'Novo planejamento' }).click()
+    const janela = h.getByRole('dialog', { name: 'Novo planejamento' })
+    const continuar = () => janela.getByRole('button', { name: 'Continuar' }).click()
+    await janela.getByRole('radio', { name: /Por dia/ }).click()
+    for (let i = 0; i < 4; i++) await continuar()
+    await janela.getByRole('radio', { name: /^Horários fixos/ }).click()
+    for (const [n, ini, fim] of [[1, '06:00', '07:30'], [2, '19:00', '21:00']]) {
+      await janela.getByRole('button', { name: '+ Faixa em Sábado' }).click()
+      await janela.getByLabel(`Sábado, faixa ${n}, começo`).fill(ini)
+      await janela.getByLabel(`Sábado, faixa ${n}, fim`).fill(fim)
+    }
+    await janela.getByRole('button', { name: 'Copiar a todos: faixas de Sábado' }).click()
+    await janela.getByText('24h30 por semana').waitFor()
+    await quatroVisuais('horarios-assistente', '[role=dialog] *')
+    await continuar()
+    await continuar()
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+
+    const blocos = await blocosDeHoje()
+    const horas = blocos.map((i) => faixa(i.horario))
+    // EX-131; qual matéria fica com o bloco de 45 é escolha do Mentor
+    afirmar(/^06:00–07:00,07:00–07:30,19:00–(20:00,20:00|19:45,19:45)–20:45$/.test(horas.join()), `horas de hoje: ${horas.join()}`)
+
+    await h.keyboard.press('Control+1')
+    await h.locator('main p b').filter({ hasText: /^Próximo: .* às 06:00/ }).waitFor()
+    for (const texto of horas) await h.locator('main li').getByText(texto, { exact: true }).waitFor()
+    await quatroVisuais('horarios-hoje', 'main *')
+
+    await visaoDoCronograma('Semana')
+    await h.locator('.cal-cel.hoje .cal-ent .h').first().waitFor()
+    const naSemana = (await h.locator('.cal-cel.hoje .cal-ent .h').allInnerTexts()).join()
+    afirmar(naSemana === horas.join(), `na Semana: ${naSemana}`)
+    await quatroVisuais('horarios-semana', '.cal-sem *')
+
+    await visaoDoCronograma('Dia')
+    await h.locator('.cal-hora .hh').first().waitFor()
+    const noDia = (await h.locator('.cal-hora .hh').allInnerTexts()).map((t) => t.replace(/\s+/g, '–')).join()
+    afirmar(noDia === [...horas, '20:45–21:00'].join(), `no Dia: ${noDia}`) // a última é a Arena
+    await quatroVisuais('horarios-dia', 'main *')
+  })
+
+  await parada('horários fixos: dois blocos trocam de horário pelo painel', async () => {
+    await visaoDoCronograma('Dia')
+    const antes = await blocosDeHoje()
+    await h.locator('button.cal-linha').first().click()
+    await h.getByRole('button', { name: 'Trocar de horário' }).click()
+    const opcoes = h.getByRole('group', { name: 'Trocar de lugar com' })
+    await quatroVisuais('horarios-trocar', '[aria-label^="Card"] *')
+    const opcao = opcoes.getByRole('button').first()
+    const inicio = (await opcao.innerText()).slice(0, 5)
+    const outro = antes.findIndex((i) => hora(i.horario.ini) === inicio)
+    afirmar(outro > 0, `a primeira opção começa às ${inicio}, que não é de outro bloco`)
+    await opcao.click()
+    await opcoes.waitFor({ state: 'detached', timeout: 10_000 })
+    const esperado = antes.map((i) => i.id)
+    ;[esperado[0], esperado[outro]] = [esperado[outro], esperado[0]]
+    const depois = await blocosDeHoje()
+    afirmar(depois.map((i) => i.id).join() === esperado.join(), `ordem pelas horas: ${depois.map((i) => `${faixa(i.horario)} ${i.id}`).join('; ')}`)
+    await h.keyboard.press('Escape')
+  })
+
+  await parada('horários fixos: mudar uma faixa em Configurações muda as horas, e desligar tira as horas das telas', async () => {
+    await menu(h, 'Configurações')
+    await h.getByLabel(`${diaDeHoje}, faixa 1, começo`).fill('08:00')
+    await h.getByLabel(`${diaDeHoje}, faixa 1, fim`).fill('09:00')
+    await quatroVisuais('horarios-configuracoes', 'main *')
+    await h.getByRole('button', { name: 'Salvar tempo' }).click()
+    await h.getByText(/Horários atualizados/).waitFor()
+    const manha = (await blocosDeHoje()).map((i) => faixa(i.horario))[0]
+    afirmar(manha.startsWith('08:00'), `o primeiro bloco deveria começar às 08:00: ${manha}`)
+
+    await h.getByRole('radio', { name: /^Quantidade por dia/ }).click()
+    await h.getByRole('button', { name: 'Salvar tempo' }).click()
+    await h.waitForFunction(async () => (await window.pf.semanaLer()).valor.itens.every((i) => i.horario === undefined), null, { timeout: 10_000 })
+    // EX-141: ficam os minutos que as faixas somavam (1h de manhã e 2h à noite), e não os de antes de salvar
+    const minutos = (await pf(h, 'tempoLer')).minutos[(new Date(`${hoje}T12:00:00Z`).getUTCDay() + 6) % 7]
+    afirmar(minutos === 180, `ficaram ${minutos} min hoje, e as faixas somavam 180`)
+    // ligar os horários e voltar, sem sair da tela: num dia em que nada foi mexido valem as faixas, e não os minutos de antes
+    const outroDia = diaDeHoje === 'Terça' ? 'Quarta' : 'Terça'
+    const campo = h.getByLabel(`${outroDia} (min)`)
+    const salvarTempo = async (depois) => {
+      await h.getByRole('button', { name: 'Salvar tempo' }).click()
+      await depois.waitFor()
+    }
+    await campo.fill('120')
+    await salvarTempo(h.getByText('Tempo disponível atualizado.').last())
+    await h.getByRole('radio', { name: /^Horários fixos/ }).click()
+    await salvarTempo(h.getByText(/Horários atualizados/))
+    await h.getByRole('radio', { name: /^Quantidade por dia/ }).click()
+    const naTela = await campo.inputValue()
+    afirmar(naTela === '210', `${outroDia}: a tela mostra ${naTela} min, e as faixas somam 210`)
+    await h.getByRole('button', { name: 'Salvar tempo' }).click()
+    await h.waitForFunction(async () => !(await window.pf.tempoLer()).valor.ativo, null, { timeout: 10_000 })
+    await h.keyboard.press('Control+1')
+    await h.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
+    const texto = await h.locator('main').innerText()
+    afirmar(!/\d\d:\d\d–\d\d:\d\d|Próximo:|Agora:/.test(texto), 'Hoje ainda mostra horas')
+    await visaoDoCronograma('Dia')
+    await h.locator('button.cal-linha').first().waitFor()
+    afirmar((await h.locator('.cal-hora').count()) === 0, 'o Dia ainda é uma linha do tempo')
+    await h.locator('button.cal-linha').first().click()
+    await h.getByRole('button', { name: /^Mover|Trocar de horário/ }).first().waitFor()
+    afirmar((await h.getByRole('button', { name: 'Trocar de horário' }).count()) === 0, 'o painel ainda oferece a troca')
+    afirmar((await h.locator('dt', { hasText: 'Horário' }).count()) === 0, 'o painel ainda mostra o horário')
+  })
+
+  await parada('horários fixos: a sessão à parte fecha, e a primeira da Ana volta a valer', async () => {
+    await h?.context().close()
+    await ana.reload()
+    const usarAqui = ana.getByRole('button', { name: 'Usar aqui' })
+    await usarAqui.or(ana.getByRole('navigation', { name: 'Navegação principal' })).first().waitFor({ timeout: 30_000 })
+    if (await usarAqui.count()) await usarAqui.click()
+    await esperarApp(ana)
+    await menu(ana, 'Administração') // é nela que as partes seguintes a esperam
+    // quem perde a vez é recusado pelo banco da nuvem: faz parte
+    perdoar(errosAntes, /^403 http:\/\/127\.0\.0\.1:8080|status of 403|@firebase\/firestore/)
   })
 
   parte('revisoes')

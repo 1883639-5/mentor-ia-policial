@@ -211,3 +211,41 @@ describe('revisões marcadas nos canais', () => {
     expect(await responder(() => t[CANAIS.revisoesDoAssunto]!('portugues', null))).toEqual({ ok: true, valor: ['2026-12-22'] })
   })
 })
+
+describe('horários fixos (SPEC 6.31)', () => {
+  // segunda, 21/12/2026, 12:00 em Brasília
+  const DIA = [[1140, 1260]]
+  const tempo = (faixas: unknown = Array(7).fill(DIA)) => ({ ativo: true, faixas, minutos: Array(7).fill(0) })
+
+  it('salva, avisa o motor e devolve o que ficou gravado', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    expect(await responder(() => t[CANAIS.tempoSalvar]!(tempo()))).toEqual({ ok: true, valor: { semHorario: 0 } })
+    expect(motor.mudancas).toBe(1)
+    expect(await responder(() => t[CANAIS.tempoLer]!())).toEqual({ ok: true, valor: { ...tempo(), minutos: Array(7).fill(120) } })
+  })
+
+  it('recusa 6 dias, mais de 4 faixas, minuto fora do dia e campo a mais, sem gravar', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    const ruins = [tempo(Array(6).fill(DIA)), tempo([Array(5).fill([360, 390]), ...Array(6).fill([])]), tempo(Array(7).fill([[1140, 1441]])), tempo(Array(7).fill([[1140.5, 1260]])), { ...tempo(), outro: 1 }]
+    for (const ruim of ruins) expect((await responder(() => t[CANAIS.tempoSalvar]!(ruim))).ok).toBe(false)
+    expect(motor.mudancas).toBe(0)
+    expect(await responder(() => t[CANAIS.tempoLer]!())).toMatchObject({ valor: { ativo: false } })
+  })
+
+  it('cria com as faixas e troca dois blocos, avisando o motor só quando a troca vale', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    const e = { modo: 'cronograma', conteudo: 'mentor', disciplinas: ['portugues', 'informatica', 'rlm'], blocoMin: 60, tempo: tempo() }
+    expect(await responder(() => t[CANAIS.planejamentoPrevia]!(e))).toMatchObject({ ok: true, valor: { totalSemanalMin: 7 * 105 } })
+    expect((await responder(() => t[CANAIS.planejamentoCriar]!(e))).ok).toBe(true)
+    const ler = async () => ((await responder(() => t[CANAIS.semanaLer]!())) as { valor: { itens: { id: string; data: string; horario: { ini: number } }[] } }).valor.itens.filter((i) => i.data === '2026-12-21').sort((x, y) => x.horario.ini - y.horario.ini)
+    const [um, dois] = await ler()
+    expect(await responder(() => t[CANAIS.itensTrocar]!(um!.id, um!.id))).toMatchObject({ ok: true, valor: { ok: false } })
+    expect(motor.mudancas).toBe(1)
+    expect(await responder(() => t[CANAIS.itensTrocar]!(um!.id, dois!.id))).toEqual({ ok: true, valor: { ok: true } })
+    expect(motor.mudancas).toBe(2)
+    expect((await ler()).map((i) => i.id)).toEqual([dois!.id, um!.id])
+  })
+})

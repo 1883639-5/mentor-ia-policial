@@ -5,6 +5,7 @@ import type { Calendario } from '../../../../shared/canais'
 import { useFormato } from '../../formato-tela'
 import { diaMes } from '../../calendario'
 import { horas } from '../../formato'
+import { faixaTexto } from '../../horarios'
 import { TIPOS_UI } from '../../tipos-estudo'
 import { cx } from '../ui'
 
@@ -37,10 +38,17 @@ export function situacaoTexto(e: EntradaCal): string {
   }
 }
 
-/** "Teoria · Informática · Redes · 1h20 · feito": o nome acessível e a dica. */
+/** 6.31: a hora em que foi estudado; por fazer, a planejada; "sem horário" no que não coube. */
+export function horaDaEntrada(e: EntradaCal): string | null {
+  const hora = e.estudado ?? e.horario
+  if (hora) return faixaTexto(hora)
+  return e.horario === null ? 'sem horário' : null
+}
+
+/** "Teoria · Informática · Redes · 19:00–20:00 · 1h · feito": o nome acessível e a dica. */
 export function descricaoDaEntrada(e: EntradaCal): string {
   const min = e.situacao === 'feito' || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)
-  return [TIPOS_UI[e.tipo].nome, nomeDaEntrada(e), e.disciplina ? e.topico : null, min > 0 ? horas(min) : null, situacaoTexto(e) || null].filter(Boolean).join(' · ')
+  return [TIPOS_UI[e.tipo].nome, nomeDaEntrada(e), e.disciplina ? e.topico : null, horaDaEntrada(e), min > 0 ? horas(min) : null, situacaoTexto(e) || null].filter(Boolean).join(' · ')
 }
 
 type Props = {
@@ -50,9 +58,11 @@ type Props = {
   arrastando: boolean
   onAbrir(e: EntradaCal): void
   onArrastar(id: string | null): void
+  /** 6.31: a hora do bloco de hoje já passou (só a Semana mostra) */
+  passou?: boolean
 }
 
-export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar }: Props) {
+export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar, passou }: Props) {
   const tipo = TIPOS_UI[e.tipo]
   const computador = useFormato() === 'computador'
   const pode = computador && arrastavel(e)
@@ -60,7 +70,8 @@ export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar }: Pr
   const feito = e.situacao === 'feito'
   const min = feito || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)
   const assunto = e.disciplina ? e.topico : null
-  const detalhe = [min > 0 ? horas(min) : null, feito ? 'feito ✓' : situacaoTexto(e) || null].filter(Boolean).join(' · ')
+  const detalhe = [min > 0 ? horas(min) : null, feito ? 'feito ✓' : situacaoTexto(e) || (passou ? 'passou da hora' : null)].filter(Boolean).join(' · ')
+  const hora = e.estudado ?? e.horario
   const nome = nomeDaEntrada(e)
   return (
     <button
@@ -92,12 +103,14 @@ export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar }: Pr
         </>
       ) : (
         <>
+          {hora && <span className="h num">{faixaTexto(hora)}</span>}
           <span className="cal-sig" aria-hidden>
             {tipo.nome}
           </span>
           {nome !== tipo.nome && <span className="n">{nome}</span>}
           {assunto && <small className="assunto">{assunto}</small>}
           {detalhe && <small className="num">{detalhe}</small>}
+          {!hora && e.horario === null && <small className="font-semibold text-gold-tx">sem horário: não cabe</small>}
           {e.placar && <small className="num">{placarTexto(e.placar)}</small>}
         </>
       )}
