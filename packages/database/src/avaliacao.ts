@@ -26,7 +26,8 @@ import {
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
-import { cronogramaEm, encaixarNoDia } from './cronograma'
+import { cronogramaEm } from './cronograma'
+import { encaixarNoDia } from './horarios'
 import { gerarMetaSemanal, parametrosDe } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { lerConfig, lerDisponibilidade } from './repositorios'
@@ -451,7 +452,7 @@ export async function porNaSemana(b: Banco, avaliacaoId: string, chave: string, 
     b.raw
       .prepare("insert into meta_items (id, meta_id, kind, activity_type, discipline_id, topic_id, duration_min, status, created_at) values (?, ?, 'activity', ?, ?, ?, ?, 'pendente', ?)")
       .run(itemId, meta.id, card.tipo, card.disciplinaId, card.topicoId, card.minutos, agora)
-    await encaixarNoDia(b, itemId, hoje)
+    await encaixarNoDia(b, itemId, hoje, agora)
     if (c) b.raw.prepare('update compromissos set meta_item_id = ? where id = ?').run(itemId, c.id)
     else b.raw.prepare('update avaliacoes set dados_json = ? where id = ?').run(JSON.stringify({ ...dados, cardsAvulsos: { ...dados.cardsAvulsos, [chave]: itemId } }), avaliacaoId)
   })

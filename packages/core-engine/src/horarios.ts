@@ -82,12 +82,13 @@ export type Unidade = {
   depois?: string[]
 }
 
-/** Uma passada: cada unidade vai para o primeiro intervalo ainda vago em que cabe, na ordem recebida. */
-function passada(ordem: Unidade[], livres: Faixa[], respeitaDepois: boolean): Map<string, Horario | null> {
-  let vagos = livres
+/** Uma passada: cada unidade vai para o primeiro intervalo ainda vago em que cabe, na ordem recebida. `presos`: já têm hora. */
+function passada(ordem: Unidade[], livres: Faixa[], respeitaDepois: boolean, presos = new Map<string, Horario>()): Map<string, Horario | null> {
+  let vagos = descontar(livres, [...presos.values()])
   const noDia = new Set(ordem.map((u) => u.id))
-  const r = new Map<string, Horario | null>()
+  const r = new Map<string, Horario | null>(presos)
   for (const u of ordem) {
+    if (presos.has(u.id)) continue
     const antes = respeitaDepois ? (u.depois ?? []).filter((id) => noDia.has(id)).map((id) => r.get(id) ?? null) : []
     if (antes.includes(null)) {
       r.set(u.id, null)
@@ -123,9 +124,11 @@ function puxarAntes(ordem: Unidade[]): Unidade[] {
 }
 
 /**
- * A hora de cada unidade do dia (null = não coube). Vale a ordem do dia; só se alguma ficar de fora, os reforços e os
- * maiores entram primeiro, e só em último caso a teoria deixa de vir antes das questões. O tempo do mentor (`extra`)
- * entra no fim de cada tentativa e não conta para escolher entre elas.
+ * A hora de cada unidade do dia (null = não coube). Vale a ordem do dia; só se alguma ficar de fora, os reforços (o que
+ * vence antes primeiro) e os maiores entram primeiro, e só em último caso a teoria deixa de vir antes das questões.
+ * Reordenar nunca tira a hora de quem a ordem do dia já atendia; e, depois que algo chega ou é montado no dia, o que
+ * começava antes disso fica onde está e ninguém vai para antes. O tempo do mentor (`extra`) entra no fim de cada
+ * tentativa e não conta para escolher entre elas.
  */
 export function encaixar(unidades: Unidade[], livres: Faixa[]): Map<string, Horario | null> {
   const faixas = juntarFaixas(livres)
@@ -133,18 +136,25 @@ export function encaixar(unidades: Unidade[], livres: Faixa[]): Map<string, Hora
   const idsExtras = new Set(extras.map((u) => u.id))
   // o tempo do mentor entra no fim: uma unidade da pessoa não espera por ele
   const normais = unidades.filter((u) => !u.extra).map((u) => (u.depois ? { ...u, depois: u.depois.filter((id) => !idsExtras.has(id)) } : u))
-  const maiores = [...normais.filter((u) => u.reforco), ...normais.filter((u) => !u.reforco).sort((a, b) => b.min - a.min)]
-  const tentativas: [ordem: Unidade[], respeitaDepois: boolean][] = [[normais, true], [puxarAntes(maiores), true], [maiores, false]]
+  const prazo = (u: Unidade) => u.ate ?? DIA_MIN
+  const maiores = [...normais.filter((u) => u.reforco).sort((a, b) => prazo(a) - prazo(b)), ...normais.filter((u) => !u.reforco).sort((a, b) => b.min - a.min)]
+  const fora = (horas: Map<string, Horario | null>) => normais.reduce((a, u) => a + (horas.get(u.id) ? 0 : u.min), 0)
 
-  let melhor = new Map<string, Horario | null>()
-  let menosFora = Infinity
+  const primeira = passada([...normais, ...extras], faixas, true)
+  let melhor = primeira
+  const chegada = Math.max(0, ...unidades.map((u) => u.desde ?? 0))
+  const presos = new Map<string, Horario>()
+  for (const u of normais) {
+    const h = primeira.get(u.id)
+    if (h && h.ini < chegada) presos.set(u.id, h)
+  }
+
+  const tentativas: [ordem: Unidade[], respeitaDepois: boolean][] = [[puxarAntes(maiores), true], [maiores, false]]
   for (const [ordem, respeitaDepois] of tentativas) {
-    const horas = passada([...ordem, ...extras], faixas, respeitaDepois)
-    const fora = normais.reduce((a, u) => a + (horas.get(u.id) ? 0 : u.min), 0)
-    if (fora >= menosFora) continue
-    melhor = horas
-    menosFora = fora
-    if (fora === 0) break
+    if (fora(melhor) === 0) break
+    const desdeAChegada = [...ordem, ...extras].map((u) => ({ ...u, desde: Math.max(u.desde ?? 0, chegada) }))
+    const horas = passada(desdeAChegada, faixas, respeitaDepois, presos)
+    if (normais.every((u) => !primeira.get(u.id) || horas.get(u.id)) && fora(horas) < fora(melhor)) melhor = horas
   }
   return melhor
 }

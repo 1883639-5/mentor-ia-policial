@@ -1,10 +1,12 @@
 // SPEC 6.31 — Horários fixos: as faixas de estudo ficam em `settings`, a soma delas em `availability`, e a hora de cada
 // card é sempre calculada das faixas e da ordem do dia. Trocar dois de lugar fica em motor.ts, junto da trava didática.
-import { FUSO, descontar, datasEntre, diaDaSemana, diaDeEstudo, encaixar, minutoDoDia, separarArena, somaDasFaixas, validarFaixas, type Faixa, type Horario, type Horarios, type KindItem, type TipoAtividade, type Unidade } from '@pf/core-engine'
+import { FUSO, agruparPorMateria, descontar, datasEntre, diaDaSemana, diaDeEstudo, encaixar, minutoDoDia, reordenarDia, separarArena, somaDasFaixas, validarFaixas, type Faixa, type Horario, type Horarios, type ItemDeMateria, type KindItem, type TipoAtividade, type Unidade } from '@pf/core-engine'
+import { and, eq, isNull, ne } from 'drizzle-orm'
 import type { Banco } from './conexao'
-import { cronogramaEm, PROTEGIDO } from './cronograma'
+import { cronogramaEm, horariosLigados, PROTEGIDO } from './cronograma'
 import { planejamentoAtivo } from './plano'
 import { gravarConfig, gravarDisponibilidade, lerConfig, lerDisponibilidade, validarMinutos } from './repositorios'
+import { metaItems } from './schema'
 
 /** `minutos`: a disponibilidade de cada dia, 0 = segunda; com os horários ligados, é a soma das faixas. */
 export type Tempo = Horarios & { minutos: number[] }
@@ -66,17 +68,46 @@ type Linha = {
   ordem: number
 }
 
-/** Os cards que ocupam faixa, na ordem de cada dia: sem as revisões marcadas (6.4) e sem os do Ciclo (6.17). */
-const lerLinhas = (b: Banco, de: string, ate: string): Linha[] =>
+const lerOnde = (b: Banco, onde: string, ...params: string[]): Linha[] =>
   b.raw
     .prepare(
       `select m.id, m.scheduled_date as data, m.kind, m.activity_type as tipo, m.topic_id as topicoId, m.duration_min as duracaoMin, m.concluido_min as concluidoMin, m.parcial, m.status, m.grupo,
               m.extra, m.expires_at as expiresAt, m.created_at as criadoEm, m.completed_at as concluidoEm, ${PROTEGIDO} as protegido, w.gerada_em as geradaEm, m.day_order as ordem
          from meta_items m left join weekly_metas w on w.id = m.meta_id
-        where m.scheduled_date between ? and ? and m.status <> 'adiado' and m.revisao_marcada = 0 and m.volta is null
+        where ${onde} and m.status <> 'adiado' and m.revisao_marcada = 0 and m.volta is null
         order by m.scheduled_date, m.day_order, m.id`
     )
-    .all(de, ate) as Linha[]
+    .all(...params) as Linha[]
+
+/** Os cards que ocupam faixa, na ordem de cada dia: sem as revisões marcadas (6.4) e sem os do Ciclo (6.17). */
+const lerLinhas = (b: Banco, de: string, ate: string): Linha[] => lerOnde(b, 'm.scheduled_date between ? and ?', de, ate)
+
+/** Um dia que ainda não foi gravado: estes cards, nesta ordem, na data dada. */
+function lerEnsaio(b: Banco, data: string, ids: string[]): Linha[] {
+  const ordem = new Map(ids.map((id, i) => [id, i]))
+  return lerOnde(b, 'm.id in (select value from json_each(?))', JSON.stringify(ids))
+    .map((l) => ({ ...l, data, ordem: ordem.get(l.id)! }))
+    .sort((x, y) => x.ordem - y.ordem)
+}
+
+// ---------- quando cada card foi posto no dia ----------
+
+const CHEGADAS = 'horarios_chegadas'
+
+/** Os cards postos hoje num dia (movidos, vindos da bandeja): eles não começam antes disso. */
+function lerChegadas(b: Banco): Map<string, string> {
+  const l = b.raw.prepare('select value_json as v from settings where key = ?').get(CHEGADAS) as { v: string } | undefined
+  return new Map(l ? Object.entries(JSON.parse(l.v) as Record<string, string>) : [])
+}
+
+/** Só interessa o que chega hoje num dia de hoje; o de outros dias sai da lista. */
+export function registrarChegada(b: Banco, id: string, data: string, agora: string): void {
+  if (data !== diaDeEstudo(agora) || !horariosLigados(b)) return
+  const deHoje = [...lerChegadas(b)].filter(([, t]) => diaDeEstudo(t) === data)
+  b.raw
+    .prepare('insert into settings (key, value_json) values (?, ?) on conflict (key) do update set value_json = excluded.value_json')
+    .run(CHEGADAS, JSON.stringify({ ...Object.fromEntries(deHoje), [id]: agora }))
+}
 
 const ehEstudo = (l: Linha): boolean => l.kind === 'activity' && (l.tipo === 'teoria' || l.tipo === 'mapeamento' || l.tipo === 'lei_seca')
 
@@ -91,8 +122,8 @@ function minutosDe(l: Linha, doDia: Linha[]): number {
 }
 
 /** O que foi criado ou posto no dia hoje não começa antes disso. */
-function desdeDe(l: Linha): number {
-  const instantes = [l.criadoEm]
+function desdeDe(l: Linha, chegadas: Map<string, string>): number {
+  const instantes = [l.criadoEm, ...(chegadas.has(l.id) ? [chegadas.get(l.id)!] : [])]
   // refazer só troca de lugar o reforço e o card protegido; um bloco comum que ficou já estava feito, e desfazê-lo não muda a hora dele
   const replanejado = l.kind === 'reinforcement' || !!l.protegido
   if (l.geradaEm && replanejado && !(l.status === 'concluido' && l.concluidoEm !== null && l.concluidoEm < l.geradaEm)) instantes.push(l.geradaEm)
@@ -100,7 +131,7 @@ function desdeDe(l: Linha): number {
 }
 
 /** A hora de cada card de um dia (null = não coube). `livres`: as faixas do dia, sem a Arena. */
-function horasDoDia(doDia: Linha[], livres: Faixa[], prereqs: Map<string, string[]>): Map<string, Horario | null> {
+function horasDoDia(doDia: Linha[], livres: Faixa[], prereqs: Map<string, string[]>, chegadas: Map<string, string>): Map<string, Horario | null> {
   const maior = Math.max(0, ...livres.map(([ini, fim]) => fim - ini))
   const min = new Map(doDia.map((l) => [l.id, minutosDe(l, doDia)]))
   const total = (ls: Linha[]) => ls.reduce((a, l) => a + min.get(l.id)!, 0)
@@ -125,7 +156,7 @@ function horasDoDia(doDia: Linha[], livres: Faixa[], prereqs: Map<string, string
       min: total(ls),
       reforco: l.kind === 'reinforcement',
       extra: !!l.extra,
-      desde: Math.max(...ls.map(desdeDe)),
+      desde: Math.max(...ls.map((x) => desdeDe(x, chegadas))),
       ...(l.kind === 'reinforcement' && l.expiresAt && diaDeEstudo(l.expiresAt) === l.data ? { ate: minutoDoDia(l.expiresAt, FUSO) } : {}),
       depois: antes.flatMap((t) => estudoDe.get(t) ?? []).filter((id) => id !== l.id)
     }
@@ -156,12 +187,15 @@ function porData(linhas: Linha[]): Map<string, Linha[]> {
   return r
 }
 
+/** Um dia como ficaria: os cards nesta ordem e, em `chegou`, o que estaria sendo posto nele agora. */
+export type Ensaio = { ids: string[]; chegou?: string }
+
 /**
  * A hora dos cards e da Arena, de hoje em diante (o dia passado não entra). Null com os horários desligados ou no
  * Ciclo. É a única conta de horas do app: Semana, calendário, Hoje e o painel do bloco leem daqui.
- * `ensaio`: a posição de cada card numa ordem que ainda não foi gravada (a troca de horário).
+ * `ensaio`: um dia só (`de` = `ate`) numa ordem que ainda não foi gravada.
  */
-export async function horasDosCards(b: Banco, de: string, ate: string, agora: string, ensaio?: Map<string, number>): Promise<{ cards: Map<string, Horario | null>; arena: Map<string, Horario> } | null> {
+export async function horasDosCards(b: Banco, de: string, ate: string, agora: string, ensaio?: Ensaio): Promise<{ cards: Map<string, Horario | null>; arena: Map<string, Horario> } | null> {
   const cfg = await lerConfig(b)
   if (!cfg.horarios.ativo || (await planejamentoAtivo(b))?.modo === 'ciclo') return null
   const cards = new Map<string, Horario | null>()
@@ -169,14 +203,14 @@ export async function horasDosCards(b: Banco, de: string, ate: string, agora: st
   const hoje = diaDeEstudo(agora)
   const inicio = de > hoje ? de : hoje
   if (inicio > ate) return { cards, arena }
-  const lidas = lerLinhas(b, inicio, ate)
-  if (ensaio) lidas.sort((x, y) => (ensaio.get(x.id) ?? x.ordem) - (ensaio.get(y.id) ?? y.ordem) || (x.id < y.id ? -1 : 1))
-  const linhas = porData(lidas)
+  const linhas = porData(ensaio ? lerEnsaio(b, inicio, ensaio.ids) : lerLinhas(b, inicio, ate))
+  const chegadas = lerChegadas(b)
+  if (ensaio?.chegou) chegadas.set(ensaio.chegou, agora)
   const prereqs = lerPrereqs(b)
   for (const data of datasEntre(inicio, ate)) {
     const dia = separarArena(cfg.horarios.faixas[diaDaSemana(data)] ?? [], cfg.arenaMinDia)
     if (dia.arena) arena.set(data, dia.arena)
-    for (const [id, h] of horasDoDia(linhas.get(data) ?? [], dia.livres, prereqs)) cards.set(id, h)
+    for (const [id, h] of horasDoDia(linhas.get(data) ?? [], dia.livres, prereqs, chegadas)) cards.set(id, h)
   }
   return { cards, arena }
 }
@@ -195,12 +229,75 @@ export async function livresDasDatas(b: Banco, datas: string[], agora: string, t
   // os que saem ou são replanejados não ocupam; os do mentor cedem o lugar
   const ficam = lerLinhas(b, ordenadas[0]!, ordenadas.at(-1)!).filter((l) => !l.extra && (l.status !== 'pendente' || (!!l.protegido && l.kind !== 'reinforcement')))
   const linhas = porData(ficam.map((l) => (l.status === 'pendente' ? { ...l, geradaEm: agora } : l)))
+  const chegadas = lerChegadas(b)
   const prereqs = lerPrereqs(b)
   return Object.fromEntries(
     datas.map((data) => {
       const { livres } = separarArena(faixas[diaDaSemana(data)] ?? [], cfg.arenaMinDia)
-      const ocupados = [...horasDoDia(linhas.get(data) ?? [], livres, prereqs).values()].filter((h) => h !== null)
+      const ocupados = [...horasDoDia(linhas.get(data) ?? [], livres, prereqs, chegadas).values()].filter((h) => h !== null)
       return [data, data < hoje ? [] : descontar(livres, ocupados, data === hoje ? proximoPasso(agora) : 0)]
     })
   )
+}
+
+// ---------- a ordem do dia quando um card é posto nele ----------
+
+type NoDia = ItemDeMateria & { id: string; kind: KindItem; status: string; extra?: boolean }
+
+/** A pessoa separou blocos da mesma matéria (a troca de horário)? */
+const separada = <T extends NoDia>(dia: T[]): boolean => agruparPorMateria(dia).some((x, i) => x !== dia[i])
+
+const inserir = <T>(lista: T[], em: number, x: T): T[] => [...lista.slice(0, em), x, ...lista.slice(em)]
+
+/**
+ * A ordem de um dia em que um card é posto, ou arrastado dentro dele (aí `dia` já o tem). Sem horários, é a regra de
+ * 6.20: a matéria fica em sequência. Com horários: uma matéria que a troca separou não é juntada de novo; o reforço que
+ * chega passa na frente do que ainda não começou; e ninguém perde a hora por causa de quem chegou, nem vai para uma que
+ * já passou — nesse caso, quem chegou vai para o fim.
+ */
+export async function ordemDoDia<T extends NoDia>(b: Banco, e: { dia: T[]; item: T; pos: number; data: string; agora: string }): Promise<T[]> {
+  const { dia, item, data, agora } = e
+  const padrao = () => reordenarDia(dia, item, e.pos)
+  const horas = async (ordem: T[], chegou?: string) => (await horasDosCards(b, data, data, agora, { ids: ordem.map((x) => x.id), ...(chegou ? { chegou } : {}) }))?.cards
+  const antes = await horas(dia)
+  if (!antes) return padrao()
+
+  const chega = !dia.some((x) => x.id === item.id)
+  const resto = dia.filter((x) => x.id !== item.id)
+  const minuto = data === diaDeEstudo(agora) ? minutoDoDia(agora) : 0
+  const juntoDaMateria = (): T[] => {
+    if (!separada(dia)) return padrao()
+    const daMateria = item.disciplinaId ? resto.flatMap((x, i) => (x.disciplinaId === item.disciplinaId ? [i] : [])) : []
+    const pos = Math.max(0, Math.min(e.pos, resto.length))
+    const fora = chega && daMateria.length > 0 && (pos < daMateria[0]! || pos > daMateria.at(-1)! + 1)
+    return inserir(resto, fora ? daMateria.at(-1)! + 1 : pos, item)
+  }
+  if (!chega) return juntoDaMateria()
+
+  const primeiro = resto.findIndex((x) => x.status === 'pendente' && (antes.get(x.id)?.ini ?? -1) >= minuto)
+  const candidata = item.kind === 'reinforcement' ? inserir(resto, primeiro < 0 ? resto.length : primeiro, item) : juntoDaMateria()
+  const depois = (await horas(candidata, item.id))!
+  const prejudica = resto.some((x) => {
+    const [de, para] = [antes.get(x.id), depois.get(x.id)]
+    if (!de || x.extra) return false
+    if (!para) return true
+    // o feito não sai do lugar, e o pendente não vai para uma hora que já passou
+    return para.ini !== de.ini && (x.status === 'concluido' || para.ini < minuto)
+  })
+  return prejudica ? [...resto, item] : candidata
+}
+
+/** 6.20: põe o card no dia e renumera o dia. As sessões do Ciclo têm ordem própria e ficam de fora. */
+export async function encaixarNoDia(b: Banco, itemId: string, data: string, agora: string): Promise<void> {
+  const colunas = { id: metaItems.id, disciplinaId: metaItems.disciplineId, kind: metaItems.kind, status: metaItems.status, extra: metaItems.extra }
+  const [item] = await b.orm.select(colunas).from(metaItems).where(eq(metaItems.id, itemId))
+  if (!item) throw new Error('Card não encontrado.')
+  const dia = await b.orm
+    .select(colunas)
+    .from(metaItems)
+    .where(and(eq(metaItems.scheduledDate, data), ne(metaItems.id, itemId), isNull(metaItems.volta), eq(metaItems.revisaoMarcada, false)))
+    .orderBy(metaItems.dayOrder)
+  const ordem = await ordemDoDia(b, { dia, item, pos: dia.length, data, agora })
+  for (const [i, x] of ordem.entries()) await b.orm.update(metaItems).set({ scheduledDate: data, dayOrder: i }).where(eq(metaItems.id, x.id))
+  registrarChegada(b, itemId, data, agora)
 }

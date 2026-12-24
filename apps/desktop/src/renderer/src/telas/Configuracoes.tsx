@@ -15,7 +15,7 @@ import { TempoDisponivel } from '../componentes/tempo-disponivel'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, horas } from '../formato'
-import { erroDoTempo } from '../horarios'
+import { erroDoTempo, tempoParaEnviar } from '../horarios'
 
 function quando(iso: string): string {
   if (!iso) return 'nunca'
@@ -297,7 +297,9 @@ function TempoNaSemana({ tempo, onChange }: { tempo: Tempo; onChange(t: Tempo): 
   }
   const salvar = async () => {
     try {
-      const r = await pf('tempoSalvar', tempo)
+      const r = await pf('tempoSalvar', tempoParaEnviar(tempo))
+      // o banco é quem sabe os minutos que ficaram: a tela volta a mostrar o que foi gravado
+      onChange(await pf('tempoLer'))
       await recarregar()
       if (!tempo.ativo) return avisar('ok', 'Tempo disponível atualizado.')
       setSemHorario(r.semHorario)

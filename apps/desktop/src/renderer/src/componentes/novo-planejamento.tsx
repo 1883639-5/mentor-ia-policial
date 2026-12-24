@@ -9,7 +9,7 @@ import { useEstado } from '../estado'
 import { diaMes } from '../calendario'
 import type { Conta } from '../divisao-tempo'
 import { duracaoCurta, hojeISO, horas } from '../formato'
-import { erroDoDia, erroDoTempo, horaTexto } from '../horarios'
+import { erroDoDia, erroDoTempo, horaTexto, tempoParaEnviar } from '../horarios'
 import { DIAS_SEMANA } from '../textos'
 import { DivisaoTempo } from './divisao-tempo'
 import { EscolhaDias } from './duracao-cronograma'
@@ -166,7 +166,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
     blocoMin,
     maxMateriasDia: limite,
     dias,
-    ...(modo === 'cronograma' && tempo ? { tempo } : {}),
+    ...(modo === 'cronograma' && tempo ? { tempo: tempoParaEnviar(tempo) } : {}),
     ...(!p ? {} : modo === 'ciclo' ? { voltaMin: Object.fromEntries(Object.entries(p.valores).map(([d, n]) => [d, n * 30])) } : { blocos: p.valores })
   })
   const entrada = useMemo(() => entradaCom(partes), [modo, conteudo, lista.join('|'), partes, blocoMin, limite, dias, tempo]) // eslint-disable-line react-hooks/exhaustive-deps

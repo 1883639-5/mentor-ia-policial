@@ -335,7 +335,7 @@ describe('cards que entram depois', () => {
     await gerarMetaSemanal(b, em(DOM))
     const [primeira] = ordemDo(DOM).filter((i) => i.kind === 'activity')
     b.raw.prepare("insert into meta_items (id, meta_id, kind, activity_type, discipline_id, duration_min, created_at) select 'novo', id, 'activity', 'questoes', ?, 30, ? from weekly_metas").run(primeira!.d, em(DOM))
-    await encaixarNoDia(b, 'novo', DOM)
+    await encaixarNoDia(b, 'novo', DOM, em(DOM))
     expect(ordemDo(DOM).map((i) => i.id).indexOf('novo')).toBe(ordemDo(DOM).findLastIndex((i) => i.d === primeira!.d))
     expect(ordemDo(DOM).at(-1)!.id).not.toBe('novo')
     expect(emSequencia(DOM)).toBe(true)

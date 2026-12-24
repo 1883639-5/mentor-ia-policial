@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemSemana } from '../src/shared/canais'
 import { agoraOuProximo, type DiaCal, type EntradaCal, type Faixa, type Horario } from '@pf/core-engine'
-import { copiarFaixas, erroDoDia, erroDoTempo, estudadoNoDia, faixaTexto, fraseDoAgora, horaTexto, lerHora, linhaDoTempo, novaFaixa, opcoesDeTroca, situacaoDaHora } from '../src/renderer/src/horarios'
+import { copiarFaixas, erroDoDia, erroDoTempo, estudadoNoDia, faixaTexto, fraseDoAgora, horaTexto, lerHora, linhaDoTempo, novaFaixa, opcoesDeTroca, situacaoDaHora, tempoParaEnviar } from '../src/renderer/src/horarios'
 
 const MANHA: Faixa = [360, 450]
 const NOITE: Faixa = [1140, 1260]
@@ -210,5 +210,24 @@ describe('estudadoNoDia', () => {
     const s = [{ quando: '2026-12-28T22:05:00Z', minutos: 20 }, { quando: '2026-12-28T23:00:00Z', minutos: 30 }, { quando: '2026-12-27T12:00:00Z', minutos: 30 }]
     expect(estudadoNoDia(s, '2026-12-28')).toEqual({ ini: 1145, fim: 1230 })
     expect(estudadoNoDia(s, '2026-12-26')).toBeNull()
+  })
+})
+
+describe('tempoParaEnviar', () => {
+  const faixas = (seg: Faixa[]): Faixa[][] => [seg, [[360, 420]], [], [], [], [], []]
+
+  it('desligado, a faixa com a hora apagada ou inválida não vai junto', () => {
+    const t = { ativo: false, faixas: faixas([[360, 420], [NaN, 600], [600, 610]]), minutos: MINUTOS }
+    expect(tempoParaEnviar(t)).toEqual({ ativo: false, faixas: faixas([[360, 420]]), minutos: MINUTOS })
+  })
+
+  it('desligado, das que se cruzam fica a primeira', () => {
+    const t = { ativo: false, faixas: faixas([[1140, 1260], [1230, 1320]]), minutos: MINUTOS }
+    expect(tempoParaEnviar(t).faixas[0]).toEqual([[1140, 1260]])
+  })
+
+  it('ligado, vai como está: quem recusa é a validação', () => {
+    const t = { ativo: true, faixas: faixas([[600, 610]]), minutos: MINUTOS }
+    expect(tempoParaEnviar(t)).toBe(t)
   })
 })

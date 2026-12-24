@@ -34,6 +34,12 @@ export function erroDoTempo(t: Tempo): string | null {
   return t.faixas.every((f) => f.length === 0) ? 'Ponha pelo menos uma faixa.' : null
 }
 
+/** O que se manda ao banco. Desligado, a faixa pela metade ou inválida, que ninguém vê nem corrige, fica para trás. */
+export function tempoParaEnviar(t: Tempo): Tempo {
+  if (t.ativo) return t
+  return { ...t, faixas: t.faixas.map((fs) => fs.reduce<Faixa[]>((r, f) => (preenchida(f) && !validarFaixas([...r, f]) ? [...r, f] : r), [])) }
+}
+
 /** As faixas do dia repetidas em segunda a sexta, ou em todos os dias. */
 export const copiarFaixas = (faixas: Faixa[][], dia: number, para: 'uteis' | 'todos'): Faixa[][] =>
   faixas.map((f, i) => (para === 'todos' || i < 5 ? faixas[dia]! : f).map(([ini, fim]): Faixa => [ini, fim]))

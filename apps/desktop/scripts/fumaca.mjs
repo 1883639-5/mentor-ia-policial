@@ -1083,6 +1083,9 @@ try {
   await as2.getByRole('group', { name: 'Duração do cronograma' }).getByRole('button', { name: '20 dias', exact: true }).click()
   await capturar('00-assistente-periodo', false)
   await as2.getByRole('button', { name: 'Continuar' }).click()
+  // passo Horários (6.31), só no modo Por dia: segue com Quantidade por dia
+  await as2.getByRole('radio', { name: /^Horários fixos/ }).waitFor()
+  await as2.getByRole('button', { name: 'Continuar' }).click()
   await as2.getByText('Quanto tempo tem cada bloco?').waitFor()
   await as2.getByRole('group', { name: 'Duração do bloco' }).getByRole('button', { name: '2h', exact: true }).click()
   await as2.getByRole('group', { name: 'Máximo de matérias por dia' }).getByRole('button', { name: '2', exact: true }).click()

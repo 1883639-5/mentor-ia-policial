@@ -1,6 +1,8 @@
 // Fase 2 — motor da mentoria: reforços (6.2/6.8), meta semanal (6.4), trava (6.5), Modo Atraso (6.6), alertas (6.7).
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import {
+  juntarFaixas,
+  diaDaSemana,
   MENTORES,
   PARAMETROS_PADRAO,
   REGRAS_REFORCO,
@@ -24,7 +26,6 @@ import {
   minutoDoDia,
   ordenarBriefing,
   reforcosDoSimulado,
-  reordenarDia,
   somarDias,
   textoPrazo,
   trechoDe,
@@ -40,8 +41,8 @@ import {
   type TopicoMeta
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { cronogramaEm, encaixarNoDia, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
-import { horasDosCards, livresDasDatas } from './horarios'
+import { cronogramaEm, horariosLigados, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
+import { encaixarNoDia, horasDosCards, ordemDoDia, registrarChegada, livresDasDatas } from './horarios'
 import { uuidv7 } from './ids'
 import { lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
 import { alerts, metaItems, weeklyMetas, type ITEM_STATUS } from './schema'
@@ -141,7 +142,7 @@ export async function aplicarReforco(
         ...(reagendar ? { metaId: meta!.id } : {})
       })
       .where(eq(metaItems.id, aberto.id))
-    if (reagendar) await encaixarNoDia(b, aberto.id, dia!)
+    if (reagendar) await encaixarNoDia(b, aberto.id, dia!, agora)
     return { id: aberto.id, disciplinaId: e.disciplinaId, nivel: f.nivel, expiresAt: f.expiresAt, novo: false }
   }
   const id = uuidv7(Date.parse(agora))
@@ -161,7 +162,7 @@ export async function aplicarReforco(
     origemSessionId: e.sessionId,
     gatilhosJson
   })
-  if (meta) await encaixarNoDia(b, id, dia!)
+  if (meta) await encaixarNoDia(b, id, dia!, agora)
   return { id, disciplinaId: e.disciplinaId, nivel: f.nivel, expiresAt: f.expiresAt, novo: true }
 }
 
@@ -635,7 +636,7 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
   if (data !== null && (data < semana.hoje || data > semana.fim)) throw new Error(`Escolha uma data de hoje até o fim do cronograma (${semana.fim.slice(8)}/${semana.fim.slice(5, 7)}).`)
 
   // 6.20: a matéria fica em sequência; o dia novo inteiro passa pela trava, porque outros cards podem mudar de lugar junto
-  const doDia = data === null ? [] : reordenarDia(semana.itens.filter((x) => x.data === data && x.volta === null).sort((a, c) => a.ordem - c.ordem), item, ordem)
+  const doDia = data === null ? [] : await ordemDoDia(b, { dia: semana.itens.filter((x) => x.data === data && x.volta === null).sort((a, c) => a.ordem - c.ordem), item, pos: ordem, data, agora })
   if (data !== null) {
     const recusa = travaDoDia(b, semana.itens, doDia, data, new Set([id]))
     if (recusa) return recusa
@@ -647,6 +648,7 @@ export async function moverItem(b: Banco, id: string, data: string | null, ordem
     } else {
       await b.orm.update(metaItems).set({ scheduledDate: null }).where(eq(metaItems.id, id))
     }
+    if (data !== null && data !== item.data) registrarChegada(b, id, data, agora)
   })
   await avaliarModoAtraso(b, agora)
   return { ok: true }
@@ -662,7 +664,7 @@ function questoesAntesDaTeoria(b: Banco, antes: ItemSemana[], depois: ItemSemana
 }
 
 /** A troca de dois blocos: a ordem que o dia teria. */
-type Troca = { data: string; um: ItemSemana; doDia: ItemSemana[]; novo: ItemSemana[]; movidos: Set<string> }
+type Troca = { data: string; um: ItemSemana; outro: ItemSemana; doDia: ItemSemana[]; novo: ItemSemana[]; movidos: Set<string> }
 
 const recusa = (mensagem: string): Recusa => ({ ok: false, mensagem })
 
@@ -684,20 +686,23 @@ function montarTroca(semana: Semana, um: ItemSemana, outro: ItemSemana, agora: s
   if (data === semana.hoje && fim <= minutoDoDia(agora)) return recusa('Esse horário já passou.')
 
   const novo = doDia.flatMap((x) => (x === a[0] ? c : x === c[0] ? a : a.includes(x) || c.includes(x) ? [] : [x]))
-  return { data, um, doDia, novo, movidos: new Set([...a, ...c].map((x) => x.id)) }
+  return { data, um, outro, doDia, novo, movidos: new Set([...a, ...c].map((x) => x.id)) }
 }
 
 /** 6.31: a ordem didática vale na troca; vem antes de `cabeNaTroca`, porque a conta das horas também a respeita. */
 const travaNaTroca = (b: Banco, semana: Semana, t: Troca): Recusa | null => travaDoDia(b, semana.itens, t.novo, t.data, t.movidos) ?? questoesAntesDaTeoria(b, t.doDia, t.novo)
 
 /**
- * 6.31: na ordem nova, ninguém perde a hora e o bloco escolhido muda de lugar — cada um vai para a primeira faixa em que
- * cabe, e a troca pode não mudar nada ou deixar alguém sem lugar. Não grava nada.
+ * 6.31: na ordem nova, ninguém perde a hora, cada um dos dois vai para a faixa em que o outro estava, os demais ficam na
+ * sua e o bloco escolhido muda de hora. Sem isso, a conta das horas acabaria trocando com um terceiro, ou com ninguém.
  */
 async function cabeNaTroca(b: Banco, t: Troca, agora: string): Promise<boolean> {
-  const horas = (await horasDosCards(b, t.data, t.data, agora, new Map(t.novo.map((x, i) => [x.id, i]))))!.cards
-  const perdeu = t.doDia.some((x) => x.horario && !x.extra && !horas.get(x.id))
-  return !perdeu && horas.get(t.um.id)?.ini !== t.um.horario?.ini
+  const horas = (await horasDosCards(b, t.data, t.data, agora, { ids: t.novo.map((x) => x.id) }))!.cards
+  const faixas = juntarFaixas((await lerConfig(b)).horarios.faixas[diaDaSemana(t.data)] ?? [])
+  const faixaDe = (h: Horario | null | undefined) => (h ? faixas.findIndex(([ini, fim]) => h.ini >= ini && h.ini < fim) : -1)
+  const ficam = t.doDia.every((x) => !x.horario || x.extra || (horas.get(x.id) && (t.movidos.has(x.id) || faixaDe(horas.get(x.id)) === faixaDe(x.horario))))
+  const trocaram = faixaDe(horas.get(t.um.id)) === faixaDe(t.outro.horario) && (!t.um.horario || faixaDe(horas.get(t.outro.id)) === faixaDe(t.um.horario))
+  return ficam && trocaram && horas.get(t.um.id)?.ini !== t.um.horario?.ini
 }
 
 /**

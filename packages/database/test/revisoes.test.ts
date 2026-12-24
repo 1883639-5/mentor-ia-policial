@@ -99,7 +99,7 @@ describe('as revisões ficam fora do cronograma', () => {
     const [id] = await marcar([HOJE])
     b.raw.prepare('update meta_items set day_order = 99 where id = ?').run(id!)
     const outro = (b.raw.prepare("select id from meta_items where meta_id is not null and kind = 'activity' and scheduled_date = ?").get(HOJE) as { id: string }).id
-    await encaixarNoDia(b, outro, HOJE)
+    await encaixarNoDia(b, outro, HOJE, em(HOJE))
     expect(card(id!)).toMatchObject({ ordem: 99, data: HOJE, meta: null })
   })
 

@@ -28,7 +28,8 @@ import { resumoArena } from './arena'
 import type { Banco } from './conexao'
 import type { SqliteBruto } from './sqlite'
 import { uuidv7 } from './ids'
-import { cronogramaEm, encaixarNoDia } from './cronograma'
+import { cronogramaEm } from './cronograma'
+import { encaixarNoDia } from './horarios'
 import { disciplinasComPeso, parametrosDe, tempoLivreDoMentor } from './motor'
 import { lerConfig, lerDisponibilidade, salvarConfig } from './repositorios'
 import { desafios, metaItems } from './schema'
@@ -240,7 +241,7 @@ export async function aceitarDesafio(b: Banco, id: string, agora: string): Promi
     for (const bl of blocos) {
       const bloco = uuidv7(Date.parse(agora))
       await b.orm.insert(metaItems).values({ id: bloco, metaId: meta!.id, kind: 'activity', activityType: 'questoes', disciplineId: d.disciplinaId, durationMin: bl.duracaoMin, createdAt: agora, extra: true, desafioId: id })
-      await encaixarNoDia(b, bloco, bl.data)
+      await encaixarNoDia(b, bloco, bl.data, agora)
     }
   })
 }

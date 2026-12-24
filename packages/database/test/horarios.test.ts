@@ -4,7 +4,7 @@ import type { Faixa, Horario } from '@pf/core-engine'
 import edital from './edital-teste.json'
 import {
   abrirBanco, aplicarSeed, briefingDoMotor, concluirItem, criarPlanejamento, desfazerRegistroBloco, detalheDoBloco, gerarMetaSemanal, horasDosCards, inserirRevisoes, lerCalendario, lerConfig, lerDisponibilidade, lerSemana, lerTempo,
-  livresDasDatas, migrar, moverItem, previaPlanejamento, registrarBloco, salvarConfig, salvarDisponibilidade, salvarNiveis, salvarTempo, schema, trocarItens, trocaveisCom, type Banco, type Edital, type EntradaPlanejamento, type Tempo
+  livresDasDatas, migrar, moverItem, previaPlanejamento, reforcoDaBateria, registrarBateria, registrarBloco, salvarConfig, salvarDisponibilidade, salvarNiveis, salvarTempo, schema, trocarItens, trocaveisCom, type Banco, type Edital, type EntradaPlanejamento, type Tempo
 } from '../src/index'
 
 let b: Banco
@@ -517,5 +517,134 @@ describe('6.31 trocar de horário', () => {
     expect(await moverItem(b, a, TER, 0, CEDO)).toEqual({ ok: true })
     expect([await mapa(), await mapa(TER)]).toEqual([{ [c]: '360-420' }, { [a]: '360-420' }])
     expect((await lerConfig(b)).horarios.ativo).toBe(true)
+  })
+})
+
+describe('6.31 quem chega a um dia já montado', () => {
+  const HORA = (h: string) => as(SEG, h)
+  /** ninguém perde nem muda a hora por causa de quem chegou */
+  const iguais = (antes: Record<string, string>, depois: Record<string, string>) => {
+    for (const [id, h] of Object.entries(antes)) expect(depois[id], id).toBe(h)
+  }
+  const ruim = async (disciplinaId: string, agora: string) => {
+    const { id } = await registrarBateria(b, { disciplinaId, certas: 10, erradas: 25, brancos: 5, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 25 }, duracaoMin: 20, iniciadaEm: agora, source: 'manual' }, agora)
+    return reforcoDaBateria(b, id, agora)
+  }
+  const inicio = (h: string | undefined) => Number(h?.split('-')[0])
+
+  it('o card movido para um dia cheio fica sem horário, e os do dia não mudam', async () => {
+    await vazio()
+    await por()
+    await por({ disciplineId: 'rlm', durationMin: 30 })
+    await por({ disciplineId: 'direito-penal', durationMin: 105 })
+    const novo = await por({ scheduledDate: TER, durationMin: 45 })
+    const antes = await mapa()
+    expect(await moverItem(b, novo, SEG, 99, CEDO)).toEqual({ ok: true })
+    const depois = await mapa()
+    iguais(antes, depois)
+    expect(depois[novo]).toBe('sem hora')
+  })
+
+  it('o card movido para hoje não vai para uma hora que já passou', async () => {
+    await vazio()
+    await por({ disciplineId: 'rlm' })
+    const novo = await por({ scheduledDate: TER })
+    const agora = HORA('10:00')
+    const antes = await mapa(SEG, agora)
+    expect(await moverItem(b, novo, SEG, 99, agora)).toEqual({ ok: true })
+    const depois = await mapa(SEG, agora)
+    iguais(antes, depois)
+    expect(inicio(depois[novo])).toBeGreaterThanOrEqual(1140)
+  })
+
+  it('o card movido para o meio do dia não toma a hora dos que já estavam', async () => {
+    await vazio()
+    await por()
+    await por({ disciplineId: 'rlm', durationMin: 30 })
+    await por({ disciplineId: 'direito-penal' })
+    await por({ disciplineId: 'informatica', durationMin: 45 })
+    const novo = await por({ scheduledDate: TER, durationMin: 90 })
+    const antes = await mapa()
+    expect(await moverItem(b, novo, SEG, 99, CEDO)).toEqual({ ok: true })
+    const depois = await mapa()
+    iguais(antes, depois)
+    expect(depois[novo]).toBe('sem hora')
+  })
+
+  it('o card movido para hoje começa a partir de agora, mesmo com vão de manhã', async () => {
+    await vazio()
+    await por({ disciplineId: 'rlm' })
+    const novo = await por({ scheduledDate: TER, durationMin: 30 })
+    const agora = HORA('10:00')
+    const antes = await mapa(SEG, agora)
+    expect(await moverItem(b, novo, SEG, 99, agora)).toEqual({ ok: true })
+    const depois = await mapa(SEG, agora)
+    iguais(antes, depois)
+    expect(inicio(depois[novo])).toBeGreaterThanOrEqual(1140)
+  })
+
+  it('o reforço criado de manhã não tira a hora de quem já estava', async () => {
+    await salvarConfig(b, { nivelMentor: 'facil' })
+    await criar()
+    const primeiro = (await naHora(360)).disciplinaId!
+    const agora = HORA('06:50')
+    const antes = await mapa(SEG, agora)
+    await ruim(primeiro, agora)
+    const depois = await mapa(SEG, agora)
+    const [reforco] = (await doDia(SEG, agora)).filter((i) => i.kind === 'reinforcement')
+    expect(reforco).toBeDefined()
+    for (const [id, h] of Object.entries(antes)) expect(depois[id], id).not.toBe('sem hora')
+    if (reforco!.horario) expect(reforco!.horario.ini).toBeGreaterThanOrEqual(410)
+  })
+
+  it('o reforço que chega não joga pendente para hora passada nem desloca o que já foi feito', async () => {
+    await salvarConfig(b, { nivelMentor: 'facil' })
+    await vazio(todos([[360, 450], [1140, 1290]]))
+    const feito1 = await por()
+    const feito2 = await por({ disciplineId: 'rlm', durationMin: 30 })
+    await por({ disciplineId: 'informatica' })
+    await por({ disciplineId: 'contabilidade' })
+    await concluirItem(b, feito1, HORA('07:00'))
+    await concluirItem(b, feito2, HORA('07:30'))
+    const agora = HORA('10:00')
+    const antes = await mapa(SEG, agora)
+    await ruim('contabilidade', agora)
+    const depois = await mapa(SEG, agora)
+    const [reforco] = (await doDia(SEG, agora)).filter((i) => i.kind === 'reinforcement')
+    expect(reforco).toBeDefined()
+    expect(depois[feito1]).toBe(antes[feito1])
+    expect(depois[feito2]).toBe(antes[feito2])
+    for (const [id, h] of Object.entries(depois)) if (id !== feito1 && id !== feito2 && h !== 'sem hora') expect(inicio(h), id).toBeGreaterThanOrEqual(600)
+    for (const id of Object.keys(antes)) expect(depois[id], id).not.toBe('sem hora')
+  })
+
+  it('o reforço que chega passa na frente, a partir de agora, quando todos ainda cabem', async () => {
+    await salvarConfig(b, { nivelMentor: 'facil' })
+    await vazio(todos([[360, 450], [1140, 1440]]))
+    await por({ disciplineId: 'informatica' })
+    const agora = HORA('10:00')
+    await ruim('portugues', agora)
+    const [reforco] = (await doDia(SEG, agora)).filter((i) => i.kind === 'reinforcement')
+    expect(reforco!.horario!.ini).toBe(1140)
+  })
+
+  it('mover um card não junta de novo os blocos que a troca separou', async () => {
+    await vazio(todos([[360, 660]]))
+    const [a1, a2, c] = [await por(), await por(), await por({ disciplineId: 'rlm' })]
+    await trocarItens(b, a2!, c!, CEDO)
+    const novo = await por({ scheduledDate: TER, disciplineId: 'informatica' })
+    expect(await moverItem(b, novo, SEG, 99, CEDO)).toEqual({ ok: true })
+    expect((await entradas()).entradas.map((e) => e.itemId)).toEqual([a1, c, a2, novo])
+  })
+})
+
+describe('6.31 a troca é com quem foi escolhido', () => {
+  it('não aceita a troca que acabaria trocando com outro bloco', async () => {
+    await criar()
+    const [a, d] = [await naHora(360), await naHora(1200)]
+    const antes = await mapa()
+    expect(await trocaveisCom(b, a.id, CEDO)).not.toContain(d.id)
+    expect(await recusa(trocarItens(b, a.id, d.id, CEDO))).toBe('Esses blocos não cabem um no horário do outro.')
+    expect(await mapa()).toEqual(antes)
   })
 })

@@ -51,25 +51,15 @@ export function statusReaberto(b: Banco, itemId: string, agora: string): 'penden
   return r?.data && r.data < hoje && (r.fim < hoje || diaDeEstudo(r.geradaEm) > r.data) ? 'nao_cumprido' : 'pendente'
 }
 
+/** 6.31: os horários fixos estão ligados? */
+export const horariosLigados = (b: Banco): boolean => !!b.raw.prepare("select 1 from settings where key = 'horarios' and json_extract(value_json, '$.ativo') = 1").get()
+
 /**
  * 6.31: a ordem do card que sai da bandeja já feito, depois de todos os do dia, para não tomar a hora de nenhum. Null
  * com os horários desligados: a ordem fica como está.
  */
 export function ordemDepoisDosDoDia(b: Banco, data: string): number | null {
-  const ligado = b.raw.prepare("select 1 from settings where key = 'horarios' and json_extract(value_json, '$.ativo') = 1").get()
-  if (!ligado) return null
+  if (!horariosLigados(b)) return null
   return ((b.raw.prepare('select max(day_order) as o from meta_items where scheduled_date = ? and volta is null').get(data) as { o: number | null }).o ?? -1) + 1
 }
 
-/** 6.20: põe o card no dia, junto dos da mesma matéria, e renumera o dia. As sessões do Ciclo têm ordem própria e ficam de fora. */
-export async function encaixarNoDia(b: Banco, itemId: string, data: string): Promise<void> {
-  const colunas = { id: metaItems.id, disciplinaId: metaItems.disciplineId, kind: metaItems.kind }
-  const [item] = await b.orm.select(colunas).from(metaItems).where(eq(metaItems.id, itemId))
-  if (!item) throw new Error('Card não encontrado.')
-  const dia = await b.orm
-    .select(colunas)
-    .from(metaItems)
-    .where(and(eq(metaItems.scheduledDate, data), ne(metaItems.id, itemId), isNull(metaItems.volta), eq(metaItems.revisaoMarcada, false)))
-    .orderBy(metaItems.dayOrder)
-  for (const [i, x] of reordenarDia(dia, item, dia.length).entries()) await b.orm.update(metaItems).set({ scheduledDate: data, dayOrder: i }).where(eq(metaItems.id, x.id))
-}

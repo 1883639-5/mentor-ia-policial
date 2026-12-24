@@ -11,7 +11,7 @@ import {
   type DecisaoFD
 } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { encaixarNoDia } from './cronograma'
+import { encaixarNoDia } from './horarios'
 import { uuidv7 } from './ids'
 import { aplicarReforco, avaliarModoAtraso, criarAlerta, gerarMetaSemanal, lerSemana, parametrosDe, type ReforcoCriado } from './motor'
 import { disciplines, levelChanges, metaItems, topics } from './schema'
@@ -90,7 +90,7 @@ export async function falsoDominioDaBateria(b: Banco, sessionId: string, agora: 
         createdAt: agora,
         origemSessionId: sessionId
       })
-      if (data) await encaixarNoDia(b, id, data)
+      if (data) await encaixarNoDia(b, id, data, agora)
       out.mapeamento = { id, data }
       out.reforco = await aplicarReforco(b, { disciplinaId: s.d, topicoId: null, nivel: 'intenso', inicioPrazo: agora, sessionId, agendar: hoje }, agora)
       const onde = data ? (data === hoje ? 'hoje' : `${diaDaSemana(data) >= 5 ? 'no' : 'na'} ${DIAS[diaDaSemana(data)]}`) : 'na bandeja (os próximos 7 dias estão cheios)'

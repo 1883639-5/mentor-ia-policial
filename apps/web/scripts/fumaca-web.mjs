@@ -570,7 +570,7 @@ try {
   await parada('horários fixos: mudar uma faixa em Configurações muda as horas, e desligar tira as horas das telas', async () => {
     await menu(h, 'Configurações')
     await h.getByLabel(`${diaDeHoje}, faixa 1, começo`).fill('08:00')
-    await h.getByLabel(`${diaDeHoje}, faixa 1, fim`).fill('09:30')
+    await h.getByLabel(`${diaDeHoje}, faixa 1, fim`).fill('09:00')
     await quatroVisuais('horarios-configuracoes', 'main *')
     await h.getByRole('button', { name: 'Salvar tempo' }).click()
     await h.getByText(/Horários atualizados/).waitFor()
@@ -580,6 +580,25 @@ try {
     await h.getByRole('radio', { name: /^Quantidade por dia/ }).click()
     await h.getByRole('button', { name: 'Salvar tempo' }).click()
     await h.waitForFunction(async () => (await window.pf.semanaLer()).valor.itens.every((i) => i.horario === undefined), null, { timeout: 10_000 })
+    // EX-141: ficam os minutos que as faixas somavam (1h de manhã e 2h à noite), e não os de antes de salvar
+    const minutos = (await pf(h, 'tempoLer')).minutos[(new Date(`${hoje}T12:00:00Z`).getUTCDay() + 6) % 7]
+    afirmar(minutos === 180, `ficaram ${minutos} min hoje, e as faixas somavam 180`)
+    // ligar os horários e voltar, sem sair da tela: num dia em que nada foi mexido valem as faixas, e não os minutos de antes
+    const outroDia = diaDeHoje === 'Terça' ? 'Quarta' : 'Terça'
+    const campo = h.getByLabel(`${outroDia} (min)`)
+    const salvarTempo = async (depois) => {
+      await h.getByRole('button', { name: 'Salvar tempo' }).click()
+      await depois.waitFor()
+    }
+    await campo.fill('120')
+    await salvarTempo(h.getByText('Tempo disponível atualizado.').last())
+    await h.getByRole('radio', { name: /^Horários fixos/ }).click()
+    await salvarTempo(h.getByText(/Horários atualizados/))
+    await h.getByRole('radio', { name: /^Quantidade por dia/ }).click()
+    const naTela = await campo.inputValue()
+    afirmar(naTela === '210', `${outroDia}: a tela mostra ${naTela} min, e as faixas somam 210`)
+    await h.getByRole('button', { name: 'Salvar tempo' }).click()
+    await h.waitForFunction(async () => !(await window.pf.tempoLer()).valor.ativo, null, { timeout: 10_000 })
     await h.keyboard.press('Control+1')
     await h.getByRole('heading', { name: 'Ordem do dia' }).waitFor()
     const texto = await h.locator('main').innerText()

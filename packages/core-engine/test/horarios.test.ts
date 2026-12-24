@@ -121,3 +121,32 @@ describe('6.31 o que só começa depois de uma hora não perde o espaço de ante
     expect(Object.fromEntries(horas)).toEqual({ novo: { ini: 735, fim: 815 }, antigo: { ini: 595, fim: 650 } })
   })
 })
+
+describe('6.31 reforços com prazo no mesmo dia', () => {
+  const livres: Faixa[] = [[360, 450], [1140, 1260]]
+  const reforco = (id: string, ate?: number): Unidade => ({ id, min: 30, reforco: true, ...(ate === undefined ? {} : { ate }) })
+
+  it('quem vence antes entra antes, e o que não vence hoje cede a vez', () => {
+    // na ordem do dia os dois de Português vêm juntos, e o que vence às 07:05 ficaria sem lugar
+    const horas = encaixar([reforco('p1', 405), reforco('p2'), reforco('rlm', 425)], livres)
+    expect(horas.get('p1')).toEqual({ ini: 360, fim: 390 })
+    expect(horas.get('rlm')).toEqual({ ini: 390, fim: 420 })
+    expect(horas.get('p2')).toEqual({ ini: 420, fim: 450 })
+  })
+})
+
+describe('6.31 refazer a tentativa não tira a hora de ninguém', () => {
+  const u = (id: string, min: number, desde?: number): Unidade => ({ id, min, ...(desde === undefined ? {} : { desde }) })
+
+  it('um que chegou e não cabe fica de fora, mesmo que sozinho ocupasse menos que os que sairiam', () => {
+    const horas = encaixar([u('a', 60), u('b', 45), u('chegou', 120)], [[360, 450], [1140, 1260]])
+    expect([horas.get('a'), horas.get('b'), horas.get('chegou')]).toEqual([{ ini: 360, fim: 420 }, { ini: 1140, fim: 1185 }, null])
+  })
+
+  it('depois que alguém chega, nenhum outro vai para uma hora que já passou', () => {
+    // um de 30 chega às 10:00; reordenando, todos caberiam, mas o das 19:00 iria para as 06:00
+    const horas = encaixar([u('manha', 60), u('noite', 90), u('chegou', 30, 600)], [[360, 450], [1140, 1230]])
+    expect([horas.get('manha'), horas.get('noite'), horas.get('chegou')]).toEqual([{ ini: 360, fim: 420 }, { ini: 1140, fim: 1230 }, null])
+  })
+
+})
