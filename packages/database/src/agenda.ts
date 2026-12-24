@@ -7,7 +7,8 @@ import { gravarConfig, lerConfig } from './repositorios'
 
 /** Ligada = tem `calendario`, o identificador da agenda no Google. `enviado`: até onde foi e o resumo de cada dia. */
 export type ConfigAgenda = { calendario: string | null; opcoes: OpcoesAgenda; enviado: { em: string; ate: string; dias: Record<string, string> } | null }
-export type AgendaDoBanco = { config: ConfigAgenda; situacao: SituacaoAgenda; eventos: Evento[]; semHorario: number; ate: string }
+/** `hoje`: o dia em que a lista foi montada; a comparação com o Google usa o mesmo, mesmo que o dia vire no meio do envio. */
+export type AgendaDoBanco = { hoje: string; config: ConfigAgenda; situacao: SituacaoAgenda; eventos: Evento[]; semHorario: number; ate: string }
 
 type Linha = {
   id: string; data: string; kind: KindItem; tipo: TipoAtividade | null; grupo: number | null; extra: number; status: string
@@ -68,7 +69,7 @@ export async function lerAgenda(b: Banco, endereco: string, agora: string): Prom
   const arenas = horas && atual ? [...horas.arena].map(([dia, horario]) => ({ dia, horario })) : []
   const { eventos, semHorario } = montarEventos({ hoje, fim, blocos, arenas, revisoes, opcoes: config.opcoes, endereco })
   const situacao = situacaoDaAgenda({ ligada: config.calendario !== null, temHora: horas !== null, enviado: config.enviado, desejados: eventos, hoje, fim })
-  return { config, situacao, eventos, semHorario, ate }
+  return { hoje, config, situacao, eventos, semHorario, ate }
 }
 
 /** Trocar de agenda ou desligar esquece o envio: ele falava da agenda anterior. */

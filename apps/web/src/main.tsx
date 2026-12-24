@@ -9,13 +9,14 @@ import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { sincronizarDossie } from './acesso/dossie'
 import { pintarBarra } from './barra-da-janela'
 import { criarControle } from './acesso/controle'
+import { criarGoogle } from './agenda/google'
 import { nuvemDoFirebase } from './acesso/firebase'
 import { esteAparelho } from './nuvem/aparelho'
 import { criarAppAberto, type AppAberto } from './nuvem/app-aberto'
 import { criarCopiaLocal } from './nuvem/copia-local'
 import { criarSincronizador } from './nuvem/sincronizador'
 import { criarInstalacao } from './instalacao'
-import { criarPonte, type ContaAberta, type Ponte } from './ponte'
+import { criarPonte, type ContaAberta, type OpcoesDaPonte, type Ponte } from './ponte'
 import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import { carregarDepois } from './telas/carregar-depois'
@@ -67,7 +68,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
     aviso,
     conferirAcesso: controle.conferirDeNovo,
     criarPonte(daPagina) {
-      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao })
+      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao, agenda: DA_AGENDA })
       window.pf = ponte.api
       return ponte
     },
@@ -123,6 +124,14 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
 
 const registrar = (e: unknown): void => console.error(e)
 let app: AppAberto | null = null
+/** O emulador fala com `scripts/agenda-de-mentira.mjs`. */
+const GOOGLE_AGENDA = import.meta.env.MODE === 'emulador' ? 'http://127.0.0.1:9198' : 'https://www.googleapis.com/calendar/v3'
+const DA_AGENDA: OpcoesDaPonte['agenda'] = {
+  pedirChave: () => nuvem.chaveDaAgenda(),
+  google: (chave, seguir) => criarGoogle({ base: GOOGLE_AGENDA, chave, seguir, pedir: (...a) => fetch(...a), esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)) }),
+  // o Firebase serve o mesmo site em dois domínios: com um texto só, trocar de um para o outro não muda todos os eventos
+  endereco: location.origin.replace(/\.firebaseapp\.com$/, '.web.app')
+}
 const APARELHO = esteAparelho(localStorage, navigator.userAgent, navigator.maxTouchPoints)
 
 // antes de qualquer espera: o convite de instalar chega uma vez, às vezes ainda na tela de entrar

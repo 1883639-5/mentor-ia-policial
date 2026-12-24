@@ -47,13 +47,13 @@ describe('politica', () => {
     'img-src': "'self' data:"
   }
 
-  it('no projeto real, abre só o que o login e o Firestore usam', () => {
+  it('no projeto real, abre só o que o login, o Firestore e o Google Agenda usam', () => {
     const p = { emulador: false, authDomain: 'projeto-inventado.firebaseapp.com' }
     expect(diretivas(p)).toEqual({
       ...deHoje,
       'script-src': "'self' 'wasm-unsafe-eval' https://apis.google.com",
       'frame-src': 'https://projeto-inventado.firebaseapp.com',
-      'connect-src': "'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com"
+      'connect-src': "'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com"
     })
     expect(politica(p)).not.toContain('127.0.0.1')
   })
@@ -63,7 +63,7 @@ describe('politica', () => {
     expect(diretivas(p)).toEqual({
       ...deHoje,
       'script-src': "'self' 'wasm-unsafe-eval'",
-      'connect-src': "'self' http://127.0.0.1:9099 http://127.0.0.1:8080"
+      'connect-src': "'self' http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:9198"
     })
     expect(politica(p)).not.toContain('https:')
   })

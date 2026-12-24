@@ -7,7 +7,7 @@ export type Pessoa = { uid: string; nome: string; email: string }
 export type Cadastro = Pessoa & { situacao: SituacaoDaPessoa; pedidoEm: string; decididoEm: string | null }
 export type Publicado = { arquivo: string; publicadoEm: string }
 
-/** Fora `entrar`, `confirmarConta`, `apagarLogin` e `consultar`, o que falha rejeita com ErroDaNuvem: 8 segundos para ler e pedir acesso, 30 para gravar. */
+/** Fora `entrar`, `confirmarConta`, `chaveDaAgenda`, `apagarLogin` e `consultar`, o que falha rejeita com ErroDaNuvem: 8 segundos para ler e pedir acesso, 30 para gravar. */
 export type Nuvem = {
   /** Espera a leitura do login guardado. Com a rede parada, devolve em 4 segundos quem entrou por último neste navegador. */
   usuario(): Promise<Pessoa | null>
@@ -33,6 +33,11 @@ export type Nuvem = {
   marca(uid: string): Promise<Marca | null>
   /** Abre a janela do Google para a conta que está logada: chame no clique. Rejeita com ErroDeLogin; outra conta é `auth/user-mismatch`. */
   confirmarConta(teste?: PessoaDeTeste): Promise<void>
+  /**
+   * A chave de cerca de 1 hora para a agenda do app no Google (SPEC 6.32), com a permissão mais estreita que existe. Abre a janela
+   * do Google como `confirmarConta`, e rejeita igual. Ela não é guardada aqui: quem pede cuida para que não saia da memória.
+   */
+  chaveDaAgenda(teste?: PessoaDeTeste): Promise<string>
   /**
    * Num lote só: grava a marca, apaga o registro principal e, com 'sai', o cadastro.
    * `aoAssentar`: o pedido terminou, bem ou mal. Depois do prazo ele ainda pode chegar ao servidor, e só isto diz que não chega mais.

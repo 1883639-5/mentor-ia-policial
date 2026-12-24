@@ -258,7 +258,7 @@ describe('Google Agenda (SPEC 6.32)', () => {
     const t = criar({ concurso: { id: 'conc-x', edital: EDITAL_DE_TESTE, sigla: 'XYZ' } })
     expect(await responder(() => t[CANAIS.agendaLer]!('https://exemplo.test'))).toEqual({
       ok: true,
-      valor: { config: { calendario: null, opcoes: { cor: null, lembrete: 10, arena: true, revisoes: true }, enviado: null }, situacao: 'sem-hora', eventos: [], semHorario: 0, ate: '2026-12-21', sigla: 'XYZ' }
+      valor: { hoje: '2026-12-21', config: { calendario: null, opcoes: { cor: null, lembrete: 10, arena: true, revisoes: true }, enviado: null }, situacao: 'sem-hora', eventos: [], semHorario: 0, ate: '2026-12-21', sigla: 'XYZ' }
     })
   })
 

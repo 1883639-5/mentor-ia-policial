@@ -101,6 +101,7 @@ beforeEach(() => {
       return m
     },
     confirmarConta: async () => passo('confirmarConta'),
+    chaveDaAgenda: async () => 'chave',
     marcar: async (uid: string, login: Marca['login'], aoAssentar: () => void) => {
       if (prender) aCaminho = aoAssentar
       else aoAssentar()

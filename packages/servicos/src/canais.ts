@@ -325,6 +325,8 @@ export type EstadoDaAgenda = {
   nome: string
   semHorario: number
   enviado: { em: string; ate: string } | null
+  /** sem horários fixos: ainda há eventos de hoje em diante para tirar do Google */
+  aRetirar: boolean
   /** durante um envio */
   andamento: { feitos: number; total: number } | null
   /** do último envio; `faltam` só quando ele parou no meio */
