@@ -664,3 +664,16 @@ Desenho em `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md`; regras 
 - **A troca de horário segue a ordem das horas, e não a `day_order`.** As duas podem divergir: um bloco curto ocupa o vão antes de um que vinha na frente. Trocar pela `day_order` recusava trocas que, na tela, cabiam.
 - **O instante em que um card é posto no dia de hoje é guardado** (`settings.horarios_chegadas`). Sem ele, um card movido para hoje às 15h ganharia hora de manhã, e a reordenação das horas poderia levar um pendente para antes de agora. A hora continua calculada.
 - **A Semana ficou em lista.** A grade de horas foi comparada na prévia: gasta a tela com as horas vazias do meio do dia.
+
+## Versão web: Google Agenda, ensaio (2026-12-23)
+
+Desenho em `docs/superpowers/specs/2026-12-23-google-agenda-design.md`; preparo do console em `docs/roteiro-google-agenda.md`. Medido no computador, contra o Google de verdade, com a permissão `calendar.app.created`:
+
+- **O console:** a permissão é **não sensível**, o app está em produção, nenhum aviso de app não verificado e o login não mudou.
+- **A janela do Firebase entrega a chave da agenda** sem trocar a pessoa nem derrubar o login. Na segunda vez fechou sozinha (3,2 s e 2,8 s abertas).
+- **A permissão estreita basta** para criar a agenda, criar, listar pela marca, corrigir e retirar eventos e excluir a agenda. A agenda pessoal responde 404. Retirar de novo responde 410.
+- **API desligada no projeto** responde 403 `accessNotConfigured`: não é falta de permissão da pessoa.
+- **Agenda excluída ainda aceita tudo por alguns minutos.** Excluída pelo app, ler, listar, corrigir e criar seguiram em 200 por 2 minutos; minutos depois, `GET /calendars/{id}` respondeu 404. Listar não basta para saber se ela existe.
+- **`GET /users/me/calendarList/{id}` responde 401** com esta permissão, embora a documentação o liste. Não é usado.
+
+Falta conferir no fim: 404 na agenda excluída à mão, o código com a permissão desmarcada (esperado: 403) e o iPhone com o app instalado.
