@@ -25,6 +25,8 @@ import {
   lerPlanejamento,
   definirDuracaoCronograma,
   encerrarEComecar,
+  gravarAgenda,
+  lerAgenda,
   lerCalendario,
   lerSemanaCompleta,
   previaPlanejamento,
@@ -128,6 +130,16 @@ const minutosDaSemana = z.array(z.number().int().min(0).max(1440)).length(7)
 const minutoDoDia = z.number().int().min(0).max(1440)
 /** 6.31: a forma; a ordem, o tamanho e os cruzamentos são conferidos no banco, com a mensagem para a pessoa */
 const tempoDisponivel = z.object({ ativo: z.boolean(), faixas: z.array(z.array(z.tuple([minutoDoDia, minutoDoDia])).max(4)).length(7), minutos: minutosDaSemana }).strict()
+
+/** 6.32: campo desconhecido é recusado, para nada como uma chave de acesso chegar ao banco */
+const agenda = z
+  .object({
+    calendario: z.string().min(1).max(300).nullable(),
+    opcoes: z.object({ cor: z.number().int().min(1).max(11).nullable(), lembrete: z.literal([0, 5, 10, 15, 30]), arena: z.boolean(), revisoes: z.boolean() }).strict(),
+    enviado: z.object({ em: instante, ate: dia, dias: z.record(dia, z.string().max(20)) }).strict().nullable()
+  })
+  .partial()
+  .strict()
 
 const revisoes = z.object({ datas: z.array(dia).max(5), minutos: z.number().int() }).strict()
 
@@ -242,6 +254,7 @@ export const esquemas = {
     .strict(),
   minutos: minutosDaSemana,
   tempoDisponivel,
+  agenda,
   niveis: z.record(z.string(), z.number().int().min(1).max(4)),
   texto: z.string().max(200),
   card: z
@@ -322,7 +335,7 @@ export type OpcoesDosTratadores = {
   /** números de todos os concursos da pessoa, para as conquistas */
   medidas(): Medidas[] | Promise<Medidas[]>
   /** o concurso aberto; o dossiê importado é conferido com o edital dele (6.26) */
-  concurso: { id: string; edital: Edital }
+  concurso: { id: string; edital: Edital; sigla?: string }
   exigePastaDeBackup: boolean
   /** roda com o começo do uso já gravado, antes do ciclo do motor (no Windows, o primeiro backup) */
   depoisDoOnboarding?(): Promise<void>
@@ -404,6 +417,8 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   lidar(CANAIS.briefing, () => resumoBriefing(b, agora()))
   lidar(CANAIS.semanaLer, () => lerSemanaCompleta(b, agora()))
   lidar(CANAIS.calendarioLer, (de, ate) => lerCalendario(b, dia.parse(de), dia.parse(ate), agora()))
+  lidar(CANAIS.agendaLer, async (endereco) => ({ ...(await lerAgenda(b, z.url().max(200).parse(endereco), agora())), sigla: concurso.sigla ?? '' }))
+  lidar(CANAIS.agendaGravar, (m) => gravarAgenda(b, esquemas.agenda.parse(m)))
   lidar(CANAIS.metaRegerar, async () => {
     await gerarMetaSemanal(b, agora(), true)
     await motor.mudou()

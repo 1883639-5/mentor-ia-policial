@@ -57,6 +57,8 @@ import type {
   DetalheBloco,
   EntradaBloco,
   EntradaPlanejamento,
+  AgendaDoBanco,
+  ConfigAgenda,
   Tempo,
   Planejamento,
   PlanejamentoLido,
@@ -75,7 +77,7 @@ import type {
   PeriodoTipos,
   ReforcoAberto
 } from '@pf/database/web'
-import type { NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, TipoSessao, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
+import type { OpcoesAgenda, SituacaoAgenda, NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, TipoSessao, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -205,6 +207,9 @@ export const CANAIS = {
   dossieConferir: 'dossie:conferir',
   dossieGuardar: 'dossie:guardar',
   dossieRetirar: 'dossie:retirar',
+  // Google Agenda (SPEC 6.32): o que mandar e o que ficou guardado. Quem fala com o Google é a página, na web
+  agendaLer: 'agenda:ler',
+  agendaGravar: 'agenda:gravar',
   // Atualizações
   atualizacaoLer: 'atualizacao:ler',
   atualizacaoProcurar: 'atualizacao:procurar',
@@ -288,6 +293,8 @@ export type Recursos = {
   importarDossie: boolean
   /** os registros ficam também na nuvem, na conta da pessoa (SPEC 6.28) */
   nuvem: boolean
+  /** mandar o cronograma para o Google Agenda (SPEC 6.32) */
+  agenda?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -305,6 +312,38 @@ export type EstadoDaNuvem = {
   guardada: { nome: string; alteradoEm: string; guardadaEm: string } | null
 }
 
+/** SPEC 6.32. `sigla`: do concurso, para o nome da agenda. */
+export type AgendaLida = AgendaDoBanco & { sigla: string }
+
+/** `vencida`: o acesso de 1 hora acabou; não é erro, a agenda só fica desatualizada até o próximo clique. */
+export type FalhaDaAgenda = 'janela-fechada' | 'janela-bloqueada' | 'outra-conta' | 'permissao' | 'sem-internet' | 'vencida' | 'excluida' | 'devagar' | 'outra'
+
+export type EstadoDaAgenda = {
+  situacao: SituacaoAgenda
+  opcoes: OpcoesAgenda
+  /** "DelogoCon · PF" */
+  nome: string
+  semHorario: number
+  enviado: { em: string; ate: string } | null
+  /** durante um envio */
+  andamento: { feitos: number; total: number } | null
+  /** do último envio; `faltam` só quando ele parou no meio */
+  falha: { tipo: FalhaDaAgenda; faltam: number | null; total: number | null } | null
+}
+
+/** O Google Agenda da pessoa. `ligar` e `atualizar` abrem a janela do Google: chame dentro do clique. A falha também aparece no estado. */
+export type AgendaDaPessoa = {
+  /** null até a primeira leitura */
+  estado(): EstadoDaAgenda | null
+  /** Devolve a função que cancela. */
+  aoMudar(fn: (e: EstadoDaAgenda) => void): () => void
+  /** Cria a agenda e manda os blocos. Também é o "Criar de novo". */
+  ligar(o: OpcoesAgenda): Promise<Resposta<null>>
+  atualizar(): Promise<Resposta<null>>
+  opcoes(o: OpcoesAgenda): Promise<Resposta<null>>
+  desligar(excluir: boolean): Promise<Resposta<null>>
+}
+
 /** O app da web como programa do computador (SPEC 4.17). */
 export type EstadoDaInstalacao = { plataforma: 'computador' | 'android' | 'apple' } & (
   | { fase: 'oferecida' | 'instalada' | 'na-janela' }
@@ -319,6 +358,10 @@ export type ApiPf = {
    * `saiu: false`: não deu para enviar, e nada mudou. Com `mesmoAssim`, sai sem enviar, e os registros ficam no computador.
    */
   contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean }>>
+  /** só com `recursos.agenda` */
+  agenda?: AgendaDaPessoa
+  agendaLer(endereco: string): Promise<Resposta<AgendaLida>>
+  agendaGravar(m: Partial<ConfigAgenda>): Promise<Resposta<ConfigAgenda>>
   /** null onde não há o que instalar (Windows) */
   instalacaoLer(): EstadoDaInstalacao | null
   /** Devolve a função que cancela. */
@@ -499,6 +542,9 @@ export type EstadoIndexador = {
 }
 
 export type {
+  ConfigAgenda,
+  OpcoesAgenda,
+  SituacaoAgenda,
   NivelMentor,
   ConquistasVisao,
   DesafiosVisao,

@@ -249,3 +249,32 @@ describe('horários fixos (SPEC 6.31)', () => {
     expect((await ler()).map((i) => i.id)).toEqual([dois!.id, um!.id])
   })
 })
+
+describe('Google Agenda (SPEC 6.32)', () => {
+  const OPCOES = { cor: 3, lembrete: 30, arena: false, revisoes: true }
+  const enviado = { em: AGORA, ate: '2027-01-17', dias: { '2026-12-21': 'abc' } }
+
+  it('lê a situação, a sigla do concurso e as escolhas', async () => {
+    const t = criar({ concurso: { id: 'conc-x', edital: EDITAL_DE_TESTE, sigla: 'XYZ' } })
+    expect(await responder(() => t[CANAIS.agendaLer]!('https://exemplo.test'))).toEqual({
+      ok: true,
+      valor: { config: { calendario: null, opcoes: { cor: null, lembrete: 10, arena: true, revisoes: true }, enviado: null }, situacao: 'sem-hora', eventos: [], semHorario: 0, ate: '2026-12-21', sigla: 'XYZ' }
+    })
+  })
+
+  it('grava o que veio e devolve tudo', async () => {
+    const t = criar()
+    await responder(() => t[CANAIS.agendaGravar]!({ calendario: 'cal-1', opcoes: OPCOES }))
+    expect(await responder(() => t[CANAIS.agendaGravar]!({ enviado }))).toEqual({ ok: true, valor: { calendario: 'cal-1', opcoes: OPCOES, enviado } })
+  })
+
+  it('recusa cor, lembrete ou campo que não existe, e nada muda', async () => {
+    const t = criar()
+    const ruins = [
+      { opcoes: { ...OPCOES, cor: 12 } }, { opcoes: { ...OPCOES, cor: 0 } }, { opcoes: { ...OPCOES, lembrete: 7 } }, { opcoes: { cor: 3 } },
+      { chaveDeAcesso: 'x' }, { calendario: 'cal-1', chaveDeAcesso: 'x' }, { calendario: '' }, { enviado: { ...enviado, chave: 'x' } }, { enviado: { ...enviado, ate: 'amanhã' } }
+    ]
+    for (const ruim of ruins) expect((await responder(() => t[CANAIS.agendaGravar]!(ruim))).ok).toBe(false)
+    expect((await lerConfig(b)).agenda).toMatchObject({ calendario: null, opcoes: { cor: null, lembrete: 10 } })
+  })
+})
