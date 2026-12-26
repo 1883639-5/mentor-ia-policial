@@ -140,6 +140,7 @@ export function criarAgenda({ chamar, pedirChave, google, endereco, agora, depoi
       if (vivo()) {
         emCurso = null
         if (erro) anotar(erro)
+        else falha = null
         andamento = null
         await reler()
         // o que falhou espera um clique ou outra mudança: sem isto, sem internet, tentaria a cada 5 s
@@ -164,8 +165,6 @@ export function criarAgenda({ chamar, pedirChave, google, endereco, agora, depoi
       const nova = await pedida
       seguir()
       chave = nova
-      falha = null
-      mudar()
       await fazer(google(nova.valor, seguir), seguir, () => google(nova.valor, () => undefined))
     })
   }
@@ -192,6 +191,8 @@ export function criarAgenda({ chamar, pedirChave, google, endereco, agora, depoi
       ...retirar.map((evento) => () => g.retirar(id, evento))
     ]
     if (tarefas.length) {
+      // a falha de antes sai só agora: sem ela, antes de enviar, a agenda pareceria em dia
+      falha = null
       andamento = { feitos: 0, total: tarefas.length }
       mudar()
       const fila = tarefas.values()
@@ -269,10 +270,7 @@ export function criarAgenda({ chamar, pedirChave, google, endereco, agora, depoi
       desligar(excluir) {
         parar()
         if (!excluir) {
-          return umPorVez(async () => {
-            falha = null
-            await gravar({ calendario: null })
-          })
+          return umPorVez(async () => void (await gravar({ calendario: null })))
         }
         return comChave(async (g, seguir) => {
           const { config } = await ler()

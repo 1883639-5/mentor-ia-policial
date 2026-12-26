@@ -325,6 +325,17 @@ describe('agenda excluída no Google', () => {
     expect(eventosDe()).toHaveLength(8)
     expect(p.estado().falha).toBeNull()
   })
+  it('tentando de novo, não parece em dia antes de estar', async () => {
+    const p = await ligada()
+    conta.agendas.clear()
+    await p.api.atualizar()
+    p.estados.length = 0
+    await p.api.ligar(OPCOES)
+    await quieto()
+    const cedo = p.estados.slice(0, p.estados.findIndex((e) => e.andamento))
+    expect(cedo.filter((e) => e.situacao === 'em-dia' && !e.falha)).toEqual([])
+    expect(p.estado()).toMatchObject({ situacao: 'em-dia', falha: null })
+  })
   it('excluída no meio do envio: excluida, e o envio não é gravado', async () => {
     const p = await ligada()
     banco.blocos.push(bloco('x', 1140))
