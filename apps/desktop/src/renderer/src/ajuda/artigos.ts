@@ -8,7 +8,7 @@ import { CAMINHOS, DESINSTALAR, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalcula
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
 /** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' }
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -641,6 +641,37 @@ ${pastas ? `- **Pastas**: a de materiais, a de backup, a dos flashcards e a dos 
 ## Onde ficam os seus dados
 O que você registra fica neste navegador e sobe sozinho para a sua conta, na nuvem. Em outro aparelho, basta entrar com a mesma conta. A situação aparece na barra do topo: enquanto não disser **Salvo**, o que é novo está só aqui. Veja **Conta e acesso**.`}`,
     veja: ['primeiro-uso']
+  },
+  {
+    id: 'google-agenda',
+    requer: 'agenda',
+    grupo: 'Sistema',
+    titulo: 'Google Agenda',
+    texto: `Os blocos do cronograma podem ir para o seu Google Agenda, com hora e lembrete. Para isso, eles precisam ter hora: escolha **Horários fixos** e use um planejamento **Por dia**.
+
+## Ligar
+Em **Configurações**, no quadro **Google Agenda**, clique em **Ligar ao Google Agenda**, escolha a cor, o lembrete e o que incluir, e depois **Continuar com o Google**. Use a mesma conta com que você entrou no app e, se a janela mostrar a opção da agenda, marque-a. O app cria uma agenda só dele, **DelogoCon**, com a sigla do concurso. Cada concurso tem a sua.
+
+## O que vai
+- Os blocos com hora dos próximos 28 dias, até o fim do cronograma: matéria, assunto, horário e duração.
+- A **Arena** e as **revisões marcadas**, se você quiser. As revisões vão como evento de dia inteiro.
+- Bloco sem horário não vai. O quadro diz quantos ficaram de fora.
+
+O app não vê os seus outros compromissos e não manda notas, erros nem desempenho.
+
+## Atualizar
+Por cerca de 1 hora depois de ligar ou atualizar, as mudanças do cronograma seguem sozinhas. Depois disso, o Google pede um novo acesso, e a janela dele só abre com um clique seu: quando a agenda ficar atrasada, o **Cronograma** avisa, e **Atualizar agenda** resolve.
+
+Se a internet cair no meio, clique em **Continuar**: o app completa o que falta, sem repetir.
+
+## O caminho é só de ida
+Um bloco mudado ou apagado no Google volta ao lugar na próxima atualização. Para mudar um horário, mude no app. Os dias passados ficam como estavam, e um evento que você mesmo criar nessa agenda não é mexido.
+
+## Desligar
+**Desligar** pergunta se você quer excluir a agenda do Google ou deixá-la como está. Para retirar também a permissão, abra a sua Conta Google › Segurança › Conexões com apps de terceiros.
+
+> Se você excluir a agenda direto no Google, o app pode levar alguns minutos para perceber. Depois, ele oferece **Criar de novo**.`,
+    veja: ['configuracoes', 'conta-e-acesso']
   },
   {
     id: 'conta-e-acesso',

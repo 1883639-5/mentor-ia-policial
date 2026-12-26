@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { acertarRelogio, afirmar, canal, concluirComeco, consoleErros, construirEmulador, DESVIO, deslocarNavegador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { abrirAgendaDeMentira, CHAVE_DE_TESTE } from './agenda-de-mentira.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte, roda } from './apoio-fumaca.mjs'
@@ -17,6 +18,7 @@ definirPartes({
   concurso: ['comeco'],
   planejamento: ['comeco'],
   horarios: ['planejamento'],
+  agenda: ['horarios'],
   revisoes: ['comeco'],
   cronometro: ['comeco'],
   instalar: ['comeco'],
@@ -55,6 +57,7 @@ await Promise.all([
 ])
 await semear()
 
+const google = await abrirAgendaDeMentira()
 const servidor = await servir()
 try {
   const navegador = await chromium.launch({ channel: canal })
@@ -612,6 +615,182 @@ try {
     afirmar((await h.locator('dt', { hasText: 'Horário' }).count()) === 0, 'o painel ainda mostra o horário')
   })
 
+  // ---------- Google Agenda (6.32): o Google é o de mentira, em agenda-de-mentira.mjs ----------
+  parte('agenda')
+  const quadro = () => h.getByRole('region', { name: 'Google Agenda' })
+  const noQuadro = (nome) => quadro().getByRole('button', { name: nome, exact: true })
+  const aviso = (texto) => quadro().locator('p').filter({ hasText: texto }).first().waitFor({ timeout: 30_000 })
+  const eventos = () => google.estado().agendas.flatMap((a) => a.eventos)
+  const marca = (e) => e.extendedProperties.private
+  /** "06:00–07:00", como nas telas */
+  const horaDoEvento = (e) => `${e.start.dateTime.slice(11, 16)}–${e.end.dateTime.slice(11, 16)}`
+  /** Os blocos de hoje no Google, sem a Arena, pela hora. */
+  const deHojeNoGoogle = () => eventos().filter((e) => e.start.dateTime?.startsWith(hoje) && !/^Arena/.test(e.summary)).sort((a, b) => (a.start.dateTime < b.start.dateTime ? -1 : 1))
+  const semRepetidos = () => {
+    const vistos = eventos().map((e) => `${e.start.dateTime ?? e.start.date} ${e.summary}`)
+    afirmar(new Set(vistos).size === vistos.length, `eventos repetidos: ${vistos.filter((v, i) => vistos.indexOf(v) !== i).slice(0, 3).join('; ')}`)
+  }
+  const ate = async (condicao, msg) => {
+    for (let i = 0; i < 100; i++) {
+      if (condicao()) return
+      await h.waitForTimeout(200)
+    }
+    throw new Error(msg)
+  }
+  async function trocarOsPrimeiros() {
+    await visaoDoCronograma('Dia')
+    await h.locator('button.cal-linha').first().click()
+    await h.getByRole('button', { name: 'Trocar de horário' }).click()
+    const opcoes = h.getByRole('group', { name: 'Trocar de lugar com' })
+    await opcoes.getByRole('button').first().click()
+    await opcoes.waitFor({ state: 'detached', timeout: 10_000 })
+    await h.keyboard.press('Escape')
+  }
+  const horariosFixos = async (ligar) => {
+    await menu(h, 'Configurações')
+    await h.getByRole('radio', { name: ligar ? /^Horários fixos/ : /^Quantidade por dia/ }).click()
+    await h.getByRole('button', { name: 'Salvar tempo' }).click()
+  }
+  let errosDaAgenda = 0
+
+  await parada('agenda: sem horários fixos o quadro leva até eles; ligar pede a permissão, e a janela fechada não muda nada (6.32)', async () => {
+    errosDaAgenda = consoleErros.length
+    await menu(h, 'Configurações')
+    await noQuadro('Escolher horários').click()
+    await h.waitForFunction(() => document.activeElement?.id === 'tempo-disponivel', null, { timeout: 5000 })
+    await horariosFixos(true)
+    await noQuadro('Ligar ao Google Agenda').click()
+    const janela = h.getByRole('dialog', { name: 'Ligar ao Google Agenda' })
+    await janela.getByText('Uva').click()
+    await janela.getByRole('combobox', { name: 'Lembrete' }).selectOption('15')
+    google.mandar({ janela: 'auth/popup-closed-by-user' })
+    await janela.getByRole('button', { name: 'Continuar com o Google' }).click()
+    await janela.getByRole('alert').filter({ hasText: 'A janela do Google foi fechada.' }).waitFor()
+    await quatroVisuais('agenda-ligar', '[role=dialog] *')
+    afirmar(google.estado().agendas.length === 0, 'criou a agenda sem a permissão')
+    google.mandar({ janela: null })
+  })
+
+  await parada('agenda: a internet cai no meio, e Continuar completa sem repetir; o horário é o das telas', async () => {
+    google.mandar({ atraso: 150, falha: { status: 0, depoisDe: 12 } })
+    await h.getByRole('dialog').getByRole('button', { name: 'Continuar com o Google' }).click()
+    await quadro().getByRole('progressbar').waitFor({ timeout: 15_000 })
+    await quadro().scrollIntoViewIfNeeded()
+    await h.screenshot({ path: join(capturas, 'agenda-enviando.png') })
+    await aviso(/Faltaram \d+ de \d+.*A internet caiu\. O que já foi está certo\./s)
+    await quadro().scrollIntoViewIfNeeded()
+    await quatroVisuais('agenda-caiu', '[aria-labelledby=titulo-agenda] *')
+    google.mandar({ atraso: 0, falha: null })
+    await noQuadro('Continuar').click()
+    await aviso(/Agenda em dia.*Atualizada hoje às \d\d:\d\d, com os blocos até/s)
+    await quatroVisuais('agenda-em-dia', '[aria-labelledby=titulo-agenda] *')
+    semRepetidos()
+    const { agendas } = google.estado()
+    afirmar(agendas.length === 1 && agendas[0].nome.startsWith('DelogoCon · '), `agendas: ${agendas.map((a) => a.nome).join()}`)
+    const [noGoogle, noApp] = [deHojeNoGoogle().map(horaDoEvento), [...new Set((await blocosDeHoje()).map((i) => faixa(i.horario)))]]
+    afirmar(noGoogle.join() === noApp.join(), `no Google: ${noGoogle.join()}; no app: ${noApp.join()}`)
+    const e = deHojeNoGoogle()[0]
+    afirmar(e.colorId === '3' && e.reminders.overrides[0].minutes === 15 && marca(e).delogocon === '1', `cor, lembrete ou marca: ${JSON.stringify(e)}`)
+  })
+
+  await parada('agenda: com o acesso válido, trocar dois blocos segue sozinho para o Google', async () => {
+    const antes = deHojeNoGoogle().map((e) => e.summary).join()
+    await trocarOsPrimeiros()
+    await ate(() => deHojeNoGoogle().map((e) => e.summary).join() !== antes, 'a troca não chegou ao Google')
+    semRepetidos()
+  })
+
+  await parada('agenda: a chave não fica guardada em lugar nenhum do navegador', async () => {
+    const achados = await h.evaluate(async (chave) => {
+      const achados = []
+      for (const [nome, g] of [['localStorage', localStorage], ['sessionStorage', sessionStorage]]) if (JSON.stringify({ ...g }).includes(chave)) achados.push(nome)
+      const texto = async (v) => (v instanceof Blob ? texto(await v.arrayBuffer()) : v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? new TextDecoder('latin1').decode(v) : typeof v === 'object' && v ? (await Promise.all(Object.values(v).map(texto))).join('\n') : String(v))
+      const pedir = (r) => new Promise((ok, falhou) => ((r.onsuccess = () => ok(r.result)), (r.onerror = () => falhou(r.error))))
+      let lidos = 0
+      for (const { name } of await indexedDB.databases()) {
+        const b = await pedir(indexedDB.open(name))
+        for (const loja of b.objectStoreNames) {
+          for (const v of await pedir(b.transaction(loja).objectStore(loja).getAll())) {
+            const t = await texto(v)
+            lidos += t.length
+            if (t.includes(chave)) achados.push(`${name}/${loja}`)
+          }
+        }
+        b.close()
+      }
+      if (lidos < 10_000) achados.push(`a busca só leu ${lidos} caracteres`)
+      return achados
+    }, CHAVE_DE_TESTE)
+    afirmar(achados.length === 0, achados.join('; '))
+  })
+
+  await parada('agenda: sem a chave, o Cronograma avisa que ela está atrasada, e o botão atualiza', async () => {
+    await h.reload()
+    await esperarApp(h)
+    const antes = deHojeNoGoogle().map((e) => e.summary).join()
+    await trocarOsPrimeiros()
+    await h.locator('main').getByText('O cronograma mudou', { exact: true }).waitFor({ timeout: 10_000 })
+    await h.getByText('O cronograma mudou', { exact: true }).scrollIntoViewIfNeeded()
+    await quatroVisuais('agenda-cronograma', 'main *')
+    afirmar(deHojeNoGoogle().map((e) => e.summary).join() === antes, 'enviou sem a chave')
+    await h.getByRole('button', { name: 'Atualizar agenda' }).click()
+    await h.getByText('O cronograma mudou', { exact: true }).waitFor({ state: 'detached', timeout: 20_000 })
+    await ate(() => deHojeNoGoogle().map((e) => e.summary).join() !== antes, 'a troca não chegou ao Google')
+    semRepetidos()
+  })
+
+  await parada('agenda: cada falha diz o que houve, e o botão resolve', async () => {
+    await menu(h, 'Configurações')
+    const casos = [
+      [{ falha: { status: 403, motivo: 'insufficientPermissions' } }, 'Falta a permissão da agenda', 'agenda-permissao'],
+      [{ janela: 'auth/popup-blocked' }, 'O navegador bloqueou a janela do Google', null],
+      [{ janela: 'auth/user-mismatch' }, 'Use a mesma conta com que você entrou no DelogoCon.', null],
+      [{ janela: 'auth/popup-closed-by-user' }, 'A janela do Google foi fechada.', null]
+    ]
+    let nome = 'Atualizar agenda'
+    for (const [m, texto, captura] of casos) {
+      google.mandar({ janela: null, falha: null, ...m })
+      await noQuadro(nome).click()
+      await aviso(texto)
+      if (captura) await quatroVisuais(captura, '[aria-labelledby=titulo-agenda] *')
+      nome = 'Tentar de novo'
+    }
+    google.mandar({ janela: null, falha: null, excluir: true })
+    await noQuadro(nome).click()
+    await aviso('A agenda DelogoCon não está mais no seu Google')
+    await quatroVisuais('agenda-excluida', '[aria-labelledby=titulo-agenda] *')
+    await noQuadro('Criar de novo').click()
+    await aviso('Agenda em dia')
+    afirmar(google.estado().agendas.length === 1 && deHojeNoGoogle().length > 0, 'não criou a agenda de novo')
+    semRepetidos()
+  })
+
+  await parada('agenda: sem horários fixos oferece retirar; Apagar meus dados avisa, e Desligar exclui do Google', async () => {
+    await horariosFixos(false)
+    await aviso('Os blocos não têm mais hora')
+    await noQuadro('Retirar da agenda').click()
+    await aviso('Não há mais o que atualizar no Google.')
+    afirmar(eventos().length === 0, `sobraram ${eventos().length} eventos`)
+
+    await h.getByRole('button', { name: 'Apagar meus dados' }).click()
+    await h.getByRole('dialog').getByText('A agenda DelogoCon continua no seu Google').waitFor()
+    await quatroVisuais('agenda-apagar-dados', '[role=dialog] *')
+    await h.getByRole('dialog').getByRole('button', { name: 'Ir para Desligar' }).click()
+    await h.waitForFunction(() => document.activeElement?.id === 'agenda-desligar', null, { timeout: 5000 })
+    await h.keyboard.press('Enter')
+    const janela = h.getByRole('dialog', { name: 'Desligar o Google Agenda?' })
+    await janela.getByRole('radio', { name: /^Deixar como está/ }).click()
+    await janela.getByRole('button', { name: 'Desligar', exact: true }).waitFor()
+    await janela.getByRole('radio', { name: /^Excluir a agenda/ }).click()
+    await quatroVisuais('agenda-desligar', '[role=dialog] *')
+    await janela.getByRole('button', { name: 'Excluir e desligar' }).click()
+    await noQuadro('Escolher horários').waitFor({ timeout: 20_000 })
+    afirmar(google.estado().agendas.length === 0, 'a agenda continua no Google')
+    // as falhas foram ligadas de propósito
+    perdoar(errosDaAgenda, /127\.0\.0\.1:9198|status of (401|403|404|410)|net::ERR_/)
+  })
+
+  parte('horarios')
   await parada('horários fixos: a sessão à parte fecha, e a primeira da Ana volta a valer', async () => {
     await h?.context().close()
     await ana.reload()
@@ -1500,6 +1679,7 @@ try {
   await navegador.close()
 } finally {
   servidor.kill()
+  await google.fechar()
 }
 
 encerrar(capturas)

@@ -677,3 +677,15 @@ Desenho em `docs/superpowers/specs/2026-12-23-google-agenda-design.md`; preparo 
 - **`GET /users/me/calendarList/{id}` responde 401** com esta permissão, embora a documentação o liste. Não é usado.
 
 Falta conferir no fim: 404 na agenda excluída à mão, o código com a permissão desmarcada (esperado: 403) e o iPhone com o app instalado.
+
+## Versão web: Google Agenda (2026-12-26)
+
+Regras no SPEC 6.32.
+
+- **Sem servidor.** A página fala direto com o Google, com a chave de 1 hora que a janela do Firebase entrega. Enviar com o app fechado exigiria guardar uma chave permanente de cada pessoa num servidor nosso, e plano pago. O preço: passada 1 hora, atualizar pede um clique.
+- **A permissão estreita** (`calendar.app.created`) dispensa a verificação do Google e, se algo vazar ou falhar, não alcança os compromissos da pessoa. O preço: o app não avisa de conflito com eles.
+- **Pedido que caiu não é repetido.** Sem resposta, não se sabe se o evento foi criado, e repetir poderia duplicá-lo. O envio para, e o seguinte lê a agenda e completa. Só a recusa por excesso de pedidos é repetida, porque nela o Google garante que não fez nada.
+- **A comparação é por conteúdo primeiro, e pela chave do bloco depois.** Refazer troca a chave de todos os blocos; só por ela, tudo seria apagado e recriado.
+- **A situação compara até o dia enviado,** e não até o fim do cronograma de agora: num cronograma encurtado, o que sobrou no Google também é diferença.
+- **`window.pf.agenda` é um objeto opcional.** O Windows não o tem, e o preload congelado não mudou.
+- **Nas fumaças, o Google é de mentira** (`apps/web/scripts/agenda-de-mentira.mjs`, porta 9198), com falhas ligáveis. Nenhum teste fala com o Google.

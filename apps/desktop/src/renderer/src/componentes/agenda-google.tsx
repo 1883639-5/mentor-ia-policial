@@ -114,7 +114,7 @@ function Escolhas({ valor, onChange }: { valor: OpcoesAgenda; onChange(o: Opcoes
             <label
               key={c.nome}
               className={cx(
-                'relative inline-flex min-h-8 cursor-pointer items-center gap-2 rounded border py-1 pr-2.5 pl-2 text-[12.5px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-tx',
+                'relative inline-flex min-h-8 toque:min-h-11 cursor-pointer items-center gap-2 rounded border py-1 pr-2.5 pl-2 text-[12.5px] font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold-tx',
                 valor.cor === c.id ? 'border-gold bg-gold-bg' : 'border-bd2 hover:bg-hv'
               )}
             >

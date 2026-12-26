@@ -186,6 +186,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da semana" é o **Cronograma de estudo** (menu, título e textos), com duração de **7 a 30 dias** (padrão 7), definida no passo **Período** do assistente de planejamento e mudada depois pelo botão **Duração** (6.16). Os dias depois do fim aparecem vazios, com "o próximo é montado em DD/MM".
 - **Três visões:** **Mês**, **Semana** e **Dia**, com Anterior, Próximo e Hoje, mais a lista por **Prioridades**. A visão escolhida é lembrada por concurso (`localStorage`). A semana vai de domingo a sábado. O Mês mostra os dias com as entradas coloridas por tipo, a matéria abreviada e, no que não couber, "+N"; os dias do cronograma atual têm uma barra que marca o período, e hoje tem borda. A Semana é a grade de 7 colunas; o Dia é a lista na ordem, com matéria, assunto, tipo, previsto, feito e placar.
 - **Com horários fixos** (6.31): a Semana mostra a hora em cada bloco, em lista; o Dia vira linha do tempo, com as horas à esquerda, os intervalos livres e a marca de agora; o Mês não mostra hora, por falta de espaço, mas ela aparece na dica do bloco. O painel do bloco tem a hora e **Trocar de horário**.
+- **Google Agenda** (6.32), só na web: uma faixa no alto avisa quando a agenda está atrasada, incompleta ou perto do fim do que foi enviado, com o botão que resolve. Em dia ou desligada, não aparece nada.
 - **Histórico:** o passado nunca some; vai até o primeiro dia estudado (o mês anterior aparece no Mês). Fica levemente esmaecido, com ✓ no que foi feito, e o clique abre o que foi estudado, inclusive lançamento manual, cronômetro avulso, bateria e simulado fora do programado. Programado e não feito aparece como **não cumprido** (borda tracejada âmbar e texto, nunca vermelho). O esmaecido é feito por cor, com contraste mínimo de 4,5:1.
 - **Arrastar** (`@dnd-kit/core`) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
 - **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
@@ -898,6 +899,7 @@ Na web, só usa o app quem entrou com Google e foi liberado. Regra pura em `core
 - **Sair** envia o que falta e apaga deste aparelho os registros e as preferências da conta; eles voltam da nuvem ao entrar (6.28). Só apaga o que a nuvem confirmou. Bloqueio, remoção e troca de conta em outra aba fecham o app sem apagar nada.
 - Cada conta tem os próprios bancos e preferências (`<uid>/...`). Os da etapa 1 (`local`) não passam para a conta e não são apagados.
 - Sem cadastro, o pedido só é criado quando a pessoa clica em "Entrar com Google".
+- **Política da página:** o navegador só deixa o app falar com o próprio site, o login e o Firestore do Firebase e, para a agenda (6.32), `https://www.googleapis.com`. Qualquer outro endereço é bloqueado.
 - A tela **Entrar** resume o que o app guarda da pessoa e abre o texto completo (6.29).
 
 - **EX-81** Liberada abre e renova a conferência.
@@ -968,6 +970,7 @@ Cada pessoa apaga os próprios registros e a própria conta em **Configurações
 - "Seus dados foram apagados" só aparece com tudo confirmado. Parou no meio: **Falta terminar de apagar**, e o app termina ao reabrir. Sem resposta do servidor, o app confere a marca antes de dizer se apagou, e não diz que nada foi apagado enquanto o pedido puder chegar. Quem sai da conta com a limpeza no meio lê, em **Entrar**, que falta terminar.
 - **Outros aparelhos:** ao abrir com internet, e com o app aberto em até 3 minutos ou ao voltar para a aba, apagam a cópia deles.
 - Falha de rede nunca é tratada como marca, nem como falta dela.
+- **Google Agenda** (6.32): apagar não alcança a agenda no Google. Com ela ligada no concurso aberto, a janela avisa e leva a **Desligar**; a dos outros concursos se desliga em cada um.
 - **Limites:** aparelho que nunca mais abrir o app com internet continua com a cópia. O Firebase guarda registros técnicos do login por até 180 dias.
 
 | Marca no servidor | Neste aparelho | O que faz |
@@ -1045,6 +1048,39 @@ Nos exemplos, salvo indicação, a segunda tem 06:00–07:30 e 19:00–21:00, a 
 - **EX-146** Reforço de 30 min que vence na segunda às 08:00 → 06:00–06:30; se vence às 06:20, fica sem horário.
 - **EX-147** Faixas 06:00–06:45 e 19:00–20:30, sem Arena; teoria de 60 e questões de 30 do mesmo assunto → 19:00–20:00 e 20:00–20:30, e não questões às 06:00.
 
+### 6.32 Google Agenda (só na web)
+
+Desenho em `docs/superpowers/specs/2026-12-23-google-agenda-design.md`; prévia em `docs/design/previas/agenda/`. Regra pura em `core-engine` (`agenda.ts`). As chamadas ao Google saem da página, sem servidor.
+
+- É opcional, por concurso, e precisa de horários fixos (6.31) num planejamento Por dia. O quadro **Google Agenda**, em Configurações, liga, atualiza e desliga.
+- **A agenda é só do app:** ele cria **DelogoCon · PF** (a sigla do concurso) na conta com que a pessoa entrou. A permissão é `calendar.app.created`, que só alcança agendas criadas pelo app: os outros compromissos ficam fora do alcance. Nenhuma permissão mais larga é pedida.
+- **O que vira evento:** cada bloco com hora (teoria e questões do mesmo bloco, um evento só); a Arena e as revisões marcadas (de dia inteiro, sem lembrete), se incluídas. Bloco sem horário não vai, e o quadro diz quantos. Título "Português · Crase"; na descrição, as partes, os minutos e o endereço do app. Notas, erros e desempenho não vão.
+- **Período:** de hoje a 28 dias, sem passar do fim do cronograma. Dia passado não é tocado.
+- **Só de ida.** Antes de mudar algo, o app lê na agenda dele os eventos de hoje em diante com a sua marca, compara e só então cria, corrige e retira. Evento mudado ou apagado no Google volta ao lugar. Evento que a pessoa criou nessa agenda não é tocado.
+- **A chave de acesso** vale cerca de 1 hora e fica só na memória da página: não vai para o banco, a nuvem, o armazenamento do navegador nem mensagem de erro.
+- **A janela do Google só abre num clique.** Com a chave válida, as mudanças do cronograma seguem sozinhas 5 segundos depois. Sem ela, o Cronograma e Configurações avisam que a agenda está atrasada. O aviso também aparece com menos de 7 dias enviados pela frente, salvo no fim do cronograma.
+- **Um envio por vez.** Sair, trocar de concurso ou perder a vez para outro aparelho interrompe entre um pedido e outro e esquece a chave.
+- **Quando falha:** o que já foi está certo, e **Continuar** parte do que está no Google, sem repetir. Só o "devagar" do Google é repetido sozinho, até 5 vezes. Depois de uma falha, nada é enviado sem outra mudança ou um clique.
+- **Agenda excluída no Google:** o app oferece **Criar de novo** ou **Desligar**. O Google ainda responde por alguns minutos como se ela existisse; o app só percebe depois disso.
+- **Sem horários fixos** (ou no Ciclo) com a agenda ligada: o app avisa e oferece **Retirar da agenda** os eventos de hoje em diante.
+- **Desligar** pergunta: excluir a agenda do Google, com o passado, ou deixar como está. A permissão se retira na Conta Google.
+
+Nos exemplos, hoje é segunda, 04/01, com os horários de EX-131.
+
+- **EX-148** Bloco com teoria de 40 e questões de 20 às 06:00 → um evento, 06:00–07:00, com as duas partes na descrição.
+- **EX-149** A segunda inteira, com a Arena → cinco eventos; sem a Arena, quatro.
+- **EX-150** Revisão marcada para 06/01 → evento de dia inteiro nesse dia; com a opção desmarcada, nenhum.
+- **EX-151** Bloco sem horário → nenhum evento, e "1 bloco ficou sem horário e não foi enviado".
+- **EX-152** Cronograma até 30/04 → enviado de 04/01 a 31/01 (28 dias). Cronograma até 15/01 → até 15/01.
+- **EX-153** Atualizar duas vezes sem mudar nada → a segunda não cria, corrige nem retira nenhum evento.
+- **EX-154** Trocar os blocos das 06:00 e das 19:00 de lugar → dois eventos corrigidos, nenhum criado.
+- **EX-155** Refazer que tira 3 blocos e cria 2 → 3 retirados e 2 criados. Um evento da própria pessoa na mesma agenda não muda.
+- **EX-156** Atualizar na quarta → os eventos de segunda e terça não mudam.
+- **EX-157** Queda depois de 34 de 96 → a próxima atualização cria os 62 que faltam, sem repetir.
+- **EX-158** Bloco das 23:00 às 24:00 → termina às 00:00 do dia seguinte.
+- **EX-159** Mudança só depois do período enviado → sem aviso de desatualizada.
+- **EX-160** Enviado até 31/01 e hoje é 26/01 → "A agenda vai só até 31/1"; se o cronograma também acaba em 31/01, sem aviso.
+
 ## 7. Modelo de dados
 
 Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
@@ -1081,6 +1117,8 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
 
 **Horários fixos** (6.31): `settings.horarios` guarda `{ ativo, faixas }`, sete listas de `[começo, fim]` em minutos, de 0 = segunda a 6 = domingo. Salvar grava também a soma em `availability`, na mesma operação. Sem migração: a hora de cada bloco não é gravada. `settings.horarios_chegadas` guarda, só para o dia de hoje, o instante em que cada card foi posto no dia, para ele não começar antes disso.
+
+**Google Agenda** (6.32): `settings.agenda` guarda `{ calendario, opcoes, enviado }`: o identificador da agenda no Google (nulo = desligada), a cor, o lembrete e o que incluir, e o último envio (quando, até que dia e um resumo por dia). Sem migração. A chave de acesso não é gravada em lugar nenhum.
 
 **Na nuvem (Firestore, só a web).** O acesso, os dossiês e os registros de estudo de cada pessoa (6.28).
 
@@ -1252,6 +1290,12 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — no ar** | Site publicado no Firebase Hosting (11). Desenho: `docs/superpowers/specs/2026-12-22-web-publicar-design.md` | No ar desde 2026-12-22. Entrada com Google, bloqueio e remoção conferidos no endereço `.web.app` |
 | **Web — etapa 4** | Instalar o app (4.17) e congelar o do Windows na 0.11.0 (1). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-4-instalar-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-4-instalar.md` | Fumaça da web no Chrome e no Edge; conferido à mão no endereço publicado. **Implementada em 2026-12-22** e no ar desde o mesmo dia; falta conferir a instalação no Windows pelo endereço publicado |
 | **Web — etapa 5** | Celular e tablet (4.18). Desenho: `docs/superpowers/specs/2026-12-22-web-etapa-5-celular-design.md`; plano: `docs/superpowers/plans/2026-12-22-web-etapa-5-celular.md` | `fumaca:toque` no Chrome e no Edge; computador sem mudança; conferido à mão num Android e num iPhone ou iPad. **Implementada em 2026-12-22** e no ar desde o mesmo dia; provada no Android, falta iPhone ou iPad |
+| **Web — porcentagem no planejamento** (1ª das seis pedidas em 2026-12-22) | Tempo de cada matéria em %, sessões ou horas (1.3.0) | Na `main` em 2026-12-23 (PR 11) |
+| **Web — revisões marcadas** (2ª) | Revisões de 24h, 7, 21, 60 dias ou data livre (1.4.0) | Na `main` em 2026-12-23 (PR 12) |
+| **Web — cronômetros** (3ª) | Livre, Regressivo, Pomodoro, quatro mostradores e tela cheia (1.5.0) | Na `main` em 2026-12-23 (PR 13) |
+| **Web — horários fixos** (4ª) | Blocos com começo e fim nas faixas de cada dia (1.6.0). Desenho: `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md` | Na `main` em 2026-12-23 (PR 14) |
+| **Web — Google Agenda** (5ª) | Cronograma na agenda da pessoa (6.32, 1.7.0). Desenho: `docs/superpowers/specs/2026-12-23-google-agenda-design.md` | `EX-148…160` e as duas fumaças passando. Implementada no ramo `google-agenda` em 2026-12-26; falta a conferência com o Google de verdade |
+| **Web — comunidade** (6ª) | XP, personagem e Delegacia. Desenho: `docs/superpowers/specs/2026-12-23-comunidade-design.md` | Desenho aprovado e planos 6a e 6b escritos; código depois da 4ª e da 5ª |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

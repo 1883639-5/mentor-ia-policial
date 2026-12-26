@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
 import { acertarRelogio, afirmar, base, canal, comRelogio, concluirComeco, consoleErros, construirEmulador, DESVIO, encerrar, enderecoDoWorker, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
+import { abrirAgendaDeMentira } from './agenda-de-mentira.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte } from './apoio-fumaca.mjs'
@@ -34,6 +35,7 @@ definirPartes(
     telas: ['comeco'],
     bizu: ['comeco'],
     horarios: ['comeco'],
+    agenda: ['horarios'],
     computador: [],
     entrada: []
   },
@@ -48,6 +50,7 @@ await semear(PESSOAS_DE_TESTE)
 const WORKER = enderecoDoWorker()
 const atrasarWorker = comRelogio(DESVIO - 10 * 86_400_000)
 
+const google = await abrirAgendaDeMentira()
 const servidor = await servir()
 try {
   const navegador = await chromium.launch({ channel: canal })
@@ -846,6 +849,36 @@ try {
     await card.waitFor({ state: 'detached', timeout: 5_000 })
   })
 
+  parte('agenda')
+  await parada('celular: o quadro e as janelas do Google Agenda cabem em 375 px, com alvos de 44 px (6.32)', async () => {
+    const { page } = paginas[0]
+    const quadro = page.getByRole('region', { name: 'Google Agenda' })
+    const janela = page.getByRole('dialog')
+    await irPara(page, 'Configurações')
+    await quadro.getByRole('button', { name: 'Ligar ao Google Agenda' }).tap()
+    await janela.getByText('Uva').tap()
+    await medir(page, 'agenda-ligar celular')
+    await janela.getByRole('button', { name: 'Continuar com o Google' }).tap()
+    await quadro.getByText('Agenda em dia', { exact: true }).waitFor({ timeout: 30_000 })
+    await quadro.scrollIntoViewIfNeeded()
+    await medir(page, 'agenda-quadro celular')
+
+    await pf(page, 'agendaGravar', { enviado: null }) // como se o envio não tivesse terminado
+    await page.reload()
+    await esperarApp(page)
+    await irPara(page, 'Cronograma')
+    await page.getByRole('button', { name: 'Continuar', exact: true }).waitFor()
+    await medir(page, 'agenda-cronograma celular')
+
+    await irPara(page, 'Configurações')
+    await quadro.getByRole('button', { name: 'Desligar', exact: true }).tap()
+    await medir(page, 'agenda-desligar celular')
+    await janela.getByRole('button', { name: 'Excluir e desligar' }).tap()
+    await quadro.getByRole('button', { name: 'Ligar ao Google Agenda' }).waitFor({ timeout: 20_000 })
+    afirmar(google.estado().agendas.length === 0, 'a agenda continua no Google')
+  })
+
+  parte('horarios')
   await parada('celular: desligar os horários tira as horas', async () => {
     const { page, viewport } = paginas[0]
     const tempo = await pf(page, 'tempoLer')
@@ -1012,6 +1045,7 @@ try {
   await navegador.close()
 } finally {
   servidor.kill()
+  await google.fechar()
 }
 
 encerrar(capturas)
