@@ -88,6 +88,7 @@ describe('chamadas', () => {
       importarDossie: false,
       nuvem: true,
       agenda: true,
+      extras: true,
       conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
       administracao: false,
       prefixoLocal: 'uid-1/'
