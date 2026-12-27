@@ -126,3 +126,20 @@ export function marcadasAoAbrir(disciplinas: { id: string; extra: boolean }[], d
 export function comAOpcaoDoRegistro(opcoes: { id: string; nome: string }[], id: string | null | undefined, nome: string | null | undefined): { id: string; nome: string }[] {
   return id && !opcoes.some((o) => o.id === id) ? [...opcoes, { id, nome: nome ?? '' }] : opcoes
 }
+
+type MateriaDoCaderno = { id: string; nome: string; topicos: { id: string; titulo: string }[] }
+
+/** As matérias com erro anotado, na ordem do edital. A excluída não está nele: entra no fim, com os assuntos dos erros. */
+export function materiasComErro(edital: MateriaDoCaderno[], erros: { disciplinaId: string; disciplina: string; topicoId: string | null; topico: string | null }[]): MateriaDoCaderno[] {
+  const fora = new Map<string, MateriaDoCaderno>()
+  for (const e of erros) {
+    if (edital.some((d) => d.id === e.disciplinaId)) continue
+    const m = fora.get(e.disciplinaId) ?? { id: e.disciplinaId, nome: e.disciplina, topicos: [] }
+    if (e.topicoId && !m.topicos.some((t) => t.id === e.topicoId)) m.topicos.push({ id: e.topicoId, titulo: e.topico ?? '' })
+    fora.set(m.id, m)
+  }
+  return [...edital.filter((d) => erros.some((e) => e.disciplinaId === d.id)), ...fora.values()]
+}
+
+/** O assunto trazido do card, se ainda está na lista já carregada: excluído nesse meio-tempo, o registro seria recusado. */
+export const oAssuntoOuNenhum = (topicos: { id: string }[], id: string): string => (topicos.some((t) => t.id === id) ? id : '')

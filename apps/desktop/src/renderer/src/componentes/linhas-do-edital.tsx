@@ -87,10 +87,10 @@ export function useMudarIncidencia(ler: () => unknown): (t: TopicoEdital, n: Inc
   )
 }
 
-/** `campo`: entra no lugar do título (o de renomear). `acoes`: botões depois do Bizu. */
 // fora do componente: assim só rola quando o aviso aparece, não a cada desenho da linha
 const aVista = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
 
+/** `campo`: entra no lugar do título (o de renomear). `acoes`: botões depois do Bizu. */
 export function LinhaAssunto({ t, onIncidencia, campo, acoes, recusa }: { t: TopicoEdital; onIncidencia(t: TopicoEdital, n: Incidencia | null): void; campo?: ReactNode; acoes?: ReactNode; recusa?: string | null }) {
   const { abrirBizu } = useEstado()
   return (

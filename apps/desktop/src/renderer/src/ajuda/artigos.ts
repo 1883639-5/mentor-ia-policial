@@ -693,7 +693,7 @@ Em **Edital**, dentro de uma matéria extra, clique em **Adicionar assuntos** e 
 Uma matéria extra sem assuntos alterna estudo e Questões, do mesmo jeito que as outras sem assuntos.
 
 ## Excluir
-Só as extras podem ser excluídas. Antes de confirmar, a janela mostra o que sai. Se não há nenhum registro, a matéria some com os assuntos. Se você já estudou, errou ou criou cards dela, ela só sai do plano e das listas: o que foi feito continua com o nome no **Histórico** e nos **Painéis**, e também no caderno de erros e em **Bizus**, quando houver. Acrescentar a mesma matéria de novo a traz de volta. Não dá para excluir uma matéria com tempo do cronômetro ainda não gravado (correndo, pausado ou à espera da bateria), nem a única do planejamento em uso.`,
+Só as extras podem ser excluídas. Antes de confirmar, a janela mostra o que sai. Se não há nenhum registro, a matéria some com os assuntos. Se você já estudou, errou, criou cards ou escreveu um Bizu dela, ela só sai do plano e das listas: o que foi feito continua com o nome no **Histórico** e nos **Painéis**, e também no caderno de erros e em **Bizus**, quando houver. Acrescentar a mesma matéria de novo a traz de volta. Não dá para excluir uma matéria com tempo do cronômetro ainda não gravado (correndo, pausado ou à espera da bateria), nem a única do planejamento em uso.`,
     veja: ['cronograma-ou-ciclo', 'edital']
   },
   {

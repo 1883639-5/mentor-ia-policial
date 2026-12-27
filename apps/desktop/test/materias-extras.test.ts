@@ -2,7 +2,7 @@
 // o que o Edital, a janela de excluir, o assistente e o Histórico dizem delas.
 import type { Partes } from '@pf/core-engine'
 import { describe, expect, it } from 'vitest'
-import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasAoAbrir, materiaExcluida, rotuloDoBloco, tempoPorRegistrar, vizinhoDe } from '../src/renderer/src/componentes/extras/contas'
+import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasAoAbrir, materiaExcluida, materiasComErro, oAssuntoOuNenhum, rotuloDoBloco, tempoPorRegistrar, vizinhoDe } from '../src/renderer/src/componentes/extras/contas'
 import { acionar } from '@pf/core-engine'
 import { acionarVisto, novoBloco, pararParaRegistrar } from '../src/renderer/src/cronometro'
 import type { Cronometro } from '../src/renderer/src/estado'
@@ -215,6 +215,36 @@ describe('o que o assistente traz marcado ao abrir', () => {
   it('sem extra, é o de antes: o plano, ou a sugestão', () => {
     expect(marcadasAoAbrir(ds.slice(0, 2), ['por'], ['inf'])).toEqual(['por'])
     expect(marcadasAoAbrir(ds.slice(0, 2), null, ['inf'])).toEqual(['inf'])
+  })
+})
+
+describe('as matérias da janela de exportar o caderno', () => {
+  const edital = [
+    { id: 'por', nome: 'Português', topicos: [{ id: 'crase', titulo: 'Crase' }, { id: 'verbo', titulo: 'Verbo' }] },
+    { id: 'inf', nome: 'Informática', topicos: [] }
+  ]
+  const erro = (disciplinaId: string, disciplina: string, topicoId: string | null = null, topico: string | null = null) => ({ disciplinaId, disciplina, topicoId, topico })
+
+  it('só as que têm erro, na ordem do edital, com os assuntos delas', () => {
+    expect(materiasComErro(edital, [erro('inf', 'Informática'), erro('por', 'Português', 'verbo', 'Verbo')])).toEqual([edital[0], edital[1]])
+    expect(materiasComErro(edital, [erro('inf', 'Informática')])).toEqual([edital[1]])
+    expect(materiasComErro(edital, [])).toEqual([])
+  })
+
+  it('a excluída, que não está no edital, entra no fim com os assuntos dos erros, sem repetir', () => {
+    const erros = [erro('adm', 'Economia', 'mic', 'Micro'), erro('por', 'Português'), erro('adm', 'Economia'), erro('adm', 'Economia', 'mac', 'Macro'), erro('adm', 'Economia', 'mic', 'Micro')]
+    const adm = { id: 'adm', nome: 'Economia', topicos: [{ id: 'mic', titulo: 'Micro' }, { id: 'mac', titulo: 'Macro' }] }
+    expect(materiasComErro(edital, erros)).toEqual([edital[0], adm])
+    expect(materiasComErro(edital, erros.slice(0, 1))).toEqual([{ ...adm, topicos: [{ id: 'mic', titulo: 'Micro' }] }])
+  })
+})
+
+describe('o assunto que a bateria trouxe do card', () => {
+  it('fica quando ainda existe; excluído depois, sai', () => {
+    expect(oAssuntoOuNenhum([{ id: 'crase' }], 'crase')).toBe('crase')
+    expect(oAssuntoOuNenhum([{ id: 'verbo' }], 'crase')).toBe('')
+    expect(oAssuntoOuNenhum([], 'crase')).toBe('')
+    expect(oAssuntoOuNenhum([{ id: 'verbo' }], '')).toBe('')
   })
 })
 

@@ -7,6 +7,7 @@ import { pf } from '../api'
 import { useEstado } from '../estado'
 import { usePerfis } from '../perfil'
 import { recursos } from '../recursos'
+import { materiasComErro } from './extras/contas'
 import { Modal } from './modal'
 import { SalvarEm } from './salvar-em'
 import { Botao, campoBase } from './ui'
@@ -28,8 +29,8 @@ export function ExportarErros({ edital, inicial, onFechar }: { edital: Disciplin
       .catch((e: Error) => avisar('erro', e.message))
   }, [avisar])
 
-  // só o que tem erro anotado aparece, na ordem do edital
-  const materias = edital.filter((d) => erros?.some((e) => e.disciplinaId === d.id))
+  // só o que tem erro anotado aparece, na ordem do edital; a matéria excluída, no fim
+  const materias = materiasComErro(edital, erros ?? [])
   const materia = materias.find((d) => d.id === materiaEscolhida) ?? materias[0]
   const daMateria = erros?.filter((e) => e.disciplinaId === materia?.id) ?? []
   const assuntos = materia?.topicos.filter((t) => daMateria.some((e) => e.topicoId === t.id)) ?? []

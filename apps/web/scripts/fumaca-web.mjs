@@ -649,8 +649,8 @@ try {
   await parada('extras: excluir com registro tira a matéria das listas, e o Histórico e o caderno mostram o nome', async () => {
     const dpp = await achar(DPP)
     afirmar(dpp, 'Direito Processual Penal não está no banco')
-    await pf(page, 'bateriaRegistrar', { disciplinaId: dpp.id, certas: 2, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 20 * 60_000).toISOString() })
-    await pf(page, 'erroRegistrar', { disciplinaId: dpp.id, motivo: 'chute', enunciado: 'Questão de teste da fumaça', respostaCerta: 'C', anotacao: null })
+    const lancada = await pf(page, 'bateriaRegistrar', { disciplinaId: dpp.id, certas: 2, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 20 * 60_000).toISOString() })
+    const anotacao = await pf(page, 'erroRegistrar', { disciplinaId: dpp.id, motivo: 'chute', enunciado: 'Questão de teste da fumaça', respostaCerta: 'C', anotacao: null })
     await menu(page, 'Edital')
     await abrirMateria(DPP)
     await page.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
@@ -660,19 +660,21 @@ try {
     afirmar((await dialogo.getByText(/no Histórico, nos Painéis e no caderno de erros\./).count()) === 1, 'a janela não diz que o estudo e o erro ficam no Histórico, nos Painéis e no caderno de erros')
     await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
     await dialogo.waitFor({ state: 'detached', timeout: 20_000 })
-    // a lista do Edital chega depois de a janela fechar: espera o botão sumir, e confere no banco
+    // a lista do Edital chega depois de a janela fechar: espera o botão sumir, e confere na lista que o app lê (sem as excluídas)
     await page.getByRole('button', { name: new RegExp(`^${DPP}`) }).first().waitFor({ state: 'detached', timeout: 20_000 })
-    afirmar(!(await achar(DPP)), 'a matéria excluída com registro ainda está no banco, fora da lista')
+    afirmar(!(await achar(DPP)), 'a matéria excluída com registro ainda está na lista de matérias do app')
     await page.keyboard.press('Control+7')
     await page.getByRole('button', { name: new RegExp(`^Editar bateria de ${DPP} às`) }).first().click()
     const bateria = page.getByRole('dialog', { name: 'Editar bateria' })
     // o id gravado tem de ser o escolhido: um id fora da lista mostraria a primeira opção
     const escolhida = await bateria.locator('select').first().inputValue()
     afirmar(escolhida === dpp.id, `ao editar no Histórico, a matéria virou o id "${escolhida}"`)
-    // salva uma vez, e confere depois que a linha continua com o nome da matéria
+    // salva uma vez, e confere que a linha continua com o nome da matéria e que o registro ficou com o id dela
     await bateria.getByRole('button', { name: 'Salvar alterações' }).click()
     await bateria.waitFor({ state: 'detached', timeout: 20_000 })
     await page.getByRole('button', { name: new RegExp(`^Editar bateria de ${DPP} às`) }).first().waitFor({ timeout: 20_000 })
+    const gravada = (await registros(page)).find((i) => i.id === lancada.id)
+    afirmar(gravada?.disciplinaId === dpp.id, `salva no Histórico, a bateria ficou com a matéria "${gravada?.disciplinaId}"`)
     await page.keyboard.press('Control+E')
     await page.locator(`[aria-label="Erro de ${DPP}"]`).getByRole('button', { name: 'Editar erro' }).click()
     const erro = page.getByRole('dialog', { name: 'Editar erro' })
@@ -681,6 +683,8 @@ try {
     await erro.getByRole('button', { name: 'Salvar alterações' }).click()
     await erro.waitFor({ state: 'detached', timeout: 20_000 })
     await page.locator(`[aria-label="Erro de ${DPP}"]`).waitFor({ timeout: 20_000 })
+    const anotado = (await pf(page, 'errosListar', {})).itens.find((e) => e.id === anotacao.id)
+    afirmar(anotado?.disciplinaId === dpp.id, `salvo no caderno, o erro ficou com a matéria "${anotado?.disciplinaId}"`)
   })
 
   await parada('extras: o assistente abre com as extras marcadas no Ciclo, e o Ciclo cria', async () => {
