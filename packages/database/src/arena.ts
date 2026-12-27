@@ -160,8 +160,9 @@ export type ResumoArena = {
   porDisciplina: { disciplinaId: string; disciplina: string; ativos: number; devidos: number }[]
 }
 
+/** Os que podem entrar na fila: os de uma extra excluída ficam guardados, fora dela. */
 function cardsAtivos(b: Banco) {
-  return (b.raw.prepare("select c.id, c.due_at as dueAt, c.novo, c.created_at as criadoEm, c.discipline_id as d from arena_cards c where c.status = 'ativo'").all() as {
+  return (b.raw.prepare("select c.id, c.due_at as dueAt, c.novo, c.created_at as criadoEm, c.discipline_id as d from arena_cards c join disciplines d on d.id = c.discipline_id where c.status = 'ativo' and d.excluida = 0").all() as {
     id: string
     dueAt: string
     novo: number
@@ -202,7 +203,7 @@ export async function resumoArena(b: Banco, agora: string): Promise<ResumoArena>
     acertosHoje: doDia.ok,
     minutosHoje: Math.round(doDia.ms / 60_000),
     metaMin: p.arenaMinDia,
-    ativos: status.ativo ?? 0,
+    ativos: ativos.length,
     rascunhos: status.rascunho ?? 0,
     suspensos: status.suspenso ?? 0,
     porDisciplina: discs

@@ -256,8 +256,15 @@ export async function excluirSessao(b: Banco, id: string, agora: string): Promis
   if (card) await depoisDoEstorno(b, card, agora)
 }
 
+/** A do último registro, entre as que ainda estão na lista. */
 export async function ultimaDisciplina(b: Banco): Promise<string | null> {
-  const r = await b.orm.select({ id: studySessions.disciplineId }).from(studySessions).where(sql`${studySessions.source} <> 'simulado'`).orderBy(desc(studySessions.createdAt)).limit(1)
+  const r = await b.orm
+    .select({ id: studySessions.disciplineId })
+    .from(studySessions)
+    .innerJoin(disciplines, eq(disciplines.id, studySessions.disciplineId))
+    .where(sql`${studySessions.source} <> 'simulado' and ${disciplines.excluida} = 0`)
+    .orderBy(desc(studySessions.createdAt))
+    .limit(1)
   return r[0]?.id ?? null
 }
 
@@ -339,6 +346,7 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
   const linhas: LinhaPlacar[] = e.linhas.map((l) => {
     const d = discs.get(l.disciplinaId)
     if (!d) throw new Error(`Disciplina desconhecida: ${l.disciplinaId}`)
+    if (d.extra) throw new Error('Matéria extra não entra no simulado.')
     return { disciplinaId: l.disciplinaId, bloco: d.bloco, certas: l.certas, erradas: l.erradas, brancos: l.brancos }
   })
   const cfg = await lerConfig(b)

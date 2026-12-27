@@ -32,7 +32,7 @@ import { cronogramaEm } from './cronograma'
 import { encaixarNoDia } from './horarios'
 import { disciplinasComPeso, parametrosDe, tempoLivreDoMentor } from './motor'
 import { lerConfig, lerDisponibilidade, salvarConfig } from './repositorios'
-import { desafios, metaItems } from './schema'
+import { desafios, metaItems, TOPICOS_DAS_EXTRAS } from './schema'
 
 // ---------- conquistas ----------
 
@@ -60,7 +60,7 @@ export function medidasDoBanco(raw: SqliteBruto): Medidas {
     minutosPorDia: Object.fromEntries((raw.prepare('select dia_estudo as d, sum(duration_min) as m from study_sessions group by dia_estudo').all() as { d: string; m: number }[]).map((r) => [r.d, r.m])),
     questoes: um('select coalesce(sum(correct + wrong + blank), 0) as n from study_sessions where correct is not null'),
     pontaria: baterias.filter((s) => s.c + s.e + s.bl >= nMin && (desempenho({ certas: s.c, erradas: s.e, brancos: s.bl }, s.f) ?? 0) >= regua[s.f]).length,
-    edital: um("select count(distinct topic_id) as n from meta_items where status = 'concluido' and parcial = 0 and kind = 'activity' and activity_type in ('teoria','mapeamento','lei_seca')"),
+    edital: um(`select count(distinct topic_id) as n from meta_items where status = 'concluido' and parcial = 0 and kind = 'activity' and activity_type in ('teoria','mapeamento','lei_seca') and topic_id not in (${TOPICOS_DAS_EXTRAS})`),
     reforcos: um("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'concluido' and completed_at <= expires_at"),
     arena: um('select count(*) as n from arena_reviews'),
     simulados: um('select count(*) as n from simulados')
@@ -136,7 +136,8 @@ function medir(b: Banco, d: Desafio, desde: string, ate: string): { feito: numbe
   }
   if (d.tipo === 'reforcos') return { feito: contar("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'concluido' and completed_at >= ? and completed_at <= expires_at", desde), acerto: null }
   if (d.tipo === 'arena') return { feito: contar('select count(*) as n from arena_reviews where reviewed_at >= ? and dia_estudo < ?', desde, limite), acerto: null }
-  const estudo = "status = 'concluido' and parcial = 0 and kind = 'activity' and activity_type in ('teoria','mapeamento','lei_seca') and topic_id is not null"
+  // tópicos novos: só os do edital
+  const estudo = `status = 'concluido' and parcial = 0 and kind = 'activity' and activity_type in ('teoria','mapeamento','lei_seca') and topic_id is not null and topic_id not in (${TOPICOS_DAS_EXTRAS})`
   return { feito: contar(`select count(distinct topic_id) as n from meta_items where ${estudo} and completed_at >= ? and topic_id not in (select topic_id from meta_items where ${estudo} and completed_at < ?)`, desde, desde), acerto: null }
 }
 
@@ -176,7 +177,7 @@ async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesaf
 
   const dias = b.raw.prepare("select dia_estudo as dia, min(started_at) as primeiro, sum(duration_min) as min from study_sessions where dia_estudo >= ? and source <> 'arena' group by dia_estudo").all(de14) as { dia: string; primeiro: string; min: number }[]
   const reforcosAbertos = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
-  const topicosNovos = (b.raw.prepare("select count(*) as n from topics where id not in (select topic_id from meta_items where status = 'concluido' and topic_id is not null)").get() as { n: number }).n
+  const topicosNovos = (b.raw.prepare(`select count(*) as n from topics where id not in (select topic_id from meta_items where status = 'concluido' and topic_id is not null) and id not in (${TOPICOS_DAS_EXTRAS})`).get() as { n: number }).n
 
   return {
     nivel: cfg.nivelMentor,

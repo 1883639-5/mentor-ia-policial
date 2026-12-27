@@ -19,6 +19,9 @@ export const blocks = sqliteTable('blocks', {
 /** Matérias extras: o bloco reservado, com 0 itens. É a única marca de que uma matéria é extra. */
 export const BLOCO_EXTRAS = 'extras'
 
+/** Os assuntos das extras, em SQL. Só pelo bloco: vale também num banco sem a migração que criou `excluida`. */
+export const TOPICOS_DAS_EXTRAS = `select id from topics where discipline_id in (select id from disciplines where block_id = '${BLOCO_EXTRAS}')`
+
 export const disciplines = sqliteTable(
   'disciplines',
   {

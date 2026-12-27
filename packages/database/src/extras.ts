@@ -247,6 +247,8 @@ export async function excluirExtra(b: Banco, id: string, agora: string): Promise
     const e = await lerExclusaoExtra(b, id)
     if (e.unica) throw new Error('É a única matéria do planejamento em uso. Crie outro planejamento antes de excluir.')
     await tirarDoPlano(b, id)
+    // o desafio dela que ainda não foi aceito é retirado, como um recusado
+    b.raw.prepare("update desafios set status = 'recusado', encerrado_em = ? where status = 'oferta' and json_extract(dados_json, '$.disciplinaId') = ?").run(agora, id)
     if (e.apaga) apagar(b, id)
     else esconder(b, id, agora)
     return e.blocos

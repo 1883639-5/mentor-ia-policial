@@ -1,7 +1,7 @@
 // SPEC 4.10 — Histórico de estudos: listagem com filtros e edição de baterias e tempos.
 import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, resumirHistorico, validarCausas, type Causa, type Formato, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { disciplinasComPeso, fecharReforcos, parametrosDe, reforcoDaBateria, retirarPedidos, type ReforcoCriado } from './motor'
+import { disciplinasComPeso, fecharReforcos, parametrosDe, pesoNoReforco, reforcoDaBateria, retirarPedidos, type ReforcoCriado } from './motor'
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
 import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { desfazerMudancaDaSessao, validarDuracao, type Gabarito } from './repositorios'
@@ -300,10 +300,11 @@ export async function preverEdicao(b: Banco, id: string, alt: AlteracaoSessao): 
   const antes = calcularBateria({ certas: s.c, erradas: s.e!, brancos: s.bl! }, undefined, s.f)
   const depois = calcularBateria({ certas, erradas, brancos }, undefined, formato)
   const disciplinaId = alt.disciplinaId ?? s.d
-  const w = (await disciplinasComPeso(b)).find((d) => d.id === disciplinaId)?.w ?? 0
+  const ds = await disciplinasComPeso(b)
   const p = await parametrosDe(b)
   const pendente = b.raw.prepare("select reinforcement_level as n from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id) as { n: NivelReforco } | undefined
-  const novo = avaliarReforco({ N: depois.N, AL: depois.AL, w, formato }, p)
+  // como em reforcoDaBateria: matéria excluída não ganha reforço
+  const novo = ds.some((d) => d.id === disciplinaId) ? avaliarReforco({ N: depois.N, AL: depois.AL, w: pesoNoReforco(ds, disciplinaId), formato }, p) : null
   const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
   return {
     antes: { questoes: antes.N, formato: s.f, al: antes.N ? antes.AL : null, reforco: pendente?.n ?? null, falsoDominio: geradoFD },
