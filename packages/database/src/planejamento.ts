@@ -345,7 +345,7 @@ async function gerarVolta(b: Banco, agora: string, feito: Record<string, number>
 }
 
 /** Fechou todas as sessões da volta: começa a seguinte (6.17). Sem nenhuma sessão ainda, só gera a atual. */
-async function avancarSeFechada(b: Banco, agora: string): Promise<boolean> {
+export async function avancarSeFechada(b: Banco, agora: string): Promise<boolean> {
   const plano = await planejamentoAtivo(b)
   if (!plano || plano.modo !== 'ciclo') return false
   const pend = (b.raw.prepare("select count(*) as n from meta_items where volta is not null and status = 'pendente'").get() as { n: number }).n

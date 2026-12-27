@@ -16,6 +16,9 @@ export const blocks = sqliteTable('blocks', {
   minimoLiquido: integer('minimo_liquido')
 })
 
+/** Matérias extras: o bloco reservado, com 0 itens. É a única marca de que uma matéria é extra. */
+export const BLOCO_EXTRAS = 'extras'
+
 export const disciplines = sqliteTable(
   'disciplines',
   {
@@ -27,7 +30,9 @@ export const disciplines = sqliteTable(
     nivelDeclarado: integer('nivel_declarado'),
     nivelEfetivo: integer('nivel_efetivo'),
     /** nome da pasta da disciplina nos materiais e nos flashcards (SPEC 6.9) */
-    pasta: text('pasta')
+    pasta: text('pasta'),
+    /** extra que a pessoa excluiu, mas tem registro: fica só para o histórico, fora das listas e do plano */
+    excluida: integer('excluida', { mode: 'boolean' }).notNull().default(false)
   },
   (t) => [
     check('nivel_declarado_1_4', sql`${t.nivelDeclarado} is null or ${t.nivelDeclarado} between 1 and 4`),
@@ -445,6 +450,8 @@ export const planejamentos = sqliteTable('planejamentos', {
   blocoMin: integer('bloco_min'),
   /** SPEC 6.20: máximo de matérias diferentes por dia; null = sem limite */
   maxMateriasDia: integer('max_materias_dia'),
+  /** Matérias extras: % do tempo que vai para elas; null = 20 */
+  fatiaExtras: integer('fatia_extras'),
   inicio: text('inicio').notNull(),
   ativo: integer('ativo', { mode: 'boolean' }).notNull().default(true),
   criadoEm: text('criado_em').notNull()

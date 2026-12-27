@@ -160,14 +160,19 @@ async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesaf
     b.raw
       .prepare('select discipline_id as d, sum(correct) as c, sum(wrong) as e, sum(blank) as bl from study_sessions where correct is not null and formato = ? and dia_estudo >= ? group by discipline_id')
       .all(formato, de28) as { d: string; c: number; e: number; bl: number }[]
-  ).map((s) => ({ id: s.d, nome: ds.get(s.d)!.nome, w: ds.get(s.d)!.w, N: s.c + s.e + s.bl, AL: desempenho({ certas: s.c, erradas: s.e, brancos: s.bl }, formato) ?? 0, regua: reguaDoFormato(formato, p), formato }))
+  )
+    // a extra excluída continua com baterias, mas não vira desafio
+    .filter((s) => ds.has(s.d))
+    .map((s) => ({ id: s.d, nome: ds.get(s.d)!.nome, w: ds.get(s.d)!.w, N: s.c + s.e + s.bl, AL: desempenho({ certas: s.c, erradas: s.e, brancos: s.bl }, formato) ?? 0, regua: reguaDoFormato(formato, p), formato }))
 
   const descuidos = (
     b.raw
       .prepare(`select s.discipline_id as d, sum(case when e.cause in ('interpretacao','falta_atencao') then e.count else 0 end) as erros, sum(e.count) as total
         from session_error_causes e join study_sessions s on s.id = e.session_id where s.dia_estudo >= ? group by s.discipline_id`)
       .all(de28) as { d: string; erros: number; total: number }[]
-  ).map((x) => ({ id: x.d, nome: ds.get(x.d)!.nome, erros: x.erros, total: x.total, formato }))
+  )
+    .filter((x) => ds.has(x.d))
+    .map((x) => ({ id: x.d, nome: ds.get(x.d)!.nome, erros: x.erros, total: x.total, formato }))
 
   const dias = b.raw.prepare("select dia_estudo as dia, min(started_at) as primeiro, sum(duration_min) as min from study_sessions where dia_estudo >= ? and source <> 'arena' group by dia_estudo").all(de14) as { dia: string; primeiro: string; min: number }[]
   const reforcosAbertos = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n

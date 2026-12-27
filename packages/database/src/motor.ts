@@ -82,10 +82,15 @@ export async function tempoLivreDoMentor(b: Banco, data: string): Promise<number
   return Math.max(0, Math.round((MENTORES[(await lerConfig(b)).nivelMentor].extraMin * datasEntre(t.inicio, t.fim).length) / 7) - usado)
 }
 
-/** w(d) = itens estimados / itens da prova; ℓ = nível efetivo (ou declarado; 3 se nenhum). */
-export async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: string; w: number; nivel: number }[]> {
+/**
+ * w(d) = itens estimados / itens da prova; ℓ = nível efetivo (ou declarado; 3 se nenhum). A extra não tem itens na prova:
+ * usa o menor peso do edital, para nunca passar na frente dele com o mesmo nível.
+ */
+export async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: string; w: number; nivel: number; extra: boolean }[]> {
   const cfg = await lerConfig(b)
-  return (await listarDisciplinas(b)).map((d) => ({ id: d.id, nome: d.nome, w: d.itensEstimados / cfg.itensProva, nivel: d.nivelEfetivo ?? d.nivelDeclarado ?? 3 }))
+  const ds = await listarDisciplinas(b)
+  const menor = Math.min(...ds.filter((d) => !d.extra).map((d) => d.itensEstimados))
+  return ds.map((d) => ({ id: d.id, nome: d.nome, w: (d.extra ? menor : d.itensEstimados) / cfg.itensProva, nivel: d.nivelEfetivo ?? d.nivelDeclarado ?? 3, extra: d.extra }))
 }
 
 
