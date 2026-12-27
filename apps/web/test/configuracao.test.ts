@@ -26,6 +26,12 @@ describe('lerConfiguracao', () => {
     expect(() => lerConfiguracao({ ...env, [nome]: '  ' })).toThrow(mensagem)
   })
 
+  it('a chave do reCAPTCHA é opcional', () => {
+    expect(lerConfiguracao(env)).not.toHaveProperty('recaptcha')
+    expect(lerConfiguracao({ ...env, VITE_RECAPTCHA_ENTERPRISE: '  ' })).not.toHaveProperty('recaptcha')
+    expect(lerConfiguracao({ ...env, VITE_RECAPTCHA_ENTERPRISE: ' chave_inventada-1 ' }).recaptcha).toBe('chave_inventada-1')
+  })
+
   // o domínio entra na política de conteúdo: nada nele pode abrir outra diretiva
   it.each(['https://projeto.firebaseapp.com', 'projeto.firebaseapp.com/', 'a.com b.com', "a.com;script-src *", 'a.com"'])('recusa o domínio %s', (dominio) => {
     expect(() => lerConfiguracao({ ...env, VITE_FIREBASE_AUTH_DOMAIN: dominio })).toThrow('VITE_FIREBASE_AUTH_DOMAIN')
@@ -56,6 +62,18 @@ describe('politica', () => {
       'connect-src': "'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com"
     })
     expect(politica(p)).not.toContain('127.0.0.1')
+  })
+
+  it('com a chave do reCAPTCHA, abre também o que a leitura do edital usa', () => {
+    const p = { emulador: false, authDomain: 'projeto-inventado.firebaseapp.com' }
+    const hoje = diretivas(p)
+    expect(diretivas({ ...p, leitura: true })).toEqual({
+      ...hoje,
+      'script-src': hoje['script-src'] + ' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/',
+      'frame-src': hoje['frame-src'] + ' https://www.google.com/recaptcha/',
+      'connect-src': hoje['connect-src'] + ' https://firebasevertexai.googleapis.com https://content-firebaseappcheck.googleapis.com'
+    })
+    expect(politica({ emulador: true, authDomain: 'x.y', leitura: true })).toBe(politica({ emulador: true, authDomain: 'x.y' }))
   })
 
   it('no emulador, só fala com este computador', () => {

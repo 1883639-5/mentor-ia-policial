@@ -150,6 +150,14 @@ describe('o que sobrou', () => {
     expect(materias(e).map((x) => x.assuntos.map((y) => [y.titulo, y.situacao]))).toEqual([[['Redação oficial', 'confere']], [['Redação oficial', 'confere']]])
     expect([sobras(e, 0), sobras(e, 1)]).toEqual([[], []])
   })
+  it('o título do bloco seguinte não é sobra da matéria anterior', () => {
+    const blocos = [
+      { nome: 'Conhecimentos Básicos', questoes: null, materias: [m('Português', [a('Crase')])] },
+      { nome: 'Conhecimentos Específicos', questoes: null, materias: [m('Criminalística', [a('Balística')])] }
+    ]
+    const e = conferir(leitura([], { blocos }), ['PORTUGUÊS: 1 Crase.\nCONHECIMENTOS ESPECÍFICOS\nCRIMINALÍSTICA: 1 Balística.'])
+    expect([sobras(e, 0), sobras(e, 1)]).toEqual([[], []])
+  })
   it('a mesma matéria em dois blocos: cada uma com o seu trecho', () => {
     const l = leitura([])
     l.blocos = [

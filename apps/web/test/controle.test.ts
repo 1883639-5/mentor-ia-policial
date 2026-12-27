@@ -110,6 +110,7 @@ beforeEach(() => {
       if (login === 'sai') servidor[uid] = resposta(null)
     },
     limparPartes: async () => passo('limparPartes'),
+    leitura: null,
     apagarLogin: async () => {
       passo('apagarLogin')
       avisarMudanca(null)

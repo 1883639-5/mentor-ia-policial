@@ -2,8 +2,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
-/** As três primeiras são do emulador; a última é a política de conteúdo que ficou por preencher. */
-const MARCAS = ['demo-delogocon', '127.0.0.1:9099', 'Entrar como', '%POLITICA%']
+/** As quatro primeiras são do emulador; a última é a política de conteúdo que ficou por preencher. */
+const MARCAS = ['demo-delogocon', '127.0.0.1:9099', 'Entrar como', 'ESTADO INVENTADO', '%POLITICA%']
 const INCIDENCIA = /incidenciaFonte["']?:\s*["'`]/
 
 /** Sem manifesto e ícones, o navegador deixa de oferecer a instalação (SPEC 4.17). */

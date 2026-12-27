@@ -430,6 +430,7 @@ export function conferirLeitura(
   }
 
   const blocos = l.blocos.filter((b) => b.materias.length > 0 || b.questoes !== null || b.nome.trim() !== '')
+  const nomesDosBlocos = new Set(blocos.map((b) => chave(b.nome)))
   const materias = blocos.flatMap((b) => b.materias.map((m) => ({ nome: espacos(m.nome), itens: arrumarItens(m.nome, m.assuntos) })))
   const conferidas = q.digitalizado ? null : conferirMaterias(t, materias)
   // o que pode vir logo depois de um assunto inteiro numa lista sem ponto nem número
@@ -483,7 +484,8 @@ export function conferirLeitura(
           questoes: numero(m.questoes),
           situacao: q.digitalizado || assuntos.length === 0 ? 'conferir' : 'confere',
           assuntos,
-          sobras: conferida?.sobras ?? []
+          // o título do bloco seguinte fica entre duas matérias, e já está no edital
+          sobras: conferida?.sobras.filter((s) => !nomesDosBlocos.has(chave(s.texto))) ?? []
         }
       })
     })),

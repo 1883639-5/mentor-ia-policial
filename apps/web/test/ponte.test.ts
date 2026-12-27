@@ -20,7 +20,7 @@ const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com',
 const nova = (administrador = false) =>
   criarPonte(
     { postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never,
-    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, recarregar }
+    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, leitura: null, recarregar }
   )
 
 beforeEach(() => {
@@ -89,6 +89,7 @@ describe('chamadas', () => {
       nuvem: true,
       agenda: true,
       extras: true,
+      outroConcurso: false,
       conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
       administracao: false,
       prefixoLocal: 'uid-1/'

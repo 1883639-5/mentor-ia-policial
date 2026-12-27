@@ -16,12 +16,12 @@ export default defineConfig(({ mode, isPreview }) => {
   const emulador = mode === 'emulador'
   // os testes e o `vite preview` não montam página: não há chave para ler
   const semPagina = mode === 'test' || isPreview === true
-  const configuracao = emulador || semPagina ? CONFIGURACAO_DO_EMULADOR : lerConfiguracao(loadEnv(mode, pasta, 'VITE_FIREBASE_'))
+  const configuracao = emulador || semPagina ? CONFIGURACAO_DO_EMULADOR : lerConfiguracao(loadEnv(mode, pasta, ['VITE_FIREBASE_', 'VITE_RECAPTCHA_']))
   return {
     // no emulador, nem o import.meta.env vê o .env.local
     envDir: emulador ? false : pasta,
     define: { CONFIGURACAO_DO_FIREBASE: JSON.stringify(configuracao) },
-    plugins: [react(), tailwindcss(), politicaDeConteudo({ emulador, authDomain: configuracao.authDomain })],
+    plugins: [react(), tailwindcss(), politicaDeConteudo({ emulador, authDomain: configuracao.authDomain, leitura: configuracao.recaptcha !== undefined })],
     // o pacote acha o .wasm ao lado do próprio arquivo; pré-empacotado, ele perde esse caminho
     optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
     worker: { format: 'es' },

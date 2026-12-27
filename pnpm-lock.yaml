@@ -314,6 +314,9 @@ importers:
       firebase:
         specifier: 13.5.1
         version: 13.5.1(@types/react@19.3.3)(react@19.3.1)(supports-color@7.2.0)
+      unpdf:
+        specifier: 3.1.0
+        version: 3.1.0
     devDependencies:
       '@firebase/rules-unit-testing':
         specifier: 6.0.0

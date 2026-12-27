@@ -83,7 +83,7 @@ it('as vagas são cinco, e só elas', () => {
 describe('os quatro concursos do app', () => {
   it('EX-200', async () => {
     let s = await abrir()
-    for (const id of [...DO_APP.slice(1), DO_APP[0]!]) await trocar(s, id)
+    for (const id of [...DO_APP.slice(1), DO_APP[0]!]) await trocar(s, id) // abre nove bancos: precisa de mais que os 5 s de costume
     await horas(s, 'portugues', 30)
     s = await reabrir(s)
     const antes = await perfis(s)
@@ -107,7 +107,7 @@ describe('os quatro concursos do app', () => {
     expect(copiaDe(['pf-agente/nuvem'])).toEqual(bytes.slice(-1))
     expect(conteudo('pf-agente')).toEqual(pf)
     expect(ler('perfis')).toEqual(registro)
-  })
+  }, 20_000)
 })
 
 describe('criar', () => {
