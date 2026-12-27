@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aguardando aprovação do usuário**. Os itens com ◆ são propostas deste desenho, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. Faltam o teste de leitura (seção 10), a prévia das telas, o plano e a decisão sobre menores de 18 anos (seção 9). Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
@@ -22,7 +22,7 @@ Hoje o app só serve a quem presta um dos quatro concursos embutidos. A pessoa v
 
 - **Do usuário, em 2026-12-27:** a IA é o **Gemini dentro do app**, pelo Firebase. Isso muda a ordem combinada em 2026-12-26, que tinha antes uma entrega com a IA fora do app.
 - **Do projeto, já valia:** plano grátis do Firebase, sem cartão; nada de tópico inventado; nenhuma chave no repositório, que é público.
-- **Lidas pelo usuário antes da escolha, sem objeção:** até 5 concursos da pessoa por conta; "não informado" para o que o edital não diz; divisão por igual para montar o plano; testar a leitura nos quatro editais antes das telas. Ficam marcadas com ◆ até a aprovação deste documento.
+- **Lidas pelo usuário antes da escolha, sem objeção:** até 5 concursos da pessoa por conta; "não informado" para o que o edital não diz; divisão por igual para montar o plano; testar a leitura nos quatro editais antes das telas. Aprovadas com este documento.
 
 ## 3. Caminhos considerados
 
