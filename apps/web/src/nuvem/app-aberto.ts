@@ -13,7 +13,7 @@ export type TelaDoApp =
   | { tela: 'app'; aviso?: string }
   | { tela: 'outra-aba'; naoSalvos: string[]; usar(): Promise<void> }
   /** `salvoEm`: a cópia que a nuvem tem deste concurso; `faltaEnviar`: há mudança daqui que se perde ao trazê-la */
-  | { tela: 'estragado'; perfil: string; salvoEm: string | null; faltaEnviar: boolean }
+  | { tela: 'estragado'; perfil: string; /** do concurso da pessoa */ nome?: string; salvoEm: string | null; faltaEnviar: boolean }
   | { tela: 'erro'; mensagem: string }
   | { tela: 'nuvem'; t: TelaDaNuvem; naoSalvos: string[]; acoes: AcoesDaNuvem }
 
@@ -91,6 +91,8 @@ export function criarAppAberto({
   let bancoAberto = false
   let naTela = false
   let concurso = ''
+  /** dos concursos da pessoa, que a página não conhece */
+  let nomes: Record<string, string> = {}
   /** muda a cada passagem (abrir, ceder, reabrir, fechar): só a última chega até a tela */
   let passagem = 0
   let semRegistros = false
@@ -148,8 +150,16 @@ export function criarAppAberto({
       if ((await gravarPendencias()).length) throw new Error('Não consegui salvar o que você estava escrevendo no Bizu. Nada foi trocado.')
       await sincronizador.voltarCopia(concurso)
       duvidarDaAgenda(concurso)
-      avisoPendente = `${nomeDoConcurso(concurso)} voltou à cópia guardada.`
+      avisoPendente = `${nomeDoConcurso(concurso, nomes)} voltou à cópia guardada.`
       void reabrir()
+    },
+    async antesDeCriar() {
+      if ((await sincronizador.conferir()) === 'reabrir') {
+        void reabrir()
+        throw new Error('Os seus registros mudaram em outro aparelho. O app vai abrir de novo, e o edital continua guardado.')
+      }
+      const daqui = await ponte.estados()
+      return sincronizador.naNuvem().filter((c) => !Object.hasOwn(daqui, c))
     }
   })
   const sincronizador = criarSincronizador({
@@ -249,13 +259,14 @@ export function criarAppAberto({
         bancoAberto = false
         const locais = await ponte.estados()
         if (!vale(n)) return
-        const { perfil } = inicial
-        return mostrar({ tela: 'estragado', perfil, salvoEm: sincronizador.salvoNaNuvem(perfil), faltaEnviar: locais[perfil]?.sujo ?? false })
+        const { perfil, nome } = inicial
+        return mostrar({ tela: 'estragado', perfil, ...(nome !== undefined && { nome }), salvoEm: sincronizador.salvoNaNuvem(perfil), faltaEnviar: locais[perfil]?.sujo ?? false })
       }
       const perfis = await ponte.api.perfisLer()
       if (!vale(n)) return
       if (!perfis.ok) throw new Error(perfis.erro)
       concurso = perfis.valor.ativo
+      nomes = Object.fromEntries(perfis.valor.disponiveis.filter((p) => p.daPessoa).map((p) => [p.id, p.cargo]))
       sincronizador.comecar(concurso)
       // sem internet não há o que esperar: vale o dossiê guardado
       if (servidor) await esperarNoMaximo(sincronizarDossie(ponte), ESPERA_DO_DOSSIE_MS)

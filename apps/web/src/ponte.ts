@@ -26,6 +26,8 @@ export type NuvemDaPagina = {
   enviar(): Promise<void>
   /** Rejeita sem trocar nada. */
   voltarCopia(): Promise<void>
+  /** Confere a nuvem e devolve os concursos que estão nela e não aqui. Rejeita se ela mudou: o app abre de novo antes. */
+  antesDeCriar(): Promise<string[]>
 }
 /** `sair`: false quando falta enviar e nada mudou. */
 export type OpcoesDaPonte = { conta: ContaAberta; sair(mesmoAssim: boolean): Promise<boolean>; nuvem: NuvemDaPagina; instalacao: Instalacao; agenda: Pick<OpcoesDaAgenda, 'pedirChave' | 'google' | 'endereco'>; recarregar?(): void }

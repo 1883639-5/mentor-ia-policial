@@ -45,7 +45,7 @@ import type { Armazem } from './armazem'
 import { gravar } from './estado'
 import { criarNuvemLocal, type NuvemLocal } from './nuvem-local'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, nomeGuardado, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
-import { ehVaga } from './vagas'
+import { ehVaga, VAGAS } from './vagas'
 
 /** `nome`: do concurso da pessoa, que a página não conhece */
 export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string; nome?: string }
@@ -150,7 +150,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
   }
 
   const bancos = { conta, armazem, motor: sqlite, editais: EDITAIS, perfis: PERFIS, agora }
-  const nuvem = criarNuvemLocal({ conta, armazem, motor: sqlite, concursos: Object.keys(EDITAIS), agora, emFila, aberto: () => aberto !== null })
+  const nuvem = criarNuvemLocal({ conta, armazem, motor: sqlite, concursos: [...Object.keys(EDITAIS), ...VAGAS], agora, emFila, aberto: () => aberto !== null })
 
   /** Motor e tratadores do banco ativo. Chamado de novo sempre que o banco ativo muda; o motor anterior para. */
   function ligar(g: GerenciadorWeb, cicloInicial: boolean): void {

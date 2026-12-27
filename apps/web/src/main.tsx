@@ -108,6 +108,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
             <Suspense>
               <DadosEstragados
                 perfil={t.perfil}
+                nome={t.nome}
                 salvoEm={t.salvoEm}
                 faltaEnviar={t.faltaEnviar}
                 aoTrazer={() => ponte.trazerDeNovo(t.perfil).then(recarregar)}

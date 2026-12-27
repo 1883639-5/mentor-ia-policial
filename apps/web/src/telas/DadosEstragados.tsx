@@ -6,10 +6,13 @@ import { Modal } from '../../../desktop/src/renderer/src/componentes/modal'
 import { Botao } from '../../../desktop/src/renderer/src/componentes/ui'
 import { Brasao, nomeDoFormato } from '../../../desktop/src/renderer/src/perfil'
 import { PaginaDeAviso } from './pagina-de-aviso'
-import { quandoFoi } from './textos-da-nuvem'
+import { ehVaga } from '../worker/vagas'
+import { nomeDoConcurso, quandoFoi } from './textos-da-nuvem'
 
 type Props = {
   perfil: string
+  /** do concurso da pessoa, guardado fora do banco */
+  nome?: string
   /** quando a nuvem recebeu a cópia deste concurso; null se ela não tem, ou não deu para perguntar */
   salvoEm: string | null
   /** há mudança daqui que não chegou à nuvem */
@@ -22,12 +25,14 @@ type Props = {
   aoRecomecar(): Promise<void>
 }
 
-export default function DadosEstragados({ perfil, salvoEm, faltaEnviar, aoTentar, aoTrazer, aoAbrirOutro, aoRecomecar }: Props) {
+export default function DadosEstragados({ perfil, nome: guardado, salvoEm, faltaEnviar, aoTentar, aoTrazer, aoAbrirOutro, aoRecomecar }: Props) {
   const [janela, setJanela] = useState<'outro' | 'recomecar' | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
-  const p = PERFIS.find((x) => x.id === perfil)
-  const nome = p ? `${p.sigla} · ${p.cargo}` : perfil
+  const nome = nomeDoConcurso(perfil, guardado === undefined ? {} : { [perfil]: guardado })
+  // sem o banco, o edital dela também não abre: não há concurso vazio para onde voltar
+  const daPessoa = ehVaga(perfil)
+  const recomecar = daPessoa ? 'Excluir este concurso' : 'Começar de novo'
 
   const abrir = (qual: typeof janela) => () => {
     setErro('')
@@ -68,7 +73,7 @@ export default function DadosEstragados({ perfil, salvoEm, faltaEnviar, aoTentar
           Abrir outro concurso
         </Botao>
         <Botao tamanho="lg" onClick={abrir('recomecar')}>
-          Começar de novo
+          {recomecar}
         </Botao>
       </div>
 
@@ -102,15 +107,18 @@ export default function DadosEstragados({ perfil, salvoEm, faltaEnviar, aoTentar
       )}
 
       {janela === 'recomecar' && (
-        <Modal titulo="Começar de novo?" largura={560} onFechar={abrir(null)}>
+        <Modal titulo={`${recomecar}?`} largura={560} onFechar={abrir(null)}>
           <p className="m-0">
-            Isso apaga o que foi registrado em {nome} neste navegador.{salvoEm && ' O que está na nuvem vira a cópia guardada.'} Os outros concursos não mudam.
+            {daPessoa
+              ? `O edital e o que foi registrado em ${nome} são apagados neste aparelho e, em seguida, na nuvem.`
+              : `Isso apaga o que foi registrado em ${nome} neste navegador.${salvoEm ? ' O que está na nuvem vira a cópia guardada.' : ''}`}{' '}
+            Os outros concursos não mudam.
           </p>
           {aviso}
           <div className="flex justify-end gap-2">
             <Botao onClick={abrir(null)}>Cancelar</Botao>
             <Botao variante="perigo" disabled={ocupado} onClick={fazer(aoRecomecar)}>
-              Começar de novo
+              {recomecar}
             </Botao>
           </div>
         </Modal>

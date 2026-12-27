@@ -1,18 +1,28 @@
 // SPEC 6.28 — o que as páginas inteiras da nuvem mostram (prévia nuvem, 2a a 4d). Sem React.
 import type { EstudoDeUmLado, Perfil, SoDeUmLado } from '@pf/database/web'
 import { horas, quandoFoi } from '../../../desktop/src/renderer/src/formato'
+import { ehVaga, VAGAS } from '../worker/vagas'
 
 export { quandoFoi }
 
 // só os perfil.json: `@pf/servicos/perfis` traria os editais junto, e estas telas abrem sem internet
 const PERFIS = Object.values(import.meta.glob('../../../../data/perfis/*/perfil.json', { eager: true, import: 'default' }) as Record<string, Perfil>)
 
-export const CONCURSOS: string[] = PERFIS.map((p) => p.id)
+/** Todos os que podem ter algo na nuvem: os do app e as vagas da pessoa. */
+export const CONCURSOS: string[] = [...PERFIS.map((p) => p.id), ...VAGAS]
 
-/** "PF · Agente" */
-export function nomeDoConcurso(id: string): string {
+/** "PF · Agente"; o da pessoa, pelo nome que ela deu. */
+export function nomeDoConcurso(id: string, nomes: Record<string, string> = {}): string {
   const p = PERFIS.find((x) => x.id === id)
-  return p ? `${p.sigla} · ${p.cargo}` : id
+  return p ? `${p.sigla} · ${p.cargo}` : (nomes[id] ?? (ehVaga(id) ? 'Concurso seu' : id))
+}
+
+/** Os dois lados não têm o mesmo concurso na vaga. null no nome: excluído daquele lado. */
+export function choqueDeVaga(aqui: string | null | undefined, nuvem: string | null | undefined): string | null {
+  if (aqui === nuvem) return null
+  const nome = aqui ?? nuvem
+  if (!aqui || !nuvem) return `${nome} foi excluído em um aparelho e continuou em uso no outro, sem internet entre um e outro. Escolha qual vale.`
+  return `Sem internet entre um aparelho e outro, cada um ficou com um concurso seu diferente no mesmo lugar: ${aqui} e ${nuvem}. Só um pode ficar.`
 }
 
 const ESTUDOS_NA_LISTA = 8

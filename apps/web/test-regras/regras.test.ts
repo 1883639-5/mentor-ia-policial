@@ -213,7 +213,7 @@ describe.each(['lia', 'ana'])('registros de %s', (uid) => {
     await assertSucceeds(gravar(banco(), meu, registro(null)))
     await assertSucceeds(mudar(banco(), meu, { ultimo: 'prf' }))
   })
-  it.each(['pf-agente-a-0', 'prf-c-19'])('com a vez, pode gravar, ler e reescrever a parte %s do tamanho do limite', async (nome) => {
+  it.each(['pf-agente-a-0', 'prf-c-19', 'meu-1-a-0'])('com a vez, pode gravar, ler e reescrever a parte %s do tamanho do limite', async (nome) => {
     await semRegras(meu, registro())
     await assertSucceeds(gravar(banco(), `${meu}/partes/${nome}`, parte(LIMITE)))
     await assertSucceeds(ler(banco(), `${meu}/partes/${nome}`))

@@ -19,6 +19,8 @@ let passos: string[]
 let telas: TelaDoApp[]
 let aba: 'minha' | 'outra-aba'
 let ativo: string
+let disponiveis: { id: string; cargo: string; daPessoa?: boolean }[]
+let naNuvem: string[]
 let abertura: () => Promise<Abertura>
 let inicial: EstadoInicial
 let locais: Record<string, EstadoLocal>
@@ -48,7 +50,7 @@ const assentar = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0)
 
 function criar(comServidor = true, aviso?: string): AppAberto {
   const ponte = {
-    api: { perfisLer: async () => ({ ok: true, valor: { ativo } }) },
+    api: { perfisLer: async () => ({ ok: true, valor: { ativo, disponiveis } }) },
     pegar: async (tomar: boolean) => (anotar(`pegar aba${tomar ? ' tomando' : ''}`), aba),
     iniciar: async () => (anotar('iniciar'), inicial),
     acordar: async () => anotar('acordar'),
@@ -71,7 +73,8 @@ function criar(comServidor = true, aviso?: string): AppAberto {
     voltarCopia: async (c) => anotar(`voltarCopia ${c}`),
     parar: async (o) => (o.liberar ? (anotar('liberar a vez'), liberar()) : undefined),
     estado: () => estadoDoSinc,
-    salvoNaNuvem: () => salvoNaNuvem
+    salvoNaNuvem: () => salvoNaNuvem,
+    naNuvem: () => naNuvem
   }
   return criarAppAberto({
     uid: UID,
@@ -98,6 +101,8 @@ beforeEach(() => {
   telas = []
   aba = 'minha'
   ativo = 'pf'
+  disponiveis = []
+  naNuvem = []
   abertura = async () => ({ tipo: 'abrir' })
   inicial = { fase: 'pronto' }
   locais = { pf: LIMPO }
@@ -130,6 +135,31 @@ function acoes() {
   if (t.tela !== 'nuvem') throw new Error(t.tela)
   return t.acoes
 }
+
+describe('concurso da pessoa', () => {
+  it('voltar à cópia guardada diz o nome dele', async () => {
+    ativo = 'meu-1'
+    disponiveis = [{ id: 'meu-1', cargo: 'Perito Criminal', daPessoa: true }]
+    await aberto()
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'Perito Criminal voltou à cópia guardada.' })
+  })
+  it('antes de criar, confere a nuvem e diz as vagas de lá que não estão aqui', async () => {
+    naNuvem = ['pf', 'meu-1', 'meu-2']
+    locais = { pf: LIMPO, 'meu-2': LIMPO }
+    await aberto()
+    expect(await nuvem.antesDeCriar()).toEqual(['meu-1'])
+    expect(passos).toEqual(['conferir'])
+  })
+  it('se a nuvem mudou, o app reabre e não cria nada por enquanto', async () => {
+    await aberto()
+    conferir = async () => 'reabrir'
+    await expect(nuvem.antesDeCriar()).rejects.toThrow('Os seus registros mudaram em outro aparelho. O app vai abrir de novo, e o edital continua guardado.')
+    await assentar()
+    expect(passos.slice(-1)).toEqual(['mostrar app'])
+  })
+})
 
 describe('a agenda do Google depois de trocar os registros por outra cópia (SPEC 6.32)', () => {
   const vezes = () => passos.filter((p) => p === 'duvidar da agenda').length
@@ -269,6 +299,12 @@ describe('abrir', () => {
     locais = { pf: LIMPO, prf: { ...LIMPO, sujo: true } }
     await app.abrir()
     expect(tela()).toEqual({ tela: 'estragado', perfil: 'prf', salvoEm: SALVO.salvoEm, faltaEnviar: true })
+  })
+
+  it('dados estragados de um concurso da pessoa levam o nome que o Worker guardou', async () => {
+    inicial = { fase: 'estragado', perfil: 'meu-1', nome: 'Perito Criminal' }
+    await app.abrir()
+    expect(tela()).toEqual({ tela: 'estragado', perfil: 'meu-1', nome: 'Perito Criminal', salvoEm: null, faltaEnviar: false })
   })
 
   it('dados estragados e erro ao abrir têm as suas telas', async () => {

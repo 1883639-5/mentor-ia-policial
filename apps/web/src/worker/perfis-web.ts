@@ -263,8 +263,15 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
     return abrirInicial(PERFIL_PADRAO, criados)
   }
 
+  /** Do usado por último ao mais antigo; depois, os que têm banco aqui sem nunca terem sido abertos (vieram da nuvem). */
+  async function outros(criados: string[]): Promise<string[]> {
+    const guardados: string[] = []
+    for (const id of [...Object.keys(editais), ...VAGAS]) if (await armazem.ler(chaveDoBanco(conta, id))) guardados.push(id)
+    return [...criados.toReversed(), ...guardados]
+  }
+
   const registro = await lerRegistro(armazem, conta)
-  let atual = await abrirPrimeiro([registro.ultimo, ...(ehVaga(registro.ultimo) ? registro.criados.toReversed() : [])])
+  let atual = await abrirPrimeiro([registro.ultimo, ...(ehVaga(registro.ultimo) ? await outros(registro.criados) : [])])
 
   async function salvar(daPessoa: boolean): Promise<boolean> {
     if (atual.banco.totalDeMudancas() === atual.mudancas) return false
@@ -365,7 +372,7 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
       const { criados } = await lerRegistro(armazem, conta)
       let novo: Aberto | null = null
       try {
-        novo = await abrirPrimeiro(criados.filter((c) => c !== id).toReversed())
+        novo = await abrirPrimeiro((await outros(criados)).filter((c) => c !== id))
         await copiarPreferencias(banco, novo.banco)
         novo = await guardar(novo.id, novo.banco, await lerEstado(armazem, conta, novo.id))
         await esvaziarVaga(o, id)

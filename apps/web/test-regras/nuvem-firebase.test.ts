@@ -7,6 +7,7 @@ import { semear } from '../scripts/semear.mjs'
 import { nuvemDoFirebase, PRAZOS } from '../src/acesso/firebase'
 import { ErroDaNuvem, type Nuvem, type Pessoa } from '../src/acesso/nuvem'
 import { PESSOAS_DE_TESTE, type PessoaDeTeste } from '../src/acesso/pessoas-de-teste'
+import { CONCURSOS } from '../src/telas/textos-da-nuvem'
 import { servidorParado } from './apoio'
 import { abrirAgendaDeMentira, CHAVE_DE_TESTE } from '../scripts/agenda-de-mentira.mjs'
 
@@ -583,6 +584,15 @@ describe('apagar os próprios dados', () => {
     expect(await nuvem.usuario()).toBeNull()
     expect(guardados.has('delogocon/login')).toBe(false)
     expect(await (await abrir()).marca(pessoa.uid)).toEqual({ em: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/), login: 'sai' })
+    const sobra = await fetch(`${FIRESTORE}/v1/projects/demo-delogocon/databases/(default)/documents/registros/${pessoa.uid}/partes`, { headers: dona })
+    expect(await sobra.json()).toEqual({})
+  })
+
+  it('EX-198', async () => {
+    const { nuvem, pessoa } = await comRegistros('nara')
+    for (const [concurso, n] of [['meu-1', 0], ['meu-5', 19]] as const) await nuvem.registros.gravarParte(pessoa.uid, aparelho.id, { concurso, conjunto: 'a', n }, new Uint8Array([5]))
+    await nuvem.marcar(pessoa.uid, 'fica')
+    await nuvem.limparPartes(pessoa.uid, CONCURSOS)
     const sobra = await fetch(`${FIRESTORE}/v1/projects/demo-delogocon/databases/(default)/documents/registros/${pessoa.uid}/partes`, { headers: dona })
     expect(await sobra.json()).toEqual({})
   })

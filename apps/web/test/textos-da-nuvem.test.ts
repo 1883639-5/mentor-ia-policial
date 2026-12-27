@@ -1,7 +1,7 @@
 // SPEC 6.28 — os textos das páginas inteiras da nuvem (prévia nuvem, 4a a 4c).
 import { describe, expect, it } from 'vitest'
 import type { EstudoDeUmLado, SoDeUmLado } from '@pf/database/web'
-import { linhasDoLado, nomeDoConcurso, quandoFoi } from '../src/telas/textos-da-nuvem'
+import { choqueDeVaga, CONCURSOS, linhasDoLado, nomeDoConcurso, quandoFoi } from '../src/telas/textos-da-nuvem'
 
 /** 22/12, 12h00 em São Paulo */
 const AGORA = '2026-12-22T15:00:00.000Z'
@@ -75,9 +75,30 @@ describe('linhasDoLado', () => {
   })
 })
 
+describe('choqueDeVaga', () => {
+  it('o mesmo concurso nos dois lados: vale a frase de sempre', () => {
+    expect(choqueDeVaga(undefined, undefined)).toBeNull()
+    expect(choqueDeVaga('Perito', 'Perito')).toBeNull()
+  })
+  it('concursos diferentes na mesma vaga, ou um deles excluído', () => {
+    expect(choqueDeVaga('Perito', 'Escrivão')).toBe('Sem internet entre um aparelho e outro, cada um ficou com um concurso seu diferente no mesmo lugar: Perito e Escrivão. Só um pode ficar.')
+    const excluido = 'Perito foi excluído em um aparelho e continuou em uso no outro, sem internet entre um e outro. Escolha qual vale.'
+    expect(choqueDeVaga('Perito', null)).toBe(excluido)
+    expect(choqueDeVaga(null, 'Perito')).toBe(excluido)
+  })
+})
+
 describe('nomeDoConcurso', () => {
   it('sigla e cargo; um id desconhecido aparece como veio', () => {
     expect(nomeDoConcurso('pf-agente')).toBe('PF · Agente')
     expect(nomeDoConcurso('outro')).toBe('outro')
+  })
+  it('o da pessoa vem de fora; sem nome guardado, não aparece o código', () => {
+    expect(nomeDoConcurso('meu-1', { 'meu-1': 'Perito Criminal' })).toBe('Perito Criminal')
+    expect(nomeDoConcurso('meu-1')).toBe('Concurso seu')
+  })
+  it('a lista de concursos inclui as cinco vagas, para apagar os dados delas também', () => {
+    expect(CONCURSOS).toHaveLength(9)
+    expect(CONCURSOS).toEqual(expect.arrayContaining(['pf-agente', 'meu-1', 'meu-5']))
   })
 })
