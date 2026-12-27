@@ -1,6 +1,6 @@
 // `window.pf.concursoDaPessoa` (subir edital, seções 5 e 8). A leitura acontece na página: o arquivo e o login do Google estão nela.
 import type { EditalDaPessoa } from '@pf/core-engine'
-import { INTERNOS, type ApiPf, type Rascunho, type Resposta, type RespostaDaLeitura } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS, type ApiPf, type Rascunho, type Resposta, type RespostaDaLeitura } from '@pf/servicos/canais'
 import { escolherArquivos } from '../arquivos'
 import { carregarParte, NAO_CARREGOU } from '../carregar'
 import type { Motor } from './leitor'
@@ -71,11 +71,13 @@ export function criarConcursoDaPessoa({ chamar, agenda, antesDeCriar, recarregar
   const doArquivo = async (r: Rascunho) => (r.digitalizado && aberto?.nome === r.arquivo ? new Uint8Array(await aberto.arquivo.arrayBuffer()) : null)
 
   /** Fecha o concurso aberto: a agenda para antes, e a página abre de novo depois. */
-  async function trocando<T>(fn: () => Promise<Resposta<unknown>>): Promise<Resposta<T>> {
+  async function trocando<T>(fn: () => Promise<Resposta<unknown>>, antes?: (v: T) => void): Promise<Resposta<T>> {
     agenda.interromper()
     const r = await fn().catch((e: Error) => ({ ok: false as const, erro: e.message }))
-    if (r.ok) recarregar()
-    else agenda.mudou()
+    if (r.ok) {
+      antes?.(r.valor as T)
+      recarregar()
+    } else agenda.mudou()
     return r as Resposta<T>
   }
 
@@ -119,10 +121,19 @@ export function criarConcursoDaPessoa({ chamar, agenda, antesDeCriar, recarregar
     },
     cancelar: () => atual.abort(),
 
-    criar: (e: EditalDaPessoa) => trocando(async () => chamar(INTERNOS.proprioCriar, [e, await antesDeCriar()])),
+    criar: (e, antesDeAbrir) =>
+      trocando<{ id: string }>(
+        async () => {
+          const r = (await chamar(INTERNOS.proprioCriar, [e, await antesDeCriar()])) as Resposta<{ id: string }>
+          // sem conseguir trocar, a página recarrega assim mesmo: o concurso já existe e está na página inicial
+          if (r.ok) await chamar(CANAIS.perfilTrocar, [r.valor.id]).catch(() => undefined)
+          return r
+        },
+        ({ id }) => antesDeAbrir?.(id)
+      ),
     ler: () => chamar(INTERNOS.proprioLer, []) as never,
     corrigir: (e) => chamar(INTERNOS.proprioCorrigir, [e]).then((r) => (r.ok ? { ok: true, valor: null } : r)),
     exclusao: () => chamar(INTERNOS.proprioExclusao, []) as never,
-    excluir: () => trocando(async () => chamar(INTERNOS.proprioExcluir, []))
+    excluir: (antesDeAbrir) => trocando<null>(async () => chamar(INTERNOS.proprioExcluir, []), () => antesDeAbrir?.())
   }
 }

@@ -1,7 +1,8 @@
 // Subir edital: do PDF ao concurso da pessoa (desenho de 2026-12-27, seção 4). Cobre o app inteiro, também antes do primeiro uso.
-import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { LIMITES_EDITAL } from '@pf/core-engine'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { LIMITES_EDITAL, type EditalDaPessoa } from '@pf/core-engine'
 import type { FalhaDaLeitura, Rascunho, RespostaDaLeitura } from '../../../shared/canais'
+import { Conferir } from '../componentes/edital-da-pessoa/conferir'
 import { CartaoDoAviso, Moldura } from '../componentes/edital-da-pessoa/moldura'
 import { EscolherCargo } from '../componentes/edital-da-pessoa/passo-cargo'
 import { EscolherPdf, Lendo, PdfAberto, type Fase } from '../componentes/edital-da-pessoa/passo-pdf'
@@ -20,9 +21,21 @@ type Vista = { v: 'pdf' } | { v: 'cargo' } | { v: 'conferir' } | { v: 'lendo'; f
 const chaveDaIdade = (): string => chaveLocal('pf.maior-de-18')
 const vistaDo = (r: Rascunho | null): Vista => ({ v: r?.edital ? 'conferir' : r?.cargos ? 'cargo' : 'pdf' })
 
+function Tela({ children, aoSoltar }: { children: ReactNode; aoSoltar?(e: DragEvent): void }) {
+  return (
+    <main
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={aoSoltar ?? ((e) => e.preventDefault())}
+      className="fundo-pontos h-full overflow-y-auto text-tx toque:pt-[env(safe-area-inset-top)] toque:pr-[env(safe-area-inset-right)] toque:pb-[env(safe-area-inset-bottom)] toque:pl-[env(safe-area-inset-left)]"
+    >
+      <div className="p-8 celular:p-2">{children}</div>
+    </main>
+  )
+}
+
 function Subir() {
   const api = window.pf.concursoDaPessoa!
-  const { abrirOutroConcurso, avisar } = useEstado()
+  const { abrirOutroConcurso, criarConcurso, avisar } = useEstado()
   const { disponiveis } = usePerfis()
   const cheio = disponiveis.filter((p) => p.daPessoa).length >= LIMITES_EDITAL.concursos
   /** undefined: ainda lendo o que está guardado */
@@ -31,6 +44,8 @@ function Subir() {
   const [confirmado, setConfirmado] = useState(() => localStorage.getItem(chaveDaIdade()) === '1')
   const [marcado, setMarcado] = useState(confirmado)
   const [descartando, setDescartando] = useState(false)
+  /** o PDF saiu da memória (a página foi recarregada): a página que a pessoa queria abrir */
+  const [pedindoPdf, setPedindoPdf] = useState<number | null>(null)
   /** Sobe a cada leitura, e quando ela é cancelada: a resposta de uma leitura antiga não muda a tela. */
   const vez = useRef(0)
 
@@ -95,6 +110,22 @@ function Subir() {
   // só o que custou uma leitura pede confirmação
   const pedirDescarte = () => (r?.cargos ? setDescartando(true) : descartar())
 
+  const editar = (edital: EditalDaPessoa) => {
+    const novo = { ...r!, edital }
+    setR(novo)
+    api.guardarRascunho(novo).catch((e: Error) => avisar('erro', e.message))
+  }
+  const abrirPdf = (pagina: number) => {
+    if (!api.abrirPdf(pagina)) setPedindoPdf(pagina)
+  }
+  const devolverPdf = async () => {
+    const x = await api.escolherPdf({ de: r! }).catch((e: Error) => (avisar('erro', e.message), null))
+    if (!x) return
+    if (!x.ok) return avisar('erro', avisoDaFalha(x.falha).texto)
+    setPedindoPdf(null)
+    avisar('ok', 'PDF aberto de novo. Toque no botão da página outra vez.')
+  }
+
   const fechar = () => (vista.v === 'lendo' ? cancelar() : undefined, sair())
   const voltar = () => {
     if (vista.v === 'lendo') cancelar()
@@ -148,9 +179,19 @@ function Subir() {
       )
     if (vista.v === 'conferir' && r)
       return (
-        <Moldura key="conferir" titulo="Conferir" passo={2} onFechar={fechar}>
-          <Botao onClick={pedirDescarte}>Descartar</Botao>
-        </Moldura>
+        <Conferir
+          e={r.edital!}
+          onMudar={editar}
+          digitalizado={r.digitalizado}
+          paginas={r.paginas}
+          onAbrirPdf={abrirPdf}
+          onFechar={sair}
+          onDesistir={pedirDescarte}
+          onPronto={async () => {
+            const erro = await criarConcurso(r.edital!)
+            if (erro) avisar('erro', erro)
+          }}
+        />
       )
     return (
       <Moldura key="pdf" titulo="Subir edital" passo={0} onFechar={fechar}>
@@ -164,12 +205,8 @@ function Subir() {
   }
 
   return (
-    <main
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={soltar}
-      className="fundo-pontos h-full overflow-y-auto text-tx toque:pt-[env(safe-area-inset-top)] toque:pr-[env(safe-area-inset-right)] toque:pb-[env(safe-area-inset-bottom)] toque:pl-[env(safe-area-inset-left)]"
-    >
-      <div className="p-8 celular:p-2">{conteudo()}</div>
+    <Tela aoSoltar={soltar}>
+      {conteudo()}
       {descartando && (
         <Modal titulo="Descartar este edital?" onFechar={() => setDescartando(false)} largura={440}>
           <p className="m-0 text-sm">O que já foi lido e corrigido sai deste aparelho. Para usar este edital, será preciso ler o PDF de novo.</p>
@@ -181,10 +218,63 @@ function Subir() {
           </div>
         </Modal>
       )}
-    </main>
+      {pedindoPdf !== null && (
+        <Modal titulo="Preciso do PDF de novo" onFechar={() => setPedindoPdf(null)} largura={440}>
+          <p className="m-0 text-sm">A página foi recarregada, e o arquivo não fica guardado. Escolha o mesmo PDF para abrir a página {pedindoPdf}.</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Botao onClick={() => setPedindoPdf(null)}>Cancelar</Botao>
+            <Botao variante="primario" onClick={() => void devolverPdf()}>
+              Escolher o PDF
+            </Botao>
+          </div>
+        </Modal>
+      )}
+    </Tela>
+  )
+}
+
+/** A mesma tela de conferir, sobre o edital do concurso aberto. Nada muda até "Salvar edital". */
+function Corrigir() {
+  const api = window.pf.concursoDaPessoa!
+  const { abrirOutroConcurso, recarregar, avisar } = useEstado()
+  const { recarregarPerfis } = usePerfis()
+  const [lido, setLido] = useState<{ edital: EditalDaPessoa; presos: Record<string, string> } | null>(null)
+  const [novo, setNovo] = useState<EditalDaPessoa | null>(null)
+  const [saindo, setSaindo] = useState(false)
+
+  const sair = () => abrirOutroConcurso(null)
+  useEffect(() => {
+    void api.ler().then((x) => (x.ok ? setLido(x.valor) : (avisar('erro', x.erro), sair())))
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const pedirSaida = () => (novo ? setSaindo(true) : sair())
+  useVoltar(true, pedirSaida)
+
+  if (!lido) return <Tela>{null}</Tela>
+  const salvar = async () => {
+    const x = await api.corrigir(novo ?? lido.edital)
+    if (!x.ok) return avisar('erro', x.erro)
+    await Promise.all([recarregar(), recarregarPerfis()]).catch(() => undefined)
+    avisar('ok', 'Edital corrigido.')
+    sair()
+  }
+  return (
+    <Tela>
+      <Conferir corrigindo e={novo ?? lido.edital} presos={lido.presos} onMudar={setNovo} onFechar={pedirSaida} onDesistir={pedirSaida} onPronto={salvar} />
+      {saindo && (
+        <Modal titulo="Sair sem salvar?" onFechar={() => setSaindo(false)} largura={440}>
+          <p className="m-0 text-sm">As correções que você fez agora se perdem. O edital continua como estava.</p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Botao onClick={() => setSaindo(false)}>Continuar corrigindo</Botao>
+            <Botao variante="perigo" onClick={sair}>
+              Sair sem salvar
+            </Botao>
+          </div>
+        </Modal>
+      )}
+    </Tela>
   )
 }
 
 export function OutroConcurso() {
-  return <Subir />
+  return useEstado().outroConcurso === 'corrigir' ? <Corrigir /> : <Subir />
 }

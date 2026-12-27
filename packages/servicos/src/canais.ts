@@ -426,14 +426,14 @@ export type ConcursoDaPessoa = {
   /** Em outra aba. Chame dentro do clique. false: o arquivo não está mais na memória. */
   abrirPdf(pagina: number): boolean
   cancelar(): void
-  /** Dando certo, o app abre de novo, já no concurso criado. */
-  criar(e: EditalDaPessoa): Promise<Resposta<{ id: string }>>
+  /** Dando certo, o app abre de novo, já no concurso criado. O que a tela anota vai em `antesDeAbrir`: depois disso, a página já saiu. */
+  criar(e: EditalDaPessoa, antesDeAbrir?: (id: string) => void): Promise<Resposta<{ id: string }>>
   /** `presos`: o que já tem estudo e não pode sair do edital, com o motivo. */
   ler(): Promise<Resposta<{ edital: EditalDaPessoa; presos: Record<string, string> }>>
   corrigir(e: EditalDaPessoa): Promise<Resposta<null>>
   exclusao(): Promise<Resposta<ResumoDaExclusao>>
   /** Dando certo, o app abre de novo, em outro concurso. */
-  excluir(): Promise<Resposta<null>>
+  excluir(antesDeAbrir?: () => void): Promise<Resposta<null>>
 }
 
 export type ApiPf = {
@@ -643,6 +643,7 @@ export type EstadoIndexador = {
 export type {
   CatalogoVisao,
   ExclusaoExtra,
+  ResumoDaExclusao,
   ConfigAgenda,
   OpcoesAgenda,
   SituacaoAgenda,

@@ -1,5 +1,5 @@
 // Subir edital: o que a tela chama (`window.pf.concursoDaPessoa`), com o Worker, o PDF e a IA de mentira.
-import { INTERNOS, type Rascunho, type RespostaDaLeitura, type Resposta } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS, type Rascunho, type RespostaDaLeitura, type Resposta } from '@pf/servicos/canais'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarConcursoDaPessoa } from '../src/edital/api'
 import { CARGOS_GRAVADOS, EDITAL_INVENTADO, motorGravado } from '../src/edital/gravado'
@@ -160,14 +160,27 @@ describe('o worker do PDF', () => {
 
 describe('concurso', () => {
   const e = editalDaPessoa()
-  it('criar para a agenda, confere a nuvem, cria fora das vagas dela e recarrega', async () => {
+  it('criar para a agenda, confere a nuvem, cria fora das vagas dela, troca para ele e recarrega', async () => {
     respostas[INTERNOS.proprioCriar] = { ok: true, valor: { id: 'meu-1' } }
     expect(await api.criar(e)).toEqual({ ok: true, valor: { id: 'meu-1' } })
-    expect(feitos).toEqual(['interromper', 'conferir a nuvem', INTERNOS.proprioCriar, 'recarregar'])
+    expect(feitos).toEqual(['interromper', 'conferir a nuvem', INTERNOS.proprioCriar, CANAIS.perfilTrocar, 'recarregar'])
+  })
+  it('criado, mas sem conseguir trocar: recarrega assim mesmo, porque ele já existe', async () => {
+    respostas[INTERNOS.proprioCriar] = { ok: true, valor: { id: 'meu-1' } }
+    respostas[CANAIS.perfilTrocar] = { ok: false, erro: 'falhou' }
+    expect((await api.criar(e)).ok).toBe(true)
+    expect(feitos.at(-1)).toBe('recarregar')
+  })
+  it('o que a tela anota do concurso criado, ou limpa do excluído, vem antes de recarregar', async () => {
+    respostas[INTERNOS.proprioCriar] = { ok: true, valor: { id: 'meu-1' } }
+    await api.criar(e, (id) => void feitos.push(`anotar ${id}`))
+    expect(feitos.slice(-2)).toEqual(['anotar meu-1', 'recarregar'])
+    await api.excluir(() => void feitos.push('limpar'))
+    expect(feitos.slice(-2)).toEqual(['limpar', 'recarregar'])
   })
   it('criar que falha não recarrega, e a agenda segue', async () => {
     respostas[INTERNOS.proprioCriar] = { ok: false, erro: 'As cinco vagas estão ocupadas.' }
-    expect(await api.criar(e)).toEqual({ ok: false, erro: 'As cinco vagas estão ocupadas.' })
+    expect(await api.criar(e, (id) => void feitos.push(`anotar ${id}`))).toEqual({ ok: false, erro: 'As cinco vagas estão ocupadas.' })
     expect(feitos).toEqual(['interromper', 'conferir a nuvem', INTERNOS.proprioCriar, 'agenda segue'])
   })
   it('excluir para a agenda e recarrega; corrigir não recarrega', async () => {

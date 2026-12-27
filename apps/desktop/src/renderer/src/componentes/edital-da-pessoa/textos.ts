@@ -1,6 +1,7 @@
 // Subir edital: textos das telas (prévia subir-edital). Sem React, para os testes.
-import { LIMITES_EDITAL, type CargoLido } from '@pf/core-engine'
-import type { FalhaDaLeitura } from '../../../../shared/canais'
+import { LIMITES_EDITAL, type AssuntoDaPessoa, type CargoLido, type ContasDoEdital } from '@pf/core-engine'
+import type { FalhaDaLeitura, ResumoDaExclusao } from '../../../../shared/canais'
+import { horas } from '../../formato'
 
 /** `outro`: escolher outro PDF. `o-mesmo`: escolher de novo o PDF do rascunho. `de-novo`: repetir o passo. `entendi`: só fecha o aviso. */
 export type AcaoDoAviso = 'outro' | 'o-mesmo' | 'de-novo' | 'entendi'
@@ -49,6 +50,31 @@ export const detalheDoArquivo = (paginas: number): string => contar(paginas, 'p�
 export function paginasDoCargo(c: CargoLido): string {
   const unicas = [...new Set([c.paginasDoQuadroDeProvas[0], c.paginasDoConteudo[0]].filter((p) => p !== undefined))]
   return unicas.length ? `p. ${unicas.join(' e ')}` : ''
+}
+
+export function motivoDoAssunto(a: AssuntoDaPessoa): string {
+  if (a.pagina === null) return 'não encontrei no PDF'
+  return a.motivo === 'cortado' ? `parece cortado: no PDF, página ${a.pagina}, o texto continua` : `não encontrei na página ${a.pagina}`
+}
+
+/** Matéria sem número no edital: de onde sai o peso dela no plano. */
+export function planoDaMateria(id: string, c: ContasDoEdital): string {
+  if (c.problemas.length > 0) return 'confira a soma das questões'
+  return c.total === null ? 'o plano dá o mesmo peso a todas' : `o plano usa ${c.plano[id]}`
+}
+
+/** `cronometro`: há tempo correndo ou pausado que ainda não virou registro. */
+export function listaDaExclusao(r: ResumoDaExclusao, materias: number, cronometro: boolean): string[] {
+  const juntos = (...itens: [number, string][]) => itens.filter(([n]) => n > 0).map(([, t]) => t).join(' e ')
+  return [
+    `o edital, com ${contar(materias, 'matéria', 'matérias')}`,
+    'o planejamento e o cronograma',
+    juntos([r.minutos, `${horas(r.minutos)} de estudo`], [r.questoes, contar(r.questoes, 'questão', 'questões')]),
+    juntos([r.erros, contar(r.erros, 'erro do caderno', 'erros do caderno')]),
+    juntos([r.simulados, contar(r.simulados, 'simulado', 'simulados')]),
+    juntos([r.cards, contar(r.cards, 'card da Arena', 'cards da Arena')], [r.bizus, contar(r.bizus, 'Bizu', 'Bizus')]),
+    cronometro ? 'o tempo do cronômetro que ainda não foi registrado' : ''
+  ].filter(Boolean)
 }
 
 export const quantosCriados = (n: number): string => (n ? `Suba o edital · ${n} de ${LIMITES_EDITAL.concursos} criados` : 'Suba o edital')

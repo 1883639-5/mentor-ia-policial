@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Bloco, DisciplinaEdital, Incidencia, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
+import { ExcluirConcurso } from '../componentes/edital-da-pessoa/excluir'
+import { Destaque } from '../componentes/edital-da-pessoa/moldura'
 import { MateriasExtras } from '../componentes/extras/materias-extras'
 import { CabecalhoMateria, LinhaAssunto, useMudarIncidencia } from '../componentes/linhas-do-edital'
-import { Cartao, Titulo, cx } from '../componentes/ui'
+import { Botao, Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { usePerfis } from '../perfil'
+import { Emblema, nomeDoFormato, usePerfis } from '../perfil'
 import { recursos } from '../recursos'
 import { LegendaNiveis, SeletorNivel } from './Onboarding'
 
@@ -83,6 +85,34 @@ function Conclusao() {
   )
 }
 
+/** O alto da tela no concurso que a pessoa criou: só nele o edital pode ser corrigido e o concurso, excluído. */
+function DaPessoa() {
+  const { atual } = usePerfis()
+  const { abrirOutroConcurso } = useEstado()
+  const [excluindo, setExcluindo] = useState(false)
+  return (
+    <>
+      <header className="flex items-center gap-4 celular:flex-wrap">
+        <Emblema className="h-[62px] w-[52px] shrink-0" />
+        <div className="min-w-0 flex-1">
+          <h1 className="m-0 font-titulo text-[26px] leading-tight font-bold normal-case! [overflow-wrap:anywhere]">{atual.cargo}</h1>
+          <p className="m-0 text-sm text-mu">{[atual.instituicao, atual.banca, nomeDoFormato(atual.formato)].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div className="flex flex-wrap gap-2 celular:w-full celular:*:flex-1">
+          <Botao tamanho="sm" onClick={() => abrirOutroConcurso('corrigir')}>
+            Corrigir edital
+          </Botao>
+          <Botao tamanho="sm" variante="perigo" onClick={() => setExcluindo(true)}>
+            Excluir concurso
+          </Botao>
+        </div>
+      </header>
+      <Destaque>Você criou este concurso a partir de um edital. Confira no edital oficial antes de decidir o que estudar.</Destaque>
+      {excluindo && <ExcluirConcurso onFechar={() => setExcluindo(false)} />}
+    </>
+  )
+}
+
 export function Edital() {
   const { disciplinas, config, avisar, recarregar } = useEstado()
   const { atual } = usePerfis()
@@ -105,7 +135,7 @@ export function Edital() {
 
   return (
     <>
-      <Titulo sub={`Versão ${config?.editalVersao ?? ''}`}>Edital</Titulo>
+      {atual.daPessoa ? <DaPessoa /> : <Titulo sub={`Versão ${config?.editalVersao ?? ''}`}>Edital</Titulo>}
       <p className="m-0 max-w-[760px] text-sm text-mu">
         Tópico: 40% quando a Teoria ou o Mapeamento está feito, 40% com uma bateria de 10 itens ou mais, 20% com a Revisão. A disciplina é a média dos tópicos.
       </p>

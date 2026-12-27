@@ -1,7 +1,7 @@
 // Subir edital: o que a tela diz em cada situação (prévia subir-edital, telas 3, 4 e 6).
 import { describe, expect, it } from 'vitest'
 import type { FalhaDaLeitura } from '../src/shared/canais'
-import { avisoDaFalha, contar, detalheDoArquivo, paginasDoCargo, paraConferir, pagina, quantosCriados } from '../src/renderer/src/componentes/edital-da-pessoa/textos'
+import { avisoDaFalha, contar, detalheDoArquivo, listaDaExclusao, motivoDoAssunto, planoDaMateria, paginasDoCargo, paraConferir, pagina, quantosCriados } from '../src/renderer/src/componentes/edital-da-pessoa/textos'
 
 const FALHAS: Record<FalhaDaLeitura, true> = {
   'sem-internet': true,
@@ -38,6 +38,39 @@ describe('avisos da leitura', () => {
   it('sem o arquivo na memória, ou com outro no lugar, pede o mesmo PDF', () => {
     expect(avisoDaFalha('sem-arquivo').acoes).toEqual(['o-mesmo'])
     expect(avisoDaFalha('outro-arquivo').acoes).toEqual(['o-mesmo'])
+  })
+})
+
+describe('conferir', () => {
+  const a = { id: 'a1', titulo: 'x', pagina: 41, leiSeca: false, situacao: 'conferir' as const }
+  it('por que o assunto ficou para conferir', () => {
+    expect(motivoDoAssunto({ ...a, motivo: 'nao-achei' })).toBe('não encontrei na página 41')
+    expect(motivoDoAssunto({ ...a, motivo: 'cortado' })).toBe('parece cortado: no PDF, página 41, o texto continua')
+    expect(motivoDoAssunto({ ...a, pagina: null })).toBe('não encontrei no PDF')
+  })
+  it('o número calculado nunca aparece como dado do edital', () => {
+    const c = { total: 60, porBloco: true, itensDoBloco: {}, plano: { m1: 15 }, problemas: [] }
+    expect(planoDaMateria('m1', c)).toBe('o plano usa 15')
+    expect(planoDaMateria('m1', { ...c, total: null })).toBe('o plano dá o mesmo peso a todas')
+    expect(planoDaMateria('m1', { ...c, problemas: ['As matérias somam 105 questões, e a prova tem 100.'] })).toBe('confira a soma das questões')
+  })
+})
+
+describe('excluir', () => {
+  const vazio = { nome: 'Perito', minutos: 0, questoes: 0, erros: 0, cards: 0, bizus: 0, simulados: 0, agendaLigada: false }
+  it('lista só o que existe', () => {
+    expect(listaDaExclusao(vazio, 1, false)).toEqual(['o edital, com 1 matéria', 'o planejamento e o cronograma'])
+  })
+  it('estudo, erros, simulados, cards e Bizus, com singular e plural', () => {
+    expect(listaDaExclusao({ ...vazio, minutos: 380, questoes: 84, erros: 1, simulados: 2, cards: 12, bizus: 3 }, 7, true)).toEqual([
+      'o edital, com 7 matérias',
+      'o planejamento e o cronograma',
+      '6h20 de estudo e 84 questões',
+      '1 erro do caderno',
+      '2 simulados',
+      '12 cards da Arena e 3 Bizus',
+      'o tempo do cronômetro que ainda não foi registrado'
+    ])
   })
 })
 
