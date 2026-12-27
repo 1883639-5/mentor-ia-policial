@@ -21,6 +21,7 @@ import { useEstado } from '../estado'
 import { dataBR, deCampo, hojeISO, horaSP, horas, paraCampo } from '../formato'
 import { nomeDoFormato } from '../perfil'
 import { avisoSaem } from '../revisoes-textos'
+import { comAOpcaoDoRegistro } from '../componentes/extras/contas'
 
 type TipoLinha = 'tudo' | 'bateria' | 'tempo' | 'simulado'
 const PERIODOS: { v: TipoPeriodo; r: string }[] = [
@@ -339,6 +340,13 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
   const soma = CAUSAS.reduce((a, c) => a + causas[c], 0)
   const causasOk = validarCausas(erradas, causas).ok
   const mudouDisc = disciplinaId !== item.disciplinaId
+  // a matéria excluída sai das listas, mas continua no registro: sem a opção dela, o select mostraria outra
+  const materias = comAOpcaoDoRegistro(disciplinas, item.disciplinaId, item.disciplina)
+  const assuntos = comAOpcaoDoRegistro(
+    topicos.map((t) => ({ id: t.id, nome: t.titulo })),
+    mudouDisc ? null : item.topicoId,
+    item.topico
+  )
   const alteracao = useMemo(
     () => ({
       ...(mudouDisc ? { disciplinaId } : {}),
@@ -393,7 +401,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
           <label className={cx(rotuloCampo, 'col-span-2 celular:col-span-3')}>
             Disciplina
             <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'h-[38px]')}>
-              {disciplinas.map((d) => (
+              {materias.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nome}
                 </option>
@@ -408,9 +416,9 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
             Tópico
             <select value={topicoId} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px]')}>
               <option value="">Sem tópico</option>
-              {topicos.map((t) => (
+              {assuntos.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.titulo}
+                  {t.nome}
                 </option>
               ))}
             </select>

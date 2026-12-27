@@ -1,9 +1,10 @@
-// Matérias extras (desenho de 2026-12-26): o que a janela Adicionar matérias lista e o que o Resumo soma e avisa.
+// Matérias extras (desenho de 2026-12-26): o que a janela Adicionar matérias lista, o que o Resumo soma e avisa e
+// o que o Edital, a janela de excluir, o assistente e o Histórico dizem delas.
 import type { Partes } from '@pf/core-engine'
 import { describe, expect, it } from 'vitest'
-import { avisoDaFatia, buscarMaterias } from '../src/renderer/src/componentes/extras/contas'
+import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasDoPlano } from '../src/renderer/src/componentes/extras/contas'
 import { somaNaUnidade, type Conta } from '../src/renderer/src/divisao-tempo'
-import type { CatalogoVisao } from '../src/shared/canais'
+import type { CatalogoVisao, ExclusaoExtra } from '../src/shared/canais'
 
 const catalogo: CatalogoVisao = [
   {
@@ -134,5 +135,86 @@ describe('a frase da fatia', () => {
     const so = (extra: boolean): Conta => ({ ...conta('cronograma'), linhas: doGrupo(conta('cronograma'), extra) })
     expect(avisoDaFatia(so(true), de([0, 0, 2, 1]), 20)).toBeNull()
     expect(avisoDaFatia(so(false), de([5, 4, 0, 0]), 20)).toBeNull()
+  })
+})
+
+describe('o que o Edital diz depois de cada passo', () => {
+  it('avisa que a matéria acrescentada entra no próximo planejamento, no singular e no plural', () => {
+    expect(avisoDeAcrescentadas(['Atualidades'])).toBe('Atualidades foi acrescentada. O cronograma de agora não muda: ela entra no próximo planejamento.')
+    expect(avisoDeAcrescentadas(['Atualidades', 'Economia'])).toBe('2 matérias foram acrescentadas. O cronograma de agora não muda: elas entram no próximo planejamento.')
+  })
+
+  it('diz quantos assuntos entraram e quantos repetidos ficaram de fora; sem nada, cala', () => {
+    expect(avisoDosAssuntos({ entraram: 1, repetidos: 0 }, 'Economia')).toBe('1 assunto entrou em Economia.')
+    expect(avisoDosAssuntos({ entraram: 3, repetidos: 1 }, 'Economia')).toBe('3 assuntos entraram em Economia; 1 repetido ficou de fora.')
+    expect(avisoDosAssuntos({ entraram: 0, repetidos: 2 }, 'Economia')).toBe('0 assuntos entraram em Economia; 2 repetidos ficaram de fora.')
+    expect(avisoDosAssuntos({ entraram: 0, repetidos: 0 }, 'Economia')).toBe('')
+  })
+
+  it('depois de excluir, fala dos blocos livres só no Cronograma', () => {
+    expect(avisoDaExclusao('Economia', 0, false)).toBe('Economia foi excluída.')
+    expect(avisoDaExclusao('Economia', 1, false)).toBe('Economia foi excluída. 1 bloco ficou livre no cronograma.')
+    expect(avisoDaExclusao('Economia', 4, false)).toBe('Economia foi excluída. 4 blocos ficaram livres no cronograma.')
+    expect(avisoDaExclusao('Economia', 4, true)).toBe('Economia foi excluída.')
+  })
+})
+
+describe('o que a janela de excluir lista', () => {
+  const nada: ExclusaoExtra = { nome: 'Economia', apaga: true, unica: false, blocos: 0, reforcos: 0, revisoes: 0, assuntos: 0, minutos: 0, bizus: 0, erros: 0, cards: 0 }
+  const semCiclo = { ciclo: false, naVolta: false }
+  const DELA = 'Os reforços abertos e as revisões marcadas dela.'
+  const VOLTA = 'Se você acrescentar a mesma matéria de novo, ela volta com os assuntos.'
+
+  it('sem nada registrado nem assuntos, a matéria é apagada de vez', () => {
+    expect(listasDaExclusao(nada, semCiclo)).toEqual({ sai: ['A matéria, do planejamento e das listas.', DELA, 'A matéria é apagada de vez: nada foi registrado nela.'], fica: [] })
+  })
+
+  it('sem registro, com blocos e assuntos, diz quantos saem', () => {
+    expect(listasDaExclusao({ ...nada, blocos: 3, assuntos: 5 }, semCiclo).sai).toEqual(['3 blocos pendentes do cronograma. O tempo fica livre até você refazer.', DELA, '5 assuntos, apagados de vez.'])
+    expect(listasDaExclusao({ ...nada, blocos: 1, assuntos: 1 }, semCiclo).sai).toEqual(['1 bloco pendente do cronograma. O tempo fica livre até você refazer.', DELA, '1 assunto, apagado de vez.'])
+  })
+
+  it('com estudo e Bizu, eles ficam, e nada é apagado', () => {
+    const r = listasDaExclusao({ ...nada, apaga: false, assuntos: 5, minutos: 120, bizus: 1 }, semCiclo)
+    expect(r.sai).toEqual(['A matéria, do planejamento e das listas.', DELA])
+    expect(r.fica).toEqual(['2h00 de estudo e 1 Bizu, no Histórico, nos Painéis e em Materiais.', VOLTA])
+  })
+
+  it('erros ficam no caderno e os cards saem da Arena', () => {
+    const r = listasDaExclusao({ ...nada, apaga: false, minutos: 45, bizus: 2, erros: 3, cards: 4 }, semCiclo)
+    expect(r.sai).toEqual(['A matéria, do planejamento e das listas.', DELA, '4 cards dela, da fila da Arena.'])
+    expect(r.fica[0]).toBe('45 min de estudo, 3 erros e 2 Bizus, no Histórico, nos Painéis, no caderno de erros e em Materiais.')
+    expect(listasDaExclusao({ ...nada, apaga: false, cards: 1 }, semCiclo)).toEqual({ sai: ['A matéria, do planejamento e das listas.', DELA, '1 card dela, da fila da Arena.'], fica: [VOLTA] })
+  })
+
+  it('no Ciclo, o que sai são as sessões da volta, não blocos do cronograma', () => {
+    expect(listasDaExclusao({ ...nada, blocos: 3 }, { ciclo: true, naVolta: true }).sai[0]).toBe('As sessões dela na volta do ciclo.')
+    expect(listasDaExclusao(nada, { ciclo: true, naVolta: false }).sai[0]).toBe('A matéria, do planejamento e das listas.')
+  })
+})
+
+describe('o assistente com um planejamento em uso', () => {
+  const ds = [{ id: 'inf', extra: false }, { id: 'por', extra: false }, { id: 'adm', extra: true }, { id: 'tri', extra: true }]
+
+  it('marca as matérias do plano e também as extras que estão fora dele', () => {
+    expect(marcadasDoPlano(ds, ['inf', 'adm'])).toEqual(['inf', 'adm', 'tri'])
+  })
+
+  it('sem extra, são as do plano, como antes', () => {
+    expect(marcadasDoPlano(ds.slice(0, 2), ['por'])).toEqual(['por'])
+  })
+})
+
+describe('o select de um registro de matéria excluída', () => {
+  const lista = [{ id: 'inf', nome: 'Informática' }]
+
+  it('a matéria do registro que não está na lista entra como opção', () => {
+    expect(comAOpcaoDoRegistro(lista, 'adm', 'Economia')).toEqual([...lista, { id: 'adm', nome: 'Economia' }])
+  })
+
+  it('a que está na lista não repete, e sem registro a lista é a mesma', () => {
+    expect(comAOpcaoDoRegistro(lista, 'inf', 'Informática')).toEqual(lista)
+    expect(comAOpcaoDoRegistro(lista, null, null)).toEqual(lista)
+    expect(comAOpcaoDoRegistro(lista, undefined, undefined)).toEqual(lista)
   })
 })

@@ -1,7 +1,9 @@
-// Matérias extras (desenho de 2026-12-26): o que a janela lista e o que o Resumo avisa. Sem React.
+// Matérias extras (desenho de 2026-12-26): o que a janela lista, o que o Resumo avisa e o que o Edital, a janela
+// de excluir, o assistente e o Histórico dizem delas. Sem React.
 import { chaveDoNome, type Partes } from '@pf/core-engine'
-import type { CatalogoVisao } from '../../../../shared/canais'
+import type { CatalogoVisao, ExclusaoExtra } from '../../../../shared/canais'
 import { porcentagensDosGrupos, type Conta } from '../../divisao-tempo'
+import { horas } from '../../formato'
 
 export type Fontes = CatalogoVisao[number]['materias'][number]['fontes']
 export type LinhaDaBusca = { nome: string; fora: 'já está no seu edital' | 'já acrescentada' | null; fontes: Fontes }
@@ -47,4 +49,47 @@ export function avisoDaFatia(conta: Conta, partes: Partes, fatia: number): strin
   const ficou = porcentagensDosGrupos(conta, partes).extras
   if (ficou === fatia) return null
   return `Você pediu ${fatia}% para as extras. ${conta.modo === 'ciclo' ? 'O ciclo anda de meia em meia hora' : 'O cronograma anda em blocos inteiros'}, e ficaram ${ficou}%.`
+}
+
+// ───────────────────────── Edital ─────────────────────────
+
+const de = (n: number, um: string, muitos: string): string => `${n} ${n === 1 ? um : muitos}`
+
+export function avisoDeAcrescentadas(nomes: string[]): string {
+  const uma = nomes.length === 1
+  return `${uma ? `${nomes[0]} foi acrescentada.` : `${nomes.length} matérias foram acrescentadas.`} O cronograma de agora não muda: ${uma ? 'ela entra' : 'elas entram'} no próximo planejamento.`
+}
+
+/** Vazio quando não havia nada na lista colada. */
+export function avisoDosAssuntos({ entraram, repetidos }: { entraram: number; repetidos: number }, materia: string): string {
+  if (!entraram && !repetidos) return ''
+  const fora = repetidos ? `; ${de(repetidos, 'repetido ficou', 'repetidos ficaram')} de fora` : ''
+  return `${de(entraram, 'assunto entrou', 'assuntos entraram')} em ${materia}${fora}.`
+}
+
+export function avisoDaExclusao(nome: string, blocos: number, ciclo: boolean): string {
+  const livres = blocos && !ciclo ? ` ${de(blocos, 'bloco ficou livre', 'blocos ficaram livres')} no cronograma.` : ''
+  return `${nome} foi excluída.${livres}`
+}
+
+/** O que a janela de excluir lista em "Sai" e em "Fica". Sem registro (`apaga`), nada fica. */
+export function listasDaExclusao(e: ExclusaoExtra, { ciclo, naVolta }: { ciclo: boolean; naVolta: boolean }): { sai: string[]; fica: string[] } {
+  const doPlano = ciclo && naVolta ? 'As sessões dela na volta do ciclo.' : !ciclo && e.blocos ? `${de(e.blocos, 'bloco pendente', 'blocos pendentes')} do cronograma. O tempo fica livre até você refazer.` : 'A matéria, do planejamento e das listas.'
+  const sai = [doPlano, 'Os reforços abertos e as revisões marcadas dela.']
+  if (e.apaga) return { sai: [...sai, e.assuntos ? `${de(e.assuntos, 'assunto, apagado', 'assuntos, apagados')} de vez.` : 'A matéria é apagada de vez: nada foi registrado nela.'], fica: [] }
+  if (e.cards) sai.push(`${de(e.cards, 'card', 'cards')} dela, da fila da Arena.`)
+  const feito = [e.minutos && `${horas(e.minutos)} de estudo`, e.erros && de(e.erros, 'erro', 'erros'), e.bizus && de(e.bizus, 'Bizu', 'Bizus')].filter((x): x is string => !!x)
+  const juntos = feito.length > 1 ? `${feito.slice(0, -1).join(', ')} e ${feito.at(-1)}` : feito[0]
+  const onde = `no Histórico, nos Painéis${e.erros ? ', no caderno de erros' : ''} e em Materiais`
+  return { sai, fica: [...(juntos ? [`${juntos}, ${onde}.`] : []), 'Se você acrescentar a mesma matéria de novo, ela volta com os assuntos.'] }
+}
+
+// ───────────────────────── outras telas ─────────────────────────
+
+/** Ao abrir o assistente com um planejamento em uso: as dele e as extras que ficaram fora (o Edital promete que entram no próximo). */
+export const marcadasDoPlano = (disciplinas: { id: string; extra: boolean }[], ativas: string[]): string[] => [...ativas, ...disciplinas.filter((d) => d.extra && !ativas.includes(d.id)).map((d) => d.id)]
+
+/** Um `<select>` cujo valor não está na lista mostra a primeira opção: a matéria (ou o assunto) do registro entra como opção. */
+export function comAOpcaoDoRegistro(opcoes: { id: string; nome: string }[], id: string | null | undefined, nome: string | null | undefined): { id: string; nome: string }[] {
+  return id && !opcoes.some((o) => o.id === id) ? [...opcoes, { id, nome: nome ?? '' }] : opcoes
 }

@@ -16,7 +16,7 @@ import { DIAS_SEMANA } from '../textos'
 import { DivisaoTempo } from './divisao-tempo'
 import { EscolhaDias } from './duracao-cronograma'
 import { AdicionarMaterias } from './extras/adicionar-materias'
-import { avisoDaFatia } from './extras/contas'
+import { avisoDaFatia, marcadasDoPlano } from './extras/contas'
 import { LinhaDeMateria, QuadroExtras } from './extras/quadro-extras'
 import { Modal } from './modal'
 import { TempoDisponivel } from './tempo-disponivel'
@@ -158,7 +158,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
         setModo(l.ativo?.modo ?? 'ciclo')
         setConteudo(l.ativo?.conteudo ?? l.padrao.conteudo)
         const doEdital = l.disciplinas.filter((d) => !d.extra)
-        const ativas = l.ativo ? l.ativo.disciplinas : sugerirDisciplinas(doEdital.map((d) => ({ id: d.id, w: d.w, nivel: d.nivel })), 4).map((d) => d.id)
+        const ativas = l.ativo ? marcadasDoPlano(l.disciplinas, l.ativo.disciplinas) : sugerirDisciplinas(doEdital.map((d) => ({ id: d.id, w: d.w, nivel: d.nivel })), 4).map((d) => d.id)
         setEscolhidas(new Set(ativas))
         setQuantas(Math.max(1, doEdital.filter((d) => ativas.includes(d.id)).length))
         setFatia(l.fatiaExtras)
