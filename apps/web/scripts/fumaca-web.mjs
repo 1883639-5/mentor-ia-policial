@@ -677,6 +677,8 @@ try {
     await quadro().getByRole('progressbar').waitFor({ timeout: 15_000 })
     await quadro().scrollIntoViewIfNeeded()
     await h.screenshot({ path: join(capturas, 'agenda-enviando.png') })
+    afirmar(await quadro().getByRole('combobox', { name: 'Lembrete' }).isVisible(), 'as escolhas somem durante o envio')
+    afirmar((await h.evaluate(() => document.activeElement?.id)) === 'titulo-agenda', 'ligada a agenda, o foco se perdeu')
     await aviso(/Faltaram \d+ de \d+.*A internet caiu\. O que já foi está certo\./s)
     await quadro().scrollIntoViewIfNeeded()
     await quatroVisuais('agenda-caiu', '[aria-labelledby=titulo-agenda] *')

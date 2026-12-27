@@ -18,6 +18,7 @@ const LIMPO: EstadoLocal = { base: 1, sujo: false, alteradoEm: null, mudancas: 0
 let passos: string[]
 let telas: TelaDoApp[]
 let aba: 'minha' | 'outra-aba'
+let ativo: string
 let abertura: () => Promise<Abertura>
 let inicial: EstadoInicial
 let locais: Record<string, EstadoLocal>
@@ -28,6 +29,7 @@ let salvoNaNuvem: string | null
 let conferir: () => Promise<'segue' | 'reabrir'>
 let escolher: () => Promise<void>
 let encerrar: () => Promise<void>
+let duvidar: () => Promise<void>
 let liberar: () => Promise<void>
 let estadoDoSinc: EstadoDaNuvem
 /** o que o controlador de acesso descobre quando os registros somem da nuvem */
@@ -46,11 +48,12 @@ const assentar = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0)
 
 function criar(comServidor = true, aviso?: string): AppAberto {
   const ponte = {
-    api: { perfisLer: async () => ({ ok: true, valor: { ativo: 'pf' } }) },
+    api: { perfisLer: async () => ({ ok: true, valor: { ativo } }) },
     pegar: async (tomar: boolean) => (anotar(`pegar aba${tomar ? ' tomando' : ''}`), aba),
     iniciar: async () => (anotar('iniciar'), inicial),
     acordar: async () => anotar('acordar'),
     ociosa: async () => undefined,
+    duvidarDaAgenda: async () => (anotar('duvidar da agenda'), duvidar()),
     encerrar: async () => (anotar('fechar banco'), encerrar()),
     estados: async () => locais,
     esquecer: async () => anotar('esquecer'),
@@ -79,7 +82,7 @@ function criar(comServidor = true, aviso?: string): AppAberto {
     criarSincronizador: (o) => ((doSinc = o), sincronizador),
     sincronizarDossie: async () => anotar('dossiê'),
     gravarPendencias: async () => (anotar('gravar pendências'), naoGrava),
-    memoria: { get length() { return memoria.size }, key: (i) => [...memoria.keys()][i] ?? null, getItem: (k) => memoria.get(k) ?? null, removeItem: (k) => void memoria.delete(k) },
+    memoria: { get length() { return memoria.size }, key: (i) => [...memoria.keys()][i] ?? null, getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => void memoria.set(k, v), removeItem: (k) => void memoria.delete(k) },
     mostrar: (t) => {
       telas.push(t)
       anotar(`mostrar ${t.tela === 'nuvem' ? t.t.tela : t.tela}`)
@@ -94,6 +97,7 @@ beforeEach(() => {
   passos = []
   telas = []
   aba = 'minha'
+  ativo = 'pf'
   abertura = async () => ({ tipo: 'abrir' })
   inicial = { fase: 'pronto' }
   locais = { pf: LIMPO }
@@ -104,6 +108,7 @@ beforeEach(() => {
   conferir = async () => 'segue'
   escolher = async () => undefined
   encerrar = async () => undefined
+  duvidar = async () => undefined
   liberar = async () => undefined
   conferirAcesso = async () => undefined
   estadoDoSinc = SALVO
@@ -125,6 +130,60 @@ function acoes() {
   if (t.tela !== 'nuvem') throw new Error(t.tela)
   return t.acoes
 }
+
+describe('a agenda do Google depois de trocar os registros por outra cópia (SPEC 6.32)', () => {
+  const vezes = () => passos.filter((p) => p === 'duvidar da agenda').length
+  it('voltar à cópia guardada: duvida do envio uma vez, antes de mostrar o app', async () => {
+    await aberto()
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(passos.slice(-2)).toEqual(['duvidar da agenda', 'mostrar app'])
+    app = criar()
+    await app.abrir()
+    expect(vezes()).toBe(1)
+  })
+  it.each(['aqui', 'nuvem'] as const)('escolher "%s" também', async (lado) => {
+    abertura = async () => ({ tipo: 'escolher', concurso: 'pf', aqui: LADO, nuvem: LADO }) as unknown as Abertura
+    await app.abrir()
+    abertura = async () => ({ tipo: 'abrir' })
+    await acoes().escolher(lado)
+    expect(vezes()).toBe(1)
+  })
+  it('a cópia de outro concurso espera ele ser aberto, mesmo recarregando', async () => {
+    abertura = async () => ({ tipo: 'escolher', concurso: 'prf', aqui: LADO, nuvem: LADO }) as unknown as Abertura
+    await app.abrir()
+    abertura = async () => ({ tipo: 'abrir' })
+    await acoes().escolher('nuvem')
+    expect(vezes()).toBe(0)
+    ativo = 'prf'
+    app = criar()
+    await app.abrir()
+    expect(vezes()).toBe(1)
+  })
+  it('se a cópia ainda não desceu, espera; se não deu para gravar, o app abre e tenta na próxima', async () => {
+    await aberto()
+    tudoNaNuvem = false
+    await nuvem.voltarCopia()
+    await assentar()
+    expect(vezes()).toBe(0)
+    tudoNaNuvem = true
+    duvidar = async () => {
+      throw new Error('não gravou')
+    }
+    vi.spyOn(console, 'error').mockImplementationOnce(() => undefined)
+    for (let i = 0; i < 2; i++) {
+      app = criar()
+      await app.abrir()
+      expect(tela().tela).toBe('app')
+      duvidar = async () => undefined
+    }
+    expect(vezes()).toBe(2)
+  })
+  it('trocar de aparelho sem conflito não duvida', async () => {
+    await app.abrir()
+    expect(vezes()).toBe(0)
+  })
+})
 
 describe('abrir', () => {
   it('aba, nuvem, banco, relógios, dossiê e app, nesta ordem', async () => {

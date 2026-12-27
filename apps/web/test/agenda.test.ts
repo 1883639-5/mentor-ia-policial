@@ -325,6 +325,22 @@ describe('agenda excluída no Google', () => {
     expect(eventosDe()).toHaveLength(8)
     expect(p.estado().falha).toBeNull()
   })
+  it('registros trocados por outra cópia: o que ela diz do envio não vale, e a agenda pede para atualizar', async () => {
+    const p = await ligada()
+    p.interromper()
+    await p.duvidar()
+    await quieto()
+    p.api.aoMudar(() => undefined)
+    await quieto()
+    expect(p.estado()).toMatchObject({ situacao: 'mudou', aRetirar: true, enviado: { ate: '2027-01-31' } })
+    expect((await p.api.atualizar()).ok).toBe(true)
+    expect(p.estado().situacao).toBe('em-dia')
+  })
+  it('duvidar de uma agenda desligada não grava nada', async () => {
+    const p = pagina()
+    await p.duvidar()
+    expect(p.canais.filter((c) => c.canal === CANAIS.agendaGravar)).toEqual([])
+  })
   it('tentando de novo, não parece em dia antes de estar', async () => {
     const p = await ligada()
     conta.agendas.clear()

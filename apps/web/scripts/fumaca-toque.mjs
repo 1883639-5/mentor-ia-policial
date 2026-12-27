@@ -424,6 +424,8 @@ try {
       await card.waitFor({ state: 'detached', timeout: 5_000 })
       const tira = page.getByRole('group', { name: 'Dias da semana' })
       const botaoDeAmanha = tira.getByRole('button', { name: new RegExp(`${dia.slice(8)}/${dia.slice(5, 7)}`) })
+      // no sábado, amanhã já é da semana seguinte
+      if (!(await botaoDeAmanha.count())) await page.getByRole('button', { name: 'Próximo' }).tap()
       await botaoDeAmanha.tap()
       await page.getByRole('button', { name: `Abrir o card: ${nomeDoCard}` }).first().waitFor({ timeout: 10_000 })
       await medir(page, `cronograma amanhã ${nome}`)

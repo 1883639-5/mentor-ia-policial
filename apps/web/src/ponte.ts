@@ -43,6 +43,8 @@ export type Ponte = NuvemLocal & {
   entregarDossie(concurso: string, publicado: Publicado | null): Promise<{ mudou: boolean }>
   /** Resolve quando passam 50 ms sem nenhuma chamada esperando resposta. */
   ociosa(): Promise<void>
+  /** Com o banco aberto, depois de trocar os registros por outra cópia (SPEC 6.32). */
+  duvidarDaAgenda(): Promise<void>
   encerrar(): Promise<void>
   /** Devolve a função que cancela. */
   quando(aviso: Aviso['aviso'], fn: () => void): () => void
@@ -226,6 +228,7 @@ export function criarPonte(
       return pedir('encerrar', [])
     },
     quando,
+    duvidarDaAgenda: agenda.duvidar,
     ociosa: () =>
       new Promise((ok) => {
         let timer: ReturnType<typeof setTimeout> | undefined

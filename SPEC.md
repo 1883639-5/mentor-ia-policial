@@ -1061,6 +1061,7 @@ Desenho em `docs/superpowers/specs/2026-12-23-google-agenda-design.md`; prévia 
 - **A janela do Google só abre num clique.** Com a chave válida, as mudanças do cronograma seguem sozinhas 5 segundos depois. Sem ela, o Cronograma e Configurações avisam que a agenda está atrasada. O aviso também aparece com menos de 7 dias enviados pela frente, salvo no fim do cronograma.
 - **Um envio por vez.** Sair, trocar de concurso ou perder a vez para outro aparelho interrompe entre um pedido e outro e esquece a chave.
 - **Quando falha:** o que já foi está certo, e **Continuar** parte do que está no Google, sem repetir. Só o "devagar" do Google é repetido sozinho, até 5 vezes. Depois de uma falha, nada é enviado sem outra mudança ou um clique.
+- **Registros trocados por outra cópia** (voltar à guardada ou escolher um lado, 6.28): o envio que ela guarda pode não ser o último que o Google recebeu, e a agenda passa a atrasada até a próxima atualização.
 - **Agenda excluída no Google:** o app oferece **Criar de novo** ou **Desligar**. O Google ainda responde por alguns minutos como se ela existisse; o app só percebe depois disso.
 - **Sem horários fixos** (ou no Ciclo) com a agenda ligada: o app avisa e oferece **Retirar da agenda** os eventos de hoje em diante.
 - **Desligar** pergunta: excluir a agenda do Google, com o passado, ou deixar como está. A permissão se retira na Conta Google.

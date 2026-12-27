@@ -248,10 +248,21 @@ export function QuadroDaAgenda({ aoEscolherHorarios }: { aoEscolherHorarios(): v
   const agenda = window.pf.agenda
   const ligada = !!estado && estado.situacao !== 'desligada' && estado.situacao !== 'sem-hora'
 
+  /** O botão clicado some com a mudança do quadro: o foco volta para o título, e só se ninguém o levou para outro lugar. */
+  const focarTitulo = (): void => void setTimeout(() => document.activeElement === document.body && titulo.current?.focus({ preventScroll: true }))
   // o Google deu a permissão, e o envio começou: quem mostra o andamento é o quadro
   useEffect(() => {
-    if (ligada) setJanela((j) => (j === 'ligar' ? null : j))
-  }, [ligada])
+    if (!ligada || janela !== 'ligar') return
+    setJanela(null)
+    focarTitulo()
+  }, [ligada, janela])
+  // só depois de um clique na faixa: o envio que começa sozinho não mexe no foco
+  const clicou = useRef(false)
+  const enviando = !!estado?.andamento
+  useEffect(() => {
+    if (enviando && clicou.current) focarTitulo()
+    clicou.current = false
+  }, [enviando])
 
   if (!agenda || !estado) return null
   const aviso = avisoDaAgenda(estado, 'config')
@@ -273,10 +284,9 @@ export function QuadroDaAgenda({ aoEscolherHorarios }: { aoEscolherHorarios(): v
       setMarcadas((m) => (m === o ? null : m))
     })
   }
-  // o botão que abriu a janela some junto com o quadro ligado: o foco volta para o título
   const desligou = (): void => {
     setJanela(null)
-    setTimeout(() => document.activeElement === document.body && titulo.current?.focus())
+    focarTitulo()
   }
   const desligar = (
     <Botao id={ID_DESLIGAR} disabled={ocupado} onClick={() => setJanela('desligar')} className="celular:w-full">
@@ -325,10 +335,14 @@ export function QuadroDaAgenda({ aoEscolherHorarios }: { aoEscolherHorarios(): v
           <p className="m-0 text-[13px] text-mu">{aviso.texto}</p>
         </div>
       )}
-      {ligada && !estado.andamento && (
+      {ligada && (
         <>
-          {aviso && (
-            <Faixa aviso={aviso} ocupado={ocupado} onClick={() => esperar(retomar(agenda, estado))}>
+          {aviso && !estado.andamento && (
+            <Faixa aviso={aviso} ocupado={ocupado} onClick={() => {
+              clicou.current = true
+              // sem nada a enviar, não há andamento que gaste a marca
+              esperar(retomar(agenda, estado).finally(() => void (clicou.current = false)))
+            }}>
               {estado.falha?.tipo === 'excluida' && desligar}
             </Faixa>
           )}

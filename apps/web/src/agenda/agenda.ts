@@ -23,6 +23,8 @@ export type Agenda = {
   mudou(): void
   /** Sair, trocar de concurso ou perder a vez: esquece a chave e para entre um pedido e outro. */
   interromper(): void
+  /** Os registros daqui foram trocados por outra cópia: o envio que ela guarda pode não ser o último que o Google recebeu. */
+  duvidar(): Promise<void>
 }
 
 /** O Google dá 1 hora; a folga evita começar um envio que venceria no meio. */
@@ -292,6 +294,14 @@ export function criarAgenda({ chamar, pedirChave, google, endereco, agora, depoi
       chave = null
       lida = null
       falha = null
+    },
+
+    async duvidar() {
+      const { config, hoje } = await ler()
+      if (!config.calendario || !config.enviado) return
+      const { em, ate } = config.enviado
+      // um resumo que nenhum dia tem, nas duas pontas do que se compara: a situação vira "mudou"
+      await gravar({ enviado: { em, ate, dias: { [hoje]: '?', [ate]: '?' } } })
     }
   }
 }
