@@ -86,8 +86,14 @@ export function listasDaExclusao(e: ExclusaoExtra, { ciclo, naVolta }: { ciclo: 
 
 // ───────────────────────── outras telas ─────────────────────────
 
-/** Ao abrir o assistente com um planejamento em uso: as dele e as extras que ficaram fora (o Edital promete que entram no próximo). */
-export const marcadasDoPlano = (disciplinas: { id: string; extra: boolean }[], ativas: string[]): string[] => [...ativas, ...disciplinas.filter((d) => d.extra && !ativas.includes(d.id)).map((d) => d.id)]
+/**
+ * O que o assistente traz marcado: as matérias do planejamento em uso (ou, sem um, a sugestão do edital) e todas as extras,
+ * porque o Edital promete que a acrescentada entra no próximo planejamento. A lista não traz as excluídas.
+ */
+export function marcadasAoAbrir(disciplinas: { id: string; extra: boolean }[], doPlano: string[] | null, sugeridas: string[]): string[] {
+  const base = doPlano ?? sugeridas
+  return [...base, ...disciplinas.filter((d) => d.extra && !base.includes(d.id)).map((d) => d.id)]
+}
 
 /** Um `<select>` cujo valor não está na lista mostra a primeira opção: a matéria (ou o assunto) do registro entra como opção. */
 export function comAOpcaoDoRegistro(opcoes: { id: string; nome: string }[], id: string | null | undefined, nome: string | null | undefined): { id: string; nome: string }[] {

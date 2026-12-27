@@ -23,6 +23,14 @@ export function MateriasExtras() {
   const [adicionando, setAdicionando] = useState(false)
   const [excluindo, setExcluindo] = useState<string | null>(null)
   const [refazendo, setRefazendo] = useState(false)
+  // excluída, o botão que abriu a janela deixa de existir: o foco vai para o título do quadro
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const focarTitulo = useRef(false)
+  useEffect(() => {
+    if (excluindo || !focarTitulo.current) return
+    focarTitulo.current = false
+    titulo.current?.focus()
+  }, [excluindo])
 
   const ler = useCallback(
     () =>
@@ -45,6 +53,7 @@ export function MateriasExtras() {
   }
 
   const excluida = ({ nome, blocos, ciclo }: { nome: string; blocos: number; ciclo: boolean }) => {
+    focarTitulo.current = true
     setExcluindo(null)
     setAberta(null)
     setAviso({ texto: avisoDaExclusao(nome, blocos, ciclo), acao: blocos && !ciclo ? 'refazer' : null })
@@ -67,7 +76,9 @@ export function MateriasExtras() {
     <>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="m-0 font-titulo text-lg font-bold">Matérias extras</h2>
+          <h2 ref={titulo} tabIndex={-1} className="m-0 font-titulo text-lg font-bold">
+            Matérias extras
+          </h2>
           <p className="m-0 text-[13px] text-mu">Fora do edital: não contam no % dele, no simulado nem na nota projetada.</p>
         </div>
         <Botao tamanho="sm" onClick={() => setAdicionando(true)}>

@@ -2,7 +2,7 @@
 // o que o Edital, a janela de excluir, o assistente e o Histórico dizem delas.
 import type { Partes } from '@pf/core-engine'
 import { describe, expect, it } from 'vitest'
-import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasDoPlano } from '../src/renderer/src/componentes/extras/contas'
+import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasAoAbrir } from '../src/renderer/src/componentes/extras/contas'
 import { somaNaUnidade, type Conta } from '../src/renderer/src/divisao-tempo'
 import type { CatalogoVisao, ExclusaoExtra } from '../src/shared/canais'
 
@@ -193,15 +193,20 @@ describe('o que a janela de excluir lista', () => {
   })
 })
 
-describe('o assistente com um planejamento em uso', () => {
+describe('o que o assistente traz marcado ao abrir', () => {
   const ds = [{ id: 'inf', extra: false }, { id: 'por', extra: false }, { id: 'adm', extra: true }, { id: 'tri', extra: true }]
 
-  it('marca as matérias do plano e também as extras que estão fora dele', () => {
-    expect(marcadasDoPlano(ds, ['inf', 'adm'])).toEqual(['inf', 'adm', 'tri'])
+  it('com planejamento em uso, as matérias dele e também as extras que estão fora', () => {
+    expect(marcadasAoAbrir(ds, ['inf', 'adm'], ['por'])).toEqual(['inf', 'adm', 'tri'])
   })
 
-  it('sem extra, são as do plano, como antes', () => {
-    expect(marcadasDoPlano(ds.slice(0, 2), ['por'])).toEqual(['por'])
+  it('sem planejamento, a sugestão do edital mais as extras', () => {
+    expect(marcadasAoAbrir(ds, null, ['por'])).toEqual(['por', 'adm', 'tri'])
+  })
+
+  it('sem extra, é o de antes: o plano, ou a sugestão', () => {
+    expect(marcadasAoAbrir(ds.slice(0, 2), ['por'], ['inf'])).toEqual(['por'])
+    expect(marcadasAoAbrir(ds.slice(0, 2), null, ['inf'])).toEqual(['inf'])
   })
 })
 
