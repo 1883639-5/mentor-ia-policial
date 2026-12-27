@@ -80,7 +80,9 @@ export function listasDaExclusao(e: ExclusaoExtra, { ciclo, naVolta }: { ciclo: 
   if (e.cards) sai.push(`${de(e.cards, 'card', 'cards')} dela, da fila da Arena.`)
   const feito = [e.minutos && `${horas(e.minutos)} de estudo`, e.erros && de(e.erros, 'erro', 'erros'), e.bizus && de(e.bizus, 'Bizu', 'Bizus')].filter((x): x is string => !!x)
   const juntos = feito.length > 1 ? `${feito.slice(0, -1).join(', ')} e ${feito.at(-1)}` : feito[0]
-  const onde = `no Histórico, nos Painéis${e.erros ? ', no caderno de erros' : ''} e em Materiais`
+  // só os lugares que guardam algo: Histórico e Painéis sempre; o caderno com erros; Bizus com Bizus
+  const lugares = ['no Histórico', 'nos Painéis', ...(e.erros ? ['no caderno de erros'] : []), ...(e.bizus ? ['em Bizus'] : [])]
+  const onde = lugares.length > 2 ? `${lugares.slice(0, -1).join(', ')} e ${lugares.at(-1)}` : lugares.join(' e ')
   return { sai, fica: [...(juntos ? [`${juntos}, ${onde}.`] : []), 'Se você acrescentar a mesma matéria de novo, ela volta com os assuntos.'] }
 }
 

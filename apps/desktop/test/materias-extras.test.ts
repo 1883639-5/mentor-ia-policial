@@ -181,13 +181,17 @@ describe('o que a janela de excluir lista', () => {
   it('com estudo e Bizu, eles ficam, e nada é apagado', () => {
     const r = listasDaExclusao({ ...nada, apaga: false, assuntos: 5, minutos: 120, bizus: 1 }, semCiclo)
     expect(r.sai).toEqual(['A matéria, do planejamento e das listas.', DELA])
-    expect(r.fica).toEqual(['2h00 de estudo e 1 Bizu, no Histórico, nos Painéis e em Materiais.', VOLTA])
+    expect(r.fica).toEqual(['2h00 de estudo e 1 Bizu, no Histórico, nos Painéis e em Bizus.', VOLTA])
+  })
+
+  it('só com estudo, a janela diz Histórico e Painéis, e nada mais', () => {
+    expect(listasDaExclusao({ ...nada, apaga: false, minutos: 80 }, semCiclo).fica).toEqual(['1h20 de estudo, no Histórico e nos Painéis.', VOLTA])
   })
 
   it('erros ficam no caderno e os cards saem da Arena', () => {
     const r = listasDaExclusao({ ...nada, apaga: false, minutos: 45, bizus: 2, erros: 3, cards: 4 }, semCiclo)
     expect(r.sai).toEqual(['A matéria, do planejamento e das listas.', DELA, '4 cards dela, da fila da Arena.'])
-    expect(r.fica[0]).toBe('45 min de estudo, 3 erros e 2 Bizus, no Histórico, nos Painéis, no caderno de erros e em Materiais.')
+    expect(r.fica[0]).toBe('45 min de estudo, 3 erros e 2 Bizus, no Histórico, nos Painéis, no caderno de erros e em Bizus.')
     expect(listasDaExclusao({ ...nada, apaga: false, cards: 1 }, semCiclo)).toEqual({ sai: ['A matéria, do planejamento e das listas.', DELA, '1 card dela, da fila da Arena.'], fica: [VOLTA] })
   })
 

@@ -597,7 +597,7 @@ try {
     const dialogo = page.getByRole('dialog', { name: `Excluir ${DPP}?` })
     // a janela carrega o que sai e o que fica antes de aparecer: espera o título, não a contagem
     await dialogo.getByRole('heading', { name: 'Fica', exact: true }).waitFor({ timeout: 20_000 })
-    afirmar((await dialogo.getByText(/no Histórico, nos Painéis, no caderno de erros e em Materiais\./).count()) === 1, 'a janela não diz que o estudo e o erro ficam no Histórico, nos Painéis, no caderno e em Materiais')
+    afirmar((await dialogo.getByText(/no Histórico, nos Painéis e no caderno de erros\./).count()) === 1, 'a janela não diz que o estudo e o erro ficam no Histórico, nos Painéis e no caderno de erros')
     await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
     await dialogo.waitFor({ state: 'detached', timeout: 20_000 })
     afirmar((await page.getByRole('button', { name: new RegExp(`^${DPP}`) }).count()) === 0, 'a matéria excluída com registro ainda aparece no Edital')

@@ -1139,7 +1139,7 @@ s(x)     = S_edital · φ/(1 − φ) · fatorNivel(ℓx) / Σ fatorNivel das ext
 
 1. Saem os blocos pendentes, os reforços abertos e as revisões marcadas dela. Os desafios oferecidos ou aceitos para ela são retirados como recusados, sem punição.
 2. Se não houver nada registrado, ela é apagada com os assuntos.
-3. Se houver estudo, erro, card ou Bizu, ela só sai das listas e do plano: o que foi feito continua no Histórico, nos Painéis, no caderno e em Materiais, com o nome. Os cards pendentes dela saem da fila da Arena, da lista de Cards e das contagens, e voltam com a matéria. Um card parcialmente estudado no Cronograma fica como não cumprido, com os seus minutos, e não aceita mais estudo.
+3. Se houver estudo, erro, card ou Bizu, ela só sai das listas e do plano: o que foi feito continua com o nome no Histórico e nos Painéis, e também no caderno de erros e em Bizus, onde houver (a janela de excluir diz só esses lugares). Os cards pendentes dela saem da fila da Arena, da lista de Cards e das contagens, e voltam com a matéria. Um card parcialmente estudado no Cronograma fica como não cumprido, com os seus minutos, e não aceita mais estudo.
 4. O tempo que sobra no cronograma fica livre, e a tela oferece **Refazer cronograma**. No Ciclo, as sessões dela saem da volta.
 5. Se for a única do planejamento em uso, não exclui e diz por quê.
 6. A matéria que está no cronômetro não pode ser excluída. Tempo guardado em outro aparelho para uma matéria excluída pode ser movido para outra matéria.
