@@ -92,15 +92,33 @@ describe('as somas do Resumo', () => {
     const c = conta('cronograma')
     const p = de([5, 4, 2, 1])
     expect([somaNaUnidade(c, p, 'blocos'), somaNaUnidade(c, p, 'pct')]).toEqual(['12 blocos', '100%'])
-    expect([somaNaUnidade(c, p, 'blocos', doGrupo(c, false)), somaNaUnidade(c, p, 'pct', doGrupo(c, false))]).toEqual(['9 blocos', '75%'])
-    expect([somaNaUnidade(c, p, 'blocos', doGrupo(c, true)), somaNaUnidade(c, p, 'pct', doGrupo(c, true))]).toEqual(['3 blocos', '25%'])
+    expect([somaNaUnidade(c, p, 'blocos', 'edital'), somaNaUnidade(c, p, 'pct', 'edital')]).toEqual(['9 blocos', '75%'])
+    expect([somaNaUnidade(c, p, 'blocos', 'extras'), somaNaUnidade(c, p, 'pct', 'extras')]).toEqual(['3 blocos', '25%'])
   })
 
   it('no Ciclo, também em sessões e horas', () => {
     const c = conta('ciclo')
     const p = de([5, 4, 2, 1])
-    expect(somaNaUnidade(c, p, 'horas', doGrupo(c, true))).toBe('1h30')
-    expect(somaNaUnidade(c, p, 'sessoes', doGrupo(c, true))).toBe('2 sessões')
+    expect(somaNaUnidade(c, p, 'horas', 'extras')).toBe('1h30')
+    expect(somaNaUnidade(c, p, 'sessoes', 'extras')).toBe('2 sessões')
+  })
+})
+
+describe('a porcentagem de cada grupo vem do total do grupo', () => {
+  it('EX-174: 4, 3, 1, 4 de edital e 2, 1 de extras dão 80% e 20%, sem frase', () => {
+    const linhas = [4, 3, 1, 4, 2, 1].map((_, i) => ({ id: String(i), nome: String(i), s: 1, extra: i >= 4 }))
+    const c: Conta = { modo: 'cronograma', blocoMin: 60, linhas }
+    const p: Partes = { valores: { '0': 4, '1': 3, '2': 1, '3': 4, '4': 2, '5': 1 }, ajustadas: [] }
+    expect([somaNaUnidade(c, p, 'pct', 'edital'), somaNaUnidade(c, p, 'pct', 'extras')]).toEqual(['80%', '20%'])
+    expect(avisoDaFatia(c, p, 20)).toBeNull()
+  })
+
+  it('pode diferir em 1 ponto da soma das linhas: aqui elas somam 34% e o grupo tem 33%', () => {
+    const c = conta('cronograma')
+    const p = de([2, 2, 1, 1])
+    expect([somaNaUnidade(c, p, 'pct', 'edital'), somaNaUnidade(c, p, 'pct', 'extras')]).toEqual(['67%', '33%'])
+    expect(avisoDaFatia(c, p, 20)).toBe('Você pediu 20% para as extras. O cronograma anda em blocos inteiros, e ficaram 33%.')
+    expect(avisoDaFatia({ ...c, modo: 'ciclo' }, p, 20)).toBe('Você pediu 20% para as extras. O ciclo anda de meia em meia hora, e ficaram 33%.')
   })
 })
 

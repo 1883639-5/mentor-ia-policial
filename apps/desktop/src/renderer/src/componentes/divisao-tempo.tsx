@@ -96,7 +96,7 @@ export function DivisaoTempo({ conta, partes, onMudar, onRecalcular, nota }: { c
   const celula = (u: Unidade, id: string) =>
     u === 'pct' ? `${pcts[id]}%` : u === 'sessoes' ? contar(sessoesDe(passos(id), conta.blocoMin), 'sessão', 'sessões') : u === 'horas' ? horas(passos(id) * 30) : contar(passos(id), 'bloco', 'blocos')
   // com extra no plano, o rodapé diz quanto ficou para cada grupo
-  const grupos = conta.linhas.some((l) => l.extra) ? [{ nome: 'Edital', linhas: conta.linhas.filter((l) => !l.extra) }, { nome: 'Extras', linhas: conta.linhas.filter((l) => l.extra) }] : []
+  const grupos = conta.linhas.some((l) => l.extra) ? ([['Edital', 'edital'], ['Extras', 'extras']] as const) : []
   const noCampo = (id: string) => (unidade === 'pct' ? `${pcts[id]}%` : unidade === 'sessoes' ? String(sessoesDe(passos(id), conta.blocoMin)) : unidade === 'horas' ? horas(passos(id) * 30) : String(passos(id)))
 
   const colunas = unidadesDe(conta.modo)
@@ -201,14 +201,14 @@ export function DivisaoTempo({ conta, partes, onMudar, onRecalcular, nota }: { c
                 </td>
               ))}
             </tr>
-            {grupos.map((g) => (
-              <tr role="row" key={g.nome} className={cx('h-10 bg-sf2 text-mu celular:h-auto celular:border-t celular:border-bd', linha)}>
+            {grupos.map(([titulo, grupo]) => (
+              <tr role="row" key={grupo} className={cx('h-10 bg-sf2 text-mu celular:h-auto celular:border-t celular:border-bd', linha)}>
                 <th role="rowheader" scope="row" className="border-t border-bd px-3 py-2 text-left font-medium celular:col-span-full celular:border-0 celular:p-0">
-                  {g.nome}
+                  {titulo}
                 </th>
                 {colunas.map((u) => (
                   <td role="cell" key={u} className={medida}>
-                    {somaNaUnidade(conta, partes, u, g.linhas)}
+                    {somaNaUnidade(conta, partes, u, grupo)}
                   </td>
                 ))}
               </tr>

@@ -1,7 +1,7 @@
 // Matérias extras (desenho de 2026-12-26): o que a janela lista e o que o Resumo avisa. Sem React.
 import { chaveDoNome, type Partes } from '@pf/core-engine'
 import type { CatalogoVisao } from '../../../../shared/canais'
-import { percentuais, type Conta } from '../../divisao-tempo'
+import { porcentagensDosGrupos, type Conta } from '../../divisao-tempo'
 
 export type Fontes = CatalogoVisao[number]['materias'][number]['fontes']
 export type LinhaDaBusca = { nome: string; fora: 'já está no seu edital' | 'já acrescentada' | null; fontes: Fontes }
@@ -44,8 +44,7 @@ export function buscarMaterias(catalogo: CatalogoVisao, busca: string, extras: s
 export function avisoDaFatia(conta: Conta, partes: Partes, fatia: number): string | null {
   const extras = conta.linhas.filter((l) => l.extra)
   if (partes.ajustadas.length || !extras.length || extras.length === conta.linhas.length) return null
-  const pcts = percentuais(conta, partes)
-  const ficou = extras.reduce((a, l) => a + pcts[l.id]!, 0)
+  const ficou = porcentagensDosGrupos(conta, partes).extras
   if (ficou === fatia) return null
   return `Você pediu ${fatia}% para as extras. ${conta.modo === 'ciclo' ? 'O ciclo anda de meia em meia hora' : 'O cronograma anda em blocos inteiros'}, e ficaram ${ficou}%.`
 }
