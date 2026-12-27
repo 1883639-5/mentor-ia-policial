@@ -676,7 +676,7 @@ Desenho em `docs/superpowers/specs/2026-12-23-google-agenda-design.md`; preparo 
 - **Agenda excluída ainda aceita tudo por alguns minutos.** Excluída pelo app, ler, listar, corrigir e criar seguiram em 200 por 2 minutos; minutos depois, `GET /calendars/{id}` respondeu 404. Listar não basta para saber se ela existe.
 - **`GET /users/me/calendarList/{id}` responde 401** com esta permissão, embora a documentação o liste. Não é usado.
 
-Falta conferir no fim: 404 na agenda excluída à mão, o código com a permissão desmarcada (esperado: 403) e o iPhone com o app instalado.
+A conferência do fim está na seção seguinte.
 
 ## Versão web: Google Agenda (2026-12-26)
 
@@ -689,3 +689,8 @@ Regras no SPEC 6.32.
 - **A situação compara até o dia enviado,** e não até o fim do cronograma de agora: num cronograma encurtado, o que sobrou no Google também é diferença.
 - **`window.pf.agenda` é um objeto opcional.** O Windows não o tem, e o preload congelado não mudou.
 - **Nas fumaças, o Google é de mentira** (`apps/web/scripts/agenda-de-mentira.mjs`, porta 9198), com falhas ligáveis. Nenhum teste fala com o Google.
+
+**Conferência com o Google de verdade (2026-12-26).** Feita pelo usuário no computador, com o app local no projeto real. Passaram: ligar; trocar dois blocos e ver a troca seguir sozinha; atualizar duas vezes; revisão com um assunto de 280 caracteres; um evento da própria pessoa, com título de 548, que continuou igual; agenda excluída à mão e criada de novo; permissão retirada, negada e dada outra vez; desligar excluindo a agenda.
+
+- **O título de 548 caracteres foi posto à mão no Google,** e não enviado pelo app. O maior que o app mandou tem 280.
+- **Falta o iPhone com o app instalado.** Se a janela do Google não responder ali, o app não tem prazo para desistir, e só recarregar resolve.
