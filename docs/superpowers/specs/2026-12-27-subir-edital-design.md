@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. Faltam o teste de leitura (seção 10) e o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia; o resultado e os ajustes que ele propõe estão na seção 10 e aguardam aprovação. Falta o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
@@ -216,6 +216,39 @@ Um script fora do app lê os PDFs dos quatro editais já revisados e compara com
 Diferença só na forma de dividir um item em dois não conta como erro, mas é listada para o usuário ver. O teste também anota tempo, tamanho e quanto da cota cada edital gasta, e compara enviar o texto com enviar o PDF.
 
 Se não passar, o usuário decide com os números na mão antes de qualquer tela.
+
+### Resultado (2026-12-27)
+
+Editais oficiais: PF 2025 (131 páginas), PRF 2021 (100), Delegado PC-PR 2026 (108) e Cadete PM-PR 2025 (60). O teste usou a API do Gemini direto, com chave grátis, e não o Firebase.
+
+**Cota grátis medida.** O `gemini-3.8-flash` aceita **20 pedidos por dia e 250 mil tokens de entrada por minuto, no projeto inteiro**. São dois pedidos por edital: no máximo 10 editais por dia, somando todas as pessoas, e menos quando o Google recusa por alta demanda. Foi o que ocorreu no teste: a cota do dia acabou sem nenhuma leitura completa. O `gemini-3.5-flash-lite`, também sem cartão, recebeu cerca de 50 pedidos no mesmo dia sem chegar ao limite diário; o limite dele não foi descoberto. Todos os números abaixo são dele.
+
+| 28 leituras enviando o texto | Resultado |
+|---|---|
+| Matérias | todas vieram, em todas |
+| Números de questões (total, blocos e matérias) | nenhum errado |
+| Assuntos | 26 leituras completas ou com até dois assuntos cortados na virada de página; 2 incompletas (127 de 379 itens no Delegado; 75 de 247 no Cadete) |
+| Assunto inventado | nenhum |
+| Assunto de outro cargo | Arquivologia, na PF, em 3 das 6 leituras sem o corte do ajuste 6 |
+| Tempo do segundo pedido | 10 a 41 segundos |
+
+- **Enviar o PDF inteiro foi pior:** em 2 de 4 editais não vieram os números, Arquivologia voltou, e o segundo pedido gastou de 3 a 6 vezes mais. Fica o texto, como já estava.
+- **Conferência posta à prova:** de 294 assuntos retirados de propósito, 288 apareceram em "Sobrou no edital" (98%), já com os ajustes 2 e 3 abaixo; antes deles, cerca de 70%. Os 290 adulterados foram todos pegos.
+- **Diferença de redação:** os assuntos do app foram resumidos à mão, e a IA copia o edital inteiro. Isso não contou como erro.
+
+**Conclusão:** o modelo leve sozinho não passa, porque às vezes lê pela metade. Com os ajustes abaixo, os defeitos encontrados foram evitados, corrigidos ou mostrados para conferir. Os ajustes foram testados em separado, não todos juntos numa leitura só.
+
+### Ajustes propostos pelo teste (aguardam aprovação)
+
+1. **Modelo:** `gemini-3.5-flash-lite` no lugar do `gemini-3.8-flash`.
+2. **Cabeçalho e rodapé:** só a linha repetida em mais da metade das páginas. A regra da seção 6 ("várias páginas") apaga conteúdo quando o edital repete a mesma lista para vários cargos, como na PF.
+3. **Sobrou no edital:** trecho com numeração própria conta a partir de 4 letras, não 20; e cada assunto cobre um lugar só, na ordem do edital.
+4. **Matéria sem nenhum assunto** fica para conferir e impede criar.
+5. **Repescagem:** se uma matéria vier vazia ou com muita sobra, o app pede de novo só essas matérias, uma vez. Nos dois casos incompletos do teste, isso trouxe tudo.
+6. **Corte no título do cargo:** o primeiro pedido traz também a linha que abre o conteúdo do cargo e a que abre o seguinte; o app corta as páginas ali. Nas duas leituras da PF com o corte, Arquivologia não voltou.
+7. **Assunto cortado:** se, no PDF, o texto continua logo depois do assunto, ele fica para conferir.
+8. **Página:** a conferência procura também na página anterior à informada.
+9. **Item que tem subitens** vira o grupo deles, pela numeração, e não um assunto a mais.
 
 ## 11. Pronto quando
 
