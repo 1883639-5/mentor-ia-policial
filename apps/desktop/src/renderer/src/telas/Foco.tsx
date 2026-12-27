@@ -8,12 +8,13 @@ import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrado
 import { prepararSom } from '../componentes/sinal-de-fim'
 import { TelaCheia } from '../componentes/tela-cheia'
 import { CamposDoCronometro, NOME_DO_MODO, SeletorModo } from '../componentes/escolha-do-cronometro'
+import { materiaExcluida, rotuloDoBloco } from '../componentes/extras/contas'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
 import { acionarVisto, comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, novoBloco, pararParaRegistrar, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
-import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
+import { Botao, Cartao, Kbd, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horaSP, horas } from '../formato'
 import type { PreferenciasCronometro } from '../preferencias-cronometro'
@@ -53,9 +54,15 @@ export function Foco() {
     }
   }, [correndo])
 
+  // a matéria guardada no aparelho pode ter sido excluída em outro
+  const excluida = materiaExcluida(disciplinas, crono.disciplinaId)
   useEffect(() => {
-    if (!crono.disciplinaId && disciplinas[0]) setCrono((c) => ({ ...c, disciplinaId: disciplinas[0]!.id }))
-  }, [crono.disciplinaId, disciplinas, setCrono])
+    const primeira = disciplinas[0]?.id
+    if (!primeira) return
+    if (!crono.disciplinaId) setCrono((c) => ({ ...c, disciplinaId: primeira }))
+    // parado numa excluída, o select mostraria a primeira e o registro iria para a excluída
+    else if (excluida && !comecou) setCrono((c) => ({ ...c, ...trocarMateria(c, primeira, []) }))
+  }, [crono.disciplinaId, disciplinas, excluida, comecou, setCrono])
 
   const legenda = legendaDoCronometro(crono, leitura)
   const disciplina = disciplinas.find((d) => d.id === crono.disciplinaId)
@@ -82,6 +89,7 @@ export function Foco() {
   const concluir = async () => {
     const minutos = Math.round(lerCronometro(crono, Date.now()).estudadoMs / 60_000)
     if (!crono.iniciadaEm) return
+    if (excluida) return avisar('erro', 'Escolha outra matéria antes de concluir o bloco.')
     if (minutos < 1) return avisar('erro', 'Menos de 1 minuto: nada a registrar. Use "Zerar" para descartar.')
     const para = destino(crono)
     if (para === 'falta_reforco') return avisar('erro', 'Escolha o reforço antes de concluir o bloco.')
@@ -142,7 +150,24 @@ export function Foco() {
           {comecou ? (
             <>
               <span className="rounded bg-fed-bg px-2.5 py-[3px] text-[11px] font-semibold text-fed-tx">{NOME_DO_MODO[crono.modo]} · Bloco avulso</span>
-              <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
+              {excluida ? (
+                // o tempo já contado fica: só muda a matéria que o recebe
+                <label className="flex w-full flex-col gap-1.5 text-left text-xs text-mu">
+                  A matéria deste tempo foi excluída. Escolha outra para registrar.
+                  <select value="" onChange={(e) => setCrono((c) => ({ ...c, ...trocarMateria(c, e.target.value, reforcos ?? []) }))} className={cx(campoBase, 'font-medium')}>
+                    <option value="" disabled>
+                      Escolha a matéria
+                    </option>
+                    {disciplinas.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.nome}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <h1 className="m-0 font-titulo text-[26px] font-extrabold tracking-[-0.4px]">{disciplina?.nome}</h1>
+              )}
             </>
           ) : (
             <>
@@ -157,7 +182,7 @@ export function Foco() {
               />
             </>
           )}
-          {disciplina && <span className="text-sm text-mu">Bloco {disciplina.bloco}</span>}
+          {disciplina && <span className="text-sm text-mu">{rotuloDoBloco(disciplina)}</span>}
           <SeletorTipo tipos={TIPOS_CRONOMETRO} valor={crono.tipo} onChange={(t) => setCrono((c) => ({ ...c, ...escolherTipo(t, c.disciplinaId, reforcos ?? []) }))} desligados={semReforco ? ['reforco'] : []} />
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
@@ -288,7 +313,7 @@ export function Foco() {
           crono={crono}
           leitura={leitura}
           mostrador={prefCrono.mostrador}
-          materia={disciplina?.nome ?? ''}
+          materia={excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')}
           tipo={NOMES_LINHA[crono.tipo]}
           onAcionar={iniciarOuPausar}
           onConcluir={() => {

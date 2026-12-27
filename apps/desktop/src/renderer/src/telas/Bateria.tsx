@@ -12,6 +12,7 @@ import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 import { reforcoDaTela, tipoDaTela, novoBloco } from '../cronometro'
+import { materiaExcluida } from '../componentes/extras/contas'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 
@@ -81,7 +82,8 @@ export function Bateria() {
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
-    if (disciplinaId) return
+    // a que veio do cronômetro pode ter sido excluída em outro aparelho: o select mostraria outra
+    if (disciplinaId && !materiaExcluida(disciplinas, disciplinaId)) return
     void pf('ultimaDisciplina').then((id) => setDisciplinaId(id ?? disciplinas[0]?.id ?? ''))
   }, [disciplinaId, disciplinas])
 

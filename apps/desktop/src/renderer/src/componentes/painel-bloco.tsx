@@ -11,10 +11,11 @@ import { useVoltar } from '../voltar'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
 import { chipItem, DIAS_CURTOS, rotuloItem } from '../itens'
 import { VisorBizu } from './bizu/visor'
+import { materiaExcluida } from './extras/contas'
 import { Markdown } from './markdown'
 import { Modal } from './modal'
 import { MoverPara } from './mover-para'
-import { RevisaoMarcada } from './revisao-marcada'
+import { AVISO_SEM_MATERIA, MATERIA_DO_CARD_EXCLUIDA, RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { HorarioDoBloco } from './horario-do-bloco'
 import { abrirDoCard } from '../cronometro'
@@ -219,6 +220,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const motivos = [...d.motivos, ...(reforco && item.expiresAt ? [textoPrazo(item.expiresAt, agora)] : [])]
   const rapidos = [...new Set([15, 30, 45, 60, falta].filter((x) => x > 0 && x <= 1440))].sort((a, b) => a - b)
   const precisaDisciplina = aprofundamento && !escolhaDisc
+  // o card que sobrou de uma extra excluída é histórico: registro, bateria e cronômetro iriam para ela
+  const semMateria = materiaExcluida(disciplinas, item.disciplinaId)
 
   const atualizar = () => {
     setVersao((v) => v + 1)
@@ -290,6 +293,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       hoje={hoje}
       versao={versao}
       encostado={!janela}
+      semMateria={semMateria}
       onFechar={onFechar}
       onMudou={atualizar}
       onExcluida={() => (onMudou(), onFechar())}
@@ -335,7 +339,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       </div>
 
       {/* ---------- registrar ---------- */}
-      {pendente && (
+      {pendente && semMateria && <p className={AVISO_SEM_MATERIA}>{MATERIA_DO_CARD_EXCLUIDA}</p>}
+      {pendente && !semMateria && (
         <section aria-label="Registrar estudo" className="flex flex-col gap-2.5">
           <span className={sobre}>Registrar estudo</span>
           {feitoAntes > 0 && (

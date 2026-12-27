@@ -15,6 +15,9 @@ import { Botao, campoBase, cx, lerInteiro } from './ui'
 
 const RAPIDOS = [10, 15, 20]
 
+export const MATERIA_DO_CARD_EXCLUIDA = 'A matéria deste card foi excluída: não dá para registrar estudo nele.'
+export const AVISO_SEM_MATERIA = 'm-0 rounded border border-dashed border-mu px-3 py-2 text-[13px] leading-snug'
+
 type Props = {
   d: DetalheBloco
   hoje: string
@@ -26,9 +29,11 @@ type Props = {
   onMudou(): void
   onExcluida(): void
   mover(data: string): void
+  /** a matéria do card foi excluída: sem concluir nem mover */
+  semMateria: boolean
 }
 
-export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, onExcluida, mover }: Props) {
+export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, onExcluida, mover, semMateria }: Props) {
   const { avisar, recarregar } = useEstado()
   const item = d.item
   const [minutos, setMinutos] = useState(String(item.duracaoMin))
@@ -119,20 +124,26 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
         </>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2 border-t border-bd pt-3">
-            <input type="number" inputMode="numeric" min={1} max={1440} aria-label="Minutos estudados" value={minutos} onChange={(e) => setMinutos(e.target.value)} className={cx(campoBase, 'num h-9 w-20 toque:h-11')} />
-            <span className="text-[13px] text-mu">min</span>
-            {RAPIDOS.map((m) => (
-              <Botao key={m} tamanho="sm" aria-pressed={estudados === m} onClick={() => setMinutos(String(m))}>
-                {m}
+          {semMateria ? (
+            <p className={AVISO_SEM_MATERIA}>{MATERIA_DO_CARD_EXCLUIDA}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2 border-t border-bd pt-3">
+                <input type="number" inputMode="numeric" min={1} max={1440} aria-label="Minutos estudados" value={minutos} onChange={(e) => setMinutos(e.target.value)} className={cx(campoBase, 'num h-9 w-20 toque:h-11')} />
+                <span className="text-[13px] text-mu">min</span>
+                {RAPIDOS.map((m) => (
+                  <Botao key={m} tamanho="sm" aria-pressed={estudados === m} onClick={() => setMinutos(String(m))}>
+                    {m}
+                  </Botao>
+                ))}
+              </div>
+              <MarcarRevisoes topicoId={item.topicoId} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} titulo="Revisar de novo?" />
+              <Botao variante="primario" onClick={concluir} disabled={!valido || salvando}>
+                Concluir revisão
               </Botao>
-            ))}
-          </div>
-          <MarcarRevisoes topicoId={item.topicoId} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} titulo="Revisar de novo?" />
-          <Botao variante="primario" onClick={concluir} disabled={!valido || salvando}>
-            Concluir revisão
-          </Botao>
-          <MoverPara key={item.data ?? ''} min={hoje} max={somarDias(hoje, REVISAO_MAX_DIAS)} atual={item.data} nome={nome} legenda="De hoje até um ano à frente." onMover={mover} />
+              <MoverPara key={item.data ?? ''} min={hoje} max={somarDias(hoje, REVISAO_MAX_DIAS)} atual={item.data} nome={nome} legenda="De hoje até um ano à frente." onMover={mover} />
+            </>
+          )}
           {excluir ? (
             <div className="flex flex-wrap items-center gap-2 rounded border border-dashed border-mu px-3 py-2 text-[13px]">
               <span>Excluir só esta revisão? O estudo fica.</span>

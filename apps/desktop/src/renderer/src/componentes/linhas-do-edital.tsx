@@ -88,7 +88,10 @@ export function useMudarIncidencia(ler: () => unknown): (t: TopicoEdital, n: Inc
 }
 
 /** `campo`: entra no lugar do título (o de renomear). `acoes`: botões depois do Bizu. */
-export function LinhaAssunto({ t, onIncidencia, campo, acoes }: { t: TopicoEdital; onIncidencia(t: TopicoEdital, n: Incidencia | null): void; campo?: ReactNode; acoes?: ReactNode }) {
+// fora do componente: assim só rola quando o aviso aparece, não a cada desenho da linha
+const aVista = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' })
+
+export function LinhaAssunto({ t, onIncidencia, campo, acoes, recusa }: { t: TopicoEdital; onIncidencia(t: TopicoEdital, n: Incidencia | null): void; campo?: ReactNode; acoes?: ReactNode; recusa?: string | null }) {
   const { abrirBizu } = useEstado()
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-md px-2.5 py-2">
@@ -114,6 +117,11 @@ export function LinhaAssunto({ t, onIncidencia, campo, acoes }: { t: TopicoEdita
         <Lightbulb size={15} aria-hidden />
       </button>
       {acoes}
+      {recusa && (
+        <p role="alert" ref={aVista} className="m-0 w-full text-[13px] font-medium text-al-tx">
+          {recusa}
+        </p>
+      )}
     </div>
   )
 }

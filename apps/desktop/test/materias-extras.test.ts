@@ -2,7 +2,11 @@
 // o que o Edital, a janela de excluir, o assistente e o Histórico dizem delas.
 import type { Partes } from '@pf/core-engine'
 import { describe, expect, it } from 'vitest'
-import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasAoAbrir } from '../src/renderer/src/componentes/extras/contas'
+import { avisoDaExclusao, avisoDaFatia, avisoDeAcrescentadas, avisoDosAssuntos, buscarMaterias, comAOpcaoDoRegistro, listasDaExclusao, marcadasAoAbrir, materiaExcluida, rotuloDoBloco, tempoPorRegistrar, vizinhoDe } from '../src/renderer/src/componentes/extras/contas'
+import { acionar } from '@pf/core-engine'
+import { acionarVisto, novoBloco, pararParaRegistrar } from '../src/renderer/src/cronometro'
+import type { Cronometro } from '../src/renderer/src/estado'
+import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { somaNaUnidade, type Conta } from '../src/renderer/src/divisao-tempo'
 import type { CatalogoVisao, ExclusaoExtra } from '../src/shared/canais'
 
@@ -221,5 +225,64 @@ describe('o select de um registro de matéria excluída', () => {
     expect(comAOpcaoDoRegistro(lista, 'inf', 'Informática')).toEqual(lista)
     expect(comAOpcaoDoRegistro(lista, null, null)).toEqual(lista)
     expect(comAOpcaoDoRegistro(lista, undefined, undefined)).toEqual(lista)
+  })
+})
+
+describe('a matéria que já não está na lista', () => {
+  const lista = [{ id: 'por' }, { id: 'adm' }]
+
+  it('é a excluída: o card, o cronômetro ou o registro ainda apontam para ela', () => {
+    expect(materiaExcluida(lista, 'tri')).toBe(true)
+    expect(materiaExcluida(lista, 'adm')).toBe(false)
+  })
+
+  it('sem matéria, ou com a lista ainda por carregar, não', () => {
+    expect(materiaExcluida(lista, null)).toBe(false)
+    expect(materiaExcluida(lista, '')).toBe(false)
+    expect(materiaExcluida([], 'tri')).toBe(false)
+  })
+})
+
+describe('o que o cronômetro diz sob o nome da matéria', () => {
+  it('o bloco do edital, e nunca o reservado das extras', () => {
+    expect(rotuloDoBloco({ bloco: 'II', extra: false })).toBe('Bloco II')
+    expect(rotuloDoBloco({ bloco: 'extras', extra: true })).toBe('Matéria extra')
+  })
+})
+
+describe('o foco depois de excluir um assunto', () => {
+  it('vai para o seguinte; no último, para o anterior', () => {
+    expect(vizinhoDe(['a', 'b', 'c'], 'a')).toBe('b')
+    expect(vizinhoDe(['a', 'b', 'c'], 'c')).toBe('b')
+  })
+
+  it('sem vizinho, nenhum', () => {
+    expect(vizinhoDe(['a'], 'a')).toBeNull()
+  })
+})
+
+describe('excluir a matéria que está no cronômetro', () => {
+  const zerado = novoBloco({ disciplinaId: 'adm', tipo: 'questoes', reforcoId: null, abrirBateria: true } as Cronometro, PREFERENCIAS_PADRAO)
+  const andando = acionar(zerado, 1_000)
+  const pausado = acionarVisto(andando, 'estudando', 61_000)
+  const aBateria = pararParaRegistrar(andando, 61_000)
+  const pre = { disciplinaId: 'adm', source: 'cronometro' as const, iniciadaEm: aBateria.iniciadaEm! }
+
+  it('com o tempo andando, pausado ou à espera da bateria, recusa', () => {
+    expect(tempoPorRegistrar('adm', andando, null)).toBe(true)
+    expect(tempoPorRegistrar('adm', pausado, null)).toBe(true)
+    expect(tempoPorRegistrar('adm', aBateria, pre)).toBe(true)
+  })
+
+  it('zerado, deixa: a bateria pendente que sobrou não segura, nem com outra matéria andando', () => {
+    expect(tempoPorRegistrar('adm', zerado, null)).toBe(false)
+    expect(tempoPorRegistrar('adm', novoBloco(aBateria, PREFERENCIAS_PADRAO), pre)).toBe(false)
+    const outra = acionar({ ...zerado, disciplinaId: 'por' }, 120_000)
+    expect(tempoPorRegistrar('adm', outra, pre)).toBe(false)
+  })
+
+  it('o tempo de outra matéria e a bateria lançada de um card não contam', () => {
+    expect(tempoPorRegistrar('tri', andando, null)).toBe(false)
+    expect(tempoPorRegistrar('tri', andando, { disciplinaId: 'tri', source: 'manual', iniciadaEm: andando.iniciadaEm! })).toBe(false)
   })
 })

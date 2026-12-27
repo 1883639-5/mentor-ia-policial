@@ -6,7 +6,7 @@ import { novoBloco, trocarMateria } from '../../cronometro'
 import { useEstado } from '../../estado'
 import { Modal } from '../modal'
 import { Botao } from '../ui'
-import { listasDaExclusao } from './contas'
+import { listasDaExclusao, tempoPorRegistrar } from './contas'
 
 const Lista = ({ titulo, itens }: { titulo: string; itens: string[] }) => (
   <div className="flex flex-col gap-1">
@@ -35,7 +35,7 @@ export function ExcluirExtra({ id, onFechar, onExcluida }: { id: string; onFecha
   const { e, ativo } = lido
   const ciclo = ativo?.modo === 'ciclo'
   // tempo do cronômetro ainda não gravado: correndo, pausado (mesmo depois de recarregar) ou à espera da bateria
-  const comTempo = (crono.disciplinaId === id && !!crono.iniciadaEm) || (preBateria?.disciplinaId === id && preBateria.source === 'cronometro')
+  const comTempo = tempoPorRegistrar(id, crono, preBateria)
   const motivo = e.unica ? 'É a única matéria do planejamento em uso. Crie outro planejamento antes de excluir.' : comTempo ? 'Pare o cronômetro desta matéria antes de excluir.' : null
   const listas = listasDaExclusao(e, { ciclo, naVolta: !!ativo?.disciplinas.includes(id) })
 

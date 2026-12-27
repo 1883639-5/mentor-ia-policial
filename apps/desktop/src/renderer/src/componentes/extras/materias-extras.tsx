@@ -8,7 +8,7 @@ import { SeletorNivel } from '../../telas/Onboarding'
 import { CabecalhoMateria, LinhaAssunto, useMudarIncidencia } from '../linhas-do-edital'
 import { Botao, Cartao, campoBase, cx } from '../ui'
 import { AdicionarMaterias } from './adicionar-materias'
-import { avisoDaExclusao, avisoDeAcrescentadas, avisoDosAssuntos } from './contas'
+import { avisoDaExclusao, avisoDeAcrescentadas, avisoDosAssuntos, vizinhoDe } from './contas'
 import { ExcluirExtra } from './excluir-extra'
 
 type Aviso = { texto: string; acao: 'planejamento' | 'refazer' | null }
@@ -131,6 +131,8 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
   const [colando, setColando] = useState(false)
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState<string | null>(null)
+  // a recusa de excluir fica na linha do assunto: no pé de uma lista longa ninguém a veria
+  const [recusa, setRecusa] = useState<{ id: string; texto: string } | null>(null)
   const [enviando, setEnviando] = useState(false)
   // o botão que abriu o campo recebe o foco de volta quando ele fecha
   const voltarA = useRef<string | null>(null)
@@ -157,10 +159,12 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
       .catch((e: Error) => avisar('erro', e.message))
 
   const excluirAssunto = (t: TopicoEdital) => {
-    setErro(null)
+    setRecusa(null)
+    // o foco vai para o assunto vizinho; sem nenhum, para "Adicionar assuntos"
+    const vizinho = vizinhoDe(d.topicos.map((x) => x.id), t.id)
     pf('assuntoExcluir', t.id)
-      .then(() => ((voltarA.current = 'colar'), ler()))
-      .catch((e: Error) => setErro(t.estudo || t.bateria || t.revisao ? `“${t.titulo}” já tem estudo registrado e não pode ser excluído. Você pode renomear.` : e.message))
+      .then(() => ((voltarA.current = vizinho ?? 'colar'), ler()))
+      .catch((e: Error) => setRecusa({ id: t.id, texto: t.estudo || t.bateria || t.revisao ? `“${t.titulo}” já tem estudo registrado e não pode ser excluído. Você pode renomear.` : e.message }))
   }
 
   const colar = () => {
@@ -209,12 +213,14 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
       {d.topicos.length === 0 ? (
         <p className="m-0 text-[13px] text-mu">Sem assuntos. O Mentor alterna teoria e questões da matéria inteira.</p>
       ) : (
-        <div className="flex flex-col divide-y divide-bd">
+        /* lista longa rola na própria caixa, como na prévia */
+        <div className="max-h-[340px] divide-y divide-bd overflow-auto">
           {d.topicos.map((t) => (
             <LinhaAssunto
               key={t.id}
               t={t}
               onIncidencia={mudarIncidencia}
+              recusa={recusa?.id === t.id ? recusa.texto : null}
               campo={
                 renomeando === t.id ? (
                   <CampoNome

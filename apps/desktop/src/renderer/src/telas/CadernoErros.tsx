@@ -6,6 +6,7 @@ import { ROTULO_MOTIVO } from '../../../shared/motivos'
 import type { DadosErro, DisciplinaEdital, ErroCaderno, FiltroErros, ListaErros, MotivoErro } from '../../../shared/canais'
 import { pf } from '../api'
 import { ExportarErros } from '../componentes/exportar-erros'
+import { comAOpcaoDoRegistro } from '../componentes/extras/contas'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -27,7 +28,7 @@ export function CadernoErros() {
   const [edital, setEdital] = useState<DisciplinaEdital[]>([])
   const [filtro, setFiltro] = useState<FiltroErros>({})
   const [lista, setLista] = useState<ListaErros | null>(null)
-  const [editando, setEditando] = useState<{ id: string | null; dados: DadosErro } | null>(null)
+  const [editando, setEditando] = useState<{ id: string | null; dados: DadosErro; nomes?: NomesDoErro } | null>(null)
 
   useEffect(() => {
     void pf('editalProgresso').then(setEdital).catch((e) => avisar('erro', (e as Error).message))
@@ -46,7 +47,7 @@ export function CadernoErros() {
 
   const novo = () => setEditando({ id: null, dados: { ...VAZIO, disciplinaId: filtro.disciplinaId ?? edital[0]?.id ?? '', topicoId: filtro.topicoId ?? null } })
   const editar = (e: ErroCaderno) =>
-    setEditando({ id: e.id, dados: { disciplinaId: e.disciplinaId, topicoId: e.topicoId, motivo: e.motivo, enunciado: e.enunciado, respostaCerta: e.respostaCerta ?? '', anotacao: e.anotacao ?? '' } })
+    setEditando({ id: e.id, nomes: { materia: e.disciplina, topico: e.topico }, dados: { disciplinaId: e.disciplinaId, topicoId: e.topicoId, motivo: e.motivo, enunciado: e.enunciado, respostaCerta: e.respostaCerta ?? '', anotacao: e.anotacao ?? '' } })
   const excluir = (e: ErroCaderno) => {
     if (!window.confirm('Excluir este erro do caderno? Não dá para desfazer.')) return
     void pf('erroExcluir', e.id)
@@ -172,6 +173,7 @@ export function CadernoErros() {
       {editando && (
         <FormErro
           inicial={editando.dados}
+          nomes={editando.nomes}
           novo={editando.id === null}
           edital={edital}
           onFechar={() => setEditando(null)}
@@ -188,11 +190,19 @@ export function CadernoErros() {
   )
 }
 
-function FormErro({ inicial, novo, edital, onFechar, onSalvar }: { inicial: DadosErro; novo: boolean; edital: DisciplinaEdital[]; onFechar(): void; onSalvar(d: DadosErro): Promise<void> }) {
+type NomesDoErro = { materia: string; topico: string | null }
+
+function FormErro({ inicial, nomes, novo, edital, onFechar, onSalvar }: { inicial: DadosErro; nomes?: NomesDoErro; novo: boolean; edital: DisciplinaEdital[]; onFechar(): void; onSalvar(d: DadosErro): Promise<void> }) {
   const { avisar } = useEstado()
   const [d, setD] = useState<DadosErro>(inicial)
   const [ocupado, setOcupado] = useState(false)
-  const topicos = edital.find((x) => x.id === d.disciplinaId)?.topicos ?? []
+  // a matéria ou o assunto do erro podem ter sido excluídos: entram como opção, senão o select mostraria outro
+  const materias = comAOpcaoDoRegistro(edital, nomes ? inicial.disciplinaId : null, nomes?.materia)
+  const topicos = comAOpcaoDoRegistro(
+    (edital.find((x) => x.id === d.disciplinaId)?.topicos ?? []).map((t) => ({ id: t.id, nome: t.titulo })),
+    d.disciplinaId === inicial.disciplinaId ? inicial.topicoId : null,
+    nomes?.topico
+  )
   const rotulo = 'flex flex-col gap-1.5 text-xs text-mu'
   const area = 'rounded-md border border-bd bg-sf2 px-2.5 py-2 text-sm leading-normal text-tx'
 
@@ -214,7 +224,7 @@ function FormErro({ inicial, novo, edital, onFechar, onSalvar }: { inicial: Dado
         <label className={rotulo}>
           Matéria
           <select value={d.disciplinaId} onChange={(e) => setD({ ...d, disciplinaId: e.target.value, topicoId: null })} className={cx(campoBase, 'font-medium')}>
-            {edital.map((x) => (
+            {materias.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.nome}
               </option>
@@ -227,7 +237,7 @@ function FormErro({ inicial, novo, edital, onFechar, onSalvar }: { inicial: Dado
             <option value="">{topicos.length ? 'Sem tópico' : 'Sem tópicos nesta matéria'}</option>
             {topicos.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.titulo}
+                {t.nome}
               </option>
             ))}
           </select>

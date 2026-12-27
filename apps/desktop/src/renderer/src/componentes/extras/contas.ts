@@ -84,6 +84,31 @@ export function listasDaExclusao(e: ExclusaoExtra, { ciclo, naVolta }: { ciclo: 
   return { sai, fica: [...(juntos ? [`${juntos}, ${onde}.`] : []), 'Se você acrescentar a mesma matéria de novo, ela volta com os assuntos.'] }
 }
 
+// ───────────────────────── depois de excluída ─────────────────────────
+
+/** A matéria que um card, o cronômetro ou um registro guarda e já não está na lista. Com a lista por carregar, não. */
+export const materiaExcluida = (disciplinas: { id: string }[], id: string | null | undefined): boolean => !!id && disciplinas.length > 0 && !disciplinas.some((d) => d.id === id)
+
+/** Sob o nome no cronômetro. O bloco reservado das extras não aparece em tela nenhuma. */
+export const rotuloDoBloco = (d: { bloco: string; extra: boolean }): string => (d.extra ? 'Matéria extra' : `Bloco ${d.bloco}`)
+
+/** Quem recebe o foco quando um item sai da lista: o seguinte; no último, o anterior. */
+export function vizinhoDe(ids: string[], id: string): string | null {
+  const i = ids.indexOf(id)
+  return i < 0 ? null : (ids[i + 1] ?? ids[i - 1] ?? null)
+}
+
+/** Tempo desta matéria que ainda vai virar registro: no relógio, andando ou parado, ou à espera da bateria. Zerado, nenhum. */
+export function tempoPorRegistrar(
+  id: string,
+  crono: { disciplinaId: string; iniciadaEm: string | null },
+  preBateria: { disciplinaId: string; source: string; iniciadaEm: string } | null
+): boolean {
+  if (!crono.iniciadaEm) return false
+  // a bateria pendente só conta enquanto for a deste mesmo tempo: zerado, ela fica para trás
+  return crono.disciplinaId === id || (preBateria?.disciplinaId === id && preBateria.source === 'cronometro' && preBateria.iniciadaEm === crono.iniciadaEm)
+}
+
 // ───────────────────────── outras telas ─────────────────────────
 
 /**
