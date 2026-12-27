@@ -137,7 +137,7 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
       {
         ...comum,
         // só a extra: a do edital sem tópicos recomeça pelo estudo em cada trecho
-        disciplinas: e.disciplinas.map((d) => (d.extra ? { ...d, blocosAntes: antes.get(d.id) ?? 0 } : d)),
+        disciplinas: e.disciplinas.map((d) => (d.extra ? { ...d, blocosAntes: (d.blocosAntes ?? 0) + (antes.get(d.id) ?? 0) } : d)),
         ...(falta ? { pesosBlocos: { ...falta } } : {}),
         topicos,
         reforcos,

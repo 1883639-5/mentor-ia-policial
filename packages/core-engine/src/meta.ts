@@ -19,8 +19,8 @@ export type ConteudoPlano = 'mentor' | 'livre'
 export type ModoPlano = 'cronograma' | 'ciclo'
 
 /**
- * `extra`: matéria que a pessoa acrescentou, fora do edital. `blocosAntes`: os que ela já tem nos trechos anteriores do
- * cronograma, para a alternância de quem não tem tópicos continuar de onde parou.
+ * `extra`: matéria que a pessoa acrescentou, fora do edital. `blocosAntes`: os que ela já teve (no banco e nos trechos
+ * anteriores do cronograma), para a alternância de quem não tem tópicos continuar de onde parou; só a paridade importa.
  */
 export type DisciplinaMeta = { id: string; w: number; nivel: number; extra?: boolean; blocosAntes?: number }
 export type ReforcoMeta = { id: string; disciplinaId: string; topicoId: string | null; nivel: NivelReforco; duracaoMin: number; expiresAt: string }

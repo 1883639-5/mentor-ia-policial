@@ -648,6 +648,52 @@ describe('Matérias extras: a fatia no planejamento', () => {
     expect(cards.map((x) => x.activity_type)).toEqual(['teoria', 'questoes', 'teoria', 'questoes', 'teoria', 'questoes'])
   })
 
+  describe('extra sem assuntos com um bloco por semana: cada cronograma continua do último bloco feito', () => {
+    const SEMANAS = [AGORA, '2026-12-21T13:00:00.000Z', '2026-12-28T13:00:00.000Z', '2027-01-04T13:00:00.000Z'] as const
+    const pendentes = (id: string) => itens(`discipline_id = '${id}' and status = 'pendente'`).sort((x, y) => x.scheduled_date!.localeCompare(y.scheduled_date!) || x.day_order - y.day_order)
+    const tipos = (id: string) => pendentes(id).map((x) => x.activity_type)
+    const fazer = (id: string, agora: string) => registrarBloco(b, { itemId: pendentes(id)[0]!.id, minutos: 60, terminou: true }, agora)
+    beforeEach(async () => {
+      // 5 blocos por semana: 1 da extra e 4 de Português, que é do edital e também não tem tópicos
+      await salvarDisponibilidade(b, [90, 90, 90, 90, 90, 0, 0])
+      await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ['portugues', adm], dias: 7, fatiaExtras: 20 }, AGORA)
+    })
+
+    it('estudo, Questões, estudo; refazer sem ter feito nada não troca o tipo', async () => {
+      expect(tipos(adm)).toEqual(['teoria'])
+      await gerarMetaSemanal(b, SEMANAS[0], true)
+      expect(tipos(adm)).toEqual(['teoria'])
+      await fazer(adm, SEMANAS[0])
+
+      await gerarMetaSemanal(b, SEMANAS[1])
+      expect(tipos(adm)).toEqual(['questoes'])
+      await gerarMetaSemanal(b, SEMANAS[1], true)
+      expect(tipos(adm)).toEqual(['questoes'])
+      await fazer(adm, SEMANAS[1])
+
+      await encerrarEComecar(b, 7, SEMANAS[2])
+      expect(tipos(adm)).toEqual(['teoria'])
+      // não fez: o próximo pede estudo de novo
+      await encerrarEComecar(b, 7, SEMANAS[3])
+      expect(tipos(adm)).toEqual(['teoria'])
+    })
+
+    it('a do edital recomeça pelo estudo, como sempre', async () => {
+      expect(tipos('portugues')).toEqual(['mapeamento', 'questoes', 'mapeamento', 'questoes'])
+      await fazer('portugues', SEMANAS[0])
+      await gerarMetaSemanal(b, SEMANAS[1])
+      expect(tipos('portugues')).toEqual(['mapeamento', 'questoes', 'mapeamento', 'questoes'])
+    })
+
+    it('trocar para o Ciclo também continua do último bloco feito', async () => {
+      await fazer(adm, SEMANAS[0])
+      await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: ['portugues', adm], fatiaExtras: 20 }, AGORA)
+      expect(tiposDaVolta(adm)[0]).toBe('questoes')
+    })
+
+    const tiposDaVolta = (id: string) => itens(`discipline_id = '${id}' and volta = 1`).map((x) => x.activity_type)
+  })
+
   describe('extra sem assuntos alterna estudo e Questões no Ciclo', () => {
     const tipos = (id: string, volta: number) => itens(`discipline_id = '${id}' and volta = ${volta}`).map((x) => x.activity_type)
 

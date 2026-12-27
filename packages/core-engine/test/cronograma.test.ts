@@ -290,7 +290,7 @@ describe('matérias extras no cronograma', () => {
 
 describe('matéria sem tópicos em vários trechos de 7 dias', () => {
   // 4 trechos com um bloco de 1h por dia de estudo; `x` não tem tópicos
-  const tipos = (diasPorSemana: number, fatiaExtras: number, x: { w: number; extra?: boolean }) => {
+  const tipos = (diasPorSemana: number, fatiaExtras: number, x: { w: number; extra?: boolean; blocosAntes?: number }) => {
     const e: EntradaCronograma = {
       ...entrada(),
       disciplinas: [{ id: 'a', w: 0.4, nivel: 2 }, { id: 'x', nivel: 2, ...x }],
@@ -316,6 +316,9 @@ describe('matéria sem tópicos em vários trechos de 7 dias', () => {
       ['teoria', 'questoes', 'teoria'],
       ['questoes', 'teoria', 'questoes']
     ])
+  })
+  it('a extra parte dos blocos que já tinha antes do cronograma', () => {
+    expect(tipos(5, 20, { w: 0.1, extra: true, blocosAntes: 1 })).toEqual([['questoes'], ['teoria'], ['questoes'], ['teoria']])
   })
   it('a do edital recomeça pelo estudo em cada trecho, como sempre', () => {
     expect(tipos(5, 20, { w: 0.1 })).toEqual([['teoria'], ['teoria'], ['teoria'], ['teoria']])

@@ -42,7 +42,7 @@ import { gerarAvaliacaoPendente } from './avaliacao'
 import { cronogramaEm, encerrarCronograma, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { horasDosCards, livresDasDatas, minutosDoTempo, salvarTempo, type Tempo } from './horarios'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
+import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
@@ -207,12 +207,6 @@ async function totalSemanalMin(b: Banco, disponibilidade?: number[]): Promise<nu
 /** Um card do ciclo; `sessao` agrupa os cards da mesma sessão (teoria + questões, 6.20). */
 type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: TipoAtividade; topicoId: string | null; sessao: number }
 
-/** A extra sem assuntos continua a alternância de onde parou: com uma sessão por volta, cada volta troca o tipo. */
-function proximoSemAssunto(b: Banco, disciplinaId: string): 'estudo' | 'questoes' {
-  const ultimo = b.raw.prepare("select activity_type as tipo from meta_items where discipline_id = ? and volta is not null and status = 'concluido' order by completed_at desc, volta desc, day_order desc limit 1").get(disciplinaId) as { tipo: string } | undefined
-  return ultimo && ultimo.tipo !== 'questoes' ? 'questoes' : 'estudo'
-}
-
 /**
  * Sessões que faltam da volta do ciclo, na ordem da sequência. `feitoPorDisciplina` desconta o que já foi estudado na
  * volta, para ajustar o ciclo sem perder o progresso.
@@ -331,7 +325,7 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
     inicioUso: cfg.inicioUso || hoje,
     disponibilidade,
     ...(livres ? { livres } : {}),
-    disciplinas: ds,
+    disciplinas: comAlternancia(b, ds),
     reforcos: [],
     topicos: await topicosParaMeta(b, p),
     extraSemanal: MENTORES[cfg.nivelMentor].extraMin,

@@ -93,6 +93,18 @@ export async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: 
   return ds.map((d) => ({ id: d.id, nome: d.nome, w: (d.extra ? menor : d.itensEstimados) / cfg.itensProva, nivel: d.nivelEfetivo ?? d.nivelDeclarado ?? 3, extra: d.extra }))
 }
 
+/** A extra sem assuntos continua a alternância do último bloco feito, no Ciclo ou no Cronograma; sem nenhum, começa pelo estudo. */
+export function proximoSemAssunto(b: Banco, disciplinaId: string): 'estudo' | 'questoes' {
+  const ultimo = b.raw
+    .prepare("select activity_type as tipo from meta_items where discipline_id = ? and kind = 'activity' and status = 'concluido' order by completed_at desc, volta desc, scheduled_date desc, day_order desc limit 1")
+    .get(disciplinaId) as { tipo: string } | undefined
+  return ultimo && ultimo.tipo !== 'questoes' ? 'questoes' : 'estudo'
+}
+
+/** As matérias para o cronograma, com o ponto de partida da alternância das extras. A prévia e a criação usam a mesma. */
+export const comAlternancia = <T extends { id: string; extra: boolean }>(b: Banco, ds: T[]): (T & { blocosAntes?: number })[] =>
+  ds.map((d) => (d.extra ? { ...d, blocosAntes: proximoSemAssunto(b, d.id) === 'questoes' ? 1 : 0 } : d))
+
 /** 6.2: o peso que pode subir o nível do reforço. O da extra é emprestado do edital e não conta como peso alto. */
 export function pesoNoReforco(ds: { id: string; w: number; extra: boolean }[], id: string): number {
   const d = ds.find((x) => x.id === id)
@@ -368,7 +380,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
   const plano = await planejamentoAtivo(b)
   const ativas = plano ? new Set(plano.disciplinas) : null
   // 6.16: só as matérias ativas entram; no Ciclo (6.17) o cronograma só aloca reforços
-  const disciplinas = plano?.modo === 'ciclo' ? [] : (await disciplinasComPeso(b)).filter((d) => !ativas || ativas.has(d.id))
+  const disciplinas = plano?.modo === 'ciclo' ? [] : comAlternancia(b, (await disciplinasComPeso(b)).filter((d) => !ativas || ativas.has(d.id)))
   const disponibilidade = await lerDisponibilidade(b)
   const inicio = atual?.inicio ?? hoje
   const fim = atual?.fim ?? somarDias(hoje, cfg.diasCronograma - 1)
