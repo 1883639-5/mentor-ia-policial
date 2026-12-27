@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia, e os 9 ajustes dele foram aprovados e já estão nas regras abaixo (resultado na seção 10). Falta o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia, e os 9 ajustes dele foram aprovados e já estão nas regras abaixo (resultado na seção 10). O plano está em `docs/superpowers/plans/2026-12-27-subir-edital.md` e aguarda aprovação. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
@@ -109,7 +109,7 @@ A IA só copia. Para cada assunto, devolve número, grupo, título e página, co
 
 A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso dentro do PDF não consegue acionar nada.
 
-**Resposta cortada ou fora do formato:** o app pede de novo só o que falta, uma vez. Se não vier, avisa e não segue com leitura incompleta.
+**Resposta cortada ou fora do formato:** o app repete o pedido, uma vez. Se não vier, avisa e não segue com leitura incompleta.
 
 **PDF digitalizado:** se mais de 10% das páginas não têm texto, o app avisa, envia o arquivo (até 14 MB) nos dois pedidos e deixa **toda** matéria para conferir à mão, com um botão que abre o PDF na página. ◆ Acima disso, pede um PDF menor ou com texto.
 
