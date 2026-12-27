@@ -1295,7 +1295,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — revisões marcadas** (2ª) | Revisões de 24h, 7, 21, 60 dias ou data livre (1.4.0) | Na `main` em 2026-12-23 (PR 12) |
 | **Web — cronômetros** (3ª) | Livre, Regressivo, Pomodoro, quatro mostradores e tela cheia (1.5.0) | Na `main` em 2026-12-23 (PR 13) |
 | **Web — horários fixos** (4ª) | Blocos com começo e fim nas faixas de cada dia (1.6.0). Desenho: `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md` | Na `main` em 2026-12-23 (PR 14) |
-| **Web — Google Agenda** (5ª) | Cronograma na agenda da pessoa (6.32, 1.7.0). Desenho: `docs/superpowers/specs/2026-12-23-google-agenda-design.md` | `EX-148…160` e as duas fumaças passando. Implementada no ramo `google-agenda` e conferida no computador com o Google de verdade em 2026-12-26; falta o iPhone com o app instalado |
+| **Web — Google Agenda** (5ª) | Cronograma na agenda da pessoa (6.32, 1.7.0). Desenho: `docs/superpowers/specs/2026-12-23-google-agenda-design.md` | `EX-148…160` e as duas fumaças passando. Na `main` (PR 15) e no ar desde 2026-12-26; conferida no computador com o Google de verdade. Falta provar no iPhone com o app instalado |
 | **Web — comunidade** (6ª) | XP, personagem e Delegacia. Desenho: `docs/superpowers/specs/2026-12-23-comunidade-design.md` | Desenho aprovado e planos 6a e 6b escritos; código depois da 4ª e da 5ª |
 
 ### 12.1 Estudei
