@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.7.0",
+    "data": "2026-12-26",
+    "itens": [
+      { "tipo": "novidade", "texto": "Google Agenda: com horários fixos, veja os blocos do cronograma na sua agenda e receba o lembrete no celular. Ligue em Configurações." },
+      { "tipo": "novidade", "texto": "O app usa uma agenda só dele e não vê os seus outros compromissos. Você escolhe a cor, o lembrete e o que incluir." },
+      { "tipo": "novidade", "texto": "Se o cronograma mudar e a agenda ficar atrasada, o app avisa, e um clique atualiza." }
+    ]
+  },
+  {
     "versao": "1.6.0",
     "data": "2026-12-23",
     "itens": [

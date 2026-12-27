@@ -15,8 +15,10 @@ export const medirToque = ({ onde } = {}) => {
 
   /** Link no meio de um parágrafo acompanha a altura da letra, e isso é esperado. */
   const noTexto = (e) => e.tagName === 'A' && e.parentElement.closest('p, li') !== null && e.parentElement.textContent.trim() !== e.textContent.trim()
+  /** O campo transparente dentro de um rótulo: quem se vê e se toca é o rótulo. */
+  const rotulado = (e) => e.matches('input') && !!e.closest('label') && visivel(e.closest('label'))
   const pequenos = todos('button, a[href], input:not([type=hidden]), select, textarea, [role=button]')
-    .filter((e) => visivel(e) && !noTexto(e))
+    .filter((e) => (visivel(e) || rotulado(e)) && !noTexto(e))
     .map((e) => ({ e, r: (e.closest('label') ?? e).getBoundingClientRect() }))
     // `data-alvo-estreito`: a semana da Jornada, um alvo alto e fino de propósito; só a altura conta
     .filter(({ e, r }) => (r.width < 43.5 && !e.hasAttribute('data-alvo-estreito')) || r.height < 43.5)

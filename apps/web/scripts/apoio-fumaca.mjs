@@ -135,9 +135,9 @@ export const vigiar = (p) => {
   p.on('response', (r) => r.status() >= 400 && consoleErros.push(`${r.status()} ${r.url()}`))
 }
 
-/** Os únicos endereços, fora o próprio app, que a página pode chamar: o Auth e o Firestore do emulador. */
-const EMULADOR = ['http://127.0.0.1:9099', 'http://127.0.0.1:8080']
-export const DO_EMULADOR = /^http:\/\/127\.0\.0\.1:(9099|8080)\//
+/** Os únicos endereços, fora o próprio app, que a página pode chamar: o Auth e o Firestore do emulador, e a agenda de mentira. */
+const EMULADOR = ['http://127.0.0.1:9099', 'http://127.0.0.1:8080', 'http://127.0.0.1:9198']
+export const DO_EMULADOR = /^http:\/\/127\.0\.0\.1:(9099|8080|9198)\//
 
 export const vigiarRede = (contexto) =>
   contexto.on('request', (r) => {

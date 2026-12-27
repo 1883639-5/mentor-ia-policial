@@ -12,7 +12,8 @@ import {
   signInWithPopup,
   signOut,
   type Persistence,
-  type User
+  type User,
+  type UserCredential
 } from 'firebase/auth'
 import {
   Bytes,
@@ -35,6 +36,7 @@ import {
 import type { Configuracao } from '../../configuracao'
 import { PerdeuAVez, type Aparelho, type Parte, type Registros } from '../nuvem/registros'
 import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
+import type { PessoaDeTeste } from './pessoas-de-teste'
 
 /** Rede que não responde: ler e pedir acesso desistem em 8 segundos (vale a regra dos 7 dias); o que se grava, e as partes dos registros, em 30. */
 export const PRAZOS = { leitura: 8_000, escrita: 30_000 }
@@ -49,6 +51,8 @@ const LOGIN_RECUSADO = [
   // fora da lista do SDK: ele monta o código com o INVALID_REFRESH_TOKEN que veio no JSON do servidor
   'auth/invalid-refresh-token'
 ]
+/** Só alcança as agendas que o próprio app criou. Nunca trocar por uma mais larga. */
+const PERMISSAO_DA_AGENDA = 'https://www.googleapis.com/auth/calendar.app.created'
 const CONJUNTOS: Conjunto[] = ['a', 'b', 'c']
 /** O Firestore aceita até 500 mudanças por lote. */
 const POR_LOTE = 240
@@ -371,6 +375,24 @@ export async function nuvemDoFirebase(
     }
   }
 
+  /** A janela do Google para quem já está logado, sem que o aviso do SDK sobre ela pareça troca de conta. */
+  async function reautenticar(teste?: PessoaDeTeste, permissao?: string): Promise<UserCredential> {
+    const u = saindo ? null : auth.currentUser
+    if (!u) throw new ErroDeLogin('auth/no-current-user')
+    entrando = true
+    try {
+      const google = new GoogleAuthProvider()
+      google.setCustomParameters({ login_hint: u.email ?? '' })
+      if (permissao) google.addScope(permissao)
+      return await (emulador ? emulador.confirmarComo(u, teste) : reauthenticateWithPopup(u, google, browserPopupRedirectResolver))
+    } catch (e) {
+      throw new ErroDeLogin(codigoDe(e))
+    } finally {
+      entrando = false
+      if (avisoPerdido) acertar()
+    }
+  }
+
   async function sair(): Promise<void> {
     gravarCopia('saiu')
     const fim = deixar()
@@ -467,20 +489,12 @@ export async function nuvemDoFirebase(
       return d.exists() ? { em: iso(d.data().em as Timestamp), login: d.data().login as Marca['login'] } : null
     },
 
-    async confirmarConta(teste) {
-      const u = saindo ? null : auth.currentUser
-      if (!u) throw new ErroDeLogin('auth/no-current-user')
-      entrando = true
-      try {
-        const google = new GoogleAuthProvider()
-        google.setCustomParameters({ login_hint: u.email ?? '' })
-        await (emulador ? emulador.confirmarComo(u, teste) : reauthenticateWithPopup(u, google, browserPopupRedirectResolver))
-      } catch (e) {
-        throw new ErroDeLogin(codigoDe(e))
-      } finally {
-        entrando = false
-        if (avisoPerdido) acertar()
-      }
+    confirmarConta: async (teste) => void (await reautenticar(teste)),
+    async chaveDaAgenda(teste) {
+      const r = await reautenticar(teste, PERMISSAO_DA_AGENDA)
+      const chave = emulador ? await emulador.chaveDaAgenda() : GoogleAuthProvider.credentialFromResult(r)?.accessToken
+      if (!chave) throw new ErroDeLogin('')
+      return chave
     },
 
     async marcar(uid, login, aoAssentar) {

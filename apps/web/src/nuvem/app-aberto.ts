@@ -40,7 +40,7 @@ export type OpcoesDoAppAberto = {
   sincronizarDossie(ponte: Ponte): Promise<void>
   /** Grava o que está escrito na tela; devolve os textos que não deu para gravar. */
   gravarPendencias(): Promise<string[]>
-  memoria: Pick<Storage, 'length' | 'key' | 'getItem' | 'removeItem'>
+  memoria: Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>
   /** 'nada' precisa tirar o app da tela antes de voltar. */
   mostrar(t: TelaDoApp): void
   /** O que dizer na primeira vez que o app aparecer. */
@@ -108,6 +108,27 @@ export function criarAppAberto({
     return ++passagem
   }
 
+  /** Fica na memória do navegador porque o concurso trocado pode só ser aberto depois de recarregar. */
+  const chaveDaDuvida = (c: string): string => `${uid}/pf.agenda-duvida.${c}`
+  function duvidarDaAgenda(c: string): void {
+    try {
+      memoria.setItem(chaveDaDuvida(c), '1')
+    } catch (e) {
+      // sem espaço: os registros já foram trocados, e isso não pode parecer que falhou
+      console.error(e)
+    }
+  }
+  /** A cópia trazida guarda o envio dela, e não o último que o Google recebeu (SPEC 6.32). */
+  async function acertarAgenda(): Promise<void> {
+    if (!memoria.getItem(chaveDaDuvida(concurso)) || !(await tudoNaNuvem())) return
+    try {
+      await ponte.duvidarDaAgenda()
+      memoria.removeItem(chaveDaDuvida(concurso))
+    } catch (e) {
+      console.error(e)
+    }
+  }
+
   const conferir = (): Promise<void> => conferirAcesso().catch((e: unknown) => console.error(e))
   /** A nuvem passou a recusar: bloqueio, cadastro removido ou dados apagados em outro aparelho. O controlador descobre qual, sem esperar a hora de conferir. */
   function acompanharFase(fase: EstadoDaNuvem['fase']): void {
@@ -126,6 +147,7 @@ export function criarAppAberto({
     async voltarCopia() {
       if ((await gravarPendencias()).length) throw new Error('Não consegui salvar o que você estava escrevendo no Bizu. Nada foi trocado.')
       await sincronizador.voltarCopia(concurso)
+      duvidarDaAgenda(concurso)
       avisoPendente = `${nomeDoConcurso(concurso)} voltou à cópia guardada.`
       void reabrir()
     }
@@ -173,6 +195,7 @@ export function criarAppAberto({
           const n = passagem
           try {
             await sincronizador.escolher(t.concurso, lado)
+            duvidarDaAgenda(t.concurso)
           } catch (e) {
             // a vez passou para outro computador: `entrar` mostra qual
             if ((e as Error).name !== 'PerdeuAVez') throw e
@@ -239,6 +262,8 @@ export function criarAppAberto({
       if (!vale(n)) return
       // se a cópia trocada ainda não desceu, o aviso espera
       const aviso = avisoDeAbertura ?? (avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null)
+      if (!vale(n)) return
+      await acertarAgenda()
       if (!vale(n)) return
       if (avisoDeAbertura) avisoDeAbertura = undefined
       else if (aviso) avisoPendente = null

@@ -6,7 +6,7 @@ declare global {
   }
 }
 
-type Metodo = { [K in keyof ApiPf]: ApiPf[K] extends (...a: never[]) => Promise<Resposta<unknown>> ? K : never }[keyof ApiPf]
+type Metodo = { [K in keyof ApiPf]-?: ApiPf[K] extends (...a: never[]) => Promise<Resposta<unknown>> ? K : never }[keyof ApiPf]
 type Valor<K extends Metodo> = Awaited<ReturnType<ApiPf[K]>> extends Resposta<infer T> ? T : never
 
 /** Chama o main e devolve o valor, ou lança Error com a mensagem em português. */

@@ -4,6 +4,7 @@ import type { Documento } from '@pf/servicos'
 import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type EstadoDaInstalacao, type EstadoDaNuvem, type Recursos, type Resposta } from '@pf/servicos/canais'
 import novidades from '../novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
+import { criarAgenda, type OpcoesDaAgenda } from './agenda/agenda'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
 import { imprimir } from './imprimir'
 import type { Instalacao } from './instalacao'
@@ -27,7 +28,7 @@ export type NuvemDaPagina = {
   voltarCopia(): Promise<void>
 }
 /** `sair`: false quando falta enviar e nada mudou. */
-export type OpcoesDaPonte = { conta: ContaAberta; sair(mesmoAssim: boolean): Promise<boolean>; nuvem: NuvemDaPagina; instalacao: Instalacao; recarregar?(): void }
+export type OpcoesDaPonte = { conta: ContaAberta; sair(mesmoAssim: boolean): Promise<boolean>; nuvem: NuvemDaPagina; instalacao: Instalacao; agenda: Pick<OpcoesDaAgenda, 'pedirChave' | 'google' | 'endereco'>; recarregar?(): void }
 
 export type Ponte = NuvemLocal & {
   api: ApiPf
@@ -42,6 +43,8 @@ export type Ponte = NuvemLocal & {
   entregarDossie(concurso: string, publicado: Publicado | null): Promise<{ mudou: boolean }>
   /** Resolve quando passam 50 ms sem nenhuma chamada esperando resposta. */
   ociosa(): Promise<void>
+  /** Com o banco aberto, depois de trocar os registros por outra cópia (SPEC 6.32). */
+  duvidarDaAgenda(): Promise<void>
   encerrar(): Promise<void>
   /** Devolve a função que cancela. */
   quando(aviso: Aviso['aviso'], fn: () => void): () => void
@@ -52,7 +55,7 @@ const QUIETO_MS = 50
 /** Uma ponte por conta aberta, como o Worker do outro lado. */
 export function criarPonte(
   porta: Pick<Worker, 'postMessage' | 'addEventListener'>,
-  { conta, sair, nuvem, instalacao, recarregar = () => location.reload() }: OpcoesDaPonte
+  { conta, sair, nuvem, instalacao, agenda: daAgenda, recarregar = () => location.reload() }: OpcoesDaPonte
 ): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
   const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), mudou: new Set(), pediram: new Set(), perdeu: new Set() }
@@ -91,6 +94,19 @@ export function criarPonte(
   const chamar = (canal: string, args: unknown[]): Promise<Resposta<unknown>> =>
     pedir<Resposta<unknown>>('chamar', args, canal).catch((e: Error) => ({ ok: false, erro: e.message }))
 
+  const agenda = criarAgenda({
+    ...daAgenda,
+    chamar,
+    agora: () => Date.now(),
+    depois(ms, fn) {
+      const timer = setTimeout(fn, ms)
+      return () => clearTimeout(timer)
+    }
+  })
+  // a virada do dia chega pelo motor
+  for (const aviso of ['mudou', 'motor'] as const) quando(aviso, agenda.mudou)
+  for (const aviso of ['pediram', 'perdeu'] as const) quando(aviso, agenda.interromper)
+
   const doApp = lerNovidades(novidades)
   const versaoAtual = doApp[0]!.versao
   const atualizacao: AtualizacaoVisao = { versaoAtual, estado: { fase: 'em-dia', procuradoEm: null }, versoes: juntarNovidades(doApp, [], versaoAtual) }
@@ -127,10 +143,12 @@ export function criarPonte(
       fechaJanela: false,
       importarDossie: false,
       nuvem: true,
+      agenda: true,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
       prefixoLocal: `${conta.uid}/`
     } satisfies Recursos,
+    agenda: agenda.api,
     contaSair: (mesmoAssim = false) => responder(async () => ({ saiu: await sair(mesmoAssim) })),
     nuvemLer: () => nuvem.ler(),
     aoMudarNuvem: (fn: (e: EstadoDaNuvem) => void) => nuvem.aoMudar(fn),
@@ -167,8 +185,11 @@ export function criarPonte(
     // recarregar a página já traz a versão nova: não há o que procurar
     atualizacaoLer: async () => ({ ok: true, valor: atualizacao }),
     perfilTrocar: async (id: string) => {
+      // antes de o banco trocar: o que é deste concurso não pode ir para a agenda do outro
+      agenda.interromper()
       const r = await chamar(CANAIS.perfilTrocar, [id])
       if (r.ok) recarregar()
+      else agenda.mudou()
       return r
     },
     aoMudarMotor: (fn: () => void) => quando('motor', fn),
@@ -202,8 +223,12 @@ export function criarPonte(
       if (!r.ok) throw new Error(r.erro)
       return r.valor as { mudou: boolean }
     },
-    encerrar: () => pedir('encerrar', []),
+    encerrar: () => {
+      agenda.interromper()
+      return pedir('encerrar', [])
+    },
     quando,
+    duvidarDaAgenda: agenda.duvidar,
     ociosa: () =>
       new Promise((ok) => {
         let timer: ReturnType<typeof setTimeout> | undefined

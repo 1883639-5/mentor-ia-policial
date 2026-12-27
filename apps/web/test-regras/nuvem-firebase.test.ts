@@ -8,6 +8,7 @@ import { nuvemDoFirebase, PRAZOS } from '../src/acesso/firebase'
 import { ErroDaNuvem, type Nuvem, type Pessoa } from '../src/acesso/nuvem'
 import { PESSOAS_DE_TESTE, type PessoaDeTeste } from '../src/acesso/pessoas-de-teste'
 import { servidorParado } from './apoio'
+import { abrirAgendaDeMentira, CHAVE_DE_TESTE } from '../scripts/agenda-de-mentira.mjs'
 
 const AUTH = 'http://127.0.0.1:9099'
 const FIRESTORE = 'http://127.0.0.1:8080'
@@ -676,6 +677,21 @@ describe('apagar os próprios dados', () => {
     await nuvem.sair()
     await expect(nuvem.apagarLogin(lara.uid)).rejects.toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/no-current-user' })
     expect(await nuvem.entrar(avulsa('lara'))).toEqual(lara)
+  })
+
+  it('a chave da agenda: a mesma pessoa continua logada; janela fechada e outra conta são recusadas (SPEC 6.32)', async () => {
+    const mentira = await abrirAgendaDeMentira()
+    try {
+      const nuvem = await abrir()
+      const pessoa = await nuvem.entrar(avulsa('olga'))
+      expect(await nuvem.chaveDaAgenda()).toBe(CHAVE_DE_TESTE)
+      await expect(nuvem.chaveDaAgenda(avulsa('iris'))).rejects.toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/user-mismatch' })
+      mentira.mandar({ janela: 'auth/popup-closed-by-user' })
+      await expect(nuvem.chaveDaAgenda()).rejects.toMatchObject({ name: 'ErroDeLogin', codigo: 'auth/popup-closed-by-user' })
+      expect(await nuvem.usuario()).toEqual(pessoa)
+    } finally {
+      await mentira.fechar()
+    }
   })
 
   it('confirmar sem ninguém logado é recusado', async () => {

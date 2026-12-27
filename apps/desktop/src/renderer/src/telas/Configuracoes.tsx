@@ -10,6 +10,7 @@ import { CartaoInstalar } from '../componentes/instalacao'
 import { Modal } from '../componentes/modal'
 import { dataDaCopia, depoisDe, situacaoDaNuvem } from '../nuvem-textos'
 import { usePerfis } from '../perfil'
+import { QuadroDaAgenda } from '../componentes/agenda-google'
 import { Mentor } from '../componentes/mentor'
 import { TempoDisponivel } from '../componentes/tempo-disponivel'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
@@ -273,6 +274,8 @@ function CartaoConta({ nome, email, privacidade }: { nome: string; email: string
   )
 }
 
+const ID_TEMPO = 'tempo-disponivel'
+
 /**
  * 6.31: o quadro do tempo disponível. Salvar vale na hora; o que não couber mais nas faixas é avisado, e nada é
  * refeito sem a pessoa pedir.
@@ -321,8 +324,10 @@ function TempoNaSemana({ tempo, onChange }: { tempo: Tempo; onChange(t: Tempo): 
   }
 
   return (
-    <Cartao className="flex flex-col gap-3 p-5">
-      <h2 className="m-0 font-titulo text-base font-bold">Tempo disponível</h2>
+    <Cartao id={ID_TEMPO} tabIndex={-1} aria-labelledby="titulo-tempo" className="flex flex-col gap-3 p-5">
+      <h2 id="titulo-tempo" className="m-0 font-titulo text-base font-bold">
+        Tempo disponível
+      </h2>
       <TempoDisponivel valor={tempo} onChange={mudar} />
       {tempo.ativo && <p className="m-0 text-[13px] leading-normal text-mu">As horas aparecem nos planejamentos Por dia. No Ciclo, só a soma é usada.</p>}
       <div className="flex justify-end">
@@ -532,6 +537,7 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
       </div>
 
       {tempo && <TempoNaSemana tempo={tempo} onChange={setTempo} />}
+      {recursos().agenda && <QuadroDaAgenda aoEscolherHorarios={() => document.getElementById(ID_TEMPO)?.focus()} />}
     </>
   )
 }

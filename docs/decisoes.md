@@ -664,3 +664,33 @@ Desenho em `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md`; regras 
 - **A troca de horário segue a ordem das horas, e não a `day_order`.** As duas podem divergir: um bloco curto ocupa o vão antes de um que vinha na frente. Trocar pela `day_order` recusava trocas que, na tela, cabiam.
 - **O instante em que um card é posto no dia de hoje é guardado** (`settings.horarios_chegadas`). Sem ele, um card movido para hoje às 15h ganharia hora de manhã, e a reordenação das horas poderia levar um pendente para antes de agora. A hora continua calculada.
 - **A Semana ficou em lista.** A grade de horas foi comparada na prévia: gasta a tela com as horas vazias do meio do dia.
+
+## Versão web: Google Agenda, ensaio (2026-12-23)
+
+Desenho em `docs/superpowers/specs/2026-12-23-google-agenda-design.md`; preparo do console em `docs/roteiro-google-agenda.md`. Medido no computador, contra o Google de verdade, com a permissão `calendar.app.created`:
+
+- **O console:** a permissão é **não sensível**, o app está em produção, nenhum aviso de app não verificado e o login não mudou.
+- **A janela do Firebase entrega a chave da agenda** sem trocar a pessoa nem derrubar o login. Na segunda vez fechou sozinha (3,2 s e 2,8 s abertas).
+- **A permissão estreita basta** para criar a agenda, criar, listar pela marca, corrigir e retirar eventos e excluir a agenda. A agenda pessoal responde 404. Retirar de novo responde 410.
+- **API desligada no projeto** responde 403 `accessNotConfigured`: não é falta de permissão da pessoa.
+- **Agenda excluída ainda aceita tudo por alguns minutos.** Excluída pelo app, ler, listar, corrigir e criar seguiram em 200 por 2 minutos; minutos depois, `GET /calendars/{id}` respondeu 404. Listar não basta para saber se ela existe.
+- **`GET /users/me/calendarList/{id}` responde 401** com esta permissão, embora a documentação o liste. Não é usado.
+
+A conferência do fim está na seção seguinte.
+
+## Versão web: Google Agenda (2026-12-26)
+
+Regras no SPEC 6.32.
+
+- **Sem servidor.** A página fala direto com o Google, com a chave de 1 hora que a janela do Firebase entrega. Enviar com o app fechado exigiria guardar uma chave permanente de cada pessoa num servidor nosso, e plano pago. O preço: passada 1 hora, atualizar pede um clique.
+- **A permissão estreita** (`calendar.app.created`) dispensa a verificação do Google e, se algo vazar ou falhar, não alcança os compromissos da pessoa. O preço: o app não avisa de conflito com eles.
+- **Pedido que caiu não é repetido.** Sem resposta, não se sabe se o evento foi criado, e repetir poderia duplicá-lo. O envio para, e o seguinte lê a agenda e completa. Só a recusa por excesso de pedidos é repetida, porque nela o Google garante que não fez nada.
+- **A comparação é por conteúdo primeiro, e pela chave do bloco depois.** Refazer troca a chave de todos os blocos; só por ela, tudo seria apagado e recriado.
+- **A situação compara até o dia enviado,** e não até o fim do cronograma de agora: num cronograma encurtado, o que sobrou no Google também é diferença.
+- **`window.pf.agenda` é um objeto opcional.** O Windows não o tem, e o preload congelado não mudou.
+- **Nas fumaças, o Google é de mentira** (`apps/web/scripts/agenda-de-mentira.mjs`, porta 9198), com falhas ligáveis. Nenhum teste fala com o Google.
+
+**Conferência com o Google de verdade (2026-12-26).** Feita pelo usuário no computador, com o app local no projeto real. Passaram: ligar; trocar dois blocos e ver a troca seguir sozinha; atualizar duas vezes; revisão com um assunto de 280 caracteres; um evento da própria pessoa, com título de 548, que continuou igual; agenda excluída à mão e criada de novo; permissão retirada, negada e dada outra vez; desligar excluindo a agenda.
+
+- **O título de 548 caracteres foi posto à mão no Google,** e não enviado pelo app. O maior que o app mandou tem 280.
+- **Falta o iPhone com o app instalado.** Se a janela do Google não responder ali, o app não tem prazo para desistir, e só recarregar resolve.

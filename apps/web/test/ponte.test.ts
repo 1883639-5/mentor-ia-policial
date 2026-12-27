@@ -13,13 +13,14 @@ let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
 const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
 const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined) }
 const instalacao = { ler: vi.fn(() => ({ fase: 'oferecida', plataforma: 'computador' }) as const), aoMudar: vi.fn(() => () => undefined), instalar: vi.fn(async () => undefined) }
+const agenda = { pedirChave: vi.fn(async () => 'chave'), google: vi.fn(), endereco: 'https://exemplo.test' }
 let ponte: ReturnType<typeof criarPonte>
 
 const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com', administrador: false }
 const nova = (administrador = false) =>
   criarPonte(
     { postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never,
-    { conta: { ...conta, administrador }, sair, nuvem, instalacao, recarregar }
+    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, recarregar }
   )
 
 beforeEach(() => {
@@ -86,6 +87,7 @@ describe('chamadas', () => {
       fechaJanela: false,
       importarDossie: false,
       nuvem: true,
+      agenda: true,
       conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
       administracao: false,
       prefixoLocal: 'uid-1/'
@@ -120,6 +122,33 @@ describe('nuvem', () => {
     expect(await ponte.api.nuvemVoltarCopia()).toEqual({ ok: true, valor: null })
     nuvem.voltarCopia.mockRejectedValueOnce(new Error('sem rede'))
     expect(await ponte.api.nuvemVoltarCopia()).toEqual({ ok: false, erro: 'sem rede' })
+  })
+})
+
+describe('agenda do Google (SPEC 6.32)', () => {
+  /** Liga com a janela do Google ainda aberta, faz algo, e só então a chave chega. */
+  async function comJanelaAberta(fazer: () => void): Promise<void> {
+    let entregar!: (c: string) => void
+    agenda.pedirChave.mockReturnValueOnce(new Promise((ok) => (entregar = ok)))
+    const r = ponte.api.agenda!.ligar({ cor: null, lembrete: 10, arena: true, revisoes: true })
+    fazer()
+    entregar('chave')
+    expect((await r).ok).toBe(false)
+    expect(agenda.google).not.toHaveBeenCalled()
+  }
+  it('sem ninguém olhando, uma mudança não custa leitura; com a tela aberta, relê', () => {
+    chegar({ aviso: 'mudou' })
+    chegar({ aviso: 'motor' })
+    expect(pedidos).toHaveLength(0)
+    ponte.api.agenda!.aoMudar(() => undefined)
+    expect(pedidos.map((p) => p.canal)).toEqual(['agenda:ler'])
+    expect(pedidos[0]!.args).toEqual(['https://exemplo.test'])
+  })
+  it('fechar o banco, trocar de concurso e perder a vez interrompem', async () => {
+    await comJanelaAberta(() => void ponte.encerrar())
+    await comJanelaAberta(() => void ponte.api.perfilTrocar('prf'))
+    await comJanelaAberta(() => chegar({ aviso: 'perdeu' }))
+    await comJanelaAberta(() => chegar({ aviso: 'pediram' }))
   })
 })
 

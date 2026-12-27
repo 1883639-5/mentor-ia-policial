@@ -1,6 +1,7 @@
 // SPEC 5 — o edital é dado. O seed é idempotente: atualiza nomes e itens sem apagar níveis nem sessões.
 import { sql } from 'drizzle-orm'
 import { DIAS_CRONOGRAMA, type Horarios } from '@pf/core-engine'
+import type { ConfigAgenda } from './agenda'
 import type { Banco } from './conexao'
 import { availability, blocks, disciplines, settings, topics } from './schema'
 
@@ -55,6 +56,8 @@ export const CONFIG_PADRAO = {
   diasCronograma: DIAS_CRONOGRAMA.padrao as number,
   /** 6.31: faixas de estudo de cada dia, 0 = segunda; a soma delas fica em `availability` */
   horarios: { ativo: false, faixas: [[], [], [], [], [], [], []] } as Horarios,
+  /** 6.32: a agenda deste concurso no Google; a chave de acesso nunca vem para cá */
+  agenda: { calendario: null, opcoes: { cor: null, lembrete: 10, arena: true, revisoes: true }, enviado: null } as ConfigAgenda,
   /** SPEC 6.19: até quando fechar a primeira passada pelo edital */
   fimPrimeiraPassada: '2027-12-31',
   /** SPEC 6.19: rotina do usuário, levada em conta pelo Coruja */

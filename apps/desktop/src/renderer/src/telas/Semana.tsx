@@ -1,12 +1,13 @@
 // SPEC 4.4 (calendário), 6.4 (cronograma), 6.5 (trava ao mover), 6.6 (Modo Atraso) e 6.16 (duração). Prévia da etapa B aprovada em 20/12/2026.
 import { datasEntre, inicioDaSemana, somarDias, type EntradaCal } from '@pf/core-engine'
+import { FaixaDaAgenda } from '../componentes/agenda-google'
 import { useBrilho } from '../componentes/animacao'
 import { Check, ChevronLeft, ChevronRight, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
-import { chaveLocal } from '../recursos'
+import { chaveLocal, recursos } from '../recursos'
 import { andar, diaMes, fimDaNavegacao, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial, type VisaoCal } from '../calendario'
 import { Dia } from '../componentes/calendario/dia'
 import { FaixaDias } from '../componentes/calendario/faixa-dias'
@@ -391,6 +392,8 @@ export function Semana() {
           {!celular && planejamento}
         </div>
       </header>
+
+      {recursos().agenda && <FaixaDaAgenda />}
 
       {s.modoAtraso && (
         <section aria-label="Modo Atraso" className="flex flex-wrap items-center gap-4 rounded border border-gold bg-gold-bg px-[18px] py-3.5">

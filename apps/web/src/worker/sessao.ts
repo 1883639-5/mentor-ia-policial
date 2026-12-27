@@ -154,7 +154,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       agora,
       cicloInicial
     })
-    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital: EDITAIS[id]! }, exigePastaDeBackup: false, agora }), ...doApp(g, id) }, internos: internosDoApp(banco, motor, id, agora) }
+    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital: EDITAIS[id]!, sigla: PERFIS.find((p) => p.id === id)!.sigla }, exigePastaDeBackup: false, agora }), ...doApp(g, id) }, internos: internosDoApp(banco, motor, id, agora) }
   }
 
   async function fechar(): Promise<void> {

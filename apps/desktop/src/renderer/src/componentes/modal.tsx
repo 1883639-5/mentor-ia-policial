@@ -8,8 +8,8 @@ import { cx } from './ui'
  * Diálogo modal com foco inicial, Esc e clique fora. Vai para o `body` (portal): a animação de entrada das telas
  * (`an-tela`, com transform) faria o `fixed` ficar preso ao tamanho do conteúdo em telas curtas.
  */
-/** `folha`: no celular, a caixa fica colada no pé, ao alcance do polegar. `nome`: o nome da janela para o leitor de tela, se o título à vista for curto. */
-export function Modal({ titulo, nome, onFechar, children, largura = 640, folha = false }: { titulo: string; nome?: string; onFechar(): void; children: ReactNode; largura?: number; folha?: boolean }) {
+/** `folha`: no celular, a caixa fica colada no pé, ao alcance do polegar. `nome`: o nome da janela para o leitor de tela, se o título à vista for curto. `focoNaCaixa`: a janela começa por um texto, e focar o primeiro campo rolaria para longe dele. */
+export function Modal({ titulo, nome, onFechar, children, largura = 640, folha = false, focoNaCaixa = false }: { titulo: string; nome?: string; onFechar(): void; children: ReactNode; largura?: number; folha?: boolean; focoNaCaixa?: boolean }) {
   const caixa = useRef<HTMLDivElement>(null)
   const fechar = useRef(onFechar)
   fechar.current = onFechar
@@ -17,7 +17,7 @@ export function Modal({ titulo, nome, onFechar, children, largura = 640, folha =
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null
     // sem campo, o foco vai para a caixa: senão o Tab continuaria na página de trás
-    ;(caixa.current?.querySelector<HTMLElement>('textarea, input, select') ?? caixa.current)?.focus()
+    ;((!focoNaCaixa && caixa.current?.querySelector<HTMLElement>('textarea, input, select')) || caixa.current)?.focus()
     const f = (e: KeyboardEvent) => {
       if (e.key === 'Escape') fechar.current()
       if (e.key !== 'Tab' || !caixa.current) return

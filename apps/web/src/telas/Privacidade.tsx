@@ -1,10 +1,11 @@
 // SPEC 6.29 — o que o app guarda, e apagar os próprios dados (prévia privacidade). As janelas servem dentro do app e antes de entrar.
 import { Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { ID_DESLIGAR, useAgenda } from '../../../desktop/src/renderer/src/componentes/agenda-google'
 import { Modal } from '../../../desktop/src/renderer/src/componentes/modal'
 import { Botao, campoBase, cx } from '../../../desktop/src/renderer/src/componentes/ui'
 import type { Controle, QuemApaga } from '../acesso/controle'
-import { confirma, oQueSome } from './textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda } from './textos-da-privacidade'
 
 /** Um botão com cara de link, para não disputar com os botões da tela. */
 export function Liga({ ruim = false, onClick, children }: { ruim?: boolean; onClick(): void; children: ReactNode }) {
@@ -32,6 +33,9 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
           </li>
           <li>
             <b>Os seus registros:</b> tudo o que você anota no app. Baterias, tempo de estudo, erros, flashcards, simulados, Bizus, cronograma, configurações e a foto do Perfil, se você puser uma.
+          </li>
+          <li>
+            <b>Google Agenda, se você ligar:</b> {sobreAAgenda}
           </li>
           <li>
             <b>Do aparelho:</b> o navegador e o sistema (“Chrome no Windows”, por exemplo) e a hora em que ele salvou.
@@ -83,7 +87,8 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
   )
 }
 
-export function JanelaDeApagar({ quem, apagar, aoFechar }: { quem: QuemApaga; apagar: Controle['apagar']; aoFechar(): void }) {
+/** `aviso`: o que apagar não alcança, dentro do app. */
+export function JanelaDeApagar({ quem, apagar, aoFechar, aviso }: { quem: QuemApaga; apagar: Controle['apagar']; aoFechar(): void; aviso?: ReactNode }) {
   const [digitado, setDigitado] = useState('')
   const [esperando, setEsperando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -134,6 +139,7 @@ export function JanelaDeApagar({ quem, apagar, aoFechar }: { quem: QuemApaga; ap
       <p className="m-0 text-[13px] text-mu">
         Os seus outros aparelhos apagam a cópia deles quando abrirem o app com internet.{nota && ` ${nota}`}
       </p>
+      {aviso}
       {erro && (
         <p role="alert" className="m-0 rounded bg-al-bg px-3 py-2.5 text-[13px] text-al-tx">
           {erro}
@@ -161,10 +167,33 @@ export function JanelaDeApagar({ quem, apagar, aoFechar }: { quem: QuemApaga; ap
   )
 }
 
+/** Só dentro do app: antes de entrar não há banco aberto para dizer se a agenda está ligada. */
+function AvisoDaAgenda({ aoIr }: { aoIr(): void }) {
+  const aviso = avisoDaAgendaAoApagar(useAgenda()?.situacao ?? null)
+  return (
+    aviso && (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-gold bg-gold-bg px-4 py-3 text-sm">
+        <p className="m-0 min-w-0 flex-[1_1_260px]">
+          <b className="block font-semibold">{aviso.titulo}</b>
+          <span className="text-mu">{aviso.texto}</span>
+        </p>
+        <Botao onClick={aoIr} className="celular:w-full">
+          Ir para Desligar
+        </Botao>
+      </div>
+    )
+  )
+}
+
 /** No fim do cartão Conta, em Configurações. */
 export function PrivacidadeDaConta({ quem, apagar }: { quem: QuemApaga; apagar: Controle['apagar'] }) {
   const [janela, setJanela] = useState<'texto' | 'apagar' | null>(null)
   const fechar = (): void => setJanela(null)
+  // depois de a janela sair: ao fechar, ela devolve o foco para o botão que a abriu
+  const irParaDesligar = (): void => {
+    fechar()
+    setTimeout(() => document.getElementById(ID_DESLIGAR)?.focus())
+  }
   return (
     <div className="flex flex-col gap-1.5 border-t border-bd pt-3.5">
       <h3 className="m-0 text-sm font-bold">Privacidade</h3>
@@ -178,7 +207,7 @@ export function PrivacidadeDaConta({ quem, apagar }: { quem: QuemApaga; apagar: 
         </Botao>
       </div>
       {janela === 'texto' && <JanelaDoTexto aoFechar={fechar} />}
-      {janela === 'apagar' && <JanelaDeApagar quem={quem} apagar={apagar} aoFechar={fechar} />}
+      {janela === 'apagar' && <JanelaDeApagar quem={quem} apagar={apagar} aoFechar={fechar} aviso={<AvisoDaAgenda aoIr={irParaDesligar} />} />}
     </div>
   )
 }

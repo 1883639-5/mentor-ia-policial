@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confirma, diaDe, oQueSome } from '../src/telas/textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, diaDe, oQueSome, sobreAAgenda } from '../src/telas/textos-da-privacidade'
 
 describe('apagar meus dados (SPEC 6.29)', () => {
   it('só APAGAR acende o botão', () => {
@@ -20,6 +20,21 @@ describe('apagar meus dados (SPEC 6.29)', () => {
       expect(oQueSome[quem].some.join()).not.toContain('cadastro')
       expect(oQueSome[quem].nota).toBeNull()
     }
+  })
+
+  it('com a agenda ligada, avisa que ela não some (SPEC 6.32)', () => {
+    for (const s of ['em-dia', 'mudou', 'acabando', 'perdeu-a-hora'] as const) {
+      expect(avisoDaAgendaAoApagar(s)).toEqual({
+        titulo: 'A agenda DelogoCon continua no seu Google',
+        texto: 'Para excluí-la, use Desligar antes, em Configurações. Se você ligou a agenda em outro concurso, desligue lá também.'
+      })
+    }
+    for (const s of ['desligada', 'sem-hora', null] as const) expect(avisoDaAgendaAoApagar(s)).toBeNull()
+  })
+
+  it('o que o app guarda da agenda, e o que não grava', () => {
+    expect(sobreAAgenda).toContain('não vê os seus outros compromissos')
+    expect(sobreAAgenda).toContain('vale cerca de 1 hora e não é gravada')
   })
 
   it('o dia é o de São Paulo', () => {
