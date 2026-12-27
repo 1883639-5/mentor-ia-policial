@@ -30,6 +30,19 @@ export function lerCatalogo(perfil: string): CatalogoVisao {
   }))
 }
 
+/**
+ * Recusa o nome que o edital aberto cobre com outro ("Direito Penal" na PF, que o chama de "Direito Penal e Processual
+ * Penal"). O de nome igual fica para o banco, que responde "já está no edital".
+ */
+export function exigirForaDoEdital(perfil: string, nome: string): void {
+  const chave = chaveDoNome(nome)
+  if (EDITAIS[perfil]?.disciplinas.some((d) => chaveDoNome(d.nome) === chave)) return
+  const igual = lerCatalogo(perfil)
+    .flatMap((a) => a.materias)
+    .find((m) => m.noEdital && chaveDoNome(m.nome) === chave)
+  if (igual) throw new Error(`${igual.nome} já está no seu edital.`)
+}
+
 /** Só o título e a lei seca: incidência, fonte e pré-requisitos são do edital de origem. */
 export function assuntosDaFonte(nome: string, perfil: string): { titulo: string; leiSeca: boolean }[] {
   const materia = arquivo.areas.flatMap((a) => a.materias).find((m) => chaveDoNome(m.nome) === chaveDoNome(nome))

@@ -4,6 +4,9 @@ import { createPortal } from 'react-dom'
 import { useVoltar } from '../voltar'
 import { cx } from './ui'
 
+/** As janelas abertas, da de baixo para a de cima: com uma sobre a outra, só a de cima responde a Esc e Tab. */
+const abertas: (HTMLDivElement | null)[] = []
+
 /**
  * Diálogo modal com foco inicial, Esc e clique fora. Vai para o `body` (portal): a animação de entrada das telas
  * (`an-tela`, com transform) faria o `fixed` ficar preso ao tamanho do conteúdo em telas curtas.
@@ -16,9 +19,12 @@ export function Modal({ titulo, nome, onFechar, children, largura = 640, folha =
   useVoltar(true, () => fechar.current())
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null
+    const esta = caixa.current
+    abertas.push(esta)
     // sem campo, o foco vai para a caixa: senão o Tab continuaria na página de trás
     ;((!focoNaCaixa && caixa.current?.querySelector<HTMLElement>('textarea, input, select')) || caixa.current)?.focus()
     const f = (e: KeyboardEvent) => {
+      if (abertas.at(-1) !== esta) return
       if (e.key === 'Escape') fechar.current()
       if (e.key !== 'Tab' || !caixa.current) return
       const foco = [...caixa.current.querySelectorAll<HTMLElement>('button, input, select, textarea, [href]')].filter((x) => !x.hasAttribute('disabled'))
@@ -29,6 +35,7 @@ export function Modal({ titulo, nome, onFechar, children, largura = 640, folha =
     window.addEventListener('keydown', f)
     return () => {
       window.removeEventListener('keydown', f)
+      abertas.splice(abertas.indexOf(esta), 1)
       antes?.focus()
     }
   }, [])

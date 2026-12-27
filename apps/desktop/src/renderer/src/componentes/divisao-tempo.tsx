@@ -2,7 +2,7 @@
 // em docs/design/previas/porcentagem.
 import type { Partes } from '@pf/core-engine'
 import { useState } from 'react'
-import { andar, mudar, percentuais, pode, sessoesDe, unidadeSalva, unidadesDe, type Conta, type Unidade } from '../divisao-tempo'
+import { andar, mudar, percentuais, pode, sessoesDe, somaNaUnidade, unidadeSalva, unidadesDe, type Conta, type Unidade } from '../divisao-tempo'
 import { duracaoCurta, horas } from '../formato'
 import { chaveLocal } from '../recursos'
 import { Botao, cx } from './ui'
@@ -74,12 +74,12 @@ function CampoPasso({ rotulo, nome, texto, teclado, descer, subir, onValor, onPa
   )
 }
 
-export function DivisaoTempo({ conta, partes, onMudar, onRecalcular }: { conta: Conta; partes: Partes; onMudar(p: Partes): void; onRecalcular(): void }) {
+/** `nota`: uma observação sobre o resultado, logo abaixo da tabela. */
+export function DivisaoTempo({ conta, partes, onMudar, onRecalcular, nota }: { conta: Conta; partes: Partes; onMudar(p: Partes): void; onRecalcular(): void; nota?: string | null }) {
   const [unidade, setUnidade] = useState<Unidade>(() => lerUnidade(conta.modo))
   const [aviso, setAviso] = useState<string | null>(null)
   const pcts = percentuais(conta, partes)
   const passos = (id: string) => partes.valores[id] ?? 0
-  const soma = (f: (id: string) => number) => conta.linhas.reduce((a, l) => a + f(l.id), 0)
 
   const escolher = (u: Unidade) => {
     setUnidade(u)
@@ -95,14 +95,8 @@ export function DivisaoTempo({ conta, partes, onMudar, onRecalcular }: { conta: 
   const TITULO: Record<Unidade, string> = { pct: '%', sessoes: `Sessões de até ${tamanho}`, horas: 'Tempo por volta', blocos: `Blocos de ${tamanho}` }
   const celula = (u: Unidade, id: string) =>
     u === 'pct' ? `${pcts[id]}%` : u === 'sessoes' ? contar(sessoesDe(passos(id), conta.blocoMin), 'sessão', 'sessões') : u === 'horas' ? horas(passos(id) * 30) : contar(passos(id), 'bloco', 'blocos')
-  const totalDe = (u: Unidade) =>
-    u === 'pct'
-      ? `${soma((id) => pcts[id] ?? 0)}%`
-      : u === 'sessoes'
-        ? contar(soma((id) => sessoesDe(passos(id), conta.blocoMin)), 'sessão', 'sessões')
-        : u === 'horas'
-          ? horas(soma(passos) * 30)
-          : contar(soma(passos), 'bloco', 'blocos')
+  // com extra no plano, o rodapé diz quanto ficou para cada grupo
+  const grupos = conta.linhas.some((l) => l.extra) ? [{ nome: 'Edital', linhas: conta.linhas.filter((l) => !l.extra) }, { nome: 'Extras', linhas: conta.linhas.filter((l) => l.extra) }] : []
   const noCampo = (id: string) => (unidade === 'pct' ? `${pcts[id]}%` : unidade === 'sessoes' ? String(sessoesDe(passos(id), conta.blocoMin)) : unidade === 'horas' ? horas(passos(id) * 30) : String(passos(id)))
 
   const colunas = unidadesDe(conta.modo)
@@ -164,6 +158,7 @@ export function DivisaoTempo({ conta, partes, onMudar, onRecalcular }: { conta: 
                 <tr role="row" key={l.id} className={cx('h-12 celular:h-auto celular:border-t celular:border-bd celular:first:border-t-0', linha)}>
                   <th role="rowheader" scope="row" className="border-t border-bd px-3 py-1.5 text-left font-medium celular:order-first celular:col-span-full celular:border-0 celular:p-0 celular:text-sm celular:font-semibold">
                     {l.nome}
+                    {l.extra && <span className="ml-1.5 inline-block rounded-sm border border-bd2 px-[7px] align-[1px] text-[11px] leading-normal font-semibold text-mu">extra</span>}
                     {partes.ajustadas.includes(l.id) && <small className="block text-xs font-normal text-gold-tx celular:ml-2 celular:inline">ajustada por você</small>}
                   </th>
                   {colunas.map((u) => (
@@ -202,13 +197,27 @@ export function DivisaoTempo({ conta, partes, onMudar, onRecalcular }: { conta: 
               </th>
               {colunas.map((u) => (
                 <td role="cell" key={u} className={medida}>
-                  {totalDe(u)}
+                  {somaNaUnidade(conta, partes, u)}
                 </td>
               ))}
             </tr>
+            {grupos.map((g) => (
+              <tr role="row" key={g.nome} className={cx('h-10 bg-sf2 text-mu celular:h-auto celular:border-t celular:border-bd', linha)}>
+                <th role="rowheader" scope="row" className="border-t border-bd px-3 py-2 text-left font-medium celular:col-span-full celular:border-0 celular:p-0">
+                  {g.nome}
+                </th>
+                {colunas.map((u) => (
+                  <td role="cell" key={u} className={medida}>
+                    {somaNaUnidade(conta, partes, u, g.linhas)}
+                  </td>
+                ))}
+              </tr>
+            ))}
           </tfoot>
         </table>
       </div>
+
+      {nota && <p className="num m-0 text-[13px] leading-normal text-mu">{nota}</p>}
 
       {/* sempre presente, para a tela não pular quando o aviso aparece */}
       <p role="status" className="m-0 min-h-5 text-[13px] font-medium text-gold-tx">

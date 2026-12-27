@@ -4,7 +4,7 @@ import { horas } from './formato'
 
 export type Unidade = 'pct' | 'sessoes' | 'horas' | 'blocos'
 /** Ciclo: passos de meia hora. Cronograma: passos de um bloco. */
-export type Conta = { modo: 'ciclo' | 'cronograma'; blocoMin: number; maximo?: number; linhas: { id: string; nome: string; s: number }[] }
+export type Conta = { modo: 'ciclo' | 'cronograma'; blocoMin: number; maximo?: number; linhas: { id: string; nome: string; s: number; /** matéria fora do edital */ extra?: boolean }[] }
 
 /** 168h por volta: o limite do que o banco aceita. */
 const MAXIMO_PASSOS = 336
@@ -27,6 +27,17 @@ const total = (c: Conta, p: Partes) => c.linhas.reduce((a, l) => a + valor(p, l.
 export function percentuais(c: Conta, p: Partes): Record<string, number> {
   const v = porcentagens(c.linhas.map((l) => valor(p, l.id)))
   return Object.fromEntries(c.linhas.map((l, i) => [l.id, v[i]!]))
+}
+
+/** O rodapé da tabela: a soma, numa unidade, de todas as linhas ou só de um grupo (as do edital ou as extras). */
+export function somaNaUnidade(c: Conta, p: Partes, u: Unidade, linhas: Conta['linhas'] = c.linhas): string {
+  const pcts = u === 'pct' ? percentuais(c, p) : {}
+  const soma = (f: (id: string) => number) => linhas.reduce((a, l) => a + f(l.id), 0)
+  if (u === 'pct') return `${soma((id) => pcts[id] ?? 0)}%`
+  if (u === 'horas') return horas(soma((id) => valor(p, id)) * 30)
+  if (u === 'blocos') return blocos(soma((id) => valor(p, id)))
+  const n = soma((id) => sessoesDe(valor(p, id), c.blocoMin))
+  return `${n} ${n === 1 ? 'sessão' : 'sessões'}`
 }
 
 /** No Ciclo em % e sempre no Cronograma o total não muda: para um ganhar, as outras cedem. */

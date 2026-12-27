@@ -81,6 +81,31 @@ describe('acrescentar', () => {
   })
 })
 
+describe('o que o edital aberto tem com outro nome', () => {
+  // a PF chama de "Português", "Contabilidade" e "Direito Penal e Processual Penal"
+  it.each([
+    ['direito  penal', 'Direito Penal'],
+    ['Contabilidade Geral', 'Contabilidade Geral'],
+    ['Lingua Portuguesa', 'Língua Portuguesa']
+  ])('%s é recusada pelo nome do catálogo, e nada é gravado', async (digitado, nome) => {
+    const antes = await materias()
+    const r = await chamar(CANAIS.extrasAcrescentar, [
+      { nome: 'Economia', nivel: 1, fonte: null },
+      { nome: digitado, nivel: 1, fonte: null }
+    ])
+    expect(r).toEqual({ ok: false, erro: `${nome} já está no seu edital.` })
+    expect(await materias()).toEqual(antes)
+    expect(motor.mudancas).toBe(0)
+  })
+
+  it('renomear uma extra para um desses nomes também é recusado', async () => {
+    const id = await acrescentar('Economia')
+    expect(await chamar(CANAIS.extraRenomear, id, 'Direito Penal')).toEqual({ ok: false, erro: 'Direito Penal já está no seu edital.' })
+    expect(await materias()).toContain('Economia')
+    expect(motor.mudancas).toBe(1)
+  })
+})
+
 describe('assuntos', () => {
   it('parte o texto por linha e tira espaços e marcadores do começo', async () => {
     const id = await acrescentar('Economia')

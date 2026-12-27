@@ -121,7 +121,7 @@ import {
 } from '@pf/database/web'
 import { NIVEIS_MENTOR, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
 import { CANAIS, type Canal, type Resposta, type Tratador, type Tratadores } from './canais'
-import { assuntosDaFonte, lerCatalogo } from './catalogo'
+import { assuntosDaFonte, exigirForaDoEdital, lerCatalogo } from './catalogo'
 import { conferirDossie } from './dossie'
 import type { Motor } from './motor'
 
@@ -526,14 +526,19 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   })
   lidar(CANAIS.catalogoLer, () => lerCatalogo(concurso.id))
   lidar(CANAIS.extrasAcrescentar, async (lista) => {
-    // os assuntos vêm todos antes de gravar: uma fonte errada não deixa nada pela metade
-    const novas = esquemas.extras.parse(lista).map(({ nome, nivel, fonte }) => ({ nome, nivel, assuntos: fonte ? assuntosDaFonte(nome, fonte) : [] }))
+    // nomes e assuntos são conferidos todos antes de gravar: uma recusa não deixa nada pela metade
+    const novas = esquemas.extras.parse(lista).map(({ nome, nivel, fonte }) => {
+      exigirForaDoEdital(concurso.id, nome)
+      return { nome, nivel, assuntos: fonte ? assuntosDaFonte(nome, fonte) : [] }
+    })
     const ids = await acrescentarExtras(b, novas, agora())
     await motor.mudou()
     return ids
   })
   lidar(CANAIS.extraRenomear, async (id, nome) => {
-    await renomearExtra(b, esquemas.id.parse(id), esquemas.nomeDeExtra.parse(nome))
+    const novo = esquemas.nomeDeExtra.parse(nome)
+    exigirForaDoEdital(concurso.id, novo)
+    await renomearExtra(b, esquemas.id.parse(id), novo)
     await motor.mudou()
   })
   lidar(CANAIS.extraExclusao, (id) => lerExclusaoExtra(b, esquemas.id.parse(id)))
