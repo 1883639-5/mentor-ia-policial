@@ -104,7 +104,14 @@ export function QuadroExtras({ materias, escolhidas, fatia, onAlternar, onFatia,
               Edital {100 - fatia}%
             </span>
             <span className="flex min-w-0 items-center justify-center overflow-hidden border border-bd2 bg-fed-bg text-fed-tx" style={{ flex: fatia }}>
-              {fatia < 15 ? `${fatia}%` : `Extras ${fatia}%`}
+              {fatia < 15 ? (
+                <span className={fatia < 10 ? 'celular:hidden' : undefined}>{fatia}%</span>
+              ) : (
+                <>
+                  <span className={fatia < 30 ? 'celular:hidden' : undefined}>Extras </span>
+                  {fatia}%
+                </>
+              )}
             </span>
           </div>
         </>
