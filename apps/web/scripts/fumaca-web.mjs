@@ -511,6 +511,16 @@ try {
     afirmar((await quadro.getByRole('checkbox').count()) === 3, 'o quadro devia mostrar 3 extras')
     afirmar(await quadro.getByRole('checkbox', { name: new RegExp(`^${DPP}`) }).isChecked(), 'Direito Processual Penal veio desmarcada')
     afirmar((await janela.getByText('Extras 20%').count()) >= 1, 'a fatia de 20% não aparece no quadro')
+    // o texto renderizado da barra, sem colapsar espaços: "Extras20%" (espaço perdido na barra flex) tem de falhar
+    const pedaco = await quadro.locator('div[aria-hidden]').filter({ hasText: 'Edital' }).evaluate((el) => el.lastElementChild.innerText.trim())
+    afirmar(pedaco === 'Extras 20%', `a barra mostra "${pedaco}", e deveria mostrar "Extras 20%"`)
+    // a barra vista, no computador, nos dois temas
+    const tema = await page.evaluate(() => document.documentElement.dataset.tema)
+    for (const t of ['claro', 'escuro']) {
+      await page.evaluate((v) => { document.documentElement.dataset.tema = v }, t)
+      await quadro.locator('div[aria-hidden]').filter({ hasText: 'Edital' }).screenshot({ path: join(capturas, `barra-fatia-computador-20-${t}.png`) })
+    }
+    await page.evaluate((v) => { document.documentElement.dataset.tema = v }, tema)
   })
 
   await parada('extras: Esc fecha só a janela Adicionar matérias, e o assistente mantém as escolhas', async () => {

@@ -378,7 +378,7 @@ try {
         await quadro.locator('output', { hasText: new RegExp(`^${alvo}%$`) }).waitFor({ timeout: 10_000 })
         // no celular a fatia some do texto abaixo de 10%, e a palavra "Extras" some abaixo de 30%
         const esperado = formato === 'celular' && alvo < 10 ? '' : alvo < 15 || (formato === 'celular' && alvo < 30) ? `${alvo}%` : `Extras ${alvo}%`
-        const pedaco = await barra.evaluate((el) => el.lastElementChild.innerText.replace(/\s+/g, ' ').trim())
+        const pedaco = await barra.evaluate((el) => el.lastElementChild.innerText.trim())
         afirmar(pedaco === esperado, `${nome}: a barra com ${alvo}% mostra "${pedaco}", e deveria mostrar "${esperado}"`)
         const cortes = await barra.evaluate((el) => {
           const r = el.getBoundingClientRect()
@@ -389,6 +389,7 @@ try {
           }).map((c) => c.textContent.trim())
         })
         afirmar(cortes.length === 0, `${nome}: a barra com ${alvo}% corta o texto de ${cortes.join(' e ')}`)
+        await barra.screenshot({ path: join(capturas, `barra-fatia-${nome.replaceAll(' ', '-')}-${alvo}.png`) })
       }
       await janela.getByRole('button', { name: 'Fechar' }).tap()
       await janela.waitFor({ state: 'detached', timeout: 5_000 })

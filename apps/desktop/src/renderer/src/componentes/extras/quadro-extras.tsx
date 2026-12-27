@@ -107,10 +107,11 @@ export function QuadroExtras({ materias, escolhidas, fatia, onAlternar, onFatia,
               {fatia < 15 ? (
                 <span className={fatia < 10 ? 'celular:hidden' : undefined}>{fatia}%</span>
               ) : (
-                <>
+                // um só elemento em linha: dentro da barra (flex), o espaço entre a palavra e o número some
+                <span>
                   <span className={fatia < 30 ? 'celular:hidden' : undefined}>Extras </span>
                   {fatia}%
-                </>
+                </span>
               )}
             </span>
           </div>
