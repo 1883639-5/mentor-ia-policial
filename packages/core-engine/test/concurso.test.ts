@@ -212,6 +212,14 @@ describe('notaDoPeso (web, tarefa 9)', () => {
   })
 })
 
+describe('edital enviado pela pessoa', () => {
+  it('não mostra duração nem total que o edital não informa', () => {
+    const r = resumirConcurso({ perfil: perfilPf, edital: { ...editalPf, duracaoMin: 0, prova: { total: true } } })
+    expect(r).toMatchObject({ duracao: null, prova: { itens: 120 } })
+    expect(resumirConcurso({ perfil: perfilPf, edital: { ...editalPf, prova: { total: false } } }).prova).toBeNull()
+  })
+})
+
 describe('SPEC 6.26 — resumo com dossiê importado', () => {
   const semDados: EditalDoConcurso = {
     ...editalPf,

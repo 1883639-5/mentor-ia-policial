@@ -1,23 +1,31 @@
 // Um banco por concurso (desenho da versão web, 4.2): o ativo fica na memória e é guardado inteiro a cada mudança.
-//   <conta>/perfis       último concurso usado e os já criados
+//   <conta>/perfis       último concurso usado, os já criados e o nome dos que são da pessoa
 //   <conta>/<concurso>   o arquivo do banco
 //   <conta>/<concurso>/nuvem   o que falta enviar (estado.ts)
-import type { EstadoLocal } from '@pf/core-engine'
+// O concurso da pessoa ocupa uma das cinco vagas, e o edital dele mora no próprio banco. Excluir deixa um banco vazio na vaga,
+// que vai para a nuvem como qualquer mudança.
+import { LIMITES_EDITAL, montarConcurso, type EditalDaPessoa, type EstadoLocal } from '@pf/core-engine'
 import {
   abrirBancoWasm,
   contarDias,
   copiarPreferencias,
+  guardarConcursoDaPessoa,
+  lerConcursoDaPessoa,
   medidasDoBanco,
+  migrar,
   PERFIL_PADRAO,
   prepararBanco,
   type BancoWeb,
   type Edital,
+  type Guardado,
   type Medidas,
   type MotorSqlite,
+  type Perfil,
   type SqliteBruto
 } from '@pf/database/web'
 import type { Armazem } from './armazem'
 import { chaveDoBanco, ESTADO_NOVO, gravar, gravarBanco, lerEstado } from './estado'
+import { ehVaga, VAGAS } from './vagas'
 
 /** Existe uma cópia guardada deste concurso, mas ela não abre. A cópia fica como está. */
 export class ConcursoEstragado extends Error {
@@ -30,27 +38,42 @@ export class ConcursoEstragado extends Error {
   }
 }
 
-/** `criados` vai do usado há mais tempo ao mais recente. */
-type Registro = { ultimo: string; criados: string[] }
+/** A vaga não tem concurso: nunca teve, ou ele foi excluído (aqui ou em outro aparelho). */
+export class VagaVazia extends Error {
+  constructor() {
+    super('Este concurso foi excluído.')
+    this.name = 'VagaVazia'
+  }
+}
+
+/** `criados` vai do usado há mais tempo ao mais recente. `nomes`: dos concursos da pessoa, para quando o banco não abre. */
+type Registro = { ultimo: string; criados: string[]; nomes?: Record<string, string> }
 
 export type OpcoesWeb = {
   conta: string
   armazem: Armazem
   motor: MotorSqlite
   editais: Record<string, Edital>
-  formatos: Record<string, 'ce' | 'me'>
+  perfis: Perfil[]
   agora(): string
   /** O banco ativo foi trocado por outro, no último estado salvo: quem guardou o anterior precisa pegar de novo. */
   aoReabrir(): void
 }
 
-/** `salvar` e `trocar` não podem se sobrepor: quem chama põe tudo numa fila. */
+/** Os que gravam não podem se sobrepor: quem chama põe tudo numa fila. */
 export type GerenciadorWeb = {
-  ativo(): { id: string; banco: BancoWeb }
+  /** O edital da pessoa é lido do banco a cada vez: ele muda com "Corrigir edital". */
+  ativo(): { id: string; banco: BancoWeb; edital: Edital; perfil: Perfil }
   /** true se gravou; em falha lança e o banco ativo volta ao último estado salvo. `daPessoa`: conta como mudança por enviar à nuvem. */
   salvar(daPessoa: boolean): Promise<boolean>
   /** Salva o atual e abre o outro; se não der, o atual continua. Devolve false se já era o atual. */
   trocar(id: string): Promise<boolean>
+  /** Os perfis das vagas ocupadas, na ordem de criação; por último, as que não abrem. */
+  daPessoa(): Promise<Perfil[]>
+  /** `evitar`: vagas ocupadas na nuvem e ausentes aqui. Devolve a vaga; não troca o concurso aberto. */
+  criar(e: EditalDaPessoa, evitar: string[]): Promise<string>
+  /** Só o aberto, e só se for da pessoa: deixa a vaga vazia e abre o usado antes dele. */
+  excluir(): Promise<void>
   diasDeEstudo(id: string): Promise<number>
   /** 6.24: o que cada concurso já criado soma para as conquistas */
   medidas(): Promise<Medidas[]>
@@ -75,18 +98,33 @@ export const temRegistro = async (armazem: Armazem, conta: string): Promise<bool
 
 const gravarRegistro = (armazem: Armazem, conta: string, r: Registro): Promise<void> => gravar(armazem, chaveDoRegistro(conta), new TextEncoder().encode(JSON.stringify(r)))
 
-/**
- * Põe um banco vazio no lugar do que havia neste concurso, já como mudança da pessoa. O que está na nuvem não volta por cima dele:
- * vira a cópia guardada no próximo envio.
- */
+/** O nome guardado de um concurso da pessoa; undefined nos do app. */
+export const nomeGuardado = async (armazem: Armazem, conta: string, id: string): Promise<string | undefined> => (await lerRegistro(armazem, conta)).nomes?.[id]
+
+/** Um banco novo no lugar do que havia. O que está na nuvem não volta por cima dele: vira a cópia guardada no próximo envio. */
+async function porNoLugar({ conta, armazem, agora }: OpcoesDosBancos, id: string, banco: BancoWeb): Promise<void> {
+  const antes = await lerEstado(armazem, conta, id)
+  // `enviando` nulo: um pacote de antes, se tiver chegado, não é este banco
+  await gravarBanco(armazem, conta, id, await banco.exportar(), { base: antes.base, sujo: true, alteradoEm: agora(), mudancas: antes.mudancas + 1, guardarAnterior: true, enviando: null })
+}
+
+async function esvaziarVaga(o: OpcoesDosBancos, id: string): Promise<void> {
+  const vazio = abrirBancoWasm(o.motor)
+  try {
+    migrar(vazio.raw)
+    await porNoLugar(o, id, vazio)
+  } finally {
+    vazio.fechar()
+  }
+}
+
+/** Começa de novo um concurso, já como mudança da pessoa. O que é dela não tem edital para começar de novo: é excluído. */
 export async function recomecarConcurso(o: OpcoesDosBancos, perfil: string): Promise<void> {
-  const antes = await lerEstado(o.armazem, o.conta, perfil)
+  if (ehVaga(perfil)) return esvaziarVaga(o, perfil)
   const { criados } = await lerRegistro(o.armazem, o.conta)
   const banco = await criarBanco(o, perfil, criados)
   try {
-    // `enviando` nulo: um pacote de antes, se tiver chegado, não é este banco
-    const estado = { base: antes.base, sujo: true, alteradoEm: o.agora(), mudancas: antes.mudancas + 1, guardarAnterior: true, enviando: null }
-    await gravarBanco(o.armazem, o.conta, perfil, await banco.exportar(), estado)
+    await porNoLugar(o, perfil, banco)
   } finally {
     banco.fechar()
   }
@@ -115,24 +153,44 @@ async function espiar<T>({ conta, armazem, motor }: OpcoesDosBancos, id: string,
   }
 }
 
-async function prontoParaUso({ motor, editais, formatos, agora }: OpcoesDosBancos, id: string, copia?: Uint8Array): Promise<BancoWeb> {
+/** O perfil e o edital de um concurso da pessoa, no formato dos do app. */
+function montar(id: string, { edital, atualizadoEm }: Guardado): { edital: Edital; perfil: Perfil } {
+  const m = montarConcurso(edital, atualizadoEm)
+  return { edital: m.edital, perfil: { id, ordem: 100 + VAGAS.findIndex((v) => v === id), ...m.perfil } }
+}
+
+/** Banco aberto → o concurso dele. */
+function concursoDe({ editais, perfis }: OpcoesDosBancos, id: string, raw: SqliteBruto): { edital: Edital; perfil: Perfil } {
+  if (!ehVaga(id)) return { edital: editais[id]!, perfil: perfis.find((p) => p.id === id)! }
+  const guardado = lerConcursoDaPessoa(raw)
+  if (!guardado) throw new VagaVazia()
+  return montar(id, guardado)
+}
+
+async function prontoParaUso(o: OpcoesDosBancos, id: string, copia?: Uint8Array): Promise<BancoWeb> {
   let banco: BancoWeb | null = null
   try {
-    banco = abrirBancoWasm(motor, copia)
-    await prepararBanco(banco, { edital: editais[id]!, formato: formatos[id], agora: agora() })
+    banco = abrirBancoWasm(o.motor, copia)
+    // o edital da pessoa está dentro do banco, que pode ser de uma versão anterior do app
+    if (ehVaga(id)) migrar(banco.raw)
+    const { edital, perfil } = concursoDe(o, id, banco.raw)
+    await prepararBanco(banco, { edital, formato: perfil.formato, agora: o.agora() })
     return banco
   } catch (e) {
     banco?.fechar()
-    throw copia ? new ConcursoEstragado(id, e) : e
+    throw copia && !(e instanceof VagaVazia) ? new ConcursoEstragado(id, e) : e
   }
 }
+
+const vazia = (id: string, raw: SqliteBruto): boolean => ehVaga(id) && lerConcursoDaPessoa(raw) === null
 
 /** Sem as preferências dos outros concursos, o nome e a foto em branco iriam para eles na próxima troca. */
 async function criarBanco(o: OpcoesDosBancos, id: string, criados: string[]): Promise<BancoWeb> {
   const banco = await prontoParaUso(o, id)
   try {
     for (const outro of criados.filter((c) => c !== id).reverse()) {
-      if (await espiar(o, outro, async (b) => (await copiarPreferencias(b, banco), true))) break
+      // vaga vazia não tem preferência nenhuma: copiar dela apagaria o nome e a foto
+      if (await espiar(o, outro, async (b) => !vazia(outro, b.raw) && (await copiarPreferencias(b, banco), true))) break
     }
     return banco
   } catch (e) {
@@ -143,6 +201,7 @@ async function criarBanco(o: OpcoesDosBancos, id: string, criados: string[]): Pr
 
 export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promise<GerenciadorWeb> {
   const { conta, armazem, motor, editais, agora } = o
+  const existe = (id: string): boolean => Object.hasOwn(editais, id) || ehVaga(id)
   /** O banco, os bytes da última gravação e o total de mudanças que eles já contêm. */
   type Aberto = { id: string; banco: BancoWeb; salvo: Uint8Array; mudancas: number }
 
@@ -155,13 +214,23 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
   }
 
   async function marcarComoUltimo(id: string): Promise<void> {
-    const { criados } = await lerRegistro(armazem, conta)
-    await gravarRegistro(armazem, conta, { ultimo: id, criados: [...criados.filter((c) => c !== id), id] })
+    const { criados, nomes } = await lerRegistro(armazem, conta)
+    await gravarRegistro(armazem, conta, { ultimo: id, criados: [...criados.filter((c) => c !== id), id], ...(nomes && { nomes }) })
   }
 
-  /** O banco guardado, ou null se este concurso ainda não tem um aqui. */
+  /** O nome de um concurso da pessoa no registro; null tira a vaga dele, e de `criados`. */
+  async function anotar(id: string, nome: string | null): Promise<void> {
+    const r = await lerRegistro(armazem, conta)
+    const { [id]: antes, ...outros } = r.nomes ?? {}
+    if (nome !== null && antes === nome) return
+    const nomes = nome === null ? outros : { ...outros, [id]: nome }
+    await gravarRegistro(armazem, conta, { ultimo: r.ultimo, criados: nome === null ? r.criados.filter((c) => c !== id) : r.criados, ...(Object.keys(nomes).length > 0 && { nomes }) })
+  }
+
+  /** O banco guardado, ou null se este concurso do app ainda não tem um aqui. */
   async function abrirGuardado(id: string): Promise<BancoWeb | null> {
     const copia = await armazem.ler(chaveDoBanco(conta, id))
+    if (!copia && ehVaga(id)) throw new VagaVazia()
     return copia ? prontoParaUso(o, id, copia) : null
   }
 
@@ -172,6 +241,7 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
       // migrar e semear já mudaram o banco, mas não é mudança da pessoa
       const aberto = await guardar(id, banco, daqui ? await lerEstado(armazem, conta, id) : ESTADO_NOVO)
       await marcarComoUltimo(id)
+      if (ehVaga(id)) await anotar(id, concursoDe(o, id, banco.raw).perfil.cargo)
       return aberto
     } catch (e) {
       banco.fechar()
@@ -179,8 +249,22 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
     }
   }
 
+  /** O primeiro da lista que tem concurso. A vaga que ficou vazia (excluída em outro aparelho, talvez) sai do registro. */
+  async function abrirPrimeiro(ids: string[]): Promise<Aberto> {
+    const { criados } = await lerRegistro(armazem, conta)
+    for (const id of [...new Set(ids)].filter(existe)) {
+      try {
+        return await abrirInicial(id, criados)
+      } catch (e) {
+        if (!(e instanceof VagaVazia)) throw e
+        await anotar(id, null)
+      }
+    }
+    return abrirInicial(PERFIL_PADRAO, criados)
+  }
+
   const registro = await lerRegistro(armazem, conta)
-  let atual = await abrirInicial(Object.hasOwn(editais, registro.ultimo) ? registro.ultimo : PERFIL_PADRAO, registro.criados)
+  let atual = await abrirPrimeiro([registro.ultimo, ...(ehVaga(registro.ultimo) ? registro.criados.toReversed() : [])])
 
   async function salvar(daPessoa: boolean): Promise<boolean> {
     if (atual.banco.totalDeMudancas() === atual.mudancas) return false
@@ -199,12 +283,20 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
 
   const lerRaw = <T>(id: string, fn: (raw: SqliteBruto) => T): Promise<T | undefined> => (id === atual.id ? Promise.resolve(fn(atual.banco.raw)) : espiar(o, id, (b) => fn(b.raw)))
 
+  /** `estragada`: há uma cópia, mas ela não abre. */
+  async function olharVaga(id: string): Promise<{ guardado: Guardado | null; estragada: boolean }> {
+    // lê uma tabela de verdade antes: um arquivo que não é banco abre sem reclamar, e só falha na primeira consulta
+    const lida = await lerRaw(id, (raw) => (raw.prepare('select count(*) as n from sqlite_master').get(), { guardado: lerConcursoDaPessoa(raw) }))
+    if (lida) return { ...lida, estragada: false }
+    return { guardado: null, estragada: (await armazem.ler(chaveDoBanco(conta, id))) !== undefined }
+  }
+
   return {
-    ativo: () => ({ id: atual.id, banco: atual.banco }),
+    ativo: () => ({ id: atual.id, banco: atual.banco, ...concursoDe(o, atual.id, atual.banco.raw) }),
     salvar,
 
     async trocar(id) {
-      if (!Object.hasOwn(editais, id)) throw new Error('Este concurso ainda não tem edital no app.')
+      if (!existe(id)) throw new Error('Este concurso ainda não tem edital no app.')
       if (id === atual.id) return false
       await salvar(false)
       let daqui: BancoWeb | null
@@ -220,6 +312,7 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
         await copiarPreferencias(atual.banco, banco)
         const novo = await guardar(id, banco, daqui ? await lerEstado(armazem, conta, id) : ESTADO_NOVO)
         await marcarComoUltimo(id)
+        if (ehVaga(id)) await anotar(id, concursoDe(o, id, banco.raw).perfil.cargo)
         atual.banco.fechar()
         atual = novo
         return true
@@ -229,13 +322,71 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
       }
     },
 
+    async daPessoa() {
+      const { nomes } = await lerRegistro(armazem, conta)
+      const vagas = await Promise.all(VAGAS.map(async (id) => ({ id, ...(await olharVaga(id)) })))
+      const abertas = vagas.flatMap((v) => (v.guardado ? [{ perfil: montar(v.id, v.guardado).perfil, criadoEm: v.guardado.criadoEm }] : []))
+      // a que não abre também aparece: sem isso, não haveria como chegar a ela para excluir
+      const estragadas = vagas.flatMap(({ id, estragada }): Perfil[] =>
+        estragada ? [{ id, ordem: 100, instituicao: '', sigla: '', cargo: nomes?.[id] ?? 'Concurso seu', cargoCompleto: nomes?.[id] ?? 'Concurso seu', banca: null, formato: 'ce' }] : []
+      )
+      return [...abertas.sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)).map((x) => x.perfil), ...estragadas]
+    },
+
+    async criar(e, evitar) {
+      let vaga: string | undefined
+      for (const id of VAGAS) {
+        if (evitar.includes(id)) continue
+        const { guardado, estragada } = await olharVaga(id)
+        if (guardado || estragada) continue
+        vaga = id
+        break
+      }
+      if (!vaga) throw new Error(`Você já tem ${LIMITES_EDITAL.concursos} concursos seus, o limite por conta.`)
+      const novo = abrirBancoWasm(motor)
+      try {
+        migrar(novo.raw)
+        await guardarConcursoDaPessoa(novo, e, agora())
+        await copiarPreferencias(atual.banco, novo)
+        const usada = (await armazem.ler(chaveDoBanco(conta, vaga))) !== undefined
+        const antes = usada ? await lerEstado(armazem, conta, vaga) : ESTADO_NOVO
+        // a exclusão que ainda não foi enviada continua valendo: o que está na nuvem vira a cópia guardada
+        await gravarBanco(armazem, conta, vaga, await novo.exportar(), { ...antes, sujo: true, alteradoEm: agora(), mudancas: antes.mudancas + 1, enviando: null })
+        return vaga
+      } finally {
+        novo.fechar()
+      }
+    },
+
+    async excluir() {
+      const { id, banco } = atual
+      if (!ehVaga(id)) throw new Error('Este concurso não veio de um edital seu.')
+      await salvar(false)
+      const { criados } = await lerRegistro(armazem, conta)
+      let novo: Aberto | null = null
+      try {
+        novo = await abrirPrimeiro(criados.filter((c) => c !== id).toReversed())
+        await copiarPreferencias(banco, novo.banco)
+        novo = await guardar(novo.id, novo.banco, await lerEstado(armazem, conta, novo.id))
+        await esvaziarVaga(o, id)
+      } catch (e) {
+        novo?.banco.fechar()
+        await marcarComoUltimo(id).catch(() => undefined)
+        throw e
+      }
+      banco.fechar()
+      atual = novo
+      // se não der, a próxima abertura encontra a vaga vazia e faz o mesmo
+      await anotar(id, null).catch(() => undefined)
+    },
+
     diasDeEstudo: async (id) => (await lerRaw(id, contarDias)) ?? 0,
 
     async medidas() {
       const { criados } = await lerRegistro(armazem, conta)
       // os editais entram na conta para um registro perdido não esconder concursos
-      const ids = [...new Set([...criados, ...Object.keys(editais)])]
-      const todas = await Promise.all(ids.map((id) => lerRaw(id, medidasDoBanco)))
+      const ids = [...new Set([...criados, ...Object.keys(editais), ...VAGAS])]
+      const todas = await Promise.all(ids.map((id) => lerRaw(id, (raw) => (vazia(id, raw) ? undefined : medidasDoBanco(raw)))))
       return todas.filter((m) => m !== undefined)
     },
 

@@ -1,11 +1,25 @@
 // O que o main faz no Windows, dentro do Worker: concurso aberto, motor, canais e gravação (desenho da versão web, 4.1 e 4.2).
 // Tudo passa por uma fila só. Cada chamada ocupa a fila inteira: tratador, gravação, resposta.
 import { abrirDossieGuardado, FORMATO_DOSSIE } from '@pf/core-engine'
-import { guardarDossie, lerDossieGuardado, retirarDossie, type Banco, type MotorSqlite, type Perfil } from '@pf/database/web'
 import {
+  corrigirConcursoDaPessoa,
+  guardarDossie,
+  lerConcursoDaPessoa,
+  lerDossieGuardado,
+  presosAoEstudo,
+  resumoDaExclusao,
+  retirarDossie,
+  type Banco,
+  type Edital,
+  type MotorSqlite,
+  type Perfil
+} from '@pf/database/web'
+import {
+  abrirRascunho,
   CANAIS,
   CANAIS_DO_WINDOWS,
   complementoEmbutido,
+  conferirEditalDaPessoa,
   criarTratadores,
   documentoDoBizu,
   documentoDoCaderno,
@@ -21,16 +35,20 @@ import {
   type Canal,
   type Motor,
   type PerfisVisao,
+  type Rascunho,
   type Resposta,
   type Tratadores
 } from '@pf/servicos'
 import type { Publicado } from '../acesso/nuvem'
 import { carregarParte } from '../carregar'
 import type { Armazem } from './armazem'
+import { gravar } from './estado'
 import { criarNuvemLocal, type NuvemLocal } from './nuvem-local'
-import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
+import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, nomeGuardado, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
+import { ehVaga } from './vagas'
 
-export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string }
+/** `nome`: do concurso da pessoa, que a página não conhece */
+export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string; nome?: string }
 
 /** O que é da nuvem vale com o banco aberto ou fechado, salvo quando NuvemLocal diz o contrário. */
 export type Sessao = NuvemLocal & {
@@ -39,7 +57,7 @@ export type Sessao = NuvemLocal & {
   chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>
   /** A aba voltou à frente: o relógio pode ter ficado parado, então o motor roda agora. */
   acordar(): Promise<void>
-  /** Põe um concurso vazio no lugar; o que está na nuvem vira a cópia guardada no próximo envio. */
+  /** Põe um concurso vazio no lugar (o da pessoa é excluído); o que está na nuvem vira a cópia guardada no próximo envio. */
   recomecar(perfil: string): Promise<void>
   abrirOutro(perfil: string): Promise<void>
   /** Grava e fecha; `iniciar` abre de novo. */
@@ -58,13 +76,13 @@ export type OpcoesDaSessao = {
 }
 
 const SO_NO_WINDOWS: ReadonlySet<string> = new Set([...CANAIS_DO_WINDOWS, CANAIS.atualizacaoProcurar, CANAIS.atualizacaoInstalar])
-const FORMATOS = Object.fromEntries(PERFIS.map((p) => [p.id, p.formato]))
 
 /** Gravam sozinhos, sem a pessoa pedir: não contam como mudança dela (SPEC 6.28). */
 const AUTOMATICOS: ReadonlySet<string> = new Set([CANAIS.desafiosLer, CANAIS.conquistasConferir, INTERNOS.dossie])
 
 type Internos = Record<string, (...args: unknown[]) => unknown>
 
+const NAO_E_DA_PESSOA = 'Este concurso não veio de um edital seu.'
 const AVISO_SEM_MATERIA = 'Escolha a matéria dos arquivos CSV e importe de novo.'
 
 /** O que a página manda ao importar flashcards: o nome, o texto e, nos CSVs, a matéria escolhida. */
@@ -81,9 +99,9 @@ function arquivosDeCards(v: unknown): ArquivoDeCards[] {
 const fontesDoPdf = async (): Promise<string> => (await carregarParte(() => import('@pf/servicos/pdf-fontes'))).FONTES_PDF
 
 /** Troca ou retira o dossiê do concurso aberto. O que não serve é ignorado, e o guardado continua. */
-async function receberDossie(banco: Banco, ativo: string, concurso: unknown, publicado: unknown): Promise<boolean> {
-  if (concurso !== ativo) return false
-  const edital = EDITAIS[ativo]!
+async function receberDossie(banco: Banco, ativo: string, edital: Edital, concurso: unknown, publicado: unknown): Promise<boolean> {
+  // dossiê é dos concursos do app: o edital da pessoa não tem incidência
+  if (concurso !== ativo || ehVaga(ativo)) return false
   const guardado = lerDossieGuardado(banco)
   if (publicado === null) {
     if (guardado) await retirarDossie(banco, edital)
@@ -98,8 +116,7 @@ async function receberDossie(banco: Banco, ativo: string, concurso: unknown, pub
   return true
 }
 
-function internosDoApp(banco: Banco, motor: Motor, ativo: string, agora: () => string): Internos {
-  const perfil = (): Perfil => PERFIS.find((p) => p.id === ativo)!
+function internosDoApp(banco: Banco, motor: Motor, perfil: Perfil, edital: Edital, agora: () => string): Internos {
   return {
     [INTERNOS.foto]: (dataUrl) => salvarFoto(banco, dataUrl),
     [INTERNOS.cards]: async (arquivos) => {
@@ -110,12 +127,12 @@ function internosDoApp(banco: Banco, motor: Motor, ativo: string, agora: () => s
       return r.map((x) => (x.disciplinaId || x.arquivo.toLowerCase().endsWith('.json') ? x : { ...x, erros: [AVISO_SEM_MATERIA] }))
     },
     [INTERNOS.dossie]: async (concurso, publicado) => {
-      const mudou = await receberDossie(banco, ativo, concurso, publicado)
+      const mudou = await receberDossie(banco, perfil.id, edital, concurso, publicado)
       if (mudou) await motor.mudou()
       return { mudou }
     },
-    [INTERNOS.bizu]: async (id, o) => documentoDoBizu(banco, perfil(), id, o, await fontesDoPdf()),
-    [INTERNOS.erros]: async (d, t) => documentoDoCaderno(banco, perfil(), d, t, await fontesDoPdf(), agora())
+    [INTERNOS.bizu]: async (id, o) => documentoDoBizu(banco, perfil, id, o, await fontesDoPdf()),
+    [INTERNOS.erros]: async (d, t) => documentoDoCaderno(banco, perfil, d, t, await fontesDoPdf(), agora())
   }
 }
 
@@ -132,14 +149,14 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
     return p
   }
 
-  const bancos = { conta, armazem, motor: sqlite, editais: EDITAIS, formatos: FORMATOS, agora }
+  const bancos = { conta, armazem, motor: sqlite, editais: EDITAIS, perfis: PERFIS, agora }
   const nuvem = criarNuvemLocal({ conta, armazem, motor: sqlite, concursos: Object.keys(EDITAIS), agora, emFila, aberto: () => aberto !== null })
 
   /** Motor e tratadores do banco ativo. Chamado de novo sempre que o banco ativo muda; o motor anterior para. */
   function ligar(g: GerenciadorWeb, cicloInicial: boolean): void {
     // não espera: quem chama está na fila, então nenhum ciclo do anterior está em andamento
     void aberto?.motor.parar()
-    const { id, banco } = g.ativo()
+    const { id, banco, edital, perfil } = g.ativo()
     const motor = iniciarMotor(banco, {
       notificar: () => undefined,
       emPrimeiroPlano: () => true,
@@ -154,7 +171,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       agora,
       cicloInicial
     })
-    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital: EDITAIS[id]!, sigla: PERFIS.find((p) => p.id === id)!.sigla }, exigePastaDeBackup: false, agora }), ...doApp(g, id) }, internos: internosDoApp(banco, motor, id, agora) }
+    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital, sigla: perfil.sigla }, exigePastaDeBackup: false, agora }), ...doApp(g, perfil, edital) }, internos: { ...internosDoApp(banco, motor, perfil, edital, agora), ...daPessoa(g) } }
   }
 
   async function fechar(): Promise<void> {
@@ -165,13 +182,64 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
     g.fechar()
   }
 
-  const doApp = (g: GerenciadorWeb, ativo: string): Tratadores => ({
+  const chaveDoRascunho = `${conta}/rascunho-edital`
+  async function lerRascunho(): Promise<Rascunho | null> {
+    const dados = await armazem.ler(chaveDoRascunho)
+    if (!dados) return null
+    try {
+      return abrirRascunho(JSON.parse(new TextDecoder().decode(dados)))
+    } catch {
+      return null
+    }
+  }
+
+  /** Subir edital (seção 8): criar, corrigir e excluir o concurso da pessoa. */
+  const daPessoa = (g: GerenciadorWeb): Internos => ({
+    [INTERNOS.rascunhoLer]: lerRascunho,
+    [INTERNOS.rascunhoGravar]: async (r) => {
+      if (r === null) return armazem.apagar(chaveDoRascunho)
+      const rascunho = abrirRascunho(r)
+      if (!rascunho) throw new Error('Não consegui guardar este edital neste navegador.')
+      await gravar(armazem, chaveDoRascunho, new TextEncoder().encode(JSON.stringify(rascunho)))
+    },
+    [INTERNOS.proprioCriar]: async (edital, evitar) => {
+      const pronto = conferirEditalDaPessoa(edital)
+      // o rascunho sai na mesma vez da fila: um segundo clique não cria outro
+      if (!(await lerRascunho())) throw new Error('Este edital já virou concurso.')
+      const id = await g.criar(pronto, Array.isArray(evitar) ? evitar.map(String) : [])
+      await armazem.apagar(chaveDoRascunho)
+      avisar('mudou') // o concurso aberto não mudou, mas há outro para enviar
+      return { id }
+    },
+    [INTERNOS.proprioLer]: async () => {
+      const { banco } = g.ativo()
+      const guardado = lerConcursoDaPessoa(banco.raw)
+      if (!guardado) throw new Error(NAO_E_DA_PESSOA)
+      return { edital: guardado.edital, presos: await presosAoEstudo(banco) }
+    },
+    [INTERNOS.proprioCorrigir]: async (edital) => {
+      await corrigirConcursoDaPessoa(g.ativo().banco, conferirEditalDaPessoa(edital), agora())
+      ligar(g, false) // as telas passam a usar o edital corrigido
+      await aberto!.motor.mudou()
+    },
+    [INTERNOS.proprioExclusao]: () => resumoDaExclusao(g.ativo().banco),
+    [INTERNOS.proprioExcluir]: async () => {
+      if ((await resumoDaExclusao(g.ativo().banco)).agendaLigada) throw new Error('Desligue a agenda no Google antes de excluir este concurso.')
+      await g.excluir()
+      ligar(g, false)
+      avisar('mudou')
+    }
+  })
+
+  const doApp = (g: GerenciadorWeb, perfil: Perfil, edital: Edital): Tratadores => ({
     [CANAIS.perfisLer]: async (): Promise<PerfisVisao> => ({
-      ativo,
-      disponiveis: await Promise.all(PERFIS.filter((p) => EDITAIS[p.id]).map(async (p) => ({ ...p, diasDeEstudo: await g.diasDeEstudo(p.id) }))),
+      ativo: perfil.id,
+      disponiveis: await Promise.all(
+        [...PERFIS.filter((p) => EDITAIS[p.id]), ...(await g.daPessoa()).map((p) => ({ ...p, daPessoa: true }))].map(async (p) => ({ ...p, diasDeEstudo: await g.diasDeEstudo(p.id) }))
+      ),
       instituicoes: PERFIS.map((p) => p.instituicao)
     }),
-    [CANAIS.concursoLer]: () => resumoDoConcurso(ativo, EDITAIS[ativo] ?? null, complementoEmbutido(ativo), lerDossieGuardado(g.ativo().banco)?.dossie ?? null),
+    [CANAIS.concursoLer]: () => resumoDoConcurso(perfil, edital, complementoEmbutido(perfil.id), lerDossieGuardado(g.ativo().banco)?.dossie ?? null),
     [CANAIS.perfilTrocar]: async (id) => {
       try {
         // sem ciclo inicial: a página recarrega em seguida
@@ -207,7 +275,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
           ligar(g, true)
           return { fase: 'pronto' }
         } catch (e) {
-          if (e instanceof ConcursoEstragado) return { fase: 'estragado', perfil: e.perfil }
+          if (e instanceof ConcursoEstragado) return { fase: 'estragado', perfil: e.perfil, nome: await nomeGuardado(armazem, conta, e.perfil) }
           throw e
         }
       }),

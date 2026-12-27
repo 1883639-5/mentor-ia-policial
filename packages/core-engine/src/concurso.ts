@@ -23,6 +23,8 @@ export type EditalDoConcurso = {
   blocos: { id: string; itens: number }[]
   disciplinas: { id: string; nome: string; bloco: string; itensEstimados: number }[]
   topicos: { id: string; disciplina: string; titulo: string; incidencia?: 'alta' | 'media' | 'baixa'; incidenciaFonte?: string }[]
+  /** só no edital enviado pela pessoa: `total` false quando ele não diz quantas questões a prova tem */
+  prova?: { total: boolean }
 }
 
 /** data/perfis/<id>/concurso.json: o que o edital diz fora da lista de matérias. Toda entrada traz a fonte. */
@@ -151,12 +153,13 @@ export function resumirConcurso({ perfil, edital: original, complemento, dossie 
   }
 
   const porItem = tempoPorItem(edital.duracaoMin, edital.itensProva)
-  resumo.prova = {
+  if (edital.prova?.total !== false) resumo.prova = {
     itens: edital.itensProva,
     itensPorBloco: `em ${edital.blocos.length} ${edital.blocos.length === 1 ? 'bloco' : 'blocos'}`,
     rotulo
   }
-  resumo.duracao = { texto: duracaoEmTexto(edital.duracaoMin), porItem: porItem ? `${porItem} por ${unidade}` : null }
+  // 0: o edital da pessoa não traz a duração
+  if (edital.duracaoMin > 0) resumo.duracao = { texto: duracaoEmTexto(edital.duracaoMin), porItem: porItem ? `${porItem} por ${unidade}` : null }
   resumo.conteudo = { materias: edital.disciplinas.length, topicos: edital.topicos.length }
 
   const maior = Math.max(0, ...edital.disciplinas.map((d) => d.itensEstimados))

@@ -1,5 +1,5 @@
 // Um banco por concurso, guardado inteiro no navegador (desenho da versão web, 4.2).
-import { abrirBancoWasm, carregarSqlite, lerConfig, registrarBateria, salvarConfig, type Banco, type Edital } from '@pf/database/web'
+import { abrirBancoWasm, carregarSqlite, lerConfig, registrarBateria, salvarConfig, type Banco, type Edital, type Perfil } from '@pf/database/web'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import edital from '../../../packages/database/test/edital-teste.json'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, recomecarConcurso, type GerenciadorWeb } from '../src/worker/perfis-web'
@@ -24,7 +24,9 @@ afterEach(() => {
   for (const g of abertos.splice(0)) g.fechar()
 })
 
-const opcoes = () => ({ conta: 'local', armazem, motor, editais: { 'pf-agente': E, prf: E }, formatos: { 'pf-agente': 'ce' as const, prf: 'me' as const }, agora: () => AGORA })
+const perfilDeTeste = (id: string, formato: 'ce' | 'me'): Perfil => ({ id, ordem: 1, instituicao: id, sigla: id, cargo: id, cargoCompleto: id, banca: null, formato })
+const PERFIS_DE_TESTE = [perfilDeTeste('pf-agente', 'ce'), perfilDeTeste('prf', 'me')]
+const opcoes = () => ({ conta: 'local', armazem, motor, editais: { 'pf-agente': E, prf: E }, perfis: PERFIS_DE_TESTE, agora: () => AGORA })
 
 async function abrir(): Promise<GerenciadorWeb> {
   const g = await abrirGerenciadorWeb({ ...opcoes(), aoReabrir })

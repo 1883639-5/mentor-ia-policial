@@ -524,11 +524,11 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
     await motor.mudou()
   })
-  lidar(CANAIS.catalogoLer, () => lerCatalogo(concurso.id))
+  lidar(CANAIS.catalogoLer, () => lerCatalogo(concurso.edital))
   lidar(CANAIS.extrasAcrescentar, async (lista) => {
     // nomes e assuntos são conferidos todos antes de gravar: uma recusa não deixa nada pela metade
     const novas = esquemas.extras.parse(lista).map(({ nome, nivel, fonte }) => {
-      exigirForaDoEdital(concurso.id, nome)
+      exigirForaDoEdital(concurso.edital, nome)
       return { nome, nivel, assuntos: fonte ? assuntosDaFonte(nome, fonte) : [] }
     })
     const ids = await acrescentarExtras(b, novas, agora())
@@ -537,7 +537,7 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   })
   lidar(CANAIS.extraRenomear, async (id, nome) => {
     const novo = esquemas.nomeDeExtra.parse(nome)
-    exigirForaDoEdital(concurso.id, novo)
+    exigirForaDoEdital(concurso.edital, novo)
     await renomearExtra(b, esquemas.id.parse(id), novo)
     await motor.mudou()
   })

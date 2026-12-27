@@ -1,5 +1,5 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
-import type { DocBizu, MudancasDoDossie, PedidoRevisoes } from '@pf/core-engine'
+import type { DocBizu, EditalDaPessoa, LeituraDosCargos, MudancasDoDossie, Pagina, PedidoRevisoes } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -253,7 +253,8 @@ export const CANAIS_DO_WINDOWS = [
 /** Valem para o app inteiro, e não para o banco do concurso aberto. */
 export const CANAIS_DO_APP = [CANAIS.perfisLer, CANAIS.concursoLer, CANAIS.perfilTrocar, CANAIS.atualizacaoLer, CANAIS.atualizacaoProcurar, CANAIS.atualizacaoInstalar] as const satisfies readonly Canal[]
 
-export type PerfilVisao = Perfil & { diasDeEstudo: number }
+/** `daPessoa`: veio de um edital que ela enviou */
+export type PerfilVisao = Perfil & { diasDeEstudo: number; daPessoa?: boolean }
 
 export type PerfisVisao = {
   ativo: string
@@ -287,7 +288,33 @@ export type Onboarding = {
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
 /** Canais que só a web usa, atendidos pela sessão do Worker e fora de `ApiPf`: a página escolhe o arquivo e manda o conteúdo. */
-export const INTERNOS = { foto: 'web:foto', cards: 'web:cards', bizu: 'web:bizu-doc', erros: 'web:erros-doc', dossie: 'web:dossie' } as const
+export const INTERNOS = {
+  foto: 'web:foto',
+  cards: 'web:cards',
+  bizu: 'web:bizu-doc',
+  erros: 'web:erros-doc',
+  dossie: 'web:dossie',
+  proprioCriar: 'web:proprio-criar',
+  proprioLer: 'web:proprio-ler',
+  proprioCorrigir: 'web:proprio-corrigir',
+  proprioExclusao: 'web:proprio-exclusao',
+  proprioExcluir: 'web:proprio-excluir',
+  rascunhoLer: 'web:rascunho-ler',
+  rascunhoGravar: 'web:rascunho-gravar'
+} as const
+
+/**
+ * O edital que a pessoa está enviando. `paginas`: todas até a leitura do cargo; depois, só as usadas, já sem cabeçalho e
+ * rodapé. Fica só neste navegador.
+ */
+export type Rascunho = {
+  arquivo: string
+  paginas: Pagina[]
+  digitalizado: boolean
+  cargos: LeituraDosCargos | null
+  cargo: string | null
+  edital: EditalDaPessoa | null
+}
 
 /** O que existe só em um dos apps. As telas leem daqui o que mostrar; nenhuma pergunta "é web?". */
 export type Recursos = {
@@ -308,6 +335,8 @@ export type Recursos = {
   agenda?: boolean
   /** matérias que o edital não tem; só na web */
   extras?: boolean
+  /** criar um concurso a partir de um edital em PDF; só na web */
+  outroConcurso?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */

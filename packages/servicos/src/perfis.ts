@@ -27,8 +27,8 @@ export function complementoEmbutido(id: string): ComplementoDoConcurso | null {
 }
 
 /** O que a página Concurso mostra (SPEC 6.22). */
-export function resumoDoConcurso(id: string, edital: Edital | null, complemento: ComplementoDoConcurso | null, dossie: Dossie | null): ResumoConcurso {
-  const perfil = PERFIS.find((p) => p.id === id)
+export function resumoDoConcurso(aberto: string | Perfil, edital: Edital | null, complemento: ComplementoDoConcurso | null, dossie: Dossie | null): ResumoConcurso {
+  const perfil = typeof aberto === 'string' ? PERFIS.find((p) => p.id === aberto) : aberto
   if (!perfil) throw new Error('Perfil aberto não encontrado.')
   return resumirConcurso({ perfil, edital, complemento, dossie })
 }
