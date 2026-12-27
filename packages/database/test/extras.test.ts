@@ -166,8 +166,19 @@ describe('assuntos', () => {
     expect(await acrescentarAssuntos(b, id, Array.from({ length: 299 }, (_, i) => `Assunto ${i + 1}`), AGORA)).toEqual({ entraram: 299, repetidos: 0 })
     await expect(acrescentarAssuntos(b, id, ['Mais um', 'Mais dois'], AGORA)).rejects.toThrow('300 assuntos')
     expect(titulosDe(id)).toHaveLength(299)
-    await expect(acrescentarExtras(b, [nova('Economia', ['x'.repeat(201)])], AGORA)).rejects.toThrow('200 letras')
+    await expect(acrescentarExtras(b, [nova('Economia', Array.from({ length: 301 }, (_, i) => `Assunto ${i + 1}`))], AGORA)).rejects.toThrow('300 assuntos')
     expect(await extras()).toHaveLength(1)
+  })
+
+  it('título copiado de um edital entra inteiro; o limite de letras é só do que a pessoa digita', async () => {
+    const longo = `Legislação de trânsito: ${'resoluções do Contran, '.repeat(30)}e alterações`
+    expect(longo.length).toBeGreaterThan(548)
+    const id = await acrescentar('Legislação de Trânsito', [longo, 'Infrações'])
+    expect(titulosDe(id)).toEqual([longo, 'Infrações'])
+
+    await expect(acrescentarAssuntos(b, id, ['x'.repeat(201)], AGORA)).rejects.toThrow('200 letras')
+    await expect(renomearAssunto(b, assuntosDe(id)[1]!.id, 'x'.repeat(201))).rejects.toThrow('de 1 a 200 letras')
+    expect(titulosDe(id)).toEqual([longo, 'Infrações'])
   })
 
   it('só extra pode ser renomeada ou excluída', async () => {

@@ -53,7 +53,7 @@ const assuntosDa = (b: Banco, disciplinaId: string) => b.raw.prepare('select id,
 
 // ───────────────────────── acrescentar e renomear ─────────────────────────
 
-/** Roda DENTRO de uma transação do chamador. Linha vazia ou repetida é ignorada. */
+/** Roda DENTRO de uma transação do chamador. Linha vazia ou repetida é ignorada. Não limita as letras: o título copiado de um edital entra inteiro. */
 async function inserirAssuntos(b: Banco, disciplinaId: string, novos: NovaExtra['assuntos'], agora: string): Promise<{ entraram: number; repetidos: number }> {
   const atuais = assuntosDa(b, disciplinaId)
   const chaves = new Set(atuais.map((t) => chaveDoNome(t.titulo)))
@@ -63,7 +63,6 @@ async function inserirAssuntos(b: Banco, disciplinaId: string, novos: NovaExtra[
   for (const a of novos) {
     const titulo = limpo(a.titulo)
     if (!titulo) continue
-    if (titulo.length > LIMITES_EXTRAS.assunto) throw new Error(`Cada assunto pode ter até ${LIMITES_EXTRAS.assunto} letras.`)
     const chave = chaveDoNome(titulo)
     if (chaves.has(chave)) {
       repetidos++
@@ -114,6 +113,7 @@ export function renomearExtra(b: Banco, id: string, nome: string): Promise<void>
 export function acrescentarAssuntos(b: Banco, disciplinaId: string, linhas: string[], agora: string): Promise<{ entraram: number; repetidos: number }> {
   return b.transacao(async () => {
     exigirExtra(b, disciplinaId)
+    if (linhas.some((l) => limpo(l).length > LIMITES_EXTRAS.assunto)) throw new Error(`Cada assunto pode ter até ${LIMITES_EXTRAS.assunto} letras.`)
     return inserirAssuntos(
       b,
       disciplinaId,
