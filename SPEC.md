@@ -687,7 +687,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Blocos no Cronograma:** o total vem da disponibilidade e não muda; uma matéria vai até 2 blocos por dia, e o Resumo já respeita esse máximo: o que passaria dele vai para as outras, na mesma proporção, e, se todas estiverem no máximo, a tela diz quantos blocos ficam sem matéria. Quando os dias com vaga já têm 2 blocos da matéria, um bloco de outra matéria troca de dia para ela entrar. O limite de matérias por dia e os pré-requisitos ainda podem deixar blocos sem lugar; o Resumo faz o mesmo ensaio da criação (sem os reforços) e diz quantos e de quais matérias. O mínimo de um bloco por matéria vale sempre que há blocos para todas. O ajuste fica guardado no planejamento e vale como **proporção** para os próximos cronogramas, mesmo de outra duração, até criar outro planejamento. Mudar o período ou os blocos no assistente desfaz o ajuste.
 - EX-102: 480, 330, 150, 150, 120, 60 e 60 min → 36, 25, 11, 11, 9, 4 e 4%. EX-103: 13, 8, 3, 3, 3, 2 e 2 blocos → 38, 23, 9, 9, 9, 6 e 6%.
 - EX-106: com todas as matérias já ajustadas e uma nova mudança em %, os ajustes anteriores são soltos, e a soma continua 100. EX-107: num cronograma de 20 dias, sem reforços, 13 blocos de uma matéria no Resumo são 13 blocos somando os três trechos.
-- As matérias extras (6.33) entram nesta lista com a fatia. "Começar com N" não as desmarca, e Novo planejamento sempre as abre marcadas.
+- As matérias extras (6.33) entram com a fatia na lista do passo Matérias do assistente e na tabela do Resumo. "Começar com N" não as desmarca, e Novo planejamento sempre as abre marcadas.
 
 ### 6.17 Modo Ciclo
 
@@ -861,7 +861,7 @@ Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se nã
 - **EX-67** 45 questões com 58%: não cumpriu. 60 questões com 60%: cumpriu.
 - **EX-68** 70 min do mentor aceitos na quarta, prazo de 4 dias: dois blocos de 35 min, em dias diferentes. Com 20 min de teto, um bloco de 20. Com 10, nenhum.
 
-Os desafios são do edital: o "Terreno novo" não conta as matérias extras (6.33). Desafio oferecido ou aceito para uma extra que é excluída é retirado como recusado, sem punição.
+As matérias extras (6.33) geram "Acerto de contas" e "Olho vivo", como as do edital (`mentoria.ts`: as matérias vêm de todas as não excluídas). Só o "Terreno novo" não as conta (`mentoria.ts`: os tópicos novos saem de `TOPICOS_DAS_EXTRAS`). Desafio oferecido ou aceito para uma extra que é excluída é retirado como recusado, sem punição.
 
 ### 6.26 Dossiê
 O dossiê diz quais tópicos do edital mais caem. É um arquivo que a pessoa importa, um por concurso: **nenhum vem com o app nem fica no repositório**, e os editais embutidos não têm incidência. Regra pura em `core-engine` (`dossie.ts`); o arquivo guardado fica no banco do concurso (tabela `dossie`). Prévia: `docs/design/previas/dossie/`. Exemplo abreviado:
@@ -1102,9 +1102,9 @@ Desenho em `docs/superpowers/specs/2026-12-26-materias-extras-design.md`; prévi
 
 - A pessoa acrescenta ao planejamento matérias que o edital aberto não tem, do catálogo (71 nomes) ou digitadas, com assuntos ou sem. Cada extra é uma matéria do banco do concurso presa ao bloco reservado `extras` (0 itens, fora das telas do edital). "É extra" tem uma fonte só: `block_id = 'extras'`.
 - **Fatia:** uma só para todas as extras juntas, de 5% a 50%, de 5 em 5, padrão 20%. Fica no planejamento e vale para os próximos cronogramas, até criar outro. Só vale com pelo menos uma matéria do edital e uma extra marcadas.
-- **Nome:** de 2 a 80 letras, sem contar acento e maiúscula. Não repete matéria do edital nem outra extra. Até 20 extras por concurso.
-- **Assuntos:** até 300 por matéria. O limite de 200 letras vale só para os digitados: o título copiado de um edital entra inteiro. Linha vazia ou repetida é ignorada, e a tela diz quantas entraram (EX-183). Os assuntos são copiados ao acrescentar; mudar o edital de origem depois não mexe neles.
-- **Matéria que o edital já tem:** na janela, um nome que o catálogo marca como coberto pelo edital aberto é recusado com "… já está no seu edital.". Um nome digitado que o edital já tem é recusado pelo banco, com "… já está no edital." (EX-179). Na PF, "Direito Penal" é recusada e "Direito Processual Penal" fica, porque o edital da PF traz só parte dela.
+- **Nome:** de 2 a 80 letras. Não repete, sem contar acento e maiúscula, matéria do edital nem outra extra. Até 20 extras por concurso.
+- **Assuntos:** até 300 por matéria. O limite de 200 letras vale só para os digitados: o título copiado de um edital entra inteiro. Os assuntos prontos vêm só dos editais que o app traz (`assuntosDe`, `catalogo.ts`), e deles só o título e a lei seca são copiados (`assuntosDaFonte`). Linha vazia ou repetida é ignorada, e a tela diz quantas entraram (EX-183). Os assuntos são copiados ao acrescentar; mudar o edital de origem depois não mexe neles.
+- **Matéria que o edital já tem:** ao acrescentar e ao renomear, o serviço (`tratadores.ts`, `exigirForaDoEdital`) recusa um nome que o catálogo marca como coberto pelo edital aberto, com "… já está no seu edital." (na PF, "Direito Penal"). Na janela, um nome digitado que é matéria do edital aparece com "… já está no seu edital." (`adicionar-materias.tsx`). Por último, o banco (`conferirNome`, `database/extras.ts`) recusa qualquer nome igual ao de uma matéria do edital, com "… já está no edital." (EX-179). Na PF, "Direito Processual Penal" fica, porque o edital da PF traz só parte dela.
 - **Nível:** de 1 a 4, começando em 1 ("Nunca vi"). Entre as extras, quem tem nível mais baixo recebe mais.
 - **Sem assuntos:** o Mentor alterna estudo e Questões da matéria: o último bloco concluído decide qual vem a seguir, de um cronograma para o próximo e entre os dois modos.
 - **Nome excluído de volta:** acrescentar um nome já excluído traz a matéria de volta com o nome antigo, aplica o nível escolhido agora e acrescenta os assuntos novos sem repetir os que já estavam (EX-180).
@@ -1120,7 +1120,7 @@ S_edital = Σ s(d) das matérias do edital marcadas
 s(x)     = S_edital · φ/(1 − φ) · fatorNivel(ℓx) / Σ fatorNivel das extras marcadas
 ```
 
-- **No Cronograma, em dois passos:** primeiro o total de blocos é dividido entre edital e extras (`φ` do total, arredondado); depois cada grupo divide os seus pelo maior resto. Assim, acrescentar uma extra não muda o que é do edital. **No Ciclo,** cada matéria arredonda para meia hora (6.17), e a soma das extras pode variar um pouco.
+- **No Cronograma, em dois passos:** primeiro o total de blocos é dividido entre edital e extras (`φ` do total, arredondado); depois cada grupo divide os seus pelo maior resto. Assim, em geral, acrescentar uma extra não muda o que é do edital. `dividirComFatia` (`core-engine/src/extras.ts`) ainda garante ao menos 1 bloco a cada lado quando há 2 ou mais, e passa para o outro grupo o que não cabe no máximo por matéria; por isso a parte do edital pode mudar nesses casos. O Resumo avisa quando o resultado difere do pedido (`avisoDaFatia`, `contas.ts`). **No Ciclo,** cada matéria arredonda para meia hora (6.17), e a soma das extras pode variar um pouco.
 - Sem extra marcada, nada muda em relação a hoje. Só com extras marcadas, a fatia não vale e tudo se divide pelo `fatorNivel`.
 - Fora da divisão (Briefing, Modo Atraso, desafios), a extra usa o menor peso entre as matérias do edital, para nunca passar na frente do foco com o mesmo nível e tipo. O reforço segue a régua normal e não sobe de nível por "peso alto" (EX-182).
 - Ajustar uma linha no Resumo segue a regra de quem cede (6.16), sem separar edital e extras. **Recalcular** volta à fatia.
@@ -1139,10 +1139,10 @@ s(x)     = S_edital · φ/(1 − φ) · fatorNivel(ℓx) / Σ fatorNivel das ext
 
 1. Saem os blocos pendentes, os reforços abertos e as revisões marcadas dela. Os desafios oferecidos ou aceitos para ela são retirados como recusados, sem punição.
 2. Se não houver nada registrado, ela é apagada com os assuntos.
-3. Se houver estudo, erro, card ou Bizu, ela só sai das listas e do plano: o que foi feito continua com o nome no Histórico e nos Painéis, e também no caderno de erros e em Bizus, onde houver (a janela de excluir diz só esses lugares). Os cards pendentes dela saem da fila da Arena, da lista de Cards e das contagens, e voltam com a matéria. Um card parcialmente estudado no Cronograma fica como não cumprido, com os seus minutos, e não aceita mais estudo.
-4. O tempo que sobra no cronograma fica livre, e a tela oferece **Refazer cronograma**. No Ciclo, as sessões dela saem da volta.
+3. Se houver estudo, erro, card ou Bizu, ela só sai das listas e do plano: o que foi feito continua com o nome no Histórico e nos Painéis, e também no caderno de erros e em Bizus, onde houver (a janela de excluir diz só esses lugares). Os cards dela saem da fila da Arena, da lista de Cards e das contagens, e voltam com a matéria (`arena.ts`, `d.excluida = 0`). Um card parcialmente estudado no Cronograma fica como não cumprido, com os seus minutos, e não aceita mais estudo.
+4. O tempo que sobra no cronograma fica livre, e a tela oferece **Refazer cronograma**. No Ciclo, as sessões dela que não têm estudo saem da volta; a que foi estudada em parte fecha como concluída, parcial, e não some (`extras.ts`, `parcial = 1`).
 5. Se for a única do planejamento em uso, não exclui e diz por quê.
-6. A matéria que está no cronômetro não pode ser excluída. Tempo guardado em outro aparelho para uma matéria excluída pode ser movido para outra matéria.
+6. Só a matéria com tempo ainda não gravado (cronômetro correndo, pausado ou à espera da bateria) é bloqueada; uma apenas escolhida, sem tempo, pode ser excluída (`excluir-extra.tsx`). Tempo guardado em outro aparelho para uma matéria excluída pode ser movido para outra matéria.
 
 **Excluir assunto.** Assunto com estudo, erro, card ou Bizu não é excluído, e a tela diz o motivo; dá para renomear.
 

@@ -684,17 +684,17 @@ Um bloco mudado ou apagado no Google volta ao lugar na próxima atualização. P
 No **Novo planejamento › Matérias**, clique em **Adicionar matérias**. Busque no catálogo, sem se preocupar com acento ou maiúscula, ou digite o nome e clique em **Adicionar “o que foi digitado”**. Para cada uma, escolha os assuntos de um dos editais que já a têm, ou deixe **Sem assuntos**, e o seu nível, de 1 a 4. Se a matéria já está no seu edital, ela aparece desligada.
 
 ## Tempo para as extras
-Com uma extra marcada, aparece **Tempo para as extras**, de 5% a 50%, começando em 20%. Esse é o total de todas as extras juntas, e não de cada uma. Com nenhuma extra marcada, o planejamento continua igual.
+Com uma extra e uma matéria do edital marcadas, aparece **Tempo para as extras**, de 5% a 50%, começando em 20%. Esse é o total de todas as extras juntas, e não de cada uma. Com nenhuma extra marcada, o planejamento continua igual. As extras não entram na nota projetada, no simulado nem no % do edital.
 
 ## Assuntos
-Você pode colar uma lista inteira, um assunto por linha. Linhas vazias e repetidas são ignoradas, e a tela diz quantas entraram. No **Edital**, em **Matérias extras**, dá para renomear, excluir e ajustar a incidência de cada assunto.
+Em **Edital**, dentro de uma matéria extra, clique em **Adicionar assuntos** e cole uma lista inteira, um assunto por linha. Linhas vazias e repetidas são ignoradas, e a tela diz quantas entraram. Também dá para renomear, excluir e ajustar a incidência de cada assunto.
 
 ## Sem assuntos
 Uma matéria extra sem assuntos alterna estudo e Questões, do mesmo jeito que as outras sem assuntos.
 
 ## Excluir
-Só as extras podem ser excluídas. Antes de confirmar, a janela mostra o que sai. Se não há nenhum registro, a matéria some com os assuntos. Se você já estudou, errou ou criou cards dela, ela só sai do plano e das listas: o que foi feito continua no **Histórico** e nos **Painéis**, com o nome. Acrescentar a mesma matéria de novo a traz de volta. Não dá para excluir a matéria que está no cronômetro, nem a única do planejamento em uso.`,
-    veja: ['materiais', 'edital']
+Só as extras podem ser excluídas. Antes de confirmar, a janela mostra o que sai. Se não há nenhum registro, a matéria some com os assuntos. Se você já estudou, errou ou criou cards dela, ela só sai do plano e das listas: o que foi feito continua com o nome no **Histórico** e nos **Painéis**, e também no caderno de erros e em **Bizus**, quando houver. Acrescentar a mesma matéria de novo a traz de volta. Não dá para excluir uma matéria com tempo do cronômetro ainda não gravado (correndo, pausado ou à espera da bateria), nem a única do planejamento em uso.`,
+    veja: ['cronograma-ou-ciclo', 'edital']
   },
   {
     id: 'conta-e-acesso',

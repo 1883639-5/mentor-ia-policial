@@ -367,11 +367,13 @@ try {
       await adicionar.getByRole('checkbox', { name: /^Criminologia/ }).tap()
       await adicionar.getByRole('button', { name: 'Adicionar', exact: true }).tap()
       await adicionar.waitFor({ state: 'detached', timeout: 30_000 })
+      // o quadro vem da leitura do planejamento, que chega depois de a janela fechar: espera a extra
+      await quadro.getByRole('checkbox', { name: /^Criminologia/ }).waitFor({ timeout: 20_000 })
       afirmar((await quadro.getByRole('checkbox').count()) === 1, `${nome}: o quadro devia mostrar 1 extra`)
       await medir(page, `extras-quadro-${nome}`)
       // a barra da fatia: em cada valor, o texto é o que a regra manda, e nenhum pedaço corta o texto
       const barra = quadro.locator('div[aria-hidden]').filter({ hasText: 'Edital' })
-      for (const alvo of [5, 20, 25, 30, 50]) {
+      for (const alvo of [5, 10, 15, 20, 25, 30, 50]) {
         const de = Number.parseInt(await quadro.locator('output').innerText(), 10)
         const passo = quadro.getByRole('button', { name: alvo > de ? 'Aumentar o tempo das extras' : 'Diminuir o tempo das extras' })
         for (let i = 0; i < Math.abs(alvo - de) / 5; i++) await passo.tap()
