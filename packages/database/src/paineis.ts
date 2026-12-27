@@ -59,6 +59,14 @@ function minutosPorDia(b: Banco, hoje: string): Record<string, number> {
 
 // ---------- Benchmark e Prontidão (6.12) ----------
 
+/** Só o tempo nas matérias do edital: o das extras, mesmo excluídas, não conta na prontidão. */
+function minutosDoEditalPorDia(b: Banco, hoje: string): Record<string, number> {
+  const linhas = b.raw
+    .prepare('select s.dia_estudo as dia, sum(s.duration_min) as min from study_sessions s join disciplines d on d.id = s.discipline_id where s.dia_estudo <= ? and d.block_id <> ? group by s.dia_estudo')
+    .all(hoje, BLOCO_EXTRAS) as { dia: string; min: number }[]
+  return Object.fromEntries(linhas.map((r) => [r.dia, r.min]))
+}
+
 export type PainelBenchmark = {
   hoje: string
   projecao: Awaited<ReturnType<typeof projecaoRecente>> & { itensProva: number }
@@ -76,7 +84,7 @@ export async function painelBenchmark(b: Banco, agora: string): Promise<PainelBe
   const edital = (await progressoEdital(b)).filter((d) => !d.extra)
   const topicos = edital.flatMap((d) => d.topicos)
   const concluidos = topicos.filter((t) => t.pct >= 0.8).length
-  const diasEstudados = diasEstudadosNaJanela(minutosPorDia(b, hoje), hoje)
+  const diasEstudados = diasEstudadosNaJanela(minutosDoEditalPorDia(b, hoje), hoje)
   const pr = prontidao({
     cobertura: topicos.length ? concluidos / topicos.length : 0,
     projetada: proj.completa ? proj.total : null,

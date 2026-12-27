@@ -27,6 +27,7 @@ import {
   mudarStatusCard,
   painelBenchmark,
   painelDesempenho,
+  painelJornada,
   pesoNoReforco,
   porNaSemana,
   preverEdicao,
@@ -97,13 +98,17 @@ const teoria = (disciplinaId: string, topicoId: string, em = AGORA) =>
 describe('contas do edital', () => {
   it('EX-181 a prontidão e a nota projetada não mudam', async () => {
     await abrir(pf as Edital)
+    const minutos = (disciplinaId: string, duracaoMin: number, iniciadaEm: string) => registrarTempo(b, { disciplinaId, duracaoMin, iniciadaEm }, AGORA)
     await bateria('informatica', 15, 5)
+    await minutos('informatica', 20, mais(-48))
     const numeros = async () => {
-      const p = await painelBenchmark(b, AGORA)
-      return { total: p.prontidao.topicosTotal, concluidos: p.prontidao.topicosConcluidos, projecao: p.projecao, porBloco: p.projecao.porBloco }
+      const { prontidao, projecao } = await painelBenchmark(b, AGORA)
+      return { prontidao, projecao }
     }
+    const diasDaJornada = async () => (await painelJornada(b, AGORA)).diasEstudados
     const antes = await numeros()
-    expect(antes.total).toBe(195)
+    expect(antes.prontidao).toMatchObject({ topicosTotal: 195, diasEstudados: 1 })
+    expect(await diasDaJornada()).toBe(1)
 
     const id = await acrescentar('Administração Pública', ['A', 'B', 'C', 'D', 'E'])
     for (const t of assuntosDe(id)) {
@@ -111,6 +116,9 @@ describe('contas do edital', () => {
       teoria(id, t)
       b.raw.prepare("insert into meta_items (id, kind, activity_type, discipline_id, topic_id, duration_min, status, completed_at, created_at) values (?, 'activity', 'revisao', ?, ?, 30, 'concluido', ?, ?)").run(`rev-${t}`, id, t, AGORA, AGORA)
     }
+    await minutos(id, 60, mais(-24)) // dia só da extra
+    await minutos(id, 20, mais(-48)) // 20 min do edital e 20 da extra: para a prontidão, 20
+    expect(await diasDaJornada()).toBe(3) // a Jornada conta tudo
     const extra = (await progressoEdital(b)).find((d) => d.id === id)!
     expect(extra).toMatchObject({ extra: true, pct: 1 })
     expect(await numeros()).toEqual(antes)
@@ -118,6 +126,7 @@ describe('contas do edital', () => {
     await excluirExtra(b, id, AGORA)
     expect((await progressoEdital(b)).some((d) => d.id === id || d.extra)).toBe(false)
     expect(await numeros()).toEqual(antes)
+    expect(await diasDaJornada()).toBe(3)
   })
 
   it('EX-182 bateria fraca numa extra: sem subir por peso alto', async () => {
