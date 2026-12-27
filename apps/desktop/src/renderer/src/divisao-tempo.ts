@@ -4,7 +4,7 @@ import { horas } from './formato'
 
 export type Unidade = 'pct' | 'sessoes' | 'horas' | 'blocos'
 /** Ciclo: passos de meia hora. Cronograma: passos de um bloco. */
-export type Conta = { modo: 'ciclo' | 'cronograma'; blocoMin: number; maximo?: number; linhas: { id: string; nome: string; s: number }[] }
+export type Conta = { modo: 'ciclo' | 'cronograma'; blocoMin: number; maximo?: number; linhas: { id: string; nome: string; s: number; /** matéria fora do edital */ extra?: boolean }[] }
 
 /** 168h por volta: o limite do que o banco aceita. */
 const MAXIMO_PASSOS = 336
@@ -27,6 +27,30 @@ const total = (c: Conta, p: Partes) => c.linhas.reduce((a, l) => a + valor(p, l.
 export function percentuais(c: Conta, p: Partes): Record<string, number> {
   const v = porcentagens(c.linhas.map((l) => valor(p, l.id)))
   return Object.fromEntries(c.linhas.map((l, i) => [l.id, v[i]!]))
+}
+
+export type Grupo = 'edital' | 'extras'
+const doGrupo = (c: Conta, g: Grupo) => c.linhas.filter((l) => !!l.extra === (g === 'extras'))
+
+/** A porcentagem do edital e a das extras, tiradas do total de cada grupo: somar as das linhas, já arredondadas, erra. */
+export function porcentagensDosGrupos(c: Conta, p: Partes): Record<Grupo, number> {
+  const [edital, extras] = porcentagens([doGrupo(c, 'edital'), doGrupo(c, 'extras')].map((linhas) => linhas.reduce((a, l) => a + valor(p, l.id), 0)))
+  return { edital: edital!, extras: extras! }
+}
+
+/** O rodapé da tabela: o total numa unidade, de todas as linhas ou só de um grupo. */
+export function somaNaUnidade(c: Conta, p: Partes, u: Unidade, grupo?: Grupo): string {
+  const linhas = grupo ? doGrupo(c, grupo) : c.linhas
+  const soma = (f: (id: string) => number) => linhas.reduce((a, l) => a + f(l.id), 0)
+  if (u === 'pct') {
+    if (grupo) return `${porcentagensDosGrupos(c, p)[grupo]}%`
+    const pcts = percentuais(c, p)
+    return `${soma((id) => pcts[id] ?? 0)}%`
+  }
+  if (u === 'horas') return horas(soma((id) => valor(p, id)) * 30)
+  if (u === 'blocos') return blocos(soma((id) => valor(p, id)))
+  const n = soma((id) => sessoesDe(valor(p, id), c.blocoMin))
+  return `${n} ${n === 1 ? 'sessão' : 'sessões'}`
 }
 
 /** No Ciclo em % e sempre no Cronograma o total não muda: para um ganhar, as outras cedem. */

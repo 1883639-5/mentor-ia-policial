@@ -1,5 +1,6 @@
 // O que só existe em um de dois bancos do mesmo concurso (SPEC 6.28), para a pessoa escolher qual lado vale.
 // Os bancos chegam já migrados. São dois arquivos em memória, sem ATTACH: lê os dois e compara aqui.
+import { BLOCO_EXTRAS } from './schema'
 import type { SqliteBruto } from './sqlite'
 
 export type EstudoDeUmLado = {
@@ -22,6 +23,12 @@ export type SoDeUmLado = {
   bizus: string[]
   /** revisões marcadas: o app não as refaz sozinho */
   revisoes: number
+  /** 6.33: acrescentadas ou renomeadas, em uso neste lado */
+  extras: number
+  /** excluídas neste lado, com registro. A excluída sem registro some do banco: só o outro lado a mostra, em `extras` */
+  extrasExcluidas: number
+  /** assuntos das extras em uso neste lado */
+  assuntosDeExtras: number
 }
 
 type Sessao = {
@@ -84,6 +91,8 @@ function bizusDe(b: SqliteBruto): { id: string; titulo: string; em: string }[] {
   return b.prepare('select z.topic_id as id, t.titulo, z.editado_em as em from bizus z join topics t on t.id = z.topic_id order by z.editado_em desc, z.topic_id').all() as { id: string; titulo: string; em: string }[]
 }
 
+const EM_USO = `block_id = '${BLOCO_EXTRAS}' and excluida = 0`
+
 /** O que `este` tem e `outro` não tem igual. Um registro editado em um lado aparece nos dois, cada um com o seu. */
 export function soDesteLado(este: SqliteBruto, outro: SqliteBruto): SoDeUmLado {
   const estudosDoOutro = estudosDe(outro)
@@ -98,6 +107,9 @@ export function soDesteLado(este: SqliteBruto, outro: SqliteBruto): SoDeUmLado {
     bizus: bizusDe(este)
       .filter((z) => z.em > (bizusDoOutro.get(z.id) ?? ''))
       .map((z) => z.titulo),
-    revisoes: contar(este, outro, 'select id, discipline_id, topic_id, scheduled_date, duration_min, status from meta_items where revisao_marcada = 1')
+    revisoes: contar(este, outro, 'select id, discipline_id, topic_id, scheduled_date, duration_min, status from meta_items where revisao_marcada = 1'),
+    extras: contar(este, outro, `select id, nome from disciplines where ${EM_USO}`),
+    extrasExcluidas: contar(este, outro, `select id from disciplines where block_id = '${BLOCO_EXTRAS}' and excluida = 1`),
+    assuntosDeExtras: contar(este, outro, `select id, titulo from topics where discipline_id in (select id from disciplines where ${EM_USO})`)
   }
 }

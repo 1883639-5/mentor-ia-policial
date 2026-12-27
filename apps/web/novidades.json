@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.8.0",
+    "data": "2026-12-26",
+    "itens": [
+      { "tipo": "novidade", "texto": "Matérias extras: acrescente ao plano matérias que o edital não tem, do catálogo ou digitadas, com ou sem assuntos." },
+      { "tipo": "novidade", "texto": "Tempo para as extras: escolha quanto do tempo vai para elas juntas, de 5% a 50%. Dá para excluir as que você acrescentou; as do edital ficam." },
+      { "tipo": "novidade", "texto": "Nas matérias extras, em Edital, cole uma lista inteira de assuntos de uma vez." }
+    ]
+  },
+  {
     "versao": "1.7.0",
     "data": "2026-12-26",
     "itens": [

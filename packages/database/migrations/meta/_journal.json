@@ -127,6 +127,13 @@
       "when": 1798036264829,
       "tag": "0017_rainy_red_wolf",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798332295012,
+      "tag": "0018_polite_proteus",
+      "breakpoints": true
     }
   ]
 }

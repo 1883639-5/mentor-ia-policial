@@ -14,7 +14,7 @@ import type { Banco } from './conexao'
 import { encaixarNoDia } from './horarios'
 import { uuidv7 } from './ids'
 import { aplicarReforco, avaliarModoAtraso, criarAlerta, gerarMetaSemanal, lerSemana, parametrosDe, type ReforcoCriado } from './motor'
-import { disciplines, levelChanges, metaItems, topics } from './schema'
+import { BLOCO_EXTRAS, disciplines, levelChanges, metaItems, topics } from './schema'
 
 // ---------- 6.3 Falso Domínio ----------
 
@@ -29,15 +29,17 @@ export type FalsoDominio = DecisaoFD & {
 const MAPEAMENTO_MIN = 60
 const DIAS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
 
-/** Avaliado depois de gravar uma bateria (não vale para as linhas de simulado). */
+/** Avaliado depois de gravar uma bateria (não vale para as linhas de simulado nem para matéria excluída). */
 export async function falsoDominioDaBateria(b: Banco, sessionId: string, agora: string): Promise<FalsoDominio | null> {
   const s = b.raw.prepare("select discipline_id as d from study_sessions where id = ? and correct is not null and source <> 'simulado'").get(sessionId) as { d: string } | undefined
   if (!s) return null
-  const d = b.raw.prepare('select nome, nivel_declarado as declarado, nivel_efetivo as efetivo from disciplines where id = ?').get(s.d) as {
+  const d = b.raw.prepare('select nome, nivel_declarado as declarado, nivel_efetivo as efetivo, excluida from disciplines where id = ?').get(s.d) as {
     nome: string
     declarado: number | null
     efetivo: number | null
+    excluida: number
   }
+  if (d.excluida) return null
   const baterias = (
     b.raw
       .prepare(
@@ -142,18 +144,20 @@ export type DisciplinaEdital = {
   id: string
   nome: string
   bloco: string
+  /** acrescentada pela pessoa, fora do edital */
+  extra: boolean
   nivelDeclarado: number | null
   nivelEfetivo: number | null
   pct: number | null
   topicos: TopicoEdital[]
 }
 
-/** Calcula a conclusão de cada tópico e disciplina; grava o cache topics.concl_pct. */
+/** Calcula a conclusão de cada tópico e disciplina, das extras também (menos as excluídas); grava o cache topics.concl_pct. */
 export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
   const p = await parametrosDe(b)
-  const ds = b.raw.prepare('select id, nome, block_id as bloco, nivel_declarado as nivelDeclarado, nivel_efetivo as nivelEfetivo from disciplines order by ordem').all() as Omit<
+  const ds = b.raw.prepare('select id, nome, block_id as bloco, nivel_declarado as nivelDeclarado, nivel_efetivo as nivelEfetivo from disciplines where excluida = 0 order by ordem').all() as Omit<
     DisciplinaEdital,
-    'pct' | 'topicos'
+    'extra' | 'pct' | 'topicos'
   >[]
   const ts = b.raw.prepare(`select id, discipline_id as d, ordem, titulo, lei_seca as ls, concl_pct as cache, (trim(coalesce(bizu_md, '')) <> '' or id in (select topic_id from bizus)) as bizu, incidencia as inc, incidencia_usuario as incU, incidencia_fonte as fonte from topics order by ordem`).all() as {
     inc: 'alta' | 'media' | 'baixa' | null
@@ -190,7 +194,7 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
         if (Math.abs(pct - t.cache) > 1e-9) atualizar.run(pct, t.id)
         return { id: t.id, titulo: t.titulo, ordem: t.ordem, leiSeca: !!t.ls, pct, ...prog, prereqs: prereqs.filter((x) => x.t === t.id).map((x) => x.r), temBizu: !!t.bizu, incidencia: t.incU ?? t.inc, incidenciaDossie: t.inc, incidenciaUsuario: t.incU, incidenciaFonte: t.fonte }
       })
-    return { ...d, pct: conclusaoDisciplina(topicos.map((t) => t.pct)), topicos }
+    return { ...d, extra: d.bloco === BLOCO_EXTRAS, pct: conclusaoDisciplina(topicos.map((t) => t.pct)), topicos }
   })
 }
 

@@ -31,6 +31,7 @@ import { encaixarNoDia } from './horarios'
 import { gerarMetaSemanal, parametrosDe } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { lerConfig, lerDisponibilidade } from './repositorios'
+import { TOPICOS_DAS_EXTRAS } from './schema'
 
 type Periodo = { inicio: string; fim: string }
 
@@ -194,16 +195,17 @@ function coletar(
       }
   }
 
-  // Ritmo: tópico "visto" no primeiro estudo concluído ou na primeira bateria que vale (6.10).
+  // Ritmo: tópico "visto" no primeiro estudo concluído ou na primeira bateria que vale (6.10). Os assuntos das extras não são do edital.
+  const deExtra = new Set((b.raw.prepare(TOPICOS_DAS_EXTRAS).all() as { id: string }[]).map((t) => t.id))
   const vistoEm = new Map<string, string>()
-  const ver = (t: string, dia: string) => (!vistoEm.has(t) || dia < vistoEm.get(t)!) && vistoEm.set(t, dia)
+  const ver = (t: string, dia: string) => !deExtra.has(t) && (!vistoEm.has(t) || dia < vistoEm.get(t)!) && vistoEm.set(t, dia)
   for (const i of itens) if (i.status === 'concluido' && !i.parcial && i.topico && i.concluidoEm && i.tipo && TIPOS_ESTUDO.includes(i.tipo)) ver(i.topico, diaDeEstudo(i.concluidoEm))
   for (const s of sessoes) if (s.topico && s.C !== null && s.C + s.E! + s.B! >= 10) ver(s.topico, s.dia)
   const primeiro = primeiroDia(b) ?? p.inicio
   // as quatro últimas "semanas" são trechos de 7 dias que terminam no fim do período
   const semanasRitmo = [3, 2, 1, 0].map((k) => somarDias(p.fim, -6 - 7 * k)).filter((s) => somarDias(s, 6) >= primeiro)
   const vistosPorSemana = semanasRitmo.map((s) => [...vistoEm.values()].filter((d) => d >= s && d <= somarDias(s, 6)).length)
-  const faltam = topicos.size - [...vistoEm.values()].filter((d) => d <= p.fim).length
+  const faltam = topicos.size - deExtra.size - [...vistoEm.values()].filter((d) => d <= p.fim).length
 
   // 6.21: o acerto geral (e a queda de 5 pontos do tom) usa o formato padrão do perfil
   const doPadrao = (s: Sessao) => s.f === cfg.formatoPadrao
@@ -442,6 +444,7 @@ export async function porNaSemana(b: Banco, avaliacaoId: string, chave: string, 
     dados.orientacoes.find((o) => o.id === chave)?.card ??
     (assunto && { disciplinaId: assunto.disciplinaId, topicoId: assunto.piorTopico?.id ?? null, tipo: 'questoes', minutos: 60 })
   if (!card) throw new Error('Esta orientação não vira card.')
+  if (!b.raw.prepare('select 1 from disciplines where id = ? and excluida = 0').get(card.disciplinaId)) throw new Error('Esta matéria foi excluída.')
   const atual = c?.m ?? dados.cardsAvulsos?.[chave]
   if (atual && b.raw.prepare('select 1 from meta_items where id = ?').get(atual)) return { itemId: atual, criado: false }
 

@@ -12,6 +12,7 @@ import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 import { reforcoDaTela, tipoDaTela, novoBloco } from '../cronometro'
+import { materiaExcluida, oAssuntoOuNenhum } from '../componentes/extras/contas'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 
@@ -81,7 +82,8 @@ export function Bateria() {
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
-    if (disciplinaId) return
+    // a que veio do cronômetro pode ter sido excluída em outro aparelho: o select mostraria outra
+    if (disciplinaId && !materiaExcluida(disciplinas, disciplinaId)) return
     void pf('ultimaDisciplina').then((id) => setDisciplinaId(id ?? disciplinas[0]?.id ?? ''))
   }, [disciplinaId, disciplinas])
 
@@ -92,9 +94,17 @@ export function Bateria() {
   // Tópicos da disciplina escolhida (vazio até o edital oficial ser transcrito).
   useEffect(() => {
     setTopicoId(preBateria && preBateria.disciplinaId === disciplinaId ? (preBateria.topicoId ?? '') : '')
+    let vale = true // a resposta da matéria anterior não mexe no assunto desta
     void pf('editalProgresso')
-      .then((e) => setTopicos(e.find((d) => d.id === disciplinaId)?.topicos ?? []))
-      .catch(() => setTopicos([]))
+      .then((e) => {
+        if (!vale) return
+        const lista = e.find((d) => d.id === disciplinaId)?.topicos ?? []
+        setTopicos(lista)
+        // o assunto do card pode ter sido excluído: o select mostraria "Sem tópico" e o registro iria com ele
+        setTopicoId((id) => oAssuntoOuNenhum(lista, id))
+      })
+      .catch(() => vale && setTopicos([]))
+    return () => void (vale = false)
   }, [disciplinaId])
 
   const N = C + E + B

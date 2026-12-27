@@ -302,10 +302,16 @@ export type SessaoPlanejada = { topicoId: string | null; activityType: TipoAtivi
 /**
  * Conteúdo das próximas `quantidade` sessões de uma disciplina no Ciclo. Livre: sem tópico. Mentor: questões dos tópicos
  * vistos sem bateria, depois cada tópico novo (na ordem de prioridade) como estudo e questões; no fim, questões soltas.
+ * `alternarDe` é para a extra sem assuntos: alterna estudo e questões da matéria, a partir desse tipo.
  */
-export function fluxoDeSessoes(topicos: TopicoMeta[], nivel: number, conteudo: ConteudoPlano, quantidade: number): SessaoPlanejada[] {
+export function fluxoDeSessoes(topicos: TopicoMeta[], nivel: number, conteudo: ConteudoPlano, quantidade: number, alternarDe?: 'estudo' | 'questoes'): SessaoPlanejada[] {
   if (quantidade <= 0) return []
   if (conteudo === 'livre') return Array.from({ length: quantidade }, () => ({ topicoId: null, activityType: 'livre' as const }))
+  if (alternarDe && topicos.length === 0) {
+    const estudo = tipoEstudo(false, nivel)
+    const primeira = alternarDe === 'estudo' ? 0 : 1
+    return Array.from({ length: quantidade }, (_, i) => ({ topicoId: null, activityType: (i + primeira) % 2 === 0 ? estudo : 'questoes' }))
+  }
   const ordenados = ordenarTopicosMentor(topicos)
   const fluxo: SessaoPlanejada[] = []
   for (const t of ordenados) if (t.teoriaConcluidaEm && !t.temBateria) fluxo.push({ topicoId: t.id, activityType: 'questoes' })

@@ -75,8 +75,10 @@ import type {
   DesafioVisao,
   PainelTipos,
   PeriodoTipos,
-  ReforcoAberto
+  ReforcoAberto,
+  ExclusaoExtra
 } from '@pf/database/web'
+import type { CatalogoVisao } from './catalogo'
 import type { OpcoesAgenda, SituacaoAgenda, NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, TipoSessao, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
 
 export const CANAIS = {
@@ -207,6 +209,15 @@ export const CANAIS = {
   dossieConferir: 'dossie:conferir',
   dossieGuardar: 'dossie:guardar',
   dossieRetirar: 'dossie:retirar',
+  // Matérias extras: as que o edital não tem
+  catalogoLer: 'extras:catalogo',
+  extrasAcrescentar: 'extras:acrescentar',
+  extraRenomear: 'extras:renomear',
+  extraExclusao: 'extras:exclusao',
+  extraExcluir: 'extras:excluir',
+  assuntosAcrescentar: 'extras:assuntos',
+  assuntoRenomear: 'extras:assunto-renomear',
+  assuntoExcluir: 'extras:assunto-excluir',
   // Google Agenda (SPEC 6.32): o que mandar e o que ficou guardado. Quem fala com o Google é a página, na web
   agendaLer: 'agenda:ler',
   agendaGravar: 'agenda:gravar',
@@ -295,6 +306,8 @@ export type Recursos = {
   nuvem: boolean
   /** mandar o cronograma para o Google Agenda (SPEC 6.32) */
   agenda?: boolean
+  /** matérias que o edital não tem; só na web */
+  extras?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -508,6 +521,18 @@ export type ApiPf = {
   itemExcluir(id: string): Promise<Resposta<null>>
   /** null volta a valer a incidência do dossiê. */
   incidenciaDefinir(topicoId: string, nivel: Incidencia | null): Promise<Resposta<null>>
+  /** As telas das matérias extras só aparecem com `recursos.extras`. */
+  catalogoLer(): Promise<Resposta<CatalogoVisao>>
+  /** `fonte`: o concurso de onde copiar os assuntos; null = sem assuntos. Todas ou nenhuma; devolve os ids, na ordem. */
+  extrasAcrescentar(lista: { nome: string; nivel: number; fonte: string | null }[]): Promise<Resposta<string[]>>
+  extraRenomear(id: string, nome: string): Promise<Resposta<null>>
+  /** o que sai e o que fica, para a janela de confirmação */
+  extraExclusao(id: string): Promise<Resposta<ExclusaoExtra>>
+  extraExcluir(id: string): Promise<Resposta<{ blocos: number }>>
+  /** um assunto por linha */
+  assuntosAcrescentar(disciplinaId: string, texto: string): Promise<Resposta<{ entraram: number; repetidos: number }>>
+  assuntoRenomear(topicoId: string, titulo: string): Promise<Resposta<null>>
+  assuntoExcluir(topicoId: string): Promise<Resposta<null>>
   mentorResumo(): Promise<Resposta<ResumoMentor>>
   /** A troca vale a partir do domingo seguinte. */
   mentorEscolher(nivel: NivelMentor): Promise<Resposta<Config>>
@@ -544,6 +569,8 @@ export type EstadoIndexador = {
 }
 
 export type {
+  CatalogoVisao,
+  ExclusaoExtra,
   ConfigAgenda,
   OpcoesAgenda,
   SituacaoAgenda,

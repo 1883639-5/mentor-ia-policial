@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import {
   abrirBanco,
+  acrescentarExtras,
   aplicarReforco,
   aplicarSeed,
   ajustarCiclo,
@@ -10,6 +11,8 @@ import {
   desfazerRegistroBloco,
   detalheDoBloco,
   editarItem,
+  encerrarEComecar,
+  excluirExtra,
   excluirItem,
   gerarMetaSemanal,
   lerCiclo,
@@ -547,5 +550,198 @@ describe('SPEC 6.20 — blocos do planejamento no banco', () => {
   it('rejeita duração e limite fora das opções', async () => {
     await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 100 }, AGORA)).rejects.toThrow('Duração do bloco')
     await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, maxMateriasDia: 9 }, AGORA)).rejects.toThrow('limite de matérias')
+  })
+})
+
+describe('Matérias extras: a fatia no planejamento', () => {
+  const FIM = '2026-12-27' // 14 dias
+  const FORA_DA_FAIXA = 'O tempo para as extras vai de 5% a 50%, de 5 em 5.'
+  let adm: string // sem assuntos, nível 1
+  let trib: string // com assuntos, nível 3
+  beforeEach(async () => {
+    const lista = [
+      { nome: 'Administração Pública', nivel: 1, assuntos: [] },
+      { nome: 'Direito Tributário', nivel: 3, assuntos: ['Tributos', 'Competência'].map((titulo) => ({ titulo, leiSeca: false })) }
+    ]
+    ;[adm, trib] = (await acrescentarExtras(b, lista, AGORA)) as [string, string]
+  })
+
+  const entrada = (modo: 'cronograma' | 'ciclo', extras: string[], fatiaExtras?: number, dias = 14) => ({ modo, conteudo: 'mentor' as const, disciplinas: [...ATIVAS4, ...extras], dias, ...(fatiaExtras === undefined ? {} : { fatiaExtras }) })
+  /** blocos pendentes por matéria nas datas: sem duração definida, cada card é um bloco */
+  const criados = (de: string, ate: string) =>
+    Object.fromEntries(
+      (b.raw.prepare("select discipline_id as d, count(*) as n from meta_items where kind = 'activity' and status = 'pendente' and scheduled_date between ? and ? group by 1").all(de, ate) as { d: string; n: number }[]).map((x) => [x.d, x.n])
+    )
+  const somar = (v: number[]) => v.reduce((a, x) => a + x, 0)
+  const dasExtras = (r: Record<string, number>) => (r[adm] ?? 0) + (r[trib] ?? 0)
+
+  it.each([
+    [20, 6],
+    [40, 13]
+  ])('a prévia e o cronograma criado dão os mesmos blocos por matéria: 14 dias, fatia %i, extras com %i', async (fatiaExtras, blocosDasExtras) => {
+    const e = entrada('cronograma', [adm, trib], fatiaExtras)
+    const p = await previaPlanejamento(b, e, AGORA)
+    const daPrevia = Object.fromEntries(p.blocosPorDisciplina.map((d) => [d.id, d.blocos]))
+    expect(somar(Object.values(daPrevia))).toBe(32) // 16 por semana
+    expect(dasExtras(daPrevia)).toBe(blocosDasExtras)
+    expect(p.semDia).toEqual([])
+    await criarPlanejamento(b, e, AGORA)
+    expect(criados(HOJE, FIM)).toEqual(daPrevia)
+  })
+
+  it('sem escolher a fatia, vale 20%', async () => {
+    const e = entrada('cronograma', [adm, trib])
+    expect(await previaPlanejamento(b, e, AGORA)).toEqual(await previaPlanejamento(b, { ...e, fatiaExtras: 20 }, AGORA))
+    expect((await criarPlanejamento(b, e, AGORA)).fatiaExtras).toBe(20)
+  })
+
+  it('a fatia fica guardada: refazer, encerrar e começar outro e virar o período dividem de novo com ela', async () => {
+    expect((await criarPlanejamento(b, entrada('cronograma', [adm, trib], 40), AGORA)).fatiaExtras).toBe(40)
+    const primeiro = criados(HOJE, FIM)
+    await gerarMetaSemanal(b, AGORA, true)
+    expect(criados(HOJE, FIM)).toEqual(primeiro)
+    await encerrarEComecar(b, 7, '2026-12-21T13:00:00.000Z')
+    expect(dasExtras(criados('2026-12-21', FIM))).toBe(6) // 40% de 16
+    await gerarMetaSemanal(b, '2026-12-28T13:00:00.000Z')
+    expect(dasExtras(criados('2026-12-28', '2027-01-03'))).toBe(6)
+    expect((await planejamentoAtivo(b))!.fatiaExtras).toBe(40)
+    expect((await lerPlanejamento(b, AGORA)).ativo!.fatiaExtras).toBe(40)
+  })
+
+  it('planejamento antigo, sem a fatia guardada: 20%', async () => {
+    await criarPlanejamento(b, entrada('cronograma', [adm, trib], 40), AGORA)
+    b.raw.prepare('update planejamentos set fatia_extras = null').run()
+    expect((await planejamentoAtivo(b))!.fatiaExtras).toBe(20)
+    await gerarMetaSemanal(b, AGORA, true)
+    expect(dasExtras(criados(HOJE, FIM))).toBe(6)
+  })
+
+  it.each([20, 40])('no Ciclo, a soma das extras fica a até meia hora por matéria extra da fatia pedida (%i), e o resumo usa os mesmos pesos', async (fatiaExtras) => {
+    const e = entrada('ciclo', [adm, trib], fatiaExtras)
+    const p = await previaPlanejamento(b, e, AGORA)
+    const minutos = Object.fromEntries(p.volta.map((v) => [v.id, v.minutos]))
+    expect(Math.abs(dasExtras(minutos) - (p.totalSemanalMin * fatiaExtras) / 100)).toBeLessThanOrEqual(2 * 30)
+    await criarPlanejamento(b, e, AGORA)
+    const { resumo } = (await lerCiclo(b, AGORA))!
+    expect(Object.fromEntries(resumo.map((r) => [r.disciplinaId, r.previstoMin]))).toEqual(minutos)
+    const pesos = Object.fromEntries(resumo.map((r) => [r.disciplinaId, r.s]))
+    expect(pesos).toEqual(Object.fromEntries(p.volta.map((v) => [v.id, v.s])))
+    expect(dasExtras(pesos) / somar(Object.values(pesos))).toBeCloseTo(fatiaExtras / 100)
+  })
+
+  it('a leitura traz a marca, os assuntos e os pesos do planejamento; fora dele, a prioridade', async () => {
+    await criarPlanejamento(b, entrada('ciclo', [adm], 50), AGORA)
+    const ds = (await lerPlanejamento(b, AGORA)).disciplinas
+    const de = (id: string) => ds.find((d) => d.id === id)!
+    expect(de(adm)).toMatchObject({ extra: true, assuntos: 0, ativa: true })
+    expect(de(trib)).toMatchObject({ extra: true, assuntos: 2, ativa: false })
+    expect(de(CONT)).toMatchObject({ extra: false, assuntos: 3, ativa: true })
+    // metade para a extra: o peso dela é a soma dos quatro do edital
+    expect(de(adm).s).toBeCloseTo(somar(ATIVAS4.map((d) => de(d).s)))
+    // mesmo nível e peso emprestado da menor do edital
+    expect(de(trib).s).toBeCloseTo(de('direitos-humanos').s)
+  })
+
+  it('extra sem assuntos alterna estudo e Questões no Cronograma', async () => {
+    await criarPlanejamento(b, entrada('cronograma', [adm], 40, 7), AGORA)
+    const cards = itens(`discipline_id = '${adm}'`).sort((x, y) => x.scheduled_date!.localeCompare(y.scheduled_date!) || x.day_order - y.day_order)
+    expect(cards.map((x) => x.activity_type)).toEqual(['teoria', 'questoes', 'teoria', 'questoes', 'teoria', 'questoes'])
+  })
+
+  describe('extra sem assuntos com um bloco por semana: cada cronograma continua do último bloco feito', () => {
+    const SEMANAS = [AGORA, '2026-12-21T13:00:00.000Z', '2026-12-28T13:00:00.000Z', '2027-01-04T13:00:00.000Z'] as const
+    const pendentes = (id: string) => itens(`discipline_id = '${id}' and status = 'pendente'`).sort((x, y) => x.scheduled_date!.localeCompare(y.scheduled_date!) || x.day_order - y.day_order)
+    const tipos = (id: string) => pendentes(id).map((x) => x.activity_type)
+    const fazer = (id: string, agora: string) => registrarBloco(b, { itemId: pendentes(id)[0]!.id, minutos: 60, terminou: true }, agora)
+    beforeEach(async () => {
+      // 5 blocos por semana: 1 da extra e 4 de Português, que é do edital e também não tem tópicos
+      await salvarDisponibilidade(b, [90, 90, 90, 90, 90, 0, 0])
+      await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ['portugues', adm], dias: 7, fatiaExtras: 20 }, AGORA)
+    })
+
+    it('estudo, Questões, estudo; refazer sem ter feito nada não troca o tipo', async () => {
+      expect(tipos(adm)).toEqual(['teoria'])
+      await gerarMetaSemanal(b, SEMANAS[0], true)
+      expect(tipos(adm)).toEqual(['teoria'])
+      await fazer(adm, SEMANAS[0])
+
+      await gerarMetaSemanal(b, SEMANAS[1])
+      expect(tipos(adm)).toEqual(['questoes'])
+      await gerarMetaSemanal(b, SEMANAS[1], true)
+      expect(tipos(adm)).toEqual(['questoes'])
+      await fazer(adm, SEMANAS[1])
+
+      await encerrarEComecar(b, 7, SEMANAS[2])
+      expect(tipos(adm)).toEqual(['teoria'])
+      // não fez: o próximo pede estudo de novo
+      await encerrarEComecar(b, 7, SEMANAS[3])
+      expect(tipos(adm)).toEqual(['teoria'])
+    })
+
+    it('a do edital recomeça pelo estudo, como sempre', async () => {
+      expect(tipos('portugues')).toEqual(['mapeamento', 'questoes', 'mapeamento', 'questoes'])
+      await fazer('portugues', SEMANAS[0])
+      await gerarMetaSemanal(b, SEMANAS[1])
+      expect(tipos('portugues')).toEqual(['mapeamento', 'questoes', 'mapeamento', 'questoes'])
+    })
+
+    it('trocar para o Ciclo também continua do último bloco feito', async () => {
+      await fazer(adm, SEMANAS[0])
+      await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: ['portugues', adm], fatiaExtras: 20 }, AGORA)
+      expect(tiposDaVolta(adm)[0]).toBe('questoes')
+    })
+
+    const tiposDaVolta = (id: string) => itens(`discipline_id = '${id}' and volta = 1`).map((x) => x.activity_type)
+  })
+
+  describe('extra sem assuntos alterna estudo e Questões no Ciclo', () => {
+    const tipos = (id: string, volta: number) => itens(`discipline_id = '${id}' and volta = ${volta}`).map((x) => x.activity_type)
+
+    it.each([null, 120])('duração do bloco: %s', async (blocoMin) => {
+      await criarPlanejamento(b, { ...entrada('ciclo', [adm], 40), blocoMin }, AGORA)
+      expect(tipos(adm, 1).slice(0, 4)).toEqual(['teoria', 'questoes', 'teoria', 'questoes'])
+      // a do edital sem tópicos continua como era
+      expect(new Set(tipos('portugues', 1))).toEqual(new Set(['questoes']))
+    })
+
+    it('com uma sessão por volta, a volta seguinte troca o tipo', async () => {
+      await criarPlanejamento(b, entrada('ciclo', [adm], 5), AGORA)
+      expect(tipos(adm, 1)).toEqual(['teoria'])
+      for (const volta of [1, 2]) for (const c of itens(`volta = ${volta} and status = 'pendente'`)) await registrarBloco(b, { itemId: c.id, minutos: c.duration_min, terminou: true }, AGORA)
+      expect(tipos(adm, 2)).toEqual(['questoes'])
+      expect(tipos(adm, 3)).toEqual(['teoria'])
+    })
+  })
+
+  it('recusa a fatia fora de 5% a 50% ou fora do passo', async () => {
+    for (const modo of ['cronograma', 'ciclo'] as const)
+      for (const fatiaExtras of [7, 0, 55, 12.5, 100, NaN]) {
+        await expect(previaPlanejamento(b, entrada(modo, [adm], fatiaExtras), AGORA)).rejects.toThrow(FORA_DA_FAIXA)
+        await expect(criarPlanejamento(b, entrada(modo, [adm], fatiaExtras), AGORA)).rejects.toThrow(FORA_DA_FAIXA)
+      }
+    expect(await planejamentoAtivo(b)).toBeNull()
+  })
+
+  it('nas linhas da prévia, as do edital vêm primeiro e as extras depois, cada grupo por s', async () => {
+    const cronograma = (await previaPlanejamento(b, entrada('cronograma', [trib, adm], 50), AGORA)).blocosPorDisciplina
+    const ciclo = (await previaPlanejamento(b, entrada('ciclo', [trib, adm], 50), AGORA)).volta
+    for (const linhas of [cronograma, ciclo]) {
+      expect(linhas.map((l) => l.id)).toEqual([INF, CONT, 'portugues', 'direito-penal', adm, trib])
+      expect(linhas.map((l) => l.extra)).toEqual([false, false, false, false, true, true])
+      expect(linhas[4]!.s).toBeGreaterThan(linhas[0]!.s) // só por s, a extra viria na frente
+    }
+  })
+
+  it('só com extras, ou com todas excluídas, o planejamento continua a funcionar', async () => {
+    const semExtra = Object.fromEntries((await previaPlanejamento(b, entrada('cronograma', []), AGORA)).blocosPorDisciplina.map((d) => [d.id, d.blocos]))
+    const soExtras = await previaPlanejamento(b, { ...entrada('cronograma', [], 5), disciplinas: [adm, trib] }, AGORA)
+    expect(somar(soExtras.blocosPorDisciplina.map((d) => d.blocos))).toBe(32)
+    await criarPlanejamento(b, entrada('cronograma', [adm, trib], 40), AGORA)
+    await excluirExtra(b, trib, AGORA)
+    await gerarMetaSemanal(b, AGORA, true)
+    expect(criados(HOJE, FIM)[adm]).toBe(13) // a fatia inteira para a que ficou
+    await excluirExtra(b, adm, AGORA)
+    await gerarMetaSemanal(b, AGORA, true)
+    expect(criados(HOJE, FIM)).toEqual(semExtra)
   })
 })

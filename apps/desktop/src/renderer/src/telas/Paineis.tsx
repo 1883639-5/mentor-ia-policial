@@ -310,6 +310,26 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
   if (!dados) return <div aria-busy="true" className="h-64" />
   const me = dados.formato === 'me'
   const corte = me ? dados.regua : 0.5
+  const linha = (d: (typeof dados.disciplinas)[number]) => (
+    <tr key={d.id}>
+      <td className="border-b border-bd px-5 py-[7px] toque:sticky toque:left-0 toque:z-10 toque:bg-sf celular:w-[140px] celular:min-w-[140px] celular:px-3">
+        {d.nome} {!d.extra && <span className="text-xs text-mu">· Bloco {d.bloco}</span>}
+      </td>
+      <td className="border-b border-bd px-3 py-[7px]">
+        <div className="flex items-center gap-2.5">
+          <div className="h-2 flex-1 rounded bg-neutro-bg">
+            <div className={cx('an-barra h-2 rounded', (d.al ?? 0) < corte ? 'bg-al' : 'bg-ok')} style={{ width: `${Math.max(0, Math.min(1, d.al ?? 0)) * 100}%` }} />
+          </div>
+          <b className="num w-12 text-right">{pct(d.al)}</b>
+        </div>
+      </td>
+      <td className={cx('num border-b border-bd px-3 py-[7px] text-right', d.variacaoPP === null ? 'text-mu' : d.variacaoPP > 0 ? 'text-ok-tx' : d.variacaoPP < 0 ? 'text-al-tx' : 'text-mu')}>
+        {d.variacaoPP === null ? 'sem base' : d.variacaoPP > 0 ? `+${d.variacaoPP} p.p.` : d.variacaoPP < 0 ? `−${Math.abs(d.variacaoPP)} p.p.` : '0'}
+      </td>
+      <td className="num border-b border-bd px-5 py-[7px] text-right text-mu">{d.n}</td>
+    </tr>
+  )
+
   return (
     <>
       {dados.formatos.length > 1 && (
@@ -349,27 +369,17 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
                 <th scope="col" className="border-b border-bd px-5 py-2 text-right font-semibold">Questões</th>
               </tr>
             </thead>
-            <tbody>
-              {dados.disciplinas.map((d) => (
-                <tr key={d.id}>
-                  <td className="border-b border-bd px-5 py-[7px] toque:sticky toque:left-0 toque:z-10 toque:bg-sf celular:w-[140px] celular:min-w-[140px] celular:px-3">
-                    {d.nome} <span className="text-xs text-mu">· Bloco {d.bloco}</span>
-                  </td>
-                  <td className="border-b border-bd px-3 py-[7px]">
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-2 flex-1 rounded bg-neutro-bg">
-                        <div className={cx('an-barra h-2 rounded', (d.al ?? 0) < corte ? 'bg-al' : 'bg-ok')} style={{ width: `${Math.max(0, Math.min(1, d.al ?? 0)) * 100}%` }} />
-                      </div>
-                      <b className="num w-12 text-right">{pct(d.al)}</b>
-                    </div>
-                  </td>
-                  <td className={cx('num border-b border-bd px-3 py-[7px] text-right', d.variacaoPP === null ? 'text-mu' : d.variacaoPP > 0 ? 'text-ok-tx' : d.variacaoPP < 0 ? 'text-al-tx' : 'text-mu')}>
-                    {d.variacaoPP === null ? 'sem base' : d.variacaoPP > 0 ? `+${d.variacaoPP} p.p.` : d.variacaoPP < 0 ? `−${Math.abs(d.variacaoPP)} p.p.` : '0'}
-                  </td>
-                  <td className="num border-b border-bd px-5 py-[7px] text-right text-mu">{d.n}</td>
+            <tbody>{dados.disciplinas.filter((d) => !d.extra).map(linha)}</tbody>
+            {dados.disciplinas.some((d) => d.extra) && (
+              <tbody>
+                <tr>
+                  <th scope="rowgroup" colSpan={4} className="border-b border-bd px-5 pt-4 pb-1.5 text-left text-xs font-semibold tracking-[0.5px] text-mu celular:px-3">
+                    <span className="toque:sticky toque:left-5 celular:left-3">Matérias extras</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
+                {dados.disciplinas.filter((d) => d.extra).map(linha)}
+              </tbody>
+            )}
           </table>
         </div>
       </Cartao>

@@ -41,9 +41,10 @@ export async function encerrarCronograma(b: Banco, agora: string): Promise<void>
 
 /**
  * Status de um card reaberto: pendente, ou `nao_cumprido` quando o dia dele já passou e, depois disso, o cronograma
- * foi refeito ou acabou.
+ * foi refeito ou acabou. O de uma extra excluída também não volta: ela saiu do plano.
  */
 export function statusReaberto(b: Banco, itemId: string, agora: string): 'pendente' | 'nao_cumprido' {
+  if (b.raw.prepare('select 1 from meta_items m join disciplines d on d.id = m.discipline_id where m.id = ? and d.excluida = 1').get(itemId)) return 'nao_cumprido'
   const r = b.raw
     .prepare("select m.scheduled_date as data, w.fim, w.gerada_em as geradaEm from meta_items m join weekly_metas w on w.id = m.meta_id where m.id = ? and m.kind <> 'reinforcement' and m.volta is null")
     .get(itemId) as { data: string | null; fim: string; geradaEm: string } | undefined

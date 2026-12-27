@@ -8,7 +8,7 @@ import { CAMINHOS, DESINSTALAR, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalcula
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
 /** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' }
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' | 'extras' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -672,6 +672,29 @@ Um bloco mudado ou apagado no Google volta ao lugar na próxima atualização. P
 
 > Se você excluir a agenda direto no Google, o app pode levar alguns minutos para perceber. Depois, ele oferece **Criar de novo**.`,
     veja: ['configuracoes', 'conta-e-acesso']
+  },
+  {
+    id: 'materias-extras',
+    requer: 'extras',
+    grupo: 'Planejar',
+    titulo: 'Matérias extras',
+    texto: `Matérias extras são as que o edital do seu concurso não tem, mas você quer estudar também. Elas dividem entre si uma parte do tempo do planejamento, e o resto continua com o edital.
+
+## Acrescentar
+No **Novo planejamento › Matérias**, clique em **Adicionar matérias**. Busque no catálogo, sem se preocupar com acento ou maiúscula, ou digite o nome e clique em **Adicionar “o que foi digitado”**. Para cada uma, escolha os assuntos de um dos editais que já a têm, ou deixe **Sem assuntos**, e o seu nível, de 1 a 4. Se a matéria já está no seu edital, ela aparece desligada.
+
+## Tempo para as extras
+Com uma extra e uma matéria do edital marcadas, aparece **Tempo para as extras**, de 5% a 50%, começando em 20%. Esse é o total de todas as extras juntas, e não de cada uma. Com nenhuma extra marcada, o planejamento continua igual. As extras não entram na nota projetada, no simulado nem no % do edital.
+
+## Assuntos
+Em **Edital**, dentro de uma matéria extra, clique em **Adicionar assuntos** e cole uma lista inteira, um assunto por linha. Linhas vazias e repetidas são ignoradas, e a tela diz quantas entraram. Também dá para renomear, excluir e ajustar a incidência de cada assunto.
+
+## Sem assuntos
+Uma matéria extra sem assuntos alterna estudo e Questões, do mesmo jeito que as outras sem assuntos.
+
+## Excluir
+Só as extras podem ser excluídas. Antes de confirmar, a janela mostra o que sai. Se não há nenhum registro, a matéria some com os assuntos. Se você já estudou, errou, criou cards ou escreveu um Bizu dela, ela só sai do plano e das listas: o que foi feito continua com o nome no **Histórico** e nos **Painéis**, e também no caderno de erros e em **Bizus**, quando houver. Acrescentar a mesma matéria de novo a traz de volta. Não dá para excluir uma matéria com tempo do cronômetro ainda não gravado (correndo, pausado ou à espera da bateria), nem a única do planejamento em uso.`,
+    veja: ['cronograma-ou-ciclo', 'edital']
   },
   {
     id: 'conta-e-acesso',

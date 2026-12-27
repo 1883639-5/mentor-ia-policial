@@ -82,7 +82,7 @@ export type EntradaCronograma = Omit<EntradaMeta, 'semanaInicio' | 'disponibilid
 
 /** Blocos de cada matéria no período, antes dos reforços: o que o Resumo mostra. `maximo`: Σ min(2, blocos do dia). */
 export function blocosDoPeriodo(
-  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number>; livres?: Record<string, Faixa[]> },
+  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number>; fatiaExtras?: number; livres?: Record<string, Faixa[]> },
   p: Parametros = PARAMETROS_PADRAO
 ): { total: number; maximo: number; porDisciplina: Record<string, number> } {
   const datas = datasEntre(e.inicio, e.fim)
@@ -93,7 +93,7 @@ export function blocosDoPeriodo(
   })
   const total = porDia.reduce((a, x) => a + x, 0)
   const maximo = porDia.reduce((a, x) => a + Math.min(2, x), 0)
-  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p, maximo) }
+  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p, maximo, e.fatiaExtras) }
 }
 
 /** 6.16: do que o Resumo mostra, os blocos que o cronograma não consegue pôr em nenhum dia (limites do dia). */
@@ -125,6 +125,8 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
   let bandeja: ItemMeta[] = []
   let { topicos, reforcos } = e
   let blocos = 0
+  /** blocos de cada matéria nos trechos já montados */
+  const antes = new Map<string, number>()
   const de = inicio > e.aPartirDe ? inicio : e.aPartirDe
   const falta = e.modo === 'ciclo' ? undefined : blocosDoPeriodo({ ...e, inicio: de }, p).porDisciplina
   trechosDoCronograma(inicio, fim).forEach((t, k) => {
@@ -134,6 +136,8 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
     const m = gerarMeta(
       {
         ...comum,
+        // só a extra: a do edital sem tópicos recomeça pelo estudo em cada trecho
+        disciplinas: e.disciplinas.map((d) => (d.extra ? { ...d, blocosAntes: (d.blocosAntes ?? 0) + (antes.get(d.id) ?? 0) } : d)),
         ...(falta ? { pesosBlocos: { ...falta } } : {}),
         topicos,
         reforcos,
@@ -149,7 +153,10 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
     bandeja = m.bandeja.map(numerar)
     blocos = Math.max(blocos, ...[...doTrecho, ...bandeja].map((i) => i.bloco ?? 0))
     itens.push(...doTrecho)
-    if (falta) for (const [d, postos] of blocosPostos(doTrecho)) falta[d] = Math.max(0, (falta[d] ?? 0) - postos)
+    for (const [d, postos] of blocosPostos(doTrecho)) {
+      antes.set(d, (antes.get(d) ?? 0) + postos)
+      if (falta) falta[d] = Math.max(0, (falta[d] ?? 0) - postos)
+    }
     dias.push(...m.dias)
     const alocados = new Set(doTrecho.map((i) => i.reforcoId))
     reforcos = reforcos.filter((r) => !alocados.has(r.id))

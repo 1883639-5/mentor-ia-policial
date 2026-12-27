@@ -108,12 +108,20 @@ import {
   trocarDesafio,
   recusarDesafio,
   celebrarDesafio,
+  acrescentarExtras,
+  renomearExtra,
+  lerExclusaoExtra,
+  excluirExtra,
+  acrescentarAssuntos,
+  renomearAssunto,
+  excluirAssunto,
   type Medidas,
   type Banco,
   type Config
 } from '@pf/database/web'
 import { NIVEIS_MENTOR, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
 import { CANAIS, type Canal, type Resposta, type Tratador, type Tratadores } from './canais'
+import { assuntosDaFonte, exigirForaDoEdital, lerCatalogo } from './catalogo'
 import { conferirDossie } from './dossie'
 import type { Motor } from './motor'
 
@@ -199,7 +207,9 @@ export const esquemas = {
       maxMateriasDia: z.number().int().min(1).max(5).nullable().optional(),
       // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa
       dias: z.number().optional(),
-      tempo: tempoDisponivel.optional()
+      tempo: tempoDisponivel.optional(),
+      // a faixa (5 a 50, de 5 em 5) é conferida no banco, com a mensagem para a pessoa
+      fatiaExtras: z.number().optional()
     })
     .strict(),
   voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)),
@@ -226,6 +236,12 @@ export const esquemas = {
     .partial()
     .strict(),
   incidencia: z.enum(['alta', 'media', 'baixa']).nullable(),
+  // nome, nível e quantidade de matérias são conferidos no banco, com a mensagem para a pessoa
+  extras: z.array(z.object({ nome: z.string().max(200), nivel: z.number(), fonte: z.string().min(1).nullable() }).strict()).min(1).max(100),
+  nomeDeExtra: z.string().max(200),
+  /** uma lista de assuntos colada, um por linha */
+  listaDeAssuntos: z.string().max(100_000),
+  tituloDeAssunto: z.string().max(1000),
   tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional(), revisoes: revisoes.optional() }),
   marcarRevisoes: z.object({ sessaoId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), pedido: revisoes }).strict(),
   tiposPeriodo: z.enum(['cronograma', 'mes', 'tudo']),
@@ -506,6 +522,47 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   })
   lidar(CANAIS.incidenciaDefinir, async (id, nivel) => {
     await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
+    await motor.mudou()
+  })
+  lidar(CANAIS.catalogoLer, () => lerCatalogo(concurso.id))
+  lidar(CANAIS.extrasAcrescentar, async (lista) => {
+    // nomes e assuntos são conferidos todos antes de gravar: uma recusa não deixa nada pela metade
+    const novas = esquemas.extras.parse(lista).map(({ nome, nivel, fonte }) => {
+      exigirForaDoEdital(concurso.id, nome)
+      return { nome, nivel, assuntos: fonte ? assuntosDaFonte(nome, fonte) : [] }
+    })
+    const ids = await acrescentarExtras(b, novas, agora())
+    await motor.mudou()
+    return ids
+  })
+  lidar(CANAIS.extraRenomear, async (id, nome) => {
+    const novo = esquemas.nomeDeExtra.parse(nome)
+    exigirForaDoEdital(concurso.id, novo)
+    await renomearExtra(b, esquemas.id.parse(id), novo)
+    await motor.mudou()
+  })
+  lidar(CANAIS.extraExclusao, (id) => lerExclusaoExtra(b, esquemas.id.parse(id)))
+  lidar(CANAIS.extraExcluir, async (id) => {
+    const r = await excluirExtra(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.assuntosAcrescentar, async (id, texto) => {
+    // lista colada de outro lugar costuma vir com marcadores
+    const linhas = esquemas.listaDeAssuntos
+      .parse(texto)
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^[\s•-]+/, ''))
+    const r = await acrescentarAssuntos(b, esquemas.id.parse(id), linhas, agora())
+    await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.assuntoRenomear, async (id, titulo) => {
+    await renomearAssunto(b, esquemas.id.parse(id), esquemas.tituloDeAssunto.parse(titulo))
+    await motor.mudou()
+  })
+  lidar(CANAIS.assuntoExcluir, async (id) => {
+    await excluirAssunto(b, esquemas.id.parse(id))
     await motor.mudou()
   })
   lidar(CANAIS.dossieConferir, (texto) => conferirDossie(z.string().parse(texto), concurso, lerDossieGuardado(b)?.dossie ?? null))

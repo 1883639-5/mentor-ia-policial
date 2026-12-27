@@ -44,7 +44,8 @@ export function Simulados() {
     void carregar().catch((e) => avisar('erro', (e as Error).message))
   }, [avisar])
 
-  const linhas = disciplinas.map((d) => ({ d, p: placar[d.id] ?? { C: 0, E: 0, B: 0 } }))
+  // o simulado é da prova do concurso: matéria extra não entra
+  const linhas = disciplinas.filter((d) => !d.extra).map((d) => ({ d, p: placar[d.id] ?? { C: 0, E: 0, B: 0 } }))
   const resultado = useMemo(
     () =>
       calcularSimulado(

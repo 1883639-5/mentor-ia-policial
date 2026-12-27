@@ -1,5 +1,5 @@
 // Repositórios da Fase 1: configurações, onboarding, bateria (4.3), simulado (4.7/6.8) e Briefing básico (6.12/6.13).
-import { asc, desc, eq, sql } from 'drizzle-orm'
+import { asc, desc, eq, ne, sql } from 'drizzle-orm'
 import {
   calcularBateria,
   calcularSimulado,
@@ -28,7 +28,7 @@ import { pontosSql } from './formato'
 import { depoisDoEstorno, estornarSessao } from './planejamento'
 import { fecharReforcos, retirarPedidos } from './motor'
 import { apagarRevisoesDaSessao, inserirRevisoes } from './revisoes'
-import { availability, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
+import { availability, BLOCO_EXTRAS, blocks, disciplines, sessionErrorCauses, settings, simulados, studySessions } from './schema'
 
 // ---------- configurações ----------
 
@@ -57,15 +57,17 @@ export async function gravarConfig(b: Banco, parcial: Partial<Config>): Promise<
 
 // ---------- edital e onboarding ----------
 
-export type Disciplina = { id: string; nome: string; bloco: string; ordem: number; itensEstimados: number; nivelDeclarado: number | null; nivelEfetivo: number | null }
+export type Disciplina = { id: string; nome: string; bloco: string; ordem: number; itensEstimados: number; nivelDeclarado: number | null; nivelEfetivo: number | null; /** acrescentada pela pessoa, fora do edital */ extra: boolean }
 export type Bloco = { id: string; itens: number; minimoLiquido: number | null }
 
+/** Os blocos do edital, sem o reservado das matérias extras. */
 export async function listarBlocos(b: Banco): Promise<Bloco[]> {
-  return b.orm.select().from(blocks).orderBy(asc(blocks.id))
+  return b.orm.select().from(blocks).where(ne(blocks.id, BLOCO_EXTRAS)).orderBy(asc(blocks.id))
 }
 
+/** As do edital e, depois delas, as extras que não foram excluídas. */
 export async function listarDisciplinas(b: Banco): Promise<Disciplina[]> {
-  return b.orm
+  const linhas = await b.orm
     .select({
       id: disciplines.id,
       nome: disciplines.nome,
@@ -76,7 +78,9 @@ export async function listarDisciplinas(b: Banco): Promise<Disciplina[]> {
       nivelEfetivo: disciplines.nivelEfetivo
     })
     .from(disciplines)
+    .where(eq(disciplines.excluida, false))
     .orderBy(asc(disciplines.ordem))
+  return linhas.map((d) => ({ ...d, extra: d.bloco === BLOCO_EXTRAS }))
 }
 
 /** Onboarding: o nível declarado também vira o efetivo até o Falso Domínio (Fase 3) mudar. */
@@ -252,8 +256,15 @@ export async function excluirSessao(b: Banco, id: string, agora: string): Promis
   if (card) await depoisDoEstorno(b, card, agora)
 }
 
+/** A do último registro, entre as que ainda estão na lista. */
 export async function ultimaDisciplina(b: Banco): Promise<string | null> {
-  const r = await b.orm.select({ id: studySessions.disciplineId }).from(studySessions).where(sql`${studySessions.source} <> 'simulado'`).orderBy(desc(studySessions.createdAt)).limit(1)
+  const r = await b.orm
+    .select({ id: studySessions.disciplineId })
+    .from(studySessions)
+    .innerJoin(disciplines, eq(disciplines.id, studySessions.disciplineId))
+    .where(sql`${studySessions.source} <> 'simulado' and ${disciplines.excluida} = 0`)
+    .orderBy(desc(studySessions.createdAt))
+    .limit(1)
   return r[0]?.id ?? null
 }
 
@@ -335,6 +346,7 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
   const linhas: LinhaPlacar[] = e.linhas.map((l) => {
     const d = discs.get(l.disciplinaId)
     if (!d) throw new Error(`Disciplina desconhecida: ${l.disciplinaId}`)
+    if (d.extra) throw new Error('Matéria extra não entra no simulado.')
     return { disciplinaId: l.disciplinaId, bloco: d.bloco, certas: l.certas, erradas: l.erradas, brancos: l.brancos }
   })
   const cfg = await lerConfig(b)

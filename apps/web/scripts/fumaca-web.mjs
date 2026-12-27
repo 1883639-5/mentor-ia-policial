@@ -17,6 +17,7 @@ definirPartes({
   pacote: [],
   concurso: ['comeco'],
   planejamento: ['comeco'],
+  extras: ['planejamento'],
   horarios: ['planejamento'],
   agenda: ['horarios'],
   revisoes: ['comeco'],
@@ -456,6 +457,251 @@ try {
     const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
     const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
     afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  // ---------- matérias extras (6.33) ----------
+
+  // Três extras da própria Bruno: uma do catálogo com assuntos (Direito Processual Penal, de outro edital), uma do
+  // catálogo sem assuntos (Administração Pública) e uma digitada (Meteorologia). Ficam no banco da PF, como as do edital.
+  parte('extras')
+  const DPP = 'Direito Processual Penal'
+  const ADM = 'Administração Pública'
+  const DIG = 'Meteorologia'
+  const BUSCA = 'Buscar ou digitar o nome'
+  const achar = async (nome) => (await pf(page, 'editalLer')).disciplinas.find((d) => d.nome === nome)
+  const abrirPlano = async (modo) => {
+    await page.keyboard.press('Control+3')
+    await page.getByRole('button', { name: 'Novo planejamento' }).click()
+    const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+    await janela.getByRole('radio', { name: modo === 'ciclo' ? /^Ciclo/ : /^Por dia/ }).click()
+    await janela.getByRole('button', { name: 'Continuar' }).click()
+    return janela
+  }
+  const adicionarNaJanela = async (janela) => {
+    await janela.getByRole('region', { name: 'Matérias extras' }).getByRole('button', { name: 'Adicionar matérias' }).click()
+    return page.getByRole('dialog', { name: 'Adicionar matérias' })
+  }
+  const abrirMateria = async (nome) => {
+    await page.getByRole('button', { name: new RegExp(`^${nome}`) }).first().click()
+  }
+
+  await parada('extras: acrescenta uma com assuntos, uma sem e uma digitada; a janela recusa o que o edital tem', async () => {
+    const janela = await abrirPlano('cronograma')
+    const adicionar = await adicionarNaJanela(janela)
+    const busca = adicionar.getByRole('textbox', { name: BUSCA })
+    await busca.fill(DPP)
+    // "Direito Processual Penal Militar" começa igual: a linha de DPP é a que traz "com assuntos prontos"
+    await adicionar.getByRole('checkbox', { name: new RegExp(`^${DPP} com assuntos prontos`) }).check()
+    await adicionar.getByRole('combobox', { name: `Assuntos de ${DPP}` }).selectOption({ index: 1 })
+    await busca.fill(ADM)
+    await adicionar.getByRole('checkbox', { name: new RegExp(`^${ADM}`) }).check()
+    await busca.fill(DIG)
+    await adicionar.getByRole('button', { name: `Adicionar “${DIG}”` }).click()
+    afirmar(await adicionar.getByRole('checkbox', { name: new RegExp(`^${DIG}`) }).isChecked(), 'a digitada não ficou marcada')
+    await busca.fill('Direito Penal')
+    // "Direito Penal Militar" também começa assim: a linha da PF é a que diz "já está no seu edital"
+    afirmar(await adicionar.getByRole('checkbox', { name: /^Direito Penal já está no seu edital/ }).isDisabled(), 'Direito Penal devia estar desligada na PF')
+    afirmar((await adicionar.getByText(/já está no seu edital/).count()) >= 1, 'falta o aviso "já está no seu edital"')
+    await busca.fill('')
+    const status = (await adicionar.getByRole('status').innerText()).trim()
+    afirmar(status === '3 matérias escolhidas', `contagem da janela: "${status}"`)
+    await adicionar.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await adicionar.waitFor({ state: 'detached', timeout: 30_000 })
+    const quadro = janela.getByRole('region', { name: 'Matérias extras' })
+    // o quadro vem da leitura do planejamento, que chega depois de a janela fechar: espera a última acrescentada
+    await quadro.getByRole('checkbox', { name: new RegExp(`^${DIG}`) }).waitFor({ timeout: 20_000 })
+    afirmar((await quadro.getByRole('checkbox').count()) === 3, 'o quadro devia mostrar 3 extras')
+    afirmar(await quadro.getByRole('checkbox', { name: new RegExp(`^${DPP}`) }).isChecked(), 'Direito Processual Penal veio desmarcada')
+    // o texto renderizado da barra, sem colapsar espaços: "Extras20%" (espaço perdido na barra flex) tem de falhar
+    const pedaco = await quadro.locator('div[aria-hidden]').filter({ hasText: 'Edital' }).evaluate((el) => el.lastElementChild.innerText.trim())
+    afirmar(pedaco === 'Extras 20%', `a barra mostra "${pedaco}", e deveria mostrar "Extras 20%"`)
+    // a barra vista, no computador, nos dois temas
+    const tema = await page.evaluate(() => document.documentElement.dataset.tema)
+    for (const t of ['claro', 'escuro']) {
+      await page.evaluate((v) => { document.documentElement.dataset.tema = v }, t)
+      await quadro.locator('div[aria-hidden]').filter({ hasText: 'Edital' }).screenshot({ path: join(capturas, `barra-fatia-computador-20-${t}.png`) })
+    }
+    await page.evaluate((v) => { document.documentElement.dataset.tema = v }, tema)
+  })
+
+  await parada('extras: Esc fecha só a janela Adicionar matérias, e o assistente mantém as escolhas', async () => {
+    const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+    const primeira = janela.getByRole('checkbox').first()
+    const antes = await primeira.isChecked()
+    await primeira.click()
+    const adicionar = await adicionarNaJanela(janela)
+    await adicionar.getByRole('textbox', { name: BUSCA }).fill('Criminologia')
+    await adicionar.getByRole('checkbox', { name: /^Criminologia/ }).check()
+    await page.keyboard.press('Escape')
+    await adicionar.waitFor({ state: 'detached', timeout: 10_000 })
+    afirmar(await janela.isVisible(), 'o Esc fechou o assistente junto')
+    afirmar((await primeira.isChecked()) !== antes, 'a escolha feita no assistente se perdeu')
+    await primeira.click()
+    afirmar((await primeira.isChecked()) === antes, 'não voltou ao estado anterior')
+  })
+
+  await parada('extras: o Resumo marca as extras e fecha em 100%; Criar planejamento', async () => {
+    const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
+    // a etiqueta é um <span> dentro da célula do nome
+    const contarEtiquetas = (trs) => trs.reduce((n, tr) => n + [...tr.querySelectorAll('span')].filter((s) => s.textContent.trim() === 'extra').length, 0)
+    // a etiqueta chega junto com a linha: espera por ela, e só então conta
+    await tabela.locator('tbody tr', { hasText: DPP }).locator('span', { hasText: /^extra$/ }).first().waitFor({ timeout: 20_000 })
+    for (const nome of [DPP, ADM, DIG]) {
+      const achadas = await tabela.locator('tbody tr', { hasText: nome }).evaluateAll(contarEtiquetas)
+      afirmar(achadas === 1, `${nome} com ${achadas} etiquetas extra`)
+    }
+    afirmar((await tabela.locator('tbody tr').evaluateAll(contarEtiquetas)) === 3, 'devia haver 3 linhas com a etiqueta extra')
+    afirmar((await tabela.locator('tfoot td').first().innerText()).trim() === '100%', 'o total não fecha em 100%')
+    // os grupos saem dos totais: 6 de 28 blocos vão para as extras (21%), e o edital fica com 22 (79%)
+    const linhas = await tabela.locator('tr').evaluateAll((trs) => trs.map((t) => t.innerText.replace(/\s+/g, ' ').trim()))
+    for (const esperada of ['Total 100% 28 blocos', 'Edital 79% 22 blocos', 'Extras 21% 6 blocos']) {
+      afirmar(linhas.includes(esperada), `o Resumo devia ter a linha "${esperada}"; tem ${JSON.stringify(linhas)}`)
+    }
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+  })
+
+  await parada('extras: colar cinco linhas num assunto, recarregar e conferir que ficaram', async () => {
+    await menu(page, 'Edital')
+    await abrirMateria(DIG)
+    await page.getByRole('button', { name: 'Adicionar assuntos', exact: true }).first().click()
+    await page.locator('textarea').fill('Clima\nChuva\n\nClima\nVento')
+    await page.getByRole('button', { name: 'Adicionar assuntos', exact: true }).last().click()
+    await page.getByText('Vento', { exact: true }).waitFor({ timeout: 20_000 })
+    // 5 linhas: uma vazia (ignorada) e uma repetida (fica de fora); entram 3
+    await page.getByText('3 assuntos entraram em Meteorologia; 1 repetido ficou de fora.', { exact: true }).waitFor({ timeout: 10_000 })
+    afirmar((await page.getByText('Clima', { exact: true }).count()) === 1, 'o assunto repetido apareceu duas vezes')
+    afirmar((await page.getByText('Chuva', { exact: true }).count()) === 1, 'falta o assunto Chuva')
+    await page.reload()
+    await esperarApp(page)
+    await menu(page, 'Edital')
+    await abrirMateria(DIG)
+    await page.getByText('Vento', { exact: true }).waitFor({ timeout: 20_000 })
+    for (const t of ['Clima', 'Chuva', 'Vento']) afirmar((await page.getByText(t, { exact: true }).count()) === 1, `"${t}" sumiu ao recarregar`)
+  })
+
+  await parada('extras: excluir sem registro apaga a matéria e os assuntos', async () => {
+    await menu(page, 'Edital')
+    await abrirMateria(ADM)
+    await page.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    const dialogo = page.getByRole('dialog', { name: `Excluir ${ADM}?` })
+    await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    await dialogo.waitFor({ state: 'detached', timeout: 20_000 })
+    afirmar(!(await achar(ADM)), 'a matéria sem registro continuou no banco')
+  })
+
+  await parada('extras: Meteorologia sai com os 3 assuntos; o mesmo nome de novo vem outra, sem assuntos', async () => {
+    await menu(page, 'Edital')
+    const antes = await achar(DIG)
+    afirmar(antes, 'Meteorologia não está no banco antes de excluir')
+    await abrirMateria(DIG)
+    await page.getByText('Vento', { exact: true }).waitFor({ timeout: 20_000 })
+    await page.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    const dialogo = page.getByRole('dialog', { name: `Excluir ${DIG}?` })
+    await dialogo.getByText('3 assuntos, apagados de vez.', { exact: true }).waitFor({ timeout: 20_000 })
+    await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    await dialogo.waitFor({ state: 'detached', timeout: 20_000 })
+    afirmar(!(await achar(DIG)), 'a matéria sem registro continuou no banco')
+    // o mesmo nome de novo: outra matéria, com outro id e sem os assuntos de antes
+    await page.getByRole('button', { name: 'Adicionar matérias', exact: true }).first().click()
+    const adicionar = page.getByRole('dialog', { name: 'Adicionar matérias' })
+    await adicionar.getByRole('textbox', { name: BUSCA }).fill(DIG)
+    await adicionar.getByRole('button', { name: `Adicionar “${DIG}”` }).click()
+    await adicionar.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await adicionar.waitFor({ state: 'detached', timeout: 30_000 })
+    const nova = await achar(DIG)
+    afirmar(nova && nova.id !== antes.id, 'o mesmo nome voltou com o mesmo id')
+    await abrirMateria(DIG)
+    await page.getByRole('button', { name: 'Adicionar assuntos', exact: true }).first().waitFor({ timeout: 20_000 })
+    afirmar((await page.getByText('Clima', { exact: true }).count()) === 0, 'o nome de novo trouxe os assuntos de antes')
+  })
+
+  await parada('extras: com o cronômetro contando na matéria, a janela não exclui; depois zera', async () => {
+    await page.keyboard.press('Control+2')
+    const regiao = page.getByRole('region', { name: 'Bloco em andamento' })
+    await regiao.waitFor()
+    await regiao.getByRole('button', { name: 'Livre' }).click()
+    // a escolha de matéria é o único select da tela de ajuste do Livre
+    const disciplina = regiao.locator('select').first()
+    await disciplina.waitFor({ timeout: 20_000 })
+    await disciplina.selectOption({ label: DIG })
+    afirmar((await disciplina.inputValue()) === (await achar(DIG)).id, 'o cronômetro não ficou com a Meteorologia')
+    await regiao.getByRole('button', { name: /^Iniciar/ }).click()
+    await regiao.getByRole('button', { name: 'Pausar' }).waitFor()
+    await menu(page, 'Edital')
+    await abrirMateria(DIG)
+    await page.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    const dialogo = page.getByRole('dialog', { name: `Excluir ${DIG}?` })
+    await dialogo.getByRole('alert').waitFor({ timeout: 20_000 })
+    afirmar((await dialogo.getByRole('alert').innerText()).trim() === 'Pare o cronômetro desta matéria antes de excluir.', 'o aviso do cronômetro saiu com outro texto')
+    afirmar((await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).count()) === 0, 'a janela deixou excluir com o cronômetro contando')
+    await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+    await dialogo.waitFor({ state: 'detached', timeout: 10_000 })
+    await page.keyboard.press('Control+2')
+    await regiao.getByRole('button', { name: 'Pausar' }).click()
+    page.once('dialog', (d) => d.accept())
+    await regiao.getByRole('button', { name: 'Zerar' }).click()
+    await regiao.getByRole('button', { name: /^Iniciar/ }).waitFor({ timeout: 20_000 })
+  })
+
+  await parada('extras: excluir com registro tira a matéria das listas, e o Histórico e o caderno mostram o nome', async () => {
+    const dpp = await achar(DPP)
+    afirmar(dpp, 'Direito Processual Penal não está no banco')
+    const lancada = await pf(page, 'bateriaRegistrar', { disciplinaId: dpp.id, certas: 2, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 20 * 60_000).toISOString() })
+    const anotacao = await pf(page, 'erroRegistrar', { disciplinaId: dpp.id, motivo: 'chute', enunciado: 'Questão de teste da fumaça', respostaCerta: 'C', anotacao: null })
+    await menu(page, 'Edital')
+    await abrirMateria(DPP)
+    await page.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    const dialogo = page.getByRole('dialog', { name: `Excluir ${DPP}?` })
+    // a janela carrega o que sai e o que fica antes de aparecer: espera o título, não a contagem
+    await dialogo.getByRole('heading', { name: 'Fica', exact: true }).waitFor({ timeout: 20_000 })
+    afirmar((await dialogo.getByText(/no Histórico, nos Painéis e no caderno de erros\./).count()) === 1, 'a janela não diz que o estudo e o erro ficam no Histórico, nos Painéis e no caderno de erros')
+    await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).click()
+    await dialogo.waitFor({ state: 'detached', timeout: 20_000 })
+    // a lista do Edital chega depois de a janela fechar: espera o botão sumir, e confere na lista que o app lê (sem as excluídas)
+    await page.getByRole('button', { name: new RegExp(`^${DPP}`) }).first().waitFor({ state: 'detached', timeout: 20_000 })
+    afirmar(!(await achar(DPP)), 'a matéria excluída com registro ainda está na lista de matérias do app')
+    await page.keyboard.press('Control+7')
+    await page.getByRole('button', { name: new RegExp(`^Editar bateria de ${DPP} às`) }).first().click()
+    const bateria = page.getByRole('dialog', { name: 'Editar bateria' })
+    // o id gravado tem de ser o escolhido: um id fora da lista mostraria a primeira opção
+    const escolhida = await bateria.locator('select').first().inputValue()
+    afirmar(escolhida === dpp.id, `ao editar no Histórico, a matéria virou o id "${escolhida}"`)
+    // salva uma vez, e confere que a linha continua com o nome da matéria e que o registro ficou com o id dela
+    await bateria.getByRole('button', { name: 'Salvar alterações' }).click()
+    await bateria.waitFor({ state: 'detached', timeout: 20_000 })
+    await page.getByRole('button', { name: new RegExp(`^Editar bateria de ${DPP} às`) }).first().waitFor({ timeout: 20_000 })
+    const gravada = (await registros(page)).find((i) => i.id === lancada.id)
+    afirmar(gravada?.disciplinaId === dpp.id, `salva no Histórico, a bateria ficou com a matéria "${gravada?.disciplinaId}"`)
+    await page.keyboard.press('Control+E')
+    await page.locator(`[aria-label="Erro de ${DPP}"]`).getByRole('button', { name: 'Editar erro' }).click()
+    const erro = page.getByRole('dialog', { name: 'Editar erro' })
+    const noErro = await erro.locator('select').first().inputValue()
+    afirmar(noErro === dpp.id, `ao editar no caderno, a matéria virou o id "${noErro}"`)
+    await erro.getByRole('button', { name: 'Salvar alterações' }).click()
+    await erro.waitFor({ state: 'detached', timeout: 20_000 })
+    await page.locator(`[aria-label="Erro de ${DPP}"]`).waitFor({ timeout: 20_000 })
+    const anotado = (await pf(page, 'errosListar', {})).itens.find((e) => e.id === anotacao.id)
+    afirmar(anotado?.disciplinaId === dpp.id, `salvo no caderno, o erro ficou com a matéria "${anotado?.disciplinaId}"`)
+  })
+
+  await parada('extras: o assistente abre com as extras marcadas no Ciclo, e o Ciclo cria', async () => {
+    const janela = await abrirPlano('ciclo')
+    afirmar(await janela.getByRole('region', { name: 'Matérias extras' }).getByRole('checkbox', { name: new RegExp(`^${DIG}`) }).isChecked(), 'no Ciclo, a extra veio desmarcada')
+    for (let i = 0; i < 4; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
+    await tabela.locator('tbody tr').first().waitFor({ timeout: 20_000 })
+    afirmar((await tabela.locator('tbody tr').evaluateAll((trs) => trs.reduce((n, tr) => n + [...tr.querySelectorAll('span')].filter((s) => s.textContent.trim() === 'extra').length, 0))) === 1, 'no Ciclo, devia haver 1 linha extra')
+    afirmar((await tabela.locator('tfoot td').first().innerText()).trim() === '100%', 'Ciclo: o total não fecha em 100%')
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+    // volta ao cronograma por dia, como o planejamento anterior: as partes seguintes contam com ele
+    const de = await abrirPlano('cronograma')
+    for (let i = 0; i < 5; i++) await de.getByRole('button', { name: 'Continuar' }).click()
+    await de.getByRole('button', { name: 'Criar planejamento' }).click()
+    await de.waitFor({ state: 'detached', timeout: 30_000 })
   })
 
   // ---------- horários fixos (6.31) ----------

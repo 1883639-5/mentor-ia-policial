@@ -25,7 +25,7 @@ import { progressoEdital } from './dominio'
 import { uuidv7 } from './ids'
 import { lerConfig, projecaoRecente } from './repositorios'
 import { pontosSql } from './formato'
-import { cutScores } from './schema'
+import { BLOCO_EXTRAS, cutScores } from './schema'
 
 // ---------- notas de corte ----------
 
@@ -59,6 +59,14 @@ function minutosPorDia(b: Banco, hoje: string): Record<string, number> {
 
 // ---------- Benchmark e Prontidão (6.12) ----------
 
+/** Só o tempo nas matérias do edital: o das extras, mesmo excluídas, não conta na prontidão. */
+function minutosDoEditalPorDia(b: Banco, hoje: string): Record<string, number> {
+  const linhas = b.raw
+    .prepare('select s.dia_estudo as dia, sum(s.duration_min) as min from study_sessions s join disciplines d on d.id = s.discipline_id where s.dia_estudo <= ? and d.block_id <> ? group by s.dia_estudo')
+    .all(hoje, BLOCO_EXTRAS) as { dia: string; min: number }[]
+  return Object.fromEntries(linhas.map((r) => [r.dia, r.min]))
+}
+
 export type PainelBenchmark = {
   hoje: string
   projecao: Awaited<ReturnType<typeof projecaoRecente>> & { itensProva: number }
@@ -73,10 +81,10 @@ export async function painelBenchmark(b: Banco, agora: string): Promise<PainelBe
   const proj = await projecaoRecente(b, hoje)
   const notasCorte = await listarNotasCorte(b)
   const corte = notasCorte[0] ?? null
-  const edital = await progressoEdital(b)
+  const edital = (await progressoEdital(b)).filter((d) => !d.extra)
   const topicos = edital.flatMap((d) => d.topicos)
   const concluidos = topicos.filter((t) => t.pct >= 0.8).length
-  const diasEstudados = diasEstudadosNaJanela(minutosPorDia(b, hoje), hoje)
+  const diasEstudados = diasEstudadosNaJanela(minutosDoEditalPorDia(b, hoje), hoje)
   const pr = prontidao({
     cobertura: topicos.length ? concluidos / topicos.length : 0,
     projetada: proj.completa ? proj.total : null,
@@ -97,7 +105,8 @@ export type PainelDesempenho = {
   /** formatos com baterias ou simulados registrados, o padrão do perfil primeiro */
   formatos: Formato[]
   semanas: { inicio: string; blocos: Record<string, number> }[]
-  disciplinas: { id: string; nome: string; bloco: string; al: number | null; variacaoPP: number | null; n: number }[]
+  /** `extra`: fora do edital; a excluída só vem se tiver questões nos últimos 28 dias */
+  disciplinas: { id: string; nome: string; bloco: string; extra: boolean; al: number | null; variacaoPP: number | null; n: number }[]
 }
 
 /** 6.21: cada formato em separado; sem formato pedido, o padrão do perfil. */
@@ -112,9 +121,9 @@ export async function painelDesempenho(b: Banco, agora: string, formatoPedido?: 
     .prepare(
       `select s.dia_estudo as dia, d.block_id as chave, ${pontosSql('s')} as liquida, s.correct + s.wrong + s.blank as n
        from study_sessions s join disciplines d on d.id = s.discipline_id
-       where s.correct is not null and s.formato = ? and s.dia_estudo between ? and ?`
+       where s.correct is not null and s.formato = ? and s.dia_estudo between ? and ? and d.block_id <> ?`
     )
-    .all(formato, ini, hoje) as { dia: string; chave: string; liquida: number; n: number }[]
+    .all(formato, ini, hoje, BLOCO_EXTRAS) as { dia: string; chave: string; liquida: number; n: number }[]
   const serie = serieSemanal(sessoes, hoje, semanas).map((s) => ({ inicio: s.inicio, blocos: s.valores }))
 
   const agregado = (de: string, ate: string) =>
@@ -131,14 +140,17 @@ export async function painelDesempenho(b: Banco, agora: string, formatoPedido?: 
   const atual = agregado(somarDias(hoje, -27), hoje)
   const anterior = agregado(somarDias(hoje, -55), somarDias(hoje, -28))
   const al = (m: Map<string, { liquida: number; n: number }>, id: string) => (m.get(id)?.n ? m.get(id)!.liquida / m.get(id)!.n : null)
-  const ds = b.raw.prepare('select id, nome, block_id as bloco from disciplines order by ordem').all() as { id: string; nome: string; bloco: string }[]
+  const ds = b.raw.prepare('select id, nome, block_id as bloco, excluida from disciplines order by ordem').all() as { id: string; nome: string; bloco: string; excluida: number }[]
   return {
     hoje,
     formato,
     regua: formato === 'me' ? cfg.reguaMe : cfg.regua,
     formatos,
     semanas: serie,
-    disciplinas: ds.map((d) => ({ ...d, al: al(atual, d.id), variacaoPP: variacaoPP(al(atual, d.id), al(anterior, d.id)), n: atual.get(d.id)?.n ?? 0 }))
+    disciplinas: ds
+      .map(({ excluida, ...d }) => ({ excluida, linha: { ...d, extra: d.bloco === BLOCO_EXTRAS, al: al(atual, d.id), variacaoPP: variacaoPP(al(atual, d.id), al(anterior, d.id)), n: atual.get(d.id)?.n ?? 0 } }))
+      .filter((x) => !x.excluida || x.linha.n > 0)
+      .map((x) => x.linha)
   }
 }
 

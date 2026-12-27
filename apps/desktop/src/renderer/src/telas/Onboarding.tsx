@@ -75,7 +75,9 @@ function CampoPasta({ rotulo, ajuda, valor, onChange }: { rotulo: string; ajuda:
 }
 
 export function Onboarding() {
-  const { disciplinas, avisar, recarregar, trocarPerfil } = useEstado()
+  const { disciplinas: todas, avisar, recarregar, trocarPerfil } = useEstado()
+  // o começo é sobre a prova do concurso: matéria extra não entra
+  const disciplinas = todas.filter((d) => !d.extra)
   const { ativo, atual } = usePerfis()
   // 6.21: num perfil de múltipla escolha, o passo da régua ajusta a régua dela (acerto)
   const me = atual.formato === 'me'

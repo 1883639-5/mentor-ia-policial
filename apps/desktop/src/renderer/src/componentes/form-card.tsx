@@ -4,6 +4,7 @@ import type { Card } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { Botao, Segmentado, campoBase, cx } from './ui'
+import { comAOpcaoDoRegistro } from './extras/contas'
 
 export function FormCard({ card, onSalvo }: { card?: Card; onSalvo(): void }) {
   const { disciplinas, avisar } = useEstado()
@@ -15,6 +16,8 @@ export function FormCard({ card, onSalvo }: { card?: Card; onSalvo(): void }) {
   const [pegadinha, setPegadinha] = useState(card?.pegadinha ?? '')
   const [fundamento, setFundamento] = useState(card?.fundamento ?? '')
   const ce = tipo === 'cebraspe'
+  // card de matéria que saiu das listas: ela continua sendo a opção dele
+  const materias = comAOpcaoDoRegistro(disciplinas, card?.disciplinaId, card?.disciplina)
 
   const salvar = () => {
     const comum = { disciplinaId, frente, verso: ce ? null : verso, gabarito: ce ? gabarito : null, pegadinha: ce ? pegadinha : null, fundamento: ce ? fundamento : null }
@@ -56,7 +59,7 @@ export function FormCard({ card, onSalvo }: { card?: Card; onSalvo(): void }) {
       <label className="flex flex-col gap-1 text-[13px] text-mu">
         Disciplina
         <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={campoBase}>
-          {disciplinas.map((d) => (
+          {materias.map((d) => (
             <option key={d.id} value={d.id}>
               {d.nome}
             </option>

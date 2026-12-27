@@ -28,6 +28,7 @@ definirPartes(
     navegacao: ['comeco'],
     janelas: ['comeco'],
     planejamento: ['comeco'],
+    extras: ['planejamento'],
     cronograma: ['comeco'],
     registrar: ['comeco'],
     cards: ['cronograma'],
@@ -344,6 +345,68 @@ try {
         await janela.getByRole('button', { name: 'Fechar' }).tap()
         await janela.waitFor({ state: 'detached', timeout: 5_000 })
       }
+    })
+  }
+
+  // ---------- matérias extras (6.33): a janela, o quadro, o Edital e a exclusão, em cada aparelho ----------
+  parte('extras')
+  for (const { nome, page, formato } of paginas) {
+    await parada(`${nome}: a janela Adicionar matérias, o quadro, o Edital e a exclusão cabem, com alvos de 44 px`, async () => {
+      await irPara(page, 'Cronograma')
+      await page.getByRole('button', { name: 'Novo planejamento' }).tap()
+      const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+      await janela.getByRole('radio', { name: /^Por dia/ }).tap()
+      await janela.getByRole('button', { name: 'Continuar' }).tap()
+      const quadro = janela.getByRole('region', { name: 'Matérias extras' })
+      await quadro.getByRole('button', { name: 'Adicionar matérias' }).tap()
+      const adicionar = page.getByRole('dialog', { name: 'Adicionar matérias' })
+      await adicionar.waitFor()
+      if (formato === 'celular') await telaCheia(page, adicionar, `${nome} adicionar matérias`)
+      else await medir(page, `adicionar-materias-${nome}`)
+      await adicionar.getByRole('textbox', { name: 'Buscar ou digitar o nome' }).fill('Criminologia')
+      await adicionar.getByRole('checkbox', { name: /^Criminologia/ }).tap()
+      await adicionar.getByRole('button', { name: 'Adicionar', exact: true }).tap()
+      await adicionar.waitFor({ state: 'detached', timeout: 30_000 })
+      // o quadro vem da leitura do planejamento, que chega depois de a janela fechar: espera a extra
+      await quadro.getByRole('checkbox', { name: /^Criminologia/ }).waitFor({ timeout: 20_000 })
+      afirmar((await quadro.getByRole('checkbox').count()) === 1, `${nome}: o quadro devia mostrar 1 extra`)
+      await medir(page, `extras-quadro-${nome}`)
+      // a barra da fatia: em cada valor, o texto é o que a regra manda, e nenhum pedaço corta o texto
+      const barra = quadro.locator('div[aria-hidden]').filter({ hasText: 'Edital' })
+      for (const alvo of [5, 10, 15, 20, 25, 30, 50]) {
+        const de = Number.parseInt(await quadro.locator('output').innerText(), 10)
+        const passo = quadro.getByRole('button', { name: alvo > de ? 'Aumentar o tempo das extras' : 'Diminuir o tempo das extras' })
+        for (let i = 0; i < Math.abs(alvo - de) / 5; i++) await passo.tap()
+        await quadro.locator('output', { hasText: new RegExp(`^${alvo}%$`) }).waitFor({ timeout: 10_000 })
+        // no celular a fatia some do texto abaixo de 10%, e a palavra "Extras" some abaixo de 30%
+        const esperado = formato === 'celular' && alvo < 10 ? '' : alvo < 15 || (formato === 'celular' && alvo < 30) ? `${alvo}%` : `Extras ${alvo}%`
+        const pedaco = await barra.evaluate((el) => el.lastElementChild.innerText.trim())
+        afirmar(pedaco === esperado, `${nome}: a barra com ${alvo}% mostra "${pedaco}", e deveria mostrar "${esperado}"`)
+        const cortes = await barra.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return [...el.children].filter((c) => {
+            if (!c.getClientRects().length) return false // escondido pela regra do celular
+            const b = c.getBoundingClientRect()
+            return c.scrollWidth > c.clientWidth + 0.5 || b.right > r.right + 0.5 || b.left < r.left - 0.5
+          }).map((c) => c.textContent.trim())
+        })
+        afirmar(cortes.length === 0, `${nome}: a barra com ${alvo}% corta o texto de ${cortes.join(' e ')}`)
+        await barra.screenshot({ path: join(capturas, `barra-fatia-${nome.replaceAll(' ', '-')}-${alvo}.png`) })
+      }
+      await janela.getByRole('button', { name: 'Fechar' }).tap()
+      await janela.waitFor({ state: 'detached', timeout: 5_000 })
+
+      await irPara(page, 'Edital')
+      await page.getByRole('button', { name: /^Criminologia/ }).tap()
+      await medir(page, `edital-extra-${nome}`)
+      await page.getByRole('button', { name: 'Excluir matéria', exact: true }).tap()
+      const dialogo = page.getByRole('dialog', { name: 'Excluir Criminologia?' })
+      await dialogo.waitFor()
+      await medir(page, `excluir-extra-${nome}`)
+      await dialogo.getByRole('button', { name: 'Excluir matéria', exact: true }).tap()
+      await dialogo.waitFor({ state: 'detached', timeout: 20_000 })
+      const { disciplinas } = await pf(page, 'editalLer')
+      afirmar(!disciplinas.some((d) => d.nome === 'Criminologia'), `${nome}: a extra excluída continuou no banco`)
     })
   }
 

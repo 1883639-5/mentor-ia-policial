@@ -82,12 +82,34 @@ export async function tempoLivreDoMentor(b: Banco, data: string): Promise<number
   return Math.max(0, Math.round((MENTORES[(await lerConfig(b)).nivelMentor].extraMin * datasEntre(t.inicio, t.fim).length) / 7) - usado)
 }
 
-/** w(d) = itens estimados / itens da prova; ℓ = nível efetivo (ou declarado; 3 se nenhum). */
-export async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: string; w: number; nivel: number }[]> {
+/**
+ * w(d) = itens estimados / itens da prova; ℓ = nível efetivo (ou declarado; 3 se nenhum). A extra não tem itens na prova:
+ * usa o menor peso do edital, para nunca passar na frente dele com o mesmo nível.
+ */
+export async function disciplinasComPeso(b: Banco): Promise<{ id: string; nome: string; w: number; nivel: number; extra: boolean }[]> {
   const cfg = await lerConfig(b)
-  return (await listarDisciplinas(b)).map((d) => ({ id: d.id, nome: d.nome, w: d.itensEstimados / cfg.itensProva, nivel: d.nivelEfetivo ?? d.nivelDeclarado ?? 3 }))
+  const ds = await listarDisciplinas(b)
+  const menor = Math.min(...ds.filter((d) => !d.extra).map((d) => d.itensEstimados))
+  return ds.map((d) => ({ id: d.id, nome: d.nome, w: (d.extra ? menor : d.itensEstimados) / cfg.itensProva, nivel: d.nivelEfetivo ?? d.nivelDeclarado ?? 3, extra: d.extra }))
 }
 
+/** A extra sem assuntos continua a alternância do último bloco feito, no Ciclo ou no Cronograma; sem nenhum, começa pelo estudo. */
+export function proximoSemAssunto(b: Banco, disciplinaId: string): 'estudo' | 'questoes' {
+  const ultimo = b.raw
+    .prepare("select activity_type as tipo from meta_items where discipline_id = ? and kind = 'activity' and status = 'concluido' order by completed_at desc, volta desc, scheduled_date desc, day_order desc limit 1")
+    .get(disciplinaId) as { tipo: string } | undefined
+  return ultimo && ultimo.tipo !== 'questoes' ? 'questoes' : 'estudo'
+}
+
+/** As matérias para o cronograma, com o ponto de partida da alternância das extras. A prévia e a criação usam a mesma. */
+export const comAlternancia = <T extends { id: string; extra: boolean }>(b: Banco, ds: T[]): (T & { blocosAntes?: number })[] =>
+  ds.map((d) => (d.extra ? { ...d, blocosAntes: proximoSemAssunto(b, d.id) === 'questoes' ? 1 : 0 } : d))
+
+/** 6.2: o peso que pode subir o nível do reforço. O da extra é emprestado do edital e não conta como peso alto. */
+export function pesoNoReforco(ds: { id: string; w: number; extra: boolean }[], id: string): number {
+  const d = ds.find((x) => x.id === id)
+  return d && !d.extra ? d.w : 0
+}
 
 export async function criarAlerta(b: Banco, tipo: (typeof alerts.$inferInsert)['tipo'], refId: string | null, texto: string, agora: string): Promise<string> {
   const id = uuidv7(Date.parse(agora))
@@ -256,17 +278,18 @@ export function fecharReforcos(b: Banco, ids: string[], agora: string): void {
   }
 }
 
-/** 6.2: avaliado depois de gravar uma bateria. */
+/** 6.2: avaliado depois de gravar uma bateria. Matéria excluída (editada no Histórico) não ganha reforço. */
 export async function reforcoDaBateria(b: Banco, sessionId: string, agora: string): Promise<ReforcoCriado | null> {
   const s = b.raw.prepare('select discipline_id as d, topic_id as t, correct as c, wrong as e, blank as bl, formato as f from study_sessions where id = ?').get(sessionId) as
     | { d: string; t: string | null; c: number | null; e: number; bl: number; f: Formato }
     | undefined
   if (!s || s.c === null) return null
+  const ds = await disciplinasComPeso(b)
+  if (!ds.some((d) => d.id === s.d)) return null
   const p = await parametrosDe(b)
   // 6.21: desempenho e régua do formato da bateria
   const r = calcularBateria({ certas: s.c, erradas: s.e, brancos: s.bl }, undefined, s.f)
-  const w = (await disciplinasComPeso(b)).find((d) => d.id === s.d)?.w ?? 0
-  const a = avaliarReforco({ N: r.N, AL: r.AL, w, formato: s.f }, p)
+  const a = avaliarReforco({ N: r.N, AL: r.AL, w: pesoNoReforco(ds, s.d), formato: s.f }, p)
   if (!a) return null
   return b.transacao(() => aplicarReforco(b, { disciplinaId: s.d, topicoId: s.t, nivel: a.nivel, inicioPrazo: agora, sessionId, agendar: diaDeEstudo(agora) }, agora))
 }
@@ -275,9 +298,9 @@ export async function reforcoDaBateria(b: Banco, sessionId: string, agora: strin
 export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, agora: string): Promise<ReforcoCriado[]> {
   const linhas = b.raw.prepare('select id, discipline_id as d, correct as c, wrong as e, blank as bl, formato as f from study_sessions where simulado_id = ?').all(simuladoId) as { id: string; d: string; c: number; e: number; bl: number; f: Formato }[]
   const p = await parametrosDe(b)
-  const pesos = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d.w]))
+  const ds = await disciplinasComPeso(b)
   const avaliados = reforcosDoSimulado(
-    linhas.map((l) => ({ disciplinaId: l.d, N: l.c + l.e + l.bl, AL: desempenho({ certas: l.c, erradas: l.e, brancos: l.bl }, l.f) ?? 0, w: pesos.get(l.d) ?? 0, formato: l.f })),
+    linhas.map((l) => ({ disciplinaId: l.d, N: l.c + l.e + l.bl, AL: desempenho({ certas: l.c, erradas: l.e, brancos: l.bl }, l.f) ?? 0, w: pesoNoReforco(ds, l.d), formato: l.f })),
     p
   )
   const inicio = inicioDaProximaSemanaUTC(agora)
@@ -357,7 +380,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
   const plano = await planejamentoAtivo(b)
   const ativas = plano ? new Set(plano.disciplinas) : null
   // 6.16: só as matérias ativas entram; no Ciclo (6.17) o cronograma só aloca reforços
-  const disciplinas = plano?.modo === 'ciclo' ? [] : (await disciplinasComPeso(b)).filter((d) => !ativas || ativas.has(d.id))
+  const disciplinas = plano?.modo === 'ciclo' ? [] : comAlternancia(b, (await disciplinasComPeso(b)).filter((d) => !ativas || ativas.has(d.id)))
   const disponibilidade = await lerDisponibilidade(b)
   const inicio = atual?.inicio ?? hoje
   const fim = atual?.fim ?? somarDias(hoje, cfg.diasCronograma - 1)
@@ -421,6 +444,7 @@ export async function gerarMetaSemanal(b: Banco, agora: string, forcar = false):
         ...(plano?.blocoMin ? { blocoMin: plano.blocoMin } : {}),
         ...(plano && Object.keys(plano.blocos).length ? { pesosBlocos: plano.blocos } : {}),
         maxMateriasDia: plano?.maxMateriasDia ?? null,
+        ...(plano ? { fatiaExtras: plano.fatiaExtras } : {}),
         fixos
       },
       p

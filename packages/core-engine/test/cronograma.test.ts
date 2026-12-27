@@ -256,6 +256,75 @@ describe('6.16 blocos de cada matéria no período (gerarCronograma)', () => {
   })
 })
 
+describe('matérias extras no cronograma', () => {
+  const disciplinas = [
+    { id: 'informatica', w: 0.3, nivel: 2 },
+    { id: 'contabilidade', w: 0.2, nivel: 1 },
+    { id: 'portugues', w: 0.15, nivel: 3 },
+    { id: 'direito', w: 0.35, nivel: 3 },
+    { id: 'ap', w: 0.15, nivel: 1, extra: true },
+    { id: 'dt', w: 0.15, nivel: 3, extra: true }
+  ]
+  // 14 dias com 3 blocos de 1h = 42 blocos, em dois trechos
+  const e = cron({ fim: '2027-01-02', disponibilidade: Array(7).fill(195) as number[], blocoMin: 60, disciplinas })
+  const contar = (itens: ItemMeta[]) => {
+    const r: Record<string, number> = {}
+    for (const i of itens) if (i.kind === 'activity') r[i.disciplinaId] = (r[i.disciplinaId] ?? 0) + 1
+    return r
+  }
+
+  it('14 dias: os trechos somam os blocos que o Resumo mostra, com a fatia pedida', () => {
+    for (const [fatiaExtras, dasExtras] of [[20, 8], [40, 17]] as const) {
+      const r = blocosDoPeriodo({ ...e, fatiaExtras })
+      expect(r.total).toBe(42)
+      expect(r.porDisciplina['ap']! + r.porDisciplina['dt']!).toBe(dasExtras)
+      expect(contar(gerarCronograma({ ...e, fatiaExtras }).itens)).toEqual(r.porDisciplina)
+    }
+  })
+  it('com ajuste da pessoa, vale o ajuste e a fatia é ignorada', () => {
+    const pesosBlocos = { informatica: 10, contabilidade: 10, portugues: 6, direito: 10, ap: 2, dt: 4 }
+    expect(blocosDoPeriodo({ ...e, pesosBlocos, fatiaExtras: 50 }).porDisciplina).toEqual(pesosBlocos)
+    expect(contar(gerarCronograma({ ...e, pesosBlocos, fatiaExtras: 50 }).itens)).toEqual(pesosBlocos)
+  })
+})
+
+describe('matéria sem tópicos em vários trechos de 7 dias', () => {
+  // 4 trechos com um bloco de 1h por dia de estudo; `x` não tem tópicos
+  const tipos = (diasPorSemana: number, fatiaExtras: number, x: { w: number; extra?: boolean; blocosAntes?: number }) => {
+    const e: EntradaCronograma = {
+      ...entrada(),
+      disciplinas: [{ id: 'a', w: 0.4, nivel: 2 }, { id: 'x', nivel: 2, ...x }],
+      disponibilidade: Array.from({ length: 7 }, (_, i) => (i < diasPorSemana ? 90 : 0)),
+      inicio: '2026-12-20',
+      fim: '2027-01-16',
+      inicioUso: '2026-12-20',
+      extraSemanal: 0,
+      extraUsado: [],
+      fatiaExtras
+    }
+    const dela = gerarCronograma(e).itens.filter((i) => i.disciplinaId === 'x').sort((i, j) => i.data!.localeCompare(j.data!))
+    return trechosDoCronograma(e.inicio, e.fim).map((t) => dela.filter((i) => i.data! >= t.inicio && i.data! <= t.fim).map((i) => i.activityType))
+  }
+
+  it('a extra com um bloco por trecho alterna estudo e Questões de um trecho para o outro', () => {
+    expect(tipos(5, 20, { w: 0.1, extra: true })).toEqual([['teoria'], ['questoes'], ['teoria'], ['questoes']])
+  })
+  it('a extra com três blocos por trecho continua a ordem', () => {
+    expect(tipos(6, 50, { w: 0.1, extra: true })).toEqual([
+      ['teoria', 'questoes', 'teoria'],
+      ['questoes', 'teoria', 'questoes'],
+      ['teoria', 'questoes', 'teoria'],
+      ['questoes', 'teoria', 'questoes']
+    ])
+  })
+  it('a extra parte dos blocos que já tinha antes do cronograma', () => {
+    expect(tipos(5, 20, { w: 0.1, extra: true, blocosAntes: 1 })).toEqual([['questoes'], ['teoria'], ['questoes'], ['teoria']])
+  })
+  it('a do edital recomeça pelo estudo em cada trecho, como sempre', () => {
+    expect(tipos(5, 20, { w: 0.1 })).toEqual([['teoria'], ['teoria'], ['teoria'], ['teoria']])
+  })
+})
+
 describe('6.8 dia do reforço que entra depois', () => {
   const d = (data: string, disponivel: number, agendado: number) => ({ data, disponivel, agendado })
   const dias = [d('2026-12-26', 60, 0), d('2026-12-27', 60, 0), d('2026-12-28', 60, 0), d('2026-12-29', 0, 0), d('2026-12-30', 60, 45)]

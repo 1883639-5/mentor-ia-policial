@@ -1,7 +1,7 @@
 // SPEC 6.16 — leitura do planejamento ativo (modo, matérias, conteúdo). Fica separado para o motor e o módulo de planejamento
 // poderem importá-lo sem dependência circular.
 import { eq } from 'drizzle-orm'
-import type { ConteudoPlano, ModoPlano } from '@pf/core-engine'
+import { FATIA_EXTRAS, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { planejamentos } from './schema'
 
@@ -20,6 +20,8 @@ export type Planejamento = {
   /** 6.20: null = blocos de 60 como antes */
   blocoMin: number | null
   maxMateriasDia: number | null
+  /** % do tempo que vai para todas as matérias extras juntas; sem extra no planejamento, não entra em conta nenhuma */
+  fatiaExtras: number
 }
 
 /** O planejamento ativo, ou null quando nunca foi criado um (vale o comportamento anterior: cronograma com todas as matérias). */
@@ -36,6 +38,7 @@ export async function planejamentoAtivo(b: Banco): Promise<Planejamento | null> 
     voltaAtual: r.voltaAtual,
     inicio: r.inicio,
     blocoMin: r.blocoMin ?? null,
-    maxMateriasDia: r.maxMateriasDia ?? null
+    maxMateriasDia: r.maxMateriasDia ?? null,
+    fatiaExtras: r.fatiaExtras ?? FATIA_EXTRAS.padrao
   }
 }

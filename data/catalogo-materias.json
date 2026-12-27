@@ -1,0 +1,110 @@
+{
+  "areas": [
+    {
+      "nome": "Básicas",
+      "materias": [
+        { "nome": "Língua Portuguesa", "disciplina": "portugues" },
+        { "nome": "Redação Oficial" },
+        { "nome": "Redação Discursiva" },
+        { "nome": "Raciocínio Lógico", "disciplina": "rlm" },
+        { "nome": "Matemática" },
+        { "nome": "Matemática Financeira" },
+        { "nome": "Estatística", "disciplina": "estatistica" },
+        { "nome": "Informática", "disciplina": "informatica" },
+        { "nome": "Inglês", "disciplina": "ingles" },
+        { "nome": "Espanhol" },
+        { "nome": "Língua Estrangeira (PRF)", "disciplina": "lingua-estrangeira" },
+        { "nome": "Atualidades" },
+        { "nome": "Ética e Cidadania", "disciplina": "etica" },
+        { "nome": "História do Brasil" },
+        { "nome": "Geografia do Brasil" },
+        { "nome": "Geopolítica", "disciplina": "geopolitica" },
+        { "nome": "Física", "disciplina": "fisica" }
+      ]
+    },
+    {
+      "nome": "Direito",
+      "materias": [
+        { "nome": "Direito Constitucional", "disciplina": "direito-constitucional" },
+        { "nome": "Direito Administrativo", "disciplina": "direito-administrativo" },
+        { "nome": "Direito Penal", "disciplina": "direito-penal" },
+        { "nome": "Direito Processual Penal", "disciplina": "direito-processual-penal" },
+        { "nome": "Direito Civil", "disciplina": "direito-civil" },
+        { "nome": "Direito Processual Civil" },
+        { "nome": "Direito Tributário" },
+        { "nome": "Direito Financeiro" },
+        { "nome": "Direito do Trabalho" },
+        { "nome": "Direito Processual do Trabalho" },
+        { "nome": "Direito Previdenciário" },
+        { "nome": "Direito Eleitoral" },
+        { "nome": "Direito Empresarial" },
+        { "nome": "Direito Ambiental" },
+        { "nome": "Direito do Consumidor" },
+        { "nome": "Direito Internacional" },
+        { "nome": "Direito Penal Militar", "disciplina": "direito-penal-militar" },
+        { "nome": "Direito Processual Penal Militar", "disciplina": "direito-processual-penal-militar" },
+        { "nome": "Direitos Humanos", "disciplina": "direitos-humanos" },
+        { "nome": "Estatuto da Criança e do Adolescente", "disciplina": "eca" }
+      ]
+    },
+    {
+      "nome": "Segurança pública",
+      "materias": [
+        { "nome": "Legislação Especial", "disciplina": "legislacao-especial" },
+        { "nome": "Legislação Penal Extravagante", "disciplina": "legislacao-extravagante" },
+        { "nome": "Legislação de Trânsito", "disciplina": "legislacao-transito" },
+        { "nome": "Ciências Forenses", "disciplina": "ciencias-forenses" },
+        { "nome": "Criminologia" },
+        { "nome": "Medicina Legal" },
+        { "nome": "Execução Penal" },
+        { "nome": "Legislação Estadual e Institucional (PC-PR)", "disciplina": "legislacao-estadual" },
+        { "nome": "Legislação Institucional (PM-PR)", "disciplina": "legislacao-institucional" }
+      ]
+    },
+    {
+      "nome": "Gestão e controle",
+      "materias": [
+        { "nome": "Administração Geral" },
+        { "nome": "Administração Pública" },
+        { "nome": "Administração Financeira e Orçamentária (AFO)" },
+        { "nome": "Gestão de Pessoas" },
+        { "nome": "Gestão de Projetos" },
+        { "nome": "Administração de Materiais" },
+        { "nome": "Arquivologia" },
+        { "nome": "Licitações e Contratos" },
+        { "nome": "Políticas Públicas" },
+        { "nome": "Controle Externo" },
+        { "nome": "Auditoria" },
+        { "nome": "Economia" }
+      ]
+    },
+    {
+      "nome": "Contabilidade",
+      "materias": [
+        { "nome": "Contabilidade Geral", "disciplina": "contabilidade" },
+        { "nome": "Contabilidade Pública" },
+        { "nome": "Contabilidade de Custos" },
+        { "nome": "Análise das Demonstrações Contábeis" }
+      ]
+    },
+    {
+      "nome": "Tecnologia",
+      "materias": [
+        { "nome": "Banco de Dados" },
+        { "nome": "Redes de Computadores" },
+        { "nome": "Segurança da Informação" },
+        { "nome": "Engenharia de Software" },
+        { "nome": "Ciência de Dados" },
+        { "nome": "Governança de TI" }
+      ]
+    },
+    {
+      "nome": "Saúde e educação",
+      "materias": [
+        { "nome": "Saúde Pública e SUS" },
+        { "nome": "Conhecimentos Pedagógicos" },
+        { "nome": "Legislação Educacional" }
+      ]
+    }
+  ]
+}
