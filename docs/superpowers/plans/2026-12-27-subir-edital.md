@@ -2,7 +2,7 @@
 
 > **Para quem executa:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development ou superpowers:executing-plans e siga tarefa a tarefa. Os passos usam `- [ ]`.
 
-**Situação:** aguarda aprovação do usuário. O desenho, a prévia e os 9 ajustes do teste de leitura foram aprovados em 2026-12-27.
+**Situação:** aprovado pelo usuário em 2026-12-27, para execução por uma sessão só (superpowers:executing-plans), com revisor novo no fim. O desenho, a prévia e os 9 ajustes do teste de leitura foram aprovados em 2026-12-27.
 
 **Objetivo:** a pessoa sobe o PDF de um edital, confere o que a IA encontrou e o app cria um concurso só dela, com o planejamento de sempre.
 
@@ -14,7 +14,7 @@
 
 ## Restrições gerais
 
-- Ramo `claude/adoring-napier-465794`. Antes da Tarefa 1, junte `origin/main` nele e rode `pnpm install`, `pnpm test` e `pnpm typecheck`. Commit sempre pelo caminho.
+- Trabalhe no ramo da sessão que executa, tirado de `claude/adoring-napier-465794`. Antes da Tarefa 1, junte `origin/main` nele e rode `pnpm install`, `pnpm test` e `pnpm typecheck`. Commit sempre pelo caminho.
 - Só a versão web. Não mexer em `apps/desktop/src/main`, `src/preload` nem `apps/desktop/novidades.json`. O que é novo em `Recursos` e `ApiPf` é **opcional**.
 - **Os quatro concursos do app não mudam:** nem `data/perfis/`, nem a ordem, nem os cartões da página inicial, nem os textos deles.
 - Sem mudança em `apps/web/firestore.rules`.

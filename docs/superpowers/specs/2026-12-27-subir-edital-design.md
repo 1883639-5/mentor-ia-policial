@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia, e os 9 ajustes dele foram aprovados e já estão nas regras abaixo (resultado na seção 10). O plano está em `docs/superpowers/plans/2026-12-27-subir-edital.md` e aguarda aprovação. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia, e os 9 ajustes dele foram aprovados e já estão nas regras abaixo (resultado na seção 10). O plano está em `docs/superpowers/plans/2026-12-27-subir-edital.md` e foi aprovado em 2026-12-27. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
