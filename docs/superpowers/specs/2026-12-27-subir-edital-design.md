@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia; o resultado e os ajustes que ele propõe estão na seção 10 e aguardam aprovação. Falta o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. O teste de leitura foi feito no mesmo dia, e os 9 ajustes dele foram aprovados e já estão nas regras abaixo (resultado na seção 10). Falta o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
@@ -99,10 +99,11 @@ Tudo pode ser corrigido: nome do concurso, formato, blocos, questões, matérias
 ## 5. Como a leitura funciona
 
 1. O app lê o texto do PDF no aparelho, página por página, com a biblioteca que o projeto já usa no Windows (`unpdf`).
-2. **Primeiro pedido:** instituição, banca, cargos e, para cada cargo, as páginas do quadro de provas e do conteúdo.
+2. **Primeiro pedido:** instituição, banca, cargos e, para cada cargo, as páginas do quadro de provas e do conteúdo, a linha que abre o conteúdo dele e a que abre o que vem depois.
 3. A pessoa escolhe o cargo.
-4. **Segundo pedido:** só essas páginas, com uma de folga antes e depois. Volta o quadro de provas, as matérias e os assuntos.
+4. **Segundo pedido:** só essas páginas, com uma de folga antes e depois. O app corta a primeira e a última página do conteúdo nessas duas linhas, quando as encontra, para não levar assunto de outro cargo. As páginas do quadro vão inteiras. Volta o quadro de provas, as matérias e os assuntos.
 5. O app confere a resposta com o texto do PDF (seção 6).
+6. **Repescagem:** se uma matéria vier sem assunto, ou com 5 ou mais trechos em "Sobrou no edital" ◆, o app pede de novo só essas matérias, uma vez, e fica com a versão que deixar menos sobra.
 
 A IA só copia. Para cada assunto, devolve número, grupo, título e página, com as palavras do edital. Para cada número de questões, devolve a página e o trecho em que ele aparece. Se o edital der pesos diferentes às questões, devolve também esse trecho. O que não achar, devolve vazio. Quem junta "grupo: título" é o app, como nos editais já revisados.
 
@@ -120,14 +121,19 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 
 ## 6. Regras
 
-**Conferência de cada assunto.** O app procura o grupo e o título, separados, no texto da página informada e da seguinte. Ignora maiúsculas, acentos, pontuação, espaços e hífen de fim de linha.
+**Conferência de cada assunto.** O app procura o grupo e o título, separados, no texto da página informada, da anterior e da seguinte. Ignora maiúsculas, acentos, pontuação, espaços e hífen de fim de linha.
 
 - Achou os dois: "confere".
 - Não achou: fica para conferir. A pessoa confirma, corrige ou tira.
+- Achou, mas no PDF o texto continua logo depois, sem ponto nem numeração: o assunto veio cortado e fica para conferir.
+
+**Item que tem subitens.** Pela numeração, "1.2" é o grupo de "1.2.1", e não um assunto a mais. O app tira o item-pai da lista e põe o texto dele como grupo dos filhos. O pai continua como assunto se trouxer lista própria (ponto e vírgula, ou texto depois de dois-pontos).
+
+**Matéria sem assunto** fica para conferir e impede criar: a pessoa acrescenta assuntos ou tira a matéria.
 
 **Conferência dos números.** O trecho precisa estar na página e conter o número. Se não, fica para conferir.
 
-**O que sobrou.** Nas páginas do conteúdo da matéria, do nome dela até o nome da próxima, o texto que não virou assunto aparece em "Sobrou no edital", a partir de 20 letras. ◆ Não contam os nomes de grupo já usados nem as linhas repetidas em várias páginas, como cabeçalho e rodapé. Cada trecho precisa virar assunto ou ser ignorado; "Ignorar todos" vale por matéria.
+**O que sobrou.** Nas páginas do conteúdo da matéria, do nome dela até o nome da próxima, o texto que não virou assunto aparece em "Sobrou no edital", a partir de 20 letras, ou de 4 se tiver numeração própria. ◆ Cada assunto cobre um lugar só, na ordem do edital, para um assunto curto não esconder outro. Não contam os nomes de grupo já usados nem as linhas que estão em mais da metade das páginas do PDF, como cabeçalho e rodapé. Cada trecho precisa virar assunto ou ser ignorado; "Ignorar todos" vale por matéria.
 
 **Questões não informadas**
 
@@ -168,7 +174,7 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 - **EX-189** Prova de 120 com blocos I e II sem total → o plano funciona; nota projetada e total da prontidão não aparecem, com o motivo.
 - **EX-190** Prova sem total, 5 matérias → peso 0,2 cada; simulado, nota de corte e nota projetada indisponíveis, com o motivo.
 - **EX-191** "Agentes públicos" e "conceito" na página 12, com acento e quebra de linha diferentes → "confere", título "Agentes públicos: conceito".
-- **EX-192** Título que não está na página informada nem na seguinte → fica para conferir, e "Criar concurso" não libera.
+- **EX-192** Título que não está na página informada, na anterior nem na seguinte → fica para conferir, e "Criar concurso" não libera.
 - **EX-193** "7.4 Perícia em local de crime" está na página e não veio na resposta → aparece em "Sobrou no edital".
 - **EX-194** A resposta diz 40 questões, mas o trecho não está na página → fica para conferir.
 - **EX-195** Resposta cortada duas vezes → aviso, e nenhum concurso criado.
@@ -176,6 +182,11 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 - **EX-197** Excluir o concurso num aparelho → o outro recebe a exclusão, não o envia de volta e, se ele era o último usado, abre outro; a vaga aceita um novo.
 - **EX-198** Apagar meus dados com um concurso da pessoa → não sobra parte dele na nuvem.
 - **EX-199** No concurso da pessoa, uma matéria extra com nome que já está no edital dela é recusada.
+- **EX-201** "Lei nº 13.060 - Disciplina o uso dos instrumentos de" e, no PDF, segue "menor potencial ofensivo" → fica para conferir, e o resto aparece em "Sobrou no edital".
+- **EX-202** "1.2 Aplicação da lei penal" com "1.2.1 Lei penal no tempo" → um assunto só, "Aplicação da lei penal: Lei penal no tempo".
+- **EX-203** Matéria com 7 questões e nenhum assunto → pedida de novo; se voltar vazia, fica para conferir e não cria.
+- **EX-204** Página que termina o cargo 15 e abre "CARGO 16: AGENTE" → o que vem antes dessa linha não é enviado.
+- **EX-205** A mesma lista de Português em 3 das 100 páginas, para 3 cargos → não é tratada como cabeçalho.
 - **EX-200** Com e sem concurso da pessoa criado, os quatro do app continuam na página inicial, na mesma ordem, com as mesmas matérias, pesos, assuntos e registros.
 
 ## 8. O que muda por dentro
@@ -188,7 +199,7 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 - **Dois aparelhos, a mesma vaga:** ao criar, o app consulta a nuvem e usa a primeira vaga livre nos dois lados. Se ainda assim houver choque, a tela de conflito de hoje mostra o nome dos dois concursos antes de a pessoa escolher.
 - **Textos com número fixo de blocos** ("os três blocos", em Painéis) ganham versão própria para o concurso da pessoa. Nos quatro do app, os textos não mudam.
 - **Extras (6.33):** funcionam no concurso da pessoa, comparando com o edital dele. Da entrega das extras aproveitam-se a lista editável de assuntos, os limites e a comparação de nomes.
-- **IA:** fica na página, onde já está o login, e só é carregada ao abrir esta tela. Modelo `gemini-3.8-flash`, que não exige cartão; o nome fica num só lugar no código, e trocar exige publicar. ◆
+- **IA:** fica na página, onde já está o login, e só é carregada ao abrir esta tela. Modelo `gemini-3.5-flash-lite`, que não exige cartão; o nome fica num só lugar no código, e trocar exige publicar. ◆
 - **Política de segurança da página** (`apps/web/politica.ts`): libera os endereços do Firebase AI Logic, do App Check e do reCAPTCHA, e nada mais.
 - **Privacidade:** a tela passa a dizer que o edital enviado vai para o Google, que pode usá-lo para melhorar produtos e mostrá-lo a revisores; e que o site é protegido por reCAPTCHA.
 - **Testes:** o Firebase não tem emulador para a IA. Testes e fumaça usam respostas gravadas de um edital inventado para teste; nenhum teste gasta cota.
@@ -200,7 +211,7 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 
 ## 9. Limites e riscos que ficam
 
-- **Cota:** o Google não publica o tamanho da cota grátis; ela aparece no AI Studio, por projeto. É dividida entre todas as pessoas. Se acabar, a leitura espera; o resto do app não é afetado e não há cobrança.
+- **Cota:** o Google não publica o tamanho da cota grátis; ela aparece no AI Studio, por projeto e por modelo. O teste mediu 250 mil tokens de entrada por minuto, cerca de dois editais por minuto (seção 10). É dividida entre todas as pessoas. Se acabar, a leitura espera; o resto do app não é afetado e não há cobrança.
 - **Quem pode gastar a cota:** a tela só aparece para quem tem acesso liberado, mas a trava do Google só confere o login. Alguém com conta ainda não liberada poderia, com esforço, gastar a cota. Não alcança dados de ninguém.
 - **Idade:** os termos do Gemini exigem 18 anos e proíbem o uso em app voltado a menores ou que eles provavelmente acessem. A confirmação na tela não basta se menores usarem o app. Em 2026-12-27 o usuário informou que só adultos usam e vão usar o app. Se isso mudar, este caminho precisa ser revisto.
 - **Peso por questão:** o app conta questões, não pontos. Se o edital der pesos diferentes, a nota projetada não os considera. Quando a leitura encontra pesos diferentes, a tela avisa e mostra o trecho.
@@ -238,7 +249,7 @@ Editais oficiais: PF 2025 (131 páginas), PRF 2021 (100), Delegado PC-PR 2026 (1
 
 **Conclusão:** o modelo leve sozinho não passa, porque às vezes lê pela metade. Com os ajustes abaixo, os defeitos encontrados foram evitados, corrigidos ou mostrados para conferir. Os ajustes foram testados em separado, não todos juntos numa leitura só.
 
-### Ajustes propostos pelo teste (aguardam aprovação)
+### Ajustes do teste (aprovados em 2026-12-27)
 
 1. **Modelo:** `gemini-3.5-flash-lite` no lugar do `gemini-3.8-flash`.
 2. **Cabeçalho e rodapé:** só a linha repetida em mais da metade das páginas. A regra da seção 6 ("várias páginas") apaga conteúdo quando o edital repete a mesma lista para vários cargos, como na PF.
@@ -253,7 +264,7 @@ Editais oficiais: PF 2025 (131 páginas), PRF 2021 (100), Delegado PC-PR 2026 (1
 ## 11. Pronto quando
 
 1. Teste de leitura aprovado pelo usuário.
-2. EX-185 a EX-200 passando, e os exemplos anteriores sem mudança.
+2. EX-185 a EX-205 passando, e os exemplos anteriores sem mudança.
 3. Fumaça da web, com respostas gravadas: subir, escolher cargo, conferir, corrigir, criar, planejar, registrar estudo, reabrir, corrigir edital e excluir; também com PDF digitalizado, cota esgotada e resposta cortada.
 4. Telas novas na fumaça do toque, em celular e tablet.
 5. O usuário cria um concurso com um edital de verdade, no site, em computador e celular.
