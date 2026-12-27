@@ -195,11 +195,9 @@ async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesaf
 
 const apagarBlocos = (b: Banco, id: string): void => void b.raw.prepare("delete from meta_items where desafio_id = ? and status = 'pendente'").run(id)
 
-/** Encerra o que foi cumprido ou venceu, oferece o da semana e devolve o estado. */
-export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisao> {
+/** Encerra os aceitos que foram cumpridos ou venceram. */
+export async function encerrarDesafios(b: Banco, agora: string): Promise<void> {
   const hoje = diaDeEstudo(agora)
-  const semana = inicioDaSemana(hoje)
-
   for (const l of b.raw.prepare(`${SELECT} where status = 'aceito'`).all() as Linha[]) {
     const v = visao(b, l, hoje)
     const status = avaliarDesafio(v.desafio, v).cumprido ? 'cumprido' : hoje > l.terminaEm! ? 'falhou' : null
@@ -207,6 +205,13 @@ export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisa
     await b.orm.update(desafios).set({ status, encerradoEm: agora }).where(eq(desafios.id, l.id))
     apagarBlocos(b, l.id)
   }
+}
+
+/** Encerra o que foi cumprido ou venceu, oferece o da semana e devolve o estado. */
+export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisao> {
+  const hoje = diaDeEstudo(agora)
+  const semana = inicioDaSemana(hoje)
+  await encerrarDesafios(b, agora)
 
   const emAndamento = b.raw.prepare(`${SELECT} where status = 'aceito' order by semana desc`).get() as Linha | undefined
   // por intervalo: o que foi oferecido na segunda, antes de a semana começar no domingo, continua valendo

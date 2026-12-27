@@ -10,7 +10,9 @@ import {
   aplicarSeed,
   criarCard,
   disciplinasComPeso,
+  editarCard,
   editarSessao,
+  excluirCard,
   excluirExtra,
   excluirSessao,
   filaArena,
@@ -19,8 +21,10 @@ import {
   lancarSimulado,
   lerAvaliacao,
   lerDesafios,
+  listarCards,
   medidasDoBanco,
   migrar,
+  mudarStatusCard,
   painelBenchmark,
   painelDesempenho,
   pesoNoReforco,
@@ -221,6 +225,44 @@ describe('telas e filas', () => {
     expect(await estado()).toEqual(completo)
   })
 
+  it('cards de extra excluída saem da lista e das contagens', async () => {
+    const id = await acrescentar()
+    const novo = async (disciplinaId: string, frente: string, criadoPor: 'manual' | 'ia' = 'manual') =>
+      (await criarCard(b, { tipo: 'pergunta_resposta', frente, verso: 'Verso', criadoPor, fonteTexto: 'Lei', disciplinaId }, AGORA)).id
+    const trio = async (disciplinaId: string) => {
+      const suspenso = await novo(disciplinaId, 'Suspenso')
+      await mudarStatusCard(b, suspenso, 'suspenso')
+      return { ativo: await novo(disciplinaId, 'Ativo'), rascunho: await novo(disciplinaId, 'Rascunho', 'ia'), suspenso }
+    }
+    const doEdital = await trio(INF)
+    const daExtra = await trio(id)
+    const abas = async () => {
+      const r = await resumoArena(b, AGORA)
+      const lista = async (status: 'ativo' | 'rascunho' | 'suspenso') => (await listarCards(b, { status })).map((c) => c.id)
+      return { ativo: await lista('ativo'), rascunho: await lista('rascunho'), suspenso: await lista('suspenso'), contagens: [r.ativos, r.rascunhos, r.suspensos], todos: (await listarCards(b)).length }
+    }
+    const completo = { ativo: [doEdital.ativo, daExtra.ativo], rascunho: [doEdital.rascunho, daExtra.rascunho], suspenso: [doEdital.suspenso, daExtra.suspenso], contagens: [2, 2, 2], todos: 6 }
+    expect(await abas()).toEqual(completo)
+
+    await excluirExtra(b, id, AGORA)
+    expect(await abas()).toEqual({ ativo: [doEdital.ativo], rascunho: [doEdital.rascunho], suspenso: [doEdital.suspenso], contagens: [1, 1, 1], todos: 3 })
+    expect(await listarCards(b, { disciplinaId: id })).toEqual([])
+    expect(await listarCards(b, { busca: 'Rascunho' })).toHaveLength(1)
+
+    expect(await acrescentar()).toBe(id)
+    expect(await abas()).toEqual(completo)
+  })
+
+  it('card de extra excluída ainda se edita e se apaga pelo id', async () => {
+    const id = await acrescentar()
+    const card = (await criarCard(b, { tipo: 'pergunta_resposta', frente: 'Frente', verso: 'Verso', criadoPor: 'manual', disciplinaId: id }, AGORA)).id
+    await excluirExtra(b, id, AGORA)
+    await editarCard(b, card, { frente: 'Outra frente' })
+    expect(contar("arena_cards where id = ? and frente = 'Outra frente'", card)).toBe(1)
+    await excluirCard(b, card)
+    expect(contar('arena_cards')).toBe(0)
+  })
+
   it('extra excluída não vira desafio nem card da avaliação', async () => {
     const DEPOIS = '2026-12-21T13:00:00.000Z'
     await salvarConfig(b, { diasCronograma: 7 })
@@ -258,6 +300,41 @@ describe('telas e filas', () => {
     expect(contar('meta_items where discipline_id = ?', id)).toBe(0)
     const depois = await lerDesafios(b, AGORA)
     expect(depois).toMatchObject({ atual: { id: atual!.id, status: 'recusado', encerradoEm: AGORA }, cumpridos: [] })
+  })
+
+  /** Um desafio de questões da extra, já aceito, sem depender do sorteio. */
+  const aceito = async (id: string): Promise<string> => {
+    await gerarMetaSemanal(b, AGORA)
+    await bateria(id, 4, 16, mais(-1))
+    const oferta = (await lerDesafios(b, AGORA)).atual!
+    const d = { ...oferta.desafio, tipo: 'questoes', chave: `questoes:${id}`, disciplinaId: id, formato: 'ce', alvo: 45, acerto: 0.6, prazoDias: 5, extraMin: 40 }
+    b.raw.prepare('update desafios set dados_json = ? where id = ?').run(JSON.stringify(d), oferta.id)
+    await aceitarDesafio(b, oferta.id, AGORA)
+    return oferta.id
+  }
+  const statusDe = (desafio: string) => (b.raw.prepare('select status from desafios where id = ?').get(desafio) as { status: string }).status
+
+  it('desafio já aceito de uma extra é retirado quando ela é excluída, com os blocos', async () => {
+    const id = await acrescentar()
+    const desafio = await aceito(id)
+    expect(contar("meta_items where desafio_id = ? and status = 'pendente'", desafio)).toBeGreaterThan(0)
+    await excluirExtra(b, id, AGORA)
+
+    expect(contar("meta_items where (desafio_id = ? or discipline_id = ?) and status = 'pendente'", desafio, id)).toBe(0)
+    expect(await lerDesafios(b, mais(1))).toMatchObject({ atual: { id: desafio, status: 'recusado', encerradoEm: AGORA }, cumpridos: [] })
+    const depois = await lerDesafios(b, mais(24 * 14)) // passado o prazo
+    expect(depois.atual?.id).not.toBe(desafio)
+    expect(depois.cumpridos).toEqual([])
+    expect(statusDe(desafio)).toBe('recusado')
+  })
+
+  it('desafio cumprido antes de excluir a extra continua rendendo o brasão', async () => {
+    const id = await acrescentar()
+    const desafio = await aceito(id)
+    await bateria(id, 44, 4, mais(1)) // cumpriu, mas nenhuma tela leu os desafios ainda
+    await excluirExtra(b, id, mais(2))
+    expect(statusDe(desafio)).toBe('cumprido')
+    expect((await lerDesafios(b, mais(3))).cumpridos).toMatchObject([{ id: desafio, feito: 48 }])
   })
 
   it('excluir uma extra não mexe no desafio de outra matéria', async () => {

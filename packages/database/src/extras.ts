@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { chaveDoNome, diaDeEstudo, LIMITES_EXTRAS } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { uuidv7 } from './ids'
+import { encerrarDesafios } from './mentoria'
 import { avaliarModoAtraso } from './motor'
 import { avancarSeFechada } from './planejamento'
 import { planejamentoAtivo } from './plano'
@@ -243,12 +244,14 @@ async function tirarDoPlano(b: Banco, id: string): Promise<void> {
 
 /** Devolve quantos blocos pendentes saíram. */
 export async function excluirExtra(b: Banco, id: string, agora: string): Promise<{ blocos: number }> {
+  // antes de retirar o desafio dela: o que já foi cumprido, e nenhuma tela leu ainda, rende o brasão
+  await encerrarDesafios(b, agora)
   const blocos = await b.transacao(async () => {
     const e = await lerExclusaoExtra(b, id)
     if (e.unica) throw new Error('É a única matéria do planejamento em uso. Crie outro planejamento antes de excluir.')
     await tirarDoPlano(b, id)
-    // o desafio dela que ainda não foi aceito é retirado, como um recusado
-    b.raw.prepare("update desafios set status = 'recusado', encerrado_em = ? where status = 'oferta' and json_extract(dados_json, '$.disciplinaId') = ?").run(agora, id)
+    // o desafio dela, oferecido ou aceito, é retirado como um recusado: sem punição
+    b.raw.prepare("update desafios set status = 'recusado', encerrado_em = ? where status in ('oferta', 'aceito') and json_extract(dados_json, '$.disciplinaId') = ?").run(agora, id)
     if (e.apaga) apagar(b, id)
     else esconder(b, id, agora)
     return e.blocos

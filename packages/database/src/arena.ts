@@ -130,14 +130,14 @@ export async function excluirCard(b: Banco, id: string): Promise<void> {
   await b.orm.delete(arenaCards).where(eq(arenaCards.id, id))
 }
 
+/** Sem os de uma extra excluída, que ficam guardados até ela voltar. */
 export async function listarCards(b: Banco, f: { status?: StatusCard; disciplinaId?: string; busca?: string } = {}): Promise<Card[]> {
-  const cond: string[] = []
+  const cond = ['d.excluida = 0']
   const args: string[] = []
   if (f.status) cond.push('c.status = ?'), args.push(f.status)
   if (f.disciplinaId) cond.push('c.discipline_id = ?'), args.push(f.disciplinaId)
   if (f.busca?.trim()) cond.push('(c.frente like ? or c.verso like ?)'), args.push(`%${f.busca.trim()}%`, `%${f.busca.trim()}%`)
-  const where = cond.length ? `where ${cond.join(' and ')}` : ''
-  return (b.raw.prepare(`${SELECT_CARD} ${where} order by d.ordem, c.created_at`).all(...args) as Record<string, unknown>[]).map(paraCard)
+  return (b.raw.prepare(`${SELECT_CARD} where ${cond.join(' and ')} order by d.ordem, c.created_at`).all(...args) as Record<string, unknown>[]).map(paraCard)
 }
 
 // ---------- fila e resposta ----------
@@ -192,7 +192,7 @@ export async function resumoArena(b: Banco, agora: string): Promise<ResumoArena>
     ok: number
     ms: number
   }
-  const status = Object.fromEntries((b.raw.prepare('select status, count(*) as n from arena_cards group by status').all() as { status: string; n: number }[]).map((x) => [x.status, x.n]))
+  const status = Object.fromEntries((b.raw.prepare('select c.status, count(*) as n from arena_cards c join disciplines d on d.id = c.discipline_id where d.excluida = 0 group by c.status').all() as { status: string; n: number }[]).map((x) => [x.status, x.n]))
   const discs = b.raw.prepare('select id, nome from disciplines order by ordem').all() as { id: string; nome: string }[]
   return {
     devidos: fila.size,
