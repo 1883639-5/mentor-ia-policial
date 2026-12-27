@@ -4,7 +4,7 @@ import { pontos, type Formato } from './formato'
 export type LinhaPlacar = { disciplinaId: string; bloco: string; certas: number; erradas: number; brancos: number }
 /** L = pontos e AL = desempenho do formato: líquido no Certo ou Errado, acerto na múltipla escolha (6.21). */
 export type Agregado = { certas: number; erradas: number; brancos: number; N: number; L: number; AL: number | null }
-export type ResultadoBloco = Agregado & { id: string; itens: number; excedeu: boolean }
+export type ResultadoBloco = Agregado & { id: string; /** null: o edital não diz quantas questões tem o bloco */ itens: number | null; excedeu: boolean }
 export type ResultadoSimulado = {
   porDisciplina: (LinhaPlacar & Agregado)[]
   porBloco: ResultadoBloco[]
@@ -12,7 +12,7 @@ export type ResultadoSimulado = {
   erros: string[]
 }
 
-export function calcularSimulado(linhas: LinhaPlacar[], blocos: { id: string; itens: number }[], itensProva: number, formato: Formato = 'ce'): ResultadoSimulado {
+export function calcularSimulado(linhas: LinhaPlacar[], blocos: { id: string; itens: number | null }[], itensProva: number, formato: Formato = 'ce'): ResultadoSimulado {
   const agregar = (ls: { certas: number; erradas: number; brancos: number }[]): Agregado => {
     const certas = ls.reduce((a, l) => a + l.certas, 0)
     const erradas = ls.reduce((a, l) => a + l.erradas, 0)
@@ -36,7 +36,7 @@ export function calcularSimulado(linhas: LinhaPlacar[], blocos: { id: string; it
 
   const porBloco = blocos.map((b) => {
     const ag = agregar(validas.filter((l) => l.bloco === b.id))
-    const excedeu = ag.N > b.itens
+    const excedeu = b.itens !== null && ag.N > b.itens
     if (excedeu) erros.push(`Bloco ${b.id} tem ${ag.N} itens lançados; o máximo é ${b.itens}.`)
     return { id: b.id, itens: b.itens, excedeu, ...ag }
   })

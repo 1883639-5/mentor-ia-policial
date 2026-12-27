@@ -12,11 +12,15 @@ export type Edital = {
   blocos: { id: string; itens: number; minimoLiquido: number | null }[]
   disciplinas: { id: string; nome: string; bloco: string; itensEstimados: number; pasta?: string }[]
   topicos: { id: string; disciplina: string; numero?: string; titulo: string; leiSeca?: boolean; incidencia?: 'alta' | 'media' | 'baixa'; incidenciaFonte?: string }[]
+  /** o que o edital da pessoa informa; sem isto, a prova é completa, como nos concursos do app */
+  prova?: { total: boolean; porBloco: boolean }
 }
 
 export const CONFIG_PADRAO = {
   editalVersao: '',
   itensProva: 120,
+  /** Subir edital: sem o total, ou sem o de cada bloco, não há nota projetada. Regravado a cada carga do edital */
+  prova: { total: true, porBloco: true },
   pastaMateriais: '',
   pastaBackup: '',
   regua: 0.6,
@@ -120,7 +124,8 @@ export async function semear(b: Banco, edital: Edital): Promise<void> {
     .insert(settings)
     .values([
       { key: 'editalVersao', valueJson: JSON.stringify(edital.versao) },
-      { key: 'itensProva', valueJson: JSON.stringify(edital.itensProva) }
+      { key: 'itensProva', valueJson: JSON.stringify(edital.itensProva) },
+      { key: 'prova', valueJson: JSON.stringify(edital.prova ?? CONFIG_PADRAO.prova) }
     ])
     .onConflictDoUpdate({ target: settings.key, set: { valueJson: sql`excluded.value_json` } })
 }
