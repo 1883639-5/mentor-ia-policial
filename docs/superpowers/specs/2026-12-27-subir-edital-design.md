@@ -16,12 +16,13 @@ Hoje o app só serve a quem presta um dos quatro concursos embutidos. A pessoa v
 
 **Fora desta entrega:** levar matérias do edital novo para outro concurso como extras (é a próxima); juntar uma retificação ao concurso já criado; ler datas, etapas e pesos por questão; dossiê para concurso da pessoa; compartilhar o concurso com outras pessoas; app do Windows.
 
-**Seria fracasso:** um assunto que não está no edital entrar sem aviso; um assunto do edital sumir sem aviso; o app mostrar como dado do edital um número que ele calculou; o projeto passar a exigir cartão.
+**Seria fracasso:** algo mudar nos quatro concursos do app; um assunto que não está no edital entrar sem aviso; um assunto do edital sumir sem aviso; o app mostrar como dado do edital um número que ele calculou; o projeto passar a exigir cartão.
 
 ## 2. O que foi decidido
 
 - **Do usuário, em 2026-12-27:** a IA é o **Gemini dentro do app**, pelo Firebase. Isso muda a ordem combinada em 2026-12-26, que tinha antes uma entrega com a IA fora do app.
 - **Do usuário, em 2026-12-27:** só adultos usam o app, o que os termos do Gemini exigem.
+- **Do usuário, em 2026-12-27:** os quatro concursos policiais continuam sendo os principais, sem mudança. A página inicial com a escolha deles permanece; só ganha a opção "Outro concurso", e é nela que se sobe um edital.
 - **Do projeto, já valia:** plano grátis do Firebase, sem cartão; nada de tópico inventado; nenhuma chave no repositório, que é público.
 - **Lidas pelo usuário antes da escolha, sem objeção:** até 5 concursos da pessoa por conta; "não informado" para o que o edital não diz; divisão por igual para montar o plano; testar a leitura nos quatro editais antes das telas. Aprovadas com este documento.
 
@@ -52,7 +53,18 @@ A recomendação era o primeiro. O usuário preferiu o segundo, que dá menos tr
 
 Prévia nos temas claro e escuro, nas duas cores, em computador e celular, antes do código (SPEC 12.2).
 
-**Entradas:** um cartão "Outro concurso" na escolha do primeiro uso, e "Criar com um edital" no seletor de concurso do topo.
+**Página inicial (escolha do concurso).** Fica como está: os mesmos quatro cartões, na mesma ordem, com os brasões e um deles já marcado. Abaixo deles entra uma opção mais discreta: ◆
+
+```
+Qual concurso você vai prestar?
+[ PF ]  [ PRF ]  [ PC-PR ]  [ PM-PR ]
+
+Outro concurso: suba o edital e o app monta o plano    >
+```
+
+Só quem escolhe "Outro concurso" vê os passos abaixo. Voltar leva à mesma página, com os quatro cartões.
+
+**Seletor de concurso do topo.** Os quatro vêm primeiro, como hoje. Os criados pela pessoa ficam depois, sob "Seus concursos", e "Outro concurso" é a última linha.
 
 **1. Escolher o PDF.** Diz o que vai acontecer, que o arquivo vai para o Google e que deve ser só o edital. Na primeira vez, pede para confirmar 18 anos ou mais.
 
@@ -164,6 +176,7 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 - **EX-197** Excluir o concurso num aparelho → o outro recebe a exclusão, não o envia de volta e, se ele era o último usado, abre outro; a vaga aceita um novo.
 - **EX-198** Apagar meus dados com um concurso da pessoa → não sobra parte dele na nuvem.
 - **EX-199** No concurso da pessoa, uma matéria extra com nome que já está no edital dela é recusada.
+- **EX-200** Com e sem concurso da pessoa criado, os quatro do app continuam na página inicial, na mesma ordem, com as mesmas matérias, pesos, assuntos e registros.
 
 ## 8. O que muda por dentro
 
@@ -173,7 +186,7 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 - **Vagas fixas:** `meu-1` a `meu-5` entram na lista de concursos. Assim a nuvem e o "Apagar meus dados" os alcançam pelo nome, e as regras do Firestore já aceitam esses nomes.
 - **Lista fixa de concursos:** seletor, tela de dados estragados, tela de conflito da nuvem, página Concurso, emblema e catálogo das extras passam a aceitar os da pessoa. A administração de dossiês continua só com os do app. Vaga vazia não aparece em lugar nenhum.
 - **Dois aparelhos, a mesma vaga:** ao criar, o app consulta a nuvem e usa a primeira vaga livre nos dois lados. Se ainda assim houver choque, a tela de conflito de hoje mostra o nome dos dois concursos antes de a pessoa escolher.
-- **Textos com número fixo de blocos** ("os três blocos", em Painéis) passam a servir para qualquer quantidade.
+- **Textos com número fixo de blocos** ("os três blocos", em Painéis) ganham versão própria para o concurso da pessoa. Nos quatro do app, os textos não mudam.
 - **Extras (6.33):** funcionam no concurso da pessoa, comparando com o edital dele. Da entrega das extras aproveitam-se a lista editável de assuntos, os limites e a comparação de nomes.
 - **IA:** fica na página, onde já está o login, e só é carregada ao abrir esta tela. Modelo `gemini-3.8-flash`, que não exige cartão; o nome fica num só lugar no código, e trocar exige publicar. ◆
 - **Política de segurança da página** (`apps/web/politica.ts`): libera os endereços do Firebase AI Logic, do App Check e do reCAPTCHA, e nada mais.
@@ -207,7 +220,7 @@ Se não passar, o usuário decide com os números na mão antes de qualquer tela
 ## 11. Pronto quando
 
 1. Teste de leitura aprovado pelo usuário.
-2. EX-185 a EX-199 passando, e os exemplos anteriores sem mudança.
+2. EX-185 a EX-200 passando, e os exemplos anteriores sem mudança.
 3. Fumaça da web, com respostas gravadas: subir, escolher cargo, conferir, corrigir, criar, planejar, registrar estudo, reabrir, corrigir edital e excluir; também com PDF digitalizado, cota esgotada e resposta cortada.
 4. Telas novas na fumaça do toque, em celular e tablet.
 5. O usuário cria um concurso com um edital de verdade, no site, em computador e celular.
