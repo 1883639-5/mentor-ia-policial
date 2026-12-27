@@ -388,6 +388,19 @@ describe('SPEC 6.17/6.18 — fluxo de sessões de uma disciplina no ciclo', () =
   it('quantidade zero devolve lista vazia', () => {
     expect(fluxoDeSessoes(ts, 1, 'mentor', 0)).toEqual([])
   })
+
+  it('extra sem assuntos: alterna estudo e questões, a partir do tipo pedido', () => {
+    const tipos = (nivel: number, comecaPor?: 'estudo' | 'questoes') => fluxoDeSessoes([], nivel, 'mentor', 3, comecaPor).map((x) => [x.topicoId, x.activityType])
+    expect(tipos(1, 'estudo')).toEqual([[null, 'teoria'], [null, 'questoes'], [null, 'teoria']])
+    expect(tipos(3, 'questoes')).toEqual([[null, 'questoes'], [null, 'mapeamento'], [null, 'questoes']])
+    // sem o pedido, a do edital continua só com questões
+    expect(tipos(1)).toEqual([[null, 'questoes'], [null, 'questoes'], [null, 'questoes']])
+  })
+
+  it('com assuntos ou no Livre, o pedido de alternar não muda nada', () => {
+    expect(fluxoDeSessoes(ts, 1, 'mentor', 8, 'estudo')).toEqual(fluxoDeSessoes(ts, 1, 'mentor', 8))
+    expect(fluxoDeSessoes([], 1, 'livre', 2, 'estudo')).toEqual(fluxoDeSessoes([], 1, 'livre', 2))
+  })
 })
 
 describe('SPEC 6.17 — a semana em modo Ciclo não gera blocos nem aprofundamento', () => {

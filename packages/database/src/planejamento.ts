@@ -8,6 +8,7 @@ import {
   MENTORES,
   DIAS_CRONOGRAMA,
   DURACOES_BLOCO,
+  FATIA_EXTRAS,
   calcularVolta,
   datasEntre,
   diaDeEstudo,
@@ -17,6 +18,7 @@ import {
   inicioDaSemana,
   motivosDoBloco,
   montarSequenciaVolta,
+  pesosComFatia,
   prioridadeDisciplina,
   projetarCiclo,
   registrarNoCiclo,
@@ -27,6 +29,7 @@ import {
   type ConteudoPlano,
   type Incidencia,
   type ModoPlano,
+  type Parametros,
   type SessaoCiclo,
   estadoReforco,
   type NivelReforco,
@@ -103,7 +106,8 @@ export async function definirIncidencia(b: Banco, topicoId: string, nivel: Incid
 
 // ───────────────────────── 6.16 Planejamento ─────────────────────────
 
-export type DisciplinaPlano = { id: string; nome: string; itens: number; nivel: number; w: number; s: number; ativa: boolean }
+/** `s`: com a fatia das extras, entre as matérias do planejamento; fora dele, a prioridade s(d). `assuntos`: quantos tópicos tem */
+export type DisciplinaPlano = { id: string; nome: string; itens: number; nivel: number; w: number; s: number; ativa: boolean; extra: boolean; assuntos: number }
 export type PlanejamentoLido = {
   ativo: Planejamento | null
   disciplinas: DisciplinaPlano[]
@@ -112,20 +116,38 @@ export type PlanejamentoLido = {
   /** minutos por dia (seg–dom) e a reserva da Arena, para o exemplo do passo Blocos (6.20) */
   disponibilidade: number[]
   arenaMinDia: number
+  /** % do tempo para as extras: a do planejamento ativo, ou o padrão */
+  fatiaExtras: number
 }
+
+type MateriaComPeso = Awaited<ReturnType<typeof disciplinasComPeso>>[number]
+
+/** O peso de cada matéria do planejamento na divisão do tempo: s(d), com a fatia para as extras. */
+const pesosDoPlano = (ds: MateriaComPeso[], disciplinas: string[], fatia: number, p: Parametros): Map<string, number> =>
+  new Map(
+    pesosComFatia(
+      ds.filter((d) => disciplinas.includes(d.id)),
+      fatia,
+      p
+    ).map((x) => [x.id, x.s])
+  )
 
 export async function lerPlanejamento(b: Banco, _agora: string): Promise<PlanejamentoLido> {
   const ativo = await planejamentoAtivo(b)
   const p = await parametrosDe(b)
   const ds = await disciplinasComPeso(b)
+  const fatiaExtras = ativo?.fatiaExtras ?? FATIA_EXTRAS.padrao
+  const pesos = pesosDoPlano(ds, ativo?.disciplinas ?? ds.map((d) => d.id), fatiaExtras, p)
+  const assuntos = new Map((b.raw.prepare('select discipline_id as id, count(*) as n from topics group by 1').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
   const itens = new Map((b.raw.prepare('select id, itens_estimados as n from disciplines').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
   return {
     ativo,
     padrao: { modo: 'cronograma', conteudo: 'mentor', dias: (await lerConfig(b)).diasCronograma },
     disponibilidade: await lerDisponibilidade(b),
     arenaMinDia: p.arenaMinDia,
+    fatiaExtras,
     disciplinas: ds
-      .map((d) => ({ id: d.id, nome: d.nome, itens: itens.get(d.id) ?? 0, nivel: d.nivel, w: d.w, s: prioridadeDisciplina(d, p), ativa: !ativo || ativo.disciplinas.includes(d.id) }))
+      .map((d) => ({ id: d.id, nome: d.nome, itens: itens.get(d.id) ?? 0, nivel: d.nivel, w: d.w, s: pesos.get(d.id) ?? prioridadeDisciplina(d, p), ativa: !ativo || ativo.disciplinas.includes(d.id), extra: d.extra, assuntos: assuntos.get(d.id) ?? 0 }))
       .sort((x, y) => y.s - x.s || y.w - x.w || x.id.localeCompare(y.id))
   }
 }
@@ -145,6 +167,13 @@ export type EntradaPlanejamento = {
   dias?: number
   /** 6.31: o tempo disponível escolhido no assistente; ausente = o que está salvo */
   tempo?: Tempo
+  /** % do tempo para todas as extras juntas (5 a 50, de 5 em 5); ausente = 20 */
+  fatiaExtras?: number
+}
+
+function validarFatia(fatia: number): void {
+  const { min, max, passo } = FATIA_EXTRAS
+  if (!Number.isInteger(fatia) || fatia < min || fatia > max || fatia % passo !== 0) throw new Error(`O tempo para as extras vai de ${min}% a ${max}%, de ${passo} em ${passo}.`)
 }
 
 function validarDias(dias: number): void {
@@ -157,6 +186,7 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   const desconhecida = e.disciplinas.find((d) => !conhecidas.has(d))
   if (desconhecida) throw new Error(`Matéria desconhecida: ${desconhecida}.`)
   if (e.dias !== undefined) validarDias(e.dias)
+  if (e.fatiaExtras !== undefined) validarFatia(e.fatiaExtras)
   if (e.tempo) minutosDoTempo(e.tempo)
   if (e.blocoMin != null && !(DURACOES_BLOCO as readonly number[]).includes(e.blocoMin)) throw new Error('Duração do bloco inválida: use 1h, 1h20, 1h30, 2h, 2h30 ou 3h.')
   if (e.maxMateriasDia != null && (!Number.isInteger(e.maxMateriasDia) || e.maxMateriasDia < 1 || e.maxMateriasDia > 5)) throw new Error('O limite de matérias por dia vai de 1 a 5 (ou sem limite).')
@@ -177,19 +207,25 @@ async function totalSemanalMin(b: Banco, disponibilidade?: number[]): Promise<nu
 /** Um card do ciclo; `sessao` agrupa os cards da mesma sessão (teoria + questões, 6.20). */
 type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: TipoAtividade; topicoId: string | null; sessao: number }
 
+/** A extra sem assuntos continua a alternância de onde parou: com uma sessão por volta, cada volta troca o tipo. */
+function proximoSemAssunto(b: Banco, disciplinaId: string): 'estudo' | 'questoes' {
+  const ultimo = b.raw.prepare("select activity_type as tipo from meta_items where discipline_id = ? and volta is not null and status = 'concluido' order by completed_at desc, volta desc, day_order desc limit 1").get(disciplinaId) as { tipo: string } | undefined
+  return ultimo && ultimo.tipo !== 'questoes' ? 'questoes' : 'estudo'
+}
+
 /**
  * Sessões que faltam da volta do ciclo, na ordem da sequência. `feitoPorDisciplina` desconta o que já foi estudado na
  * volta, para ajustar o ciclo sem perder o progresso.
  */
 async function montarVolta(
   b: Banco,
-  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[] },
+  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[]; fatiaExtras: number },
   feitoPorDisciplina: Record<string, number> = {}
 ): Promise<{ volta: { id: string; s: number; minutos: number }[]; sessoes: SessaoNova[] }> {
   const p = await parametrosDe(b)
   const ativas = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
   const volta = calcularVolta(
-    ativas.map((d) => ({ id: d.id, s: prioridadeDisciplina(d, p) })),
+    pesosComFatia(ativas, e.fatiaExtras, p),
     await totalSemanalMin(b, e.disponibilidade),
     e.voltaMin
   )
@@ -205,7 +241,9 @@ async function montarVolta(
       topicos.filter((t) => t.disciplinaId === d.id),
       d.nivel,
       e.conteudo,
-      longo ? 3 * n : n
+      longo ? 3 * n : n,
+      // no bloco longo cada sessão já tem os dois tipos
+      d.extra ? (longo ? 'estudo' : proximoSemAssunto(b, d.id)) : undefined
     )
     blocos.set(d.id, longo ? blocosDoFluxo(fluxo, n) : fluxo.map((f) => [{ ...f, frac: 1 }]))
   }
@@ -230,12 +268,12 @@ export type PreviaPlanejamento = {
   /** minutos por semana para estudo (disponibilidade − Arena) */
   totalSemanalMin: number
   arenaSemanalMin: number
-  /** Ciclo: minutos de cada matéria por volta */
-  volta: { id: string; nome: string; s: number; minutos: number; sessoes: number }[]
+  /** Ciclo: minutos de cada matéria por volta; as do edital primeiro, por s(d) */
+  volta: { id: string; nome: string; s: number; minutos: number; sessoes: number; extra: boolean }[]
   /** Ciclo: as primeiras sessões, na ordem */
   primeirasSessoes: { disciplina: string; topico: string | null; tipo: TipoAtividade; minutos: number }[]
-  /** Cronograma: blocos por matéria no período (do tamanho escolhido; o último do dia pode ser menor), por s(d) */
-  blocosPorDisciplina: { id: string; nome: string; s: number; blocos: number }[]
+  /** Cronograma: blocos por matéria no período (do tamanho escolhido; o último do dia pode ser menor); as do edital primeiro, por s(d) */
+  blocosPorDisciplina: { id: string; nome: string; s: number; blocos: number; extra: boolean }[]
   /** Cronograma: até onde o ajuste de uma matéria vai (2 blocos por dia); 0 no Ciclo */
   maxBlocosPorMateria: number
   /** Cronograma: blocos mostrados que não ganham dia, pelos limites de matérias por dia e de 2 por matéria */
@@ -247,11 +285,16 @@ export type PreviaPlanejamento = {
   reforcosQueFicam: number
 }
 
+/** As do edital primeiro e as extras depois, cada grupo por s. */
+const editalPrimeiro = (x: { id: string; s: number; extra: boolean }, y: { id: string; s: number; extra: boolean }): number => Number(x.extra) - Number(y.extra) || y.s - x.s || x.id.localeCompare(y.id)
+
 export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<PreviaPlanejamento> {
   await validarEntrada(b, e)
   const p = await parametrosDe(b)
   const ds = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
   const nomes = new Map(ds.map((d) => [d.id, d.nome]))
+  const extras = new Set(ds.filter((d) => d.extra).map((d) => d.id))
+  const fatiaExtras = e.fatiaExtras ?? FATIA_EXTRAS.padrao
   const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
   const hoje = diaDeEstudo(agora)
   const fim = somarDias(hoje, (e.dias ?? (await lerConfig(b)).diasCronograma) - 1)
@@ -267,10 +310,10 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   const total = await totalSemanalMin(b, disponibilidade)
   const base = { modo: e.modo, inicio: hoje, fim, avaliaEncerrado, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
   if (e.modo === 'ciclo') {
-    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null, disponibilidade })
+    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null, disponibilidade, fatiaExtras })
     return {
       ...base,
-      volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)) })),
+      volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)), extra: extras.has(x.id) })).sort(editalPrimeiro),
       primeirasSessoes: v.sessoes.slice(0, 6).map((s) => ({ disciplina: nomes.get(s.disciplinaId) ?? s.disciplinaId, topico: s.topicoId ? (titulos.get(s.topicoId) ?? null) : null, tipo: s.activityType, minutos: s.previstoMin })),
       blocosPorDisciplina: [],
       maxBlocosPorMateria: 0,
@@ -297,14 +340,16 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
     modo: e.modo,
     ...(e.blocoMin ? { blocoMin: e.blocoMin } : {}),
     ...(e.blocos ? { pesosBlocos: e.blocos } : {}),
-    maxMateriasDia: e.maxMateriasDia ?? null
+    maxMateriasDia: e.maxMateriasDia ?? null,
+    fatiaExtras
   }
   const periodo = blocosDoPeriodo(ensaio, p)
   const semDia = blocosSemDia(ensaio, p)
+  const pesos = pesosDoPlano(ds, e.disciplinas, fatiaExtras, p)
   // por prioridade, não por blocos: a linha não muda de lugar enquanto a pessoa ajusta
   const blocosPorDisciplina = ds
-    .map((d) => ({ id: d.id, nome: d.nome, s: prioridadeDisciplina(d, p), blocos: periodo.porDisciplina[d.id] ?? 0 }))
-    .sort((x, y) => y.s - x.s || x.id.localeCompare(y.id))
+    .map((d) => ({ id: d.id, nome: d.nome, s: pesos.get(d.id)!, blocos: periodo.porDisciplina[d.id] ?? 0, extra: d.extra }))
+    .sort(editalPrimeiro)
   return {
     ...base,
     volta: [],
@@ -395,6 +440,7 @@ export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora:
       voltaAtual: 1,
       blocoMin: e.blocoMin ?? null,
       maxMateriasDia: e.maxMateriasDia ?? null,
+      fatiaExtras: e.fatiaExtras ?? null,
       inicio: diaDeEstudo(agora),
       ativo: true,
       criadoEm: agora
@@ -838,7 +884,7 @@ export type CicloVisao = {
   volta: number
   /** tamanho de uma sessão (6.20) */
   blocoMin: number
-  /** `s`: a prioridade s(d), que divide o tempo de quem cede no ajuste */
+  /** `s`: o peso na divisão do tempo (com a fatia das extras), que divide o tempo de quem cede no ajuste */
   resumo: { disciplinaId: string; disciplina: string; s: number; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
   sequencia: { itemId: string; disciplinaId: string; minutos: number; status: 'feita' | 'proxima' | 'pendente' }[]
   hoje: SessaoVisao[]
@@ -852,24 +898,24 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
   plano = (await planejamentoAtivo(b))!
   const hoje = diaDeEstudo(agora)
   const p = await parametrosDe(b)
-  const ds = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
+  const materias = await disciplinasComPeso(b)
+  const ds = new Map(materias.map((d) => [d.id, d]))
+  const pesos = pesosDoPlano(materias, plano.disciplinas, plano.fatiaExtras, p)
+  // o que foi feito de uma matéria que saiu do planejamento continua na volta
+  const peso = (id: string): number => pesos.get(id) ?? (ds.has(id) ? prioridadeDisciplina(ds.get(id)!, p) : 0)
   const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
   const linhas = b.raw.prepare('select * from meta_items where volta = ? order by day_order').all(plano.voltaAtual) as Linha[]
   const pendentes = linhas.filter((l) => l.status === 'pendente')
   const proxima = pendentes[0]
 
-  const ordem = [...new Set(linhas.map((l) => l.discipline_id!))].sort((x, y) => {
-    const dx = ds.get(x)
-    const dy = ds.get(y)
-    return (dy ? prioridadeDisciplina(dy, p) : 0) - (dx ? prioridadeDisciplina(dx, p) : 0) || x.localeCompare(y)
-  })
+  const ordem = [...new Set(linhas.map((l) => l.discipline_id!))].sort((x, y) => peso(y) - peso(x) || x.localeCompare(y))
   const resumo = ordem.map((d) => {
     const dele = linhas.filter((l) => l.discipline_id === d)
     const abertas = dele.filter((l) => l.status === 'pendente')
     return {
       disciplinaId: d,
       disciplina: ds.get(d)?.nome ?? d,
-      s: ds.has(d) ? prioridadeDisciplina(ds.get(d)!, p) : 0,
+      s: peso(d),
       previstoMin: dele.reduce((a, l) => a + l.duration_min, 0),
       feitoMin: dele.reduce((a, l) => a + (l.concluido_min ?? 0), 0),
       status: (abertas.length === 0 ? 'fechada' : proxima?.discipline_id === d ? 'proxima' : 'aberta') as 'fechada' | 'proxima' | 'aberta',
