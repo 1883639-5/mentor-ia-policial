@@ -213,8 +213,8 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
       {d.topicos.length === 0 ? (
         <p className="m-0 text-[13px] text-mu">Sem assuntos. O Mentor alterna teoria e questões da matéria inteira.</p>
       ) : (
-        /* lista longa rola na própria caixa, como na prévia */
-        <div className="max-h-[340px] divide-y divide-bd overflow-auto">
+        /* lista longa rola na própria caixa, como na prévia; no celular a caixa mostraria dois assuntos e pareceria a lista toda */
+        <div className="max-h-[340px] divide-y divide-bd overflow-auto celular:max-h-none celular:overflow-visible">
           {d.topicos.map((t) => (
             <LinhaAssunto
               key={t.id}
