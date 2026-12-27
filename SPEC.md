@@ -1381,6 +1381,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — horários fixos** (4ª) | Blocos com começo e fim nas faixas de cada dia (1.6.0). Desenho: `docs/superpowers/specs/2026-12-23-horarios-fixos-design.md` | Na `main` em 2026-12-23 (PR 14) |
 | **Web — Google Agenda** (5ª) | Cronograma na agenda da pessoa (6.32, 1.7.0). Desenho: `docs/superpowers/specs/2026-12-23-google-agenda-design.md` | `EX-148…160` e as duas fumaças passando. Na `main` (PR 15) e no ar desde 2026-12-26; conferida no computador com o Google de verdade. Falta provar no iPhone com o app instalado |
 | **Web — comunidade** (6ª) | XP, personagem e Delegacia. Desenho: `docs/superpowers/specs/2026-12-23-comunidade-design.md` | Desenho aprovado e planos 6a e 6b escritos; código depois da 4ª e da 5ª |
+| **Web — matérias extras** (pedida em 2026-12-26, fora das seis) | Matérias além do edital, com fatia própria do tempo e exclusão só delas (6.33, 1.8.0). Desenho: `docs/superpowers/specs/2026-12-26-materias-extras-design.md` | `EX-174…184` e as duas fumaças passando; catálogo de 71 matérias aprovado. Na `main` (PR 17) e no ar desde 2026-12-27. Falta provar no site com conta de verdade |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.
