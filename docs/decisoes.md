@@ -694,3 +694,14 @@ Regras no SPEC 6.32.
 
 - **O título de 548 caracteres foi posto à mão no Google,** e não enviado pelo app. O maior que o app mandou tem 280.
 - **Falta o iPhone com o app instalado.** Se a janela do Google não responder ali, o app não tem prazo para desistir, e só recarregar resolve.
+
+## Versão web: Matérias extras (2026-12-26)
+
+Regras no SPEC 6.33; desenho em `docs/superpowers/specs/2026-12-26-materias-extras-design.md`.
+
+- **Uma fatia para todas as extras juntas**, e não um peso por extra. Acrescentar a quinta não tira tempo do foco, e a pessoa vê uma conta só. O preço: é uma regra a mais para entender.
+- **Sem catálogo pronto na internet.** Não encontramos base pública de matérias de concurso com assuntos revisados. O catálogo é um arquivo do repositório só com os nomes; os assuntos vêm dos editais que o app já tem, copiados, e nada é inventado.
+- **Bloco reservado `extras` (0 itens) no banco do concurso,** em vez de um concurso à parte. Cronômetro, revisões, Bizu, erros, Arena e nuvem seguem sem mudança. O preço: cada conta que é só do edital precisa deixar as extras de fora.
+- **A carga do edital apaga, a cada abertura, os assuntos que não são dele.** Por isso `semear` e o dossiê ignoram os das extras; sem isso, um assunto digitado sumiria ao reabrir o app.
+- **Medidas de conta são só pelo bloco.** `medidasDoBanco` lê também bancos de outros concursos, que podem não ter a migração nova. Lá vale só `block_id = 'extras'`, coluna que sempre existiu.
+- **Excluir não apaga o que foi estudado.** Sem registro, a matéria some; com registro, só sai das listas e do plano, e o Histórico continua com o nome.

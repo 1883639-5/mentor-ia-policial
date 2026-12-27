@@ -217,12 +217,14 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - **Materiais › Bizus:** lista com matéria, assunto, títulos das páginas, número de páginas e última edição ("hoje, 14:32", "ontem, 21:10" ou a data), do mais recente ao mais antigo. Filtros por matéria e assunto (o assunto libera depois da matéria), busca no texto, sem acento nem maiúscula, e "Novo Bizu".
 - **PDF do Bizu:** botão na janela do editor e em cada linha de Materiais › Bizus. Escolhem-se as páginas e se cada uma começa em folha nova. A4, sempre claro, com logo, concurso, matéria, assunto e última edição no alto e "N de M" no rodapé. O título padrão "Página N" não sai no papel.
 - **Na web** o PDF sai pela impressão do navegador ("Salvar como PDF"), sem pasta de destino. **Destino:** `<pasta dos PDFs>/<sigla - cargo>/Bizus/<matéria>/<assunto>.pdf`. A pasta é escolhida pelo usuário (`settings.pastaExportacao`, por perfil) e não é criada pelo app: se estiver indisponível, ele avisa. Exportar de novo escreve por cima.
-- Árvore do edital com % concluído por tópico e disciplina (6.10).
+- Árvore do edital com % concluído por tópico e disciplina (6.10). As matérias extras (6.33) aparecem numa seção própria, abaixo das do edital, com assuntos, progresso e exclusão; não entram no % do edital.
 
 ### 4.9 Painéis
 Desempenho (AL por disciplina e bloco ao longo do tempo, por semana fechada de domingo a sábado), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
 
 A aba Jornada tem o quadro **Tempo por tipo de estudo**: horas e % por tipo, no cronograma atual, no mês ou desde o começo. Simulado e Arena têm linha própria, e o que não tem tipo aparece como "Sem tipo".
+
+As matérias extras (6.33) ficam num grupo próprio, abaixo dos blocos, e não entram no gráfico por bloco nem no Benchmark.
 
 ### 4.10 Avaliação do cronograma
 Antes quinzenal; regra em 6.19. O Briefing avisa até a avaliação ser lida e mostra o andamento dos compromissos; **Painéis › Avaliações** guarda o histórico com o tom de cada uma; o `Ctrl+K` abre a mais recente.
@@ -505,6 +507,8 @@ Empate de resto: maior w primeiro; persistindo, ordem alfabética do id.
 - **EX-115** Tópico visto há 8 dias, com revisão marcada pendente → o cronograma não cria a automática dele.
 - **EX-116** Excluir o registro que marcou quatro revisões, uma já feita → saem três, e a feita fica.
 
+Com matérias extras (6.33), o cronograma divide o total de blocos entre edital e extras pela fatia, em dois passos; sem extra marcada, a divisão é a de sempre.
+
 ### 6.5 Trava didática
 
 Mover (ou criar) um item do tópico t para o dia D, posição p, é **permitido** se, para todo pré-requisito r de t:
@@ -586,6 +590,8 @@ concl(disciplina) = média simples de concl(tópico)
 ```
 - **EX-15** Disciplina com 5 tópicos: 100%, 80%, 40%, 0%, 0% → **44%**.
 
+As matérias extras (6.33) têm o mesmo cálculo de concl, mas o % do edital não as inclui.
+
 ### 6.11 Briefing Matinal
 
 1. Itens de hoje ordenados: reforços por `expires_at`; depois Indispensáveis por P (6.6); depois o resto por P. Mostra os 3 primeiros que não são aprofundamento.
@@ -614,6 +620,8 @@ constância = dias com estudo nas últimas 8 semanas / 56
 Prontidão  = 0,4 · cobertura + 0,4 · desempenho + 0,2 · constância
 ```
 - **EX-18** cobertura 0,55; Projetada 54,6 e corte de referência 70 → desempenho 0,78; constância 40/56 = 0,714 → 0,22 + 0,312 + 0,143 = **0,675 (67%)**.
+
+A nota projetada e o Benchmark não contam as matérias extras (6.33). A prontidão (cobertura e constância) também não (EX-181).
 
 ### 6.13 Jornada e sequência
 
@@ -679,6 +687,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Blocos no Cronograma:** o total vem da disponibilidade e não muda; uma matéria vai até 2 blocos por dia, e o Resumo já respeita esse máximo: o que passaria dele vai para as outras, na mesma proporção, e, se todas estiverem no máximo, a tela diz quantos blocos ficam sem matéria. Quando os dias com vaga já têm 2 blocos da matéria, um bloco de outra matéria troca de dia para ela entrar. O limite de matérias por dia e os pré-requisitos ainda podem deixar blocos sem lugar; o Resumo faz o mesmo ensaio da criação (sem os reforços) e diz quantos e de quais matérias. O mínimo de um bloco por matéria vale sempre que há blocos para todas. O ajuste fica guardado no planejamento e vale como **proporção** para os próximos cronogramas, mesmo de outra duração, até criar outro planejamento. Mudar o período ou os blocos no assistente desfaz o ajuste.
 - EX-102: 480, 330, 150, 150, 120, 60 e 60 min → 36, 25, 11, 11, 9, 4 e 4%. EX-103: 13, 8, 3, 3, 3, 2 e 2 blocos → 38, 23, 9, 9, 9, 6 e 6%.
 - EX-106: com todas as matérias já ajustadas e uma nova mudança em %, os ajustes anteriores são soltos, e a soma continua 100. EX-107: num cronograma de 20 dias, sem reforços, 13 blocos de uma matéria no Resumo são 13 blocos somando os três trechos.
+- As matérias extras (6.33) entram nesta lista com a fatia. "Começar com N" não as desmarca, e Novo planejamento sempre as abre marcadas.
 
 ### 6.17 Modo Ciclo
 
@@ -692,6 +701,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - Simplificações desta versão: o Ciclo não cria sessões de revisão espaçada próprias (o reforço e a Arena cobrem), e **Ajustar ciclo** refaz as sessões pendentes da volta descontando o que já foi estudado.
 - EX-24: V = 1200 min, s = 0,375 / 0,300 / 0,150 / 0,350 → 390 / 300 / 150 / 360. EX-25: sequência Inf · Cont · Inf · Port; registrar Inf 60 → próxima Cont; Cont 45 "Parei" → próxima Cont com 15; Port 60 fora da ordem fecha a de Port e a próxima segue Cont.
 - A revisão marcada (6.4) tem data também no Ciclo e não entra nas sessões da volta.
+- Com matérias extras (6.33), a volta divide edital e extras pela fatia, e cada matéria arredonda para meia hora. Matéria extra sem assuntos alterna estudo e Questões.
 
 ### 6.18 Conteúdo: Livre ou Mentor
 
@@ -824,6 +834,8 @@ Oito trilhas com cinco níveis; cada nível vale uma **divisa** (40 no total). O
 - **EX-63** 11 dias, 64 h, 1.430 questões, 14 baterias, 22 tópicos, 9 reforços, 420 cards, 0 simulados: 10 divisas, Sentinela, falta 1 para Batedor. A mais perto é Questões (faltam 70 para 1.500).
 - **EX-64** Com o nível 2 de Questões já gravado e 1.600 questões: a única divisa nova é Questões 3. Se o histórico for apagado e o total cair, as divisas gravadas ficam.
 
+Na trilha Edital, as matérias extras (6.33) não contam. As outras trilhas contam tudo.
+
 ### 6.25 Desafios do Coruja
 Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brasão.
 
@@ -848,6 +860,8 @@ Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se nã
 - **EX-66** Mesma semente e mesmos candidatos dão o mesmo desafio; a troca nunca devolve o que saiu.
 - **EX-67** 45 questões com 58%: não cumpriu. 60 questões com 60%: cumpriu.
 - **EX-68** 70 min do mentor aceitos na quarta, prazo de 4 dias: dois blocos de 35 min, em dias diferentes. Com 20 min de teto, um bloco de 20. Com 10, nenhum.
+
+Os desafios são do edital: o "Terreno novo" não conta as matérias extras (6.33). Desafio oferecido ou aceito para uma extra que é excluída é retirado como recusado, sem punição.
 
 ### 6.26 Dossiê
 O dossiê diz quais tópicos do edital mais caem. É um arquivo que a pessoa importa, um por concurso: **nenhum vem com o app nem fica no repositório**, e os editais embutidos não têm incidência. Regra pura em `core-engine` (`dossie.ts`); o arquivo guardado fica no banco do concurso (tabela `dossie`). Prévia: `docs/design/previas/dossie/`. Exemplo abreviado:
@@ -1082,6 +1096,72 @@ Nos exemplos, hoje é segunda, 04/01, com os horários de EX-131.
 - **EX-159** Mudança só depois do período enviado → sem aviso de desatualizada.
 - **EX-160** Enviado até 31/01 e hoje é 26/01 → "A agenda vai só até 31/1"; se o cronograma também acaba em 31/01, sem aviso.
 
+### 6.33 Matérias extras (só na web)
+
+Desenho em `docs/superpowers/specs/2026-12-26-materias-extras-design.md`; prévia em `docs/design/previas/materias-extras/`. Regras puras em `core-engine` (`extras.ts`); acrescentar, renomear, assuntos e excluir em `database` (`extras.ts`); canais em `servicos`. O catálogo é `data/catalogo-materias.json`, lido por `packages/servicos/src/catalogo.ts`.
+
+- A pessoa acrescenta ao planejamento matérias que o edital aberto não tem, do catálogo (71 nomes) ou digitadas, com assuntos ou sem. Cada extra é uma matéria do banco do concurso presa ao bloco reservado `extras` (0 itens, fora das telas do edital). "É extra" tem uma fonte só: `block_id = 'extras'`.
+- **Fatia:** uma só para todas as extras juntas, de 5% a 50%, de 5 em 5, padrão 20%. Fica no planejamento e vale para os próximos cronogramas, até criar outro. Só vale com pelo menos uma matéria do edital e uma extra marcadas.
+- **Nome:** de 2 a 80 letras, sem contar acento e maiúscula. Não repete matéria do edital nem outra extra. Até 20 extras por concurso.
+- **Assuntos:** até 300 por matéria. O limite de 200 letras vale só para os digitados: o título copiado de um edital entra inteiro. Linha vazia ou repetida é ignorada, e a tela diz quantas entraram (EX-183). Os assuntos são copiados ao acrescentar; mudar o edital de origem depois não mexe neles.
+- **Matéria que o edital já tem:** na janela, um nome que o catálogo marca como coberto pelo edital aberto é recusado com "… já está no seu edital.". Um nome digitado que o edital já tem é recusado pelo banco, com "… já está no edital." (EX-179). Na PF, "Direito Penal" é recusada e "Direito Processual Penal" fica, porque o edital da PF traz só parte dela.
+- **Nível:** de 1 a 4, começando em 1 ("Nunca vi"). Entre as extras, quem tem nível mais baixo recebe mais.
+- **Sem assuntos:** o Mentor alterna estudo e Questões da matéria: o último bloco concluído decide qual vem a seguir, de um cronograma para o próximo e entre os dois modos.
+- **Nome excluído de volta:** acrescentar um nome já excluído traz a matéria de volta com o nome antigo, aplica o nível escolhido agora e acrescenta os assuntos novos sem repetir os que já estavam (EX-180).
+- **Novo planejamento** sempre abre com as extras marcadas.
+- **Por Edital:** acrescentar por ali não muda o cronograma em andamento. A tela avisa que a matéria entra no próximo planejamento e oferece **Novo planejamento**.
+- **Porcentagens dos grupos:** a do Edital e a das Extras saem dos totais de cada grupo, então podem diferir em 1 ponto da soma das linhas (6.16).
+- **Prontidão (6.12):** cobertura e constância contam só o edital (EX-181); sequência, horas e a divisa Constância contam tudo.
+
+**Divisão do tempo.** `s(d)` das matérias do edital não muda. Com a fatia `φ` e pelo menos uma matéria do edital e uma extra marcadas:
+
+```
+S_edital = Σ s(d) das matérias do edital marcadas
+s(x)     = S_edital · φ/(1 − φ) · fatorNivel(ℓx) / Σ fatorNivel das extras marcadas
+```
+
+- **No Cronograma, em dois passos:** primeiro o total de blocos é dividido entre edital e extras (`φ` do total, arredondado); depois cada grupo divide os seus pelo maior resto. Assim, acrescentar uma extra não muda o que é do edital. **No Ciclo,** cada matéria arredonda para meia hora (6.17), e a soma das extras pode variar um pouco.
+- Sem extra marcada, nada muda em relação a hoje. Só com extras marcadas, a fatia não vale e tudo se divide pelo `fatorNivel`.
+- Fora da divisão (Briefing, Modo Atraso, desafios), a extra usa o menor peso entre as matérias do edital, para nunca passar na frente do foco com o mesmo nível e tipo. O reforço segue a régua normal e não sobe de nível por "peso alto" (EX-182).
+- Ajustar uma linha no Resumo segue a regra de quem cede (6.16), sem separar edital e extras. **Recalcular** volta à fatia.
+
+**Onde a extra conta e onde não conta**
+
+| Conta | Não conta |
+|---|---|
+| Cronograma, Ciclo, Google Agenda | Nota projetada, prontidão e nota de corte |
+| Cronômetro, registros, revisões e reforços | Placar do simulado |
+| Bizu, caderno de erros, Arena | Página Concurso e dossiê |
+| Horas, sequência, Padrão de Erros, avaliação do Coruja | % do edital e previsão da primeira passada |
+| Divisas de horas, questões, pontaria etc. | Divisa **Edital** (tópicos concluídos) e o desafio de tópicos novos |
+
+**Excluir matéria.** Só extra. A janela mostra o que sai e o que fica antes de confirmar.
+
+1. Saem os blocos pendentes, os reforços abertos e as revisões marcadas dela. Os desafios oferecidos ou aceitos para ela são retirados como recusados, sem punição.
+2. Se não houver nada registrado, ela é apagada com os assuntos.
+3. Se houver estudo, erro, card ou Bizu, ela só sai das listas e do plano: o que foi feito continua no Histórico, nos Painéis, no caderno e em Materiais, com o nome. Os cards pendentes dela saem da fila da Arena, da lista de Cards e das contagens, e voltam com a matéria. Um card parcialmente estudado no Cronograma fica como não cumprido, com os seus minutos, e não aceita mais estudo.
+4. O tempo que sobra no cronograma fica livre, e a tela oferece **Refazer cronograma**. No Ciclo, as sessões dela saem da volta.
+5. Se for a única do planejamento em uso, não exclui e diz por quê.
+6. A matéria que está no cronômetro não pode ser excluída. Tempo guardado em outro aparelho para uma matéria excluída pode ser movido para outra matéria.
+
+**Excluir assunto.** Assunto com estudo, erro, card ou Bizu não é excluído, e a tela diz o motivo; dá para renomear.
+
+**Edital novo que passa a ter a matéria:** as duas ficam, e a pessoa exclui a extra quando quiser. O app não junta sozinho.
+
+Exemplos (com 15 blocos e as matérias do EX-11, salvo quando dito):
+
+- **EX-174** Mais Administração Pública (nível 1) e Direito Tributário (nível 3), com 20% → Informática 4, Contabilidade 3, Português 1, Direito 4, Administração Pública 2, Direito Tributário 1: as extras ficam com 3 de 15.
+- **EX-175** Só Administração Pública de extra, com 20% → 4, 3, 1, 4 e 3: continuam 3 de 15, e as do edital não mudam.
+- **EX-176** Nenhuma extra marcada → 5, 4, 2 e 4, como no EX-11.
+- **EX-177** Só as duas extras marcadas, 10 blocos → 6 e 4; a fatia não entra na conta.
+- **EX-178** Extra com 3 assuntos digitados: fechar e abrir o app mantém os 3. Um assunto do edital que saiu dele continua sendo retirado.
+- **EX-179** Na PF, "informatica" é recusada: "Informática já está no edital".
+- **EX-180** Excluir extra sem registro: some com os assuntos. Com 2h estudadas: as 2h continuam no Histórico, e acrescentar o mesmo nome a traz de volta.
+- **EX-181** Na PF, uma extra com 5 assuntos e baterias: a prontidão continua sobre 195 tópicos, e a nota projetada não muda.
+- **EX-182** Bateria fraca numa extra: reforço pela régua normal, sem subir por peso alto.
+- **EX-183** Colar 5 linhas, uma vazia e uma repetida: entram 3.
+- **EX-184** 32 blocos com 20%: as extras ficam com 6, sejam duas ou três.
+
 ## 7. Modelo de dados
 
 Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
@@ -1092,7 +1172,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `dossie` | `id` (sempre 1), `dados_json`, `guardado_em` |
 | `edital_versions` | `id`, `versao`, `importado_em`, `ativo` |
 | `blocks` | `id` (I/II/III), `itens`, `minimo_liquido` |
-| `disciplines` | `id`, `block_id`, `nome`, `itens_estimados`, `nivel_declarado` (1–4), `nivel_efetivo` (1–4) |
+| `disciplines` | `id`, `block_id`, `nome`, `itens_estimados`, `nivel_declarado` (1–4), `nivel_efetivo` (1–4), `excluida` (0/1: matéria extra excluída com registro, 6.33) |
 | `topics` | `id`, `discipline_id`, `ordem`, `titulo`, `lei_seca`, `concl_pct` (cache) |
 | `bizus` | `topic_id` PK (sem cascata: o tópico não some enquanto houver Bizu), `editado_em` |
 | `bizu_paginas` | `id`, `topic_id`, `ordem`, `titulo` (vazio = "Página N"), `conteudo_json` (documento do editor, 4.8), `texto` (texto puro, para a busca) |
@@ -1118,6 +1198,8 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `drive_chunks_fts` | FTS5 com `content='drive_chunks'` (texto, titulo) |
 
 **Horários fixos** (6.31): `settings.horarios` guarda `{ ativo, faixas }`, sete listas de `[começo, fim]` em minutos, de 0 = segunda a 6 = domingo. Salvar grava também a soma em `availability`, na mesma operação. Sem migração: a hora de cada bloco não é gravada. `settings.horarios_chegadas` guarda, só para o dia de hoje, o instante em que cada card foi posto no dia, para ele não começar antes disso.
+
+**Matérias extras** (6.33): as extras são as matérias com `block_id = 'extras'`, presas ao bloco reservado `extras` (`blocks`, com 0 itens e fora das telas do edital); `disciplines.excluida` marca a extra excluída com registro; `planejamentos.fatia_extras` guarda a fatia (de 5 a 50, padrão 20). A migração `0018` só acrescenta as colunas; o bloco `extras` é criado ao acrescentar a primeira extra.
 
 **Google Agenda** (6.32): `settings.agenda` guarda `{ calendario, opcoes, enviado }`: o identificador da agenda no Google (nulo = desligada), a cor, o lembrete e o que incluir, e o último envio (quando, até que dia e um resumo por dia). Sem migração. A chave de acesso não é gravada em lugar nenhum.
 

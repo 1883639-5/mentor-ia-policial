@@ -9,7 +9,7 @@ import { chaveLocal, etapasDoComeco } from '../src/renderer/src/recursos'
 import { DESINSTALAR } from '../src/renderer/src/textos'
 
 const windows: Recursos = { materiais: true, pastas: true, abrirArquivo: true, atualizacao: true, fechaJanela: true, importarDossie: true, nuvem: false, conta: null, administracao: false, prefixoLocal: '' }
-const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, nuvem: true, conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' }, administracao: false, prefixoLocal: 'uid-1/' }
+const web: Recursos = { materiais: false, pastas: false, abrirArquivo: false, atualizacao: false, fechaJanela: false, importarDossie: false, nuvem: true, extras: true, conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' }, administracao: false, prefixoLocal: 'uid-1/' }
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -81,6 +81,10 @@ describe('Ajuda da web', () => {
     expect(lista(windows).map((a) => a.id)).not.toContain('celular')
     const t = texto(web, 'celular')
     for (const trecho of ['**Registrar**', '**Mover para**', '**Usar aqui**', 'Compartilhar', 'Adicionar à Tela de Início', 'Adicionar à tela inicial', 'precisa de internet', 'aparelho onde começou']) expect(t).toContain(trecho)
+  })
+  it('as matérias extras têm artigo só na web (requer: extras)', () => {
+    expect(lista(web).find((a) => a.id === 'materias-extras')?.titulo).toBe('Matérias extras')
+    expect(lista(windows).map((a) => a.id)).not.toContain('materias-extras')
   })
   it('nos artigos da nuvem, quem troca é o aparelho', () => {
     expect(texto(web, 'conta-e-acesso')).not.toMatch(/(outro|um|este|deste|neste|dois|os dois) computador/i)
