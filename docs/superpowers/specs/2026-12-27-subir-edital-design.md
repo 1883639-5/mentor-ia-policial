@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. Faltam o teste de leitura (seção 10), a prévia das telas, o plano e a decisão sobre menores de 18 anos (seção 9). Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. Faltam o teste de leitura (seção 10), a prévia das telas e o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
@@ -21,6 +21,7 @@ Hoje o app só serve a quem presta um dos quatro concursos embutidos. A pessoa v
 ## 2. O que foi decidido
 
 - **Do usuário, em 2026-12-27:** a IA é o **Gemini dentro do app**, pelo Firebase. Isso muda a ordem combinada em 2026-12-26, que tinha antes uma entrega com a IA fora do app.
+- **Do usuário, em 2026-12-27:** só adultos usam o app, o que os termos do Gemini exigem.
 - **Do projeto, já valia:** plano grátis do Firebase, sem cartão; nada de tópico inventado; nenhuma chave no repositório, que é público.
 - **Lidas pelo usuário antes da escolha, sem objeção:** até 5 concursos da pessoa por conta; "não informado" para o que o edital não diz; divisão por igual para montar o plano; testar a leitura nos quatro editais antes das telas. Aprovadas com este documento.
 
@@ -188,7 +189,7 @@ A resposta vem em formato fixo, e o app a trata como dado: um texto malicioso de
 
 - **Cota:** o Google não publica o tamanho da cota grátis; ela aparece no AI Studio, por projeto. É dividida entre todas as pessoas. Se acabar, a leitura espera; o resto do app não é afetado e não há cobrança.
 - **Quem pode gastar a cota:** a tela só aparece para quem tem acesso liberado, mas a trava do Google só confere o login. Alguém com conta ainda não liberada poderia, com esforço, gastar a cota. Não alcança dados de ninguém.
-- **Idade:** os termos do Gemini exigem 18 anos e proíbem o uso em app voltado a menores ou que eles provavelmente acessem. A confirmação na tela não basta se menores usarem o app. **Decisão do usuário**, porque é ele quem libera cada pessoa.
+- **Idade:** os termos do Gemini exigem 18 anos e proíbem o uso em app voltado a menores ou que eles provavelmente acessem. A confirmação na tela não basta se menores usarem o app. Em 2026-12-27 o usuário informou que só adultos usam e vão usar o app. Se isso mudar, este caminho precisa ser revisto.
 - **Peso por questão:** o app conta questões, não pontos. Se o edital der pesos diferentes, a nota projetada não os considera. Quando a leitura encontra pesos diferentes, a tela avisa e mostra o trecho.
 - **Retificação:** corrige-se à mão.
 - **A conferir no começo da obra:** se o App Check pode ser ligado só nesta tela, e não na abertura do app; se o reCAPTCHA funciona no app instalado no iPhone; se o botão de abrir o PDF na página funciona no celular (se não, mostra só o número da página).
