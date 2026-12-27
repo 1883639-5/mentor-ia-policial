@@ -1,6 +1,7 @@
 // SPEC 6.4 — Geração da Meta Semanal.
 import { agruparPorMateria } from './cronograma'
 import { dividirComLimites, repartir } from './divisao'
+import { dividirComFatia, FATIA_EXTRAS } from './extras'
 import { descontar, juntarFaixas, minutoDoDia, somaDasFaixas, tamanhosPorFaixa, type Faixa } from './horarios'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros, type TipoAtividade } from './parametros'
 import type { NivelReforco } from './reforcos'
@@ -17,7 +18,8 @@ export type ConteudoPlano = 'mentor' | 'livre'
 /** SPEC 6.16: Cronograma (datas e horários) ou Ciclo (sequência, sem blocos datados). */
 export type ModoPlano = 'cronograma' | 'ciclo'
 
-export type DisciplinaMeta = { id: string; w: number; nivel: number }
+/** `extra`: matéria que a pessoa acrescentou, fora do edital */
+export type DisciplinaMeta = { id: string; w: number; nivel: number; extra?: boolean }
 export type ReforcoMeta = { id: string; disciplinaId: string; topicoId: string | null; nivel: NivelReforco; duracaoMin: number; expiresAt: string }
 export type TopicoMeta = {
   id: string
@@ -62,6 +64,8 @@ export type EntradaMeta = {
   maxMateriasDia?: number | null
   /** 6.16: peso de cada matéria na divisão dos blocos; ausente = s(d) */
   pesosBlocos?: Record<string, number>
+  /** % dos blocos que vai para as matérias extras; ausente = 20. Com ajuste em `pesosBlocos`, não conta */
+  fatiaExtras?: number
   /**
    * 6.20: cards pendentes que a regeração mantém no dia (Mapeamento de falso domínio e afins). Não ocupam bloco,
    * mas a matéria deles conta no limite de matérias do dia.
@@ -120,10 +124,14 @@ export function distribuirBlocos(n: number, disciplinas: DisciplinaMeta[], p: Pa
   return r
 }
 
-/** Passo 4: pelo ajuste da pessoa (6.16), como proporção; sem ele, por s(d). Com `maximo`, quem passa para nele e o resto vai para as outras. */
-export function blocosPorMateria(n: number, disciplinas: DisciplinaMeta[], pesos: Record<string, number> | undefined, p: Parametros = PARAMETROS_PADRAO, maximo = Infinity): Record<string, number> {
+/**
+ * Passo 4: pelo ajuste da pessoa (6.16), como proporção; sem ele, por s(d), com a `fatia` (%) das extras quando há alguma.
+ * Com `maximo`, quem passa para nele e o resto vai para as outras.
+ */
+export function blocosPorMateria(n: number, disciplinas: DisciplinaMeta[], pesos: Record<string, number> | undefined, p: Parametros = PARAMETROS_PADRAO, maximo = Infinity, fatia: number = FATIA_EXTRAS.padrao): Record<string, number> {
   const v = disciplinas.map((d) => pesos?.[d.id] ?? 0)
   const ajustado = v.some((x) => x > 0)
+  if (!ajustado && disciplinas.some((d) => d.extra)) return dividirComFatia(n, disciplinas, fatia, p, maximo)
   const partes = ajustado ? repartir(Math.max(0, n), v) : null
   const r = partes ? Object.fromEntries(disciplinas.map((d, i) => [d.id, partes[i]!])) : distribuirBlocos(n, disciplinas, p)
   if (!Object.values(r).some((x) => x > maximo)) return r
@@ -335,7 +343,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
 
   // Passo 4 — blocos por disciplina
   const n = dias.reduce((a, d) => a + d.blocos, 0)
-  const porDisciplina = blocosPorMateria(n, e.disciplinas, e.pesosBlocos, p)
+  const porDisciplina = blocosPorMateria(n, e.disciplinas, e.pesosBlocos, p, Infinity, e.fatiaExtras)
 
   // Passo 5 — tipo de cada bloco
   const concluidos = new Set(e.topicos.filter((t) => t.teoriaConcluidaEm).map((t) => t.id))

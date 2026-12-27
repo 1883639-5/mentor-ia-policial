@@ -82,7 +82,7 @@ export type EntradaCronograma = Omit<EntradaMeta, 'semanaInicio' | 'disponibilid
 
 /** Blocos de cada matéria no período, antes dos reforços: o que o Resumo mostra. `maximo`: Σ min(2, blocos do dia). */
 export function blocosDoPeriodo(
-  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number>; livres?: Record<string, Faixa[]> },
+  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number>; fatiaExtras?: number; livres?: Record<string, Faixa[]> },
   p: Parametros = PARAMETROS_PADRAO
 ): { total: number; maximo: number; porDisciplina: Record<string, number> } {
   const datas = datasEntre(e.inicio, e.fim)
@@ -93,7 +93,7 @@ export function blocosDoPeriodo(
   })
   const total = porDia.reduce((a, x) => a + x, 0)
   const maximo = porDia.reduce((a, x) => a + Math.min(2, x), 0)
-  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p, maximo) }
+  return { total, maximo, porDisciplina: blocosPorMateria(total, e.disciplinas, e.pesosBlocos, p, maximo, e.fatiaExtras) }
 }
 
 /** 6.16: do que o Resumo mostra, os blocos que o cronograma não consegue pôr em nenhum dia (limites do dia). */
