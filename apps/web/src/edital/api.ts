@@ -83,9 +83,10 @@ export function criarConcursoDaPessoa({ chamar, agenda, antesDeCriar, recarregar
     rascunho: () => pegar(INTERNOS.rascunhoLer),
     guardarRascunho: (r) => pegar(INTERNOS.rascunhoGravar, r),
 
-    escolherPdf: async (de) => {
-      const [arquivo] = await escolher()
+    escolherPdf: async ({ de, solto, aoEscolher } = {}) => {
+      const [arquivo] = solto ? [solto] : await escolher()
       if (!arquivo) return null
+      aoEscolher?.()
       return passo(async (sinal) => {
         const [lido, { abrirPaginas }] = await Promise.all([lerPdf(arquivo, sinal), carregarParte(() => import('./leitor'))])
         if ('falha' in lido) return { ok: false, falha: lido.falha }

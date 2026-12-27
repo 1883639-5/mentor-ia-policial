@@ -39,6 +39,9 @@ type Estado = {
   alternarTema(): void
   /** Pausa o cronômetro deste perfil e abre o outro; a janela recarrega. */
   trocarPerfil(id: string): Promise<void>
+  /** Subir edital: cobre o app inteiro, também antes do primeiro uso. null = fechada */
+  outroConcurso: 'subir' | 'corrigir' | null
+  abrirOutroConcurso(modo: 'subir' | 'corrigir' | null): void
   avisos: Aviso[]
   avisar(tipo: Aviso['tipo'], texto: string): void
   preBateria: PreBateria | null
@@ -136,6 +139,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
     if (id) setArtigoAjuda(id)
     setTela('ajuda')
   }, [])
+  const [outroConcurso, abrirOutroConcurso] = useState<Estado['outroConcurso']>(null)
   const [bizu, setBizu] = useState<AlvoJanela | null>(null)
   const [versaoBizu, setVersaoBizu] = useState(0)
   const fecharBizu = useCallback(() => {
@@ -262,6 +266,8 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       recarregar,
       alternarTema,
       trocarPerfil,
+      outroConcurso,
+      abrirOutroConcurso,
       avisos,
       avisar,
       preBateria,
@@ -291,7 +297,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       fecharBizu,
       versaoBizu
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, outroConcurso, avisos, avisar, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

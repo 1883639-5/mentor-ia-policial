@@ -1,10 +1,14 @@
 // Primeiro passo do primeiro uso: "Qual concurso?" (prévia p2-escolha).
 import { useState } from 'react'
 import { Botao, cx } from '../componentes/ui'
-import { avisoDeIndependencia, Brasao, nomeDoFormato, usePerfis } from '../perfil'
+import { useEstado } from '../estado'
+import { avisoDeIndependencia, Brasao, Emblema, nomeDoFormato, usePerfis } from '../perfil'
+import { recursos } from '../recursos'
 
 export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoContinuar(id: string): Promise<void> }) {
   const { atual, disponiveis, instituicoes } = usePerfis()
+  const { abrirOutroConcurso } = useEstado()
+  const criados = disponiveis.filter((p) => p.daPessoa)
   const [escolhido, setEscolhido] = useState(atual.id)
   const [ocupado, setOcupado] = useState(false)
 
@@ -22,7 +26,7 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
         </header>
 
         <div role="radiogroup" aria-labelledby="pergunta-concurso" className="flex w-full max-w-[992px] justify-center gap-4 toque:flex-wrap">
-          {disponiveis.map((p) => {
+          {disponiveis.filter((p) => !p.daPessoa).map((p) => {
             const on = p.id === escolhido
             return (
               <label
@@ -49,6 +53,43 @@ export function EscolhaConcurso({ passos, aoContinuar }: { passos: number; aoCon
             )
           })}
         </div>
+
+        {/* só para quem já criou algum: sem isto, quem abre um dos quatro ainda não começado não teria como voltar ao seu */}
+        {criados.length > 0 && (
+          <div role="radiogroup" aria-label="Seus concursos" className="flex w-full max-w-[992px] flex-col gap-2">
+            {criados.map((p) => {
+              const on = p.id === escolhido
+              return (
+                <label key={p.id} className={cx('flex min-h-[60px] cursor-pointer items-center gap-3.5 rounded bg-sf has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-gold', on ? 'border-2 border-gold px-[17px] py-[9px]' : 'border border-bd px-[18px] py-2.5')}>
+                  <input type="radio" name="concurso" value={p.id} checked={on} onChange={() => setEscolhido(p.id)} className="sr-only" />
+                  <Brasao id={p.id} className="h-[34px] w-7 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{p.cargo}</span>
+                    <span className="block text-[13px] text-mu">{p.instituicao}</span>
+                  </span>
+                  {on && (
+                    <span aria-hidden className="font-extrabold text-gold-tx">
+                      ✓
+                    </span>
+                  )}
+                </label>
+              )
+            })}
+          </div>
+        )}
+
+        {recursos().outroConcurso && (
+          <button type="button" onClick={() => abrirOutroConcurso('subir')} className="flex min-h-[60px] w-full max-w-[992px] cursor-pointer items-center gap-3.5 rounded border border-bd bg-sf2 px-[18px] py-2.5 text-left text-sm text-tx hover:bg-hv">
+            <Emblema className="h-[34px] w-7 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <strong className="block font-bold">Outro concurso</strong>
+              <span className="block text-[13px] text-mu">Suba o edital, e o app monta o plano com ele.</span>
+            </span>
+            <span aria-hidden className="font-bold">
+              ›
+            </span>
+          </button>
+        )}
 
         <footer className="flex w-full max-w-[992px] items-center justify-between gap-6 celular:flex-col celular:items-stretch celular:gap-3">
           <p className="m-0 max-w-[520px] text-[11.5px] leading-[1.45] text-mu">{avisoDeIndependencia(instituicoes)}</p>

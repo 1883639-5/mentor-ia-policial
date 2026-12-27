@@ -59,8 +59,17 @@ describe('leitura', () => {
   })
   it('cancelar a escolha não mexe no rascunho', async () => {
     escolhidos = []
-    expect(await api.escolherPdf()).toBeNull()
+    const aoEscolher = vi.fn()
+    expect(await api.escolherPdf({ aoEscolher })).toBeNull()
     expect(feitos).toEqual([])
+    expect(aoEscolher).not.toHaveBeenCalled()
+    escolhidos = [arquivo()]
+    await api.escolherPdf({ aoEscolher })
+    expect(aoEscolher).toHaveBeenCalledOnce()
+  })
+  it('o PDF solto na tela entra direto, sem abrir a janela de escolha', async () => {
+    escolhidos = []
+    expect(valor(await api.escolherPdf({ solto: arquivo('solto.pdf') })).arquivo).toBe('solto.pdf')
   })
   it('uma falha deixa guardado o passo anterior', async () => {
     const r = valor(await api.lerCargos(valor(await api.escolherPdf())))
@@ -82,13 +91,13 @@ describe('leitura', () => {
     const outraVez = criar() // a página foi recarregada
     expect(await outraVez.lerConteudo(r, 'Escrivão de Laboratório')).toEqual({ ok: false, falha: 'sem-arquivo' })
     // com o rascunho, só devolve o arquivo à memória
-    expect(await outraVez.escolherPdf(r)).toEqual({ ok: true, valor: r })
+    expect(await outraVez.escolherPdf({ de: r })).toEqual({ ok: true, valor: r })
     expect(valor(await outraVez.lerConteudo(r, 'Escrivão de Laboratório')).edital!.cargo).toBe('Escrivão de Laboratório')
   })
   it('devolver outro arquivo no lugar é recusado', async () => {
     const r = valor(await api.escolherPdf())
     paginas = ['Um PDF qualquer, que não tem nada a ver com o edital do rascunho guardado aqui.']
-    expect(await criar().escolherPdf(r)).toEqual({ ok: false, falha: 'outro-arquivo' })
+    expect(await criar().escolherPdf({ de: r })).toEqual({ ok: false, falha: 'outro-arquivo' })
   })
   it('digitalizado manda os bytes do arquivo', async () => {
     paginas = ['', '', '', '', '']

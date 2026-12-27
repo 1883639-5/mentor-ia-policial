@@ -1,0 +1,54 @@
+// Subir edital: textos das telas (prévia subir-edital). Sem React, para os testes.
+import { LIMITES_EDITAL, type CargoLido } from '@pf/core-engine'
+import type { FalhaDaLeitura } from '../../../../shared/canais'
+
+/** `outro`: escolher outro PDF. `o-mesmo`: escolher de novo o PDF do rascunho. `de-novo`: repetir o passo. `entendi`: só fecha o aviso. */
+export type AcaoDoAviso = 'outro' | 'o-mesmo' | 'de-novo' | 'entendi'
+export type AvisoDaLeitura = { titulo: string; texto: string; acoes: AcaoDoAviso[] }
+
+export const NOME_DA_ACAO: Record<AcaoDoAviso, string> = { outro: 'Escolher outro PDF', 'o-mesmo': 'Escolher o PDF', 'de-novo': 'Tentar de novo', entendi: 'Entendi' }
+
+const AVISOS: Record<FalhaDaLeitura, AvisoDaLeitura> = {
+  'cota-do-dia': {
+    titulo: 'A leitura de editais esgotou por hoje',
+    texto: 'A leitura de hoje acabou. Tente de novo amanhã. O que você já leu está guardado. O limite grátis do Google é dividido entre todas as pessoas do app.',
+    acoes: ['entendi']
+  },
+  'sem-internet': { titulo: 'Sem internet', texto: 'A leitura precisa de conexão. O resto do app continua funcionando.', acoes: ['de-novo'] },
+  ocupado: { titulo: 'O Google está ocupado agora', texto: 'Muita gente está usando o Gemini neste momento. Espere alguns minutos e tente de novo. O que você já leu está guardado.', acoes: ['de-novo'] },
+  incompleta: { titulo: 'A leitura veio incompleta', texto: 'Pedi de novo o que faltava, e não veio. Nenhum concurso foi criado.', acoes: ['outro', 'de-novo'] },
+  'sem-conteudo': {
+    titulo: 'Não achei o conteúdo programático',
+    texto: 'Este PDF pode ser só uma retificação ou um aviso. Procure o edital de abertura no site da banca.',
+    acoes: ['outro']
+  },
+  'nao-e-pdf': { titulo: 'Não consegui abrir este arquivo', texto: 'Ele não é um PDF ou está com defeito. Baixe o edital de novo no site da banca.', acoes: ['outro'] },
+  'com-senha': { titulo: 'Este PDF tem senha', texto: 'Abra o arquivo, salve uma cópia sem senha e escolha essa cópia.', acoes: ['outro'] },
+  grande: {
+    titulo: 'Este PDF é grande demais',
+    texto: `Ele passa de ${LIMITES_EDITAL.paginas} páginas, ou é uma imagem com mais de ${LIMITES_EDITAL.pdfMb} MB. Procure no site da banca uma versão menor ou com texto.`,
+    acoes: ['outro']
+  },
+  'sem-arquivo': { titulo: 'Preciso do PDF de novo', texto: 'A página foi recarregada, e o arquivo não fica guardado. Escolha o mesmo PDF para continuar de onde parou.', acoes: ['o-mesmo'] },
+  'outro-arquivo': { titulo: 'Este não é o mesmo PDF', texto: 'O texto dele é diferente do que já foi lido. Escolha o mesmo arquivo de antes.', acoes: ['o-mesmo'] }
+}
+export const avisoDaFalha = (f: FalhaDaLeitura): AvisoDaLeitura => AVISOS[f]
+
+export const LIMITE_DE_CONCURSOS: AvisoDaLeitura = {
+  titulo: `Você já criou ${LIMITES_EDITAL.concursos} concursos`,
+  texto: 'É o limite por conta. Para subir outro edital, exclua um dos seus.',
+  acoes: ['entendi']
+}
+
+export const contar = (n: number, um: string, mais: string): string => `${n} ${n === 1 ? um : mais}`
+export const pagina = (n: number): string => `p. ${n}`
+export const paraConferir = (n: number): string => `${contar(n, 'item', 'itens')} para conferir`
+export const detalheDoArquivo = (paginas: number): string => contar(paginas, 'página', 'páginas')
+
+/** A do quadro de provas e a do começo do conteúdo. */
+export function paginasDoCargo(c: CargoLido): string {
+  const unicas = [...new Set([c.paginasDoQuadroDeProvas[0], c.paginasDoConteudo[0]].filter((p) => p !== undefined))]
+  return unicas.length ? `p. ${unicas.join(' e ')}` : ''
+}
+
+export const quantosCriados = (n: number): string => (n ? `Suba o edital · ${n} de ${LIMITES_EDITAL.concursos} criados` : 'Suba o edital')

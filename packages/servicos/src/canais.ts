@@ -418,8 +418,8 @@ export type ConcursoDaPessoa = {
   rascunho(): Promise<Rascunho | null>
   /** null descarta */
   guardarRascunho(r: Rascunho | null): Promise<void>
-  /** Chame dentro do clique. null: cancelou. Com `de`, só devolve à memória o PDF daquele rascunho, que a página recarregada perdeu. */
-  escolherPdf(de?: Rascunho): Promise<RespostaDaLeitura | null>
+  /** Chame dentro do clique. null: cancelou. Com `de`, só devolve à memória o PDF daquele rascunho, que a página recarregada perdeu. `solto`: o arquivo que a pessoa soltou na tela, sem abrir a janela de escolha. `aoEscolher`: já há arquivo, e a leitura dele começou. */
+  escolherPdf(o?: { de?: Rascunho; solto?: File; aoEscolher?(): void }): Promise<RespostaDaLeitura | null>
   /** Com um cargo só, já volta com `cargo`. null: cancelada. */
   lerCargos(r: Rascunho): Promise<RespostaDaLeitura | null>
   lerConteudo(r: Rascunho, cargo: string): Promise<RespostaDaLeitura | null>
