@@ -1,6 +1,6 @@
 # Subir edital
 
-Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. Faltam o teste de leitura (seção 10), a prévia das telas e o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
+Data: 2026-12-27. Situação: **aprovado em 2026-12-27**; ainda não implementado. A prévia das telas (`docs/design/previas/subir-edital/`) também foi aprovada em 2026-12-27. Faltam o teste de leitura (seção 10) e o plano. Os itens com ◆ são propostas deste desenho, aprovadas junto com ele, não pedidos do usuário.
 
 Continua a seção 11 do desenho de Matérias extras (2026-12-26). Mudança **grande**: telas, regras, banco, nuvem e um serviço novo do Google. Mexe nas seções 4.1, 4.8, 5, 6.12, 6.22, 6.27 a 6.29, 6.33, 7 e 9 do SPEC e cria uma nova. Só na versão web.
 
@@ -51,7 +51,7 @@ A recomendação era o primeiro. O usuário preferiu o segundo, que dá menos tr
 
 ## 4. As telas
 
-Prévia nos temas claro e escuro, nas duas cores, em computador e celular, antes do código (SPEC 12.2).
+Prévia nos temas claro e escuro, nas duas cores, em computador e celular, antes do código (SPEC 12.2). Aprovada em 2026-12-27. Nela, um assunto já encontrado no PDF mostra só "Corrigir", e "Tirar" aparece dentro dessa correção; nos itens para conferir, os três botões ficam à vista. Onde este texto e a prévia diferirem no visual, vale a prévia.
 
 **Página inicial (escolha do concurso).** Fica como está: os mesmos quatro cartões, na mesma ordem, com os brasões e um deles já marcado. Abaixo deles entra uma opção mais discreta: ◆
 
