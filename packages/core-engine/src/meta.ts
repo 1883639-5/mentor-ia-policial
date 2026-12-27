@@ -18,8 +18,11 @@ export type ConteudoPlano = 'mentor' | 'livre'
 /** SPEC 6.16: Cronograma (datas e horários) ou Ciclo (sequência, sem blocos datados). */
 export type ModoPlano = 'cronograma' | 'ciclo'
 
-/** `extra`: matéria que a pessoa acrescentou, fora do edital */
-export type DisciplinaMeta = { id: string; w: number; nivel: number; extra?: boolean }
+/**
+ * `extra`: matéria que a pessoa acrescentou, fora do edital. `blocosAntes`: os que ela já tem nos trechos anteriores do
+ * cronograma, para a alternância de quem não tem tópicos continuar de onde parou.
+ */
+export type DisciplinaMeta = { id: string; w: number; nivel: number; extra?: boolean; blocosAntes?: number }
 export type ReforcoMeta = { id: string; disciplinaId: string; topicoId: string | null; nivel: NivelReforco; duracaoMin: number; expiresAt: string }
 export type TopicoMeta = {
   id: string
@@ -156,7 +159,7 @@ function escolherTipos(d: DisciplinaMeta, nd: number, topicos: TopicoMeta[], con
   if (ts.length === 0) {
     // Sem tópicos no edital: alterna estudo (Teoria se ℓ ≤ 2, Mapeamento se ℓ ≥ 3) e Questões.
     const estudo: TipoAtividade = d.nivel <= 2 ? 'teoria' : 'mapeamento'
-    for (let i = 0; i < nd; i++) add(i % 2 === 0 ? estudo : 'questoes', null)
+    for (let i = 0; i < nd; i++) add(((d.blocosAntes ?? 0) + i) % 2 === 0 ? estudo : 'questoes', null)
     return out
   }
 

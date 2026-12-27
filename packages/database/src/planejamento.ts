@@ -884,8 +884,11 @@ export type CicloVisao = {
   volta: number
   /** tamanho de uma sessão (6.20) */
   blocoMin: number
-  /** `s`: o peso na divisão do tempo (com a fatia das extras), que divide o tempo de quem cede no ajuste */
-  resumo: { disciplinaId: string; disciplina: string; s: number; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
+  /**
+   * `s`: o peso na divisão do tempo (com a fatia das extras), que divide o tempo de quem cede no ajuste. `noPlano`: falso
+   * para a matéria que saiu do planejamento e ainda tem estudo nesta volta; ela não entra no ajuste.
+   */
+  resumo: { disciplinaId: string; disciplina: string; noPlano: boolean; s: number; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
   sequencia: { itemId: string; disciplinaId: string; minutos: number; status: 'feita' | 'proxima' | 'pendente' }[]
   hoje: SessaoVisao[]
   futuro: { data: string; sessoes: SessaoVisao[] }[]
@@ -903,18 +906,22 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
   const pesos = pesosDoPlano(materias, plano.disciplinas, plano.fatiaExtras, p)
   // o que foi feito de uma matéria que saiu do planejamento continua na volta
   const peso = (id: string): number => pesos.get(id) ?? (ds.has(id) ? prioridadeDisciplina(ds.get(id)!, p) : 0)
+  // da tabela, e não de `materias`: a extra excluída some da lista, mas o que foi feito dela continua com o nome
+  const nomes = new Map((b.raw.prepare('select id, nome from disciplines').all() as { id: string; nome: string }[]).map((d) => [d.id, d.nome]))
   const titulos = new Map((b.raw.prepare('select id, titulo from topics').all() as { id: string; titulo: string }[]).map((t) => [t.id, t.titulo]))
   const linhas = b.raw.prepare('select * from meta_items where volta = ? order by day_order').all(plano.voltaAtual) as Linha[]
   const pendentes = linhas.filter((l) => l.status === 'pendente')
   const proxima = pendentes[0]
 
   const ordem = [...new Set(linhas.map((l) => l.discipline_id!))].sort((x, y) => peso(y) - peso(x) || x.localeCompare(y))
+  const doPlano = new Set(plano.disciplinas)
   const resumo = ordem.map((d) => {
     const dele = linhas.filter((l) => l.discipline_id === d)
     const abertas = dele.filter((l) => l.status === 'pendente')
     return {
       disciplinaId: d,
-      disciplina: ds.get(d)?.nome ?? d,
+      disciplina: nomes.get(d)!,
+      noPlano: doPlano.has(d),
       s: peso(d),
       previstoMin: dele.reduce((a, l) => a + l.duration_min, 0),
       feitoMin: dele.reduce((a, l) => a + (l.concluido_min ?? 0), 0),
@@ -951,7 +958,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
     return {
       itemId: l?.id ?? null,
       disciplinaId: s.disciplinaId,
-      disciplina: ds.get(s.disciplinaId)?.nome ?? s.disciplinaId,
+      disciplina: nomes.get(s.disciplinaId)!,
       topicoId: l?.topic_id ?? null,
       topico: l?.topic_id ? (titulos.get(l.topic_id) ?? null) : null,
       tipo: l?.activity_type ?? null,

@@ -62,11 +62,13 @@ export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void 
 
 export function AjustarCiclo({ c, onFechar, onSalvo }: { c: CicloVisao; onFechar(): void; onSalvo(): void }) {
   const { avisar, recarregar } = useEstado()
+  // a matéria que saiu do planejamento só mostra o que já foi feito: não dá para ajustar
+  const materias = c.resumo.filter((r) => r.noPlano)
   // em meias horas; "Recalcular" volta ao que a volta tinha quando a janela abriu
-  const [inicial] = useState<Partes>(() => ({ valores: Object.fromEntries(c.resumo.map((r) => [r.disciplinaId, Math.max(1, Math.round(r.previstoMin / 30))])), ajustadas: [] }))
+  const [inicial] = useState<Partes>(() => ({ valores: Object.fromEntries(materias.map((r) => [r.disciplinaId, Math.max(1, Math.round(r.previstoMin / 30))])), ajustadas: [] }))
   const [partes, setPartes] = useState(inicial)
   const [erro, setErro] = useState<string | null>(null)
-  const conta: Conta = { modo: 'ciclo', blocoMin: c.blocoMin, linhas: c.resumo.map((r) => ({ id: r.disciplinaId, nome: r.disciplina, s: r.s })) }
+  const conta: Conta = { modo: 'ciclo', blocoMin: c.blocoMin, linhas: materias.map((r) => ({ id: r.disciplinaId, nome: r.disciplina, s: r.s })) }
   const salvar = () =>
     void pf('cicloAjustar', Object.fromEntries(Object.entries(partes.valores).map(([d, n]) => [d, n * 30])))
       .then(() => (avisar('ok', 'Ciclo ajustado. As sessões pendentes da volta foram refeitas; o que você já estudou conta.'), recarregar(), onSalvo()))

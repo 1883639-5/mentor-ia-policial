@@ -6,6 +6,7 @@ import {
   abrirBanco,
   acrescentarAssuntos,
   acrescentarExtras,
+  ajustarCiclo,
   aplicarReforco,
   aplicarSeed,
   criarCard,
@@ -306,6 +307,25 @@ describe('excluir matéria', () => {
     await excluirSessao(b, sessaoId, AGORA)
     expect(card(doCiclo.id).status).toBe('nao_cumprido')
     expect((await lerCiclo(b, AGORA))!.hoje.every((s) => s.disciplinaId === INF)).toBe(true)
+  })
+
+  it('no Ciclo, o que já foi feito na volta continua com o nome, fora do ajuste', async () => {
+    const id = await acrescentar()
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: [INF, id] }, AGORA)
+    const feito = itens('discipline_id = ? and volta = 1', id)[0]!
+    await registrarBloco(b, { itemId: feito.id, minutos: 60, terminou: true }, AGORA)
+    expect((await lerCiclo(b, AGORA))!.resumo.map((r) => r.noPlano)).toEqual([true, true])
+    await excluirExtra(b, id, AGORA)
+
+    const { resumo } = (await lerCiclo(b, AGORA))!
+    expect(resumo.find((r) => r.disciplinaId === id)).toMatchObject({ disciplina: 'Direito Tributário', noPlano: false, feitoMin: 60, status: 'fechada' })
+    const doPlano = resumo.filter((r) => r.noPlano)
+    expect(doPlano.map((r) => r.disciplinaId)).toEqual([INF])
+    // a janela "Ajustar a volta" envia só as do planejamento
+    await ajustarCiclo(b, Object.fromEntries(doPlano.map((r) => [r.disciplinaId, 120])), AGORA)
+    const depois = (await lerCiclo(b, AGORA))!.resumo
+    expect(depois.find((r) => r.disciplinaId === INF)!.previstoMin).toBe(120)
+    expect(depois.find((r) => r.disciplinaId === id)).toMatchObject({ disciplina: 'Direito Tributário', feitoMin: 60 })
   })
 
   it('no Ciclo, se só faltava a excluída, a volta seguinte começa sem ela', async () => {
