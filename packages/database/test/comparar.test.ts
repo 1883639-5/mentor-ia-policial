@@ -3,9 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import {
   abrirBanco,
+  acrescentarAssuntos,
+  acrescentarExtras,
   aplicarSeed,
   criarPagina,
   editarErro,
+  excluirAssunto,
+  excluirExtra,
   excluirPagina,
   lancarSimulado,
   marcarRevisoes,
@@ -13,6 +17,8 @@ import {
   registrarBateria,
   registrarErro,
   registrarTempo,
+  renomearAssunto,
+  renomearExtra,
   soDesteLado,
   type Banco,
   type Edital
@@ -20,7 +26,7 @@ import {
 
 const AGORA = '2026-12-21T23:30:00.000Z'
 const mais = (min: number) => new Date(Date.parse(AGORA) + min * 60_000).toISOString()
-const NADA = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0 }
+const NADA = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0 }
 
 let a: Banco
 let b: Banco
@@ -170,5 +176,56 @@ describe('revisões marcadas na escolha do lado (6.4, 6.28)', () => {
     separar()
     b.raw.exec("update meta_items set scheduled_date = '2026-12-28' where revisao_marcada = 1")
     expect(lados().map((l) => l.revisoes)).toEqual([1, 1])
+  })
+})
+
+describe('matérias extras na escolha do lado (6.28, 6.33)', () => {
+  const extra = (nome: string, assuntos: string[] = []) => ({ nome, nivel: 1, assuntos: assuntos.map((titulo) => ({ titulo, leiSeca: false })) })
+  const assuntoDe = (titulo: string) => (a.raw.prepare('select id from topics where titulo = ?').get(titulo) as { id: string }).id
+
+  it('acrescentadas de um lado só: as matérias e os assuntos, e nada do outro lado', async () => {
+    separar()
+    await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens', 'Ventos']), extra('Oceanografia', ['Marés'])], AGORA)
+    expect(lados()).toEqual([{ ...NADA, extras: 2, assuntosDeExtras: 3 }, NADA])
+  })
+
+  it('iguais dos dois lados não contam, nem os assuntos do edital', async () => {
+    await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens'])], AGORA)
+    separar()
+    a.raw.exec("update topics set titulo = 'Crase e acento' where id = 'pt-crase'")
+    expect(lados()).toEqual([NADA, NADA])
+  })
+
+  it('renomeada de um lado: cada lado conta a sua', async () => {
+    const [id] = await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens'])], AGORA)
+    separar()
+    await renomearExtra(a, id!, 'Meteorologia Aeronáutica')
+    expect(lados()).toEqual([{ ...NADA, extras: 1 }, { ...NADA, extras: 1 }])
+  })
+
+  it('só os assuntos: o acrescentado conta de um lado, e o renomeado, nos dois', async () => {
+    const [id] = await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens'])], AGORA)
+    separar()
+    await acrescentarAssuntos(a, id!, ['Ventos', 'Frentes'], mais(1))
+    expect(lados()).toEqual([{ ...NADA, assuntosDeExtras: 2 }, NADA])
+    await renomearAssunto(a, assuntoDe('Nuvens'), 'Nuvens e chuva')
+    expect(lados()).toEqual([{ ...NADA, assuntosDeExtras: 3 }, { ...NADA, assuntosDeExtras: 1 }])
+  })
+
+  it('excluída sem registro some: só o outro lado ainda a tem, com os assuntos', async () => {
+    const [id] = await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens', 'Ventos'])], AGORA)
+    separar()
+    await excluirAssunto(a, assuntoDe('Ventos'))
+    expect(lados()).toEqual([NADA, { ...NADA, assuntosDeExtras: 1 }])
+    await excluirExtra(a, id!, mais(1))
+    expect(lados()).toEqual([NADA, { ...NADA, extras: 1, assuntosDeExtras: 2 }])
+  })
+
+  it('excluída com registro: aqui conta como excluída, e lá, como matéria com os assuntos', async () => {
+    const [id] = await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens'])], AGORA)
+    await registrarBateria(a, bateria({ disciplinaId: id! }), AGORA)
+    separar()
+    await excluirExtra(a, id!, mais(60))
+    expect(lados()).toEqual([{ ...NADA, extrasExcluidas: 1 }, { ...NADA, extras: 1, assuntosDeExtras: 1 }])
   })
 })

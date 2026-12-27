@@ -967,6 +967,8 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 - **EX-94** Mudança única: envia em 20 s. Mudando sem parar: em 5 min. Enviou há 10 s: espera completar 3 min.
 - **EX-95** Primeiro envio no conjunto `a`, o segundo no `b`; guardando o anterior, sobra o `c`. Voltar à cópia troca as duas.
 - **Revisões marcadas (6.4)** entram na comparação dos dois lados como uma contagem ("3 revisões marcadas"): o app não as refaz sozinho.
+- **Matérias extras (6.33)** também entram como contagem: "2 matérias extras" (acrescentadas ou renomeadas), "40 assuntos de matérias extras" (acrescentados ou renomeados) e "1 matéria extra excluída" (a que tinha registro). Renomeada em um lado, conta nos dois, cada um com o seu nome. A excluída sem registro some do banco: aparece só no lado que ainda a tem.
+- **Lado sem nada a mais:** "Nada a mais deste lado. Mudou só a configuração, ou algo foi excluído." O que foi apagado não deixa marca, então a tela não afirma que mudou só a configuração.
 
 ---
 

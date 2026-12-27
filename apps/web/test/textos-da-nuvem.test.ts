@@ -8,7 +8,7 @@ const AGORA = '2026-12-22T15:00:00.000Z'
 const ONTEM_20H10 = '2026-12-21T23:10:00.000Z'
 
 const estudo = (o: Partial<EstudoDeUmLado>): EstudoDeUmLado => ({ em: ONTEM_20H10, titulo: 'Português', tipo: 'bateria', questoes: 20, minutos: 30, tipoDeEstudo: null, ...o })
-const lado = (o: Partial<SoDeUmLado> = {}): SoDeUmLado => ({ estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, ...o })
+const lado = (o: Partial<SoDeUmLado> = {}): SoDeUmLado => ({ estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0, ...o })
 const detalhes = (so: SoDeUmLado): string[] => linhasDoLado(so, AGORA).map((l) => l.detalhe)
 
 describe('quandoFoi', () => {
@@ -54,6 +54,13 @@ describe('linhasDoLado', () => {
     expect(detalhes(lado({ erros: 1, revisoes: 3 }))).toEqual(['1 erro no caderno', '3 revisões marcadas'])
   })
 
+  it('as matérias extras e os assuntos delas também contam (6.33)', () => {
+    expect(detalhes(lado({ extras: 1, assuntosDeExtras: 1 }))).toEqual(['1 matéria extra', '1 assunto de matéria extra'])
+    expect(detalhes(lado({ extras: 2, assuntosDeExtras: 40 }))).toEqual(['2 matérias extras', '40 assuntos de matérias extras'])
+    expect(detalhes(lado({ extrasExcluidas: 1 }))).toEqual(['1 matéria extra excluída'])
+    expect(detalhes(lado({ extrasExcluidas: 3 }))).toEqual(['3 matérias extras excluídas'])
+  })
+
   it('mais de 8 estudos: mostra 8 e diz quantos sobraram', () => {
     const estudos = Array.from({ length: 11 }, (_, i) => estudo({ titulo: `Matéria ${i + 1}` }))
     const linhas = linhasDoLado(lado({ estudos, flashcards: 2 }), AGORA)
@@ -62,8 +69,9 @@ describe('linhasDoLado', () => {
     expect(linhas.slice(8).map((l) => l.detalhe)).toEqual(['e mais 3', '2 flashcards respondidos'])
   })
 
+  // quem só excluiu também cai aqui: o que saiu aparece do outro lado
   it('lado sem nada a mais (4c)', () => {
-    expect(linhasDoLado(lado(), AGORA)).toEqual([{ titulo: '', detalhe: 'Nenhum registro de estudo. Mudou só a configuração.' }])
+    expect(linhasDoLado(lado(), AGORA)).toEqual([{ titulo: '', detalhe: 'Nada a mais deste lado. Mudou só a configuração, ou algo foi excluído.' }])
   })
 })
 

@@ -259,6 +259,8 @@ describe('receber, comparar e apagar', () => {
     const r = await s.comparar(PF, daNuvem.partes, daNuvem.sha256)
     expect(r.aqui.estudos).toMatchObject([{ titulo: 'Português', tipo: 'bateria', questoes: 17 }])
     expect(r.nuvem.estudos).toMatchObject([{ questoes: 9 }])
+    // o banco de antes das matérias extras (migração 0018) sobe de versão antes de comparar
+    expect(r.nuvem).toMatchObject({ extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0 })
     expect(guardado).toEqual(antes)
   })
 

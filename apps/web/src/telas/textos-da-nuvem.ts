@@ -47,8 +47,12 @@ export function linhasDoLado(so: SoDeUmLado, agora: string): LinhaDoLado[] {
     so.flashcards > 0 && contagem(so.flashcards, 'flashcard respondido', 'flashcards respondidos'),
     so.erros > 0 && contagem(so.erros, 'erro no caderno', 'erros no caderno'),
     so.revisoes > 0 && contagem(so.revisoes, 'revisão marcada', 'revisões marcadas'),
+    so.extras > 0 && contagem(so.extras, 'matéria extra', 'matérias extras'),
+    so.assuntosDeExtras > 0 && contagem(so.assuntosDeExtras, 'assunto de matéria extra', 'assuntos de matérias extras'),
+    so.extrasExcluidas > 0 && contagem(so.extrasExcluidas, 'matéria extra excluída', 'matérias extras excluídas'),
     so.bizus.length > 0 && `${contagem(so.bizus.length, 'Bizu alterado', 'Bizus alterados')}: ${so.bizus.join(', ')}`
   ].filter((x): x is string => !!x)
   const linhas = [...estudos, ...resto.map((detalhe) => ({ titulo: '', detalhe }))]
-  return linhas.length ? linhas : [{ titulo: '', detalhe: 'Nenhum registro de estudo. Mudou só a configuração.' }]
+  // o que foi apagado aqui não deixa marca: só aparece do outro lado
+  return linhas.length ? linhas : [{ titulo: '', detalhe: 'Nada a mais deste lado. Mudou só a configuração, ou algo foi excluído.' }]
 }

@@ -7,7 +7,7 @@ import type { DoWorker } from '../../src/nuvem/sincronizador'
 
 export const AGORA = '2026-12-22T17:30:00.000Z'
 export const MIGRACAO = '0015_x'
-const NADA: SoDeUmLado = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0 }
+const NADA: SoDeUmLado = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0 }
 
 export const semRede = () => new ErroDaNuvem('sem-resposta')
 export const recusado = () => new ErroDaNuvem('recusado', 'permission-denied')
