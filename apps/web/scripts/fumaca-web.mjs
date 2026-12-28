@@ -21,6 +21,7 @@ definirPartes({
   planejamento: ['comeco'],
   conquistas: ['comeco'],
   backup: ['comeco'],
+  colegas: ['comeco'],
   extras: ['planejamento'],
   horarios: ['planejamento'],
   agenda: ['horarios'],
@@ -665,6 +666,138 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'Voltar a esta cópia' }).click()
     await page.getByText(/voltou à cópia guardada/).waitFor({ timeout: 60_000 })
     afirmar((await minutos()) === antes + 17, 'desfazer devia trazer de volta os 17 min')
+  })
+
+  // ---------- colegas (6.37) ----------
+
+  // Ana e Bruno aparecem, conversam e deixam de aparecer no fim: as outras partes não veem nada disso.
+  parte('colegas')
+  const QUATRO_TEMAS = ['claro', 'escuro'].flatMap((tema) => ['amarelo', 'azul'].map((cor) => ({ tema, cor })))
+  const semFraco = async (p, nome, onde) => {
+    const antes = await p.evaluate(() => ({ ...document.documentElement.dataset }))
+    const fracos = []
+    await p.waitForTimeout(450)
+    for (const a of QUATRO_TEMAS) {
+      await p.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
+      for (const r of await p.evaluate(contrastesBaixos, { cor: a.cor, onde })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await p.screenshot({ path: join(capturas, `${nome}-${a.tema}-${a.cor}.png`) })
+    }
+    await p.evaluate((v) => Object.assign(document.documentElement.dataset, v), antes)
+    afirmar(fracos.length === 0, `${nome}: ${fracos.slice(0, 6).join('; ')}`)
+  }
+  // com recado novo, o nome do item traz a conta
+  const irAColegas = (p) => p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Colegas/ }).click()
+  const aparecer = async (p, apelido, frase) => {
+    await irAColegas(p)
+    await p.getByRole('textbox', { name: 'Apelido' }).fill(apelido)
+    await p.getByRole('textbox', { name: 'Frase (opcional)' }).fill(frase)
+  }
+  const confereJa = (p) => p.evaluate(() => dispatchEvent(new Event('online')))
+  const avisoDeRecado = page.locator('[data-aviso-de-recado]')
+  const fio = (p, nome) => p.getByRole('log', { name: `Recados com ${nome}` })
+  const escrever = async (p, para, texto) => {
+    await p.getByRole('textbox', { name: `Recado para ${para}` }).fill(texto)
+    await p.getByRole('button', { name: 'Enviar', exact: true }).click()
+    await fio(p, para).getByText(texto).waitFor({ timeout: 20_000 })
+  }
+
+  await parada('Colegas: só aparece quem escolhe, e cada um vê o perfil do outro (6.37)', async () => {
+    await aparecer(page, 'Bruno B.', 'Um tópico por dia, todo dia.')
+    await page.getByText('É assim que os colegas vão ver você:').waitFor()
+    await semFraco(page, 'colegas-entrada', 'main *')
+    await page.getByRole('button', { name: 'Aparecer', exact: true }).click()
+    await page.getByText('Nenhum colega apareceu ainda.').waitFor({ timeout: 20_000 })
+    await aparecer(ana, 'Ana', '')
+    await ana.getByRole('button', { name: 'Aparecer', exact: true }).click()
+    await ana.getByRole('button', { name: /Bruno B\./ }).click({ timeout: 20_000 })
+    await ana.getByRole('heading', { name: 'Bruno B.', exact: true }).waitFor()
+    await ana.getByText('Um tópico por dia, todo dia.').waitFor()
+    await ana.getByText(/Estuda para PF/).waitFor()
+    await ana.getByText('Nenhum outro colega lê o que for escrito aqui.').waitFor({ timeout: 20_000 })
+    afirmar(!(await ana.locator('main').innerText()).includes('@exemplo.com'), 'o e-mail não pode aparecer')
+  })
+
+  await parada('Colegas: o recado chega com o aviso no canto, e a resposta volta (EX-248)', async () => {
+    await page.keyboard.press('Control+1')
+    await escrever(ana, 'Bruno B.', 'Bora fechar a semana?')
+    await confereJa(page)
+    await avisoDeRecado.waitFor({ timeout: 20_000 })
+    await avisoDeRecado.getByText('Bora fechar a semana?').waitFor()
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Colegas, 1 conversa com recado novo' }).waitFor()
+    await avisoDeRecado.hover() // com o mouse em cima ele espera
+    await semFraco(page, 'colegas-aviso', '[data-aviso-de-recado] *, nav[aria-label="Navegação principal"] *')
+    await page.waitForTimeout(12_500)
+    afirmar(await avisoDeRecado.isVisible(), 'com o mouse em cima o aviso devia esperar')
+    await avisoDeRecado.getByRole('button', { name: 'Abrir' }).click()
+    await fio(page, 'Ana').getByText('Bora fechar a semana?').waitFor({ timeout: 20_000 })
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: 'Colegas', exact: true }).waitFor({ timeout: 20_000 })
+    await escrever(page, 'Ana', 'Bora!')
+    // a conversa aberta da Ana confere sozinha, a cada 10 s
+    await fio(ana, 'Bruno B.').getByText('Bora!').waitFor({ timeout: 25_000 })
+    await semFraco(page, 'colegas-conversa', 'main *')
+    // só o apelido, para saber quem é quem; nenhuma conversa
+    await menu(ana, 'Administração')
+    await ana.getByText('Em Colegas: Bruno B.').waitFor({ timeout: 20_000 })
+    await irAColegas(ana)
+    await ana.getByRole('button', { name: /^Bruno B\./ }).click({ timeout: 20_000 })
+  })
+
+  await parada('Colegas: em tela cheia o aviso espera (EX-251)', async () => {
+    await page.keyboard.press('Control+2')
+    await page.getByRole('region', { name: 'Bloco em andamento' }).getByRole('button', { name: /Tela cheia/ }).click()
+    const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+    await cheia.waitFor()
+    await escrever(ana, 'Bruno B.', 'Este espera a tela cheia fechar.')
+    await confereJa(page)
+    await page.waitForFunction(() => window.pf.colegas.ler().novos === 1, null, { timeout: 20_000 })
+    await page.waitForTimeout(600)
+    afirmar((await avisoDeRecado.count()) === 0, 'o aviso apareceu com a tela cheia aberta')
+    await page.keyboard.press('Escape')
+    await cheia.waitFor({ state: 'detached' })
+    await avisoDeRecado.waitFor()
+    await avisoDeRecado.getByRole('button', { name: 'Fechar' }).click()
+    await avisoDeRecado.waitFor({ state: 'detached' })
+  })
+
+  await parada('Colegas: tirar um recado, não receber, apagar a conversa e deixar de aparecer', async () => {
+    const antes = consoleErros.length
+    await fio(ana, 'Bruno B.').locator('[data-recado=meu]').last().getByRole('button', { name: 'Apagar' }).click()
+    await ana.getByText('Este espera a tela cheia fechar.').waitFor({ state: 'detached', timeout: 20_000 })
+
+    await irAColegas(page)
+    await page.getByRole('button', { name: /^Ana/ }).click({ timeout: 20_000 })
+    await page.getByText('Opções').click()
+    await page.getByRole('button', { name: 'Não receber de Ana' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Não receber', exact: true }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 20_000 })
+    await ana.getByRole('textbox', { name: 'Recado para Bruno B.' }).fill('Este não chega')
+    await ana.getByRole('button', { name: 'Enviar', exact: true }).click()
+    await ana.getByText('Esta pessoa não está recebendo os seus recados.').waitFor({ timeout: 20_000 })
+    afirmar((await ana.getByRole('textbox', { name: 'Recado para Bruno B.' }).inputValue()) === 'Este não chega', 'o texto devia continuar no campo')
+    await page.getByText('Opções').click()
+    await page.getByRole('button', { name: 'Voltar a receber' }).click()
+    await page.getByText('Você voltou a receber recados de Ana.').waitFor({ timeout: 20_000 })
+
+    await page.getByText('Opções').click()
+    await page.getByRole('button', { name: 'Apagar conversa' }).click()
+    await semFraco(page, 'colegas-apagar', '[role=dialog] *')
+    await page.getByRole('dialog').getByRole('button', { name: 'Apagar para os dois' }).click()
+    await fio(page, 'Ana').getByText('Nenhum recado ainda.').waitFor({ timeout: 20_000 })
+    await fio(ana, 'Bruno B.').getByText('Nenhum recado ainda.').waitFor({ timeout: 25_000 })
+
+    await page.getByRole('button', { name: 'Voltar aos colegas' }).click()
+    await semFraco(page, 'colegas-lista', 'main *')
+    for (const p of [page, ana]) {
+      await irAColegas(p)
+      if (p === ana) await p.getByRole('button', { name: 'Voltar aos colegas' }).click()
+      await p.getByRole('button', { name: 'Seu cartão' }).click()
+      if (p === page) await semFraco(p, 'colegas-cartao', '[role=dialog] *')
+      await p.getByRole('button', { name: 'Deixar de aparecer' }).click()
+      await p.getByRole('dialog', { name: 'Deixar de aparecer?' }).getByRole('button', { name: 'Deixar de aparecer' }).click()
+      await p.getByRole('heading', { name: 'Aparecer para os colegas' }).waitFor({ timeout: 20_000 })
+    }
+    await menu(ana, 'Administração')
+    perdoar(antes, /403|PERMISSION_DENIED|permission-denied|Missing or insufficient permissions/)
   })
 
   // ---------- matérias extras (6.33) ----------

@@ -102,7 +102,7 @@ export function Recados({ uid, linha }: { uid: string; linha: LinhaDeColega | un
         </details>
       </div>
 
-      <div ref={fio} tabIndex={0} role="log" aria-label={`Recados com ${nome}`} className="flex h-[330px] flex-col gap-2.5 overflow-y-auto px-4 py-3.5 celular:h-[46dvh]">
+      <div ref={fio} tabIndex={0} role="log" aria-label={`Recados com ${nome}`} className="flex h-[330px] flex-col gap-2.5 overflow-y-auto px-4 py-3.5 celular:h-[34dvh]">
         {!c || c.fase === 'carregando' ? (
           <p className="m-auto text-sm text-mu">Carregando os recados…</p>
         ) : c.fase === 'sem-resposta' ? (

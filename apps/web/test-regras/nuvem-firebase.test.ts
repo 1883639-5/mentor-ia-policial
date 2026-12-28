@@ -105,9 +105,9 @@ describe('pessoas e dossiês', () => {
     const quem = (await daAna.usuario())!
     expect(await daAna.consultar(quem)).toEqual({ tipo: 'resposta', administrador: true, situacao: null, decididoEm: null })
     const iso = expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/)
-    expect(await daAna.listarPessoas()).toEqual([{ ...pessoa, situacao: 'pendente', pedidoEm: iso, decididoEm: null }])
+    expect(await daAna.listarPessoas()).toEqual([{ ...pessoa, situacao: 'pendente', pedidoEm: iso, decididoEm: null, apelido: null }])
     await daAna.decidir(pessoa.uid, 'liberada')
-    expect(await daAna.listarPessoas()).toEqual([{ ...pessoa, situacao: 'liberada', pedidoEm: iso, decididoEm: iso }])
+    expect(await daAna.listarPessoas()).toEqual([{ ...pessoa, situacao: 'liberada', pedidoEm: iso, decididoEm: iso, apelido: null }])
     expect(await doBruno.consultar(pessoa)).toEqual({ tipo: 'resposta', administrador: false, situacao: 'liberada', decididoEm: expect.any(String) })
   })
 

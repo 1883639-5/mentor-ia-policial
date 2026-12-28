@@ -25,6 +25,7 @@ function Grupo({ titulo, pessoas, vazio, quando, botoes, ocupado }: { titulo: st
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 <b className="block font-semibold">{p.nome}</b>
                 <small className="block text-[13px] text-mu">{p.email}</small>
+                {p.apelido && <small className="block text-[13px] text-mu">Em Colegas: {p.apelido}</small>}
               </span>
               <span className="num text-[13px] text-mu">{quando(p)}</span>
               <span className="flex flex-wrap justify-end gap-2 max-[980px]:col-span-full max-[980px]:justify-start">

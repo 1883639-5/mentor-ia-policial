@@ -1,7 +1,7 @@
 // Trava do `pnpm publicar:web`: o site novo não vai ao ar com as regras antigas do Firestore (SPEC 11).
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { problemaDasRegras } from '../scripts/regras.mjs'
+import { problemaDasRegras, problemaDosIndices } from '../scripts/regras.mjs'
 
 const daqui = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
 
@@ -27,5 +27,21 @@ describe('regras no ar', () => {
 
   it('projeto sem nenhuma regra publicada: para', () => {
     expect(problemaDasRegras(null, daqui)).toMatch(/nenhuma regra/)
+  })
+})
+
+describe('índices no ar', () => {
+  const indices = JSON.parse(readFileSync(new URL('../firestore.indexes.json', import.meta.url), 'utf8'))
+  const noAr = (state: string) => [
+    {
+      name: 'projects/x/databases/(default)/collectionGroups/conversas/indexes/abc',
+      state,
+      fields: [{ fieldPath: 'pessoas', arrayConfig: 'CONTAINS' }, { fieldPath: 'ultimoEm', order: 'DESCENDING' }, { fieldPath: '__name__', order: 'DESCENDING' }]
+    }
+  ]
+  it('pronto: pode publicar', () => expect(problemaDosIndices(noAr('READY'), indices)).toBeNull())
+  it('ausente ou ainda sendo criado: não pode', () => {
+    expect(problemaDosIndices([], indices)).toMatch(/falta no ar.*conversas/)
+    expect(problemaDosIndices(noAr('CREATING'), indices)).toMatch(/sendo criado/)
   })
 })

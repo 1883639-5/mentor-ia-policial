@@ -481,10 +481,11 @@ export async function nuvemDoFirebase(
     },
 
     async listarPessoas() {
-      const { docs } = await pedir(getDocs(collection(banco, 'pessoas')), leitura)
+      const [{ docs }, fichas] = await Promise.all([pedir(getDocs(collection(banco, 'pessoas')), leitura), pedir(getDocs(collection(banco, 'fichas')), leitura)])
+      const apelidos = new Map(fichas.docs.map((d) => [d.id, d.data().apelido as string]))
       return docs.map((d) => {
         const { nome, email, situacao, pedidoEm, decididoEm } = d.data()
-        return { uid: d.id, nome, email, situacao, pedidoEm: iso(pedidoEm), decididoEm: decididoEm ? iso(decididoEm) : null }
+        return { uid: d.id, nome, email, situacao, pedidoEm: iso(pedidoEm), decididoEm: decididoEm ? iso(decididoEm) : null, apelido: apelidos.get(d.id) ?? null }
       })
     },
 

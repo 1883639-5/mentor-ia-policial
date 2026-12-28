@@ -18,7 +18,7 @@ function Linha({ l }: { l: LinhaDeColega }) {
   const p = l.perfil
   const grau = p && patenteDe(p.numeros.divisas)
   return (
-    <li className="border-b border-bd">
+    <li className="border-b border-bd last:border-b-0">
       <button
         type="button"
         onClick={() => escolher({ uid: l.uid, aba: l.novo || !p ? 'recados' : 'perfil' })}
@@ -27,7 +27,7 @@ function Linha({ l }: { l: LinhaDeColega }) {
         <Retrato bicho={p?.bicho ?? 'onca'} foto={p?.foto ?? null} tamanho={48} />
         <span className="min-w-0">
           <strong className="block font-semibold [overflow-wrap:anywhere]">{p?.apelido ?? 'Não aparece mais'}</strong>
-          <span className="block text-[13.5px] text-mu [overflow-wrap:anywhere]">{p ? p.frase || p.foco : 'A conversa ficou aqui'}</span>
+          <span className="line-clamp-2 text-[13.5px] text-mu [overflow-wrap:anywhere]">{p ? p.frase || p.foco : 'A conversa ficou aqui'}</span>
         </span>
         <span className="flex items-center gap-3 text-[13.5px] text-mu">
           {l.novo && <span className="rounded bg-gold px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-sobre-gold">Recado novo</span>}
@@ -130,7 +130,7 @@ export default function TelaColegas() {
           <p className="m-0">Nenhum colega apareceu ainda. Quando alguém aparecer, o perfil fica aqui.</p>
         </Cartao>
       ) : (
-        <Cartao aria-label="Colegas" className="px-5 pb-5 celular:px-2 celular:pb-2">
+        <Cartao aria-label="Colegas" className="px-5 py-2 celular:px-2">
           <ul className="m-0 list-none p-0">
             {e.lista.map((l) => (
               <Linha key={l.uid} l={l} />

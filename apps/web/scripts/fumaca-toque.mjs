@@ -10,7 +10,7 @@ import { acertarRelogio, afirmar, base, canal, comRelogio, concluirComeco, conso
 import { abrirAgendaDeMentira } from './agenda-de-mentira.mjs'
 import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, retrato } from './edital-da-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
-import { semear } from './semear.mjs'
+import { semear, semearColega } from './semear.mjs'
 import { definirPartes, parte } from './apoio-fumaca.mjs'
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'toque')
@@ -38,6 +38,7 @@ definirPartes(
     telas: ['comeco'],
     conquistas: ['comeco'],
     backup: ['comeco'],
+    colegas: ['comeco'],
     bizu: ['comeco'],
     horarios: ['comeco'],
     agenda: ['horarios'],
@@ -872,6 +873,58 @@ try {
       await medir(page, `backup-conferir-${nome}`)
       await janela.getByRole('button', { name: 'Cancelar' }).tap()
       await janela.waitFor({ state: 'detached' })
+    })
+  }
+
+  // ---------- colegas (6.37) ----------
+
+  parte('colegas')
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: aparece em Colegas, recebe o aviso, lê e responde (6.37)`, async () => {
+      await irPara(page, 'Colegas')
+      await page.getByRole('textbox', { name: 'Apelido' }).fill('Quem estuda')
+      await medir(page, `colegas-entrada-${nome}`)
+      await page.getByRole('button', { name: 'Aparecer', exact: true }).tap()
+      await page.getByRole('button', { name: 'Seu cartão' }).waitFor()
+      await tocarNaBarra(page, 'Hoje')
+      await semearColega(await page.evaluate(() => window.pf.recursos.prefixoLocal.replace('/', '')))
+      await page.evaluate(() => dispatchEvent(new Event('online')))
+      const aviso = page.locator('[data-aviso-de-recado]')
+      await aviso.waitFor()
+      await foto(page, `colegas-aviso-${nome}`) // espera a animação
+      const pe = await page.evaluate(() => {
+        const a = document.querySelector('[data-aviso-de-recado]').getBoundingClientRect()
+        const n = document.querySelector('nav[aria-label="Navegação principal"]').getBoundingClientRect()
+        return { cobre: a.left < n.right && a.right > n.left && a.top < n.bottom && a.bottom > n.top, fora: a.right > innerWidth || a.left < 0 }
+      })
+      afirmar(!pe.cobre && !pe.fora, `o aviso cobre a barra ou sai da tela: ${JSON.stringify(pe)}`)
+      await nav(page).getByRole('button', { name: 'Mais, 1 conversa com recado novo' }).waitFor()
+      await aviso.getByRole('button', { name: 'Fechar' }).tap()
+
+      await nav(page).getByRole('button', { name: /^Mais/ }).tap()
+      await page.locator('main').getByRole('button', { name: /^Colegas.*1 conversa com recado novo/ }).tap()
+      await page.getByText('Recado novo', { exact: true }).waitFor()
+      await medir(page, `colegas-lista-${nome}`)
+      await page.locator('main').getByRole('button', { name: /Dora Maximiliana/ }).tap()
+      const fio = page.getByRole('log')
+      await fio.getByText(/Bora fechar a semana juntos/).waitFor()
+      await medir(page, `colegas-recados-${nome}`)
+      await page.getByRole('textbox', { name: 'Recado para Dora Maximiliana' }).fill('Bora!')
+      await page.getByRole('button', { name: 'Enviar', exact: true }).tap()
+      await fio.getByText('Bora!', { exact: true }).waitFor()
+      await nav(page).getByRole('button', { name: 'Mais', exact: true }).waitFor()
+      const aba = page.getByRole('button', { name: 'Perfil', exact: true })
+      if (await aba.count()) {
+        await aba.tap()
+        await medir(page, `colegas-perfil-${nome}`)
+      }
+      // o voltar do aparelho fecha a visita
+      await page.goBack()
+      await page.getByRole('button', { name: 'Seu cartão' }).tap()
+      await page.getByRole('button', { name: 'Deixar de aparecer' }).tap()
+      await medir(page, `colegas-sair-${nome}`)
+      await page.getByRole('dialog', { name: 'Deixar de aparecer?' }).getByRole('button', { name: 'Deixar de aparecer' }).tap()
+      await page.getByRole('heading', { name: 'Aparecer para os colegas' }).waitFor()
     })
   }
 

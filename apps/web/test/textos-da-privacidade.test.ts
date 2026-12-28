@@ -14,7 +14,8 @@ describe('apagar meus dados (SPEC 6.29)', () => {
   })
 
   it('só quem perde o cadastro lê que ele some, e como voltar', () => {
-    expect(oQueSome.comum.some).toHaveLength(2)
+    expect(oQueSome.comum.some).toHaveLength(3)
+    for (const quem of ['comum', 'bloqueada', 'admin'] as const) expect(oQueSome[quem].some.join()).toContain('também para os colegas')
     expect(oQueSome.comum.nota).toContain('espera a liberação')
     for (const quem of ['bloqueada', 'admin'] as const) {
       expect(oQueSome[quem].some.join()).not.toContain('cadastro')

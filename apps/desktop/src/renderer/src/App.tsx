@@ -176,11 +176,11 @@ function DoPerfil({ administracao, privacidade, colegas, recado, aviso }: Props 
 }
 
 /** `aviso`: aparece uma vez, quando o app abre. */
-export function App({ administracao, privacidade, aviso }: Props & { aviso?: string }) {
+export function App(props: Props & { aviso?: string }) {
   return (
     <MotionConfig reducedMotion="user">
       <ProvedorPerfis>
-        <DoPerfil administracao={administracao} privacidade={privacidade} aviso={aviso} />
+        <DoPerfil {...props} />
       </ProvedorPerfis>
     </MotionConfig>
   )

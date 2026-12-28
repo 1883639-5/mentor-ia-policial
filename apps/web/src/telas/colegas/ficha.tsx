@@ -30,7 +30,7 @@ export function Ficha({ p, nivel: Nivel = 'h2' }: { p: Omit<PerfilDeColega, 'uid
           </div>
         ))}
       </dl>
-      <h3 className="m-0 font-titulo text-base">Medalhas</h3>
+      <h3 className="m-0 font-titulo text-base font-bold">Medalhas</h3>
       {ganhas.length ? (
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(78px,1fr))] gap-x-2.5 gap-y-3.5 p-0">
           {ganhas.map((t) => (
@@ -43,7 +43,7 @@ export function Ficha({ p, nivel: Nivel = 'h2' }: { p: Omit<PerfilDeColega, 'uid
       ) : (
         <p className="m-0 text-sm text-mu">Nenhuma ainda.</p>
       )}
-      <h3 className="m-0 font-titulo text-base">Brevês</h3>
+      <h3 className="m-0 font-titulo text-base font-bold">Brevês</h3>
       {p.numeros.breves.length ? (
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-x-2.5 gap-y-3.5 p-0">
           {p.numeros.breves.map((b, i) => (

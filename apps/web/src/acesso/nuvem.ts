@@ -6,7 +6,8 @@ import type { PessoaDeTeste } from './pessoas-de-teste'
 
 export type Pessoa = { uid: string; nome: string; email: string }
 /** Datas em ISO, UTC. */
-export type Cadastro = Pessoa & { situacao: SituacaoDaPessoa; pedidoEm: string; decididoEm: string | null }
+/** `apelido`: o que a pessoa usa em Colegas, para saber quem é quem (SPEC 6.37); null para quem não aparece. */
+export type Cadastro = Pessoa & { situacao: SituacaoDaPessoa; pedidoEm: string; decididoEm: string | null; apelido: string | null }
 export type Publicado = { arquivo: string; publicadoEm: string }
 
 /** Fora `entrar`, `confirmarConta`, `chaveDaAgenda`, `apagarLogin` e `consultar`, o que falha rejeita com ErroDaNuvem: 8 segundos para ler e pedir acesso, 30 para gravar. */
