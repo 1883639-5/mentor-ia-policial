@@ -129,10 +129,10 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-2 border-t border-bd pt-3">
-                <input type="number" inputMode="numeric" min={1} max={1440} aria-label="Minutos estudados" value={minutos} onChange={(e) => setMinutos(e.target.value)} className={cx(campoBase, 'num h-9 w-20 toque:h-11')} />
+                <input type="number" inputMode="numeric" min={1} max={1440} aria-label="Minutos estudados" value={minutos} onChange={(e) => setMinutos(e.target.value)} className={cx(campoBase, 'num w-20 toque:h-11')} />
                 <span className="text-[13px] text-mu">min</span>
                 {RAPIDOS.map((m) => (
-                  <Botao key={m} tamanho="sm" aria-pressed={estudados === m} onClick={() => setMinutos(String(m))}>
+                  <Botao key={m} className="px-3" aria-pressed={estudados === m} onClick={() => setMinutos(String(m))}>
                     {m}
                   </Botao>
                 ))}

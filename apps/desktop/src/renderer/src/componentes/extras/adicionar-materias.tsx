@@ -8,7 +8,7 @@ import { useEstado } from '../../estado'
 import { usePerfis } from '../../perfil'
 import { SeletorNivel } from '../../telas/Onboarding'
 import { Modal } from '../modal'
-import { Botao, campoBase, cx } from '../ui'
+import { Botao, campoBase, campoCompacto, cx } from '../ui'
 import { buscarMaterias, type Fontes, type LinhaDaBusca } from './contas'
 
 /** O que a pessoa marcou; `fonte`: o concurso de onde copiar os assuntos, '' = sem assuntos. */
@@ -86,7 +86,7 @@ export function AdicionarMaterias({ onFechar, onAdicionadas }: { onFechar(): voi
           <div className="flex flex-wrap gap-x-6 gap-y-3 bg-hv pt-1 pr-3 pb-3.5 pl-[41px] celular:pl-3">
             <label className={cx(rotulo, 'celular:w-full')}>
               Assuntos
-              <select aria-label={`Assuntos de ${nome}`} value={m.fonte} onChange={(e) => marcar(nome, { ...m, fonte: e.target.value })} className={cx(campoBase, 'h-8 min-w-[200px] font-medium')}>
+              <select aria-label={`Assuntos de ${nome}`} value={m.fonte} onChange={(e) => marcar(nome, { ...m, fonte: e.target.value })} className={cx(campoCompacto, 'min-w-[200px] font-medium')}>
                 <option value="">Sem assuntos</option>
                 {m.fontes.map((f) => (
                   <option key={f.perfil} value={f.perfil}>

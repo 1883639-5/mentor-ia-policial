@@ -83,7 +83,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         <div className="grid grid-cols-2 gap-3 celular:grid-cols-1">
           <label className={rotulo}>
             Disciplina
-            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''), setReforcoId(''), tipo === 'reforco' && setTipo('teoria'))} className={cx(campoBase, 'h-[38px]')}>
+            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''), setReforcoId(''), tipo === 'reforco' && setTipo('teoria'))} className={campoBase}>
               {disciplinas.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nome}
@@ -96,7 +96,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
           ) : (
             <label className={rotulo}>
               Tópico (opcional)
-              <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px] disabled:opacity-60')}>
+              <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'disabled:opacity-60')}>
                 <option value="">Sem tópico</option>
                 {topicos.map((t) => (
                   <option key={t.id} value={t.id}>

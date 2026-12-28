@@ -4,7 +4,7 @@ import type { AssuntoNaConferencia, Conferencia, DisciplinaEdital, Ligacao } fro
 import { agruparSemMateria, inteiro, linhasDaLeitura, megas, separarAssuntos } from '../../baralho-textos'
 import { useEstado } from '../../estado'
 import { Modal } from '../modal'
-import { Botao, campoBase, cx } from '../ui'
+import { Botao, campoBase, campoCompacto, cx } from '../ui'
 import { ChipsDeTopicos, EscolherTopicos, type LigacaoEscolhida } from './topicos'
 
 export type Lido = Conferencia & { cabe: boolean; faltamMb: number }
@@ -219,7 +219,7 @@ function Assuntos({ lido, materias, ligacoes, importando, onLigar, onVoltar, onI
             </button>
           ))}
         </div>
-        <select aria-label="Filtrar por matéria" value={materia} onChange={(e) => setMateria(e.target.value)} className={cx(campoBase, 'h-8 text-[13px] toque:h-11 celular:w-full')}>
+        <select aria-label="Filtrar por matéria" value={materia} onChange={(e) => setMateria(e.target.value)} className={cx(campoCompacto, 'toque:h-11 celular:w-full')}>
           <option value="">Todas as matérias</option>
           {materias.map((m) => (
             <option key={m.id} value={m.id}>

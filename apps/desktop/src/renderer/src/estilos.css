@@ -258,6 +258,15 @@ body {
   outline-offset: 2px;
 }
 
+/* a busca com lupa: o contorno do foco é da moldura inteira, não do campo de dentro */
+.moldura-busca:focus-within {
+  outline: 2px solid var(--gold-tx);
+  outline-offset: 2px;
+}
+.moldura-busca > input:focus-visible {
+  outline: none;
+}
+
 input[type='number']::-webkit-inner-spin-button,
 input[type='number']::-webkit-outer-spin-button {
   -webkit-appearance: none;

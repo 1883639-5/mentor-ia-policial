@@ -460,7 +460,7 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
             <div key={k} className="flex flex-col gap-1.5">
               <span className="text-xs text-mu">{rot}</span>
               <div className="flex items-center gap-2">
-                <span className={cx('num flex h-9 min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-sf2 px-3 text-[13px]', !config[k] && 'text-mu')} title={config[k]}>
+                <span className={cx('num flex h-[38px] min-w-0 flex-1 items-center truncate rounded-md border border-bd bg-sf2 px-3 text-[13px]', !config[k] && 'text-mu')} title={config[k]}>
                   {config[k] || (k === 'pastaFlashcards' ? 'A - EXTRA\\Flashcards, dentro dos materiais' : 'Nenhuma pasta escolhida')}
                 </span>
                 <Botao onClick={() => void pasta(k, rot)}>

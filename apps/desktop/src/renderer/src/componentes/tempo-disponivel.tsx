@@ -85,7 +85,7 @@ function Dia({ dia, faixas, onMudar, onCopiar }: { dia: number; faixas: Faixa[];
             <Hora rotulo={`${nome}, faixa ${i + 1}, começo`} valor={f[0]} onChange={(t) => trocar(i, 0, t)} />
             <span className="text-xs text-mu">às</span>
             <Hora rotulo={`${nome}, faixa ${i + 1}, fim`} valor={f[1]} onChange={(t) => trocar(i, 1, t)} />
-            <button type="button" aria-label={`Tirar a faixa ${i + 1} de ${nome}`} onClick={() => onMudar(faixas.filter((_, j) => j !== i))} className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
+            <button type="button" aria-label={`Tirar a faixa ${i + 1} de ${nome}`} onClick={() => onMudar(faixas.filter((_, j) => j !== i))} className="inline-flex h-[38px] w-8 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
               <X size={15} aria-hidden />
             </button>
           </span>

@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.15.0",
+    "data": "2026-12-28",
+    "itens": [
+      { "tipo": "novidade", "texto": "O cronograma é seu para editar: troque a matéria de um bloco, adicione um estudo e, no Ciclo, mude a ordem em Editar volta. O que você põe leva o selo Seu e fica ao Refazer cronograma." },
+      { "tipo": "novidade", "texto": "O estudo do cronômetro, o lançado à mão e a bateria dão baixa sozinhos no bloco previsto da matéria. Se não era ele, toque em Não era esse." },
+      { "tipo": "melhoria", "texto": "A trava didática agora avisa em vez de impedir: você pode colocar o estudo mesmo assim." },
+      { "tipo": "melhoria", "texto": "Botões e campos alinhados em todas as telas, com Cards, Histórico, Bizus e Cronograma reorganizados." }
+    ]
+  },
+  {
     "versao": "1.14.0",
     "data": "2026-12-28",
     "itens": [

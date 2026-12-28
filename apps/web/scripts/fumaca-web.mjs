@@ -10,7 +10,7 @@ import { abrirAgendaDeMentira, CHAVE_DE_TESTE } from './agenda-de-mentira.mjs'
 import { problemasDoPacote } from './pacote.mjs'
 import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, retrato } from './edital-da-fumaca.mjs'
 import { semear } from './semear.mjs'
-import { definirPartes, parte, roda } from './apoio-fumaca.mjs'
+import { cobrarAlinhamento, definirPartes, parte, roda } from './apoio-fumaca.mjs'
 import { assuntoDoEdital, baralhoNaNuvem, cardAtual, imagemDoCard, importarBaralho, modoDaArena, responderOsTres, tirarDaFila } from './baralho-da-fumaca.mjs'
 
 // PARTES=instalar,abas roda só essas, com as de que elas dependem
@@ -29,6 +29,7 @@ definirPartes({
   revisoes: ['comeco'],
   cronometro: ['comeco'],
   livre: ['comeco'],
+  alinhamento: ['comeco'],
   edital: ['comeco'],
   instalar: ['comeco'],
   abas: ['estudo'],
@@ -1822,6 +1823,46 @@ try {
     await pf(page, 'itemExcluir', criado.id)
   })
 
+  // ---------- alinhamento (seção 8): todas as telas do menu, com as abas de dentro ----------
+
+  parte('alinhamento')
+  await parada('alinhamento: todas as telas abrem e passam pela conferência', async () => {
+    const menu = page.locator('nav[aria-label="Navegação principal"]')
+    const telas = (await menu.getByRole('button').allInnerTexts()).map((t) => t.split('\n')[0].trim()).filter(Boolean)
+    afirmar(telas.length > 10, `só ${telas.length} telas no menu`)
+    const foto = async (nome) => {
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: join(capturas, `tela-${nome.replaceAll(/[ /·]+/g, '-')}.png`), fullPage: true })
+    }
+    for (const tela of telas) {
+      await menu.getByRole('button', { name: new RegExp(`^${tela}`) }).first().click()
+      if (await page.getByRole('dialog').count()) {
+        await foto(tela)
+        await page.keyboard.press('Escape')
+        continue
+      }
+      await page.locator('main').getByRole('heading').first().waitFor()
+      await foto(tela)
+      // as abas de dentro: as escolhas segmentadas do alto da tela
+      const abas = page.locator('main [role=group] button[aria-pressed=false], main [role=tab][aria-selected=false]')
+      const nomes = [...new Set((await abas.allInnerTexts()).map((t) => t.trim()).filter(Boolean))].slice(0, 8)
+      for (const aba of nomes) {
+        const b = page.locator('main [role=group] button, main [role=tab]').filter({ hasText: aba }).first()
+        if (!(await b.isVisible().catch(() => false)) || !(await b.isEnabled())) continue
+        if (tela === 'Configurações') break // as escolhas de lá mudam o app, não a tela
+        await b.click()
+        await foto(`${tela}-${aba}`)
+      }
+      if (tela === 'Cronograma') {
+        await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana' }).click()
+        await page.locator('.cal-sem .cal-ent').filter({ hasNotText: '✓' }).first().click()
+        await page.locator('aside[aria-label^="Card:"]').waitFor()
+        await foto('Cronograma-painel')
+        await page.keyboard.press('Escape')
+      }
+    }
+  })
+
   // ---------- subir edital (6.34) ----------
 
   parte('edital')
@@ -2614,6 +2655,7 @@ try {
   })
 
   parte(null)
+  await cobrarAlinhamento()
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {
     afirmar(consoleErros.length === 0, `erros no console: ${consoleErros.slice(0, 3).join(' | ')}`)
     afirmar(pedidosDeFora.length === 0, `chamadas para fora: ${pedidosDeFora.slice(0, 3).join(', ')}`)

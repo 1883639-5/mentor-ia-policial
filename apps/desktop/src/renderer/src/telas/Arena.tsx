@@ -88,7 +88,7 @@ export function Arena() {
               type="button"
               aria-pressed={modo === m}
               onClick={() => setModo(m)}
-              className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold celular:flex-1 celular:px-1.5 toque:h-11', modo === m ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
+              className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold celular:flex-1 celular:px-1.5 toque:h-11', modo === m ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
             >
               {nomeDaAba[m]}
             </button>

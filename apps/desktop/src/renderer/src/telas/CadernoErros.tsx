@@ -73,7 +73,7 @@ export function CadernoErros() {
       </Titulo>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <select aria-label="Filtrar por matéria" value={filtro.disciplinaId ?? ''} onChange={(e) => setFiltro((f) => ({ ...f, disciplinaId: e.target.value || undefined, topicoId: undefined }))} className={cx(campoBase, 'h-9 text-[13px]')}>
+        <select aria-label="Filtrar por matéria" value={filtro.disciplinaId ?? ''} onChange={(e) => setFiltro((f) => ({ ...f, disciplinaId: e.target.value || undefined, topicoId: undefined }))} className={cx(campoBase, 'text-[13px]')}>
           <option value="">Todas as matérias</option>
           {edital.map((d) => (
             <option key={d.id} value={d.id}>
@@ -87,7 +87,7 @@ export function CadernoErros() {
           disabled={!filtro.disciplinaId || topicosDaMateria.length === 0}
           title={filtro.disciplinaId ? undefined : 'Escolha a matéria primeiro'}
           onChange={(e) => setFiltro((f) => ({ ...f, topicoId: e.target.value || undefined }))}
-          className={cx(campoBase, 'h-9 max-w-[320px] text-[13px] disabled:opacity-60')}
+          className={cx(campoBase, 'max-w-[320px] text-[13px] disabled:opacity-60')}
         >
           <option value="">Todos os tópicos</option>
           {topicosDaMateria.map((t) => (
@@ -96,7 +96,7 @@ export function CadernoErros() {
             </option>
           ))}
         </select>
-        <select aria-label="Filtrar por motivo" value={filtro.motivo ?? ''} onChange={(e) => setFiltro((f) => ({ ...f, motivo: (e.target.value || undefined) as MotivoErro | undefined }))} className={cx(campoBase, 'h-9 text-[13px]')}>
+        <select aria-label="Filtrar por motivo" value={filtro.motivo ?? ''} onChange={(e) => setFiltro((f) => ({ ...f, motivo: (e.target.value || undefined) as MotivoErro | undefined }))} className={cx(campoBase, 'text-[13px]')}>
           <option value="">Todos os motivos</option>
           {MOTIVOS.map((m) => (
             <option key={m.v} value={m.v}>
@@ -104,7 +104,7 @@ export function CadernoErros() {
             </option>
           ))}
         </select>
-        <select aria-label="Ordem" value={filtro.ordem ?? 'recentes'} onChange={(e) => setFiltro((f) => ({ ...f, ordem: e.target.value as 'recentes' | 'antigos' }))} className={cx(campoBase, 'h-9 text-[13px]')}>
+        <select aria-label="Ordem" value={filtro.ordem ?? 'recentes'} onChange={(e) => setFiltro((f) => ({ ...f, ordem: e.target.value as 'recentes' | 'antigos' }))} className={cx(campoBase, 'text-[13px]')}>
           <option value="recentes">Mais recentes</option>
           <option value="antigos">Mais antigos</option>
         </select>

@@ -9,7 +9,7 @@ import { ListaDeBaralhos } from '../componentes/baralho/lista-de-baralhos'
 import { MOTIVOS, TirarDaFila } from '../componentes/baralho/tirar-da-fila'
 import { FormCard } from '../componentes/form-card'
 import { Modal } from '../componentes/modal'
-import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
+import { Botao, Cartao, campoCompacto, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { usePerfis } from '../perfil'
 import { recursos } from '../recursos'
@@ -184,25 +184,27 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
               </button>
             ))}
           </div>
-          <select aria-label="Disciplina" value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'ml-auto h-8 text-[13px] celular:ml-0 celular:w-full')}>
-            <option value="">Todas as disciplinas</option>
-            {disciplinas.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nome}
-              </option>
-            ))}
-          </select>
-          {foraDaFila && (
-            <select aria-label="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoSaida | '')} className={cx(campoBase, 'h-8 text-[13px] celular:w-full')}>
-              <option value="">Todos os motivos ({cards?.length ?? 0})</option>
-              {MOTIVOS.map((m) => (
-                <option key={m.v} value={m.v}>
-                  {m.plural} ({cards?.filter((c) => c.saida?.motivo === m.v).length ?? 0})
+          <div className="flex w-full flex-wrap items-center gap-2.5">
+            <select aria-label="Disciplina" value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoCompacto, 'min-w-0 flex-[1_1_160px] celular:w-full celular:flex-none')}>
+              <option value="">Todas as disciplinas</option>
+              {disciplinas.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome}
                 </option>
               ))}
             </select>
-          )}
-          <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoBase, 'h-8 w-[150px] text-[13px] celular:w-full')} />
+            {foraDaFila && (
+              <select aria-label="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoSaida | '')} className={cx(campoCompacto, 'min-w-0 flex-[1_1_160px] celular:w-full celular:flex-none')}>
+                <option value="">Todos os motivos ({cards?.length ?? 0})</option>
+                {MOTIVOS.map((m) => (
+                  <option key={m.v} value={m.v}>
+                    {m.plural} ({cards?.filter((c) => c.saida?.motivo === m.v).length ?? 0})
+                  </option>
+                ))}
+              </select>
+            )}
+            <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoCompacto, 'min-w-0 flex-[1_1_160px] celular:w-full celular:flex-none')} />
+          </div>
         </div>
         {status === 'rascunho' && !!cards?.length && (
           <div className="flex items-center justify-between gap-3 border-b border-bd bg-sf2 px-3.5 py-2.5">
@@ -250,19 +252,17 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
       <aside className="flex flex-col gap-3.5">
         {recursos().baralhoAnki && <ListaDeBaralhos aoMudar={mudou} />}
         <Cartao aria-label="Importação" className="flex flex-col gap-2.5 px-[18px] py-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="m-0 font-titulo text-[15px] font-bold">{dePastas ? 'Importar CSVs' : 'Importar flashcards'}</h2>
-            <Botao variante="primario" tamanho="sm" disabled={importando} onClick={importar}>
-              {importando ? 'Importando…' : dePastas ? 'Importar' : 'Escolher arquivos'}
-            </Botao>
-          </div>
+          <h2 className="m-0 font-titulo text-[15px] font-bold">{dePastas ? 'Importar CSVs' : 'Importar flashcards'}</h2>
+          <Botao variante="primario" disabled={importando} onClick={importar} className="w-full">
+            {importando ? 'Importando…' : dePastas ? 'Importar' : 'Escolher arquivos'}
+          </Botao>
           {dePastas ? (
             <span className={cx('num text-[11px] break-all text-mu', !pasta && 'font-sans text-[13px]')}>{pasta ?? 'Escolha a pasta de materiais em Configurações.'}</span>
           ) : (
             <>
               <label className="flex flex-col gap-1 text-xs text-mu">
                 Matéria dos arquivos CSV
-                <select value={materiaDosCsv} onChange={(e) => setMateriaDosCsv(e.target.value)} className={cx(campoBase, 'h-8 text-[13px]')}>
+                <select value={materiaDosCsv} onChange={(e) => setMateriaDosCsv(e.target.value)} className={campoCompacto}>
                   <option value="">Escolha</option>
                   {disciplinas.map((d) => (
                     <option key={d.id} value={d.id}>

@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { pf } from '../api'
 import { useEstado } from '../estado'
-import { useFormato } from '../formato-tela'
 import { Botao, cx } from './ui'
 
 type Props = { mensagem: string; onConfirmar(): void; onEscolher(): void; className?: string }
@@ -33,7 +32,6 @@ export function TravaAviso({ mensagem, onConfirmar, onEscolher, className }: Pro
 /** Mover um card de dia, com o aviso da trava por cima da tela. `aviso` vai no fim da tela que usa. */
 export function useMover(aoMover: () => void): { mover(id: string, data: string | null, ordem: number): void; aviso: ReactNode } {
   const { avisar } = useEstado()
-  const toque = useFormato() !== 'computador'
   const [trava, setTrava] = useState<{ mensagem: string; id: string; data: string | null; ordem: number } | null>(null)
   const pedir = (id: string, data: string | null, ordem: number, confirmado: boolean): void => {
     setTrava(null)
@@ -45,7 +43,7 @@ export function useMover(aoMover: () => void): { mover(id: string, data: string 
       })
       .catch((e: Error) => avisar('erro', e.message))
   }
-  // no body e acima do card: dentro da tela, a animação de entrada prende o `fixed`, e o card aberto o cobre no toque
+  // no body e acima do card: dentro da tela, a animação de entrada prende o `fixed`, e o card aberto o cobre
   const caixa = trava && (
     <TravaAviso
       mensagem={trava.mensagem}
@@ -54,5 +52,5 @@ export function useMover(aoMover: () => void): { mover(id: string, data: string 
       className="fixed bottom-6 left-1/2 z-50 w-[min(560px,calc(100vw-24px))] -translate-x-1/2 shadow-sombra toque:bottom-[calc(var(--pe)+12px)]"
     />
   )
-  return { mover: (id, data, ordem) => pedir(id, data, ordem, false), aviso: caixa && (toque ? createPortal(caixa, document.body) : caixa) }
+  return { mover: (id, data, ordem) => pedir(id, data, ordem, false), aviso: caixa && createPortal(caixa, document.body) }
 }

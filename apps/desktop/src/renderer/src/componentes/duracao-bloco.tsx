@@ -7,12 +7,12 @@ export function EscolhaBloco({ valor, onChange }: { valor: number; onChange(min:
   const h = Math.floor(valor / 60)
   const min = valor % 60
   const valido = blocoValido(valor)
-  const campo = cx(campoBase, 'num h-10 w-[64px] font-semibold')
+  const campo = cx(campoBase, 'num w-[64px] font-semibold')
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
         <Segmentado rotulo="Duração do bloco" opcoes={DURACOES_BLOCO.map((d) => ({ v: String(d), r: duracaoCurta(d) }))} valor={String(valor)} onChange={(v) => onChange(Number(v))} />
-        <div role="group" aria-label="Outra duração" className="flex h-10 items-center gap-2 text-[13px] text-mu">
+        <div role="group" aria-label="Outra duração" className="flex h-[38px] items-center gap-2 text-[13px] toque:h-11 text-mu">
           Outra
           <input type="number" min={0} max={24} aria-label="Horas do bloco" aria-invalid={!valido} value={h} onChange={(e) => onChange(Math.min(24, lerInteiro(e.target.value)) * 60 + min)} className={campo} />
           h

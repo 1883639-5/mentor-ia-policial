@@ -21,7 +21,7 @@ import { avisoDaFatia, marcadasAoAbrir } from './extras/contas'
 import { LinhaDeMateria, QuadroExtras } from './extras/quadro-extras'
 import { Modal } from './modal'
 import { TempoDisponivel } from './tempo-disponivel'
-import { Botao, Opcao, Segmentado, campoBase, cx, lerInteiro } from './ui'
+import { Botao, Opcao, Segmentado, campoCompacto, cx, lerInteiro } from './ui'
 
 type Passo = 'Modo' | 'Matérias' | 'Conteúdo' | 'Período' | 'Horários' | 'Blocos' | 'Resumo'
 /** Só o modo Por dia tem hora marcada (6.31): no Ciclo vale a sequência. */
@@ -301,7 +301,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
               )}
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 <span className="text-mu">Começar com</span>
-                <input type="number" min={1} max={total} aria-label="Quantas matérias" value={quantas || ''} onChange={(e) => setQuantas(Math.min(total, lerInteiro(e.target.value)))} className={cx(campoBase, 'num h-8 w-16')} />
+                <input type="number" min={1} max={total} aria-label="Quantas matérias" value={quantas || ''} onChange={(e) => setQuantas(Math.min(total, lerInteiro(e.target.value)))} className={cx(campoCompacto, 'num w-16')} />
                 <span className="text-mu">de {total} matérias</span>
                 <Botao tamanho="sm" onClick={sugerir} disabled={quantas < 1}>
                   Sugerir

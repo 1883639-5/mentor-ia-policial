@@ -16,7 +16,7 @@ import type { DisciplinaEdital, ItemHistorico, PreviaEdicao, ResultadoEdicao, Re
 import { pf } from '../api'
 import { EstudoManual } from '../componentes/estudo-manual'
 import { Modal } from '../componentes/modal'
-import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
+import { Botao, Cartao, Segmentado, Titulo, campoBase, campoCompacto, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, deCampo, hojeISO, horaSP, horas, paraCampo } from '../formato'
 import { nomeDoFormato } from '../perfil'
@@ -152,43 +152,46 @@ export function Historico() {
         Histórico
       </Titulo>
 
-      <Cartao aria-label="Filtros" className="flex flex-wrap items-center gap-3 px-3.5 py-3">
-        <Pilulas rotulo="Período" opcoes={PERIODOS} valor={tipoPeriodo} onChange={trocarPeriodo} />
-        {tipoPeriodo === 'intervalo' ? (
-          <div className="flex items-center gap-2 text-[13px] text-mu">
-            <label className="flex items-center gap-1.5">
-              De
-              <input type="date" value={intervalo.de} max={intervalo.ate} onChange={(e) => e.target.value && setIntervalo((x) => ({ ...x, de: e.target.value }))} className={cx(campoBase, 'h-8 num')} />
-            </label>
-            <label className="flex items-center gap-1.5">
-              até
-              <input type="date" value={intervalo.ate} min={intervalo.de} onChange={(e) => e.target.value && setIntervalo((x) => ({ ...x, ate: e.target.value }))} className={cx(campoBase, 'h-8 num')} />
-            </label>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1">
-            <button type="button" aria-label="Período anterior" onClick={() => mover(-1)} className="h-8 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-hv">
-              ‹
-            </button>
-            <span className="min-w-[150px] text-center text-sm font-semibold">{periodo.rotulo}</span>
-            <button type="button" aria-label="Próximo período" onClick={() => mover(1)} className="h-8 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-hv">
-              ›
-            </button>
-          </div>
-        )}
-        <span className="flex-1" />
-        <label className="flex items-center gap-2 text-[13px] text-mu celular:w-full">
-          Disciplina
-          <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'h-[34px] celular:min-w-0 celular:flex-1')}>
-            <option value="">Todas</option>
-            {disciplinas.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Pilulas rotulo="Tipo de registro" opcoes={TIPOS} valor={tipo} onChange={setTipo} />
+      <Cartao aria-label="Filtros" className="flex flex-col gap-3 px-3.5 py-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Pilulas rotulo="Período" opcoes={PERIODOS} valor={tipoPeriodo} onChange={trocarPeriodo} />
+          {tipoPeriodo === 'intervalo' ? (
+            <div className="flex items-center gap-2 text-[13px] text-mu">
+              <label className="flex items-center gap-1.5">
+                De
+                <input type="date" value={intervalo.de} max={intervalo.ate} onChange={(e) => e.target.value && setIntervalo((x) => ({ ...x, de: e.target.value }))} className={cx(campoBase, 'num')} />
+              </label>
+              <label className="flex items-center gap-1.5">
+                até
+                <input type="date" value={intervalo.ate} min={intervalo.de} onChange={(e) => e.target.value && setIntervalo((x) => ({ ...x, ate: e.target.value }))} className={cx(campoBase, 'num')} />
+              </label>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label="Período anterior" onClick={() => mover(-1)} className="h-[38px] w-[38px] cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-hv">
+                ‹
+              </button>
+              <span className="min-w-[150px] text-center text-sm font-semibold">{periodo.rotulo}</span>
+              <button type="button" aria-label="Próximo período" onClick={() => mover(1)} className="h-[38px] w-[38px] cursor-pointer rounded-md border border-bd bg-transparent text-base text-tx hover:bg-hv">
+                ›
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Pilulas rotulo="Tipo de registro" opcoes={TIPOS} valor={tipo} onChange={setTipo} />
+          <label className="flex items-center gap-2 text-[13px] text-mu celular:w-full">
+            Disciplina
+            <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'celular:min-w-0 celular:flex-1')}>
+              <option value="">Todas</option>
+              {disciplinas.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </Cartao>
 
       <div className={cx('grid gap-3 celular:grid-cols-2', resumo.length > 4 ? 'grid-cols-5' : 'grid-cols-4')}>
@@ -400,7 +403,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
         <div className="grid grid-cols-3 gap-3">
           <label className={cx(rotuloCampo, 'col-span-2 celular:col-span-3')}>
             Disciplina
-            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'h-[38px]')}>
+            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={campoBase}>
               {materias.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nome}
@@ -414,7 +417,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
           </label>
           <label className={cx(rotuloCampo, 'col-span-2 celular:col-span-3')}>
             Tópico
-            <select value={topicoId} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px]')}>
+            <select value={topicoId} onChange={(e) => setTopicoId(e.target.value)} className={campoBase}>
               <option value="">Sem tópico</option>
               {assuntos.map((t) => (
                 <option key={t.id} value={t.id}>

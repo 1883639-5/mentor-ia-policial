@@ -477,7 +477,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   value={minutos || ''}
                   onChange={(e) => setMinutos(lerInteiro(e.target.value))}
                   onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), registrar())}
-                  className={cx(campoBase, 'num h-11 w-[84px] text-xl font-bold')}
+                  className={cx(campoBase, 'num w-[84px] text-xl font-bold')}
                 />
                 <span className="text-xs text-mu">min de {falta}</span>
                 <span className="flex flex-wrap gap-1">
@@ -487,7 +487,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                       type="button"
                       aria-pressed={minutos === r}
                       onClick={() => setMinutos(r)}
-                      className={cx('num h-7 min-w-[34px] toque:min-w-11 cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
+                      className={cx('num h-[38px] min-w-[34px] toque:min-w-11 cursor-pointer rounded-md border px-1.5 text-xs font-bold', minutos === r ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
                     >
                       {r}
                     </button>

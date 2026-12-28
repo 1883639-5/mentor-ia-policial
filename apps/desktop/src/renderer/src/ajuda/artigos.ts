@@ -126,7 +126,7 @@ Escolha em **Editar em** como prefere ajustar: **%**, **Sessões** ou **Horas** 
 
 No modo Por dia, uma matéria vai até 2 blocos por dia, e o ajuste continua valendo, na mesma proporção, para os próximos cronogramas, até você criar outro planejamento. Um reforço com prazo pode tirar um bloco do que foi mostrado. Se os limites do dia não deixarem encaixar tudo, o Resumo diz quantos blocos não cabem, e de quais matérias.
 
-> Criar um planejamento novo tira os cards pendentes do plano anterior. O que você já registrou, os reforços e as continuações ficam.`,
+> Criar um planejamento novo tira os cards pendentes do plano anterior, também os que você pôs. O que você já registrou, os reforços e as continuações ficam.`,
     veja: ['como-monta', 'blocos', 'mentor-ou-livre', 'calendario']
   },
   {
@@ -142,7 +142,7 @@ Cada tipo de estudo tem a sua cor, sempre com o nome ao lado: Teoria, Questões,
 Os dias que já passaram aparecem esmaecidos, com ✓ no que foi feito. Clique num dia passado para ver o que você estudou nele, inclusive o que lançou à mão, o cronômetro avulso, baterias e simulados fora do programado. O que estava programado e não foi feito aparece como **não cumprido** (borda tracejada), e ainda dá para remarcar um card pendente para hoje ou para um dia à frente.
 
 ## Mover cards
-Arraste um card para outro dia, de hoje até o fim do cronograma, ou use o campo de data **Mover para** no painel do bloco. A trava didática vale no período inteiro. Num mesmo dia, as matérias ficam em sequência: o card solto num dia que já tem a matéria entra logo depois dos blocos dela.
+Arraste um card para outro dia, de hoje até o fim do cronograma, ou use o campo de data **Mover para** no painel do bloco. A trava didática avisa em qualquer dia do período. Num mesmo dia, as matérias ficam em sequência: o card solto num dia que já tem a matéria entra logo depois dos blocos dela.
 
 ## Horários fixos
 Se você escolheu **Horários fixos** (no novo planejamento ou em Configurações), cada bloco tem começo e fim. A **Semana** mostra a hora de cada um, o **Dia** vira uma linha do tempo, com os intervalos livres e a marca de agora, e no **Mês** a hora aparece ao passar o ponteiro sobre o bloco. Para mudar a ordem do dia, abra um bloco e use **Trocar de horário**: os dois trocam de lugar.
@@ -153,6 +153,30 @@ Ao salvar uma bateria, lançar um estudo ou registrar um bloco (o cronômetro pe
 ## Duração
 O botão **Duração** muda o tamanho do próximo cronograma (7 a 30 dias) ou **encerra o atual e começa outro** na hora. O encerrado só é avaliado pelo Coruja se durou 7 dias ou mais. Depois do último dia, o calendário mostra "o próximo é montado em" e a data.`,
     veja: ['cronograma-ou-ciclo', 'como-monta', 'avaliacao']
+  },
+  {
+    id: 'editar-cronograma',
+    grupo: 'Planejar',
+    titulo: 'Mudar o cronograma do seu jeito',
+    texto: `O cronograma é seu, mesmo quando foi o Mentor que montou. Vale no modo Por dia e no Ciclo, para o que ainda não foi feito.
+
+## Trocar a matéria
+Abra o bloco e use **Editar**: a matéria, o tipo, o tópico e a duração mudam ali. Se o bloco já tem tempo registrado, desfaça o registro antes de trocar a matéria.
+
+## Adicionar um estudo
+**Adicionar estudo**, no alto do Cronograma, põe um bloco no dia que você escolher ou na bandeja. No Ciclo, você escolhe a posição na volta. Todas as matérias aparecem, também as que estão em espera.
+
+## Editar a volta, no Ciclo
+**Editar volta** mostra as sessões que faltam, na ordem. Arraste ou use as setas, troque a matéria e os minutos, exclua e adicione. Nada muda antes de **Salvar**.
+
+- **Usar esta ordem nas próximas voltas** repete as matérias, a ordem e os tempos. No conteúdo Mentor, ele continua escolhendo os assuntos.
+- **Voltar à ordem do Mentor** vale a partir da volta seguinte.
+- **Ajustar ciclo** refaz a ordem que você guardou, e avisa antes.
+- No painel de uma sessão, **Antes** e **Depois** mudam só ela de lugar.
+
+## O selo Seu
+O bloco que você adicionou, ou em que trocou a matéria, leva o selo **Seu**. **Refazer cronograma** não tira esses blocos: o Mentor preenche só o tempo que sobra. **Novo planejamento** tira.`,
+    veja: ['calendario', 'cronograma-ou-ciclo', 'baixa']
   },
   {
     id: 'como-monta',
@@ -255,7 +279,7 @@ O progresso do tópico no edital soma:
 Marcar **Parei no meio** não conta o tópico como visto: nasce um card de continuação com o que faltou (se faltar 15 min ou mais).
 
 ## Trava didática
-Um tópico não pode ser estudado antes do seu pré-requisito. Se você arrastar a teoria de DRE para antes da de Escrituração, o card volta para o lugar e o app explica por quê.`,
+O Mentor nunca põe um tópico antes do pré-requisito dele. Se você arrastar a teoria de DRE para antes da de Escrituração, o app avisa e explica por quê, e você decide: **Colocar mesmo assim** ou **Escolher outro**.`,
     veja: ['como-monta', 'bateria']
   },
   {
@@ -452,6 +476,23 @@ Bateria com 10 questões ou mais é **válida**: conta para o edital, os reforç
 
 Os painéis e a avaliação do cronograma mostram a causa que domina cada matéria.`,
     veja: ['bateria', 'paineis', 'avaliacao']
+  },
+  {
+    id: 'baixa',
+    grupo: 'Estudar e registrar',
+    titulo: 'Quando o bloco se conclui sozinho',
+    texto: `Ao gravar um estudo pelo cronômetro, pelo **Registrar estudo manual** ou por uma bateria, o app procura o bloco previsto da mesma matéria naquele dia e dá baixa nele. No Ciclo, vale a próxima sessão da matéria na volta.
+
+- **O tempo cobriu o bloco:** ele fica concluído. Faltando até 5 minutos, também.
+- **O tempo foi menor:** o bloco continua aberto e mostra quanto falta, como "30 de 60 min". O próximo estudo da matéria soma nele.
+- **O tempo passou:** o resto vai para o próximo bloco da matéria no dia. A bateria abate um bloco só.
+- **Nenhum bloco da matéria:** o estudo fica avulso, no Histórico.
+
+O cronômetro aberto por um bloco dá baixa naquele bloco. Simulado e Arena não dão baixa, e o reforço só se conclui pelo caminho dele.
+
+## Não era esse
+O aviso depois de gravar diz qual bloco foi concluído. Se não era ele, use **Não era esse**: o bloco volta a aberto, e o estudo fica no Histórico com todos os minutos. O botão também está no painel do bloco.`,
+    veja: ['cronometro', 'registrar-tempo', 'editar-cronograma']
   },
   {
     id: 'registrar-tempo',

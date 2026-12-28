@@ -2,8 +2,9 @@
 import { spawn } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { medirAlinhamento } from './medir-alinhamento.mjs'
 
 export const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const canal = process.env.CANAL ?? 'chrome'
@@ -129,7 +130,27 @@ export const pf = (page, metodo, ...args) =>
     [metodo, args]
   )
 
+/** O que está fora do alinhamento (SPEC 8), por tela capturada. A última parada cobra. */
+export const desalinhos = new Map()
+export async function conferirAlinhamento(page, nome) {
+  const ruins = await page.evaluate(medirAlinhamento)
+  for (const r of ruins) if (!desalinhos.has(r)) desalinhos.set(r, nome)
+  return ruins
+}
+export async function cobrarAlinhamento() {
+  await parada('controles da mesma linha com a mesma altura, e nenhum texto maior que o botão', async () => {
+    const lista = [...desalinhos].map(([r, onde]) => `${onde}: ${r}`)
+    afirmar(lista.length === 0, `${lista.length} fora do alinhamento\n      ${lista.join('\n      ')}`)
+  })
+}
+
 export const vigiar = (p) => {
+  // toda captura de tela inteira passa pela conferência do alinhamento
+  const capturar = p.screenshot.bind(p)
+  p.screenshot = async (o = {}) => {
+    await conferirAlinhamento(p, basename(o.path ?? 'sem nome', '.png'))
+    return capturar(o)
+  }
   p.on('console', (m) => m.type() === 'error' && consoleErros.push(m.text()))
   p.on('pageerror', (e) => consoleErros.push(String(e)))
   p.on('response', (r) => r.status() >= 400 && consoleErros.push(`${r.status()} ${r.url()}`))

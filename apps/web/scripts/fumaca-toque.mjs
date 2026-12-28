@@ -11,7 +11,7 @@ import { abrirAgendaDeMentira } from './agenda-de-mentira.mjs'
 import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, retrato } from './edital-da-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear, semearColega } from './semear.mjs'
-import { definirPartes, parte } from './apoio-fumaca.mjs'
+import { cobrarAlinhamento, definirPartes, parte } from './apoio-fumaca.mjs'
 import { assuntoDoEdital, cardAtual, imagemDoCard, importarBaralho, modoDaArena, responderOsTres, tirarDaFila } from './baralho-da-fumaca.mjs'
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'toque')
@@ -504,7 +504,8 @@ try {
       await visao(page, 'Dia')
       afirmar((await page.locator('[draggable="true"]').count()) === 0, 'há o que arrastar numa tela de toque')
 
-      const pendente = page.locator('button.cal-linha', { hasText: 'previsto' }).first()
+      // um estudo lançado antes já pode ter preenchido parte do bloco (6.38)
+      const pendente = page.locator('button.cal-linha', { hasText: /previsto|\d de \d+ min/ }).first()
       const nomeDoCard = (await pendente.getAttribute('aria-label')).replace('Abrir o card: ', '')
       await pendente.tap()
       const card = page.getByRole(f === 'tablet' && deitado ? 'complementary' : 'dialog', { name: /^Card:/ })
@@ -528,7 +529,7 @@ try {
       const card = page.getByRole(deitado ? 'complementary' : 'dialog', { name: /^Card:/ })
       const data = card.locator('input[type=date]')
       await data.waitFor()
-      await responder(page, 'itemMover', { ok: true, valor: { ok: false, mensagem: 'Trava didática: estude antes o assunto anterior.' } })
+      await responder(page, 'itemMover', { ok: true, valor: { ok: false, trava: true, mensagem: 'Trava didática: estude antes o assunto anterior.' } })
       const depois = await page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now() + 2 * 86_400_000))
       await data.fill(depois)
       await card.getByRole('button', { name: /^Mover .* para / }).tap()
@@ -593,7 +594,7 @@ try {
       })
       await bloco.getByRole('button', { name: 'Pausar' }).tap()
       await bloco.getByRole('button', { name: 'Concluir bloco' }).tap()
-      await aviso('registrados')
+      await aviso(/registrad/)
       await page.evaluate(() => (Date.now = window.__agora))
       // 6.4: depois de gravar, o cronômetro pergunta pelas revisões
       const perguntar = page.getByRole('dialog', { name: 'Estudo gravado' })
@@ -1388,6 +1389,7 @@ try {
   })
 
   parte(null)
+  await cobrarAlinhamento()
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {
     afirmar(consoleErros.length === 0, `erros no console: ${consoleErros.slice(0, 3).join(' | ')}`)
     afirmar(pedidosDeFora.length === 0, `chamadas para fora: ${pedidosDeFora.slice(0, 3).join(', ')}`)

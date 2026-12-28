@@ -371,7 +371,7 @@ export function Semana() {
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-col gap-3.5">
         <div className="flex flex-col gap-1">
           <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Cronograma de estudo</h1>
           <span className="num text-[15px] text-mu">
@@ -382,17 +382,15 @@ export function Semana() {
             {s.planejamento?.maxMateriasDia && ` · até ${s.planejamento.maxMateriasDia} ${s.planejamento.maxMateriasDia === 1 ? 'matéria' : 'matérias'} por dia`}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-3.5">
-          <div className="flex min-w-[180px] flex-col gap-1.5">
-            <span className="text-xs text-mu">
-              {horas(feitos)} de {horas(total)} feitas · {pct}%
-            </span>
-            <div className="h-1 rounded-sm bg-bd" aria-hidden>
-              <div className="h-1 rounded-sm bg-gold" style={{ width: `${pct}%` }} />
-            </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-mu">
+            {horas(feitos)} de {horas(total)} feitas · {pct}%
+          </span>
+          <div className="h-1 rounded-sm bg-bd" aria-hidden>
+            <div className="h-1 rounded-sm bg-gold" style={{ width: `${pct}%` }} />
           </div>
-          {!celular && planejamento}
         </div>
+        {!celular && <div className="flex flex-wrap items-center gap-2">{planejamento}</div>}
       </header>
 
       {confirmarRegerar && s.itens.concat(s.bandeja).some((i) => i.daPessoa && i.status === 'pendente') && (
@@ -433,11 +431,11 @@ export function Semana() {
         <div className="flex flex-wrap items-center gap-2">
           {!prioridades && (
             <>
-              <button type="button" aria-label="Anterior" disabled={!podeAndar(visao, refAtual, -1, limite)} onClick={() => setRef(andar(visao, refAtual, -1))} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
+              <button type="button" aria-label="Anterior" disabled={!podeAndar(visao, refAtual, -1, limite)} onClick={() => setRef(andar(visao, refAtual, -1))} className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
                 <ChevronLeft size={18} aria-hidden />
               </button>
               <Botao onClick={() => setRef(s.hoje)}>Hoje</Botao>
-              <button type="button" aria-label="Próximo" disabled={!podeAndar(visao, refAtual, 1, limite)} onClick={() => setRef(andar(visao, refAtual, 1))} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
+              <button type="button" aria-label="Próximo" disabled={!podeAndar(visao, refAtual, 1, limite)} onClick={() => setRef(andar(visao, refAtual, 1))} className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
                 <ChevronRight size={18} aria-hidden />
               </button>
             </>
@@ -455,7 +453,7 @@ export function Semana() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => (o.v === 'prioridades' ? setPrioridades(true) : (setPrioridades(false), setVisao(o.v)))}
-                className={cx('h-8 cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1 celular:px-1', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1 celular:px-1', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {o.r}
               </button>

@@ -16,7 +16,7 @@ import { exemploDeSimulado, faltaParaProjecao } from '../textos'
 
 type Placar = { C: number; E: number; B: number }
 
-const campo = 'h-9 rounded-md border border-bd bg-sf px-2.5 text-sm text-tx'
+const campo = 'h-[38px] rounded-md border border-bd bg-sf px-2.5 text-sm text-tx'
 
 export function Simulados() {
   const { disciplinas, config, avisar, recarregar } = useEstado()

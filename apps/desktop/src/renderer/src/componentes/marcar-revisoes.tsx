@@ -193,7 +193,7 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: i
       {!topicoId && (
         <label className="flex flex-col gap-1.5 text-[13px] text-mu">
           Tópico (opcional)
-          <select value={escolhido} disabled={topicos.length === 0} onChange={(e) => setEscolhido(e.target.value)} className={cx(campoBase, 'h-[38px] disabled:opacity-60')}>
+          <select value={escolhido} disabled={topicos.length === 0} onChange={(e) => setEscolhido(e.target.value)} className={cx(campoBase, 'disabled:opacity-60')}>
             <option value="">Sem tópico</option>
             {topicos.map((t) => (
               <option key={t.id} value={t.id}>

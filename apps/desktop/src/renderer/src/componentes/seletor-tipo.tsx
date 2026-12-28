@@ -54,7 +54,7 @@ export function CampoReforco({ reforcos, valor, onChange }: { reforcos: ReforcoA
   return (
     <label className="flex w-full flex-col gap-1.5 text-left text-[13px] text-mu">
       Qual reforço
-      <select value={valor} onChange={(e) => onChange(e.target.value)} className={cx(campoBase, 'h-[38px] w-full min-w-0')}>
+      <select value={valor} onChange={(e) => onChange(e.target.value)} className={cx(campoBase, 'w-full min-w-0')}>
         {!reforcos.some((r) => r.itemId === valor) && <option value="">Escolha o reforço</option>}
         {reforcos.map((r) => (
           <option key={r.itemId} value={r.itemId}>
