@@ -1,0 +1,121 @@
+# Colegas: perfis e recados
+
+Data: 2026-12-28. Situação: **por aprovar**, junto com a prévia (`docs/design/previas/perfis-e-recados/index.html`). Os itens com ◆ são propostas deste desenho, não pedidos do usuário.
+
+Quinto dos oito pedidos de 2026-12-28. Mudança **grande** (tela, regra, nuvem e privacidade). Mexe nas seções 4.15, 4.16, 4.18, 6.28, 6.29, 6.35 e 7 do SPEC e cria uma nova. Só na versão web.
+
+## 1. Para que serve
+
+O pedido: "Usuários podem visitar perfis de outros usuários e deixar um recadinho também. Mas dai os recados só podem ver quem publicou e quem recebeu, terceiros não podem, quase uma espécie de chat, dar a opção de apagar o chat também por inteiro."
+
+**Objetivos**
+
+- Ver o perfil de quem também usa o app: graduação, números, medalhas e brevês.
+- Trocar recados a dois, sem que os outros colegas vejam.
+- Apagar a conversa inteira, de verdade.
+
+**Fora desta entrega:** grupos; mural público; foto, áudio ou arquivo no recado; aviso no celular com o app fechado; ranking; "visto por último"; tudo o que é da Comunidade de 2026-12-23 (XP, personagem, Delegacia e chat do dia).
+
+**Seria fracasso:** alguém aparecer sem ter escolhido; um recado ser lido por outro colega; a pessoa achar que apagou e não ter apagado.
+
+## 2. Caminhos considerados
+
+| Caminho | A favor | Contra |
+|---|---|---|
+| Esperar a Comunidade e pôr os recados dentro dela | Uma entrega só | XP, loja e Delegacia vêm antes; o pedido fica parado |
+| **Perfis e recados já, numa tela própria (proposto)** | Usa o perfil que está no ar; a ficha serve depois à Delegacia | Mais uma tela no menu |
+| Recados com senha própria (criptografados) | Nem quem administra o Firebase lê | Uma senha a mais; quem esquece perde as conversas; em cada aparelho, digitar de novo |
+
+**Quem consegue ler um recado.** As regras da nuvem só entregam a conversa às duas pessoas dela. Nenhum outro colega lê, nem quem administra pelo app. **Resta uma exceção:** quem administra o projeto no Firebase tem como abrir os dados no painel do Google, como já acontece com os registros (6.29). Só a criptografia com senha tiraria essa possibilidade. A proposta é não usar senha e **dizer isso na tela**, antes de a pessoa entrar e na conversa. ◆
+
+## 3. Aparecer para os colegas
+
+- **Desligado até a pessoa escolher.** A tela **Colegas** abre com a explicação e um exemplo de como os outros vão ver o perfil. "Agora não" não cria nada. ◆
+- **Só vê quem também aparece.** ◆ Vale na nuvem, não só na tela.
+- A pessoa informa um **apelido** (2 a 16 letras) e, se quiser, uma **frase** (até 80). ◆ O nome da conta Google e o nome do Perfil não são usados sozinhos: o do Perfil vem sugerido no campo.
+- **Foto:** começa com o bicho. Quem usa foto marca "Mostrar a minha foto"; vai uma cópia reduzida. ◆
+- **Concurso em foco:** marcado para aparecer, e dá para desmarcar. ◆
+
+**O que aparece:** apelido, frase, bicho ou foto, concurso em foco, graduação e divisas, horas estudadas, questões feitas, maior sequência, medalhas e os 8 últimos brevês.
+
+**Nunca aparece:** porcentagem de acerto, erros, matérias, anotações, Bizus, avaliação do mentor, e-mail, nome da conta, nem se a pessoa está com o app aberto.
+
+- Os números somam todos os concursos, como no Perfil, e são atualizados quando o app salva na nuvem, no máximo uma vez a cada 10 minutos. ◆
+- **Deixar de aparecer**, na própria tela, apaga a ficha **e as conversas da pessoa**, dos dois lados. A janela diz isso e quantas são. ◆
+
+## 4. A tela Colegas
+
+Item novo no menu, **Colegas**, depois de Conquistas; no celular e no tablet, dentro de **Mais**. ◆
+
+- **Lista:** quem aparece, com bicho, apelido, graduação e a marca **Recado novo**. Primeiro quem deixou recado novo, depois a conversa mais recente, depois por apelido. ◆
+- **Perfil do colega:** abre ao tocar no nome. No computador, o perfil fica à esquerda e os **Recados** à direita. No celular, **Perfil** e **Recados** são duas abas. ◆
+- Sem ninguém: "Nenhum colega apareceu ainda."
+- Sem internet: a tela diz que não conseguiu carregar. O resto do app não depende dela. Os recados não ficam guardados no aparelho.
+
+## 5. Recados
+
+- Texto de até **300 letras**. Emoji pode; link aparece como texto. ◆
+- Cada recado mostra o dia e a hora. A tela traz os 50 últimos, com **Ver anteriores**. ◆
+- **Quando chega:** com a conversa aberta, em até 10 segundos. Fora dela, o app confere ao abrir, ao voltar para a aba e a cada 3 minutos, e põe um número no menu **Colegas** (quantas conversas têm recado novo). ◆ Não há "visto" para quem escreveu.
+- Recado que não foi enviado continua no campo, com o aviso. Nunca aparece como enviado sem a resposta do servidor.
+- Quem escreveu pode **apagar um recado** seu: some para os dois. ◆
+- **Apagar conversa**, por qualquer um dos dois, apaga **tudo, para os dois**, e pede confirmação. Não há como desfazer. ◆ A partir da confirmação, o servidor não entrega mais nenhum daqueles recados. Se a internet cair no meio da limpeza, ela termina quando um dos dois abrir a conversa ou o app.
+- Depois de apagada, a conversa pode recomeçar, vazia.
+- **Não receber recados de alguém:** a pessoa não consegue mais escrever, e a tela diz a ela "Esta pessoa não está recebendo os seus recados". Dá para voltar atrás. ◆ Ela continua vendo o perfil: para isso não há trava, só deixar de aparecer.
+
+## 6. Privacidade e administração
+
+- **Apagar meus dados (6.29)** apaga também a ficha, as conversas e a lista de quem a pessoa não recebe, antes do login. Vale para quem está bloqueado.
+- **Bloquear ou remover alguém (4.16)** apaga a ficha dessa pessoa na mesma gravação. O colega ainda lê e apaga a conversa, mas não há como escrever.
+- **Administração > Pessoas** mostra o apelido ao lado do nome, para saber quem é quem se houver reclamação. Não mostra conversa nenhuma. ◆
+- **O que o app guarda** muda: "Outras pessoas que usam o app não veem nada seu" passa a dizer o que os colegas veem, só se a pessoa escolher aparecer. Os recados entram na lista do que é guardado e de quem consegue ver.
+- **Backup em arquivo (6.35):** recados e ficha não vão no arquivo. São de duas pessoas, e o arquivo não tem senha.
+- **Limites, ditos na Ajuda:** quem recebeu pode ter copiado ou fotografado o recado; dois colegas podem escolher o mesmo apelido.
+
+## 7. O que muda por dentro
+
+- `core-engine`: `colegas.ts` com a montagem da ficha a partir das conquistas, a conferência do apelido e do recado, a ordem da lista e o que é recado novo. Teste primeiro.
+- **Sem mudança no banco de cada concurso.** Apelido, frase e recados ficam só na nuvem.
+- **Firestore**, com regras próprias, testadas no emulador:
+
+| Documento | O que tem | Quem lê | Quem grava |
+|---|---|---|---|
+| `fichas/{uid}` | o que aparece no perfil, campo a campo | quem foi liberado e também tem ficha | a própria pessoa; quem administra só apaga |
+| `conversas/{par}` | as duas pessoas, o caderno atual, a hora do último recado e até onde cada um leu | as duas | as duas |
+| `conversas/{par}/cadernos/{n}/recados/{id}` | quem escreveu, o texto e a hora do servidor | as duas, só no caderno atual | quem escreveu |
+| `fichas/{uid}/recusados/{outro}` | de quem a pessoa não recebe | a própria pessoa | a própria pessoa |
+
+- **O caderno** é o que torna o apagar imediato: apagar a conversa troca o número do caderno numa gravação só, e as regras deixam de entregar o anterior. Os recados velhos são apagados em seguida.
+- `{par}` são os dois identificadores em ordem, então a mesma dupla nunca tem duas conversas.
+- **Continua a versão reduzida do Firestore** que o app já usa. A Comunidade previa a completa, para mostrar tudo ao vivo; aqui não precisa.
+- A tela é um pedaço à parte do app, baixado só ao abrir. `window.pf.recursos` a esconde no Windows.
+- As regras novas são publicadas **antes** do site, e só a pedido do usuário.
+
+**Custo.** Continua no plano grátis. Conta feita antes do código, para 10 pessoas com o app aberto 4 horas por dia e 15 minutos de conversa cada uma:
+
+| | Por dia | Limite grátis |
+|---|---|---|
+| Leituras a mais | cerca de 13 mil | 50 mil |
+| Gravações a mais | cerca de 1 mil | 20 mil |
+
+O plano mede de novo no emulador. A cota é a mesma do salvamento na nuvem; por isso o app só confere recados com a página à vista e limita cada pessoa a 200 recados por dia. ◆ Esse limite é do app, não do servidor.
+
+## 8. Exemplos
+
+Numeração provisória: o plano confere a última usada no SPEC.
+
+- **EX-221** Ana não aparece: não vê a lista, e ninguém a vê. O servidor recusa a leitura.
+- **EX-222** Ana e Bruno conversam; Carla, liberada e com ficha, pede a conversa dos dois: recusada. Quem administra, pelo app: recusada.
+- **EX-223** Bruno apaga a conversa: Ana, com a tela aberta, vê a conversa vazia em até 10 segundos, e o servidor não entrega mais nada do que havia.
+- **EX-224** A internet cai depois de confirmar o apagar: nenhum dos dois lê os recados antigos, e a limpeza termina na próxima abertura.
+- **EX-225** Recado com 301 letras, vazio ou só com espaços: não é enviado, nem aceito pelo servidor.
+- **EX-226** Ana não recebe de Bruno: o recado dele é recusado pelo servidor. Ana volta atrás, e o próximo chega.
+- **EX-227** Ana escreve e Bruno ainda não abriu: um a mais no menu dele e nenhum no dela. Ele abre: volta a zero, também no outro aparelho dele.
+- **EX-228** Ana apaga os dados dela: ficha e conversas somem também para os colegas.
+- **EX-229** Ficha gravada por versão mais nova, com medalha desconhecida: o perfil abre sem ela.
+
+## 9. Pronto quando
+
+- EX-221 a EX-229 passam, com as regras no emulador e três pessoas.
+- As duas fumaças completas passam, com paradas novas: aparecer, visitar, recado de ida e volta, recusar e apagar a conversa.
+- Conferido no site com duas contas de verdade.
