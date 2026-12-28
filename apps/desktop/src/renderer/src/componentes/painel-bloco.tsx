@@ -641,7 +641,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
             aria-label={item.favorita ? 'Tirar dos favoritos' : 'Favoritar'}
             aria-pressed={item.favorita}
             title={item.favorita ? 'Tirar dos favoritos' : 'Favoritar'}
-            className="w-8 flex-none px-0 toque:w-11"
+            className="w-8 flex-none px-0! toque:w-11"
             onClick={() => void pf('favoritaMarcar', item.id, !item.favorita).then(atualizar).catch((e: Error) => avisar('erro', e.message))}
           >
             <Star size={15} fill={item.favorita ? 'currentColor' : 'none'} aria-hidden />

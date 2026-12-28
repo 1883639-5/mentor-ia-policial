@@ -46,7 +46,7 @@ const rotuloDia = (d: string): string => `${DIAS[diaDaSemana(d)]} · ${+d.slice(
 
 function Pilulas<T extends string>({ rotulo, opcoes, valor, onChange }: { rotulo: string; opcoes: { v: T; r: string }[]; valor: NoInfer<T>; onChange(v: NoInfer<T>): void }) {
   return (
-    <div role="group" aria-label={rotulo} className="flex rounded-lg border border-bd bg-sf2 p-[3px]">
+    <div role="group" aria-label={rotulo} className="flex rounded-lg border border-bd bg-sf2 p-[3px] toque:p-0">
       {opcoes.map((o) => (
         <button
           key={o.v}
@@ -139,7 +139,7 @@ export function Historico() {
       <Titulo
         sub={periodo.rotulo}
         acao={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 celular:w-full celular:[&>button]:flex-auto">
             <Botao onClick={exportar} disabled={!dados?.itens.length}>
               Exportar CSV
             </Botao>

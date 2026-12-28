@@ -91,20 +91,6 @@ export async function baixarEstudosAnteriores(b: Banco, agora: string): Promise<
   await salvarConfig(b, { baixaRetroativa: concluidos.size || -1 })
 }
 
-/** A sessão reaberta é de uma volta que já fechou: a seguinte, sem estudo, sai; com estudo, a sessão entra no começo dela. */
-async function devolverAVolta(b: Banco, itemId: string): Promise<void> {
-  const plano = await planejamentoAtivo(b)
-  const volta = lerCard(b, itemId).volta
-  if (volta === null || plano?.modo !== 'ciclo' || volta >= plano.voltaAtual) return
-  const comEstudo = b.raw.prepare("select 1 from meta_items where volta > ? and (status = 'concluido' or coalesce(concluido_min, 0) > 0)").get(volta)
-  if (comEstudo) {
-    b.raw.prepare('update meta_items set volta = ?, day_order = (select min(day_order) - 1 from meta_items where volta = ?) where id = ?').run(plano.voltaAtual, plano.voltaAtual, itemId)
-    return
-  }
-  b.raw.prepare('delete from meta_items where volta > ?').run(volta)
-  b.raw.prepare('update planejamentos set volta_atual = ? where id = ?').run(volta, plano.id)
-}
-
 /** "Não era esse": o bloco volta a aberto, e o estudo fica avulso, com as partes juntas de novo. */
 export async function desfazerBaixaDoEstudo(b: Banco, sessaoIds: string[], agora: string): Promise<void> {
   const marcas = sessaoIds.map(() => '?').join(', ')
@@ -117,10 +103,8 @@ export async function desfazerBaixaDoEstudo(b: Banco, sessaoIds: string[], agora
       if (card.kind !== 'activity' || card.revisao_marcada) throw new Error('Reforço e revisão marcada não se desligam do estudo: desfaça o registro.')
       if (sobraMexida(b, card.id)) throw new Error('A sobra deste bloco já foi movida ou registrada: desfaça isso antes.')
       const feito = Math.max(0, (card.concluido_min ?? 0) - s.min) || null
-      if (card.status === 'concluido') {
-        reabrirCard(b, card, feito, agora)
-        await devolverAVolta(b, card.id)
-      } else b.raw.prepare('update meta_items set concluido_min = ? where id = ?').run(feito, card.id)
+      if (card.status === 'concluido') reabrirCard(b, card, feito, agora)
+      else b.raw.prepare('update meta_items set concluido_min = ? where id = ?').run(feito, card.id)
       b.raw.prepare('update study_sessions set meta_item_id = null where id = ?').run(s.id)
     }
     const primeira = new Map<string, string>()

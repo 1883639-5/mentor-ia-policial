@@ -252,7 +252,7 @@ export function Onboarding() {
           <Botao tamanho="lg" onClick={() => setEtapa((e) => e - 1)}>
             Voltar
           </Botao>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 celular:w-full celular:flex-wrap celular:[&>button]:flex-auto">
             {!podeAvancar && (
               <span className="text-[13px] text-mu">{nomeDaEtapa === 'Pastas' ? 'Escolha a pasta de backup para continuar.' : faltamNiveis ? `Falta o nível de ${faltamNiveis} ${faltamNiveis === 1 ? 'disciplina' : 'disciplinas'}.` : 'Informe ao menos um dia com tempo.'}</span>
             )}

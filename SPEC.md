@@ -1422,7 +1422,8 @@ Desenho: `docs/superpowers/specs/2026-12-28-cronograma-livre-design.md`, seção
 - **Quanto:** cobriu o bloco, conclui; faltando até 5 minutos, também, sem passar de um quarto do bloco. Tempo menor deixa o bloco aberto, e o estudo seguinte soma. Tempo maior passa ao próximo bloco aberto da matéria, e a sobra fica no último: o total estudado não muda. Bateria abate um bloco só, porque o placar não se divide.
 - **Edital:** vale o tópico do bloco. Se a pessoa informou outro, o bloco conclui com o informado, e o previsto segue como não visto.
 - **O aviso** diz o que foi concluído, com **Não era esse**: o estudo fica avulso, com os minutos inteiros, e o bloco volta a aberto. O botão também está no painel do bloco, quando a baixa foi automática.
-- **Histórico:** tirar ou encurtar o estudo reabre o bloco concluído pelo tempo que deixou de estar coberto.
+- **Histórico:** tirar ou encurtar o estudo reabre o bloco concluído pelo tempo que deixou de estar coberto. Corrigir a **matéria** ou o **dia** tira o estudo do bloco e procura o certo.
+- **Volta já fechada:** se o bloco reaberto é dela, por qualquer caminho, a volta seguinte sai e a anterior volta; se a seguinte já tem estudo ou edição da pessoa, a sessão entra no começo dela.
 - **Se a baixa falhar** depois de o estudo ser gravado, ele fica avulso, sem erro na tela: pedir para registrar de novo dobraria o tempo.
 - **O que já estava estudado:** uma vez, na primeira abertura depois da atualização, a regra roda sobre o cronograma em curso, só no modo Por dia. Uma faixa diz quantos blocos concluiu (`settings.baixaRetroativa`).
 - EX-262: Hoje: Português 60 (Teoria, Crase). Cronômetro: Português 60, tipo Questões, sem bateria → bloco concluído.

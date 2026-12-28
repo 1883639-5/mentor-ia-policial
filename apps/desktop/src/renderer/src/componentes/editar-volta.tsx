@@ -130,15 +130,15 @@ export function EditarVolta({ c: inicial, onFechar, onSalvo }: { c: CicloVisao; 
                   className={cx(campoBase, 'num w-[76px]', fora && 'border-al')}
                 />
                 <span className="flex gap-1 celular:w-full celular:justify-end">
-                  <Botao className="w-9 px-0 toque:w-11" aria-label={`Subir ${nome}, sessão ${numero}`} disabled={i === 0} onClick={() => setLinhas((ls) => mudarDeLugar(ls, i, i - 1))}>
+                  <Botao className="w-[38px] px-0! toque:w-11" aria-label={`Subir ${nome}, sessão ${numero}`} disabled={i === 0} onClick={() => setLinhas((ls) => mudarDeLugar(ls, i, i - 1))}>
                     <ChevronUp size={15} aria-hidden />
                   </Botao>
-                  <Botao className="w-9 px-0 toque:w-11" aria-label={`Descer ${nome}, sessão ${numero}`} disabled={i === linhas.length - 1} onClick={() => setLinhas((ls) => mudarDeLugar(ls, i, i + 1))}>
+                  <Botao className="w-[38px] px-0! toque:w-11" aria-label={`Descer ${nome}, sessão ${numero}`} disabled={i === linhas.length - 1} onClick={() => setLinhas((ls) => mudarDeLugar(ls, i, i + 1))}>
                     <ChevronDown size={15} aria-hidden />
                   </Botao>
                   <Botao
                     variante="perigo"
-                    className="w-9 px-0 toque:w-11"
+                    className="w-[38px] px-0! toque:w-11"
                     aria-label={`Excluir ${nome}, sessão ${numero}`}
                     disabled={comEstudo}
                     title={comEstudo ? 'Já tem estudo registrado: desfaça o registro para excluir.' : undefined}

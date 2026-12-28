@@ -15,7 +15,7 @@ export function Botao({ variante = 'secundario', tamanho = 'md', className, type
     <button
       type={type}
       className={cx(
-        'inline-flex cursor-pointer items-center justify-center gap-2 rounded font-semibold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded font-semibold whitespace-nowrap uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         tamanho === 'lg' && 'h-11 px-5 text-[15px]',
         tamanho === 'md' && 'h-[38px] px-4 text-sm',
         tamanho === 'sm' && 'h-8 px-3 text-[13px]',
@@ -63,7 +63,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onChange }
               type="button"
               aria-pressed={on}
               onClick={() => onChange(o.v)}
-              className={cx('h-9 cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-auto celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
+              className={cx('h-9 cursor-pointer border-0 px-3.5 text-[13px] font-semibold whitespace-nowrap toque:h-11 celular:flex-auto celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
             >
               {o.r}
             </button>

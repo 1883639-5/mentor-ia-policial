@@ -437,8 +437,8 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
           )}
 
           <div className="flex items-center justify-between">
-            <span className="num text-xs text-mu toque:invisible">{nome === 'Resumo' ? 'Ctrl Enter cria · Esc fecha' : 'Esc fecha'}</span>
-            <div className="flex gap-2">
+            <span className="num text-xs text-mu toque:invisible celular:hidden">{nome === 'Resumo' ? 'Ctrl Enter cria · Esc fecha' : 'Esc fecha'}</span>
+            <div className="ml-auto flex gap-2">
               {passo > 0 && <Botao onClick={() => setPasso(passo - 1)}>Voltar</Botao>}
               <Botao variante="primario" onClick={avancar} disabled={!podeAvancar || criando || (nome === 'Resumo' && !previa)}>
                 {nome !== 'Resumo' ? 'Continuar' : criando ? 'Criando…' : 'Criar planejamento'}

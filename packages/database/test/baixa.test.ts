@@ -7,6 +7,8 @@ import {
   baixarEstudo,
   criarPlanejamento,
   desfazerBaixaDoEstudo,
+  desfazerRegistroBloco,
+  editarSessao,
   detalheDoBloco,
   registrarBloco,
   excluirSessao,
@@ -275,6 +277,90 @@ describe('SPEC 6.38: no Ciclo', () => {
     const c = (await lerCiclo(b, AGORA))!
     expect(c.volta).toBe(2)
     expect(c.sequencia[0]).toMatchObject({ itemId: r!.blocos[0]!.itemId, status: 'proxima' })
+  })
+})
+
+describe('SPEC 6.38: tirar o estudo que fechou a volta, por qualquer caminho', () => {
+  const pendentes = () => b.raw.prepare("select id, volta from meta_items where volta is not null and status = 'pendente' order by volta, day_order").all() as { id: string; volta: number }[]
+  beforeEach(async () => {
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'livre', disciplinas: [CONT, INF], voltaMin: { [CONT]: 60, [INF]: 60 }, blocoMin: 60 }, '2026-12-14T12:00:00.000Z')
+  })
+  const caminhos: [string, (s: string, item: string) => Promise<unknown>][] = [
+    ['excluir no Histórico', (s) => excluirSessao(b, s, AGORA)],
+    ['encurtar no Histórico', (s) => editarSessao(b, s, { duracaoMin: 10 }, AGORA)],
+    ['Desfazer registro', (_, item) => desfazerRegistroBloco(b, item, AGORA)]
+  ]
+  const fecharVolta = async () => {
+    await baixarEstudo(b, await estudar(60), AGORA)
+    const s = await estudar(60, { materia: INF })
+    const item = (await baixarEstudo(b, s, AGORA))!.blocos[0]!.itemId
+    expect((await planejamentoAtivo(b))!.voltaAtual).toBe(2)
+    return { s, item }
+  }
+
+  it.each(caminhos)('%s: sem estudo na volta nova, a anterior volta com a sessão aberta', async (_, tirar) => {
+    const { s, item } = await fecharVolta()
+    await tirar(s, item)
+    const c = (await lerCiclo(b, AGORA))!
+    expect(c.volta).toBe(1)
+    expect(c.sequencia[0]).toMatchObject({ itemId: item, status: 'proxima' })
+    expect(b.raw.prepare('select count(*) as n from meta_items where volta > 1').get()).toEqual({ n: 0 })
+  })
+
+  it.each(caminhos)('%s: com estudo na volta nova, a sessão entra nela, e o ciclo segue até a volta 3', async (_, tirar) => {
+    const { s, item } = await fecharVolta()
+    await baixarEstudo(b, await estudar(30), AGORA)
+    await tirar(s, item)
+    expect((await lerCiclo(b, AGORA))!.sequencia[0]).toMatchObject({ itemId: item, status: 'proxima' })
+    // o que passa de uma sessão abate a próxima da mesma matéria: por isso, uma pendente de cada vez
+    for (let x = pendentes()[0]; x?.volta === 2; x = pendentes()[0]) await registrarBloco(b, { itemId: x.id, minutos: 60, terminou: true }, AGORA)
+    expect((await planejamentoAtivo(b))!.voltaAtual).toBe(3)
+  })
+
+  it('a volta nova que a pessoa já editou não é apagada', async () => {
+    const { s } = await fecharVolta()
+    b.raw.prepare('update meta_items set da_pessoa = 1 where volta = 2 and discipline_id = ?').run(CONT)
+    await excluirSessao(b, s, AGORA)
+    expect((await lerCiclo(b, AGORA))!.volta).toBe(2)
+  })
+})
+
+describe('SPEC 6.38: corrigir o estudo no Histórico', () => {
+  it('trocar a matéria reabre o bloco errado e conclui o da matéria certa', async () => {
+    bloco('a', 60, { topico: 'cont-1' })
+    bloco('i', 60, { materia: INF })
+    const s = await estudar(60)
+    await baixarEstudo(b, s, AGORA)
+    await editarSessao(b, s, { disciplinaId: INF }, AGORA)
+    expect(card('a')).toMatchObject({ status: 'pendente', concluido_min: null })
+    expect(card('i')).toMatchObject({ status: 'concluido', concluido_min: 60 })
+    expect(sessoes()).toMatchObject([{ item: 'i', min: 60 }])
+  })
+
+  it('trocar o dia leva o estudo para o bloco daquele dia; sem bloco lá, fica avulso', async () => {
+    bloco('a', 60)
+    const s = await estudar(60)
+    await baixarEstudo(b, s, AGORA)
+    await editarSessao(b, s, { iniciadaEm: '2026-12-13T18:00:00.000Z', duracaoMin: 50 }, AGORA)
+    expect(card('a')).toMatchObject({ status: 'pendente', concluido_min: null })
+    expect(sessoes()).toMatchObject([{ item: null, min: 50 }])
+  })
+
+  it('bloco pela metade perde só os minutos do estudo corrigido', async () => {
+    bloco('a', 60)
+    await baixarEstudo(b, await estudar(20), AGORA)
+    const s = await estudar(30)
+    await baixarEstudo(b, s, AGORA)
+    await editarSessao(b, s, { disciplinaId: INF }, AGORA)
+    expect(card('a')).toMatchObject({ status: 'pendente', concluido_min: 20 })
+  })
+
+  it('o registro feito no próprio bloco continua nele', async () => {
+    bloco('a', 60)
+    await registrarBloco(b, { itemId: 'a', minutos: 60, terminou: true }, AGORA)
+    await editarSessao(b, sessoes()[0]!.id, { disciplinaId: INF }, AGORA)
+    expect(card('a').status).toBe('concluido')
+    expect(sessoes()[0]!.item).toBe('a')
   })
 })
 

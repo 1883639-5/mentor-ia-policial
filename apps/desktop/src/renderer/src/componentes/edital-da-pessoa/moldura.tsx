@@ -45,7 +45,7 @@ export function Moldura({ titulo, passo, onFechar, children }: { titulo: string;
 
 export const Destaque = ({ children }: { children: ReactNode }) => <div className="border border-l-[3px] border-bd2 border-l-gold bg-sf px-3 py-2 text-[13px] leading-normal">{children}</div>
 
-export const Fim = ({ children }: { children: ReactNode }) => <div className="ml-auto flex flex-wrap justify-end gap-2 celular:w-full celular:*:flex-1">{children}</div>
+export const Fim = ({ children }: { children: ReactNode }) => <div className="ml-auto flex flex-wrap justify-end gap-2 celular:w-full celular:*:flex-auto">{children}</div>
 
 export function CartaoDoAviso({ aviso, onAcao }: { aviso: AvisoDaLeitura; onAcao(a: AcaoDoAviso): void }) {
   return (

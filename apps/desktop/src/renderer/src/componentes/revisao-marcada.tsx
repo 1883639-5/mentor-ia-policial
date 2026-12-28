@@ -132,7 +132,7 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
                 <input type="number" inputMode="numeric" min={1} max={1440} aria-label="Minutos estudados" value={minutos} onChange={(e) => setMinutos(e.target.value)} className={cx(campoBase, 'num w-20 toque:h-11')} />
                 <span className="text-[13px] text-mu">min</span>
                 {RAPIDOS.map((m) => (
-                  <Botao key={m} className="px-3" aria-pressed={estudados === m} onClick={() => setMinutos(String(m))}>
+                  <Botao key={m} className="px-3!" aria-pressed={estudados === m} onClick={() => setMinutos(String(m))}>
                     {m}
                   </Botao>
                 ))}

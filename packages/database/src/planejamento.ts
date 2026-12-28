@@ -697,6 +697,23 @@ export function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agor
   b.raw
     .prepare('update meta_items set status = ?, completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?')
     .run(statusReaberto(b, item.id, agora), feitoMin, item.id)
+  if (item.volta !== null) devolverAVolta(b, item.id, item.volta)
+}
+
+/**
+ * A sessão reaberta é de uma volta que já fechou (6.17). A volta seguinte, sem estudo nem edição da pessoa, sai; senão, a sessão
+ * entra no começo dela. Presa na volta antiga, ela não apareceria e travaria o ciclo.
+ */
+function devolverAVolta(b: Banco, itemId: string, volta: number): void {
+  const plano = b.raw.prepare('select id, modo, volta_atual as atual from planejamentos where ativo = 1').get() as { id: string; modo: string; atual: number } | undefined
+  if (plano?.modo !== 'ciclo' || volta >= plano.atual) return
+  const mexida = b.raw.prepare("select 1 from meta_items where volta > ? and (status = 'concluido' or coalesce(concluido_min, 0) > 0 or da_pessoa = 1)").get(volta)
+  if (mexida) {
+    b.raw.prepare('update meta_items set volta = ?, day_order = (select min(day_order) - 1 from meta_items where volta = ?) where id = ?').run(plano.atual, plano.atual, itemId)
+    return
+  }
+  b.raw.prepare('delete from meta_items where volta > ?').run(volta)
+  b.raw.prepare('update planejamentos set volta_atual = ? where id = ?').run(volta, plano.id)
 }
 
 // ───────────────────────── 6.15 Estorno pelo Histórico ─────────────────────────
@@ -780,6 +797,16 @@ export async function preverEstorno(b: Banco, sessaoId: string, duracaoMin: numb
   const revisoes = duracaoMin === null ? revisoesDaSessao(b, sessaoId).length : 0
   return { efeito: !p?.reabre ? null : p.expira ? 'expira' : 'reabre', revisoes }
 }
+
+/** 6.38: o estudo está num bloco que ele mesmo recebeu pela baixa automática, e não num registro feito no card. */
+export const veioDaBaixa = (b: Banco, sessaoId: string): boolean =>
+  !!b.raw
+    .prepare(
+      `select 1 from study_sessions s join meta_items m on m.id = s.meta_item_id
+        where s.id = ? and m.kind = 'activity' and coalesce(m.revisao_marcada, 0) = 0
+          and case when m.status = 'concluido' then m.antes_da_baixa_json is not null else coalesce(m.concluido_min, 0) > 0 end`
+    )
+    .get(sessaoId)
 
 export type DetalheBloco = {
   id: string
