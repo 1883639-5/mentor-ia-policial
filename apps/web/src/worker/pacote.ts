@@ -14,11 +14,11 @@ export class PacoteEstragado extends Error {
 
 type Bytes = Uint8Array<ArrayBuffer>
 
-async function passar(dados: Uint8Array, por: CompressionStream | DecompressionStream): Promise<Bytes> {
+export async function passar(dados: Uint8Array, por: CompressionStream | DecompressionStream): Promise<Bytes> {
   return new Uint8Array(await new Response(new Blob([dados as Bytes]).stream().pipeThrough(por)).arrayBuffer())
 }
 
-async function resumir(dados: Bytes): Promise<string> {
+export async function resumir(dados: Bytes): Promise<string> {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', dados))].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 

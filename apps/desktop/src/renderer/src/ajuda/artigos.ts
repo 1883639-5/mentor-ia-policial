@@ -750,6 +750,9 @@ Se os dois aparelhos mudaram sem um receber o que o outro fez (por exemplo, sem 
 
 Se os dados de um concurso não abrirem neste aparelho, **Trazer da nuvem** baixa a cópia da sua conta.
 
+## Backup em arquivo
+Em **Configurações**, na parte **Backup em arquivo**, **Baixar backup** guarda todos os seus concursos num arquivo: questões, tempo, cronograma, avaliações do mentor, conquistas, Bizus e cards. **Carregar backup** mostra o que há agora e o que há no arquivo, e troca os concursos que você marcar. Carregar troca, não soma: o que você tem agora vira a **Cópia guardada** de cada concurso, e dá para desfazer em **Conta**. Baixar funciona sem internet; carregar precisa dela.
+
 ## Sem internet
 Para abrir a página é preciso internet. Com ela já aberta, o app continua funcionando se a internet cair, e quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
 
@@ -760,7 +763,8 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app.
 - O app separa as contas, mas não as protege com senha própria: quem usa o mesmo perfil do navegador e entende de ferramentas técnicas consegue ler os dados de outra conta.
 - Um dossiê que já chegou ao navegador continua nele, mesmo depois de um bloqueio.
 - O administrador pode ver os seus registros pelo console do Firebase, onde eles ficam guardados.
-- Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no aparelho até ser registrado.`,
+- Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no aparelho até ser registrado.
+- O arquivo de backup não tem senha: quem o abrir no DelogoCon vê os seus registros. **Apagar meus dados** não alcança os arquivos que você baixou.`,
     veja: ['celular', 'instalar', 'configuracoes']
   },
   {

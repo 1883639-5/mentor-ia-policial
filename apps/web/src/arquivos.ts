@@ -16,6 +16,30 @@ export function escolherArquivos(o: { aceitar: string; varios: boolean }): Promi
   })
 }
 
+/**
+ * Entrega um arquivo à pessoa: no celular e no tablet, pelo Compartilhar, se o aparelho deixar; senão, baixa. false: ela desistiu.
+ * O navegador não conta se o que foi baixado chegou a ser salvo.
+ */
+export async function entregarArquivo(bytes: Uint8Array<ArrayBuffer>, nome: string): Promise<boolean> {
+  const arquivo = new File([bytes], nome, { type: 'application/octet-stream' })
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [arquivo] })) {
+    try {
+      await navigator.share({ files: [arquivo] })
+      return true
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return false
+      // o aparelho não aceita este tipo de arquivo no Compartilhar: baixa
+    }
+  }
+  const endereco = URL.createObjectURL(arquivo)
+  const link = document.createElement('a')
+  link.href = endereco
+  link.download = nome
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(endereco), 60_000)
+  return true
+}
+
 const SEM_IMAGEM = 'Não consegui abrir essa imagem. Use um arquivo PNG ou JPG.'
 const LADO = 240
 

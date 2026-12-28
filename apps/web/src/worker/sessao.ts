@@ -42,6 +42,7 @@ import {
 import type { Publicado } from '../acesso/nuvem'
 import { carregarParte } from '../carregar'
 import type { Armazem } from './armazem'
+import { criarBackupLocal, type BackupLocal } from './backup-local'
 import { gravar } from './estado'
 import { criarNuvemLocal, type NuvemLocal } from './nuvem-local'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, nomeGuardado, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
@@ -51,7 +52,7 @@ import { ehVaga, VAGAS } from './vagas'
 export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string; nome?: string }
 
 /** O que é da nuvem vale com o banco aberto ou fechado, salvo quando NuvemLocal diz o contrário. */
-export type Sessao = NuvemLocal & {
+export type Sessao = NuvemLocal & BackupLocal & {
   /** Abre o último concurso usado. Rejeita com a mensagem para a pessoa se não der (sem espaço, por exemplo); dá para tentar de novo. */
   iniciar(): Promise<EstadoInicial>
   chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>
@@ -182,6 +183,16 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
     g.fechar()
   }
 
+  const backup = criarBackupLocal({
+    bancos,
+    emFila,
+    // o que está na memória pode ter mudanças automáticas ainda por gravar
+    async salvarAberto() {
+      if (!perdida) await aberto?.g.salvar(false)
+    },
+    fecharAberto: fechar
+  })
+
   const chaveDoRascunho = `${conta}/rascunho-edital`
   async function lerRascunho(): Promise<Rascunho | null> {
     const dados = await armazem.ler(chaveDoRascunho)
@@ -261,6 +272,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
 
   return {
     ...nuvem,
+    ...backup,
 
     iniciar: () =>
       emFila(async (): Promise<EstadoInicial> => {

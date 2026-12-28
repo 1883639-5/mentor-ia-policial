@@ -1,8 +1,10 @@
 // Onde os bancos ficam no navegador: um IndexedDB simples, de chave e bytes.
+export type Gravacao = { chave: string; dados: Uint8Array }
+
 export type Armazem = {
   ler(chave: string): Promise<Uint8Array | undefined>
-  /** Só resolve depois de gravado. Se rejeitar, o conteúdo anterior continua lá. `junto` entra na mesma transação. */
-  gravar(chave: string, dados: Uint8Array, junto?: { chave: string; dados: Uint8Array }): Promise<void>
+  /** Só resolve depois de gravado. Se rejeitar, o conteúdo anterior continua lá. Os de `junto` entram na mesma transação: ou todos, ou nenhum. */
+  gravar(chave: string, dados: Uint8Array, ...junto: Gravacao[]): Promise<void>
   apagar(...chaves: string[]): Promise<void>
   /** Tudo o que começa com `<conta>/`, menos o dono da aba e a data da marca de dados apagados. */
   apagarConta(conta: string): Promise<void>
@@ -78,10 +80,10 @@ export function armazemIndexedDb(nome = 'delogocon'): ArmazemDaAba {
 
   return {
     ler: (chave) => usar<Uint8Array | undefined>('readonly', (s) => s.get(chave)),
-    gravar: (chave, dados, junto) =>
+    gravar: (chave, dados, ...junto) =>
       mexer(contaDe(chave), (s) => {
         s.put(dados, chave)
-        if (junto) s.put(junto.dados, junto.chave)
+        for (const j of junto) s.put(j.dados, j.chave)
       }),
     apagar: (...chaves) =>
       mexer(contaDe(chaves[0] ?? ''), (s) => {

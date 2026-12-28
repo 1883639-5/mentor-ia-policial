@@ -6,14 +6,16 @@ import novidades from '../novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
 import { criarAgenda, type OpcoesDaAgenda } from './agenda/agenda'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
+import { criarBackup } from './backup'
 import { criarConcursoDaPessoa } from './edital/api'
 import type { Motor } from './edital/leitor'
 import { imprimir } from './imprimir'
 import type { Instalacao } from './instalacao'
+import type { BackupLocal } from './worker/backup-local'
 import type { NuvemLocal } from './worker/nuvem-local'
 import type { EstadoInicial } from './worker/sessao'
 
-export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal
+export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal | keyof BackupLocal
 export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unknown[] }
 export type Retorno = { id: number; valor?: unknown; erro?: string }
 /** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. `mudou`: a pessoa mudou algo, e já está gravado. */
@@ -30,6 +32,14 @@ export type NuvemDaPagina = {
   voltarCopia(): Promise<void>
   /** Confere a nuvem e devolve os concursos que estão nela e não aqui. Rejeita se ela mudou: o app abre de novo antes. */
   antesDeCriar(): Promise<string[]>
+  /** Os concursos que a nuvem tem e este navegador não, pelo que se leu dela por último. */
+  soNaNuvem(): Promise<string[]>
+  /** Os concursos com cópia guardada, e até quando ela vai. */
+  guardadas(): Record<string, string>
+  /** Envia o que falta. true: a nuvem respondeu agora e tem tudo. Rejeita se ela mudou: o app abre de novo. */
+  guardarTudo(): Promise<boolean>
+  /** Fecha o app e abre de novo, com o que dizer quando ele aparecer. */
+  reabrirCom(aviso: string): void
 }
 /** `sair`: false quando falta enviar e nada mudou. */
 export type OpcoesDaPonte = {
@@ -159,6 +169,7 @@ export function criarPonte(
       agenda: true,
       extras: true,
       outroConcurso: leitura !== null,
+      backupEmArquivo: true,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
       prefixoLocal: `${conta.uid}/`
@@ -170,6 +181,17 @@ export function criarPonte(
       antesDeCriar: () => nuvem.antesDeCriar(),
       recarregar,
       motor: leitura ?? (() => Promise.reject(new Error('A leitura de editais não está disponível.')))
+    }),
+    backupEmArquivo: criarBackup({
+      montar: () => pedir('montarBackup', [versaoAtual]),
+      ler: (arquivo, ocupadas) => pedir('lerBackup', [arquivo, versaoAtual, ocupadas]),
+      async trocar(arquivo, ocupadas, ids) {
+        // o que é do cronograma de agora não pode ir para a agenda no meio da troca
+        agenda.interromper()
+        return pedir('trocarPorBackup', [arquivo, versaoAtual, ocupadas, ids])
+      },
+      naoTrocou: agenda.mudou,
+      nuvem
     }),
     contaSair: (mesmoAssim = false) => responder(async () => ({ saiu: await sair(mesmoAssim) })),
     nuvemLer: () => nuvem.ler(),

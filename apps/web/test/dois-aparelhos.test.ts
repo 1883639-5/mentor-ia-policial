@@ -94,6 +94,40 @@ async function comOMesmoConcurso() {
   return { casa, note }
 }
 
+describe('backup em arquivo (SPEC 6.35)', () => {
+  it('carregado num aparelho, desce no outro; a cópia guardada desfaz em cada concurso', async () => {
+    const casa = aparelho('casa')
+    await casa.abrir()
+    await casa.trocar('prf')
+    await casa.trocar(await casa.criar('A'))
+    await casa.estudar()
+    const { arquivo } = await casa.s.montarBackup('1.11.0')
+    const dias = async (a: typeof casa) => (await a.perfis()).disponiveis.filter((p) => ['prf', 'meu-1'].includes(p.id)).map((p) => p.diasDeEstudo)
+
+    relogio.dormir(26 * 3600)
+    await casa.estudar()
+    await casa.trocar('prf')
+    await valor(casa.s.chamar(CANAIS.tempoRegistrar, [{ disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: relogio.agora() }]))
+    await casa.enviar()
+    expect(await dias(casa)).toEqual([1, 2])
+
+    expect(await casa.s.trocarPorBackup(arquivo, '1.11.0', [], ['prf', 'meu-1'])).toEqual({ trocados: 2, comCopia: 2 })
+    await casa.abrir()
+    expect(await dias(casa)).toEqual([0, 1])
+    await casa.enviar()
+    expect(Object.keys(casa.sinc.guardadas()).sort()).toEqual(['meu-1', 'prf'])
+
+    const note = aparelho('note')
+    await note.abrir()
+    expect(await dias(note)).toEqual([0, 1])
+    for (const [c, esperado] of [['prf', [1, 1]], ['meu-1', [1, 2]]] as const) {
+      await note.sinc.voltarCopia(c)
+      await note.abrir()
+      expect(await dias(note)).toEqual(esperado)
+    }
+  })
+})
+
 describe('EX-197', () => {
   it('excluir num aparelho: o outro recebe, não envia de volta e abre o usado antes; a vaga aceita um novo nos dois', async () => {
     const { casa, note } = await comOMesmoConcurso()

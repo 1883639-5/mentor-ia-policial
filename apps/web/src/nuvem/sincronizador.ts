@@ -57,6 +57,8 @@ export type Sincronizador = {
   salvoNaNuvem(concurso: string): string | null
   /** Os concursos que a nuvem tem, pelo que se leu dela por último. A vaga de um excluído também conta. */
   naNuvem(): string[]
+  /** Os concursos com cópia guardada, e até quando ela vai. */
+  guardadas(): Record<string, string>
 }
 
 export type OpcoesDoSincronizador = {
@@ -558,6 +560,7 @@ export function criarSincronizador({ uid, depois, aparelho, registros, worker, m
     estado,
 
     salvoNaNuvem: (concurso) => registro?.concursos[concurso]?.atual.salvoEm ?? null,
-    naNuvem: () => Object.keys(registro?.concursos ?? {})
+    naNuvem: () => Object.keys(registro?.concursos ?? {}),
+    guardadas: () => Object.fromEntries(Object.entries(registro?.concursos ?? {}).flatMap(([c, { guardada }]) => (guardada ? [[c, guardada.alteradoEm]] : [])))
   }
 }
