@@ -1,5 +1,5 @@
 // SPEC 6.37 — Colegas: o que vai na ficha, o que vale como apelido e recado, e o que é recado novo.
-import { TRILHAS, type IdTrilha } from './conquistas'
+import { BICHOS_AVATAR, TRILHAS, type BichoAvatar, type IdTrilha } from './conquistas'
 import { TIPOS_DESAFIO, type Desafio, type TipoDesafio } from './desafios'
 
 export const APELIDO_MAX = 16
@@ -28,13 +28,15 @@ export function montarNumeros(e: { divisas: number; minutos: number; questoes: n
     questoes: e.questoes,
     sequencia: e.sequencia,
     medalhas: Object.fromEntries(e.trilhas.filter((t) => t.nivel > 0).map((t) => [t.id, t.nivel])),
-    breves: e.cumpridos.slice(0, BREVES_NA_FICHA).map(({ tipo, nome, dificuldade, alvo, unidade }) => ({ tipo, nome, dificuldade, alvo, unidade }))
+    // o cumprido antes de a dificuldade ser gravada conta como Médio, como no Perfil
+    breves: e.cumpridos.slice(0, BREVES_NA_FICHA).map(({ tipo, nome, dificuldade, alvo, unidade }) => ({ tipo, nome, dificuldade: dificuldade ?? 2, alvo, unidade }))
   }
 }
 
 const objeto = (x: unknown): Record<string, unknown> => (typeof x === 'object' && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : {})
 const inteiro = (x: unknown): number => (Number.isSafeInteger(x) && (x as number) > 0 ? (x as number) : 0)
-const curto = (x: unknown): x is string => typeof x === 'string' && x.length <= 40
+/** Só letras, números e espaço: o nome e a unidade entram no desenho do brevê, e quem os escreveu foi outra pessoa. */
+const curto = (x: unknown): x is string => typeof x === 'string' && /^[\p{L}\p{N} ]{1,40}$/u.test(x)
 
 function lerBreve(x: unknown): BreveDaFicha[] {
   const { tipo, nome, dificuldade, alvo, unidade } = objeto(x)
@@ -61,6 +63,9 @@ export function lerNumeros(json: string): NumerosDaFicha {
     breves: Array.isArray(x.breves) ? x.breves.flatMap(lerBreve).slice(0, BREVES_NA_FICHA) : []
   }
 }
+
+/** Bicho que esta versão não tem vira onça. */
+export const bichoDaFicha = (x: string): BichoAvatar => (BICHOS_AVATAR.includes(x as BichoAvatar) ? (x as BichoAvatar) : 'onca')
 
 /** Controles, espaços de largura zero e os que invertem a escrita: não se veem, e servem para imitar o nome de outro. */
 const INVISIVEIS = /[\p{Cc}\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/gu

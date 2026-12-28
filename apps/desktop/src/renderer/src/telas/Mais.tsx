@@ -3,6 +3,8 @@ import { ChevronRight, Moon, Search, Sun } from 'lucide-react'
 import { useRef } from 'react'
 import { ItemInstalar } from '../componentes/instalacao'
 import { Botao, Cartao, Titulo } from '../componentes/ui'
+import { useColegas } from '../colegas'
+import { nomeComRecados } from '../colegas-textos'
 import { useEstado } from '../estado'
 import { useFormato } from '../formato-tela'
 import { itensDoMais } from '../itens-toque'
@@ -12,6 +14,7 @@ export function Mais() {
   const { config, navegar, abrirAjuda, alternarTema, setPaletaAberta } = useEstado()
   const formato = useFormato()
   const escuro = (config?.tema ?? 'escuro') === 'escuro'
+  const recados = useColegas()?.novos ?? 0
   const primeira = useRef<HTMLButtonElement>(null)
   const itens = itensDoMais(formato === 'tablet' ? 'tablet' : 'celular', recursos())
 
@@ -36,7 +39,13 @@ export function Mais() {
                 onClick={() => (i.id === 'ajuda' ? abrirAjuda() : navegar(i.id))}
                 className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-4 text-left text-[15px] text-tx hover:bg-hv"
               >
-                {i.nome}
+                <span className="min-w-0 flex-1">{i.nome}</span>
+                {i.id === 'colegas' && recados > 0 && (
+                  <span className="num rounded bg-gold px-1.5 text-xs font-semibold text-sobre-gold">
+                    {recados}
+                    <span className="sr-only">{nomeComRecados('', recados)}</span>
+                  </span>
+                )}
                 <ChevronRight size={16} className="shrink-0 text-mu" aria-hidden />
               </button>
             </li>

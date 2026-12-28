@@ -411,7 +411,7 @@ export type ConversaAberta = {
   meRecusou: boolean
 }
 /** `de` nulo: são de mais de um colega. `chave` muda quando o aviso é outro. */
-export type AvisoDeRecado = { chave: string; de: string | null; titulo: string; texto: string | null; bicho: string; foto: string | null }
+export type AvisoDeRecado = { chave: string; de: string | null; titulo: string; /** o recado, ou os nomes de quem escreveu */ texto: string; bicho: string; foto: string | null }
 export type EstadoDeColegas = {
   /** `fora`: a pessoa não aparece, e por isso não vê ninguém */
   fase: 'carregando' | 'sem-resposta' | 'fora' | 'dentro'

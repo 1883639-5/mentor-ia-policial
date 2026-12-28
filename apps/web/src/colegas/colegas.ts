@@ -1,5 +1,5 @@
 // Colegas na página (SPEC 6.37): quando conferir a nuvem, o que é novo, o que avisar e a conversa aberta. Sem React e sem Firebase.
-import { conferirApelido, conferirFrase, conferirRecado, diaDeEstudo, lerNumeros, ordenarColegas, temRecadoNovo, tituloDoAviso } from '@pf/core-engine'
+import { bichoDaFicha, conferirApelido, conferirFrase, conferirRecado, diaDeEstudo, lerNumeros, ordenarColegas, temRecadoNovo, tituloDoAviso } from '@pf/core-engine'
 import type { CartaoDeColega, Colegas, ConteudoDaFicha, EstadoDeColegas, LinhaDeColega, PerfilDeColega, Resposta } from '@pf/servicos/canais'
 import { ErroDaNuvem } from '../acesso/nuvem'
 import { RECADOS_POR_VEZ, type Conversa, type DadosDaFicha, type Ficha, type NuvemDeColegas, type Recado } from './nuvem-de-colegas'
@@ -72,7 +72,7 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
   }
 
   const novas = (): Conversa[] => [...conversas.values()].filter((c) => temRecadoNovo(c, uid))
-  const perfilDe = (f: Ficha): PerfilDeColega => ({ uid: f.uid, apelido: f.apelido, frase: f.frase, bicho: f.bicho, foto: f.foto, foco: f.foco, numeros: lerNumeros(f.numeros) })
+  const perfilDe = (f: Ficha): PerfilDeColega => ({ uid: f.uid, apelido: f.apelido, frase: f.frase, bicho: bichoDaFicha(f.bicho), foto: f.foto, foco: f.foco, numeros: lerNumeros(f.numeros) })
 
   function montar(): EstadoDeColegas {
     const pessoas = new Set([...fichas.keys(), ...[...conversas.values()].filter((c) => c.quantos > 0).map((c) => c.outro)])
@@ -94,7 +94,7 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
             chave: avisos.map((a) => `${a.de}:${a.em}`).join(' '),
             de: um?.de ?? null,
             titulo: tituloDoAviso(avisos.map((a) => a.nome)),
-            texto: um?.texto ?? null,
+            texto: um?.texto ?? `${new Intl.ListFormat('pt-BR').format(avisos.map((a) => a.nome))}.`,
             bicho: avisos.at(-1)!.bicho,
             foto: avisos.at(-1)!.foto
           }
@@ -213,7 +213,7 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
       }
       // abriu a conversa enquanto isto lia
       if (abertaNaTela(c.outro)) continue
-      pendentes.set(c.outro, { de: c.outro, nome: f?.apelido ?? 'um colega', texto: ultimo.texto, bicho: f?.bicho ?? '', foto: f?.foto ?? null, em })
+      pendentes.set(c.outro, { de: c.outro, nome: f?.apelido ?? 'um colega', texto: ultimo.texto, bicho: bichoDaFicha(f?.bicho ?? ''), foto: f?.foto ?? null, em })
     }
   }
 

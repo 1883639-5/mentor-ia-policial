@@ -46,7 +46,7 @@ export function Insignia({ trilha, nivel, nova = false, rotulo, className }: { t
 }
 
 /** O brevê do desafio; antes de cumprir, fica apagado e sem estrelas. O cumprido antes de a dificuldade ser gravada conta como Médio. */
-export function Breve({ desafio, ganho = true, className }: { desafio: Desafio; ganho?: boolean; className?: string }) {
+export function Breve({ desafio, ganho = true, className }: { desafio: Pick<Desafio, 'tipo' | 'nome' | 'alvo' | 'unidade' | 'dificuldade'>; ganho?: boolean; className?: string }) {
   const { tipo, nome, alvo, unidade, dificuldade } = desafio
   const svg = useMemo(() => svgBreve({ tipo, nome, texto: `${alvo} ${unidade}`.toUpperCase(), dificuldade: ganho ? (dificuldade ?? 2) : 0 }), [tipo, nome, alvo, unidade, dificuldade, ganho])
   return <Arte svg={svg} className={className} />

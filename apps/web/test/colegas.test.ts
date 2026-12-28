@@ -208,7 +208,7 @@ describe('recado novo', () => {
     const ana = await abrir('ana')
     for (const x of ['bruno', 'carla', 'teo']) await escrever(x, 'ana', `de ${x}`)
     await relogio.avancar(60)
-    expect(ana.api.ler()).toMatchObject({ novos: 3, aviso: { de: null, titulo: '3 colegas deixaram recados', texto: null } })
+    expect(ana.api.ler()).toMatchObject({ novos: 3, aviso: { de: null, titulo: '3 colegas deixaram recados', texto: 'Bruno, Carla e Téo.' } })
   })
 
   it('outro recado da mesma pessoa troca o texto', async () => {

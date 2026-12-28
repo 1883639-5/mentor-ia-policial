@@ -22,6 +22,8 @@ import { Acesso } from './telas/Acesso'
 import { AvisoDeAba } from './telas/AvisoDeAba'
 import { carregarDepois } from './telas/carregar-depois'
 import { Nuvem } from './telas/Nuvem'
+import { AvisoDeRecado } from './telas/colegas/aviso'
+import { ManterFicha } from './telas/colegas/meu-conteudo'
 import { PrivacidadeDaConta } from './telas/Privacidade'
 import { CONCURSOS } from './telas/textos-da-nuvem'
 import { armazemIndexedDb } from './worker/armazem'
@@ -30,6 +32,7 @@ import './estilos-web.css'
 // à parte: trazem os editais junto, e quase ninguém vai precisar delas
 const DadosEstragados = carregarDepois(() => import('./telas/DadosEstragados'))
 const Administracao = carregarDepois(() => import('./telas/administracao'))
+const TelaColegas = carregarDepois(() => import('./telas/colegas'))
 
 // antes da primeira tela: o formato decide como ela é desenhada (SPEC 4.18)
 iniciarFormato(window, document.documentElement)
@@ -74,6 +77,17 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
   ) : undefined
 
   const privacidade = <PrivacidadeDaConta quem={conta.administrador ? 'admin' : 'comum'} apagar={controle.apagar} />
+  const telaColegas = (
+    <Suspense>
+      <TelaColegas />
+    </Suspense>
+  )
+  const recado = (
+    <>
+      <ManterFicha />
+      <AvisoDeRecado />
+    </>
+  )
 
   return criarAppAberto({
     uid: conta.uid,
@@ -110,7 +124,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
           return flushSync(() => raiz.render(null))
         case 'app':
           void daConta.comecar().catch(registrar)
-          return mostrar(<App administracao={administracao} privacidade={privacidade} aviso={t.aviso} />)
+          return mostrar(<App administracao={administracao} privacidade={privacidade} colegas={telaColegas} recado={recado} aviso={t.aviso} />)
         case 'outra-aba':
           return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
         case 'erro':

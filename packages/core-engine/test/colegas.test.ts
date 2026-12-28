@@ -1,7 +1,7 @@
 // SPEC 6.37: a ficha, os recados e o aviso dos colegas.
 import { describe, expect, it } from 'vitest'
-import { conferirApelido, conferirFrase, conferirRecado, lerNumeros, montarNumeros, ordenarColegas, parDe, temRecadoNovo, tituloDoAviso, type ConversaResumida } from '../src/colegas'
-import type { Desafio } from '../src/desafios'
+import { bichoDaFicha, conferirApelido, conferirFrase, conferirRecado, lerNumeros, montarNumeros, ordenarColegas, parDe, temRecadoNovo, tituloDoAviso, type ConversaResumida } from '../src/colegas'
+import { candidatosDesafio, type Desafio } from '../src/desafios'
 
 const desafio: Desafio = {
   chave: 'questoes:direito-penal',
@@ -20,6 +20,19 @@ const desafio: Desafio = {
   disciplinaId: 'direito-penal'
 }
 const base = { divisas: 10, minutos: 3840, questoes: 430, sequencia: 11, trilhas: [{ id: 'horas' as const, nivel: 2 }, { id: 'simulados' as const, nivel: 0 }], cumpridos: [desafio] }
+
+const materia = { id: 'penal', nome: 'Direito Penal', formato: 'ce' as const }
+const TODOS = candidatosDesafio({
+  nivel: 'medio',
+  materias: [{ ...materia, N: 40, AL: 0.3, regua: 0.7, w: 1 }],
+  descuidos: [{ ...materia, erros: 6, total: 10 }],
+  diasTarde: 10,
+  diasMedidos: 12,
+  reforcosAbertos: 3,
+  diasEstudados14: 5,
+  arenaVencidos: 100,
+  topicosNovos: 5
+}).map((c) => c.desafio)
 
 describe('a ficha', () => {
   it('leva os números, as medalhas ganhas e os brevês', () => {
@@ -59,6 +72,22 @@ describe('a ficha', () => {
   it('nível fora da faixa não vira medalha, e brevê com número ou estrela impossível sai', () => {
     const json = JSON.stringify({ medalhas: { horas: 9, arena: 5, questoes: 0 }, breves: [{ tipo: 'arena', nome: 'A', dificuldade: 7, alvo: 10, unidade: 'cards' }] })
     expect(lerNumeros(json)).toMatchObject({ medalhas: { arena: 5 }, breves: [] })
+  })
+})
+
+describe('ficha adulterada', () => {
+  it('nome e unidade com marcação não passam: eles entram no desenho do brevê', () => {
+    const breve = montarNumeros(base).breves[0]!
+    for (const x of ['"><img src=x onerror=alert(1)>', '&lt;', "a'b", ''])
+      for (const campo of ['nome', 'unidade']) expect(lerNumeros(JSON.stringify({ breves: [{ ...breve, [campo]: x }] })).breves).toEqual([])
+  })
+  it('o bicho desconhecido, ou nome de peça do JavaScript, vira onça', () => {
+    expect([bichoDaFicha('mico'), bichoDaFicha('constructor'), bichoDaFicha('dragao')]).toEqual(['mico', 'onca', 'onca'])
+  })
+  it('todo desafio que o app cria passa inteiro', () => {
+    const { breves } = montarNumeros({ ...base, cumpridos: TODOS })
+    expect(TODOS.length).toBeGreaterThan(5)
+    expect(lerNumeros(JSON.stringify({ breves })).breves).toEqual(breves)
   })
 })
 
