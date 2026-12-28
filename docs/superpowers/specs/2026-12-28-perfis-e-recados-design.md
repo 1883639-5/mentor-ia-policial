@@ -1,6 +1,6 @@
 # Colegas: perfis e recados
 
-Data: 2026-12-28. Situação: **por aprovar**, junto com a prévia (`docs/design/previas/perfis-e-recados/index.html`). Os itens com ◆ são propostas deste desenho, não pedidos do usuário. O aviso de recado novo (seção 5.1) foi pedido pelo usuário depois da primeira prévia.
+Data: 2026-12-28. Situação: **aprovado em 2026-12-28**, sem senha nos recados e com o aviso da seção 5.1, junto com a prévia (`docs/design/previas/perfis-e-recados/index.html`). Vira a seção 6.37 do SPEC. Os itens com ◆ são propostas deste desenho, não pedidos do usuário. O aviso de recado novo (seção 5.1) foi pedido pelo usuário depois da primeira prévia.
 
 Quinto dos oito pedidos de 2026-12-28. Mudança **grande** (tela, regra, nuvem e privacidade). Mexe nas seções 4.15, 4.16, 4.18, 6.28, 6.29, 6.35 e 7 do SPEC e cria uma nova. Só na versão web.
 
@@ -94,12 +94,12 @@ Pedido do usuário: "Abrir um pop-up quando receber um recado de outra pessoa no
 
 | Documento | O que tem | Quem lê | Quem grava |
 |---|---|---|---|
-| `fichas/{uid}` | o que aparece no perfil, campo a campo | quem foi liberado e também tem ficha | a própria pessoa; quem administra só apaga |
-| `conversas/{par}` | as duas pessoas, o caderno atual, a hora do último recado e até onde cada um leu | as duas | as duas |
+| `fichas/{uid}` | o que aparece no perfil | quem foi liberado e também tem ficha; quem administra, para ver o apelido | a própria pessoa; quem administra só apaga |
+| `conversas/{par}` | as duas pessoas, o caderno atual, quantos recados ele teve, a hora do último e até onde cada um leu; nenhum texto | as duas | as duas |
 | `conversas/{par}/cadernos/{n}/recados/{id}` | quem escreveu, o texto e a hora do servidor | as duas, só no caderno atual | quem escreveu |
-| `fichas/{uid}/recusados/{outro}` | de quem a pessoa não recebe | a própria pessoa | a própria pessoa |
+| `fichas/{uid}/recusados/{outro}` | de quem a pessoa não recebe | a própria pessoa e quem foi recusado | a própria pessoa |
 
-- **O caderno** é o que torna o apagar imediato: apagar a conversa troca o número do caderno numa gravação só, e as regras deixam de entregar o anterior. Os recados velhos são apagados em seguida.
+- **O caderno** é o que torna o apagar imediato: apagar a conversa troca o código do caderno (sorteado) numa gravação só, e as regras deixam de entregar o anterior. Os recados velhos são apagados em seguida, pelo nome (0, 1, 2…), sem precisar lê-los.
 - `{par}` são os dois identificadores em ordem, então a mesma dupla nunca tem duas conversas.
 - **Continua a versão reduzida do Firestore** que o app já usa. A Comunidade previa a completa, para mostrar tudo ao vivo; aqui não precisa.
 - A tela é um pedaço à parte do app, baixado só ao abrir. `window.pf.recursos` a esconde no Windows.
@@ -117,25 +117,25 @@ O plano mede de novo no emulador. A cota é a mesma do salvamento na nuvem; por 
 
 ## 8. Exemplos
 
-Numeração provisória: o plano confere a última usada no SPEC.
+A seção 6.36 e os exemplos EX-221 a EX-238 são do baralho do Anki, feito em outro ramo ao mesmo tempo.
 
-- **EX-221** Ana não aparece: não vê a lista, e ninguém a vê. O servidor recusa a leitura.
-- **EX-222** Ana e Bruno conversam; Carla, liberada e com ficha, pede a conversa dos dois: recusada. Quem administra, pelo app: recusada.
-- **EX-223** Bruno apaga a conversa: Ana, com a tela aberta, vê a conversa vazia em até 10 segundos, e o servidor não entrega mais nada do que havia.
-- **EX-224** A internet cai depois de confirmar o apagar: nenhum dos dois lê os recados antigos, e a limpeza termina na próxima abertura.
-- **EX-225** Recado com 301 letras, vazio ou só com espaços: não é enviado, nem aceito pelo servidor.
-- **EX-226** Ana não recebe de Bruno: o recado dele é recusado pelo servidor. Ana volta atrás, e o próximo chega.
-- **EX-227** Ana escreve e Bruno ainda não abriu: um a mais no menu dele e nenhum no dela. Ele abre: volta a zero, também no outro aparelho dele.
-- **EX-228** Ana apaga os dados dela: ficha e conversas somem também para os colegas.
-- **EX-229** Ficha gravada por versão mais nova, com medalha desconhecida: o perfil abre sem ela.
-- **EX-230** Chega um recado de Bruno com Ana no Cronograma: o aviso abre em até 1 minuto, sai depois de 12 segundos, e o menu continua com 1.
-- **EX-231** Três colegas escrevem entre uma conferência e outra: um aviso só, "3 colegas deixaram recados".
-- **EX-232** Ana recarrega a página sem ter aberto a conversa: o mesmo recado não avisa de novo.
-- **EX-233** Recado chega com o cronômetro em tela cheia: nada aparece; ao sair dela, o aviso abre.
-- **EX-234** Aviso desligado neste aparelho: só o número no menu.
+- **EX-239** Ana não aparece: não vê a lista, e ninguém a vê. O servidor recusa a leitura.
+- **EX-240** Ana e Bruno conversam; Carla, liberada e com ficha, pede a conversa dos dois: recusada. Quem administra, pelo app: recusada.
+- **EX-241** Bruno apaga a conversa: Ana, com a tela aberta, vê a conversa vazia em até 10 segundos, e o servidor não entrega mais nada do que havia.
+- **EX-242** A internet cai depois de confirmar o apagar: nenhum dos dois lê os recados antigos, e a limpeza termina na próxima abertura.
+- **EX-243** Recado com 301 letras, vazio ou só com espaços: não é enviado, nem aceito pelo servidor.
+- **EX-244** Ana não recebe de Bruno: o recado dele é recusado pelo servidor. Ana volta atrás, e o próximo chega.
+- **EX-245** Ana escreve e Bruno ainda não abriu: um a mais no menu dele e nenhum no dela. Ele abre: volta a zero, também no outro aparelho dele.
+- **EX-246** Ana apaga os dados dela: ficha e conversas somem também para os colegas.
+- **EX-247** Ficha gravada por versão mais nova, com medalha desconhecida: o perfil abre sem ela.
+- **EX-248** Chega um recado de Bruno com Ana no Cronograma: o aviso abre em até 1 minuto, sai depois de 12 segundos, e o menu continua com 1.
+- **EX-249** Três colegas escrevem entre uma conferência e outra: um aviso só, "3 colegas deixaram recados".
+- **EX-250** Ana recarrega a página sem ter aberto a conversa: o mesmo recado não avisa de novo.
+- **EX-251** Recado chega com o cronômetro em tela cheia: nada aparece; ao sair dela, o aviso abre.
+- **EX-252** Aviso desligado neste aparelho: só o número no menu.
 
 ## 9. Pronto quando
 
-- EX-221 a EX-234 passam, com as regras no emulador e três pessoas.
+- EX-239 a EX-252 passam, com as regras no emulador e três pessoas.
 - As duas fumaças completas passam, com paradas novas: aparecer, visitar, recado de ida e volta com o aviso, recusar e apagar a conversa.
 - Conferido no site com duas contas de verdade.
