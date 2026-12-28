@@ -2,6 +2,8 @@
 import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { diaDeEstudo, NOMES_LINHA, lerCronometro, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { tempoRegistrado } from '../baixa-textos'
+import { useBaixa } from '../componentes/baixa'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
@@ -27,6 +29,7 @@ export function Foco() {
   // 6.4: o que acabou de ser gravado, para marcar as revisões
   const [revisar, setRevisar] = useState<Omit<Parameters<typeof JanelaRevisoes>[0], 'onFechar'> | null>(null)
   const { reforcos, reler } = useReforcosAbertos()
+  const { avisarEstudo } = useBaixa()
   const [cheia, setCheia] = useState(false)
   const botaoCheia = useRef<HTMLDivElement>(null)
   const sairDaCheia = () => {
@@ -95,7 +98,7 @@ export function Foco() {
     if (para === 'falta_reforco') return avisar('erro', 'Escolha o reforço antes de concluir o bloco.')
     if (para === 'bateria') {
       const reforco = crono.tipo === 'reforco' ? daMateria.find((r) => r.itemId === crono.reforcoId) : undefined
-      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
+      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, blocoId: crono.blocoId ?? null, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
       setCrono((c) => pararParaRegistrar(c, Date.now()))
       navegar('bateria')
       return
@@ -110,9 +113,9 @@ export function Foco() {
         setCrono((c) => novoBloco({ ...c, tipo: 'questoes', reforcoId: null, abrirBateria: true }, prefCrono))
         reler()
       } else {
-        const s = await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo })
-        avisar('ok', `${horas(minutos)} de ${disciplina?.nome ?? ''} registrados.`)
-        setRevisar({ ...gravado, sessaoId: s.id, topicoId: null })
+        const s = await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo, blocoId: crono.blocoId ?? null })
+        avisarEstudo(tempoRegistrado(disciplina?.nome ?? '', minutos), s.baixa)
+        setRevisar({ ...gravado, sessaoId: s.id, topicoId: null, baixa: s.baixa })
         setCrono(zerado)
       }
       await recarregar()

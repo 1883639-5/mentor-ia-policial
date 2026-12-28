@@ -27,10 +27,10 @@ export function escolherTipo(tipo: TipoSessao, disciplinaId: string, reforcos: R
 const PADRAO: EscolhaDoCrono = { tipo: 'questoes', reforcoId: null, abrirBateria: true }
 
 /** O reforço é de uma matéria: na troca, vale o primeiro da nova, ou o tipo volta ao padrão. */
-export function trocarMateria(c: EscolhaDoCrono, disciplinaId: string, reforcos: Reforcos): EscolhaDoCrono & { disciplinaId: string } {
-  if (c.tipo !== 'reforco') return { disciplinaId, tipo: c.tipo, reforcoId: null, abrirBateria: c.abrirBateria }
+export function trocarMateria(c: EscolhaDoCrono, disciplinaId: string, reforcos: Reforcos): EscolhaDoCrono & { disciplinaId: string; blocoId: null } {
+  if (c.tipo !== 'reforco') return { disciplinaId, blocoId: null, tipo: c.tipo, reforcoId: null, abrirBateria: c.abrirBateria }
   const novo = escolherTipo('reforco', disciplinaId, reforcos)
-  return { disciplinaId, ...(novo.reforcoId ? { ...novo, abrirBateria: c.abrirBateria } : PADRAO) }
+  return { disciplinaId, blocoId: null, ...(novo.reforcoId ? { ...novo, abrirBateria: c.abrirBateria } : PADRAO) }
 }
 
 /** Cronômetro aberto a partir de um card: o tipo é o do card. */
@@ -54,6 +54,7 @@ export function novoBloco(c: Cronometro, p: PreferenciasCronometro): Cronometro 
     estudoMin: p.estudoMin,
     descansoMin: p.descansoMin,
     blocoMin: null,
+    blocoId: null,
     acumuladoMs: 0,
     etapaMs: 0,
     correndoDesde: null,
@@ -63,12 +64,14 @@ export function novoBloco(c: Cronometro, p: PreferenciasCronometro): Cronometro 
   }
 }
 
-type CardDoCrono = Parameters<typeof doCard>[0] & { disciplinaId: string }
+type CardDoCrono = Parameters<typeof doCard>[0] & { disciplinaId: string; revisaoMarcada?: boolean }
 
 /** Abrir o cronômetro por um card. Com um bloco em andamento, modo e tempos não mudam (o alvo do Livre, sim). */
 export function abrirDoCard(c: Cronometro, card: CardDoCrono, faltaMin: number, p: PreferenciasCronometro): Cronometro {
   const falta = Math.max(1, faltaMin)
-  const escolha = { disciplinaId: card.disciplinaId, ...doCard(card) }
+  // 6.38: o tempo vai para este bloco; reforço, revisão marcada e aprofundamento têm o próprio caminho
+  const blocoId = card.kind === 'activity' && !card.revisaoMarcada ? card.id : null
+  const escolha = { disciplinaId: card.disciplinaId, blocoId, ...doCard(card) }
   if (c.iniciadaEm) return { ...c, ...escolha, ...(c.modo === 'livre' ? { alvoMin: falta } : {}) }
   return { ...novoBloco(c, p), ...escolha, alvoMin: falta, tempoMin: falta, blocoMin: falta }
 }
@@ -122,7 +125,7 @@ export function partesDoRelogio(seg: number): string[] {
 export function comEscolhas(c: Cronometro, p: PreferenciasCronometro, mudanca: Partial<PreferenciasCronometro>): Cronometro {
   const n = { ...novoBloco(c, { ...p, ...mudanca }), arquivo: c.arquivo }
   if (c.blocoMin === null) return n
-  return { ...n, blocoMin: c.blocoMin, alvoMin: 'alvoMin' in mudanca ? n.alvoMin : c.alvoMin, tempoMin: 'tempoMin' in mudanca ? n.tempoMin : c.tempoMin }
+  return { ...n, blocoMin: c.blocoMin, blocoId: c.blocoId, alvoMin: 'alvoMin' in mudanca ? n.alvoMin : c.alvoMin, tempoMin: 'tempoMin' in mudanca ? n.tempoMin : c.tempoMin }
 }
 
 export const ROTULO_DO_BOTAO: Record<SituacaoCronometro, string> = {

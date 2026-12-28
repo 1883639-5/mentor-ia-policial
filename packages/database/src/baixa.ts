@@ -70,7 +70,7 @@ export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, bl
       } else b.raw.prepare('update meta_items set concluido_min = ? where id = ?').run(feito, card.id)
 
       const nomes = b.raw.prepare('select d.nome as disciplina, t.id as topicoId, t.titulo as topico from meta_items m join disciplines d on d.id = m.discipline_id left join topics t on t.id = m.topic_id where m.id = ?').get(card.id) as { disciplina: string; topicoId: string | null; topico: string | null }
-      blocos.push({ itemId: card.id, ...nomes, data: card.volta === null ? card.scheduled_date : null, concluido: parte.conclui, feitoMin: feito, previstoMin: card.duration_min })
+      blocos.push({ itemId: card.id, ...nomes, data: card.volta === null ? (card.scheduled_date ?? diaFim) : null, concluido: parte.conclui, feitoMin: feito, previstoMin: card.duration_min })
     }
   })
   if (noCiclo) await avancarSeFechada(b, agora)

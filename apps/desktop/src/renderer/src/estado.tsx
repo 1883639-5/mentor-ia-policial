@@ -12,7 +12,7 @@ export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'mater
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; tipo?: TipoSessao }
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao }
 
 export type Cronometro = RelogioGuardado & {
   disciplinaId: string
@@ -23,10 +23,13 @@ export type Cronometro = RelogioGuardado & {
   reforcoId: string | null
   /** minutos que faltavam do card que abriu o cronômetro; null = avulso */
   blocoMin: number | null
+  /** 6.38: bloco do cronograma que abriu o cronômetro e recebe o tempo */
+  blocoId: string | null
 }
 
 /** `sem-resposta`: foi enviado e não se sabe se valeu (versão web). */
-export type Aviso = { id: number; tipo: 'ok' | 'erro' | 'sem-resposta'; texto: string }
+export type AcaoDoAviso = { rotulo: string; fazer(): void }
+export type Aviso = { id: number; tipo: 'ok' | 'erro' | 'sem-resposta'; texto: string; acao?: AcaoDoAviso }
 
 type Estado = {
   config: Config | null
@@ -46,7 +49,8 @@ type Estado = {
   criarConcurso(e: EditalDaPessoa): Promise<string | null>
   excluirConcurso(): Promise<string | null>
   avisos: Aviso[]
-  avisar(tipo: Aviso['tipo'], texto: string): void
+  avisar(tipo: Aviso['tipo'], texto: string, acao?: AcaoDoAviso): void
+  tirarAviso(id: number): void
   preBateria: PreBateria | null
   setPreBateria(p: PreBateria | null): void
   crono: Cronometro
@@ -151,10 +155,11 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
   }, [])
   const idAviso = useRef(0)
 
-  const avisar = useCallback((tipo: Aviso['tipo'], texto: string) => {
+  const tirarAviso = useCallback((id: number) => setAvisos((a) => a.filter((x) => x.id !== id)), [])
+  const avisar = useCallback((tipo: Aviso['tipo'], texto: string, acao?: AcaoDoAviso) => {
     const id = ++idAviso.current
-    setAvisos((a) => [...a, { id, tipo, texto }])
-    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), tipo === 'ok' ? 4000 : 7000)
+    setAvisos((a) => [...a, { id, tipo, texto, ...(acao ? { acao } : {}) }])
+    setTimeout(() => setAvisos((a) => a.filter((x) => x.id !== id)), acao ? 10_000 : tipo === 'ok' ? 4000 : 7000)
   }, [])
 
   const recarregar = useCallback(async () => {
@@ -297,6 +302,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       excluirConcurso,
       avisos,
       avisar,
+      tirarAviso,
       preBateria,
       setPreBateria,
       crono,
@@ -324,7 +330,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       fecharBizu,
       versaoBizu
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, outroConcurso, criarConcurso, excluirConcurso, avisos, avisar, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, outroConcurso, criarConcurso, excluirConcurso, avisos, avisar, tirarAviso, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { diaDeEstudo, TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
 import type { DisciplinaEdital } from '../../../shared/canais'
+import { useBaixa } from './baixa'
 import { pf } from '../api'
 import { deCampo, horas, paraCampo } from '../formato'
 import { useEstado } from '../estado'
@@ -27,6 +28,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const [tipo, setTipo] = useState<TipoSessao>('teoria')
   const [reforcoId, setReforcoId] = useState('')
   const { reforcos, reler } = useReforcosAbertos()
+  const { avisarEstudo } = useBaixa()
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === disciplinaId)
   const reforco = tipo === 'reforco' ? (daMateria.find((r) => r.itemId === reforcoId) ?? daMateria[0]) : undefined
   const semReforco = reforcos !== null && daMateria.length === 0
@@ -55,12 +57,12 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
     const iniciadaEm = deCampo(quando)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     const revisoes = pedido ? { revisoes: pedido } : {}
-    const gravar: Promise<unknown> = reforco
-      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...revisoes })
-      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...revisoes })
+    const gravar = reforco
+      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...revisoes }).then(() => null)
+      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...revisoes }).then((r) => r.baixa)
     gravar
-      .then(() => {
-        avisar('ok', `Estudo de ${horas(duracao)} lançado.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`)
+      .then((baixa) => {
+        avisarEstudo(`Estudo de ${horas(duracao)} lançado.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`, baixa)
         void recarregar()
         onSalvo()
       })
