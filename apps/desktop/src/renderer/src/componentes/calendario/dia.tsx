@@ -7,7 +7,7 @@ import { horaTexto, linhaDoTempo } from '../../horarios'
 import { useMinuto } from '../../minuto'
 import { TIPOS_UI } from '../../tipos-estudo'
 import { Cartao, cx } from '../ui'
-import { maisRevisoes, naoCumprida, nomeDaEntrada, placarTexto, situacaoTexto } from './entrada'
+import { BarraDoBloco, maisRevisoes, naoCumprida, nomeDaEntrada, placarTexto, SeloSeu, situacaoTexto } from './entrada'
 
 /** 6.31: o que a linha do tempo diz sobre a hora, no lugar de "previsto" e "feito". */
 type Nota = { texto: string; aviso?: boolean; agora?: boolean }
@@ -22,7 +22,7 @@ function Linha({ e, aberto, onAbrir, nota }: { e: EntradaCal; aberto: boolean; o
         {tipo.sigla}
       </span>
       <div className="min-w-0">
-        <b className="font-semibold">{nomeDaEntrada(e)}</b>
+        <b className="font-semibold">{nomeDaEntrada(e)}</b> {e.daPessoa && <SeloSeu />}
         <small>
           {tipo.nome}
           {e.disciplina && e.topico ? ` · ${e.topico}` : ''}
@@ -30,7 +30,12 @@ function Linha({ e, aberto, onAbrir, nota }: { e: EntradaCal; aberto: boolean; o
         </small>
       </div>
       <div className="fim num">
-        {feita ? (
+        {e.aberto ? (
+          <>
+            <b>{situacaoTexto(e)}</b>
+            <BarraDoBloco feito={e.feitoMin} previsto={e.previstoMin ?? 0} />
+          </>
+        ) : feita ? (
           <>
             <b>
               {horas(e.feitoMin)} {e.situacao === 'feito' ? '✓' : ''}

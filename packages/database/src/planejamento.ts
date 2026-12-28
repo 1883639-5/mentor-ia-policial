@@ -789,6 +789,8 @@ export type DetalheBloco = {
   registradoMin: number
   sessoes: { id: string; quando: string; minutos: number }[]
   podeDesfazer: boolean
+  /** 6.38: o estudo chegou pela baixa automática, e "Não era esse" o solta */
+  comBaixa: boolean
   /** AL = desempenho do formato da bateria: líquido no Certo ou Errado, acerto na múltipla escolha (6.21) */
   ultimaBateria: { em: string; N: number; AL: number; formato: 'ce' | 'me' } | null
   /** 6.4: na revisão marcada, o dia do estudo que a criou */
@@ -831,6 +833,8 @@ export async function detalheDoBloco(b: Banco, itemId: string, agora: string): P
     registradoMin: item.concluido_min ?? 0,
     sessoes: sessoes.map((s) => ({ id: s.id, quando: s.quando, minutos: s.minutos })),
     podeDesfazer: sessoes.length > 0 && sessoes.every((s) => s.correct === null) && sobras.every((s) => s.status === 'pendente' && s.data === null && !(s.feito ?? 0)),
+    comBaixa:
+      item.kind === 'activity' && !item.revisao_marcada && sessoes.length > 0 && (item.status === 'concluido' ? item.antes_da_baixa_json !== null : (item.concluido_min ?? 0) > 0),
     ultimaBateria: bat && N > 0 ? { em: bat.em, N, AL: (bat.f === 'me' ? bat.c : bat.c - bat.e) / N, formato: bat.f } : null
   }
 }

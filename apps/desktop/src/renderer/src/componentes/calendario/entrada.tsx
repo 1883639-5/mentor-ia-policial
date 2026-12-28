@@ -21,6 +21,8 @@ export const placarTexto = (p: PlacarCal): string => `${p.certas} C · ${p.errad
 
 /** "Feito", "Parei no meio · 40 min", "Não cumprido", "Projeção do ciclo" ou nada. */
 export function situacaoTexto(e: EntradaCal): string {
+  // 6.38: já tem estudo e ainda falta
+  if (e.aberto) return `${e.feitoMin} de ${e.previstoMin} min`
   // a marcada não vence: atrasada, ela espera em hoje
   if (e.marcada && e.situacao === 'atrasado') return e.eraDe ? `atrasada, era ${diaMes(e.eraDe)}` : 'atrasada'
   switch (e.situacao) {
@@ -48,8 +50,18 @@ export function horaDaEntrada(e: EntradaCal): string | null {
 /** "Teoria · Informática · Redes · 19:00–20:00 · 1h · feito": o nome acessível e a dica. */
 export function descricaoDaEntrada(e: EntradaCal): string {
   const min = e.situacao === 'feito' || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)
-  return [TIPOS_UI[e.tipo].nome, nomeDaEntrada(e), e.disciplina ? e.topico : null, horaDaEntrada(e), min > 0 ? horas(min) : null, situacaoTexto(e) || null].filter(Boolean).join(' · ')
+  return [TIPOS_UI[e.tipo].nome, nomeDaEntrada(e), e.disciplina ? e.topico : null, horaDaEntrada(e), min > 0 && !e.aberto ? horas(min) : null, situacaoTexto(e) || null, e.daPessoa ? 'seu' : null].filter(Boolean).join(' · ')
 }
+
+/** 6.16: o bloco que a pessoa pôs ou trocou, e que Refazer cronograma não tira. */
+export const SeloSeu = () => <span className="cal-seu">Seu</span>
+
+/** 6.38: quanto do bloco já foi estudado. */
+export const BarraDoBloco = ({ feito, previsto }: { feito: number; previsto: number }) => (
+  <span className="cal-barra" aria-hidden>
+    <span style={{ width: `${Math.min(100, Math.round((feito / Math.max(1, previsto)) * 100))}%` }} />
+  </span>
+)
 
 type Props = {
   e: EntradaCal
@@ -70,7 +82,7 @@ export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar, pass
   const feito = e.situacao === 'feito'
   const min = feito || e.situacao === 'parcial' ? e.feitoMin : (e.previstoMin ?? e.feitoMin)
   const assunto = e.disciplina ? e.topico : null
-  const detalhe = [min > 0 ? horas(min) : null, feito ? 'feito ✓' : situacaoTexto(e) || (passou ? 'passou da hora' : null)].filter(Boolean).join(' · ')
+  const detalhe = [min > 0 && !e.aberto ? horas(min) : null, feito ? 'feito ✓' : situacaoTexto(e) || (passou ? 'passou da hora' : null)].filter(Boolean).join(' · ')
   const hora = e.estudado ?? e.horario
   const nome = nomeDaEntrada(e)
   return (
@@ -95,6 +107,7 @@ export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar, pass
             {tipo.sigla}
           </span>
           <span className="n">{nomeDaEntrada(e)}</span>
+          {e.daPessoa && <SeloSeu />}
           {feito && (
             <span className="cal-marca" aria-hidden>
               ✓
@@ -108,8 +121,10 @@ export function Entrada({ e, modo, aberto, arrastando, onAbrir, onArrastar, pass
             {tipo.nome}
           </span>
           {nome !== tipo.nome && <span className="n">{nome}</span>}
+          {e.daPessoa && <SeloSeu />}
           {assunto && <small className="assunto">{assunto}</small>}
           {detalhe && <small className="num">{detalhe}</small>}
+          {e.aberto && <BarraDoBloco feito={e.feitoMin} previsto={e.previstoMin ?? 0} />}
           {!hora && e.horario === null && <small className="font-semibold text-gold-tx">sem horário: não cabe</small>}
           {e.placar && <small className="num">{placarTexto(e.placar)}</small>}
         </>

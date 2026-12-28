@@ -8,6 +8,7 @@ import { CartaDesafio, useDesafios } from '../componentes/desafio'
 import { DiasEstudados } from '../componentes/dias-estudados'
 import { Divisas, FalaDoMentor, Mentor } from '../componentes/mentor'
 import { PainelBloco } from '../componentes/painel-bloco'
+import { useMover } from '../componentes/trava-aviso'
 import { chipItem, rotuloItem } from '../itens'
 import { diaMes } from '../calendario'
 import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
@@ -149,6 +150,7 @@ export function Briefing() {
         .catch((e: Error) => avisar('erro', e.message)),
     [avisar]
   )
+  const { mover, aviso: avisoDaTrava } = useMover(() => void lerMotor())
   const minuto = useMinuto()
   useEffect(() => void lerMotor(), [lerMotor, versaoMotor])
   const [mentor, setMentor] = useState<ResumoMentor | null>(null)
@@ -374,13 +376,10 @@ export function Briefing() {
           agora={agora}
           onFechar={() => setCardAberto(null)}
           onMudou={() => void Promise.all([lerMotor(), recarregar()])}
-          mover={(id, data, ordem) =>
-            void pf('itemMover', id, data, ordem)
-              .then((r) => (r.ok ? lerMotor() : avisar('erro', r.mensagem)))
-              .catch((e: Error) => avisar('erro', e.message))
-          }
+          mover={mover}
         />
       )}
+      {avisoDaTrava}
 
       {toque && motor && motor.arena.devidos > 0 && (
         <button type="button" onClick={() => navegar('arena')} className="cartao flex cursor-pointer items-center justify-between gap-3 rounded border bg-sf p-4 text-left text-tx">

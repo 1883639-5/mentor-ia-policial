@@ -33,7 +33,7 @@ export async function lerCalendario(b: Banco, de: string, ate: string, agora: st
     .prepare(
       `select m.id, m.kind, m.activity_type as activityType, m.reinforcement_level as nivelReforco, m.discipline_id as disciplinaId, d.nome as disciplina, t.titulo as topico,
               m.duration_min as previstoMin, m.concluido_min as concluidoMin, m.scheduled_date as data, m.day_order as ordem, m.status, m.parcial, m.expires_at as expiresAt,
-              m.completed_at as completedAt, m.meta_id as metaId, m.revisao_marcada as marcada
+              m.completed_at as completedAt, m.meta_id as metaId, m.revisao_marcada as marcada, m.da_pessoa as daPessoa
          from meta_items m left join disciplines d on d.id = m.discipline_id left join topics t on t.id = m.topic_id
         where (m.scheduled_date between ? and ? or (m.completed_at >= ? and m.completed_at < ?)
            or m.id in (select meta_item_id from study_sessions where meta_item_id is not null and dia_estudo between ? and ?)
@@ -59,6 +59,7 @@ export async function lerCalendario(b: Banco, de: string, ate: string, agora: st
     completedAt: string | null
     metaId: string | null
     marcada: number
+    daPessoa: number
   }[]
 
   // dos cards lidos, todas as sessões: um card feito em dois dias precisa saber qual foi o último
@@ -79,7 +80,7 @@ export async function lerCalendario(b: Banco, de: string, ate: string, agora: st
     cronograma: atual,
     disponibilidade: await lerDisponibilidade(b),
     arenaMinDia: (await parametrosDe(b)).arenaMinDia,
-    cards: cards.map(({ completedAt, metaId, parcial, marcada, ...c }): CardCal => ({ ...c, marcada: !!marcada, parcial: !!parcial, concluidoEm: completedAt ? diaDeEstudo(completedAt) : null, emCurso: !!atual && metaId === atual.id })),
+    cards: cards.map(({ completedAt, metaId, parcial, marcada, daPessoa, ...c }): CardCal => ({ ...c, marcada: !!marcada, daPessoa: !!daPessoa, parcial: !!parcial, concluidoEm: completedAt ? diaDeEstudo(completedAt) : null, emCurso: !!atual && metaId === atual.id })),
     sessoes,
     ...(horas ? { horarios: horas } : {}),
     projecao: ciclo ? [{ data: hoje, sessoes: ciclo.hoje }, ...ciclo.futuro] : []

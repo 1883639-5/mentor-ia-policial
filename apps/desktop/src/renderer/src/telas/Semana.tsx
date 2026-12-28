@@ -2,13 +2,16 @@
 import { datasEntre, inicioDaSemana, somarDias, type EntradaCal } from '@pf/core-engine'
 import { FaixaDaAgenda } from '../componentes/agenda-google'
 import { useBrilho } from '../componentes/animacao'
-import { Check, ChevronLeft, ChevronRight, Clock, Lightbulb, Lock, MoreHorizontal, RotateCcw, Star } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clock, Lightbulb, MoreHorizontal, Plus, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import { createPortal } from 'react-dom'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
 import { chaveLocal, recursos } from '../recursos'
 import { andar, diaMes, fimDaNavegacao, intervaloDaVisao, podeAndar, rotuloDaVisao, visaoInicial, type VisaoCal } from '../calendario'
+import { AdicionarEstudo } from '../componentes/adicionar-estudo'
+import { EditarVolta } from '../componentes/editar-volta'
+import { SeloSeu } from '../componentes/calendario/entrada'
+import { useMover } from '../componentes/trava-aviso'
 import { Dia } from '../componentes/calendario/dia'
 import { FaixaDias } from '../componentes/calendario/faixa-dias'
 import { Mes } from '../componentes/calendario/mes'
@@ -78,6 +81,7 @@ function CartaoItem({ i, s, agora, acoes, arrastando, setArrastando, aberto }: {
       >
         <div className="flex items-start justify-between gap-1">
           <span className={cx('rounded px-1.5 py-px text-[10px] font-semibold whitespace-nowrap', chipItem(i))}>{rotuloItem(i, true)}</span>
+          {i.daPessoa && <SeloSeu />}
           {feito ? (
             <Check size={14} strokeWidth={2.4} className="text-ok-tx" aria-label="feito" />
           ) : (
@@ -196,7 +200,7 @@ function visaoSalva(perfil: string): VisaoCal {
 }
 
 export function Semana() {
-  const { versaoMotor, avisar, recarregar, planejamentoAberto, setPlanejamentoAberto } = useEstado()
+  const { config, versaoMotor, avisar, recarregar, planejamentoAberto, setPlanejamentoAberto } = useEstado()
   const { atual } = usePerfis()
   const [s, setS] = useState<DadosSemana | null>(null)
   const [cal, setCal] = useState<Calendario | null>(null)
@@ -206,11 +210,12 @@ export function Semana() {
   const [versao, setVersao] = useState(0)
   const [arrastando, setArrastando] = useState<string | null>(null)
   const [alvo, setAlvo] = useState<string | null>(null)
-  const [trava, setTrava] = useState<string | null>(null)
   const [aberto, setAberto] = useState<string | null>(null)
   const [novo, setNovo] = useState(false)
   const [duracao, setDuracao] = useState(false)
   const [ajustando, setAjustando] = useState(false)
+  const [editandoVolta, setEditandoVolta] = useState(false)
+  const [adicionando, setAdicionando] = useState(false)
   const [confirmarRegerar, setConfirmarRegerar] = useState(false)
   const cardEmJanela = useCardEmJanela()
   const formato = useFormato()
@@ -239,11 +244,6 @@ export function Semana() {
     setPlanejamentoAberto(false)
     setNovo(true)
   }, [planejamentoAberto, setPlanejamentoAberto])
-  useEffect(() => {
-    if (!trava) return
-    const t = setTimeout(() => setTrava(null), 7000)
-    return () => clearTimeout(t)
-  }, [trava])
   useEffect(() => {
     if (!confirmarRegerar) return
     const t = setTimeout(() => setConfirmarRegerar(false), 5000)
@@ -276,13 +276,12 @@ export function Semana() {
     }
   }, [inicioFaixa, versao, avisar])
 
+  const { mover, aviso } = useMover(() => void ler())
   const acoes: Acoes = {
     mover: (id, data, ordem) => {
       setAlvo(null)
       setArrastando(null)
-      void pf('itemMover', id, data, ordem)
-        .then((r) => (r.ok ? (setTrava(null), ler()) : setTrava(r.mensagem)))
-        .catch((e: Error) => avisar('erro', e.message))
+      mover(id, data, ordem)
     },
     concluir: (id, feito) => {
       void pf('itemConcluir', id, feito)
@@ -359,6 +358,9 @@ export function Semana() {
   const faixa = inicioFaixa && semanaDaFaixa?.dias[0]?.data === inicioFaixa ? semanaDaFaixa : null
   const planejamento = (
     <>
+      <Botao variante="primario" onClick={() => setAdicionando(true)}>
+        <Plus size={15} aria-hidden /> Adicionar estudo
+      </Botao>
       <Botao onClick={() => setDuracao(true)}>Duração: {nDias} dias</Botao>
       <Botao onClick={() => setNovo(true)}>Novo planejamento</Botao>
       <Botao onClick={regerar} variante={confirmarRegerar ? 'perigo' : 'secundario'}>
@@ -393,7 +395,24 @@ export function Semana() {
         </div>
       </header>
 
+      {confirmarRegerar && s.itens.concat(s.bandeja).some((i) => i.daPessoa && i.status === 'pendente') && (
+        <p role="status" className="m-0 text-[13px] text-mu">
+          Os blocos com o selo <SeloSeu /> ficam no lugar. O Mentor preenche só o tempo que sobra.
+        </p>
+      )}
+
       {recursos().agenda && <FaixaDaAgenda />}
+
+      {(config?.baixaRetroativa ?? 0) > 0 && (
+        <section aria-label="Blocos concluídos" className="flex flex-wrap items-center justify-between gap-3 rounded border border-gold bg-gold-bg px-[18px] py-3">
+          <span className="min-w-0 flex-[1_1_260px] text-sm leading-normal">
+            {config!.baixaRetroativa === 1 ? '1 bloco foi concluído' : `${config!.baixaRetroativa} blocos foram concluídos`} com estudos que você já tinha feito.
+          </span>
+          <Botao className="bg-sf" onClick={() => void pf('baixaRetroativaVista').then(recarregar).catch((e: Error) => avisar('erro', e.message))}>
+            Entendi
+          </Botao>
+        </section>
+      )}
 
       {s.modoAtraso && (
         <section aria-label="Modo Atraso" className="flex flex-wrap items-center gap-4 rounded border border-gold bg-gold-bg px-[18px] py-3.5">
@@ -451,7 +470,7 @@ export function Semana() {
         <div className="flex items-start gap-4">
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             {faixa && <FaixaDias cal={faixa} dia={refAtual} onAbrirDia={irParaDia} />}
-            {visao !== 'dia' && ciclo && <FaixaCiclo c={ciclo} onAjustar={() => setAjustando(true)} />}
+            {visao !== 'dia' && ciclo && <FaixaCiclo c={ciclo} onAjustar={() => setAjustando(true)} onEditar={() => setEditandoVolta(true)} />}
             {/* na visão Dia do celular, a lista já diz o tipo de cada estudo */}
             {!(celular && visao === 'dia') && (
               <div className="cal-legenda" aria-label="Legenda das cores">
@@ -529,21 +548,9 @@ export function Semana() {
         </Cartao>
       )}
 
-      {trava && <AvisoDaTrava texto={trava} />}
+      {editandoVolta && ciclo && <EditarVolta c={ciclo} onFechar={() => setEditandoVolta(false)} onSalvo={() => (setEditandoVolta(false), setAberto(null), void ler())} />}
+      {adicionando && <AdicionarEstudo s={s} dia={refAtual} onFechar={() => setAdicionando(false)} onSalvo={() => (setAdicionando(false), void ler())} />}
+      {aviso}
     </>
   )
-}
-
-/** No toque vai para o `body` e fica acima do card, que cobre a tela: dentro da tela, a animação de entrada prende o `fixed`. */
-function AvisoDaTrava({ texto }: { texto: string }) {
-  const toque = useFormato() !== 'computador'
-  const aviso = (
-    <div role="alert" className="fixed bottom-6 left-1/2 z-30 flex max-w-[640px] -translate-x-1/2 items-center gap-3 rounded border border-al bg-al-bg px-4 py-3 shadow-sombra toque:bottom-[calc(var(--pe)+12px)] toque:z-50 celular:inset-x-3 celular:max-w-none celular:translate-x-0">
-      <Lock size={20} className="flex-none text-al-tx" aria-hidden />
-      <p className="m-0 text-sm leading-snug">
-        <strong className="text-al-tx">Trava didática:</strong> {texto.replace(/^Trava didática:\s*/, '')}
-      </p>
-    </div>
-  )
-  return toque ? createPortal(aviso, document.body) : aviso
 }

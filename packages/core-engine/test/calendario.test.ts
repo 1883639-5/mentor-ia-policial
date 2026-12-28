@@ -123,3 +123,16 @@ describe('revisões marcadas no calendário', () => {
     expect(montar({ cards: [feita] })[3]).toMatchObject({ feitoMin: 15, previstoMin: 0, revisoesMin: 20 })
   })
 })
+
+describe('4.4: o bloco da pessoa e o pela metade', () => {
+  it('a marca Seu acompanha o card', () => {
+    const [seu, outro] = montar({ cards: [card('a', { daPessoa: true, data: '2026-12-24' }), card('b', { data: '2026-12-24', ordem: 1 })] }).flatMap((d) => d.entradas)
+    expect([seu!.daPessoa, outro!.daPessoa]).toEqual([true, false])
+  })
+
+  it('30 de 60 min só no bloco que continua aberto', () => {
+    const em = (extra: Partial<CardCal>, dia = '2026-12-23') => montar({ cards: [card('a', { data: dia, concluidoMin: 30, ...extra })], sessoes: [sessao('s', dia, { itemId: 'a', duracaoMin: 30 })] }).flatMap((d) => d.entradas)
+    expect(em({})).toMatchObject([{ situacao: 'parcial', aberto: true, feitoMin: 30, previstoMin: 60 }])
+    expect(em({ status: 'concluido', parcial: true, concluidoEm: '2026-12-23' })).toMatchObject([{ situacao: 'parcial', aberto: false }])
+  })
+})

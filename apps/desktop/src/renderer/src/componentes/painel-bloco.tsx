@@ -1,8 +1,8 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
 import { diaDeEstudo, docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
-import { Check, ExternalLink, Lightbulb, Pencil, Star, Timer, Trash2, Undo2, X } from 'lucide-react'
+import { Check, ExternalLink, Lightbulb, Pencil, Star, ChevronDown, ChevronUp, Timer, Trash2, Undo2, Unlink, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Bizu, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
+import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { useEstado } from '../estado'
@@ -10,6 +10,10 @@ import { useFormato, useLarga } from '../formato-tela'
 import { useVoltar } from '../voltar'
 import { deCampo, dataCurta, formatarPct, horas, paraCampo } from '../formato'
 import { chipItem, DIAS_CURTOS, rotuloItem } from '../itens'
+import { edicaoDaVolta, mudarDeLugar, pendentesDaVolta, vizinhasDaSessao } from '../volta-edicao'
+import { useBaixa } from './baixa'
+import { BarraDoBloco } from './calendario/entrada'
+import { TravaAviso } from './trava-aviso'
 import { VisorBizu } from './bizu/visor'
 import { materiaExcluida } from './extras/contas'
 import { Markdown } from './markdown'
@@ -45,27 +49,58 @@ type Props = {
   emJanela?: boolean
 }
 
-function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; onFechar(): void; onSalvo(): void }) {
-  const { avisar } = useEstado()
+function EditarCard({ d, topicos: doCard, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; onFechar(): void; onSalvo(): void }) {
+  const { avisar, disciplinas } = useEstado()
   const i = d.item
   const [duracao, setDuracao] = useState(i.duracaoMin)
   const [tipo, setTipo] = useState<TipoAtividade>(i.activityType ?? 'teoria')
   const [topicoId, setTopicoId] = useState(i.topicoId ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const atividade = i.kind === 'activity'
-  const salvar = () => {
+  const [disciplinaId, setDisciplinaId] = useState(i.disciplinaId ?? '')
+  const [topicos, setTopicos] = useState(doCard)
+  const [trava, setTrava] = useState<string | null>(null)
+  const trocou = disciplinaId !== (i.disciplinaId ?? '')
+  const comEstudo = d.sessoes.length > 0 || d.registradoMin > 0
+  useEffect(() => {
+    if (!trocou) return setTopicos(doCard)
+    let vale = true
+    void pf('editalProgresso')
+      .then((ds) => vale && setTopicos(ds.find((x) => x.id === disciplinaId)?.topicos ?? []))
+      .catch(() => vale && setTopicos([]))
+    return () => void (vale = false)
+  }, [disciplinaId, trocou, doCard])
+  useEffect(() => setTrava(null), [disciplinaId, topicoId, tipo])
+  const salvar = (confirmado = false) => {
     setErro(null)
+    setTrava(null)
     void pf('itemEditar', i.id, {
       duracaoMin: duracao,
-      ...(atividade ? { tipo, topicoId: topicoId || null } : {})
+      ...(atividade ? { tipo, topicoId: topicoId || null } : {}),
+      ...(trocou ? { disciplinaId } : {}),
+      ...(confirmado ? { confirmado } : {})
     })
-      .then((r) => (r.ok ? (avisar('ok', 'Card atualizado.'), onSalvo()) : setErro(r.mensagem)))
+      .then((r) => (r.ok ? (avisar('ok', 'Card atualizado.'), onSalvo()) : r.trava ? setTrava(r.mensagem) : setErro(r.mensagem)))
       .catch((e: Error) => setErro(e.message))
   }
   const rotulo = 'flex flex-col gap-1.5 text-[13px] text-mu'
   return (
     <Modal titulo="Editar card" onFechar={onFechar} largura={520}>
       <div onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && (e.preventDefault(), salvar())} className="flex flex-col gap-3.5">
+        {atividade && !i.revisaoMarcada && (
+          <label className={rotulo}>
+            Matéria
+            <select value={disciplinaId} disabled={comEstudo} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'disabled:opacity-60')}>
+              {!disciplinas.some((x) => x.id === i.disciplinaId) && <option value={i.disciplinaId ?? ''}>{i.disciplina}</option>}
+              {disciplinas.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.nome}
+                </option>
+              ))}
+            </select>
+            <small className="text-xs">{comEstudo ? 'Este card tem estudo registrado: desfaça o registro para trocar a matéria.' : 'Ao trocar a matéria, o tópico recomeça em “Sem tópico”.'}</small>
+          </label>
+        )}
         <label className={rotulo}>
           Duração (min)
           <input type="number" min={1} max={1440} value={duracao} onChange={(e) => setDuracao(lerInteiro(e.target.value))} className={cx(campoBase, 'num w-28')} />
@@ -96,6 +131,7 @@ function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topico
             </label>
           </>
         )}
+        {trava && <TravaAviso mensagem={trava} onConfirmar={() => salvar(true)} onEscolher={() => setTrava(null)} />}
         {erro && (
           <p role="alert" className="m-0 rounded-md border border-al bg-al-bg px-3 py-2 text-[13px] text-al-tx">
             {erro}
@@ -103,7 +139,7 @@ function EditarCard({ d, topicos, onFechar, onSalvo }: { d: DetalheBloco; topico
         )}
         <div className="flex justify-end gap-2">
           <Botao onClick={onFechar}>Cancelar</Botao>
-          <Botao variante="primario" onClick={salvar} disabled={duracao < 1}>
+          <Botao variante="primario" onClick={() => salvar()} disabled={duracao < 1}>
             Salvar
           </Botao>
         </div>
@@ -138,6 +174,9 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const [versao, setVersao] = useState(0)
   const campoAgora = useMemo(() => paraCampo(new Date().toISOString()), [])
   const [escolha, setEscolha] = useState(SEM_REVISOES)
+  const { desfazer: soltarBaixa } = useBaixa()
+  // 6.17: a volta, para a posição do card nela
+  const [ciclo, setCiclo] = useState<CicloVisao | null>(null)
 
   const ler = useCallback(
     () =>
@@ -161,6 +200,15 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     const ler = item.topicoId ? pf('bizuAbrir', item.topicoId).then((r) => ({ paginas: r.paginas })) : pf('bizuAntigoDoBloco', item.id).then((antigo) => ({ antigo }))
     void ler.then(setBizu).catch(() => setBizu(null))
   }, [item?.id, item?.topicoId, versao, versaoBizu]) // eslint-disable-line react-hooks/exhaustive-deps
+  const daVolta = item?.volta !== undefined && item.volta !== null && item.status === 'pendente'
+  useEffect(() => {
+    if (!daVolta) return setCiclo(null)
+    let vale = true
+    void pf('semanaLer')
+      .then((s) => vale && setCiclo(s.ciclo))
+      .catch(() => {})
+    return () => void (vale = false)
+  }, [daVolta, item?.id, versao])
   const paginaDoBizu = bizu && 'paginas' in bizu ? (bizu.paginas.find((p) => !docVazio(p.conteudo)) ?? null) : null
   const temBizu = !!paginaDoBizu || !!(bizu && 'antigo' in bizu && bizu.antigo)
   const disciplinaId = item?.disciplinaId ?? escolhaDisc
@@ -215,6 +263,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const dia = item.data ? `${DIAS_CURTOS[(new Date(`${item.data}T12:00:00Z`).getUTCDay() + 6) % 7]!.toUpperCase()} ${Number(item.data.slice(8))}` : 'BANDEJA'
   const titulo = aprofundamento ? 'Aprofundamento: você escolhe' : `${item.disciplina ?? ''}${item.topico ? ` · ${item.topico}` : ''}`
   const emCiclo = item.volta !== null
+  const podeExcluir = pendente && !reforco
   const mostraTempo = pendente && (!bateria || soTempo)
   const incidencia = d.incidencia
   const motivos = [...d.motivos, ...(reforco && item.expiresAt ? [textoPrazo(item.expiresAt, agora)] : [])]
@@ -283,6 +332,16 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       .catch((e: Error) => avisar('erro', e.message))
   }
 
+  const naVolta = ciclo && vizinhasDaSessao(ciclo, item.id)
+  const mudarNaVolta = (passo: -1 | 1) => {
+    if (!ciclo || !naVolta || salvando) return
+    setSalvando(true)
+    void pf('voltaSalvar', edicaoDaVolta(ciclo, mudarDeLugar(pendentesDaVolta(ciclo), naVolta.posicao, naVolta.posicao + passo)))
+      .then((r) => (r.ok || avisar('erro', r.mensagem), atualizar()))
+      .catch((e: Error) => avisar('erro', e.message))
+      .finally(() => setSalvando(false))
+  }
+
   const secao = 'flex flex-col gap-2 border-t border-bd pt-3'
   const sobre = 'num text-[11px] font-medium text-mu'
 
@@ -303,7 +362,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     <>
       <div className="flex items-start justify-between gap-2">
         <span className={sobre}>
-          {dia}
+          {naVolta ? `SESSÃO ${naVolta.numero} DE ${naVolta.total}` : dia}
           {emCiclo ? ` · VOLTA ${item.volta}` : ''}
           {item.continuacao ? ' · CONTINUAÇÃO' : ''}
         </span>
@@ -319,6 +378,11 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         <span className={cx('rounded px-2 py-0.5 text-[11px] font-semibold', chipItem(item))}>
           {rotuloItem(item)} · {item.duracaoMin} min
         </span>
+        {item.daPessoa && (
+          <span className="rounded bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx" title="Refazer cronograma não tira este bloco">
+            Seu
+          </span>
+        )}
         {incidencia?.nivel === 'alta' && <span className="rounded bg-gold-bg px-2 py-0.5 text-[11px] font-semibold text-gold-tx">Mais cobrado</span>}
         {incidencia && incidencia.nivel !== 'alta' && <span className="rounded bg-neutro-bg px-2 py-0.5 text-[11px] font-semibold text-tx">Incidência {incidencia.nivel === 'media' ? 'média' : 'baixa'}</span>}
         {item.status === 'concluido' && <span className="rounded bg-ok-bg px-2 py-0.5 text-[11px] font-semibold text-ok-tx">{item.parcial ? 'Parei no meio' : 'Feito'}</span>}
@@ -345,7 +409,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
           <span className={sobre}>Registrar estudo</span>
           {feitoAntes > 0 && (
             <span className="text-xs text-mu">
-              Já registrado: {horas(feitoAntes)} · faltam {horas(falta)}.
+              Já registrado: {feitoAntes} de {item.duracaoMin} min · faltam {horas(falta)}.
+              <BarraDoBloco feito={feitoAntes} previsto={item.duracaoMin} />
             </span>
           )}
           {aprofundamento && (
@@ -504,6 +569,16 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
               <Undo2 size={12} aria-hidden /> Desfazer registro
             </button>
           )}
+          {d.comBaixa && (
+            <button
+              type="button"
+              title="O estudo fica avulso no Histórico, e o bloco volta a aberto"
+              onClick={() => void soltarBaixa(d.sessoes.map((s) => s.id)).then((ok) => ok && atualizar())}
+              className="mt-0.5 flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-xs text-mu underline hover:text-tx"
+            >
+              <Unlink size={12} aria-hidden /> Não era esse
+            </button>
+          )}
         </div>
       )}
 
@@ -549,23 +624,49 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       </div>
 
       {/* ---------- ações ---------- */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-bd pt-3">
+      <div className="flex items-stretch gap-2 border-t border-bd pt-3">
         {pendente && (
-          <Botao tamanho="sm" onClick={() => setEditando(true)}>
+          <Botao tamanho="sm" onClick={() => setEditando(true)} className="min-w-0 flex-1">
             <Pencil size={13} aria-hidden /> Editar
           </Botao>
         )}
-        {!aprofundamento && (
-          <Botao tamanho="sm" onClick={() => void pf('favoritaMarcar', item.id, !item.favorita).then(atualizar).catch((e: Error) => avisar('erro', e.message))}>
-            <Star size={13} fill={item.favorita ? 'currentColor' : 'none'} aria-hidden /> {item.favorita ? 'Favorito' : 'Favoritar'}
+        {podeExcluir && (
+          <Botao tamanho="sm" variante="perigo" onClick={apagar} className="min-w-0 flex-1">
+            <Trash2 size={13} aria-hidden /> {excluir ? 'Confirmar' : 'Excluir'}
           </Botao>
         )}
-        {pendente && !reforco && !emCiclo && (
-          <Botao tamanho="sm" variante="perigo" onClick={apagar} className="ml-auto">
-            <Trash2 size={13} aria-hidden /> {excluir ? 'Confirmar exclusão' : 'Excluir'}
+        {!aprofundamento && (
+          <Botao
+            tamanho="sm"
+            aria-label={item.favorita ? 'Tirar dos favoritos' : 'Favoritar'}
+            aria-pressed={item.favorita}
+            title={item.favorita ? 'Tirar dos favoritos' : 'Favoritar'}
+            className="w-8 flex-none px-0 toque:w-11"
+            onClick={() => void pf('favoritaMarcar', item.id, !item.favorita).then(atualizar).catch((e: Error) => avisar('erro', e.message))}
+          >
+            <Star size={15} fill={item.favorita ? 'currentColor' : 'none'} aria-hidden />
           </Botao>
         )}
       </div>
+      {excluir && (
+        <p role="status" className="m-0 text-xs leading-snug text-mu">
+          {naVolta?.faltam === 1 ? 'É a última sessão que falta: ao excluir, esta volta termina e a próxima começa.' : 'O card sai do cronograma e não volta sozinho.'}
+        </p>
+      )}
+      {naVolta && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-mu">Posição na volta</span>
+          <div className="flex gap-2">
+            <Botao tamanho="sm" className="flex-1" disabled={salvando || naVolta.posicao === 0} onClick={() => mudarNaVolta(-1)}>
+              <ChevronUp size={15} aria-hidden /> Antes
+            </Botao>
+            <Botao tamanho="sm" className="flex-1" disabled={salvando || naVolta.posicao === naVolta.faltam - 1} onClick={() => mudarNaVolta(1)}>
+              <ChevronDown size={15} aria-hidden /> Depois
+            </Botao>
+          </div>
+          <span className="text-[11px] text-mu">{naVolta.texto}</span>
+        </div>
+      )}
       {pendente && !naoCumprido && !emCiclo && (
         <MoverPara key={`${item.id}-${item.data ?? 'bandeja'}`} min={hoje} max={ultimoDia} atual={item.data} nome={titulo} onMover={(data) => (mover(item.id, data, 99), setVersao((v) => v + 1))} />
       )}

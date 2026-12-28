@@ -7,6 +7,8 @@ import {
   baixarEstudo,
   criarPlanejamento,
   desfazerBaixaDoEstudo,
+  detalheDoBloco,
+  registrarBloco,
   excluirSessao,
   lerCiclo,
   migrar,
@@ -273,5 +275,22 @@ describe('SPEC 6.38: no Ciclo', () => {
     const c = (await lerCiclo(b, AGORA))!
     expect(c.volta).toBe(2)
     expect(c.sequencia[0]).toMatchObject({ itemId: r!.blocos[0]!.itemId, status: 'proxima' })
+  })
+})
+
+describe('o painel sabe se o bloco veio da baixa', () => {
+  const comBaixa = async () => (await detalheDoBloco(b, 'a', AGORA)).comBaixa
+  it('com baixa, inteira ou pela metade, sim; registrado no próprio card, não', async () => {
+    bloco('a', 60)
+    expect(await comBaixa()).toBe(false)
+    const r = await baixarEstudo(b, await estudar(30), AGORA)
+    expect(await comBaixa()).toBe(true)
+    await baixarEstudo(b, await estudar(30), AGORA)
+    expect(await comBaixa()).toBe(true)
+    await desfazerBaixaDoEstudo(b, r!.sessaoIds, AGORA)
+    expect(await comBaixa()).toBe(true)
+    bloco('z', 60, { materia: INF })
+    await registrarBloco(b, { itemId: 'z', minutos: 60, terminou: true }, AGORA)
+    expect((await detalheDoBloco(b, 'z', AGORA)).comBaixa).toBe(false)
   })
 })

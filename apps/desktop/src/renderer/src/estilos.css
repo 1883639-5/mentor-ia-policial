@@ -387,6 +387,34 @@ kbd {
   font-weight: 700;
   color: var(--mu);
 }
+/* 6.16: o bloco que a pessoa pôs ou trocou */
+.cal-seu {
+  flex: none;
+  align-self: center;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--gold-bg);
+  color: var(--gold-tx);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+/* 6.38: bloco pela metade */
+.cal-barra {
+  display: block;
+  width: 100%;
+  min-width: 64px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: var(--bd2);
+  overflow: hidden;
+}
+.cal-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
 .cal-arrastando {
   opacity: 0.5;
 }
