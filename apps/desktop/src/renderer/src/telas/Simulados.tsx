@@ -5,13 +5,14 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Bloco, ReforcoCriado, SimuladoListado } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
+import { AtalhoCorrigir } from '../componentes/edital-da-pessoa/lido'
 import { AvisoReforcosSimulado } from '../componentes/reforco'
 import { Botao, CampoContagem, Cartao, Kbd, Segmentado, Titulo, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { useFormato } from '../formato-tela'
 import { dataBR, formatarPct, hojeISO } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
-import { exemploDeSimulado } from '../textos'
+import { exemploDeSimulado, faltaParaProjecao } from '../textos'
 
 type Placar = { C: number; E: number; B: number }
 
@@ -44,17 +45,21 @@ export function Simulados() {
     void carregar().catch((e) => avisar('erro', (e as Error).message))
   }, [avisar])
 
+  // só no edital da pessoa: sem o total não há como conferir nem projetar o placar; sem o de cada bloco, o bloco não tem limite
+  const semTotal = config?.prova.total === false
+  const semBlocos = config?.prova.porBloco === false
+
   // o simulado é da prova do concurso: matéria extra não entra
   const linhas = disciplinas.filter((d) => !d.extra).map((d) => ({ d, p: placar[d.id] ?? { C: 0, E: 0, B: 0 } }))
   const resultado = useMemo(
     () =>
       calcularSimulado(
         linhas.map(({ d, p }) => ({ disciplinaId: d.id, bloco: d.bloco, certas: p.C, erradas: p.E, brancos: p.B })),
-        blocos,
+        semBlocos ? blocos.map((b) => ({ ...b, itens: null })) : blocos,
         config?.itensProva ?? 120,
         formato
       ),
-    [linhas, blocos, config?.itensProva, formato]
+    [linhas, blocos, semBlocos, config?.itensProva, formato]
   )
   // 6.21: cada formato com a sua régua
   const regua = me ? (config?.reguaMe ?? 0.7) : (config?.regua ?? 0.6)
@@ -62,7 +67,7 @@ export function Simulados() {
   const set = (id: string, k: keyof Placar, v: number) => setPlacar((x) => ({ ...x, [id]: { ...(x[id] ?? { C: 0, E: 0, B: 0 }), [k]: v } }))
 
   const salvar = async () => {
-    if (salvando) return
+    if (salvando || semTotal) return
     if (!titulo.trim()) return avisar('erro', 'Dê um título ao simulado.')
     if (resultado.erros.length) return avisar('erro', resultado.erros.join(' '))
     setSalvando(true)
@@ -114,12 +119,19 @@ export function Simulados() {
 
   return (
     <>
-      <Titulo acao={toque ? undefined : botaoSalvar}>
+      <Titulo acao={toque || semTotal ? undefined : botaoSalvar}>
         Lançar placar do simulado
       </Titulo>
 
       {reforcos && <AvisoReforcosSimulado lista={reforcos} onFechar={() => setReforcos(null)} />}
 
+      {semTotal ? (
+        <Cartao className="flex flex-col gap-3 p-5">
+          <p className="m-0 text-sm">{faltaParaProjecao(atual, 'total', blocos.length)} Sem ele, o app não tem como conferir o placar do simulado.</p>
+          <AtalhoCorrigir />
+        </Cartao>
+      ) : (
+      <>
       <div className="grid grid-cols-4 gap-3 celular:grid-cols-1">
         <label className="col-span-2 flex flex-col gap-1.5 text-xs text-mu celular:col-span-1">
           Título
@@ -172,7 +184,7 @@ export function Simulados() {
               <span className="text-xs text-mu">{b.nome}</span>
               <div className="flex items-baseline gap-1.5">
                 <span className={cx('num text-[28px] font-bold tracking-[-1px]', b.nome === 'Total' ? 'text-gold-tx' : 'text-tx')}>{b.L}</span>
-                <span className="num text-[13px] font-medium text-mu">/ {b.max}</span>
+                <span className="num text-[13px] font-medium text-mu">{b.max === null ? '' : `/ ${b.max}`}</span>
               </div>
               <span className={cx('text-xs', b.excedeu ? 'text-al-tx' : abaixo ? 'text-al-tx' : 'text-mu')}>
                 {b.excedeu ? `${b.N} itens: acima do limite` : b.N === 0 ? 'sem itens lançados' : `${formatarPct(b.AL)} ${me ? 'de acerto' : 'líquido'} · ${b.N} itens${abaixo ? ' · abaixo da régua' : ''}`}
@@ -285,6 +297,8 @@ export function Simulados() {
       </p>
 
       {toque && <div className="flex justify-end">{botaoSalvar}</div>}
+      </>
+      )}
 
       <Cartao className="flex flex-col p-5 pb-2 celular:px-3.5">
         <h2 className="m-0 mb-2 font-titulo text-base font-bold">Simulados lançados</h2>

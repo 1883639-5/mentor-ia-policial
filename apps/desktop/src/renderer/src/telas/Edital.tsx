@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Bloco, DisciplinaEdital, Incidencia, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { ExcluirConcurso } from '../componentes/edital-da-pessoa/excluir'
+import { useEditalDaPessoa } from '../componentes/edital-da-pessoa/lido'
 import { Destaque } from '../componentes/edital-da-pessoa/moldura'
+import { itensDoBloco, questoesDaMateria } from '../componentes/edital-da-pessoa/textos'
 import { MateriasExtras } from '../componentes/extras/materias-extras'
 import { CabecalhoMateria, LinhaAssunto, useMudarIncidencia } from '../componentes/linhas-do-edital'
 import { Botao, Cartao, Titulo, cx } from '../componentes/ui'
@@ -16,6 +18,7 @@ import { LegendaNiveis, SeletorNivel } from './Onboarding'
 type Filtro = 'todos' | 'cobrados' | 'naoVistos'
 
 function Conclusao() {
+  const { atual } = usePerfis()
   const { versaoMotor, versaoBizu, avisar } = useEstado()
   const [lista, setLista] = useState<DisciplinaEdital[]>([])
   const [abertas, setAbertas] = useState<Set<string>>(new Set())
@@ -61,7 +64,7 @@ function Conclusao() {
           <span><strong className="text-tx">Ajustados por você</strong> {ajustados}</span>
         </div>
       </div>
-      <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">Clique em Alta, Média ou Baixa para ajustar: o seu ajuste vale mais que o dossiê e muda a ordem que o Mentor usa. Tópico sem dado conta como média.</p>
+      <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">{atual.daPessoa ? 'Clique em Alta, Média ou Baixa para ajustar: o seu ajuste muda a ordem que o Mentor usa. Tópico sem ajuste conta como média.' : 'Clique em Alta, Média ou Baixa para ajustar: o seu ajuste vale mais que o dossiê e muda a ordem que o Mentor usa. Tópico sem dado conta como média.'}</p>
       <Cartao className="flex flex-col overflow-hidden">
         {lista.map((d) => {
           const aberta = abertas.has(d.id)
@@ -113,7 +116,19 @@ function DaPessoa() {
   )
 }
 
+/** O número calculado pelo app nunca aparece como se fosse do edital. */
+function Questoes({ valor, nota }: { valor: number | null; nota: string | null }) {
+  if (valor !== null) return <>{valor}</>
+  return (
+    <>
+      não informado
+      <small className="block text-xs text-mu">{nota}</small>
+    </>
+  )
+}
+
 export function Edital() {
+  const lido = useEditalDaPessoa()
   const { disciplinas, config, avisar, recarregar } = useEstado()
   const { atual } = usePerfis()
   const [blocos, setBlocos] = useState<Bloco[]>([])
@@ -145,11 +160,12 @@ export function Edital() {
       {atual.notaDoEdital && <p className="m-0 max-w-[760px] text-sm text-mu">{atual.notaDoEdital}</p>}
       {blocos.map((b) => {
         const ds = disciplinas.filter((d) => d.bloco === b.id)
+        const itens = !atual.daPessoa ? b.itens : lido && itensDoBloco(lido, b.id)
         return (
           <Cartao key={b.id} className="flex flex-col px-5 pt-4 pb-2 celular:overflow-x-auto celular:px-3">
             <div className="flex items-baseline justify-between">
               <h2 className="m-0 font-titulo text-base font-bold">Bloco {b.id}</h2>
-              <span className="num text-xs text-mu">{b.itens} itens</span>
+              {itens !== null && <span className="num text-xs text-mu">{itens} itens</span>}
             </div>
             <LegendaNiveis />
             <table className="placar w-full text-sm">
@@ -172,7 +188,7 @@ export function Edital() {
                     <th scope="row" className="border-b border-bd py-1.5 text-left font-medium">
                       {d.nome}
                     </th>
-                    <td className="num border-b border-bd py-1.5 text-right">{d.itensEstimados}</td>
+                    <td className="num border-b border-bd py-1.5 text-right">{atual.daPessoa ? lido && <Questoes {...questoesDaMateria(lido, d.id)} /> : d.itensEstimados}</td>
                     <td className="border-b border-bd py-1.5">
                       <div className="flex justify-end">
                         <SeletorNivel nome={d.nome} valor={d.nivelEfetivo} onChange={(n) => void mudarNivel(d.id, n)} />

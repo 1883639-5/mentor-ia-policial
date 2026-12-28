@@ -1,5 +1,5 @@
 // Subir edital: textos das telas (prévia subir-edital). Sem React, para os testes.
-import { LIMITES_EDITAL, type AssuntoDaPessoa, type CargoLido, type ContasDoEdital } from '@pf/core-engine'
+import { contasDoEdital, LIMITES_EDITAL, type AssuntoDaPessoa, type CargoLido, type ContasDoEdital, type EditalDaPessoa } from '@pf/core-engine'
 import type { FalhaDaLeitura, ResumoDaExclusao } from '../../../../shared/canais'
 import { horas } from '../../formato'
 
@@ -61,6 +61,20 @@ export function motivoDoAssunto(a: AssuntoDaPessoa): string {
 export function planoDaMateria(id: string, c: ContasDoEdital): string {
   if (c.problemas.length > 0) return 'confira a soma das questões'
   return c.total === null ? 'o plano dá o mesmo peso a todas' : `o plano usa ${c.plano[id]}`
+}
+
+/** Questões de uma matéria nas telas Edital e Concurso: o número do edital ou, sem ele, o que o plano faz. */
+export function questoesDaMateria(e: EditalDaPessoa, id: string): { valor: number | null; nota: string | null } {
+  const valor = e.blocos.flatMap((b) => b.materias).find((m) => m.id === id)?.questoes.valor ?? null
+  return { valor, nota: valor === null ? planoDaMateria(id, contasDoEdital(e)) : null }
+}
+
+/** O total do bloco no edital, ou a soma das matérias se todas estão informadas; null quando seria só conta do app. */
+export function itensDoBloco(e: EditalDaPessoa, id: string): number | null {
+  const b = e.blocos.find((x) => x.id === id)
+  if (!b || b.questoes.valor !== null) return b?.questoes.valor ?? null
+  const doBloco = b.materias.map((m) => m.questoes.valor)
+  return doBloco.length > 0 && doBloco.every((v) => v !== null) ? doBloco.reduce((s, v) => s + v, 0) : null
 }
 
 /** `cronometro`: há tempo correndo ou pausado que ainda não virou registro. */

@@ -1,7 +1,7 @@
 // Subir edital: o que a tela diz em cada situação (prévia subir-edital, telas 3, 4 e 6).
 import { describe, expect, it } from 'vitest'
 import type { FalhaDaLeitura } from '../src/shared/canais'
-import { avisoDaFalha, contar, detalheDoArquivo, listaDaExclusao, motivoDoAssunto, planoDaMateria, paginasDoCargo, paraConferir, pagina, quantosCriados } from '../src/renderer/src/componentes/edital-da-pessoa/textos'
+import { avisoDaFalha, contar, detalheDoArquivo, itensDoBloco, listaDaExclusao, motivoDoAssunto, planoDaMateria, questoesDaMateria, paginasDoCargo, paraConferir, pagina, quantosCriados } from '../src/renderer/src/componentes/edital-da-pessoa/textos'
 
 const FALHAS: Record<FalhaDaLeitura, true> = {
   'sem-internet': true,
@@ -53,6 +53,26 @@ describe('conferir', () => {
     expect(planoDaMateria('m1', c)).toBe('o plano usa 15')
     expect(planoDaMateria('m1', { ...c, total: null })).toBe('o plano dá o mesmo peso a todas')
     expect(planoDaMateria('m1', { ...c, problemas: ['As matérias somam 105 questões, e a prova tem 100.'] })).toBe('confira a soma das questões')
+  })
+})
+
+describe('questões nas telas Edital e Concurso', () => {
+  const n = (valor: number | null) => ({ valor, pagina: null, situacao: 'pessoa' as const })
+  const m = (id: string, valor: number | null) => ({ id, nome: id, questoes: n(valor), situacao: 'pessoa' as const, assuntos: [], sobras: [] })
+  const e = (total: number | null, blocos: [number | null, (number | null)[]][]) => ({
+    cargo: 'x', instituicao: 'y', banca: null, formato: 'me' as const, total: n(total), pesos: null, proximo: 90,
+    blocos: blocos.map(([q, ms], i) => ({ id: ['I', 'II'][i]!, nome: '', questoes: n(q), materias: ms.map((v, j) => m(`m${i}${j}`, v)) }))
+  })
+  it('informada aparece como número; calculada diz que é do plano', () => {
+    const x = e(30, [[30, [10, null]]])
+    expect(questoesDaMateria(x, 'm00')).toEqual({ valor: 10, nota: null })
+    expect(questoesDaMateria(x, 'm01')).toEqual({ valor: null, nota: 'o plano usa 20' })
+    expect(questoesDaMateria(e(null, [[null, [null, null]]]), 'm00')).toEqual({ valor: null, nota: 'o plano dá o mesmo peso a todas' })
+  })
+  it('bloco: o que o edital diz, ou a soma das matérias quando todas estão informadas', () => {
+    expect(itensDoBloco(e(60, [[20, [null]], [null, [15, 25]]]), 'I')).toBe(20)
+    expect(itensDoBloco(e(60, [[20, [null]], [null, [15, 25]]]), 'II')).toBe(40)
+    expect(itensDoBloco(e(60, [[null, [null]], [null, [null]]]), 'I')).toBeNull()
   })
 })
 

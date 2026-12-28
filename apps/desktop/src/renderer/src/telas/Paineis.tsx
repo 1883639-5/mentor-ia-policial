@@ -5,6 +5,7 @@ import { Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErros, PainelJornada, PainelTipos, PeriodoTipos } from '../../../shared/canais'
 import { pf } from '../api'
+import { AtalhoCorrigir } from '../componentes/edital-da-pessoa/lido'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx } from '../componentes/ui'
 import { useEstado, type AbaPaineis as Aba } from '../estado'
@@ -13,7 +14,7 @@ import { useContador } from '../componentes/animacao'
 import { dataBR, horas } from '../formato'
 import { useFormato } from '../formato-tela'
 import { usePerfis } from '../perfil'
-import { nomeDoBloco } from '../textos'
+import { estilosDosBlocos, faltaParaProjecao, faltaParaProntidao, nomeDoBloco } from '../textos'
 
 const ABAS: { id: Aba; nome: string; sub: string }[] = [
   { id: 'benchmark', nome: 'Benchmark', sub: 'Últimos 28 dias' },
@@ -92,6 +93,7 @@ function Benchmark() {
   if (!dados) return <div aria-busy="true" className="h-64" />
   const { projecao, corte, prontidao: pr } = dados
   const total = projecao.itensProva
+  const semTotal = projecao.falta === 'total'
   const proj = projecao.completa ? projecao.total : null
   // 6.21: o Benchmark usa o formato padrão do perfil; na múltipla escolha a projeção é de acertos
   const me = projecao.formato === 'me'
@@ -104,9 +106,11 @@ function Benchmark() {
           </h2>
           <div className="flex flex-wrap items-baseline gap-2.5">
             <span className="num text-[56px] leading-none font-bold tracking-[-2px] text-gold-tx">{projAnimada === null ? '—' : formatarNumero(Math.round(projAnimada * 10) / 10)}</span>
-            <span className="text-[15px] text-mu">{me ? 'acertos' : 'líquidos'} de {total}</span>
+            <span className="text-[15px] text-mu">{me ? 'acertos' : 'líquidos'}{semTotal ? '' : ` de ${total}`}</span>
           </div>
-          {proj === null && <p className="m-0 text-[13px] text-mu">A projeção aparece quando os três blocos tiverem baterias ou simulados. Hoje ela usa só o que já foi lançado.</p>}
+          {proj === null && <p className="m-0 text-[13px] text-mu">{faltaParaProjecao(atual, projecao.falta, projecao.porBloco.length)}</p>}
+          {projecao.falta && <AtalhoCorrigir />}
+          {!semTotal && (
           <div className="flex flex-col gap-2">
             <div role="img" aria-label={corte ? `Nota projetada ${formatarNumero(proj)} contra corte de referência ${formatarNumero(corte.notaLiquida)}` : 'Nota projetada; sem corte cadastrado'} className="relative h-3.5 rounded bg-neutro-bg">
               <div className="an-barra absolute inset-y-0 left-0 rounded bg-gold" style={{ width: `${Math.max(0, Math.min(1, (proj ?? 0) / total)) * 100}%` }} />
@@ -130,6 +134,7 @@ function Benchmark() {
               <span>{total}</span>
             </div>
           </div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
@@ -148,7 +153,7 @@ function Benchmark() {
                       {x.antigo && <span className="ml-1.5 rounded bg-neutro-bg px-[7px] py-0.5 font-sans text-[11px] font-semibold text-mu">dado antigo</span>}
                     </td>
                     <td className="border-b border-bd text-right">{pct(x.AL)}</td>
-                    <td className="border-b border-bd text-right">{x.itens}</td>
+                    <td className="border-b border-bd text-right">{projecao.falta ? '—' : x.itens}</td>
                     <td className="border-b border-bd text-right font-bold">{x.projetada === null ? '—' : formatarNumero(Math.round(x.projetada * 10) / 10)}</td>
                   </tr>
                 ))}
@@ -168,8 +173,8 @@ function Benchmark() {
             <Anel valor={pr.total} />
             <p className="m-0 text-sm leading-normal text-mu">
               {pr.total === null
-                ? corte
-                  ? 'Falta a nota projetada dos três blocos.'
+                ? corte || projecao.falta
+                  ? faltaParaProntidao(atual, projecao.falta, projecao.porBloco.length)
                   : 'Cadastre uma nota de corte de referência para calcular a prontidão. O app não inventa essa nota.'
                 : 'Mistura cobertura do edital, desempenho contra o corte e constância. Entra no relatório "Pronto para Pós-Edital".'}
             </p>
@@ -187,7 +192,7 @@ function Benchmark() {
           <h2 id="h-corte" className="m-0 font-titulo text-[15px] font-bold">
             Notas de corte de referência
           </h2>
-          <span className="text-[13px] text-mu">Você cadastra a partir do resultado oficial; a de maior ano é a usada no Benchmark.</span>
+          <span className="text-[13px] text-mu">{semTotal ? 'O edital não informa o total de questões. Informe em Corrigir edital para cadastrar a nota de corte.' : 'Você cadastra a partir do resultado oficial; a de maior ano é a usada no Benchmark.'}</span>
         </div>
         {dados.notasCorte.map((n) => (
           <span key={n.id} className="inline-flex h-8 items-center gap-2 rounded-md bg-neutro-bg px-3 text-[13px]">
@@ -195,7 +200,7 @@ function Benchmark() {
             <ExcluirCorte nota={n} aoExcluir={recarregar} />
           </span>
         ))}
-        <Botao onClick={() => setCadastro(true)}>Cadastrar nota de corte</Botao>
+        {semTotal ? <AtalhoCorrigir /> : <Botao onClick={() => setCadastro(true)}>Cadastrar nota de corte</Botao>}
       </Cartao>
       {cadastro && <ModalCorte total={total} me={me} onFechar={() => setCadastro(false)} onSalvo={() => (setCadastro(false), recarregar())} />}
     </>
@@ -293,12 +298,6 @@ function Componente({ nome, peso, valor, detalhe }: { nome: string; peso: string
 
 // ---------- Desempenho ----------
 
-const BLOCOS = [
-  { id: 'I', cor: 'var(--gold)', traco: undefined },
-  { id: 'II', cor: 'var(--fed)', traco: '8 5' },
-  { id: 'III', cor: 'var(--ok)', traco: '2 5' }
-] as const
-
 /** 6.21: cada formato em separado; o padrão do perfil primeiro. */
 function Desempenho() {
   const [formato, setFormato] = useState<Formato | undefined>(undefined)
@@ -390,6 +389,10 @@ function DesempenhoDoFormato({ formato, onFormato }: { formato: Formato | undefi
 function GraficoSemanal({ d }: { d: PainelDesempenho }) {
   // no celular o gráfico é desenhado mais estreito: esticado de 880 para 330 px, a letra ficaria ilegível
   const celular = useFormato() === 'celular'
+  const { disciplinas } = useEstado()
+  // a animação da linha usa o mesmo tracejado e o cobre; no concurso da pessoa, que pode ter mais blocos do que cores, vale o traço
+  const tracejado = usePerfis().atual.daPessoa
+  const estilos = estilosDosBlocos([...new Set(disciplinas.filter((x) => !x.extra).map((x) => x.bloco))])
   const valores = d.semanas.flatMap((s) => Object.values(s.blocos))
   if (valores.length === 0) return <p className="m-0 py-10 text-center text-sm text-mu">Sem baterias nem simulados nas últimas 8 semanas.</p>
   const alto = Math.max(0.8, Math.ceil(Math.max(...valores) * 5) / 5)
@@ -406,7 +409,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
   const rotulo = d.semanas.map((s) => s.inicio.slice(8) + '/' + s.inicio.slice(5, 7))
   // Rótulos no fim das linhas: se os últimos pontos estão colados, afasta um do outro (mínimo de 16 px).
   const ultimoY = new Map<string, number>()
-  for (const b of BLOCOS) {
+  for (const b of estilos) {
     const i = d.semanas.map((s) => s.blocos[b.id]).findLastIndex((v) => v !== undefined)
     if (i >= 0) ultimoY.set(b.id, y(d.semanas[i]!.blocos[b.id]!))
   }
@@ -417,7 +420,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
     rotuloY.set(id, pos)
     anterior = pos
   }
-  const resumo = BLOCOS.map((b) => {
+  const resumo = estilos.map((b) => {
     const vs = d.semanas.map((s) => s.blocos[b.id]).filter((v): v is number => v !== undefined)
     return vs.length ? `Bloco ${b.id} de ${Math.round(Math.min(...vs) * 100)}% a ${Math.round(Math.max(...vs) * 100)}%` : null
   })
@@ -443,7 +446,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
           )
         )}
       </g>
-      {BLOCOS.map((b) => {
+      {estilos.map((b) => {
         const pts = d.semanas.map((s, i) => (s.blocos[b.id] === undefined ? null : ([x(i), y(s.blocos[b.id]!)] as const)))
         const trechos: (readonly [number, number])[][] = []
         for (const p of pts) {
@@ -453,7 +456,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
         const ultimo = [...pts].reverse().find((p) => p !== null)
         return (
           <g key={b.id}>
-            {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} pathLength={1} className="an-linha" points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
+            {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} {...(tracejado ? { className: 'an-ponto', strokeLinecap: 'butt' } : { pathLength: 1, className: 'an-linha', strokeLinecap: 'round' })} points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
             {pts.map((p, i) => (p ? <circle key={i} className="an-ponto" cx={p[0]} cy={p[1]} r="3.5" style={{ fill: b.cor, ['--atraso' as string]: '600ms' }} /> : null))}
             {ultimo && (
               <text className="an-ponto" style={{ fill: 'var(--tx)', ['--atraso' as string]: '600ms' }} x={Math.min(ultimo[0] + (celular ? 8 : 12), largura - (celular ? 50 : 80))} y={(rotuloY.get(b.id) ?? ultimo[1]) + 4} fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600">

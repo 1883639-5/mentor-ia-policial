@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { ResumoConcurso } from '@pf/core-engine'
 import { pf } from '../api'
+import { useEditalDaPessoa } from '../componentes/edital-da-pessoa/lido'
+import { itensDoBloco, questoesDaMateria } from '../componentes/edital-da-pessoa/textos'
 import { ImportarDossie, RetirarDossie } from '../componentes/importar-dossie'
-import { Botao, Cartao, Titulo } from '../componentes/ui'
+import { Botao, Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { usePerfis } from '../perfil'
 import { recursos } from '../recursos'
 
 /** Quantos temas de cada matéria aparecem em "O que mais cai"; o detalhe completo fica em Edital. */
@@ -26,22 +29,32 @@ function Fonte({ children }: { children: ReactNode }) {
 }
 
 function PesoNaProva({ r }: { r: ResumoConcurso }) {
+  const { daPessoa } = usePerfis().atual
+  const lido = useEditalDaPessoa()
+  // no edital da pessoa, só o que ele informa aparece como número dele; o calculado diz que é do plano
+  const doBloco = (b: { id: string; itens: number }) => (daPessoa ? lido && itensDoBloco(lido, b.id) : b.itens)
+  const daMateria = (m: { id: string; itens: number }) => {
+    if (!daPessoa) return m.itens
+    const q = lido && questoesDaMateria(lido, m.id)
+    return q && (q.valor ?? <span className="text-xs font-normal text-mu">{r.prova ? q.nota : 'não informado'}</span>)
+  }
   return (
     <Cartao className="flex min-w-0 flex-col gap-2.5 px-[17px] py-[15px]">
       <h2 className="m-0 font-titulo text-base font-bold">Peso na prova</h2>
       {r.blocos.map((b) => (
         <div key={b.id} className="flex flex-col gap-2">
           <h3 className="num m-0 mt-1 text-[10.5px] font-medium uppercase text-mu">
-            Bloco {b.id} · {b.itens} {r.prova?.rotulo ?? 'itens'}
+            Bloco {b.id}
+            {doBloco(b) !== null && ` · ${doBloco(b)} ${r.prova?.rotulo ?? 'itens'}`}
           </h3>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {b.materias.map((m) => (
-              <li key={m.id} className="grid grid-cols-[minmax(110px,190px)_1fr_34px] items-center gap-2.5 text-[13px]">
+              <li key={m.id} className={cx('grid items-center gap-2.5 text-[13px]', daPessoa ? 'grid-cols-[minmax(90px,1.3fr)_minmax(40px,1fr)_104px]' : 'grid-cols-[minmax(110px,190px)_1fr_34px]')}>
                 <span>{m.nome}</span>
                 <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-neutro-bg">
                   <i className="block h-full rounded bg-fed" style={{ width: `${Math.round(m.largura * 100)}%` }} />
                 </div>
-                <span className="num text-right font-semibold">{m.itens}</span>
+                <span className="num text-right font-semibold">{daMateria(m)}</span>
               </li>
             ))}
           </ul>
