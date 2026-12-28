@@ -95,7 +95,7 @@ Pedido do usuário: "Abrir um pop-up quando receber um recado de outra pessoa no
 | Documento | O que tem | Quem lê | Quem grava |
 |---|---|---|---|
 | `fichas/{uid}` | o que aparece no perfil | quem foi liberado e também tem ficha; quem administra, para ver o apelido | a própria pessoa; quem administra só apaga |
-| `conversas/{par}` | as duas pessoas, o caderno atual, quantos recados ele teve, a hora do último e até onde cada um leu; nenhum texto | as duas | as duas |
+| `conversas/{par}` | as duas pessoas, o caderno atual, quantos recados ele teve e quantos foram tirados, os cadernos que falta limpar, a hora do último e até onde cada um leu; nenhum texto | as duas | as duas |
 | `conversas/{par}/cadernos/{n}/recados/{id}` | quem escreveu, o texto e a hora do servidor | as duas, só no caderno atual | quem escreveu |
 | `fichas/{uid}/recusados/{outro}` | de quem a pessoa não recebe | a própria pessoa e quem foi recusado | a própria pessoa |
 
