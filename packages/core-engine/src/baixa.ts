@@ -10,6 +10,9 @@ export type BlocoAberto = { id: string; topicoId: string | null; tipo: TipoAtivi
 export type EstudoFeito = { topicoId: string | null; tipo: TipoSessao | null; minutos: number; temPlacar: boolean; blocoId?: string | null }
 export type ParteDaBaixa = { blocoId: string; minutos: number; conclui: boolean }
 
+/** O tempo feito basta para o bloco contar como concluído. */
+export const cobreOBloco = (previstoMin: number, feitoMin: number): boolean => previstoMin - feitoMin <= Math.min(TOLERANCIA_BAIXA_MIN, previstoMin / 4)
+
 /** `blocos`: só os abertos da mesma matéria. Vazio = estudo avulso. */
 export function planejarBaixa(estudo: EstudoFeito, blocos: BlocoAberto[]): ParteDaBaixa[] {
   const pontos = (b: BlocoAberto): number =>
@@ -21,7 +24,7 @@ export function planejarBaixa(estudo: EstudoFeito, blocos: BlocoAberto[]): Parte
     const falta = Math.max(0, b.previstoMin - b.feitoMin)
     const ultimo = estudo.temPlacar || i === fila.length - 1
     const minutos = ultimo || resto - falta <= TOLERANCIA_BAIXA_MIN ? resto : falta
-    partes.push({ blocoId: b.id, minutos, conclui: falta - minutos <= Math.min(TOLERANCIA_BAIXA_MIN, b.previstoMin / 4) })
+    partes.push({ blocoId: b.id, minutos, conclui: cobreOBloco(b.previstoMin, b.feitoMin + minutos) })
     resto -= minutos
     if (resto <= 0 || estudo.temPlacar) break
   }

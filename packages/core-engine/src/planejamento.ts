@@ -1,4 +1,5 @@
 // SPEC 6.15 a 6.18 — card aberto, planejamento (Ciclo ou Cronograma) e conteúdo do Mentor.
+import { cobreOBloco } from './baixa'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros } from './parametros'
 import type { ConteudoPlano, Incidencia, TopicoMeta } from './meta'
 import type { TipoAtividade } from './parametros'
@@ -56,6 +57,8 @@ export type EntradaEstorno = {
   antesMin: number
   depoisMin: number
   restamSessoes: boolean
+  /** 6.38: concluído pela baixa automática, isto é, porque o tempo cobriu o previsto */
+  porTempo?: boolean
 }
 
 export type ResultadoEstorno = { feitoMin: number; reabre: boolean; conclui: boolean }
@@ -65,7 +68,7 @@ export function estornarRegistro(e: EntradaEstorno): ResultadoEstorno {
   // no Ciclo parte da sessão pode ter transbordado para outros cards: aqui só sai o que ficou neste
   const ficouAqui = Math.min(e.antesMin, Math.max(0, e.feitoMin - e.outrasMin))
   const feitoMin = e.feitoMin - ficouAqui + Math.max(0, e.depoisMin - (e.antesMin - ficouAqui))
-  const perdeuCobertura = e.kind === 'reinforcement' && e.feitoMin >= e.previstoMin && feitoMin < e.previstoMin
+  const perdeuCobertura = e.kind === 'reinforcement' ? e.feitoMin >= e.previstoMin && feitoMin < e.previstoMin : !!e.porTempo && !cobreOBloco(e.previstoMin, feitoMin)
   return {
     feitoMin,
     reabre: e.concluido && (!e.restamSessoes || perdeuCobertura),

@@ -51,7 +51,7 @@ import { metaItems, planejamentos, studySessions } from './schema'
 
 const ESTUDO: string[] = ['teoria', 'mapeamento', 'lei_seca']
 
-type Linha = {
+export type Linha = {
   id: string
   meta_id: string | null
   kind: 'activity' | 'reinforcement' | 'deepening'
@@ -72,6 +72,8 @@ type Linha = {
   expires_at: string | null
   revisao_marcada: number
   origem_session_id: string | null
+  /** 6.38: concluído pela baixa automática; o tipo e o tópico de antes */
+  antes_da_baixa_json: string | null
 }
 
 /** O card ainda pode receber estudo: o não cumprido também (6.16). */
@@ -88,7 +90,7 @@ const questoesDoBloco = (b: Banco, l: Linha) =>
   l.grupo === null ? undefined : (b.raw.prepare("select id, duration_min as dur from meta_items where grupo = ? and id <> ? and activity_type = 'questoes' and status = 'pendente' order by day_order limit 1").get(l.grupo, l.id) as { id: string; dur: number } | undefined)
 
 /** 6.20: estudo concluído com "terminei" antes do previsto passa os minutos que sobraram para as questões do mesmo bloco. */
-function passarSobraDoEstudo(b: Banco, itemId: string): void {
+export function passarSobraDoEstudo(b: Banco, itemId: string): void {
   const l = exigirLinha(b, itemId)
   if (l.kind !== 'activity' || !l.activity_type || !ESTUDO.includes(l.activity_type) || l.status !== 'concluido' || l.parcial) return
   const falta = l.duration_min - (l.concluido_min ?? 0)
@@ -670,16 +672,20 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
 }
 
 /** A continuação (6.15) já saiu da bandeja ou tem registro. */
-const sobraMexida = (b: Banco, itemId: string): boolean =>
+export const sobraMexida = (b: Banco, itemId: string): boolean =>
   !!b.raw.prepare("select 1 from meta_items where origem_item_id = ? and (status <> 'pendente' or scheduled_date is not null or coalesce(concluido_min, 0) > 0)").get(itemId)
 
 /** Volta o card a pendente (ou a não cumprido, `statusReaberto`): tira a continuação (que precisa estar intacta) e devolve às questões o tempo da teoria (6.20). */
-function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agora: string): void {
+export function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agora: string): void {
   const q = item.status === 'concluido' && !item.parcial && item.activity_type && ESTUDO.includes(item.activity_type) ? questoesDoBloco(b, item) : undefined
   const falta = item.duration_min - (item.concluido_min ?? 0)
   if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
   b.raw.prepare('delete from meta_items where origem_item_id = ?').run(item.id)
   desfazerBaixa(b, item.id)
+  if (item.antes_da_baixa_json) {
+    const antes = JSON.parse(item.antes_da_baixa_json) as { tipo: TipoAtividade; topicoId: string | null }
+    b.raw.prepare('update meta_items set activity_type = ?, topic_id = ?, antes_da_baixa_json = null where id = ?').run(antes.tipo, antes.topicoId, item.id)
+  }
   b.raw
     .prepare('update meta_items set status = ?, completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?')
     .run(statusReaberto(b, item.id, agora), feitoMin, item.id)
@@ -705,7 +711,8 @@ function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number;
     // o registro de bloco credita pelo menos 1 minuto (bateria sem duração)
     antesMin: Math.max(1, s.dur),
     depoisMin: nova ? Math.max(1, nova.duracaoMin) : 0,
-    restamSessoes: !!nova || outras.n > 0
+    restamSessoes: !!nova || outras.n > 0,
+    porTempo: item.antes_da_baixa_json !== null
   })
 
   let reabre = r.reabre

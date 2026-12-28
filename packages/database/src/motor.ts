@@ -869,7 +869,7 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
   const p = await parametrosDe(b)
   const pesos = new Map((await disciplinasComPeso(b)).map((d) => [d.id, d]))
   const itens = b.raw
-    .prepare(`select id, kind, activity_type as tipo, discipline_id as d, topic_id as t, duration_min as dur, scheduled_date as data, infracao, origem_session_id as origem, extra from meta_items where meta_id = ? and status = 'pendente' and scheduled_date <= ?`)
+    .prepare(`select id, kind, activity_type as tipo, discipline_id as d, topic_id as t, case when kind = 'activity' then max(1, duration_min - coalesce(concluido_min, 0)) else duration_min end as dur, scheduled_date as data, infracao, origem_session_id as origem, extra from meta_items where meta_id = ? and status = 'pendente' and scheduled_date <= ?`)
     .all(meta.id, ate) as { id: string; kind: 'activity' | 'reinforcement' | 'deepening'; tipo: TipoAtividade | null; d: string | null; t: string | null; dur: number; data: string; infracao: number; origem: string | null; extra: number }[]
   const prereqs = b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]
   const topicosPendentes = new Set(itens.map((i) => i.t).filter(Boolean))
