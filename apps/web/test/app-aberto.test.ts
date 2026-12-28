@@ -74,7 +74,8 @@ function criar(comServidor = true, aviso?: string): AppAberto {
     parar: async (o) => (o.liberar ? (anotar('liberar a vez'), liberar()) : undefined),
     estado: () => estadoDoSinc,
     salvoNaNuvem: () => salvoNaNuvem,
-    naNuvem: () => naNuvem
+    naNuvem: () => naNuvem,
+    guardadas: () => ({})
   }
   return criarAppAberto({
     uid: UID,
@@ -135,6 +136,46 @@ function acoes() {
   if (t.tela !== 'nuvem') throw new Error(t.tela)
   return t.acoes
 }
+
+describe('carregar um backup (SPEC 6.35)', () => {
+  it('EX-218: guarda antes o que falta; sem o servidor, ou com envio que falhou, diz que não guardou', async () => {
+    await aberto()
+    expect(await nuvem.guardarTudo()).toBe(true)
+    expect(passos).toEqual(['gravar pendências', 'conferir', 'enviarTudo'])
+    for (const fase of ['offline', 'recusado'] as const) {
+      estadoDoSinc = { ...SALVO, fase }
+      expect(await nuvem.guardarTudo()).toBe(false)
+    }
+    estadoDoSinc = SALVO
+    tudoNaNuvem = false
+    expect(await nuvem.guardarTudo()).toBe(false)
+    enviarTudo = () => new Promise(() => undefined)
+    const semFim = nuvem.guardarTudo()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(await semFim).toBe(false)
+  })
+  it('o que não deu para gravar na tela, ou a nuvem mais nova: não segue', async () => {
+    await aberto()
+    naoGrava = ['um texto']
+    await expect(nuvem.guardarTudo()).rejects.toThrow('Nada foi trocado')
+    naoGrava = []
+    conferir = async () => 'reabrir'
+    await expect(nuvem.guardarTudo()).rejects.toThrow('escolha o arquivo outra vez')
+    await assentar()
+    expect(passos).toContain('iniciar')
+    expect(passos).not.toContain('enviarTudo')
+  })
+  it('trocado, o app abre de novo e avisa uma vez, mesmo antes de subir', async () => {
+    await aberto()
+    tudoNaNuvem = false
+    nuvem.reabrirCom('Backup carregado.')
+    await assentar()
+    expect(tela()).toEqual({ tela: 'app', aviso: 'Backup carregado.' })
+    conferir = async () => 'reabrir'
+    await app.voltou()
+    expect(tela()).toEqual({ tela: 'app' })
+  })
+})
 
 describe('concurso da pessoa', () => {
   it('voltar à cópia guardada diz o nome dele', async () => {

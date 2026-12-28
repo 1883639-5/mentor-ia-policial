@@ -56,7 +56,7 @@ export type OpcoesDoAppAberto = {
 const ESPERA_DO_DOSSIE_MS = 3000
 /** Antes disso, "Buscando os seus registros" seria só um pisca. */
 const ESPERA_DO_BUSCANDO_MS = 400
-const ESPERA_DO_ENVIO_AO_SAIR_MS = 30_000
+const ESPERA_DO_ENVIO_MS = 30_000
 /** Sem resposta, a vez vence sozinha: não vale prender a saída. */
 const ESPERA_AO_LIBERAR_MS = 3000
 
@@ -100,6 +100,8 @@ export function criarAppAberto({
   let naoSalvos: string[] = []
   /** A cópia guardada foi trocada: o app que já a tiver avisa. */
   let avisoPendente: string | null = null
+  /** Um backup foi carregado (SPEC 6.35): já vale aqui, mesmo antes de subir. */
+  let avisoDoBackup: string | null = null
   let faseAnterior: EstadoDaNuvem['fase'] | null = null
   const ouvintes = new Set<(e: EstadoDaNuvem) => void>()
 
@@ -154,12 +156,22 @@ export function criarAppAberto({
       void reabrir()
     },
     async antesDeCriar() {
-      if ((await sincronizador.conferir()) === 'reabrir') {
-        void reabrir()
-        throw new Error('Os seus registros mudaram em outro aparelho. O app vai abrir de novo, e o edital continua guardado.')
-      }
-      const daqui = await ponte.estados()
-      return sincronizador.naNuvem().filter((c) => !Object.hasOwn(daqui, c))
+      await seguirSeIgual('Os seus registros mudaram em outro aparelho. O app vai abrir de novo, e o edital continua guardado.')
+      return soNaNuvem()
+    },
+    soNaNuvem,
+    guardadas: () => sincronizador.guardadas(),
+    async guardarTudo() {
+      if (!naTela) return false
+      if ((await gravarPendencias()).length) throw new Error('Não consegui salvar o que você estava escrevendo no Bizu. Nada foi trocado.')
+      await seguirSeIgual('Os seus registros mudaram em outro aparelho. O app vai abrir de novo. Depois, escolha o arquivo outra vez.')
+      // sem o servidor, nada a enviar pareceria tudo guardado
+      if (sincronizador.estado().fase === 'offline' || sincronizador.estado().fase === 'recusado') return false
+      return (await enviarNoPrazo()) && tudoNaNuvem()
+    },
+    reabrirCom(aviso) {
+      avisoDoBackup = aviso
+      void reabrir()
     }
   })
   const sincronizador = criarSincronizador({
@@ -186,6 +198,28 @@ export function criarAppAberto({
       })(),
     aoReabrir: () => void reabrir()
   })
+  /** Rejeita com `mensagem` e abre de novo se a nuvem tiver algo mais novo. */
+  async function seguirSeIgual(mensagem: string): Promise<void> {
+    if ((await sincronizador.conferir()) !== 'reabrir') return
+    void reabrir()
+    throw new Error(mensagem)
+  }
+  async function soNaNuvem(): Promise<string[]> {
+    const daqui = await ponte.estados()
+    return sincronizador.naNuvem().filter((c) => !Object.hasOwn(daqui, c))
+  }
+  /** true: a nuvem confirmou tudo a tempo. */
+  async function enviarNoPrazo(): Promise<boolean> {
+    let enviou = false
+    await esperarNoMaximo(
+      sincronizador.enviarTudo().then(
+        (r) => void (enviou = r),
+        (e: unknown) => console.error(e)
+      ),
+      ESPERA_DO_ENVIO_MS
+    )
+    return enviou
+  }
   const tudoNaNuvem = (): Promise<boolean> => sincronizador.tudoNaNuvem().catch(() => false)
 
   // ---------- telas ----------
@@ -272,11 +306,12 @@ export function criarAppAberto({
       if (servidor) await esperarNoMaximo(sincronizarDossie(ponte), ESPERA_DO_DOSSIE_MS)
       if (!vale(n)) return
       // se a cópia trocada ainda não desceu, o aviso espera
-      const aviso = avisoDeAbertura ?? (avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null)
+      const aviso = avisoDeAbertura ?? avisoDoBackup ?? (avisoPendente && (await tudoNaNuvem()) ? avisoPendente : null)
       if (!vale(n)) return
       await acertarAgenda()
       if (!vale(n)) return
       if (avisoDeAbertura) avisoDeAbertura = undefined
+      else if (avisoDoBackup) avisoDoBackup = null
       else if (aviso) avisoPendente = null
       naoSalvos = []
       naTela = true
@@ -384,15 +419,7 @@ export function criarAppAberto({
     async prepararSaida() {
       if (!naTela) return tudoNaNuvem()
       if ((await gravarPendencias()).length) return false
-      let enviou = false
-      await esperarNoMaximo(
-        sincronizador.enviarTudo().then(
-          (r) => void (enviou = r),
-          (e: unknown) => console.error(e)
-        ),
-        ESPERA_DO_ENVIO_AO_SAIR_MS
-      )
-      return enviou
+      return enviarNoPrazo()
     },
 
     async fechar({ sair: apagar } = { sair: false }) {

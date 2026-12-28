@@ -1,9 +1,10 @@
 // Backup em arquivo (SPEC 6.35) com sessões e bancos de verdade; só o armazém é de mentira.
-import { abrirBancoWasm, carregarSqlite, lerConfig, type Config } from '@pf/database/web'
+import { abrirBancoWasm, carregarSqlite, lerConfig, MIGRACOES, type Config } from '@pf/database/web'
 import { CANAIS, INTERNOS, type PerfisVisao, type Resposta } from '@pf/servicos'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { EstadoLocal } from '@pf/core-engine'
 import { criarSessao, type Sessao } from '../src/worker/sessao'
+import { montarArquivo } from '../src/worker/arquivo-de-backup'
 import type { VisaoDoArquivo } from '../src/worker/backup-local'
 import { armazemFalso } from './apoio/armazem-falso'
 import { editalDaPessoa, rascunhoPronto } from './apoio/edital-da-pessoa'
@@ -193,6 +194,25 @@ describe('em outro lugar', () => {
     await outro.s.trocarPorBackup(arquivo, V, [], ['prf'])
     expect((await outro.configDe('prf')).agenda.calendario).toBeNull()
   })
+})
+
+it('EX-217: de uma versão anterior do app: carrega, e o banco é atualizado', async () => {
+  const antigo = abrirBancoWasm(motor)
+  antigo.raw.exec('create table _migracoes (nome text primary key, aplicada_em text not null)')
+  for (const m of MIGRACOES.slice(0, -1)) {
+    for (const comando of m.sql.split('--> statement-breakpoint')) if (comando.trim()) antigo.raw.exec(comando)
+    antigo.raw.prepare('insert into _migracoes (nome, aplicada_em) values (?, ?)').run(m.nome, agora)
+  }
+  const banco = await antigo.exportar()
+  antigo.fechar()
+  const arquivo = await montarArquivo({ versao: '1.9.0', feitoEm: agora, conta: 'x' }, [{ id: 'prf', nome: 'PRF · Policial', identidade: null, resumo: { dias: 0, questoes: 0, ate: null }, banco }])
+  const n = await navegador()
+  await n.enviado()
+  await n.s.trocarPorBackup(arquivo, V, [], ['prf'])
+  expect(n.conteudo('prf')._migracoes).toHaveLength(MIGRACOES.length)
+  await n.iniciar()
+  await n.trocar('prf')
+  await n.estudar()
 })
 
 describe('nada é trocado', () => {
