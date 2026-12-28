@@ -11,6 +11,8 @@ import {
   inicioDaSemana,
   somarDias,
   sequenciaDeEstudo,
+  diasRecentes,
+  type DiaRecente,
   notaProjetada,
   progressoSemana,
   type Causa,
@@ -433,6 +435,8 @@ export type ResumoBriefing = {
   hoje: string
   minutosHoje: number
   sequencia: number
+  /** 6.13: os quadradinhos do Panorama, do mais antigo até hoje */
+  diasRecentes: DiaRecente[]
   /** minutos estudados no cronograma em curso, do começo até hoje (o nome vem do tempo da semana) */
   minutosSemana: number
   /** a disponibilidade somada dos dias do cronograma */
@@ -507,6 +511,7 @@ export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBri
     hoje,
     minutosHoje: minutos[hoje] ?? 0,
     sequencia: sequenciaDeEstudo(minutos, hoje),
+    diasRecentes: diasRecentes(minutos, hoje),
     minutosSemana,
     metaSemanaMin,
     progressoSemana: progressoSemana(minutosSemana, [metaSemanaMin]),

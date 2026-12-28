@@ -1,6 +1,6 @@
 // SPEC 6.16–6.18 e 6.20 — assistente "Novo planejamento": modo, matérias, conteúdo, blocos e resumo. Prévias aprovadas em
 // docs/design/previas/planejamento e docs/design/previas/blocos-ajuda.
-import { DURACOES_BLOCO, duracoesDoBloco, encaixar, FATIA_EXTRAS, pesosComFatia, separarArena, somaDasFaixas, somarDias, sugerirDisciplinas, tamanhosDoDia, tamanhosPorFaixa, type ConteudoPlano, type ModoPlano, type Partes } from '@pf/core-engine'
+import { blocoValido, duracoesDoBloco, encaixar, FATIA_EXTRAS, pesosComFatia, separarArena, somaDasFaixas, somarDias, sugerirDisciplinas, tamanhosDoDia, tamanhosPorFaixa, type ConteudoPlano, type ModoPlano, type Partes } from '@pf/core-engine'
 import { Check } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PlanejamentoLido, PreviaPlanejamento, Tempo } from '../../../shared/canais'
@@ -14,6 +14,7 @@ import { usePerfis } from '../perfil'
 import { recursos } from '../recursos'
 import { DIAS_SEMANA } from '../textos'
 import { DivisaoTempo } from './divisao-tempo'
+import { EscolhaBloco } from './duracao-bloco'
 import { EscolhaDias } from './duracao-cronograma'
 import { AdicionarMaterias } from './extras/adicionar-materias'
 import { avisoDaFatia, marcadasAoAbrir } from './extras/contas'
@@ -248,7 +249,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
 
   const hoje = hojeISO()
   const diasValidos = Number.isInteger(dias) && dias >= 7 && dias <= 30
-  const podeAvancar = (nome !== 'Matérias' || escolhidas.size > 0) && (nome !== 'Período' || diasValidos) && (nome !== 'Horários' || !erroDoTempo(tempo))
+  const podeAvancar = (nome !== 'Matérias' || escolhidas.size > 0) && (nome !== 'Período' || diasValidos) && (nome !== 'Horários' || !erroDoTempo(tempo)) && (nome !== 'Blocos' || blocoValido(blocoMin))
   const criar = () => {
     if (criando) return
     setCriando(true)
@@ -361,11 +362,11 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
               <div className="flex flex-col gap-1.5">
                 <strong className="text-sm text-tx">Quanto tempo tem cada bloco?</strong>
                 <span className="text-[12.5px] text-mu">Um bloco é uma matéria só. Acima de 1h, ele traz a teoria e as questões do mesmo tópico.</span>
-                <Segmentado rotulo="Duração do bloco" opcoes={DURACOES_BLOCO.map((d) => ({ v: String(d), r: duracaoCurta(d) }))} valor={String(blocoMin)} onChange={(v) => setBlocoMin(Number(v))} />
+                <EscolhaBloco valor={blocoMin} onChange={setBlocoMin} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <strong className="text-sm text-tx">Máximo de matérias por dia</strong>
-                <span className="text-[12.5px] text-mu">Cada matéria tem no máximo 2 blocos no dia: com blocos de 2h30, chega a 5h dela.</span>
+                <span className="text-[12.5px] text-mu">Cada matéria tem no máximo 2 blocos no dia{blocoValido(blocoMin) ? `: com blocos de ${duracaoCurta(blocoMin)}, chega a ${duracaoCurta(Math.min(blocoMin * 2, 24 * 60))} dela` : ''}.</span>
                 <Segmentado
                   rotulo="Máximo de matérias por dia"
                   opcoes={[...['1', '2', '3', '4', '5'].map((v) => ({ v, r: v })), { v: '0', r: 'Sem limite' }]}
@@ -373,7 +374,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                   onChange={(v) => setLimite(v === '0' ? null : Number(v))}
                 />
               </div>
-              {modo === 'cronograma' && tempo.ativo ? (
+              {!blocoValido(blocoMin) ? null : modo === 'cronograma' && tempo.ativo ? (
                 <ExemploComHoras tempo={tempo} arena={lido.arenaMinDia} blocoMin={blocoMin} limite={limite} materias={escolhidas.size} />
               ) : (
                 <ExemploDia disp={modo === 'cronograma' ? tempo.minutos : lido.disponibilidade} arena={lido.arenaMinDia} blocoMin={blocoMin} limite={limite} materias={lido.disciplinas.filter((d) => escolhidas.has(d.id)).map((d) => d.nome)} livre={conteudo === 'livre'} />

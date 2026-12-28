@@ -1,10 +1,11 @@
-// SPEC 4.15 — Perfil: nome, avatar, números de todos os concursos, insígnias e brasões.
+// SPEC 4.15 — Perfil: nome, avatar, números de todos os concursos, insígnias e brevês.
+import { BICHOS_AVATAR } from '@pf/core-engine'
 import { Camera } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { pf } from '../api'
-import { AVATARES, type IdAvatar } from '../arte/insignias'
+import { AVATARES } from '../arte/avatares'
 import { useDesafios } from '../componentes/desafio'
-import { Avatar, Insignia, Remendo } from '../componentes/mentor'
+import { Avatar, Breve, Insignia } from '../componentes/mentor'
 import { useConquistas } from '../componentes/premio'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -12,7 +13,7 @@ import { dataBR, formatarNumero, horas } from '../formato'
 import { recursos } from '../recursos'
 import { FaixaPatente } from './Conquistas'
 
-function Vitrine({ titulo, ver, aoVer, vazio, children }: { titulo: string; ver: string; aoVer(): void; vazio: string | null; children: ReactNode }) {
+function Vitrine({ titulo, ver, aoVer, vazio, larga = false, children }: { titulo: string; ver: string; aoVer(): void; vazio: string | null; larga?: boolean; children: ReactNode }) {
   return (
     <Cartao className="p-5">
       <div className="flex items-baseline justify-between gap-3">
@@ -21,7 +22,7 @@ function Vitrine({ titulo, ver, aoVer, vazio, children }: { titulo: string; ver:
           {ver}
         </button>
       </div>
-      {vazio ? <p className="m-0 pt-3 text-sm text-mu">{vazio}</p> : <ul className="m-0 mt-4 grid list-none grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-x-3 gap-y-5 p-0">{children}</ul>}
+      {vazio ? <p className="m-0 pt-3 text-sm text-mu">{vazio}</p> : <ul className={cx('m-0 mt-4 grid list-none gap-x-3 gap-y-5 p-0', larga ? 'grid-cols-[repeat(auto-fill,minmax(136px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(88px,1fr))]')}>{children}</ul>}
     </Cartao>
   )
 }
@@ -51,8 +52,8 @@ export function Perfil() {
 
   return (
     <>
-      <Cartao aria-label="Perfil" className="grid grid-cols-[132px_minmax(0,1fr)] gap-8 p-6">
-        <div className="flex flex-col gap-3">
+      <Cartao aria-label="Perfil" className="grid grid-cols-[132px_minmax(0,1fr)] gap-8 p-6 celular:grid-cols-1 celular:gap-5 celular:p-4">
+        <div className="flex flex-col gap-3 celular:flex-row celular:items-end">
           <Avatar tamanho={132} />
           <Botao tamanho="sm" aria-expanded={editando} onClick={() => setEditando(!editando)}>
             {editando ? 'Concluir' : 'Editar perfil'}
@@ -69,14 +70,14 @@ export function Perfil() {
                 Nome
                 <input className={cx(campoBase, 'w-full max-w-[360px]')} maxLength={30} placeholder="Como o mentor deve chamar você" defaultValue={config.nome} onBlur={(e) => e.target.value.trim() !== config.nome && void salvarConfig({ nome: e.target.value.trim() })} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
               </label>
-              <div role="group" aria-label="Avatar" className="flex flex-wrap gap-2">
-                {(Object.keys(AVATARES) as IdAvatar[]).map((a) => (
-                  <button key={a} type="button" aria-pressed={config.avatar === a} onClick={() => void salvarConfig({ avatar: a })} className={cx('flex w-[100px] cursor-pointer flex-col items-center gap-1.5 border-2 bg-transparent px-1 py-2 text-xs text-tx hover:bg-hv', config.avatar === a ? 'border-gold-tx' : 'border-transparent')}>
+              <div role="group" aria-label="Avatar" className="flex flex-wrap gap-2 celular:grid celular:grid-cols-3">
+                {BICHOS_AVATAR.map((a) => (
+                  <button key={a} type="button" aria-pressed={config.avatar === a} onClick={() => void salvarConfig({ avatar: a })} className={cx('flex w-[100px] celular:w-full cursor-pointer flex-col items-center gap-1.5 border-2 bg-transparent px-1 py-2 text-xs text-tx hover:bg-hv', config.avatar === a ? 'border-gold-tx' : 'border-transparent')}>
                     <Avatar escolha={a} tamanho={72} />
                     {AVATARES[a][0]}
                   </button>
                 ))}
-                <button type="button" aria-pressed={config.avatar === 'foto'} onClick={foto} className={cx('flex w-[100px] cursor-pointer flex-col items-center gap-1.5 border-2 bg-transparent px-1 py-2 text-xs text-tx hover:bg-hv', config.avatar === 'foto' ? 'border-gold-tx' : 'border-transparent')}>
+                <button type="button" aria-pressed={config.avatar === 'foto'} onClick={foto} className={cx('flex w-[100px] celular:w-full cursor-pointer flex-col items-center gap-1.5 border-2 bg-transparent px-1 py-2 text-xs text-tx hover:bg-hv', config.avatar === 'foto' ? 'border-gold-tx' : 'border-transparent')}>
                   {config.fotoAvatar ? (
                     <img src={config.fotoAvatar} width={72} height={72} alt="" />
                   ) : (
@@ -106,15 +107,15 @@ export function Perfil() {
         <Vitrine titulo="Insígnias" ver="Ver todas" aoVer={() => ver('insignias')} vazio={ganhas.length ? null : 'Nenhuma ainda.'}>
           {ganhas.map((t) => (
             <li key={t.id} className="flex flex-col items-center gap-2 text-center text-xs">
-              <Insignia icone={t.id} nivel={t.nivel} rotulo={t.nome} className="w-[72px]" />
+              <Insignia trilha={t.id} nivel={t.nivel} rotulo={t.nome} className="w-[72px]" />
               {t.nome}
             </li>
           ))}
         </Vitrine>
-        <Vitrine titulo="Brasões" ver="Ver desafios" aoVer={() => ver('desafios')} vazio={dados?.cumpridos.length ? null : 'Cumpra um desafio para ganhar o primeiro.'}>
+        <Vitrine larga titulo="Brevês" ver="Ver desafios" aoVer={() => ver('desafios')} vazio={dados?.cumpridos.length ? null : 'Cumpra um desafio para ganhar o primeiro.'}>
           {dados?.cumpridos.slice(0, 8).map((d) => (
             <li key={d.id} className="flex flex-col items-center gap-2 text-center text-xs">
-              <Remendo icone={d.desafio.icone} tecido={d.desafio.tecido} selo={d.desafio.selo} nome={d.desafio.nome} className="w-[80px]" />
+              <Breve desafio={d.desafio} className="w-[168px] max-w-full" />
               {d.desafio.nome}
             </li>
           ))}

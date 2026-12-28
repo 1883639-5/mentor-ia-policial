@@ -4,6 +4,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
+import { conquistasDeTeste } from './conquistas-de-teste.mjs'
 import { acertarRelogio, afirmar, canal, concluirComeco, consoleErros, construirEmulador, DESVIO, deslocarNavegador, DO_EMULADOR, encerrar, esperarApp, parada, pedidosDeFora, pf, raiz, rodar, servir, base, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { abrirAgendaDeMentira, CHAVE_DE_TESTE } from './agenda-de-mentira.mjs'
 import { problemasDoPacote } from './pacote.mjs'
@@ -18,6 +19,7 @@ definirPartes({
   pacote: [],
   concurso: ['comeco'],
   planejamento: ['comeco'],
+  conquistas: ['comeco'],
   extras: ['planejamento'],
   horarios: ['planejamento'],
   agenda: ['horarios'],
@@ -463,6 +465,131 @@ try {
     const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
     const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
     afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  await parada('Blocos: a duração é livre, e fora de 30 min a 24h não avança (6.20)', async () => {
+    await page.keyboard.press('Control+3')
+    await page.getByRole('button', { name: 'Novo planejamento' }).click()
+    const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+    await janela.getByRole('radio', { name: /Por dia/ }).click()
+    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    const h = janela.getByRole('spinbutton', { name: 'Horas do bloco' })
+    const min = janela.getByRole('spinbutton', { name: 'Minutos do bloco' })
+    await h.fill('0')
+    await min.fill('20')
+    await janela.getByText('O bloco vai de 30 min a 24h').waitFor()
+    afirmar(await janela.getByRole('button', { name: 'Continuar' }).isDisabled(), 'com 20 min o Continuar devia travar')
+    await janela.getByRole('group', { name: 'Duração do bloco' }).getByRole('button', { name: '2h30', exact: true }).click()
+    afirmar((await h.inputValue()) === '2' && (await min.inputValue()) === '30', 'o atalho devia preencher o campo')
+    await h.fill('4')
+    await min.fill('0')
+    await janela.getByText('com blocos de 4h, chega a 8h').waitFor()
+    const antes = await aparencia()
+    const fracos = []
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde: '[role=dialog] *' })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.screenshot({ path: join(capturas, `blocos-livres-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(antes)
+    await page.waitForTimeout(350)
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+    await janela.getByRole('button', { name: 'Continuar' }).click()
+    await janela.getByRole('table', { name: 'Tempo de cada matéria' }).waitFor()
+    await janela.getByRole('button', { name: 'Fechar' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 5_000 })
+  })
+
+  await parada('Panorama: um quadradinho por dia, cheio com 30 min ou mais (6.13)', async () => {
+    const { disciplinas } = await pf(page, 'editalLer')
+    const feitas = []
+    for (const [dias, duracaoMin] of [[1, 60], [2, 45], [3, 20], [5, 90], [6, 30], [12, 40]])
+      feitas.push(await pf(page, 'tempoRegistrar', { disciplinaId: disciplinas[0].id, duracaoMin, iniciadaEm: new Date(Date.now() - dias * 86_400_000).toISOString() }))
+    // os três dias seguidos rendem uma medalha: gravada aqui, a janela dela não abre por cima das paradas seguintes
+    await pf(page, 'conquistasConferir')
+    await page.reload()
+    await page.keyboard.press('Control+1')
+    const faixa = page.getByRole('img', { name: /dos últimos 28 dias/ })
+    await faixa.waitFor({ timeout: 30_000 })
+    const r = await pf(page, 'briefing')
+    const contam = r.diasRecentes.filter((d) => d.situacao !== 'nao').length
+    afirmar((await faixa.locator('> span').count()) === 28, 'deviam ser 28 quadradinhos')
+    afirmar((await faixa.getAttribute('aria-label')).startsWith(`Estudou em ${contam} dos`), await faixa.getAttribute('aria-label'))
+    afirmar(r.diasRecentes[24].situacao === 'nao', '20 min não devia contar')
+    await faixa.scrollIntoViewIfNeeded()
+    const antes = await aparencia()
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      await page.screenshot({ path: join(capturas, `panorama-dias-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(antes)
+    for (const f of feitas) await pf(page, 'sessaoExcluir', f.id ?? f)
+  })
+
+  // ---------- medalhas, brevês, graduações e bichos (4.15) ----------
+  parte('conquistas')
+  await parada('Conquistas e Perfil: toda a arte aparece, e o bicho novo fica guardado (4.15)', async () => {
+    await page.keyboard.press('Control+1')
+    await page.evaluate(conquistasDeTeste, { novas: ['questoes:3'], celebrado: false })
+    const nav = page.getByRole('navigation').first()
+    await nav.getByRole('button', { name: 'Conquistas', exact: true }).click()
+    // as duas janelas: a medalha nova e o brevê
+    const nomes = []
+    for (let i = 0; i < 2; i++) {
+      const premio = page.getByRole('dialog').first()
+      await premio.waitFor({ timeout: 15_000 })
+      await page.waitForTimeout(1200)
+      nomes.push(await premio.locator('svg[role=img]').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label')).join(', ')))
+      await page.screenshot({ path: join(capturas, `premio-${i + 1}.png`) })
+      await premio.getByRole('button').last().click()
+      await page.waitForTimeout(500)
+    }
+    afirmar(nomes.join(' ').includes('Questões, nível 3 de 5') && nomes.join(' ').includes('Brevê Acerto de contas, Médio'), `janelas: ${nomes.join(' / ')}`)
+
+    const main = page.locator('main')
+    const antes = await aparencia()
+    const fracos = []
+    const ver = async (nome) => {
+      for (const a of QUATRO) {
+        await vestir(a)
+        await page.waitForTimeout(350)
+        for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde: 'main *' })) fracos.push(`${nome} ${a.tema} ${a.cor}: ${r}`)
+        await page.screenshot({ path: join(capturas, `${nome}-${a.tema}-${a.cor}.png`), fullPage: true })
+      }
+    }
+    await main.getByRole('list', { name: 'Escada de graduações' }).waitFor()
+    afirmar((await main.locator('.escada svg.graduacao').count()) === 7, 'a escada devia ter 7 símbolos')
+    afirmar((await main.locator('.grade svg.medalha').count()) === 8, 'deviam ser 8 medalhas')
+    afirmar(await page.locator('[data-barra-topo] svg.graduacao').isVisible(), 'a barra do topo devia ter o símbolo da graduação')
+    await ver('conquistas-medalhas')
+    await main.getByRole('tab', { name: 'Desafios' }).click()
+    await main.getByText('Desafios cumpridos').waitFor()
+    afirmar((await main.locator('li svg.breve').count()) === 7, 'deviam ser 7 brevês')
+    afirmar((await main.locator('.breve-do-desafio svg.breve.apagada').count()) === 1, 'o brevê do desafio aceito devia estar apagado')
+    await ver('conquistas-breves')
+
+    await page.getByRole('button', { name: 'Seu perfil' }).click()
+    await main.getByText('Brevês').waitFor()
+    await ver('perfil-conquistas')
+    await main.getByRole('button', { name: 'Editar perfil' }).click()
+    const bichos = main.getByRole('group', { name: 'Avatar' })
+    afirmar((await bichos.locator('svg.avatar').count()) === 10, 'deviam ser 10 bichos')
+    const era = (await pf(page, 'configLer')).avatar
+    for (const nome of ['Mico-leão-dourado', 'Tucano-toco', 'Jacaré-do-pantanal', 'Bicho-preguiça', 'Vira-lata caramelo']) {
+      const b = bichos.getByRole('button', { name: nome })
+      await b.click()
+      await main.locator(`[aria-label=Avatar] button[aria-pressed=true]:has-text("${nome}")`).waitFor({ timeout: 5_000 })
+    }
+    await ver('perfil-bichos')
+    await vestir(antes)
+    await page.reload()
+    await page.locator('[data-barra-topo]').getByRole('img', { name: 'Vira-lata caramelo' }).waitFor({ timeout: 30_000 })
+    await pf(page, 'configSalvar', { avatar: era })
+    await page.reload()
+    await page.locator('[data-barra-topo] svg.avatar').waitFor({ timeout: 30_000 })
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
   })
 
   // ---------- matérias extras (6.33) ----------

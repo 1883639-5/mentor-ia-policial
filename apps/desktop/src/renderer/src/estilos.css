@@ -850,16 +850,12 @@ button.cal-linha[aria-pressed='true'] {
   align-items: center;
   padding-right: 24px;
 }
-.brasao-do-desafio {
-  width: 120px;
-}
-.brasao-do-desafio.apagado .arte {
-  opacity: 0.5;
-  filter: grayscale(0.7);
+.breve-do-desafio {
+  width: 172px;
 }
 @media (max-width: 1100px) {
   .desafio { grid-template-columns: 120px minmax(0, 1fr); }
-  .brasao-do-desafio { display: none; }
+  .breve-do-desafio { display: none; }
 }
 
 /* divisas do Briefing: uma por bloco do dia */
@@ -879,22 +875,12 @@ button.cal-linha[aria-pressed='true'] {
   clip-path: inset(0);
 }
 
-/* insígnia bloqueada e a divisa que acaba de ser gravada */
-.bloq {
-  color: var(--mu);
+/* o que ainda não foi ganho e o passador que acaba de entrar na fita */
+.arte .apagada {
+  opacity: 0.5;
+  filter: grayscale(1);
 }
-.bloq .in-p {
-  fill: none;
-  stroke: var(--bd2);
-  stroke-width: 2;
-}
-.in-d:not(.on) {
-  fill: rgb(0 0 0 / 0.2);
-}
-.bloq .in-d {
-  fill: var(--neutro-bg);
-}
-.in-d.nova {
+.passador-novo {
   animation: an-grava 0.6s 0.45s var(--ease) both;
 }
 @keyframes an-grava {
@@ -914,6 +900,7 @@ button.cal-linha[aria-pressed='true'] {
 .escada li {
   display: grid;
   gap: 6px;
+  text-align: center;
 }
 /* no celular, sete nomes lado a lado não cabem (SPEC 4.18) */
 [data-formato='celular'] .escada {

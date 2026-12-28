@@ -190,6 +190,7 @@ describe('Briefing básico', () => {
     expect(r.minutosSemana).toBe(110) // o domingo já é desta semana
     expect(r.metaSemanaMin).toBe(1200)
     expect(r.sequencia).toBe(3)
+    expect(r.diasRecentes.filter((d) => d.situacao === 'sequencia').map((d) => d.dia)).toEqual(['2026-12-12', '2026-12-13', '2026-12-14'])
     expect(r.projecao.porBloco.find((x) => x.id === 'I')!.AL).toBeCloseTo(0.5, 10)
     expect(r.projecao.total).toBeCloseTo(30, 10)
     expect(r.projecao.completa).toBe(false)

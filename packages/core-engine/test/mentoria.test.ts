@@ -5,6 +5,7 @@ import {
   avaliarReforco,
   blocosDoDesafio,
   candidatosDesafio,
+  TIPOS_DESAFIO,
   classificarAtraso,
   divisasNovas,
   falaDoDia,
@@ -128,6 +129,15 @@ describe('6.25 desafios', () => {
     expect(c!.desafio.porque).toContain('18%')
     const me = candidatosDesafio({ ...VAZIO, nivel: 'dificil', materias: [{ ...conta, formato: 'me' }] })[0]!.desafio
     expect(me.texto).toBe('60 questões de Contabilidade em 4 dias, com 75% de acerto')
+  })
+
+  it('EX-213 o desafio guarda a dificuldade de quando nasceu: as estrelas do brevê', () => {
+    const tudo: EntradaDesafios = { ...VAZIO, materias: [conta], descuidos: [{ id: 'portugues', nome: 'Português', erros: 4, total: 9, formato: 'ce' }], diasTarde: 3, diasMedidos: 5, reforcosAbertos: 4, diasEstudados14: 6, arenaVencidos: 50 }
+    for (const [nivel, estrelas] of [['facil', 1], ['medio', 2], ['dificil', 3]] as const) {
+      const lista = candidatosDesafio({ ...tudo, nivel }).map((c) => c.desafio)
+      expect(new Set(lista.map((d) => d.tipo))).toEqual(new Set(TIPOS_DESAFIO))
+      expect(lista.map((d) => d.dificuldade)).toEqual(lista.map(() => estrelas))
+    }
   })
 
   it('só aparece o que ataca um ponto fraco; Terreno novo é a reserva', () => {

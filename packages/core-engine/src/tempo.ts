@@ -84,6 +84,19 @@ export function sequenciaDeEstudo(minutosPorDia: Record<string, number>, hoje: s
   return n
 }
 
+/** Um quadradinho do Panorama. `sequencia` = estudado e dentro da sequência atual. */
+export type DiaRecente = { dia: string; minutos: number; situacao: 'nao' | 'estudado' | 'sequencia' }
+
+/** 6.13: os últimos `n` dias, até hoje. Dia com ≥ 30 min conta. */
+export function diasRecentes(minutosPorDia: Record<string, number>, hoje: string, n = 28, minimo = MIN_DIA_ESTUDADO): DiaRecente[] {
+  const comHoje = (minutosPorDia[hoje] ?? 0) >= minimo
+  const inicioDaSequencia = somarDias(hoje, (comHoje ? 1 : 0) - sequenciaDeEstudo(minutosPorDia, hoje, minimo))
+  return datasEntre(somarDias(hoje, 1 - n), hoje).map((dia) => {
+    const minutos = minutosPorDia[dia] ?? 0
+    return { dia, minutos, situacao: minutos < minimo ? 'nao' : dia >= inicioDaSequencia ? 'sequencia' : 'estudado' }
+  })
+}
+
 export type EntradaProjecao = { id: string; itens: number; liquida: number; N: number }
 export type Projecao = {
   porBloco: { id: string; itens: number; AL: number | null; projetada: number | null }[]

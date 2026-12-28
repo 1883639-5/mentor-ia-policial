@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Briefing2, ItemSemana, MudancaNivel, ResumoBriefing, ResumoMentor } from '../../../shared/canais'
 import { pf } from '../api'
 import { CartaDesafio, useDesafios } from '../componentes/desafio'
+import { DiasEstudados } from '../componentes/dias-estudados'
 import { Divisas, FalaDoMentor, Mentor } from '../componentes/mentor'
 import { PainelBloco } from '../componentes/painel-bloco'
 import { chipItem, rotuloItem } from '../itens'
@@ -400,12 +401,13 @@ export function Briefing() {
           }}
           className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm text-gold-tx underline-offset-2 hover:underline"
         >
-          Desafio da semana cumprido. Ver o brasão
+          Desafio da semana cumprido. Ver o brevê
         </button>
       )}
 
       <Cartao className="p-5 celular:p-3.5">
         <h2 className="m-0 font-titulo text-lg">Panorama</h2>
+        <DiasEstudados dias={resumo.diasRecentes} hoje={resumo.hoje} />
         <div className="mt-4 grid grid-cols-4 gap-3 max-[1100px]:grid-cols-2">
           {panorama.map((k) => (
             <button key={k.r} type="button" onClick={k.ir} className="group flex cursor-pointer flex-col gap-1.5 border-0 bg-sf2 p-4 text-left text-tx hover:bg-hv">

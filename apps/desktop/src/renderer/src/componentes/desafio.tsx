@@ -6,7 +6,7 @@ import type { DesafioVisao, DesafiosVisao } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { dataBR, formatarPct } from '../formato'
-import { Mentor, Remendo, useNivelMentor } from './mentor'
+import { Breve, Mentor, useNivelMentor } from './mentor'
 import { Botao, Cartao, cx } from './ui'
 
 export function useDesafios(): { dados: DesafiosVisao | null; agir(canal: 'desafioAceitar' | 'desafioTrocar' | 'desafioRecusar', id: string): void } {
@@ -61,7 +61,7 @@ function Acoes({ d, agir }: { d: DesafioVisao; agir: ReturnType<typeof useDesafi
       </div>
     )
   const texto = {
-    cumprido: `O brasão está no seu perfil (${dataBR(d.encerradoEm!.slice(0, 10))}). O próximo desafio sai no domingo.`,
+    cumprido: `O brevê está no seu perfil (${dataBR(d.encerradoEm!.slice(0, 10))}). O próximo desafio sai no domingo.`,
     recusado: 'Semana sem desafio. Recusar não tira pontos nem divisas.',
     falhou: 'Nada muda nas suas conquistas. O próximo desafio sai no domingo.'
   }[d.status]
@@ -94,9 +94,9 @@ export function CartaDesafio({ d, agir }: { d: DesafioVisao; agir: ReturnType<ty
         <Acoes d={d} agir={agir} />
       </div>
       {mostra && (
-        <div className={cx('brasao-do-desafio flex flex-col items-center gap-2 text-center text-xs text-mu', d.status !== 'cumprido' && 'apagado')}>
-          <Remendo icone={d.desafio.icone} tecido={d.desafio.tecido} selo={d.desafio.selo} nome={d.desafio.nome} className="w-[108px]" />
-          {d.status === 'cumprido' ? 'Conquistado' : 'Brasão deste desafio'}
+        <div className="breve-do-desafio flex flex-col items-center gap-2 text-center text-xs text-mu">
+          <Breve desafio={d.desafio} ganho={d.status === 'cumprido'} className="w-full" />
+          {d.status === 'cumprido' ? 'Conquistado' : 'Brevê deste desafio'}
         </div>
       )}
     </Cartao>

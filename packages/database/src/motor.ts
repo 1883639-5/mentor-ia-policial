@@ -565,10 +565,19 @@ export function lerItemSemana(b: Banco, id: string): ItemSemana | null {
 export const comHorario = <T extends { id: string }>(x: T, horas: Map<string, Horario | null> | undefined): T & { horario?: Horario | null } => (horas?.has(x.id) ? { ...x, horario: horas.get(x.id)! } : x)
 
 /** Minutos estudados hoje que gastam o limite: o tempo do mentor (6.23) e o das revisões marcadas (6.4) não contam. */
-export function minutosDoLimite(b: Banco, hoje: string): number {
-  const estudado = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena' and coalesce(meta_item_id, '') not in (select id from meta_items where revisao_marcada = 1)").get(hoje) as { m: number }).m
-  const doMentor = (b.raw.prepare("select coalesce(sum(coalesce(concluido_min, duration_min)), 0) as m from meta_items where extra = 1 and status = 'concluido' and completed_at >= ?").get(inicioDoDiaUTC(hoje)) as { m: number }).m
+export function minutosDoLimite(b: Banco, hoje: string, desde = ''): number {
+  const estudado = (b.raw.prepare("select coalesce(sum(duration_min), 0) as m from study_sessions where dia_estudo = ? and source <> 'arena' and coalesce(meta_item_id, '') not in (select id from meta_items where revisao_marcada = 1) and created_at >= ?").get(hoje, desde) as { m: number }).m
+  const doMentor = (b.raw.prepare("select coalesce(sum(coalesce(concluido_min, duration_min)), 0) as m from meta_items where extra = 1 and status = 'concluido' and completed_at >= ?").get([inicioDoDiaUTC(hoje), desde].sort()[1]!) as { m: number }).m
   return Math.max(0, estudado - doMentor)
+}
+
+/**
+ * 6.6: os minutos de hoje que gastam a capacidade do cronograma. No que começou hoje, só os lançados depois dele: ele
+ * nasceu com o dia inteiro, e o estudo da manhã era do cronograma anterior.
+ */
+function minutosDoCronograma(b: Banco, hoje: string, metaId: string | undefined): number {
+  const novo = metaId ? (b.raw.prepare('select gerada_em as desde from weekly_metas where id = ? and week_start = ?').get(metaId, hoje) as { desde: string | null } | undefined) : undefined
+  return minutosDoLimite(b, hoje, novo?.desde ?? '')
 }
 
 /** 6.6: o Modo Atraso olha de hoje até sábado, ou até o fim do cronograma se ele acaba antes. */
@@ -600,7 +609,7 @@ export async function lerSemana(b: Banco, agora: string): Promise<Semana> {
       concluido: doDia.filter((x) => x.status === 'concluido').reduce((a, x) => a + (x.concluidoMin ?? x.duracaoMin), 0)
     }
   })
-  const minutosHoje = minutosDoLimite(b, hoje)
+  const minutosHoje = minutosDoCronograma(b, hoje, meta?.id)
   const ate = limiteDoAtraso(hoje, fim)
   const pendenteMin = agendados.filter((x) => x.status === 'pendente' && !x.extra && x.data! <= ate).reduce((a, x) => a + x.duracaoMin - (x.concluidoMin ?? 0), 0)
   const capacidadeMin = capacidadeRestante(disponibilidadeDasDatas(disp, datasEntre(hoje, ate)), minutosHoje, p)
@@ -865,7 +874,7 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
   const prereqs = b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]
   const topicosPendentes = new Set(itens.map((i) => i.t).filter(Boolean))
   const ehPrereq = (t: string | null) => !!t && prereqs.some((x) => x.r === t && topicosPendentes.has(x.t))
-  const capacidade = capacidadeRestante(disponibilidadeDasDatas(await lerDisponibilidade(b), datasEntre(hoje, ate)), minutosDoLimite(b, hoje), p)
+  const capacidade = capacidadeRestante(disponibilidadeDasDatas(await lerDisponibilidade(b), datasEntre(hoje, ate)), minutosDoCronograma(b, hoje, meta.id), p)
   const classificar = (semExtra: boolean) => classificarAtraso(
     itens.map((i) => ({
       extra: !semExtra && !!i.extra,
@@ -890,6 +899,8 @@ export async function avaliarModoAtraso(b: Banco, agora: string): Promise<{ ativ
     if (r.ativo) b.raw.prepare("update meta_items set extra = 0 where meta_id = ? and status = 'pendente' and (scheduled_date is null or scheduled_date <= ?)").run(meta.id, ate)
     await b.orm.update(metaItems).set({ priorityDelay: null }).where(eq(metaItems.metaId, meta.id))
     for (const [id, prio] of Object.entries(r.prioridade)) await b.orm.update(metaItems).set({ priorityDelay: prio }).where(eq(metaItems.id, id))
+    // o aviso guarda os números da hora em que foi criado: sai quando o modo desliga e quando outro cronograma começa
+    if (!r.ativo || !meta.modoAtraso) await b.orm.update(alerts).set({ ackAt: agora }).where(and(eq(alerts.tipo, 'modo_atraso'), isNull(alerts.ackAt)))
     if (r.ativo !== meta.modoAtraso) {
       await b.orm.update(weeklyMetas).set({ modoAtraso: r.ativo }).where(eq(weeklyMetas.id, meta.id))
       if (r.ativo) await criarAlerta(b, 'modo_atraso', meta.id, `Modo Atraso ligado: faltam ${horasTexto(r.pendente)} desta semana e você tem ${horasTexto(r.capacidade)} até sábado.`, agora)
