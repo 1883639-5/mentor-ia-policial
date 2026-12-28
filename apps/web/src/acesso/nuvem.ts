@@ -43,11 +43,11 @@ export type Nuvem = {
    */
   chaveDaAgenda(teste?: PessoaDeTeste): Promise<string>
   /**
-   * Num lote só: grava a marca, apaga o registro principal, a ficha de Colegas e, com 'sai', o cadastro.
+   * Num lote só: grava a marca, apaga o registro principal, o índice dos baralhos, a ficha de Colegas e, com 'sai', o cadastro.
    * `aoAssentar`: o pedido terminou, bem ou mal. Depois do prazo ele ainda pode chegar ao servidor, e só isto diz que não chega mais.
    */
   marcar(uid: string, login: Marca['login'], aoAssentar?: () => void): Promise<void>
-  /** Só depois de `marcar`. O que não existe não atrapalha, e repetir não faz mal. */
+  /** As partes dos registros e as vagas dos baralhos. Só depois de `marcar`. O que não existe não atrapalha, e repetir não faz mal. */
   limparPartes(uid: string, concursos: string[]): Promise<void>
   /**
    * Login que o servidor diz que já não existe conta como apagado. Rejeita com ErroDeLogin: login antigo é `auth/requires-recent-login`;

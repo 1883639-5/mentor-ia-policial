@@ -4,6 +4,8 @@ import { esperarNoMaximo } from '../acesso/dossie'
 import type { NuvemDaPagina, Ponte } from '../ponte'
 import type { AcoesDaNuvem, TelaDaNuvem } from '../telas/Nuvem'
 import { nomeDoConcurso } from '../telas/textos-da-nuvem'
+import type { BaralhoLocal } from '../worker/baralho-local'
+import type { EnvioDoBaralho } from './envio-do-baralho'
 import type { Abertura, OpcoesDoSincronizador, Sincronizador } from './sincronizador'
 
 export type TelaDoApp =
@@ -37,6 +39,8 @@ export type OpcoesDoAppAberto = {
   comServidor: boolean
   criarPonte(nuvem: NuvemDaPagina): Ponte
   criarSincronizador(o: Pick<OpcoesDoSincronizador, 'worker' | 'aoMudar' | 'aoPerderAVez' | 'aoReabrir'>): Sincronizador
+  /** Dos baralhos do Anki (SPEC 6.36). */
+  criarEnvio(local: BaralhoLocal): EnvioDoBaralho
   sincronizarDossie(ponte: Ponte): Promise<void>
   /** Grava o que está escrito na tela; devolve os textos que não deu para gravar. */
   gravarPendencias(): Promise<string[]>
@@ -75,6 +79,7 @@ export function criarAppAberto({
   comServidor,
   criarPonte,
   criarSincronizador,
+  criarEnvio,
   sincronizarDossie,
   gravarPendencias,
   memoria,
@@ -109,6 +114,7 @@ export function criarAppAberto({
   /** Nada do que estava a caminho vale mais, e o sincronizador para. */
   function interromper(): number {
     void sincronizador.parar({ liberar: false })
+    envio.parar()
     return ++passagem
   }
 
@@ -177,8 +183,21 @@ export function criarAppAberto({
       if (sincronizador.estado().fase === 'offline' || sincronizador.estado().fase === 'recusado') return false
       return (await enviarNoPrazo()) && tudoNaNuvem()
     },
-    reabrirCom
+    reabrirCom,
+    envio: () => envio,
+    async avisoDaSaida() {
+      const falta = await envio.porEnviar()
+      if (!falta) return null
+      const n = falta.semEspaco ?? 0
+      return [
+        falta.total ? `O baralho ainda está indo para a sua conta: ${falta.feitas} de ${falta.total} partes.` : '',
+        n === 1 ? 'Um baralho não coube na sua conta e só existe neste aparelho.' : n ? `${n} baralhos não couberam na sua conta e só existem neste aparelho.` : ''
+      ]
+        .filter(Boolean)
+        .join(' ')
+    }
   })
+  const envio = criarEnvio(ponte.baralhoLocal)
   const sincronizador = criarSincronizador({
     worker: ponte,
     aoMudar(e) {
@@ -195,9 +214,10 @@ export function criarAppAberto({
           (locais) => Object.values(locais).some((e) => e.sujo),
           () => falta
         )
+        const baralhoPorEnviar = !(await baralhosNaConta())
         if (!vez) await conferir()
         if (!vale(n)) return
-        pagina({ tela: 'passou', vez, faltaEnviar, salvoEm })
+        pagina({ tela: 'passou', vez, faltaEnviar, salvoEm, ...(baralhoPorEnviar && { baralhoPorEnviar }) })
         // o outro aparelho pode ter apagado os dados antes de tomar a vez
         if (vez) void conferir()
       })(),
@@ -224,6 +244,11 @@ export function criarAppAberto({
     return enviou
   }
   const tudoNaNuvem = (): Promise<boolean> => sincronizador.tudoNaNuvem().catch(() => false)
+  const baralhosNaConta = (): Promise<boolean> => envio.porEnviar().then((falta) => !falta, () => false)
+  async function enviarBaralhosNoPrazo(): Promise<boolean> {
+    if (!(await baralhosNaConta())) await esperarNoMaximo(envio.acertar(), ESPERA_DO_ENVIO_MS)
+    return baralhosNaConta()
+  }
 
   // ---------- telas ----------
 
@@ -249,7 +274,8 @@ export function criarAppAberto({
           }
           if (vale(n)) await entrar({ tomar: false, servidor: true })
         },
-        sair: async () => void (await sair(!(await tudoNaNuvem())))
+        // com algo por enviar, sai sem apagar o que está neste aparelho
+        sair: async () => void (await sair(!((await tudoNaNuvem()) && (await baralhosNaConta()))))
       }
     })
   }
@@ -323,6 +349,7 @@ export function criarAppAberto({
       naoSalvos = []
       naTela = true
       mostrar(aviso ? { tela: 'app', aviso } : { tela: 'app' })
+      void envio.acertar()
     } catch (e) {
       if (vale(n)) mostrar({ tela: 'erro', mensagem: (e as Error).message })
     } finally {
@@ -420,13 +447,15 @@ export function criarAppAberto({
       if (!naTela) return
       // antes do motor: ele grava no banco, que pode estar para ser trocado pelo da nuvem
       if ((await sincronizador.conferir()) === 'reabrir') return reabrir()
-      if (naTela && viva) await ponte.acordar()
+      if (!naTela || !viva) return
+      void envio.acertar()
+      await ponte.acordar()
     },
 
     async prepararSaida() {
-      if (!naTela) return tudoNaNuvem()
+      if (!naTela) return (await tudoNaNuvem()) && baralhosNaConta()
       if ((await gravarPendencias()).length) return false
-      return enviarNoPrazo()
+      return (await enviarNoPrazo()) && enviarBaralhosNoPrazo()
     },
 
     async fechar({ sair: apagar } = { sair: false }) {
@@ -435,7 +464,7 @@ export function criarAppAberto({
       // sem o app na tela (aviso de aba, página da nuvem, Worker que nem carregou) não há o que gravar
       await gravarEFechar()
       // conferido de novo com o banco já fechado: algo pode ter mudado depois do envio
-      if (apagar && comAba && (await tudoNaNuvem())) {
+      if (apagar && comAba && (await tudoNaNuvem()) && (await baralhosNaConta())) {
         try {
           await ponte.esquecer()
           limparMemoria()

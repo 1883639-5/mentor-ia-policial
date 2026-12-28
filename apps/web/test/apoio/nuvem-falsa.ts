@@ -2,8 +2,10 @@
 import type { ConcursoNaNuvem, EstadoLocal, RegistroNaNuvem } from '@pf/core-engine'
 import type { SoDeUmLado } from '@pf/database/web'
 import { ErroDaNuvem } from '../../src/acesso/nuvem'
+import type { Baralhos } from '../../src/nuvem/baralhos'
 import { PerdeuAVez, type Parte, type Registros } from '../../src/nuvem/registros'
 import type { DoWorker } from '../../src/nuvem/sincronizador'
+import type { ItemDoBaralho } from '../../src/worker/baralho-local'
 
 export const AGORA = '2026-12-22T17:30:00.000Z'
 export const MIGRACAO = '0015_x'
@@ -205,5 +207,58 @@ export function workerFalso(agora: () => string, migracao = MIGRACAO) {
       b.estado = { ...b.estado, sujo: true, alteradoEm: agora(), mudancas: b.estado.mudancas + 1 }
     },
     aoExportar: (fn: () => void) => void (aoExportar = fn)
+  }
+}
+
+/** Os baralhos na conta (SPEC 6.36), vistos por todos os aparelhos do teste. */
+export function baralhosFalsos() {
+  let itens: ItemDoBaralho[] = []
+  const vagas = new Map<number, Uint8Array>()
+  /** o que mudou a conta, na ordem */
+  const passos: string[] = []
+  /** chamado antes de cada operação: pode lançar, esperar, ou mexer no que está em volta */
+  let antes: (op: keyof Baralhos, vaga?: number) => void | Promise<void> = () => undefined
+  const baralhos: Baralhos = {
+    async ler() {
+      await antes('ler')
+      return structuredClone(itens)
+    },
+    async trocar(_uid, _depois, mudar) {
+      await antes('trocar')
+      const novos = mudar(structuredClone(itens))
+      if (novos) {
+        itens = structuredClone(novos)
+        passos.push(`índice ${itens.map((i) => (i.pronto ? 'pronto' : 'a caminho')).join(', ') || 'vazio'}`)
+      }
+      return structuredClone(itens)
+    },
+    async gravarVaga(_uid, vaga, dados, { id, em }) {
+      await antes('gravarVaga', vaga)
+      const espera = itens.some((i) => i.id === id && i.em === em && !i.pronto && i.partes.some((p) => p.vaga === vaga))
+      if (!espera) return false
+      vagas.set(vaga, dados.slice())
+      passos.push(`vaga ${vaga}`)
+      return true
+    },
+    async lerVaga(_uid, vaga) {
+      await antes('lerVaga', vaga)
+      const dados = vagas.get(vaga)
+      if (!dados) throw new ErroDaNuvem('recusado', 'not-found')
+      return dados.slice()
+    },
+    async apagarVagas(_uid, quais) {
+      await antes('apagarVagas')
+      const emUso = itens.flatMap((i) => i.partes.map((p) => p.vaga))
+      for (const v of quais) if (!emUso.includes(v)) vagas.delete(v)
+    }
+  }
+  return {
+    baralhos,
+    passos,
+    vagas,
+    itens: () => itens,
+    por: (i: ItemDoBaralho[]) => void (itens = structuredClone(i)),
+    antes: (fn: typeof antes) => void (antes = fn),
+    normal: () => void (antes = () => undefined)
   }
 }

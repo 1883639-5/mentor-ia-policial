@@ -14,7 +14,7 @@ export type TelaDaNuvem =
   | { tela: 'sem-registros' }
   | { tela: 'app-antigo' }
   | { tela: 'outro-computador'; nome: string; salvoEm: string | null }
-  | { tela: 'passou'; vez: Vez | null; faltaEnviar: boolean; salvoEm: string | null }
+  | { tela: 'passou'; vez: Vez | null; faltaEnviar: boolean; salvoEm: string | null; baralhoPorEnviar?: boolean }
   | { tela: 'escolher'; concurso: string; aqui: Lado; nuvem: Lado }
 
 export type AcoesDaNuvem = {
@@ -138,7 +138,7 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
       case 'passou':
         return (
           <>
-            {!t.faltaEnviar && texto('Tudo o que você fez aqui já está na nuvem.')}
+            {!t.faltaEnviar && texto(t.baralhoPorEnviar ? 'Os seus registros já estão na nuvem. Um baralho ainda não subiu inteiro e está guardado neste aparelho.' : 'Tudo o que você fez aqui já está na nuvem.')}
             {t.vez && <Ficha nome={t.vez.nome} detalhe={`Em uso desde ${quandoFoi(t.vez.desde, agora)}`} />}
             {t.faltaEnviar && alerta(`O que você fez aqui${depoisDe(t.salvoEm, agora)} não chegou à nuvem. Está guardado neste aparelho.`)}
             {t.faltaEnviar && texto('Quando você voltar a usar o app aqui, se os dois lados tiverem mudado, você escolhe qual vale.')}

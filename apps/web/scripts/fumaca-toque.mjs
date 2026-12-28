@@ -12,6 +12,7 @@ import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, ret
 import { medirToque } from './medir-toque.mjs'
 import { semear, semearColega } from './semear.mjs'
 import { definirPartes, parte } from './apoio-fumaca.mjs'
+import { assuntoDoEdital, cardAtual, imagemDoCard, importarBaralho, modoDaArena, responderOsTres, tirarDaFila } from './baralho-da-fumaca.mjs'
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'toque')
 mkdirSync(capturas, { recursive: true })
@@ -40,6 +41,7 @@ definirPartes(
     backup: ['comeco'],
     colegas: ['comeco'],
     bizu: ['comeco'],
+    baralho: ['comeco'],
     horarios: ['comeco'],
     agenda: ['horarios'],
     edital: ['comeco'],
@@ -750,7 +752,7 @@ try {
       await novo.getByRole('button', { name: 'Salvar card' }).tap()
       await page.locator('main').getByText(`Pergunta do ${nome}`).first().waitFor({ timeout: 10_000 })
 
-      await modo.getByRole('button', { name: 'Revisar' }).tap()
+      await modo.getByRole('button', { name: 'Revisão do dia' }).tap()
       const card = page.getByRole('region', { name: 'Card atual' })
       const frente = card.locator('p').first()
       await frente.waitFor({ timeout: 10_000 })
@@ -827,6 +829,37 @@ try {
         if (tela === 'Bizus') await page.locator('main').getByText('Para editar, prefira o computador.').waitFor({ timeout: 5_000 })
       }
       afirmar(ruins.length === 0, ruins.join(' | '))
+    })
+  }
+
+  // ---------- o baralho do Anki (6.36): as telas dele no toque ----------
+  parte('baralho')
+  for (const { nome, formato: f, page } of paginas) {
+    await parada(`${nome}: o baralho se importa, se revisa com imagem e sai da fila; as telas cabem`, async () => {
+      const assunto = await assuntoDoEdital(page)
+      // as partes de antes deixam cards próprios na fila, que viriam na frente dos do baralho
+      for (const c of await pf(page, 'cardsListar', {})) await pf(page, 'cardExcluir', c.id)
+      const inteira = async (janela, qual) => (f === 'celular' ? telaCheia(page, janela, `${qual} ${nome}`) : foto(page, `${qual} ${nome}`))
+      await irPara(page, f === 'celular' ? 'Arena de flashcards' : 'Cards')
+      await titulo(page, 'Revisão do dia')
+      await importarBaralho(page, assunto, {
+        aoConferir: (j) => inteira(j, 'baralho conferencia'),
+        aoLigar: (j) => inteira(j, 'baralho assuntos')
+      })
+      await page.getByRole('region', { name: 'Baralhos do Anki' }).or(page.getByLabel('Baralhos do Anki')).first().waitFor()
+      await medir(page, `baralho na lista ${nome}`)
+      await pf(page, 'bateriaRegistrar', { disciplinaId: assunto.materia.id, topicoId: assunto.topico.id, certas: 8, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 20 * 60_000).toISOString() })
+      await modoDaArena(page, 'Revisão do dia')
+      await responderOsTres(page, {
+        certoOuErrado: () => medir(page, `baralho imagem ${nome}`),
+        multiplaEscolha: () => medir(page, `baralho multipla escolha ${nome}`)
+      })
+      await tirarDaFila(page, 'Afirmativa inventada quatro.', (j) => inteira(j, 'baralho tirar'))
+      await cardAtual(page).getByText('Afirmativa inventada cinco.').waitFor()
+      await imagemDoCard(page)
+      await modoDaArena(page, 'Estatística')
+      await page.locator('main').getByRole('heading', { name: 'Acerto nos cards' }).waitFor()
+      await medir(page, `baralho estatistica ${nome}`)
     })
   }
 

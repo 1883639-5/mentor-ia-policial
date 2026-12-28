@@ -141,6 +141,13 @@
       "when": 1798402869208,
       "tag": "0019_sweet_jocasta",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1798468803393,
+      "tag": "0020_white_rictor",
+      "breakpoints": true
     }
   ]
 }

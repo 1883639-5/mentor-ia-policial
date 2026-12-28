@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoDaAgendaAoApagar, confirma, diaDe, oQueSome, sobreAAgenda, sobreOEdital } from '../src/telas/textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, diaDe, oQueSome, sobreAAgenda, sobreOBaralho, sobreOEdital } from '../src/telas/textos-da-privacidade'
 
 describe('apagar meus dados (SPEC 6.29)', () => {
   it('só APAGAR acende o botão', () => {
@@ -42,6 +42,12 @@ describe('apagar meus dados (SPEC 6.29)', () => {
     expect(sobreOEdital).toContain('vai para o Gemini, do Google')
     expect(sobreOEdital).toContain('melhorar os produtos dele e mostrá-lo a revisores')
     expect(sobreOEdital).toContain('Envie só o edital')
+  })
+
+  it('o baralho do Anki sai junto, e só quem importou o lê no app (SPEC 6.36)', () => {
+    for (const quem of ['comum', 'bloqueada', 'admin'] as const) expect(oQueSome[quem].some.join()).toContain('os baralhos que você importou')
+    expect(sobreOBaralho).toContain('Ninguém mais os lê dentro do app')
+    expect(sobreOBaralho).toContain('Nada dele vai para IA')
   })
 
   it('o dia é o de São Paulo', () => {

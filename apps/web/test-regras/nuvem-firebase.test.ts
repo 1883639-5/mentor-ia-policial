@@ -214,8 +214,8 @@ describe('toda operação tem prazo', () => {
     return () => parado.cair()
   })
 
-  it('8 segundos para ler e pedir, 30 para o que o administrador grava', () => {
-    expect(PRAZOS).toEqual({ leitura: 8_000, escrita: 30_000 })
+  it('8 segundos para ler e pedir, 30 para o que o administrador grava, 3 minutos para a parte de um baralho', () => {
+    expect(PRAZOS).toEqual({ leitura: 8_000, escrita: 30_000, vaga: 180_000 })
   })
 
   it.each(operacoes)('%s: servidor que não responde é prazo-esgotado', async (_nome, tipo, fazer) => {

@@ -429,6 +429,130 @@ describe('apagar os próprios dados', () => {
   })
 })
 
+// SPEC 6.36: o baralho do Anki. O índice diz o que há em cada vaga; as vagas são da conta, e não de um concurso.
+describe('baralhos', () => {
+  const indice = (itens: unknown = {}) => ({ itens })
+  const vaga = (bytes = 10) => ({ dados: Bytes.fromUint8Array(new Uint8Array(bytes).fill(7)) })
+  const itens = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`b${i}`, { nome: 'Meu' }]))
+
+  describe.each(['lia', 'ana'])('de %s', (uid) => {
+    const outra = uid === 'lia' ? 'ana' : 'lia'
+    const meu = `baralhos/${uid}`
+    const dela = `baralhos/${outra}`
+    const banco = () => como(uid)
+
+    it('pode ler, criar e trocar o próprio índice, com até 20 baralhos', async () => {
+      expect((await assertSucceeds(ler(banco(), meu))).exists()).toBe(false)
+      await assertSucceeds(gravar(banco(), meu, indice()))
+      await assertSucceeds(gravar(banco(), meu, indice(itens(20))))
+      await assertFails(gravar(banco(), meu, indice(itens(21))))
+    })
+    it.each<[string, object]>([
+      ['com campo a mais', { itens: {}, nota: 'x' }],
+      ['sem os itens', {}],
+      ['com os itens em lista', { itens: [] }],
+      ['com `depois` sem haver marca', { itens: {}, depois: Timestamp.now() }]
+    ])('não grava índice %s', (_caso, dados) => assertFails(gravar(banco(), meu, dados)))
+
+    it.each(['0', '9', '10', '69'])('pode gravar, ler, reescrever e apagar a vaga %s, do tamanho do limite', async (n) => {
+      await semRegras(meu, indice())
+      await assertSucceeds(gravar(banco(), `${meu}/vagas/${n}`, vaga(LIMITE)))
+      await assertSucceeds(ler(banco(), `${meu}/vagas/${n}`))
+      await assertSucceeds(gravar(banco(), `${meu}/vagas/${n}`, vaga()))
+      await assertSucceeds(apagar(banco(), `${meu}/vagas/${n}`))
+    })
+    it.each(['70', '-1', '01', 'x', '100'])('não grava a vaga %s', async (n) => {
+      await semRegras(meu, indice())
+      await assertFails(gravar(banco(), `${meu}/vagas/${n}`, vaga()))
+    })
+    it.each<[string, object]>([
+      ['com um byte acima do limite', vaga(LIMITE + 1)],
+      ['com os dados em texto', { dados: 'texto' }],
+      ['com campo a mais', { ...vaga(), nota: 'x' }],
+      ['sem os dados', {}]
+    ])('não grava vaga %s', async (_caso, dados) => {
+      await semRegras(meu, indice())
+      await assertFails(gravar(banco(), `${meu}/vagas/0`, dados))
+    })
+    it('sem o índice, não grava vaga', () => assertFails(gravar(banco(), `${meu}/vagas/0`, vaga())))
+    it('não apaga o índice sem a marca, nem lista', async () => {
+      await semRegras(meu, indice())
+      await assertFails(apagar(banco(), meu))
+      await assertFails(listar(banco(), 'baralhos'))
+      await assertFails(listar(banco(), `${meu}/vagas`))
+    })
+
+    it('EX-238', async () => {
+      await assertFails(gravar(banco(), dela, indice()))
+      await semRegras(dela, indice(itens(1)))
+      await semRegras(`${dela}/vagas/0`, vaga())
+      await assertFails(ler(banco(), dela))
+      await assertFails(gravar(banco(), dela, indice()))
+      await assertFails(ler(banco(), `${dela}/vagas/0`))
+      await assertFails(gravar(banco(), `${dela}/vagas/0`, vaga()))
+      await assertFails(apagar(banco(), `${dela}/vagas/0`))
+    })
+  })
+
+  it.each<[string, string, () => Firestore]>([
+    ['sem login', 'lia', semLogin],
+    ['nina', 'nina', () => como('nina')],
+    ['pia', 'pia', () => como('pia')],
+    ['beto', 'beto', () => como('beto')],
+    ['lia com e-mail não verificado', 'lia', () => como('lia', { verificado: false })],
+    ['lia com provedor password', 'lia', () => como('lia', { provedor: 'password' })]
+  ])('%s não lê, não grava e não apaga', async (_quem, uid, banco) => {
+    await assertFails(gravar(banco(), `baralhos/${uid}`, indice()))
+    await semRegras(`baralhos/${uid}`, indice())
+    await semRegras(`baralhos/${uid}/vagas/0`, vaga())
+    await assertFails(ler(banco(), `baralhos/${uid}`))
+    await assertFails(ler(banco(), `baralhos/${uid}/vagas/0`))
+    await assertFails(gravar(banco(), `baralhos/${uid}/vagas/0`, vaga()))
+    await assertFails(apagar(banco(), `baralhos/${uid}/vagas/0`))
+  })
+
+  /** O lote de Apagar meus dados. */
+  const apagarDados = (uid: string, login: 'sai' | 'fica', comMarca = true) => {
+    const banco = como(uid)
+    const l = writeBatch(banco)
+    if (comMarca) l.set(doc(banco, `apagados/${uid}`), { em: serverTimestamp(), login })
+    l.delete(doc(banco, `registros/${uid}`))
+    l.delete(doc(banco, `baralhos/${uid}`))
+    if (login === 'sai') l.delete(doc(banco, `pessoas/${uid}`))
+    return l.commit()
+  }
+  const apagarVagas = (uid: string) => {
+    const banco = como(uid)
+    const l = writeBatch(banco)
+    for (let n = 0; n < 70; n++) l.delete(doc(banco, `baralhos/${uid}/vagas/${n}`))
+    return l.commit()
+  }
+  // lia sai e perde a liberação; beto está bloqueado: os dados são deles mesmo assim
+  it.each<[string, 'sai' | 'fica']>([['lia', 'sai'], ['beto', 'fica'], ['ana', 'fica']])('%s apaga o índice junto com a marca e, depois, as 70 vagas num lote só', async (uid, login) => {
+    await semRegras(`baralhos/${uid}`, indice(itens(1)))
+    await semRegras(`baralhos/${uid}/vagas/3`, vaga())
+    await assertFails(apagarDados(uid, 'fica', false))
+    if (uid === 'beto') await assertFails(apagarVagas(uid)) // sem marca
+    await assertSucceeds(apagarDados(uid, login))
+    await assertSucceeds(apagarVagas(uid))
+    await ambiente.withSecurityRulesDisabled(async (livre) => {
+      const banco = livre.firestore() as unknown as Firestore
+      expect((await ler(banco, `baralhos/${uid}`)).exists()).toBe(false)
+      expect((await ler(banco, `baralhos/${uid}/vagas/3`)).exists()).toBe(false)
+    })
+  })
+  it('depois da marca, só cria o índice quem conhece a data dela, e envio a caminho não grava vaga', async () => {
+    await semRegras('baralhos/ana', indice())
+    await assertSucceeds(apagarDados('ana', 'fica'))
+    await assertFails(gravar(como('ana'), 'baralhos/ana/vagas/0', vaga()))
+    await assertFails(gravar(como('ana'), 'baralhos/ana', indice()))
+    await assertFails(gravar(como('ana'), 'baralhos/ana', { ...indice(), depois: Timestamp.fromMillis(0) }))
+    const depois = (await ler(semLogin(), 'apagados/ana')).data()!.em as Timestamp
+    await assertSucceeds(gravar(como('ana'), 'baralhos/ana', { ...indice(), depois }))
+    await assertSucceeds(gravar(como('ana'), 'baralhos/ana/vagas/0', vaga()))
+  })
+})
+
 describe('fora das coleções do app', () => {
   it.each<[string, () => Firestore]>([
     ['sem login', semLogin],

@@ -43,6 +43,7 @@ import type { Publicado } from '../acesso/nuvem'
 import { carregarParte } from '../carregar'
 import type { Armazem } from './armazem'
 import { criarBackupLocal, type BackupLocal } from './backup-local'
+import { criarBaralhoLocal, type BaralhoLocal } from './baralho-local'
 import { gravar } from './estado'
 import { criarNuvemLocal, type NuvemLocal } from './nuvem-local'
 import { abrirGerenciadorWeb, ConcursoEstragado, escolherConcurso, nomeGuardado, recomecarConcurso, type GerenciadorWeb } from './perfis-web'
@@ -52,7 +53,7 @@ import { ehVaga, VAGAS } from './vagas'
 export type EstadoInicial = { fase: 'pronto' } | { fase: 'estragado'; perfil: string; nome?: string }
 
 /** O que é da nuvem vale com o banco aberto ou fechado, salvo quando NuvemLocal diz o contrário. */
-export type Sessao = NuvemLocal & BackupLocal & {
+export type Sessao = NuvemLocal & BackupLocal & BaralhoLocal & {
   /** Abre o último concurso usado. Rejeita com a mensagem para a pessoa se não der (sem espaço, por exemplo); dá para tentar de novo. */
   iniciar(): Promise<EstadoInicial>
   chamar(canal: string, args: unknown[]): Promise<Resposta<unknown>>
@@ -83,6 +84,7 @@ const AUTOMATICOS: ReadonlySet<string> = new Set([CANAIS.desafiosLer, CANAIS.con
 
 type Internos = Record<string, (...args: unknown[]) => unknown>
 
+const FORA_DESTA_ABA = 'O DelogoCon não está aberto nesta aba. Recarregue a página.'
 const NAO_E_DA_PESSOA = 'Este concurso não veio de um edital seu.'
 const AVISO_SEM_MATERIA = 'Escolha a matéria dos arquivos CSV e importe de novo.'
 
@@ -172,7 +174,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       agora,
       cicloInicial
     })
-    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital, sigla: perfil.sigla }, exigePastaDeBackup: false, agora }), ...doApp(g, perfil, edital) }, internos: { ...internosDoApp(banco, motor, perfil, edital, agora), ...daPessoa(g) } }
+    aberto = { g, motor, tratadores: { ...criarTratadores({ b: banco, motor, medidas: g.medidas, concurso: { id, edital, sigla: perfil.sigla }, exigePastaDeBackup: false, pacotes: () => pacotes(id), agora }), ...doApp(g, perfil, edital) }, internos: { ...internosDoApp(banco, motor, perfil, edital, agora), ...daPessoa(g) } }
   }
 
   async function fechar(): Promise<void> {
@@ -191,6 +193,25 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
       if (!perdida) await aberto?.g.salvar(false)
     },
     fecharAberto: fechar
+  })
+
+  const { pacotes, ...baralho } = criarBaralhoLocal({
+    conta,
+    armazem,
+    motor: sqlite,
+    agora,
+    emFila: (fn) =>
+      emFila(() => {
+        if (perdida) throw new Error(FORA_DESTA_ABA)
+        return fn()
+      }),
+    aberto() {
+      if (!aberto || perdida) return null
+      const { g, motor } = aberto
+      const { id, banco } = g.ativo()
+      return { id, banco, mudou: () => motor.mudou(), salvar: async (junto) => void (await g.salvar(true, ...junto)) }
+    },
+    avisarMudanca: () => avisar('mudou')
   })
 
   const chaveDoRascunho = `${conta}/rascunho-edital`
@@ -273,6 +294,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
   return {
     ...nuvem,
     ...backup,
+    ...baralho,
 
     iniciar: () =>
       emFila(async (): Promise<EstadoInicial> => {
@@ -294,7 +316,7 @@ export function criarSessao({ conta, armazem, motor: sqlite, avisar, agora = () 
 
     chamar: (canal, args) =>
       emFila(async () => {
-        if (!aberto || perdida) return { ok: false, erro: 'O DelogoCon não está aberto nesta aba. Recarregue a página.' }
+        if (!aberto || perdida) return { ok: false, erro: FORA_DESTA_ABA }
         const { g, tratadores, internos } = aberto
         const r = await responder(() => tratar(tratadores, internos, canal, args))
         try {

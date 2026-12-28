@@ -33,5 +33,5 @@ export async function gravar(armazem: Armazem, chave: string, dados: Uint8Array,
 }
 
 /** Banco e estado na mesma transação: um nunca fica guardado sem o outro. */
-export const gravarBanco = (armazem: Armazem, conta: string, concurso: string, banco: Uint8Array, estado: EstadoLocal): Promise<void> =>
-  gravar(armazem, chaveDoBanco(conta, concurso), banco, { chave: chaveDoEstado(conta, concurso), dados: estadoEmBytes(estado) })
+export const gravarBanco = (armazem: Armazem, conta: string, concurso: string, banco: Uint8Array, estado: EstadoLocal, ...junto: Gravacao[]): Promise<void> =>
+  gravar(armazem, chaveDoBanco(conta, concurso), banco, { chave: chaveDoEstado(conta, concurso), dados: estadoEmBytes(estado) }, ...junto)

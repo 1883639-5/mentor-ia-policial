@@ -11,6 +11,7 @@ import { problemasDoPacote } from './pacote.mjs'
 import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, retrato } from './edital-da-fumaca.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte, roda } from './apoio-fumaca.mjs'
+import { assuntoDoEdital, baralhoNaNuvem, cardAtual, imagemDoCard, importarBaralho, modoDaArena, responderOsTres, tirarDaFila } from './baralho-da-fumaca.mjs'
 
 // PARTES=instalar,abas roda só essas, com as de que elas dependem
 definirPartes({
@@ -34,7 +35,8 @@ definirPartes({
   nuvem: ['contas'],
   rede: ['comeco'],
   pessoas: ['nuvem'],
-  privacidade: ['contas']
+  privacidade: ['contas'],
+  baralho: ['comeco']
 })
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'web')
@@ -108,6 +110,8 @@ try {
   const entrarComo = (p, nome) => p.getByRole('button', { name: `Entrar como ${nome}` }).click({ timeout: 20_000 })
   const conferirDeNovo = (p) => p.getByRole('button', { name: 'Conferir de novo' }).click()
   const menu = (p, nome) => p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: nome, exact: true }).click()
+  // o nome acessível da Arena leva o atalho junto (Ctrl 4)
+  const abrirArena = (p) => p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Arena/ }).click()
   const sairDaConta = async (p) => {
     await menu(p, 'Configurações')
     await p.getByRole('button', { name: 'Sair', exact: true }).click()
@@ -2371,6 +2375,84 @@ try {
     await volta.goto(base)
     await abrirAqui(volta)
     afirmar((await baterias(volta)) === '17', `a cópia velha voltou: ${await baterias(volta)}`)
+    perdoar(antes, APAGADO)
+  })
+
+  // ---------- o baralho do Anki (6.36), com uma pessoa própria ----------
+  parte('baralho')
+  let davi = null
+  let assunto = null
+  await parada('baralho: Davi importa um .apkg inventado, estuda o assunto e responde os três tipos', async () => {
+    davi = (await novoNavegador()).page
+    await entrarComo(davi, 'Davi Exemplo')
+    await titulo(davi, 'Aguardando liberação')
+    await menu(ana, 'Administração')
+    await atualizarPessoas()
+    await acaoDaAna('Liberar Davi Exemplo')
+    await conferirDeNovo(davi)
+    await concluirComeco(davi)
+    assunto = await assuntoDoEdital(davi)
+    await abrirArena(davi)
+    await importarBaralho(davi, assunto, {
+      aoConferir: () => capturar(davi, '16-baralho-conferencia')
+    })
+    await davi.waitForFunction(() => window.pf.baralhoAnki.situacao().baralhos[0]?.fase === 'guardado', null, { timeout: 60_000 })
+    await salvar(davi)
+    await aba(davi, 'visible')
+    await pf(davi, 'bateriaRegistrar', { disciplinaId: assunto.materia.id, topicoId: assunto.topico.id, certas: 8, erradas: 1, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 1 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 20 * 60_000).toISOString() })
+    await modoDaArena(davi, 'Revisão do dia')
+    await responderOsTres(davi)
+    await cardAtual(davi).getByText('Afirmativa inventada quatro.').waitFor()
+    await tirarDaFila(davi, 'Afirmativa inventada quatro.')
+    await cardAtual(davi).getByText('Afirmativa inventada cinco.').waitFor()
+    await imagemDoCard(davi)
+    await capturar(davi, '16-baralho-revisao')
+  })
+
+  await parada('baralho: a estatística é só dos cards, e o card tirado aparece em Fora da fila', async () => {
+    await modoDaArena(davi, 'Estatística')
+    await davi.getByRole('heading', { name: 'Acerto nos cards' }).waitFor()
+    const e = await pf(davi, 'arenaEstatistica', 7)
+    afirmar(e.contas.respostas === 3 && e.cards.foraDaFila === 1 && e.cards.noBaralho === 5, `estatística: ${JSON.stringify([e.contas, e.cards])}`)
+    await capturar(davi, '16-baralho-estatistica')
+    await modoDaArena(davi, 'Cards')
+    await davi.getByRole('tab', { name: /^Fora da fila/ }).click()
+    await davi.getByText('Afirmativa inventada quatro.').first().waitFor()
+    await capturar(davi, '16-baralho-fora-da-fila')
+  })
+
+  await parada('baralho: recarregado sem a nuvem, a revisão e a imagem continuam', async () => {
+    const antes = consoleErros.length
+    await salvar(davi)
+    await aba(davi, 'visible')
+    await semRede(davi)
+    await davi.reload()
+    await abrirAqui(davi)
+    await abrirArena(davi)
+    await imagemDoCard(davi)
+    await comRede(davi)
+    await aba(davi, 'visible')
+    await salvar(davi)
+    perdoar(antes, SEM_REDE)
+  })
+
+  await parada('baralho: no segundo aparelho ele chega, com a imagem; Apagar meus dados limpa as vagas', async () => {
+    const antes = consoleErros.length
+    const outro = (await novoNavegador()).page
+    await entrarComo(outro, 'Davi Exemplo')
+    await abrirAqui(outro)
+    await abrirArena(outro)
+    await imagemDoCard(outro)
+    await capturar(outro, '16-baralho-outro-aparelho')
+    const uid = await uidDe(outro)
+    const tinha = await baralhoNaNuvem(uid)
+    afirmar(tinha.indice && tinha.vaga, 'o baralho deveria estar na nuvem')
+    await menu(outro, 'Configurações')
+    await (await pedirParaApagar(outro)).click()
+    await titulo(outro, 'Seus dados foram apagados')
+    const sobrou = await baralhoNaNuvem(uid)
+    afirmar(!sobrou.indice && !sobrou.vaga, `sobrou na nuvem: índice ${!!sobrou.indice}, vaga ${!!sobrou.vaga}`)
+    afirmar((await sobrasDe(outro, uid)).length === 0, 'sobrou baralho neste navegador')
     perdoar(antes, APAGADO)
   })
 

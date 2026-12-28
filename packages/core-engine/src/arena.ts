@@ -1,10 +1,12 @@
 // SPEC 6.9 — Arena de flashcards (FSRS via ts-fsrs). O "agora" sempre chega por parâmetro.
 import { DefaultScheduler, type Grade } from 'ts-fsrs'
+import type { Letra } from './baralho'
 import { diaDeEstudo, inicioDoDiaUTC, somarDias } from './tempo'
 
 export const ARENA = { retencao: 0.9, intervaloMaxDias: 180, novosPorDia: 20 } as const
 
-export type TipoCard = 'cebraspe' | 'pergunta_resposta'
+/** Múltipla escolha só vem de baralho do Anki (6.36); os cards criados aqui são dos outros dois tipos. */
+export type TipoCard = 'cebraspe' | 'multipla_escolha' | 'pergunta_resposta'
 export type Nota = 1 | 2 | 3 | 4
 export const NOMES_NOTA: Record<Nota, string> = { 1: 'Errei', 2: 'Com dúvida', 3: 'Certeza', 4: 'Fácil' }
 
@@ -37,9 +39,10 @@ export async function revisarCartao(fsrsJson: string, nota: Nota, agora: string)
 
 export type Resposta =
   | { tipo: 'cebraspe'; gabarito: 'C' | 'E'; resposta: 'C' | 'E'; confianca?: 2 | 3 | 4 }
+  | { tipo: 'multipla_escolha'; gabarito: Letra; resposta: Letra; confianca?: 2 | 3 | 4 }
   | { tipo: 'pergunta_resposta'; confianca: Nota }
 
-/** Cebraspe: errou → Again (1) automático; acertou → a confiança escolhida. */
+/** Certo ou Errado e múltipla escolha: errou → Again (1) automático; acertou → a confiança escolhida. */
 export function notaDaResposta(r: Resposta): Nota {
   if (r.tipo === 'pergunta_resposta') return r.confianca
   if (r.resposta !== r.gabarito) return 1
@@ -127,7 +130,7 @@ export function disciplinaDaPasta(pasta: string, disciplinas: { id: string; nome
 export const chaveDoCard = (frente: string) => normalizar(frente)
 
 export type NovoCard = {
-  tipo: TipoCard
+  tipo: Exclude<TipoCard, 'multipla_escolha'>
   frente: string
   verso?: string | null
   gabarito?: 'C' | 'E' | null

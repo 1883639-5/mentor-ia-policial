@@ -15,6 +15,7 @@ import { nuvemDoFirebase } from './acesso/firebase'
 import { esteAparelho } from './nuvem/aparelho'
 import { criarAppAberto, type AppAberto } from './nuvem/app-aberto'
 import { criarCopiaLocal } from './nuvem/copia-local'
+import { criarEnvioDoBaralho } from './nuvem/envio-do-baralho'
 import { criarSincronizador } from './nuvem/sincronizador'
 import { criarInstalacao } from './instalacao'
 import { criarPonte, type ContaAberta, type OpcoesDaPonte, type Ponte } from './ponte'
@@ -53,6 +54,13 @@ function temaDoSistema(): void {
   document.documentElement.dataset.tema = matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'escuro'
   delete document.documentElement.dataset.cor
 }
+
+function esperar(ms: number, fn: () => void): () => void {
+  const timer = setTimeout(fn, ms)
+  return () => clearTimeout(timer)
+}
+/** Só alguns navegadores contam; nos outros, baixa tudo. */
+const poupandoDados = (): boolean => (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true
 
 /** O app de uma conta, com Worker, ponte e sincronizador só dela. Fechar encerra o Worker, e com ele a trava de aba: nenhum Worker vê duas contas. */
 function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, comServidor: boolean, aviso?: string): AppAberto {
@@ -108,11 +116,9 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
         registros: nuvem.registros,
         migracaoDoApp: MIGRACOES.at(-1)!.nome,
         agora: () => new Date().toISOString(),
-        esperar(ms, fn) {
-          const timer = setTimeout(fn, ms)
-          return () => clearTimeout(timer)
-        }
+        esperar
       }),
+    criarEnvio: (local) => criarEnvioDoBaralho({ uid: conta.uid, depois: marca, baralhos: nuvem.baralhos, local, poupar: poupandoDados, esperar }),
     sincronizarDossie: (p) => sincronizarDossie(nuvem, p),
     gravarPendencias,
     memoria: localStorage,

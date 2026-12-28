@@ -8,7 +8,7 @@ import { comAOpcaoDoRegistro } from './extras/contas'
 
 export function FormCard({ card, onSalvo }: { card?: Card; onSalvo(): void }) {
   const { disciplinas, avisar } = useEstado()
-  const [tipo, setTipo] = useState<Card['tipo']>(card?.tipo ?? 'cebraspe')
+  const [tipo, setTipo] = useState<'cebraspe' | 'pergunta_resposta'>(card?.tipo === 'pergunta_resposta' ? 'pergunta_resposta' : 'cebraspe')
   const [disciplinaId, setDisciplinaId] = useState(card?.disciplinaId ?? disciplinas[0]?.id ?? '')
   const [frente, setFrente] = useState(card?.frente ?? '')
   const [verso, setVerso] = useState(card?.verso ?? '')

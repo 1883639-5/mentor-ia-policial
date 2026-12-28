@@ -8,7 +8,7 @@ import { CAMINHOS, DESINSTALAR, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalcula
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
 /** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' | 'extras' | 'outroConcurso' }
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' | 'extras' | 'outroConcurso' | 'baralhoAnki' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -515,7 +515,37 @@ Marque um card com a **estrela** para guardá-lo em **Painéis › Favoritas**, 
 - importação de CSV com duas colunas (pergunta e resposta);
 - um erro do Caderno de Erros vira rascunho com um clique;
 - a IA pode criar rascunhos, sempre com a fonte. Rascunhos só entram na fila depois que você os valida.`,
-    veja: ['materiais']
+    veja: ['materiais', 'baralho-anki']
+  },
+  {
+    id: 'baralho-anki',
+    requer: 'baralhoAnki',
+    grupo: 'Estudar e registrar',
+    titulo: 'Trazer o seu baralho do Anki',
+    texto: `A Arena recebe os baralhos que você já tem no Anki. Os cards ficam só na sua conta, e nada deles vai para IA.
+
+## Exportar no Anki
+No computador, abra o Anki, clique em **Arquivo** e **Exportar**, escolha **Pacote de baralho do Anki (.apkg)**, marque **Incluir mídia** e **não** marque **Oferecer suporte a versões antigas**. O progresso do Anki não vem: aqui os cards começam do zero.
+
+## Importar
+Em **Arena**, na aba **Cards**, clique em **Importar baralho**. O app mostra o que entra e o que fica de fora, e pede para conferir a que tópicos do edital cada assunto se liga. Assunto sem tópico também entra, mas só vai para a fila quando você clicar em **Liberar**. Importar o mesmo baralho de novo atualiza o texto e mantém o progresso. A conta guarda até 60 MB de baralhos.
+
+## Como os cards entram
+Quando você registra estudo num assunto, os cards dele entram na fila: até 20 novos por dia, depois das revisões vencidas. Um card só aparece na lista depois de respondido ou tirado da fila, e não se edita nem se exclui: use **Corrigir** ou **Tirar da fila**.
+
+## Tirar da fila
+- **Suspenso**: não quero ver agora. As respostas continuam na estatística, e ele volta de onde parou.
+- **Errado**: o gabarito ou a explicação está errado. As respostas saem do acerto.
+- **Desatualizado**: a lei ou o entendimento mudou. As respostas saem do acerto.
+
+**Corrigir** muda o texto e o gabarito, e a correção vale mesmo importando de novo. O card tirado como **Errado** ou **Desatualizado** só volta depois de corrigido, e volta como novo.
+
+## Estatística
+A aba **Estatística** mostra o seu acerto nos cards. Ela é separada do desempenho em questões, e uma não altera a outra. Em **Configurações**, no cartão **Arena**, você ajusta os **Cards novos por dia** e os **Minutos por dia**.
+
+## Remover
+**Remover** apaga os cards e as respostas deles, na conta e no aparelho. O tempo estudado fica.`,
+    veja: ['arena', 'conta-e-acesso']
   },
   {
     id: 'simulados',

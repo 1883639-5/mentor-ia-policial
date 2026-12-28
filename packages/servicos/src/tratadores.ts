@@ -72,6 +72,15 @@ import {
   excluirCard,
   falsoDominioDaBateria,
   filaArena,
+  tirarDaFila,
+  devolverCard,
+  corrigirCard,
+  estatisticaDaArena,
+  lerBaralhos,
+  ligarAssunto,
+  liberarAssunto,
+  MOTIVOS_DE_SAIDA,
+  type Pacotes,
   listarCards,
   listarMudancasNivel,
   mudarStatusCard,
@@ -167,7 +176,10 @@ export const esquemas = {
       pastaFlashcards: z.string(),
       pastaExportacao: z.string(),
       fimPrimeiraPassada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Data inválida.'),
-      contextoPessoal: z.string().max(1000)
+      contextoPessoal: z.string().max(1000),
+      // 6.36: zero novos por dia deixa só as revisões
+      novosPorDia: z.number().int().min(0).max(100),
+      arenaMinDia: z.number().int().min(5).max(120)
     })
     .partial()
     .strict(),
@@ -288,10 +300,15 @@ export const esquemas = {
     .strict(),
   resposta: z.object({
     cardId: z.string().min(1),
-    resposta: z.enum(['C', 'E']).optional(),
+    // Certo e Errado, ou a letra da múltipla escolha: qual vale para o card quem confere é o banco
+    resposta: z.enum(['A', 'B', 'C', 'D', 'E']).optional(),
     confianca: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).optional(),
     elapsedMs: z.number().int().min(0).max(86_400_000)
   }),
+  saida: z.object({ motivo: z.enum(MOTIVOS_DE_SAIDA), nota: z.string().max(500).optional() }).strict(),
+  correcao: z.object({ frente: z.string().max(50_000), verso: z.string().max(50_000), gabarito: z.enum(['A', 'B', 'C', 'D', 'E']).nullable() }).strict(),
+  periodoDaArena: z.literal([7, 30]).nullable(),
+  ligacao: z.object({ disciplinaId: z.string().min(1).nullable(), topicos: z.array(z.string().min(1)).max(100) }).strict(),
   filtroCards: z.object({ status: z.enum(['rascunho', 'ativo', 'suspenso', 'exportado_anki']).optional(), disciplinaId: z.string().optional(), busca: z.string().max(200).optional() }),
   bizuPagina: z.object({ titulo: z.string().max(200), conteudo: z.unknown() }).strict(),
   bizuNova: z.object({ titulo: z.string().max(200).optional() }).strict(),
@@ -353,13 +370,15 @@ export type OpcoesDosTratadores = {
   /** o concurso aberto; o dossiê importado é conferido com o edital dele (6.26) */
   concurso: { id: string; edital: Edital; sigla?: string }
   exigePastaDeBackup: boolean
+  /** 6.36: o texto dos baralhos que estão neste aparelho, do concurso aberto */
+  pacotes?(): Promise<Pacotes>
   /** roda com o começo do uso já gravado, antes do ciclo do motor (no Windows, o primeiro backup) */
   depoisDoOnboarding?(): Promise<void>
   agora?(): string
 }
 
 /** Todos os canais que funcionam igual nos dois apps, para o banco dado. */
-export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBackup, depoisDoOnboarding, agora = () => new Date().toISOString() }: OpcoesDosTratadores): Tratadores {
+export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBackup, pacotes = async () => new Map(), depoisDoOnboarding, agora = () => new Date().toISOString() }: OpcoesDosTratadores): Tratadores {
   const t: Tratadores = {}
   const lidar = (canal: Canal, fn: Tratador): void => {
     t[canal] = fn
@@ -593,9 +612,16 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   })
   // ---------- Fase 3 ----------
   lidar(CANAIS.arenaResumo, () => resumoArena(b, agora()))
-  lidar(CANAIS.arenaFila, () => filaArena(b, agora()))
-  lidar(CANAIS.arenaResponder, (p) => responderCard(b, esquemas.resposta.parse(p), agora()))
-  lidar(CANAIS.cardsListar, (f) => listarCards(b, esquemas.filtroCards.parse(f ?? {})))
+  lidar(CANAIS.arenaFila, async () => filaArena(b, agora(), await pacotes()))
+  lidar(CANAIS.arenaResponder, async (p) => responderCard(b, esquemas.resposta.parse(p), agora(), await pacotes()))
+  lidar(CANAIS.arenaTirar, async (id, s) => tirarDaFila(b, esquemas.id.parse(id), esquemas.saida.parse(s), agora(), await pacotes()))
+  lidar(CANAIS.arenaDevolver, (id) => devolverCard(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.arenaEstatistica, (periodo) => estatisticaDaArena(b, esquemas.periodoDaArena.parse(periodo), agora()))
+  lidar(CANAIS.cardCorrigir, async (id, c) => corrigirCard(b, esquemas.id.parse(id), esquemas.correcao.parse(c), agora(), await pacotes()))
+  lidar(CANAIS.baralhosLer, () => lerBaralhos(b))
+  lidar(CANAIS.baralhoLigar, (id, l) => ligarAssunto(b, esquemas.id.parse(id), esquemas.ligacao.parse(l)))
+  lidar(CANAIS.baralhoLiberar, (id) => liberarAssunto(b, esquemas.id.parse(id), agora()))
+  lidar(CANAIS.cardsListar, async (f) => listarCards(b, esquemas.filtroCards.parse(f ?? {}), await pacotes()))
   lidar(CANAIS.cardCriar, (p) => criarCard(b, { ...esquemas.card.parse(p), criadoPor: 'manual' }, agora()))
   lidar(CANAIS.cardEditar, (id, alt) => editarCard(b, esquemas.id.parse(id), esquemas.card.partial().omit({ tipo: true }).parse(alt)))
   lidar(CANAIS.cardStatus, (id, s) => mudarStatusCard(b, esquemas.id.parse(id), z.enum(['ativo', 'suspenso']).parse(s)))

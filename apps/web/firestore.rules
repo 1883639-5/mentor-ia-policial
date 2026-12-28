@@ -15,6 +15,9 @@ service cloud.firestore {
     function eu(uid) {
       return logado() && request.auth.uid == uid;
     }
+    function dona(uid) {
+      return eu(uid) && (liberada() || admin());
+    }
     function bloqueada(uid) {
       return exists(/databases/$(database)/documents/pessoas/$(uid))
         && get(/databases/$(database)/documents/pessoas/$(uid)).data.situacao == 'bloqueada';
@@ -88,11 +91,8 @@ service cloud.firestore {
     // Registros de estudo (SPEC 6.28): só da própria pessoa. Quem administra não lê os dos outros.
     // Só ela apaga, em qualquer situação, e só deixando a marca (SPEC 6.29).
     match /registros/{uid} {
-      function dona() {
-        return logado() && request.auth.uid == uid && (liberada() || admin());
-      }
-      allow get: if dona();
-      allow create, update: if dona()
+      allow get: if dona(uid);
+      allow create, update: if dona(uid)
         && request.resource.data.keys().hasOnly(['vez', 'ultimo', 'concursos'])
         && request.resource.data.keys().hasAll(['vez', 'ultimo', 'concursos'])
         // Aparelho que não sabe que os dados foram apagados não os traz de volta. A data vai na vez, que é trocada inteira:
@@ -112,14 +112,38 @@ service cloud.firestore {
               || (registro.concursos[concurso].atual.conjunto != conjunto
                 && (registro.concursos[concurso].guardada == null || registro.concursos[concurso].guardada.conjunto != conjunto)));
         }
-        allow get: if dona();
-        allow create, update: if dona()
+        allow get: if dona(uid);
+        allow create, update: if dona(uid)
           && parte.matches('^[a-z0-9-]{1,40}-[abc]-(1?[0-9])$')
           && request.resource.data.keys().hasOnly(['dados', 'aparelho'])
           && request.resource.data.dados is bytes
           && request.resource.data.dados.size() <= 921600
           && podeGravar(get(/databases/$(database)/documents/registros/$(uid)).data, parte.split('-'), request.resource.data.aparelho);
         allow delete: if eu(uid) && temMarca(uid) && !exists(/databases/$(database)/documents/registros/$(uid));
+      }
+    }
+
+    // Os baralhos do Anki (SPEC 6.36): só da própria pessoa. Quem administra não lê os dos outros.
+    // O índice diz o que há em cada vaga; são 70 por conta, somando todos os concursos.
+    match /baralhos/{uid} {
+      allow get: if dona(uid);
+      allow create, update: if dona(uid)
+        && request.resource.data.keys().hasOnly(['itens', 'depois'])
+        && request.resource.data.itens is map && request.resource.data.itens.size() <= 20
+        // como nos registros: aparelho que não sabe que os dados foram apagados não os traz de volta
+        && request.resource.data.get('depois', null) == (temMarca(uid) ? marca(uid).em : null);
+      allow delete: if eu(uid) && marcando(uid).em == request.time;
+
+      match /vagas/{n} {
+        allow get: if dona(uid);
+        allow create, update: if dona(uid)
+          && n.matches('^([0-9]|[1-6][0-9])$')
+          && request.resource.data.keys().hasOnly(['dados'])
+          && request.resource.data.dados is bytes
+          && request.resource.data.dados.size() <= 921600
+          && exists(/databases/$(database)/documents/baralhos/$(uid));
+        // quem apagou os dados pode já não estar liberada
+        allow delete: if dona(uid) || (eu(uid) && temMarca(uid) && !exists(/databases/$(database)/documents/baralhos/$(uid)));
       }
     }
 

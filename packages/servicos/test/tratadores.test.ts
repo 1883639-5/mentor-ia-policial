@@ -1,8 +1,8 @@
 // Os canais comuns ao Windows e à web (plano da versão web, tarefa 3).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { Dossie } from '@pf/core-engine'
-import { aplicarSeed, lerConfig, lerDossieGuardado, listarErros, type Banco, type Edital } from '@pf/database'
-import { CANAIS, CANAIS_DO_APP, CANAIS_DO_WINDOWS, type Onboarding } from '../src/canais'
+import type { Dossie, PacoteTexto, Rico } from '@pf/core-engine'
+import { aplicarSeed, gravarBaralho, lerConfig, lerDossieGuardado, listarErros, type Banco, type BaralhoVisao, type CardFila, type Edital } from '@pf/database'
+import { CANAIS, CANAIS_DO_APP, CANAIS_DO_WINDOWS, type Canal, type Onboarding, type Resposta } from '../src/canais'
 import { importarTextos } from '../src/flashcards'
 import { criarTratadores, responder, salvarFoto } from '../src/tratadores'
 import { bancoDeTeste, EDITAL_DE_TESTE, motorParado } from './apoio'
@@ -276,5 +276,81 @@ describe('Google Agenda (SPEC 6.32)', () => {
     ]
     for (const ruim of ruins) expect((await responder(() => t[CANAIS.agendaGravar]!(ruim))).ok).toBe(false)
     expect((await lerConfig(b)).agenda).toMatchObject({ calendario: null, opcoes: { cor: null, lembrete: 10 } })
+  })
+})
+
+describe('SPEC 6.36: baralho do Anki', () => {
+  const rico = (s: string): Rico => [{ t: 'p', x: [{ s }] }]
+  const pacote: PacoteTexto = {
+    v: 1,
+    nome: 'Inventado',
+    assuntos: [{ caminho: 'Curso > Crase', nome: 'Crase', niveis: ['Curso', 'Crase'] }],
+    midias: [],
+    cards: [
+      { codigo: 'a', assunto: 0, tipo: 'multipla_escolha', gabarito: 'B', letras: ['A', 'B', 'C'], frente: rico('A) um B) dois C) três'), verso: rico('Letra B') },
+      { codigo: 'b', assunto: 0, tipo: 'cebraspe', gabarito: 'C', letras: [], frente: rico('certo?'), verso: rico('CERTO') }
+    ]
+  }
+  const comBaralho = async () => {
+    await gravarBaralho(b, { id: 'x1', pacote, ligacoes: [{ caminho: 'Curso > Crase', disciplinaId: 'portugues', topicos: [] }] }, AGORA)
+    const t = criar({ pacotes: async () => new Map([['x1', pacote]]) })
+    const pedir = <T,>(canal: Canal, ...args: unknown[]) => responder(() => t[canal]!(...args)) as Promise<Resposta<T>>
+    const valor = async <T,>(canal: Canal, ...args: unknown[]): Promise<T> => {
+      const r = await pedir<T>(canal, ...args)
+      if (!r.ok) throw new Error(r.erro)
+      return r.valor
+    }
+    const [{ assuntos }] = (await valor<BaralhoVisao[]>(CANAIS.baralhosLer)) as [BaralhoVisao]
+    return { pedir, valor, assunto: assuntos[0]!.id }
+  }
+
+  it('liga, libera, responde pela letra, tira da fila, devolve e corrige', async () => {
+    const { valor, assunto } = await comBaralho()
+    expect(await valor(CANAIS.arenaFila)).toEqual([])
+    await valor(CANAIS.baralhoLigar, assunto, { disciplinaId: 'portugues', topicos: [] })
+    await valor(CANAIS.baralhoLiberar, assunto)
+    expect((await valor<CardFila[]>(CANAIS.arenaFila)).map((c) => c.id)).toEqual(['bk:x1:a', 'bk:x1:b'])
+    expect(await valor(CANAIS.arenaResponder, { cardId: 'bk:x1:a', resposta: 'B', confianca: 3, elapsedMs: 5000 })).toMatchObject({ acertou: true })
+    await valor(CANAIS.arenaTirar, 'bk:x1:b', { motivo: 'errado', nota: 'gabarito trocado' })
+    expect((await valor<CardFila[]>(CANAIS.arenaFila)).map((c) => c.id)).not.toContain('bk:x1:b')
+    await valor(CANAIS.cardCorrigir, 'bk:x1:b', { frente: 'errado?', verso: 'ERRADO', gabarito: 'E' })
+    await valor(CANAIS.arenaDevolver, 'bk:x1:b')
+    expect((await valor<CardFila[]>(CANAIS.arenaFila)).find((c) => c.id === 'bk:x1:b')).toMatchObject({ frente: 'errado?', gabarito: 'E' })
+    expect(await valor(CANAIS.arenaEstatistica, 7)).toMatchObject({ cards: { vistos: 1 } })
+    expect(await valor(CANAIS.arenaEstatistica, null)).toMatchObject({ cards: { vistos: 1 } })
+  })
+
+  it('entrada inválida é recusada', async () => {
+    const { pedir, assunto } = await comBaralho()
+    const ruins: [Canal, ...unknown[]][] = [
+      [CANAIS.arenaTirar, 'bk:x1:b', { motivo: 'chato' }],
+      [CANAIS.arenaTirar, 'bk:x1:b', { motivo: 'errado', nota: 'x'.repeat(501) }],
+      [CANAIS.arenaResponder, { cardId: 'bk:x1:a', resposta: 'F', confianca: 3, elapsedMs: 5 }],
+      [CANAIS.cardCorrigir, 'bk:x1:b', { frente: 'a', verso: 'b', gabarito: 'F' }],
+      [CANAIS.arenaEstatistica, 8],
+      [CANAIS.baralhoLigar, assunto, { disciplinaId: 'portugues' }],
+      [CANAIS.baralhoLiberar, '']
+    ]
+    for (const [canal, ...args] of ruins) expect(await pedir(canal, ...args), JSON.stringify([canal, args]).slice(0, 80)).toEqual({ ok: false, erro: expect.stringMatching(/inválid|esperad|até|no máximo|pequeno|grande/i) })
+  })
+})
+
+describe('SPEC 6.36: ajustes da Arena', () => {
+  const salvar = (valor: Record<string, number>) => responder(() => criar()[CANAIS.configSalvar]!(valor))
+
+  it('cards novos por dia vão de 0 (só revisões) a 100, sem fração', async () => {
+    for (const novosPorDia of [0, 100]) {
+      expect((await salvar({ novosPorDia })).ok).toBe(true)
+      expect((await lerConfig(b)).novosPorDia).toBe(novosPorDia)
+    }
+    for (const novosPorDia of [-1, 101, 1.5]) expect((await salvar({ novosPorDia })).ok).toBe(false)
+  })
+
+  it('minutos por dia da Arena vão de 5 a 120', async () => {
+    for (const arenaMinDia of [5, 120]) {
+      expect((await salvar({ arenaMinDia })).ok).toBe(true)
+      expect((await lerConfig(b)).arenaMinDia).toBe(arenaMinDia)
+    }
+    for (const arenaMinDia of [4, 121, 7.5]) expect((await salvar({ arenaMinDia })).ok).toBe(false)
   })
 })

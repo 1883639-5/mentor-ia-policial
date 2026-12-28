@@ -53,6 +53,8 @@ export const CONFIG_PADRAO = {
   nMinBateria: 10,
   nMinSimuladoDisciplina: 8,
   arenaMinDia: 15,
+  /** 6.36: cards novos por dia na Arena, somando os próprios e os do baralho */
+  novosPorDia: 20,
   pesoAlto: 0.2,
   /** SPEC 6.15: sobra mínima (min) para o registro parcial gerar um card de continuação */
   sobraMinima: 15,

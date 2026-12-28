@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { EstadoDaNuvem, Tempo } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
+import { AjustesDaArena } from '../componentes/baralho/ajustes-da-arena'
 import { ICONES_DA_NUVEM, useNuvem } from '../componentes/aviso-nuvem'
 import { CartaoBackupEmArquivo } from '../componentes/backup-em-arquivo'
 import { CartaoInstalar } from '../componentes/instalacao'
@@ -213,6 +214,8 @@ function CartaoConta({ nome, email, privacidade }: { nome: string; email: string
   const agora = new Date().toISOString()
   const [saindo, setSaindo] = useState(false)
   const [naoEnviou, setNaoEnviou] = useState(false)
+  /** o baralho que ainda não está na conta (6.36) */
+  const [aviso, setAviso] = useState<string | undefined>()
   const botaoSair = useRef<HTMLButtonElement | null>(null)
   // o botão estava desativado quando a janela abriu: ela não sabe para onde devolver o foco
   const desistir = () => {
@@ -224,9 +227,10 @@ function CartaoConta({ nome, email, privacidade }: { nome: string; email: string
     setSaindo(true)
     // dando certo, o app fecha e esta tela some
     void pf('contaSair', mesmoAssim)
-      .then(({ saiu }) => {
+      .then(({ saiu, aviso }) => {
         setSaindo(saiu)
         setNaoEnviou(!saiu)
+        setAviso(aviso)
       })
       .catch((e: unknown) => {
         avisar('erro', (e as Error).message)
@@ -260,8 +264,12 @@ function CartaoConta({ nome, email, privacidade }: { nome: string; email: string
       </span>
       {naoEnviou && (
         <Modal titulo="Ainda falta enviar" largura={560} onFechar={desistir}>
-          <p className="m-0">Não consegui enviar para a nuvem o que você fez{depoisDe(nuvem?.salvoEm ?? null, agora)}.</p>
-          <p className="m-0 text-mu">Se sair agora, os seus registros ficam neste aparelho e sobem na próxima vez que você entrar aqui com esta conta. Em aparelho emprestado, é melhor esperar a internet.</p>
+          <p className="m-0">{aviso ?? <>Não consegui enviar para a nuvem o que você fez{depoisDe(nuvem?.salvoEm ?? null, agora)}.</>}</p>
+          <p className="m-0 text-mu">
+            {aviso
+              ? 'Saindo mesmo assim, o que não subiu fica neste aparelho. Em aparelho emprestado, é melhor esperar o envio terminar.'
+              : 'Se sair agora, os seus registros ficam neste aparelho e sobem na próxima vez que você entrar aqui com esta conta. Em aparelho emprestado, é melhor esperar a internet.'}
+          </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Botao onClick={desistir}>Cancelar</Botao>
             <Botao onClick={() => sair(true)}>Sair mesmo assim</Botao>
@@ -537,6 +545,8 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
             />
           </label>
         </Cartao>
+
+        {recursos().baralhoAnki && <AjustesDaArena />}
       </div>
 
       {tempo && <TempoNaSemana tempo={tempo} onChange={setTempo} />}

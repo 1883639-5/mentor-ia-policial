@@ -15,6 +15,7 @@ import {
   excluirExtra,
   excluirItem,
   gerarMetaSemanal,
+  lerCalendario,
   lerCiclo,
   lerPlanejamento,
   lerSemanaCompleta,
@@ -751,5 +752,22 @@ describe('Matérias extras: a fatia no planejamento', () => {
     await excluirExtra(b, adm, AGORA)
     await gerarMetaSemanal(b, AGORA, true)
     expect(criados(HOJE, FIM)).toEqual(semExtra)
+  })
+})
+
+describe('SPEC 6.36: minutos da Arena trocados nas Configurações', () => {
+  it('de 15 para 30, amanhã tem 15 minutos a menos para o plano; o concluído e os blocos de hoje não mudam', async () => {
+    await cronograma()
+    const AMANHA = '2026-12-15'
+    const bloco = itens(`kind = 'activity' and status = 'pendente' and scheduled_date = '${HOJE}'`)[0]!
+    await registrarBloco(b, { itemId: bloco.id, minutos: bloco.duration_min, terminou: true }, AGORA)
+    const amanha = async () => (await lerCalendario(b, AMANHA, AMANHA, AGORA)).dias[0]!.disponivelMin
+    const deHoje = () => itens(`scheduled_date = '${HOJE}' or status = 'concluido'`)
+    const [antes, blocos] = [await amanha(), deHoje()]
+
+    await salvarConfig(b, { arenaMinDia: 30 })
+
+    expect(await amanha()).toBe(antes - 15)
+    expect(deHoje()).toEqual(blocos)
   })
 })
