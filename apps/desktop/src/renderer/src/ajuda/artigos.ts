@@ -757,7 +757,7 @@ Em **Configurações**, na parte **Backup em arquivo**, **Baixar backup** guarda
 Para abrir a página é preciso internet. Com ela já aberta, o app continua funcionando se a internet cair, e quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
 
 ## Duas contas no mesmo navegador
-Cada conta tem os próprios registros, e uma não vê os da outra dentro do app. Para trocar, saia e entre com a outra.
+Cada conta tem os próprios registros, e uma não vê os da outra dentro do app (só o cartão de **Colegas**, de quem escolhe aparecer). Para trocar, saia e entre com a outra.
 
 ## Limites
 - O app separa as contas, mas não as protege com senha própria: quem usa o mesmo perfil do navegador e entende de ferramentas técnicas consegue ler os dados de outra conta.
@@ -766,6 +766,38 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app.
 - Limpar os dados do site apaga o que ainda não tinha subido para a nuvem. O tempo correndo no cronômetro fica só no aparelho até ser registrado.
 - O arquivo de backup não tem senha: quem o abrir no DelogoCon vê os seus registros. **Apagar meus dados** não alcança os arquivos que você baixou.`,
     veja: ['celular', 'instalar', 'configuracoes']
+  },
+  {
+    id: 'colegas',
+    requer: 'conta',
+    grupo: 'Acompanhar',
+    titulo: 'Colegas e recados',
+    texto: `Em **Colegas** ficam os perfis de quem também usa o app e escolheu aparecer. Dá para visitar cada um e deixar recados.
+
+## Aparecer
+Escolha um **apelido** e, se quiser, uma frase. Antes de confirmar, você vê como os colegas vão ver você. Só quem aparece vê os outros.
+
+- **O que aparece:** apelido, frase, bicho (ou a sua foto, se você marcar), graduação, tempo estudado, questões, maior sequência, medalhas e brevês. O concurso em foco aparece se você deixar marcado.
+- **O que nunca aparece:** acertos, erros, matérias, anotações, e-mail, nome da conta e se você está com o app aberto.
+
+Em **Seu cartão** você muda tudo isso ou deixa de aparecer. **Deixar de aparecer** apaga também as suas conversas, para os dois lados.
+
+## Recados
+Cada recado tem até 300 letras, e só é lido por quem escreveu e por quem recebeu. Quem administra o app não vê os recados pelas telas, mas tem como abrir os dados no painel do Firebase.
+
+- **Apagar**, embaixo de um recado seu, tira o recado para os dois.
+- **Opções > Apagar conversa** apaga tudo, para os dois. Não dá para desfazer.
+- **Opções > Não receber de…** impede a pessoa de escrever para você. A tela diz isso a ela quando ela tentar. Dá para voltar atrás no mesmo lugar.
+
+## Aviso de recado novo
+Quando chega um recado, um aviso abre no canto de baixo, em qualquer tela, por 12 segundos. O número no menu continua até você abrir a conversa. Com o cronômetro em tela cheia, o aviso espera você sair dela. Para desligar o aviso neste aparelho, use **Seu cartão**.
+
+## Limites
+- O aviso só aparece com o app aberto. O recado pode levar até 1 minuto para chegar.
+- Quem recebeu um recado pode ter copiado ou fotografado antes de você apagar.
+- Dois colegas podem escolher o mesmo apelido.
+- Recados e cartão não vão no backup em arquivo.`,
+    veja: ['conta-e-acesso', 'configuracoes']
   },
   {
     id: 'celular',
@@ -825,7 +857,7 @@ ${DESINSTALAR} Antes, espere aparecer **Salvo** na barra do topo. Se você escol
     texto: `O menu **Administração** aparece só para quem administra. Tem duas abas.
 
 ## Pessoas
-- **Liberar** deixa a pessoa usar o app. Quem pediu acesso aparece em **Aguardando**.
+- **Liberar** deixa a pessoa usar o app. Quem pediu acesso aparece em **Aguardando**. Se a pessoa aparece em **Colegas**, o apelido dela vem embaixo do e-mail.
 - **Bloquear** impede a volta: a pessoa não usa o app e não consegue pedir de novo. Para desfazer, use **Liberar**.
 - **Remover** apaga o cadastro: a pessoa pode pedir acesso de novo.
 

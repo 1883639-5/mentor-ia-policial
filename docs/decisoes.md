@@ -723,3 +723,14 @@ Regras no SPEC 6.34; desenho em `docs/superpowers/specs/2026-12-27-subir-edital-
 - **A fumaça acha o worker dos canais pelo pacote,** e agora há dois. A busca pula o do PDF; sem isso, o relógio atrasado ia para o worker errado.
 - **Traço próprio para cada bloco no gráfico semanal, em todos os concursos.** A animação da linha escondia o tracejado, e no tema amarelo os blocos I e III ficavam iguais. A linha deixou de se desenhar aos poucos.
 - **Falta conferir no Firebase de verdade:** a leitura pelo AI Logic, o reCAPTCHA no app instalado no iPhone e o botão de abrir o PDF no celular.
+
+## Versão web: Colegas e recados (2026-12-28)
+Desenho em `docs/superpowers/specs/2026-12-28-perfis-e-recados-design.md`; plano em `docs/superpowers/plans/2026-12-28-perfis-e-recados.md`.
+
+- **Sem criptografia própria,** por escolha do usuário: seria preciso uma senha a mais, e esquecê-la perderia os recados. As telas dizem que quem administra o Firebase tem como abrir os dados.
+- **Apagar é trocar de caderno.** O servidor não apaga uma coleção de uma vez; trocar o caderno numa gravação só tira o acesso na hora, e os recados antigos são limpos depois, por qualquer um dos dois.
+- **Duas gravações ao mesmo tempo na mesma conversa** voltam como recusa, e não como conflito, porque as regras já veem o dado novo. O módulo relê a conversa e, se ela mudou, tenta de novo (até 5 vezes).
+- **A foto na ficha é uma cópia de 128 px.** A lista traz a de todos os colegas de uma vez; a original pode ter 200 KB.
+- **O nome do brevê é conferido na leitura.** Ele entra no desenho em SVG, e a ficha vem de outra pessoa.
+- **Publicar:** as regras **e o índice** (`firebase deploy --only firestore`) antes do site. O índice leva alguns minutos para ficar pronto, e o `publicar:web` para se ele faltar.
+- **Falta conferir no Firebase de verdade,** com duas contas: o índice, o recado de ida e volta e o aviso no celular.

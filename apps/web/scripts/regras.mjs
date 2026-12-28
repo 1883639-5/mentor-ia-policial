@@ -16,6 +16,30 @@ export function problemaDasRegras(noAr, daqui) {
 }
 
 /**
+ * null quando todos os índices do repositório estão prontos no ar. Sem o das conversas, os recados não carregam (SPEC 6.37).
+ * @param {{ name: string, state?: string, fields: { fieldPath: string, order?: string, arrayConfig?: string }[] }[]} noAr
+ * @param {{ indexes: { collectionGroup: string, fields: { fieldPath: string, order?: string, arrayConfig?: string }[] }[] }} daqui
+ * @returns {string | null}
+ */
+export function problemaDosIndices(noAr, daqui) {
+  // no ar, o Firestore acrescenta o __name__ no fim
+  const chave = (colecao, campos) => `${colecao}: ${campos.filter((c) => c.fieldPath !== '__name__').map((c) => `${c.fieldPath} ${c.order ?? c.arrayConfig}`).join(', ')}`
+  const estados = new Map(noAr.map((i) => [chave(i.name.split('/collectionGroups/')[1]?.split('/')[0], i.fields), i.state]))
+  for (const { collectionGroup, fields } of daqui.indexes) {
+    const qual = chave(collectionGroup, fields)
+    if (!estados.has(qual)) return `falta no ar o índice do Firestore (${qual})`
+    if (estados.get(qual) !== 'READY') return `o índice do Firestore ainda está sendo criado (${qual}); espere alguns minutos`
+  }
+  return null
+}
+
+/** Só lê. Depois de `regrasNoAr`, que faz o login. */
+export async function indicesNoAr(projectId) {
+  const { FirestoreApi } = createRequire(import.meta.url)('firebase-tools/lib/firestore/api')
+  return new FirestoreApi().listIndexes(projectId)
+}
+
+/**
  * Só lê. O `firebase` não tem comando para mostrar as regras publicadas; isto usa as funções e o login dele.
  * São funções internas, e a versão está presa no package.json: ao atualizar o firebase-tools, rode o ensaio.
  * @param {string} projectId

@@ -87,8 +87,9 @@ function VoltarParaHoje() {
 /**
  * O que só a web tem, já pronto: o Windows não leva o código.
  * `administracao`: a tela de quem administra. `privacidade`: o fim do cartão Conta, em Configurações (SPEC 6.29).
+ * `colegas`: a tela Colegas. `recado`: o aviso de recado novo, em qualquer tela (SPEC 6.37).
  */
-type Props = { administracao?: ReactNode; privacidade?: ReactNode }
+type Props = { administracao?: ReactNode; privacidade?: ReactNode; colegas?: ReactNode; recado?: ReactNode }
 
 /** Um aviso que vem de antes de o app montar (a cópia da nuvem que foi trocada). */
 function AvisoAoAbrir({ texto }: { texto: string }) {
@@ -102,7 +103,7 @@ function AvisoAoAbrir({ texto }: { texto: string }) {
   return null
 }
 
-function Conteudo({ administracao, privacidade }: Props) {
+function Conteudo({ administracao, privacidade, colegas }: Props) {
   const { config, tela, navegar, bizu, fecharBizu, outroConcurso } = useEstado()
   const formato = useFormato()
   // o que o botão Registrar abriu mora aqui, e não na barra: girar o aparelho troca a barra pelo trilho
@@ -145,6 +146,7 @@ function Conteudo({ administracao, privacidade }: Props) {
             {tela === 'ajuda' && <TelaAjuda />}
             {tela === 'atualizacoes' && <Atualizacoes />}
             {tela === 'conquistas' && <Conquistas />}
+            {tela === 'colegas' && colegas}
             {tela === 'perfil' && <Perfil />}
             {tela === 'administracao' && administracao}
             {tela === 'mais' && <Mais />}
@@ -162,23 +164,23 @@ function Conteudo({ administracao, privacidade }: Props) {
   )
 }
 
-function DoPerfil({ administracao, privacidade, aviso }: Props & { aviso?: string }) {
+function DoPerfil({ administracao, privacidade, colegas, recado, aviso }: Props & { aviso?: string }) {
   const { ativo } = usePerfis()
   return (
     <ProvedorEstado perfilId={ativo}>
-      <Conteudo administracao={administracao} privacidade={privacidade} />
-      <Avisos />
+      <Conteudo administracao={administracao} privacidade={privacidade} colegas={colegas} />
+      <Avisos recado={recado} />
       {aviso && <AvisoAoAbrir texto={aviso} />}
     </ProvedorEstado>
   )
 }
 
 /** `aviso`: aparece uma vez, quando o app abre. */
-export function App({ administracao, privacidade, aviso }: Props & { aviso?: string }) {
+export function App(props: Props & { aviso?: string }) {
   return (
     <MotionConfig reducedMotion="user">
       <ProvedorPerfis>
-        <DoPerfil administracao={administracao} privacidade={privacidade} aviso={aviso} />
+        <DoPerfil {...props} />
       </ProvedorPerfis>
     </MotionConfig>
   )

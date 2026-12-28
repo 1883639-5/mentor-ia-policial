@@ -181,10 +181,10 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
   }
 
   /**
-   * O que falta depois da marca: as partes na nuvem, a cópia daqui e, se for o caso, o login. Repetir não faz mal.
+   * O que falta depois da marca: as partes e as conversas na nuvem, a cópia daqui e, se for o caso, o login. Repetir não faz mal.
    * As partes vêm antes da cópia: é a cópia apagada que diz que não falta mais nada. Falso se parou, com a tela já dizendo.
    */
-  async function limpar(p: Pessoa, marca: Marca, logado: boolean): Promise<boolean> {
+  async function limpar(p: Pessoa, marca: Marca, logado: boolean, pediuAqui: boolean): Promise<boolean> {
     await fecharApp()
     naoSalvos = []
     mostrar({ tela: 'apagando', naoSalvos })
@@ -195,6 +195,16 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
           const segue = e instanceof ErroDaNuvem && e.codigo === 'recusado' && (marca.login === 'fica' || e.detalhe !== 'permission-denied')
           if (!segue) throw e
         })
+        // com o login mantido, o que está lá pode ser de depois: só quem pediu apaga a ficha e as conversas (SPEC 6.37)
+        if (marca.login === 'sai' || pediuAqui) {
+          await nuvem
+            .colegas(p.uid)
+            .apagarTudo()
+            .catch((e: unknown) => {
+              const semLogin = e instanceof ErroDaNuvem && e.codigo === 'recusado' && e.detalhe !== 'permission-denied'
+              if (!semLogin) throw e
+            })
+        }
       }
       await copia.apagar(p.uid, marca.em)
       if (logado && marca.login === 'sai') await nuvem.apagarLogin(p.uid)
@@ -239,7 +249,7 @@ export function criarControle({ nuvem, memoria, agora, concursos, copia, abrir, 
     const oQueFazer = decidirMarca(leitura, lida ?? { conhecida: marcou ? null : (marca?.em ?? null), temRegistros: marcou }, logado)
     let aviso: string | undefined
     if (marca && oQueFazer !== 'seguir') {
-      if (!(await limpar(p, marca, logado))) return
+      if (!(await limpar(p, marca, logado, pediuAqui))) return
       guardarQuemApaga(null)
       marcou = false
       if (marca.login === 'sai' || !logado) {

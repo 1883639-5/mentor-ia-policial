@@ -254,7 +254,7 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
-Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (o da semana e os brevês ganhos). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
+Na web, os colegas veem uma cópia pequena do perfil de quem escolhe aparecer (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (o da semana e os brevês ganhos). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
 
 **A arte** (prévia em `docs/design/previas/medalhas/`; toda desenhada para o app, sem copiar insígnia oficial):
 - **Insígnias são medalhas.** Cada trilha tem a sua fita e o seu ícone; o nível muda o metal (ferro, aço, bronze, prata, ouro), o numeral e os passadores da fita.
@@ -266,7 +266,7 @@ Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 
 ### 4.16 Administração (só na web)
 Menu **Administração**, só para quem administra (`window.pf.recursos.administracao`), carregado quando é aberto. Prévia: `docs/design/previas/acesso/`.
 
-- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros da pessoa, nem no navegador dela nem na nuvem: liberada de novo, eles voltam (6.28). Só a própria pessoa pode apagar os registros (6.29). Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
+- **Pessoas:** quem aguarda, quem está liberado e quem está bloqueado, com nome, e-mail e data, e o apelido de quem aparece em Colegas (6.37), sem conversa nenhuma. **Liberar**, **Bloquear** e **Remover**; as duas últimas pedem confirmação. Bloquear impede a volta; remover apaga o cadastro, e a pessoa pode pedir de novo. Nenhuma das duas apaga os registros da pessoa, nem no navegador dela nem na nuvem: liberada de novo, eles voltam (6.28). Só a própria pessoa pode apagar os registros (6.29). Acima de 10 liberadas, aviso (não trava). O administrador não aparece na lista.
 - **Dossiês:** um por concurso. Baixar a lista de tópicos, escolher o arquivo preenchido, conferir as mudanças (6.26), publicar e retirar do ar (com confirmação). Nada é gravado sem confirmação; publicar de novo substitui.
 - Gravação que falha nunca é mostrada como feita: recusa do servidor diz que nada mudou; sem resposta, diz que não se sabe se foi salvo.
 
@@ -1000,7 +1000,7 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 ### 6.29 Apagar os próprios dados (só na web)
 Cada pessoa apaga os próprios registros e a própria conta em **Configurações > Conta**, em **Aguardando liberação** ou em **Acesso bloqueado**. Regra pura em `core-engine` (`marca.ts`). Desenho: `docs/superpowers/specs/2026-12-22-privacidade-design.md`. Prévia: `docs/design/previas/privacidade/`.
 
-Inclui os concursos que ela criou (6.34), com o rascunho da leitura guardado no aparelho.
+Inclui os concursos que ela criou (6.34), com o rascunho da leitura guardado no aparelho. Inclui também a ficha, as conversas (para os dois lados) e a lista de quem ela não recebe (6.37), apagadas antes dos registros e do login.
 
 | Quem | Registros (nuvem e este aparelho) | Cadastro | Login no Firebase |
 |---|---|---|---|
@@ -1280,7 +1280,7 @@ Em **Configurações**, abaixo de **Conta**: **Baixar backup** guarda todos os c
 - **Ou troca tudo, ou nada:** os concursos marcados entram na mesma gravação.
 - **Concurso da pessoa** acha o de mesmo cargo e instituição, em qualquer vaga; senão, usa a primeira vaga livre. Vaga ocupada na nuvem e ainda não baixada não conta como livre.
 - **Google Agenda (6.32):** vale a ligação de agora, não a do arquivo.
-- **Limites:** apagar os dados (6.29) não alcança os arquivos que a pessoa baixou.
+- **Limites:** apagar os dados (6.29) não alcança os arquivos que a pessoa baixou. Recados e ficha de Colegas (6.37) não vão no arquivo.
 
 - **EX-214** Um dos bancos não bate com a conferência → "Este arquivo está incompleto", e nenhum concurso é trocado, nem os que estavam bons.
 - **EX-215** Arquivo com PF e PRF, app com PF, PRF e PC-PR → a PC-PR fica como está.
@@ -1289,6 +1289,36 @@ Em **Configurações**, abaixo de **Conta**: **Baixar backup** guarda todos os c
 - **EX-218** Sem internet, ou com envio que falhou → nada muda.
 - **EX-219** Dois concursos marcados e a gravação falha → nenhum dos dois é trocado.
 - **EX-220** Arquivo de outra conta → avisa e permite.
+
+### 6.37 Colegas e recados (só na web)
+Perfis de quem escolheu aparecer e recados a dois. Regras puras em `core-engine` (`colegas.ts`); permissões em `apps/web/firestore.rules`. Desenho: `docs/superpowers/specs/2026-12-28-perfis-e-recados-design.md`; prévia: `docs/design/previas/perfis-e-recados/`.
+
+- **Só aparece quem escolhe,** com apelido de 2 a 16 letras e frase opcional de até 80. Quem não aparece não vê ninguém, e o servidor recusa a leitura.
+- **O que aparece:** apelido, frase, bicho (ou a foto, se marcada), concurso em foco (se marcado), graduação, tempo, questões, maior sequência, medalhas e até 8 brevês. **Nunca:** acertos, erros, matérias, anotações, avaliação, e-mail, nome da conta, nem se a pessoa está com o app aberto.
+- **A ficha** é uma cópia pequena na nuvem, atualizada no máximo uma vez a cada 10 minutos. O que não for reconhecido nela é ignorado: o desenho nunca recebe texto que não passou por `lerNumeros`.
+- **Tela Colegas:** lista (recado novo primeiro, depois a conversa mais recente, depois o apelido) e a visita, com o perfil e os **Recados** lado a lado; no celular e no tablet em pé, duas abas, e o recado só conta como lido com a aba Recados aberta.
+- **Recados:** até 300 letras, 50 por vez, com **Ver anteriores**. Só os dois leem; quem administra não os vê pelo app, mas tem como abrir o banco no painel do Firebase, e a tela diz isso. O que não foi enviado continua no campo. Não há "visto".
+- **Apagar um recado** seu tira o recado para os dois. **Apagar conversa** apaga tudo, para os dois: a conversa troca de caderno na hora, o servidor deixa de entregar o anterior, e a limpeza que parar no meio termina na próxima abertura.
+- **Não receber de alguém:** o servidor recusa os recados dessa pessoa, e a tela diz isso a ela. Dá para voltar atrás.
+- **Quando chega:** em até 10 segundos com a conversa aberta; fora dela, ao abrir o app, ao voltar à aba e a cada 1 minuto com a página à vista. O menu mostra quantas conversas têm recado novo.
+- **Aviso de recado novo:** no canto inferior direito, em qualquer tela, acima do cartão do cronômetro. Fica 12 segundos, espera com mouse, toque ou foco nele, e não toma o foco. Um por vez, uma vez por aparelho. Não abre com a conversa daquela pessoa aberta e espera o cronômetro sair da tela cheia. Dá para desligar em Seu cartão, por aparelho.
+- **Deixar de aparecer** apaga a ficha e as conversas, dos dois lados. Bloquear ou remover (4.16) apaga só a ficha: o colega ainda lê e apaga a conversa.
+- **Limites:** nada avisa com o app fechado; recado copiado antes de ser apagado não volta; apelido pode se repetir; recados e ficha não vão no backup (6.35).
+
+- **EX-239** Ana não aparece: não vê a lista, e ninguém a vê. O servidor recusa a leitura.
+- **EX-240** Ana e Bruno conversam; Carla, liberada e com ficha, pede a conversa dos dois → recusada. Quem administra, pelo app → recusada.
+- **EX-241** Bruno apaga a conversa → Ana, com a tela aberta, vê a conversa vazia em até 10 segundos, e o servidor não entrega mais nada do que havia.
+- **EX-242** A internet cai depois de confirmar o apagar → nenhum dos dois lê os recados antigos, e a limpeza termina na próxima abertura.
+- **EX-243** Recado com 301 letras, vazio ou só com espaços → não é enviado, nem aceito pelo servidor.
+- **EX-244** Ana não recebe de Bruno → o recado dele é recusado pelo servidor. Ana volta atrás, e o próximo chega.
+- **EX-245** Ana escreve e Bruno ainda não abriu → um a mais no menu dele e nenhum no dela. Ele abre → zero, também no outro aparelho dele.
+- **EX-246** Ana apaga os dados dela → ficha e conversas somem também para os colegas.
+- **EX-247** Ficha com medalha desconhecida, de versão mais nova → o perfil abre sem ela.
+- **EX-248** Recado de Bruno com Ana no Cronograma → o aviso abre em até 1 minuto, sai depois de 12 segundos, e o menu continua com 1.
+- **EX-249** Três colegas escrevem entre uma conferência e outra → um aviso só, "3 colegas deixaram recados".
+- **EX-250** Ana recarrega a página sem ter aberto a conversa → o mesmo recado não avisa de novo.
+- **EX-251** Recado com o cronômetro em tela cheia → nada aparece; ao sair dela, o aviso abre.
+- **EX-252** Aviso desligado neste aparelho → só o número no menu.
 
 ## 7. Modelo de dados
 

@@ -2,17 +2,19 @@
 import type { SituacaoAgenda } from '@pf/core-engine'
 import type { QuemApaga } from '../acesso/controle'
 
+/** Quando a pessoa aparece em Colegas (SPEC 6.37). */
+const DE_COLEGAS = 'O seu cartão em Colegas e as suas conversas, também para os colegas'
 const REGISTROS = 'Os seus registros de todos os concursos, na nuvem e neste aparelho'
 
 /** O que a janela "Apagar meus dados?" lista. */
 export const oQueSome: Record<QuemApaga, { some: string[]; fica: string | null; nota: string | null }> = {
   comum: {
-    some: [REGISTROS, 'O seu cadastro (nome e e-mail) e o login no app'],
+    some: [REGISTROS, DE_COLEGAS, 'O seu cadastro (nome e e-mail) e o login no app'],
     fica: null,
     nota: 'Para voltar a usar, você entra de novo e espera a liberação, começando do zero.'
   },
-  bloqueada: { some: [REGISTROS], fica: 'O seu nome, o seu e-mail e o bloqueio. Apagar os registros não libera o acesso.', nota: null },
-  admin: { some: [REGISTROS], fica: 'O seu login e a administração do app. As outras pessoas não são afetadas.', nota: null }
+  bloqueada: { some: [REGISTROS, DE_COLEGAS], fica: 'O seu nome, o seu e-mail e o bloqueio. Apagar os registros não libera o acesso.', nota: null },
+  admin: { some: [REGISTROS, DE_COLEGAS], fica: 'O seu login e a administração do app. As outras pessoas não são afetadas.', nota: null }
 }
 
 /** Depois de "Google Agenda, se você ligar:" (SPEC 6.32). */
@@ -22,6 +24,10 @@ export const sobreAAgenda =
 /** Depois de "Outro concurso, se você subir um edital:" (SPEC 6.34). */
 export const sobreOEdital =
   'o texto do edital (ou o arquivo inteiro, se ele for uma imagem) vai para o Gemini, do Google, que pode usá-lo para melhorar os produtos dele e mostrá-lo a revisores. Envie só o edital, nunca documentos seus. O PDF não fica guardado no app: ficam o edital que você conferiu e, neste aparelho, a leitura que ainda não virou concurso. Essa tela é protegida pelo reCAPTCHA, também do Google, que confere se quem está usando é uma pessoa.'
+
+/** Depois de "Colegas, se você aparecer:" (SPEC 6.37). */
+export const sobreColegas =
+  'o seu cartão (apelido, frase, bicho ou foto, concurso em foco, graduação, números gerais, medalhas e brevês) e os recados que você troca.'
 
 /** Apagar os dados não alcança o Google. A situação é a do concurso aberto; as dos outros, o app só saberia abrindo cada um. */
 export const avisoDaAgendaAoApagar = (situacao: SituacaoAgenda | null): { titulo: string; texto: string } | null =>

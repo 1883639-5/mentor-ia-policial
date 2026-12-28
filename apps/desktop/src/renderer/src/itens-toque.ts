@@ -28,6 +28,7 @@ export function itensDoMais(f: Toque, r: Recursos): { id: Tela; nome: string }[]
     { id: 'caderno', nome: 'Caderno de erros' },
     { id: 'historico', nome: 'Histórico' },
     { id: 'conquistas', nome: 'Conquistas' },
+    ...(r.colegas ? [{ id: 'colegas' as const, nome: 'Colegas' }] : []),
     { id: 'materiais', nome: r.materiais ? 'Materiais' : 'Bizus' },
     { id: 'edital', nome: 'Edital' },
     { id: 'concurso', nome: 'Concurso' },

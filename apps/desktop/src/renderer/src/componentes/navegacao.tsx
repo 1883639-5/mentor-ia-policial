@@ -1,5 +1,7 @@
-import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, Lightbulb, ListOrdered, NotebookPen, RefreshCw, ShieldCheck, SlidersHorizontal, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarDays, ChevronsUp, CircleHelp, ClipboardCheck, FileSearch, FileText, History, Landmark, Layers, Lightbulb, ListOrdered, NotebookPen, RefreshCw, ShieldCheck, SlidersHorizontal, Sunrise, Timer, Users, type LucideIcon } from 'lucide-react'
 import { useRef } from 'react'
+import { useColegas } from '../colegas'
+import { nomeComRecados } from '../colegas-textos'
 import { useEstado, type Tela } from '../estado'
 import { horas } from '../formato'
 import { ItemInstalar } from './instalacao'
@@ -27,12 +29,13 @@ const ITENS_NAV: ItemNav[] = [
   { id: 'config', nome: 'Configurações', atalho: '', icone: SlidersHorizontal }
 ]
 
+const COLEGAS: ItemNav = { id: 'colegas', nome: 'Colegas', atalho: '', icone: Users }
 const ADMINISTRACAO: ItemNav = { id: 'administracao', nome: 'Administração', atalho: '', icone: ShieldCheck }
 
 /** Sem a pasta de materiais (web), sobra da tela Materiais a lista de Bizus. A Administração entra logo antes de Configurações. */
 export function itensNav(r: Recursos): ItemNav[] {
   const itens = ITENS_NAV.map((i) => (i.id === 'materiais' && !r.materiais ? { ...i, nome: 'Bizus', icone: Lightbulb } : i))
-  return r.administracao ? itens.flatMap((i) => (i.id === 'config' ? [ADMINISTRACAO, i] : [i])) : itens
+  return itens.flatMap((i) => (i.id === 'conquistas' && r.colegas ? [i, COLEGAS] : i.id === 'config' && r.administracao ? [ADMINISTRACAO, i] : [i]))
 }
 
 /** Em janela baixa os itens encolhem para a barra caber sem rolar. */
@@ -43,6 +46,7 @@ const dica = (sel: boolean) => cx('shrink-0 text-xs whitespace-nowrap', sel ? 't
 export function BarraLateral() {
   const { tela, navegar, config, resumo, abrirAjuda, atualizacao } = useEstado()
   const recolhida = config?.barraRecolhida ?? false
+  const recados = useColegas()?.novos ?? 0
   const botaoAtualizacoes = useRef<HTMLButtonElement>(null)
   const seq = resumo?.sequencia ?? 0
   const versaoNova = atualizacao?.estado.fase === 'pronta'
@@ -63,14 +67,16 @@ export function BarraLateral() {
           // a avaliação aberta pertence a Painéis
           const sel = i.id === tela || (i.id === 'paineis' && tela === 'avaliacao')
           const Icone = i.icone
+          const novos = i.id === 'colegas' ? recados : 0
+          const nome = nomeComRecados(i.nome, novos)
           return (
             <li key={i.id}>
               <button
                 type="button"
                 onClick={() => navegar(i.id)}
                 aria-current={sel ? 'page' : undefined}
-                title={recolhida ? i.nome : undefined}
-                aria-label={recolhida ? i.nome : undefined}
+                title={recolhida ? nome : undefined}
+                aria-label={recolhida || novos ? nome : undefined}
                 className={cx(item, recolhida ? 'justify-center' : 'pr-4 pl-6', cores(sel))}
               >
                 <Icone size={18} strokeWidth={1.8} aria-hidden />
@@ -78,8 +84,10 @@ export function BarraLateral() {
                   <>
                     <span className="min-w-0 flex-1 truncate text-left whitespace-nowrap">{i.nome}</span>
                     {i.atalho && <kbd className={dica(sel)}>{i.atalho}</kbd>}
+                    {novos > 0 && <span className={cx('num rounded px-1.5 text-xs font-semibold', sel ? 'border border-current' : 'bg-gold text-sobre-gold')}>{novos}</span>}
                   </>
                 )}
+                {novos > 0 && recolhida && <span aria-hidden className={cx('absolute top-1.5 right-2 size-2 rounded-full', sel ? 'bg-sobre-gold' : 'bg-gold-tx')} />}
               </button>
             </li>
           )

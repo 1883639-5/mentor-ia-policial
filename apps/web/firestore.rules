@@ -122,5 +122,126 @@ service cloud.firestore {
         allow delete: if eu(uid) && temMarca(uid) && !exists(/databases/$(database)/documents/registros/$(uid));
       }
     }
+
+    // Colegas (SPEC 6.37). Só vê quem também aparece, e uma conversa é só das duas pessoas dela.
+    function temFicha(uid) {
+      return exists(/databases/$(database)/documents/fichas/$(uid));
+    }
+    function aparece() {
+      return (liberada() || admin()) && temFicha(request.auth.uid);
+    }
+
+    match /fichas/{uid} {
+      function fichaValida(d) {
+        return d.keys().hasOnly(['apelido', 'frase', 'bicho', 'comFoto', 'foto', 'comFoco', 'foco', 'numeros', 'em'])
+          && d.keys().hasAll(['apelido', 'frase', 'bicho', 'comFoto', 'foto', 'comFoco', 'foco', 'numeros', 'em'])
+          && d.apelido is string && d.apelido.size() <= 16 && d.apelido.trim().size() >= 2
+          && d.frase is string && d.frase.size() <= 80
+          && d.bicho is string && d.bicho.matches('^[a-z]{1,20}$')
+          && d.comFoto is bool && d.comFoco is bool
+          // endereço de fora faria o navegador dos colegas visitá-lo
+          && (d.foto == null || (d.comFoto && d.foto is string && d.foto.size() <= 40000 && d.foto.matches('^data:image/(jpeg|png);base64,[A-Za-z0-9+/=]*$')))
+          && (d.foco == null || (d.comFoco && d.foco is string && d.foco.size() <= 60))
+          && d.numeros is string && d.numeros.size() <= 4000
+          && d.em == request.time;
+      }
+      allow get: if eu(uid) || aparece() || admin();
+      allow list: if aparece() || admin();
+      allow create, update: if eu(uid) && (liberada() || admin()) && fichaValida(request.resource.data);
+      allow delete: if eu(uid) || admin();
+
+      // de quem esta pessoa não recebe recados
+      match /recusados/{outro} {
+        allow get: if eu(uid) || eu(outro);
+        allow list: if eu(uid);
+        allow create, update: if eu(uid) && aparece() && outro != uid
+          && request.resource.data.keys().hasOnly(['em']) && request.resource.data.em == request.time;
+        allow delete: if eu(uid);
+      }
+    }
+
+    // Nenhum texto aqui. Apagar vale para quem já não aparece ou foi bloqueado: os dados são da pessoa (SPEC 6.29).
+    match /conversas/{par} {
+      function eDaDupla(d) {
+        return logado() && request.auth.uid in d.pessoas;
+      }
+      function podeEscrever(d) {
+        let outro = d.pessoas[0] == request.auth.uid ? d.pessoas[1] : d.pessoas[0];
+        return aparece() && temFicha(outro)
+          && !exists(/databases/$(database)/documents/fichas/$(outro)/recusados/$(request.auth.uid));
+      }
+      // o número e o recado vão na mesma gravação: um não existe sem o outro
+      function comRecado(d) {
+        let n = string(d.quantos - 1);
+        return d.ultimoDe == request.auth.uid && d.ultimoEm == request.time
+          && existsAfter(/databases/$(database)/documents/conversas/$(par)/cadernos/$(d.caderno)/recados/$(n));
+      }
+      function escrevendo(antes, d, mudou) {
+        return mudou.hasOnly(['quantos', 'ultimoEm', 'ultimoDe']) && d.quantos == antes.quantos + 1 && podeEscrever(d) && comRecado(d);
+      }
+      // até o último recado que havia, e não até agora: o que chegou depois da leitura continua novo
+      function lendo(antes, d, mudou) {
+        return mudou.hasOnly(['lido']) && aparece()
+          && d.lido.diff(antes.lido).affectedKeys().hasOnly([request.auth.uid])
+          && d.lido[request.auth.uid] is timestamp && d.lido[request.auth.uid] <= antes.ultimoEm;
+      }
+      function tirando(antes, d, mudou) {
+        return mudou.hasOnly(['tirados']) && d.tirados == antes.tirados + 1;
+      }
+      // troca o caderno: daqui em diante ninguém mais lê o anterior, e ele não volta
+      function apagando(antes, d) {
+        return d.keys().hasOnly(['pessoas', 'caderno', 'quantos', 'tirados', 'velhos', 'ultimoEm', 'ultimoDe', 'lido'])
+          && d.pessoas == antes.pessoas
+          && d.caderno is string && d.caderno.matches('^[a-z0-9]{8,32}$')
+          && d.caderno != antes.caderno && !(d.caderno in antes.velhos)
+          && d.velhos.diff(antes.velhos).affectedKeys().hasOnly([antes.caderno])
+          && d.velhos[antes.caderno] == antes.quantos
+          && d.quantos == 0 && d.tirados == 0 && d.ultimoEm == null && d.ultimoDe == null && d.lido.size() == 0;
+      }
+      function limpando(antes, d, mudou) {
+        return mudou.hasOnly(['velhos']) && d.velhos.diff(antes.velhos).affectedKeys() == d.velhos.diff(antes.velhos).removedKeys();
+      }
+
+      allow get: if resource == null ? (logado() && request.auth.uid in par.split('_')) : eDaDupla(resource.data);
+      allow list: if eDaDupla(resource.data);
+      allow create: if eDaDupla(request.resource.data)
+        && request.resource.data.keys().hasOnly(['pessoas', 'caderno', 'quantos', 'tirados', 'velhos', 'ultimoEm', 'ultimoDe', 'lido'])
+        && request.resource.data.pessoas is list && request.resource.data.pessoas.size() == 2
+        && request.resource.data.pessoas[0] < request.resource.data.pessoas[1]
+        && par == request.resource.data.pessoas[0] + '_' + request.resource.data.pessoas[1]
+        && request.resource.data.caderno is string && request.resource.data.caderno.matches('^[a-z0-9]{8,32}$')
+        && request.resource.data.quantos == 1 && request.resource.data.tirados == 0
+        && request.resource.data.velhos.size() == 0 && request.resource.data.lido.size() == 0
+        && podeEscrever(request.resource.data) && comRecado(request.resource.data);
+      allow update: if eDaDupla(resource.data)
+        && (escrevendo(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+          || lendo(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+          || tirando(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+          || limpando(resource.data, request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+          || apagando(resource.data, request.resource.data));
+      // só sem nada dentro: com caderno velho por limpar, ela é o que ainda diz onde ele está
+      allow delete: if eDaDupla(resource.data) && resource.data.quantos == 0 && resource.data.velhos.size() == 0;
+
+      match /cadernos/{caderno}/recados/{n} {
+        function conversa() {
+          return get(/databases/$(database)/documents/conversas/$(par)).data;
+        }
+        function depois() {
+          return getAfter(/databases/$(database)/documents/conversas/$(par)).data;
+        }
+        allow read: if aparece() && eDaDupla(conversa()) && conversa().caderno == caderno;
+        // quem pode escrever já foi conferido na conversa, que muda na mesma gravação
+        allow create: if eDaDupla(depois()) && depois().caderno == caderno
+          && depois().ultimoEm == request.time && depois().ultimoDe == request.auth.uid
+          && n == string(depois().quantos - 1)
+          && request.resource.data.keys().hasOnly(['n', 'de', 'texto', 'em'])
+          && request.resource.data.n == depois().quantos - 1
+          && request.resource.data.de == request.auth.uid
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() <= 300 && request.resource.data.texto.trim().size() >= 1
+          && request.resource.data.em == request.time;
+        allow delete: if eDaDupla(conversa()) && (conversa().caderno != caderno || resource.data.de == request.auth.uid);
+      }
+    }
   }
 }

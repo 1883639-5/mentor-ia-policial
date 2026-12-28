@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia } from '../cronometro'
 import type { Cronometro } from '../estado'
 import type { Mostrador } from '../preferencias-cronometro'
+import { entrouEmTelaCheia } from '../tela-cheia-aberta'
 import { useVoltar } from '../voltar'
 import { MostradorDoCronometro } from './mostrador'
 import { Botao, cx } from './ui'
@@ -24,6 +25,7 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
   const { situacao } = leitura
   const contando = situacao === 'estudando' || situacao === 'descansando'
   const camada = useRef<HTMLDivElement>(null)
+  useEffect(entrouEmTelaCheia, [])
   const [parado, setParado] = useState(false)
   // o toque que só mostra o × não sai da tela cheia
   const tocouEscondido = useRef(false)

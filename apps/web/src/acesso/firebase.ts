@@ -28,7 +28,6 @@ import {
   setDoc,
   setLogLevel,
   Timestamp,
-  updateDoc,
   writeBatch,
   type DocumentReference,
   type Transaction
@@ -37,6 +36,7 @@ import type { Configuracao } from '../../configuracao'
 import { carregarParte } from '../carregar'
 import type { Motor } from '../edital/leitor'
 import { PerdeuAVez, type Aparelho, type Parte, type Registros } from '../nuvem/registros'
+import { colegasDoFirestore } from './colegas-firebase'
 import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
 import type { PessoaDeTeste } from './pessoas-de-teste'
 
@@ -183,6 +183,7 @@ export async function nuvemDoFirebase(
   const cadastro = (uid: string) => doc(banco, 'pessoas', uid)
   const publicado = (concurso: string) => doc(banco, 'dossies', concurso)
   const principal = (uid: string) => doc(banco, 'registros', uid)
+  const ficha = (uid: string) => doc(banco, 'fichas', uid)
   const daParte = (uid: string, { concurso, conjunto, n }: Parte) => doc(banco, 'registros', uid, 'partes', `${concurso}-${conjunto}-${n}`)
 
   /** Confere, dentro da transação, que a vez ainda é deste computador. */
@@ -417,6 +418,7 @@ export async function nuvemDoFirebase(
   return {
     leitura: lerEdital,
     registros,
+    colegas: (uid) => colegasDoFirestore({ banco, uid, ler: (p) => pedir(p, leitura), gravar: (p) => pedir(p, escrita) }),
     async usuario() {
       prazoDaAbertura = Date.now() + leitura
       // sem cópia não dá para saber quem é, e dizer "sem login" seria errado: espera o SDK
@@ -479,18 +481,25 @@ export async function nuvemDoFirebase(
     },
 
     async listarPessoas() {
-      const { docs } = await pedir(getDocs(collection(banco, 'pessoas')), leitura)
+      const [{ docs }, fichas] = await Promise.all([pedir(getDocs(collection(banco, 'pessoas')), leitura), pedir(getDocs(collection(banco, 'fichas')), leitura)])
+      const apelidos = new Map(fichas.docs.map((d) => [d.id, d.data().apelido as string]))
       return docs.map((d) => {
         const { nome, email, situacao, pedidoEm, decididoEm } = d.data()
-        return { uid: d.id, nome, email, situacao, pedidoEm: iso(pedidoEm), decididoEm: decididoEm ? iso(decididoEm) : null }
+        return { uid: d.id, nome, email, situacao, pedidoEm: iso(pedidoEm), decididoEm: decididoEm ? iso(decididoEm) : null, apelido: apelidos.get(d.id) ?? null }
       })
     },
 
     async decidir(uid, situacao) {
-      await pedir(updateDoc(cadastro(uid), { situacao, decididoEm: serverTimestamp() }), escrita)
+      const lote = writeBatch(banco)
+      lote.update(cadastro(uid), { situacao, decididoEm: serverTimestamp() })
+      if (situacao === 'bloqueada') lote.delete(ficha(uid))
+      await pedir(lote.commit(), escrita)
     },
     async remover(uid) {
-      await pedir(deleteDoc(cadastro(uid)), escrita)
+      const lote = writeBatch(banco)
+      lote.delete(cadastro(uid))
+      lote.delete(ficha(uid))
+      await pedir(lote.commit(), escrita)
     },
     async publicarDossie(concurso, arquivo) {
       await pedir(setDoc(publicado(concurso), { arquivo, publicadoEm: serverTimestamp() }), escrita)
@@ -519,6 +528,7 @@ export async function nuvemDoFirebase(
         const lote = writeBatch(banco)
         lote.set(doc(banco, 'apagados', uid), { em: serverTimestamp(), login })
         lote.delete(principal(uid))
+        lote.delete(ficha(uid))
         if (login === 'sai') lote.delete(cadastro(uid))
         return lote.commit().finally(aoAssentar)
       }).catch((e: unknown) => {

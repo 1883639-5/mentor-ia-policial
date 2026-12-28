@@ -1,5 +1,13 @@
 [
   {
+    "versao": "1.12.0",
+    "data": "2026-12-28",
+    "itens": [
+      { "tipo": "novidade", "texto": "Colegas, no menu: quem escolher aparecer vê o perfil dos outros, com graduação, medalhas e brevês, e pode deixar recados. Cada recado só é lido por quem escreveu e por quem recebeu, e dá para apagar a conversa inteira." },
+      { "tipo": "novidade", "texto": "Quando chega um recado, um aviso abre no canto da tela. Com o cronômetro em tela cheia, ele espera." }
+    ]
+  },
+  {
     "versao": "1.11.0",
     "data": "2026-12-28",
     "itens": [

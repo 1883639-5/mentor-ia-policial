@@ -7,6 +7,7 @@ import { prepararPublicacao } from '../src/telas/administracao/publicacao'
 import { avisoDePublicado, confirmacao, dia, diaComAno, falhaDaNuvem, resumoDeLiberadas, separarPessoas, topicosComIncidencia } from '../src/telas/administracao/textos'
 
 const pessoa = (uid: string, situacao: Cadastro['situacao'], nome: string, pedidoEm = '2026-12-10T12:00:00.000Z'): Cadastro => ({
+  apelido: null,
   uid,
   nome,
   email: `${uid}@exemplo.com`,

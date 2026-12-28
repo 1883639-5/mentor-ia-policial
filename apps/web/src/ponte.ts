@@ -1,7 +1,7 @@
 // window.pf na web: cada chamada vira uma mensagem para o Worker, e a resposta volta pelo número do pedido.
 import { juntarNovidades, lerNovidades } from '@pf/core-engine'
 import type { Documento } from '@pf/servicos'
-import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type EstadoDaInstalacao, type EstadoDaNuvem, type Recursos, type Resposta } from '@pf/servicos/canais'
+import { CANAIS, INTERNOS, type ApiPf, type AtualizacaoVisao, type EstadoDaInstalacao, type EstadoDaNuvem, type Recursos, type Colegas, type Resposta } from '@pf/servicos/canais'
 import novidades from '../novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
 import { criarAgenda, type OpcoesDaAgenda } from './agenda/agenda'
@@ -50,6 +50,7 @@ export type OpcoesDaPonte = {
   agenda: Pick<OpcoesDaAgenda, 'pedirChave' | 'google' | 'endereco'>
   /** Quem lê o edital. null: este site não tem a leitura configurada. */
   leitura: (() => Promise<Motor>) | null
+  colegas: Colegas
   recarregar?(): void
 }
 
@@ -78,7 +79,7 @@ const QUIETO_MS = 50
 /** Uma ponte por conta aberta, como o Worker do outro lado. */
 export function criarPonte(
   porta: Pick<Worker, 'postMessage' | 'addEventListener'>,
-  { conta, sair, nuvem, instalacao, agenda: daAgenda, leitura, recarregar = () => location.reload() }: OpcoesDaPonte
+  { conta, sair, nuvem, instalacao, agenda: daAgenda, leitura, colegas, recarregar = () => location.reload() }: OpcoesDaPonte
 ): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
   const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), mudou: new Set(), pediram: new Set(), perdeu: new Set() }
@@ -170,6 +171,7 @@ export function criarPonte(
       extras: true,
       outroConcurso: leitura !== null,
       backupEmArquivo: true,
+      colegas: true,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
       prefixoLocal: `${conta.uid}/`
@@ -193,6 +195,7 @@ export function criarPonte(
       naoTrocou: agenda.mudou,
       nuvem
     }),
+    colegas,
     contaSair: (mesmoAssim = false) => responder(async () => ({ saiu: await sair(mesmoAssim) })),
     nuvemLer: () => nuvem.ler(),
     aoMudarNuvem: (fn: (e: EstadoDaNuvem) => void) => nuvem.aoMudar(fn),

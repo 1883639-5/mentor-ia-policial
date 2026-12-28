@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path'
 import { loadEnv } from 'vite'
 import { lerConfiguracao } from '../configuracao.ts'
 import { problemaDaInstalacao, problemaDasVersoes, problemasDoPacote } from './pacote.mjs'
-import { problemaDasRegras, regrasNoAr } from './regras.mjs'
+import { indicesNoAr, problemaDasRegras, problemaDosIndices, regrasNoAr } from './regras.mjs'
 
 const web = resolve(import.meta.dirname, '..')
 const raiz = resolve(web, '../..')
@@ -32,14 +32,16 @@ async function publicar() {
   if (semData) throw new Error(semData)
 
   // antes dos testes, que demoram: o site novo com as regras antigas não salva nada na nuvem
-  passo('Regras do Firestore no ar')
-  const problema = problemaDasRegras(await regrasNoAr(projectId, web), readFileSync(join(web, 'firestore.rules'), 'utf8'))
+  passo('Regras e índices do Firestore no ar')
+  const problema =
+    problemaDasRegras(await regrasNoAr(projectId, web), readFileSync(join(web, 'firestore.rules'), 'utf8')) ??
+    problemaDosIndices(await indicesNoAr(projectId), JSON.parse(readFileSync(join(web, 'firestore.indexes.json'), 'utf8')))
   if (problema) {
     throw new Error(
-      `${problema}. Nada foi ao ar. Publique as regras e rode de novo:\n\n  pnpm --filter @pf/web exec firebase deploy --only firestore:rules --project ${projectId}\n`
+      `${problema}. Nada foi ao ar. Publique as regras e os índices e rode de novo:\n\n  pnpm --filter @pf/web exec firebase deploy --only firestore --project ${projectId}\n`
     )
   }
-  console.log('Iguais às de apps/web/firestore.rules.')
+  console.log('Regras iguais às de apps/web/firestore.rules, e índices prontos.')
 
   passo('Testes')
   rodar('pnpm typecheck', raiz)

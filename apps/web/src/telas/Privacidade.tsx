@@ -5,7 +5,7 @@ import { ID_DESLIGAR, useAgenda } from '../../../desktop/src/renderer/src/compon
 import { Modal } from '../../../desktop/src/renderer/src/componentes/modal'
 import { Botao, campoBase, cx } from '../../../desktop/src/renderer/src/componentes/ui'
 import type { Controle, QuemApaga } from '../acesso/controle'
-import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda, sobreOEdital } from './textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda, sobreColegas, sobreOEdital } from './textos-da-privacidade'
 
 /** Um botão com cara de link, para não disputar com os botões da tela. */
 export function Liga({ ruim = false, onClick, children }: { ruim?: boolean; onClick(): void; children: ReactNode }) {
@@ -41,6 +41,9 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Outro concurso, se você subir um edital:</b> {sobreOEdital}
           </li>
           <li>
+            <b>Colegas, se você aparecer:</b> {sobreColegas}
+          </li>
+          <li>
             <b>Do aparelho:</b> o navegador e o sistema (“Chrome no Windows”, por exemplo) e a hora em que ele salvou.
           </li>
           <li>
@@ -57,10 +60,10 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Você.</b>
           </li>
           <li>
-            <b>Quem administra o app</b> vê o seu nome e o seu e-mail e tem como abrir os seus registros no painel do Firebase.
+            <b>Quem administra o app</b> vê o seu nome e o seu e-mail e tem como abrir os seus registros e os seus recados no painel do Firebase.
           </li>
           <li>
-            <b>Outras pessoas que usam o app</b> não veem nada seu.
+            <b>Outras pessoas que usam o app</b> não veem nada seu, a não ser que você escolha aparecer em Colegas. Aí, quem também aparece vê o seu cartão. Cada recado só é lido por quem escreveu e por quem recebeu.
           </li>
         </ul>
         <p>O app não tem anúncios nem rastreamento, e não passa os seus registros a mais ninguém. O Google, que hospeda o app, registra o endereço de internet (IP) dos acessos por algumas semanas ou meses, por segurança.</p>

@@ -1,5 +1,7 @@
 // Navegação do celular (barra no pé) e do tablet (trilho do lado), e a folha "O que registrar?" (SPEC 4.18; prévia celular, 1, 3 e 8).
 import { BarChart3, CalendarDays, Layers, Menu, Plus, Sunrise, Timer, type LucideIcon } from 'lucide-react'
+import { useColegas } from '../colegas'
+import { nomeComRecados } from '../colegas-textos'
 import { useEstado } from '../estado'
 import { itemAceso, itensDaBarra, type ItemToque } from '../itens-toque'
 import { Modal } from './modal'
@@ -10,16 +12,20 @@ const ICONES: Partial<Record<ItemToque['id'], LucideIcon>> = { briefing: Sunrise
 function Item({ item, aceso, onRegistrar, className, cores, caixa }: { item: ItemToque; aceso: boolean; onRegistrar(): void; className: string; cores: string; caixa?: string }) {
   const { navegar } = useEstado()
   const Icone = ICONES[item.id]!
+  const recados = useColegas()?.novos ?? 0
+  const novos = item.id === 'mais' ? recados : 0
   return (
     <button
       type="button"
       aria-current={aceso ? 'page' : undefined}
+      aria-label={novos ? nomeComRecados(item.nome, novos) : undefined}
       aria-haspopup={item.id === 'registrar' ? 'dialog' : undefined}
       onClick={() => (item.id === 'registrar' ? onRegistrar() : navegar(item.id))}
       className={cx('flex cursor-pointer flex-col items-center justify-center gap-1 border-0 text-[11px] leading-none', className, cores)}
     >
-      <span className={cx('flex h-6 w-10 items-center justify-center rounded', caixa)}>
+      <span className={cx('relative flex h-6 w-10 items-center justify-center rounded', caixa)}>
         <Icone size={19} strokeWidth={1.8} aria-hidden />
+        {novos > 0 && <span className="num absolute -top-1 right-0 rounded bg-gold px-1 text-[11px] leading-4 font-semibold text-sobre-gold ring-1 ring-sf">{novos}</span>}
       </span>
       {item.nome}
     </button>
