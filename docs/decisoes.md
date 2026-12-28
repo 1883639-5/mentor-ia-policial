@@ -745,3 +745,15 @@ Desenho em `docs/superpowers/specs/2026-12-28-baralho-anki-na-arena-design.md`; 
 - **O card só entra no banco quando é respondido, tirado da fila ou corrigido.** Assim, o novo que ninguém respondeu não toma o lugar do assunto do dia seguinte.
 - **O pacote fica fora do banco**, no IndexedDB, porque cada `chamar` grava o banco inteiro. Na nuvem, fila e prazo próprios.
 - **Publicar:** primeiro as regras do Firestore, depois o site.
+
+## Versão web: cronograma livre e baixa automática (2026-12-28)
+Desenho em `docs/superpowers/specs/2026-12-28-cronograma-livre-design.md`; plano em `docs/superpowers/plans/2026-12-28-cronograma-livre.md`; SPEC 6.16, 6.17, 6.38 e 8.
+
+- **A ordem da volta fica no planejamento,** como lista de matéria e minutos, e não nas sessões: cada volta nova nasce dela, e trocar de planejamento a descarta.
+- **A baixa roda depois do estudo gravado, em outra transação.** Se falhar, o estudo já está salvo e fica avulso.
+- **O tempo dividido entre blocos vira uma sessão por bloco,** somando o que foi estudado. "Não era esse" junta tudo de novo num estudo avulso.
+- **A trava vira aviso só para a pessoa.** O Mentor e a troca de horário entre dois blocos continuam a respeitá-la.
+- **A tolerância de 5 minutos não passa de um quarto do bloco:** sem isso, 1 minuto concluiria um bloco de 5.
+- **Nenhum edital publicado traz pré-requisito.** A trava só aparece com pré-requisito cadastrado; a fumaça confere a tela com resposta simulada, e a regra está nos testes do banco (EX-261).
+- **Alinhamento medido pela fumaça.** `h-8` somado a `campoBase` não valia, porque o CSS ficava com os 38 px; por isso existe `campoCompacto`.
+- **Publicar:** só o site. As regras do Firestore não mudam.

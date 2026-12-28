@@ -183,7 +183,11 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - **Palavra do Coruja:** cartão abaixo de "Sessão de hoje" com uma frase ou um versículo (Bíblia Livre, com a referência; crédito na Ajuda). Muda quando a tela abre e quando entra um registro no dia, nunca com o relógio correndo. Em Configurações › Aparência dá para desligar os versículos.
 - **Marcar revisões** (6.4): a bateria, o estudo manual e o registro no painel do bloco têm a peça "Revisar este assunto?"; o cronômetro grava sem formulário e, depois, abre uma janela com a mesma peça e **Agora não**. Destino Bateria não abre a janela: a peça está na própria bateria.
 
+- **Baixa automática** (6.38): o estudo concluído aqui, no lançamento manual ou numa bateria dá baixa no bloco previsto da matéria. O cronômetro aberto por um bloco guarda qual foi (`blocoId`) enquanto a matéria for a mesma.
+
 ### 4.4 Cronograma de estudo e calendário
+**Editar o cronograma** (6.16 e 6.17): **Adicionar estudo** no alto; no Ciclo, **Editar volta** ao lado de Ajustar ciclo; no painel do bloco, Editar (com a matéria), Excluir e a estrela de favorito em linha e, no Ciclo, Antes e Depois. O bloco da pessoa leva o selo **Seu**. O que já tem estudo e ainda falta mostra "30 de 60 min" e uma barra.
+
 Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da semana" é o **Cronograma de estudo** (menu, título e textos), com duração de **7 a 30 dias** (padrão 7), definida no passo **Período** do assistente de planejamento e mudada depois pelo botão **Duração** (6.16). Os dias depois do fim aparecem vazios, com "o próximo é montado em DD/MM".
 - **Três visões:** **Mês**, **Semana** e **Dia**, com Anterior, Próximo e Hoje, mais a lista por **Prioridades**. A visão escolhida é lembrada por concurso (`localStorage`). A semana vai de domingo a sábado. O Mês mostra os dias com as entradas coloridas por tipo, a matéria abreviada e, no que não couber, "+N"; os dias do cronograma atual têm uma barra que marca o período, e hoje tem borda. A Semana é a grade de 7 colunas; o Dia é a lista na ordem, com matéria, assunto, tipo, previsto, feito e placar.
 - **Com horários fixos** (6.31): a Semana mostra a hora em cada bloco, em lista; o Dia vira linha do tempo, com as horas à esquerda, os intervalos livres e a marca de agora; o Mês não mostra hora, por falta de espaço, mas ela aparece na dica do bloco. O painel do bloco tem a hora e **Trocar de horário**.
@@ -534,6 +538,8 @@ E, simetricamente, mover um item de Teoria/Mapeamento de r para depois de um ite
 
 Ao bloquear: o card volta à posição de origem com animação de "rejeição" e a mensagem: "Trava didática: *DRE* exige *Escrituração* antes. Escrituração está na quarta."
 
+**Quando quem muda é a pessoa** (mover, adicionar, trocar o tópico), a trava **avisa** e ela decide: a mensagem vem com **Colocar mesmo assim** e **Escolher outro** (`trava: true` na resposta; `confirmado` no pedido). O que o Mentor monta continua respeitando a trava. Trocar dois blocos de horário (6.31) continua recusado, porque a conta das horas a respeita; **Mover para** serve no lugar.
+
 - **EX-13** Escrituração (Teoria) na quarta; DRE depende de Escrituração. Arrastar DRE (Teoria) para a terça → **bloqueado**. Para a quinta → permitido. Arrastar Escrituração para a sexta, com DRE na quinta → **bloqueado**. Escrituração já concluída na semana anterior → DRE pode ir para qualquer dia.
 
 ### 6.6 Modo Atraso
@@ -711,6 +717,15 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - EX-106: com todas as matérias já ajustadas e uma nova mudança em %, os ajustes anteriores são soltos, e a soma continua 100. EX-107: num cronograma de 20 dias, sem reforços, 13 blocos de uma matéria no Resumo são 13 blocos somando os três trechos.
 - As matérias extras (6.33) entram com a fatia na lista do passo Matérias do assistente e na tabela do Resumo. "Começar com N" não as desmarca, e Novo planejamento sempre as abre marcadas.
 
+- **A pessoa edita o próprio cronograma**, nos dois modos e nos dois conteúdos, em bloco ainda não feito. Reforço não: nasce de uma bateria e tem prazo.
+  - **Trocar a matéria**, em Editar: o tópico volta a "Sem tópico". Bloco com tempo registrado recusa, até o registro ser desfeito.
+  - **Adicionar estudo:** matéria (também as que estão em espera), tipo, tópico opcional, duração e lugar: um dia ou a bandeja; no Ciclo, próxima sessão, depois de outra ou o fim da volta.
+  - **Seu** (`meta_items.da_pessoa`): o bloco adicionado ou com a matéria trocada. **Refazer cronograma** não o tira, desconta o tempo dele do dia e não programa de novo o tópico dele. **Novo planejamento** tira todos os pendentes, também os marcados, e diz quantos.
+  - Bloco excluído só volta com Refazer cronograma ou Novo planejamento.
+- EX-259: Dia com 2h livres e um bloco Seu de 1h. Refazer cronograma → o bloco fica, e o Mentor põe só 1h nesse dia.
+- EX-260: Trocar Contabilidade por Português num bloco com 20 min registrados → recusado, com a orientação de desfazer o registro.
+- EX-261: Pôr DRE antes de Escrituração: sem confirmar, devolve o aviso; confirmando, grava.
+
 ### 6.17 Modo Ciclo
 
 - O Ciclo continua: o cronograma define o período, a projeção das sessões vai até o último dia e a avaliação segue esse período; a volta continua independente.
@@ -724,6 +739,14 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - EX-24: V = 1200 min, s = 0,375 / 0,300 / 0,150 / 0,350 → 390 / 300 / 150 / 360. EX-25: sequência Inf · Cont · Inf · Port; registrar Inf 60 → próxima Cont; Cont 45 "Parei" → próxima Cont com 15; Port 60 fora da ordem fecha a de Port e a próxima segue Cont.
 - A revisão marcada (6.4) tem data também no Ciclo e não entra nas sessões da volta.
 - Com matérias extras (6.33), a volta divide edital e extras pela fatia, e cada matéria arredonda para meia hora. Matéria extra sem assuntos alterna estudo e Questões.
+
+- **Editar volta:** as sessões que faltam, na ordem, para arrastar ou mudar pelas setas, trocar matéria e minutos, excluir e adicionar. Nada vale antes de Salvar; as feitas não se editam. No painel, **Antes** e **Depois** mudam uma sessão de lugar.
+- **Usar esta ordem nas próximas voltas** (marcada): `planejamentos.volta_pessoa_json` guarda matérias, ordem e minutos, e cada volta seguinte nasce assim; no conteúdo Mentor, os assuntos continuam escolhidos por ele. **Voltar à ordem do Mentor** desliga a partir da volta seguinte. **Ajustar ciclo** avisa que a ordem guardada será refeita. Matéria que sai do edital ou do planejamento some da ordem.
+- Excluir a última sessão que falta fecha a volta e começa a seguinte; a confirmação avisa.
+- EX-255: Volta Inf · Cont · Inf · Port, nada feito. Mover Port para o começo → Port · Inf · Cont · Inf, e a próxima sessão é Port.
+- EX-256: A mesma volta com a primeira Inf feita: a ordem nova só mexe nas três que faltam.
+- EX-257: Ordem guardada Port 60 · Inf 60 · Cont 30 → a volta seguinte nasce nessa ordem e com esses tempos, no Livre e no Mentor.
+- EX-258: Excluir a única sessão pendente → a volta fecha e a seguinte é gerada.
 
 ### 6.18 Conteúdo: Livre ou Mentor
 
@@ -1391,6 +1414,30 @@ Perfis de quem usa o app e recados a dois. Regras puras em `core-engine` (`coleg
 - **EX-253** Ana, liberada, abre o app pela primeira vez → aparece sem clicar em nada, com o nome do Perfil, e um aviso diz como sair.
 - **EX-254** Ana deixa de aparecer e abre o app em outro aparelho → continua fora. Volta só se pedir.
 
+### 6.38 Baixa automática (só na web)
+Desenho: `docs/superpowers/specs/2026-12-28-cronograma-livre-design.md`, seção 4. Regra pura em `core-engine` (`baixa.ts`); gravação em `packages/database/src/baixa.ts`.
+
+- **Quando:** ao gravar estudo pelo cronômetro, pelo lançamento manual ou por uma bateria, sem bloco escolhido. Simulado e Arena, não. Reforço e revisão marcada só pelo próprio caminho.
+- **Qual bloco:** o que abriu o cronômetro, se a matéria é a mesma. Senão, os abertos da mesma matéria: no modo Por dia, os do dia em que se estudou, também um dia passado; no Ciclo, as sessões que faltam na volta, criadas até aquele dia. Entre eles: mesmo tópico, mesmo tipo, ordem. Bloco de desafio só recebe questões. Sem nenhum, o estudo fica avulso.
+- **Quanto:** cobriu o bloco, conclui; faltando até 5 minutos, também, sem passar de um quarto do bloco. Tempo menor deixa o bloco aberto, e o estudo seguinte soma. Tempo maior passa ao próximo bloco aberto da matéria, e a sobra fica no último: o total estudado não muda. Bateria abate um bloco só, porque o placar não se divide.
+- **Edital:** vale o tópico do bloco. Se a pessoa informou outro, o bloco conclui com o informado, e o previsto segue como não visto.
+- **O aviso** diz o que foi concluído, com **Não era esse**: o estudo fica avulso, com os minutos inteiros, e o bloco volta a aberto. O botão também está no painel do bloco, quando a baixa foi automática.
+- **Histórico:** tirar ou encurtar o estudo reabre o bloco concluído pelo tempo que deixou de estar coberto.
+- **Se a baixa falhar** depois de o estudo ser gravado, ele fica avulso, sem erro na tela: pedir para registrar de novo dobraria o tempo.
+- **O que já estava estudado:** uma vez, na primeira abertura depois da atualização, a regra roda sobre o cronograma em curso, só no modo Por dia. Uma faixa diz quantos blocos concluiu (`settings.baixaRetroativa`).
+- EX-262: Hoje: Português 60 (Teoria, Crase). Cronômetro: Português 60, tipo Questões, sem bateria → bloco concluído.
+- EX-263: O mesmo bloco e 30 min → aberto, 30 de 60. Mais 30 à noite → concluído.
+- EX-264: 56 de 60 → concluído. 54 de 60 → aberto.
+- EX-265: Português 40 (Teoria) e 20 (Questões) no dia; estudo de 60 → os dois concluídos; o total do dia é 60, não 120.
+- EX-266: Estudo de Informática num dia só com Português → avulso.
+- EX-267: Estudo lançado hoje com data de ontem → conclui o bloco de ontem.
+- EX-268: Bloco Crase e estudo informado como Regência → bloco concluído com Regência; Crase continua como não vista.
+- EX-269: "Não era esse" → bloco aberto, com 0 min; o estudo continua no Histórico com os 60.
+- EX-270: Cronômetro aberto pelo segundo bloco de Português → a baixa é no segundo, não no primeiro.
+- EX-271: Reforço de Português aberto e nenhum bloco comum → a baixa não mexe no reforço.
+
+---
+
 ## 7. Modelo de dados
 
 Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
@@ -1432,6 +1479,8 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 
 **Horários fixos** (6.31): `settings.horarios` guarda `{ ativo, faixas }`, sete listas de `[começo, fim]` em minutos, de 0 = segunda a 6 = domingo. Salvar grava também a soma em `availability`, na mesma operação. Sem migração: a hora de cada bloco não é gravada. `settings.horarios_chegadas` guarda, só para o dia de hoje, o instante em que cada card foi posto no dia, para ele não começar antes disso.
 
+**Cronograma livre** (6.16, 6.17 e 6.38): a migração `0021` só acrescenta `meta_items.da_pessoa` e `planejamentos.volta_pessoa_json`; `settings.baixaRetroativa` guarda quantos blocos a primeira passada concluiu, até a pessoa ver.
+
 **Matérias extras** (6.33): as extras são as matérias com `block_id = 'extras'`, presas ao bloco reservado `extras` (`blocks`, com 0 itens e fora das telas do edital); `disciplines.excluida` marca a extra excluída com registro; `planejamentos.fatia_extras` guarda a fatia (de 5 a 50, padrão 20). A migração `0018` só acrescenta as colunas; o bloco `extras` é criado ao acrescentar a primeira extra.
 
 **Google Agenda** (6.32): `settings.agenda` guarda `{ calendario, opcoes, enviado }`: o identificador da agenda no Google (nulo = desligada), a cor, o lembrete e o que incluir, e o último envio (quando, até que dia e um resumo por dia). Sem migração. A chave de acesso não é gravada em lugar nenhum.
@@ -1460,6 +1509,15 @@ Validações no banco: `correct + wrong + blank > 0`; Σ `session_error_causes.c
 Direção **Divisa** (a partir da 0.7.0; prévia em `docs/design/previas/redesign/`): grafite, cantos retos, uma única cor de destaque e títulos em caixa alta na fonte Saira. Os valores ficam só em `apps/desktop/src/renderer/src/estilos.css`.
 
 **Cor da interface.** A pessoa escolhe em Configurações › Aparência entre **amarelo queimado** (padrão) e **azul escuro**. Cada cor funciona no tema claro e no escuro. A troca vale na hora e, como o tema, acompanha a pessoa ao trocar de concurso (`settings.cor`; `data-cor` e `data-tema` no `<html>`).
+
+**Alinhamento** (1.15.0):
+1. No computador, controle tem **38 px** (`Botao` md, `campoBase`, `Segmentado`) ou **32 px** na linha compacta (`Botao` sm, `campoCompacto`). No toque, 44. Não some outra `h-` a esses campos.
+2. Na mesma linha, todos têm a mesma altura e o mesmo centro.
+3. Botões de uma mesma ação ficam juntos; nenhum é empurrado sozinho para a direita.
+4. Texto de botão fica numa linha e dentro da borda.
+5. A margem do conteúdo é a mesma em todas as telas.
+
+As duas fumaças conferem isso em cada captura (`medir-alinhamento.mjs`). Exceção só com `data-altura-livre` e o motivo ao lado.
 
 | Token | Amarelo, escuro | Amarelo, claro | Azul, escuro | Azul, claro | Uso |
 |---|---|---|---|---|---|
