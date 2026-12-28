@@ -6,6 +6,7 @@ import type { EstadoDaNuvem, Tempo } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { ICONES_DA_NUVEM, useNuvem } from '../componentes/aviso-nuvem'
+import { CartaoBackupEmArquivo } from '../componentes/backup-em-arquivo'
 import { CartaoInstalar } from '../componentes/instalacao'
 import { Modal } from '../componentes/modal'
 import { dataDaCopia, depoisDe, situacaoDaNuvem, voltaDaCopia } from '../nuvem-textos'
@@ -432,6 +433,7 @@ export function Configuracoes({ privacidade }: { privacidade?: ReactNode }) {
         {conta && (
           <div className="flex min-w-0 flex-col gap-4">
             <CartaoConta {...conta} privacidade={privacidade} />
+            {recursos().backupEmArquivo && <CartaoBackupEmArquivo />}
             <CartaoInstalar />
           </div>
         )}

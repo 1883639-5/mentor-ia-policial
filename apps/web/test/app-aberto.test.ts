@@ -160,17 +160,19 @@ describe('carregar um backup (SPEC 6.35)', () => {
     await expect(nuvem.guardarTudo()).rejects.toThrow('Nada foi trocado')
     naoGrava = []
     conferir = async () => 'reabrir'
-    await expect(nuvem.guardarTudo()).rejects.toThrow('escolha o arquivo outra vez')
+    await expect(nuvem.guardarTudo()).rejects.toThrow('Escolha o arquivo outra vez')
     await assentar()
     expect(passos).toContain('iniciar')
     expect(passos).not.toContain('enviarTudo')
+    expect(tela()).toMatchObject({ tela: 'app', aviso: expect.stringContaining('Escolha o arquivo outra vez') })
   })
-  it('trocado, o app abre de novo e avisa uma vez, mesmo antes de subir', async () => {
+  it('trocado, o app abre de novo, avisa uma vez, mesmo antes de subir, e envia logo', async () => {
     await aberto()
     tudoNaNuvem = false
     nuvem.reabrirCom('Backup carregado.')
     await assentar()
     expect(tela()).toEqual({ tela: 'app', aviso: 'Backup carregado.' })
+    expect(passos.filter((p) => p === 'enviarJa')).toHaveLength(1)
     conferir = async () => 'reabrir'
     await app.voltou()
     expect(tela()).toEqual({ tela: 'app' })

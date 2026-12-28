@@ -156,7 +156,10 @@ export function criarAppAberto({
       void reabrir()
     },
     async antesDeCriar() {
-      await seguirSeIgual('Os seus registros mudaram em outro aparelho. O app vai abrir de novo, e o edital continua guardado.')
+      if ((await sincronizador.conferir()) === 'reabrir') {
+        void reabrir()
+        throw new Error('Os seus registros mudaram em outro aparelho. O app vai abrir de novo, e o edital continua guardado.')
+      }
       return soNaNuvem()
     },
     soNaNuvem,
@@ -164,15 +167,17 @@ export function criarAppAberto({
     async guardarTudo() {
       if (!naTela) return false
       if ((await gravarPendencias()).length) throw new Error('Não consegui salvar o que você estava escrevendo no Bizu. Nada foi trocado.')
-      await seguirSeIgual('Os seus registros mudaram em outro aparelho. O app vai abrir de novo. Depois, escolha o arquivo outra vez.')
+      if ((await sincronizador.conferir()) === 'reabrir') {
+        const mudou = 'Os seus registros mudaram em outro aparelho, e o app abriu de novo. Escolha o arquivo outra vez.'
+        // dito de novo ao abrir: o aviso de agora some junto com a tela
+        reabrirCom(mudou)
+        throw new Error(mudou)
+      }
       // sem o servidor, nada a enviar pareceria tudo guardado
       if (sincronizador.estado().fase === 'offline' || sincronizador.estado().fase === 'recusado') return false
       return (await enviarNoPrazo()) && tudoNaNuvem()
     },
-    reabrirCom(aviso) {
-      avisoDoBackup = aviso
-      void reabrir()
-    }
+    reabrirCom
   })
   const sincronizador = criarSincronizador({
     worker: ponte,
@@ -198,11 +203,9 @@ export function criarAppAberto({
       })(),
     aoReabrir: () => void reabrir()
   })
-  /** Rejeita com `mensagem` e abre de novo se a nuvem tiver algo mais novo. */
-  async function seguirSeIgual(mensagem: string): Promise<void> {
-    if ((await sincronizador.conferir()) !== 'reabrir') return
+  function reabrirCom(aviso: string): void {
+    avisoDoBackup = aviso
     void reabrir()
-    throw new Error(mensagem)
   }
   async function soNaNuvem(): Promise<string[]> {
     const daqui = await ponte.estados()
@@ -311,7 +314,11 @@ export function criarAppAberto({
       await acertarAgenda()
       if (!vale(n)) return
       if (avisoDeAbertura) avisoDeAbertura = undefined
-      else if (avisoDoBackup) avisoDoBackup = null
+      else if (avisoDoBackup) {
+        avisoDoBackup = null
+        // sem esperar o próximo envio: é ele que cria a cópia guardada, e é com ela que se desfaz
+        void sincronizador.enviarJa()
+      }
       else if (aviso) avisoPendente = null
       naoSalvos = []
       naTela = true

@@ -20,6 +20,7 @@ definirPartes({
   concurso: ['comeco'],
   planejamento: ['comeco'],
   conquistas: ['comeco'],
+  backup: ['comeco'],
   extras: ['planejamento'],
   horarios: ['planejamento'],
   agenda: ['horarios'],
@@ -590,6 +591,80 @@ try {
     await page.reload()
     await page.locator('[data-barra-topo] svg.avatar').waitFor({ timeout: 30_000 })
     afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+  })
+
+  // ---------- backup em arquivo (6.35) ----------
+  parte('backup')
+  await parada('Backup em arquivo: baixar, mudar, carregar e desfazer (6.35)', async () => {
+    const abrirConfig = async () => {
+      await page.keyboard.press('Control+1')
+      await page.getByRole('button', { name: 'Configurações', exact: true }).first().click()
+      await cartao.waitFor({ timeout: 30_000 })
+    }
+    const cartao = page.getByRole('region', { name: 'Backup em arquivo' })
+    const carregar = async (buffer) => {
+      const seletor = page.waitForEvent('filechooser')
+      await page.locator('main').getByRole('button', { name: 'Carregar backup' }).click()
+      await (await seletor).setFiles({ name: 'DelogoCon-backup.delogocon', mimeType: 'application/octet-stream', buffer })
+    }
+    const minutos = async () => (await pf(page, 'briefing')).diasRecentes.reduce((n, d) => n + d.minutos, 0)
+    const janela = (titulo) => page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: titulo }) })
+
+    await abrirConfig()
+    const { disciplinas } = await pf(page, 'editalLer')
+    const antes = await minutos()
+    const baixado = page.waitForEvent('download')
+    await cartao.getByRole('button', { name: 'Baixar backup' }).click()
+    const download = await baixado
+    afirmar(/^DelogoCon-backup-\d{4}-\d{2}-\d{2}\.delogocon$/.test(download.suggestedFilename()), download.suggestedFilename())
+    const arquivo = readFileSync(await download.path())
+    await cartao.getByText('Último backup neste aparelho:').waitFor()
+
+    // o que não serve não muda nada
+    await carregar(arquivo.subarray(0, arquivo.length - 9))
+    await janela('Este arquivo está incompleto').getByRole('button', { name: 'Fechar' }).last().click()
+    await carregar(Buffer.from('uma lista de compras'))
+    await janela('Este arquivo não é um backup do DelogoCon').getByRole('button', { name: 'Fechar' }).last().click()
+
+    await pf(page, 'tempoRegistrar', { disciplinaId: disciplinas[0].id, duracaoMin: 17, iniciadaEm: new Date(Date.now() - 3 * 3_600_000).toISOString() })
+    afirmar((await minutos()) === antes + 17, 'os 17 min deviam contar')
+    await carregar(arquivo)
+    const conferir = janela('Carregar este backup?')
+    await conferir.getByRole('button', { name: /^Carregar \d concurso/ }).waitFor()
+    const veste = await aparencia()
+    const fracos = []
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      for (const onde of ['main *', '[role=dialog] *']) for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.screenshot({ path: join(capturas, `backup-conferir-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(veste)
+    afirmar(fracos.length === 0, `contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+
+    // sem internet, nada é trocado
+    const erros = consoleErros.length
+    await page.context().setOffline(true)
+    await conferir.getByRole('button', { name: /^Carregar \d concurso/ }).click()
+    const semRede = janela('Preciso de internet para carregar')
+    await semRede.waitFor({ timeout: 45_000 })
+    await page.screenshot({ path: join(capturas, 'backup-sem-internet.png') })
+    afirmar((await minutos()) === antes + 17, 'sem internet, nada devia mudar')
+    await page.context().setOffline(false)
+    await semRede.getByRole('button', { name: 'Tentar de novo' }).click()
+    perdoar(erros, /net::ERR_|@firebase\/firestore/)
+    await page.getByText(/Backup de \d\d\/\d\d carregado em \d concursos?\. Para desfazer/).waitFor({ timeout: 60_000 })
+    await page.screenshot({ path: join(capturas, 'backup-carregado.png') })
+    afirmar((await minutos()) === antes, 'devia ter voltado ao que o arquivo tinha')
+
+    await abrirConfig()
+    await page.locator('main').getByRole('heading', { name: 'Cópia guardada' }).waitFor({ timeout: 15_000 })
+    await cartao.scrollIntoViewIfNeeded()
+    await capturar(page, 'backup-cartao')
+    await page.locator('main').getByRole('button', { name: 'Voltar a esta cópia' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Voltar a esta cópia' }).click()
+    await page.getByText(/voltou à cópia guardada/).waitFor({ timeout: 60_000 })
+    afirmar((await minutos()) === antes + 17, 'desfazer devia trazer de volta os 17 min')
   })
 
   // ---------- matérias extras (6.33) ----------

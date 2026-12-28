@@ -37,6 +37,7 @@ definirPartes(
     paineis: ['registrar'],
     telas: ['comeco'],
     conquistas: ['comeco'],
+    backup: ['comeco'],
     bizu: ['comeco'],
     horarios: ['comeco'],
     agenda: ['horarios'],
@@ -844,6 +845,33 @@ try {
       await medir(page, `perfil-bichos-${nome}`)
       await page.reload()
       await page.locator('main').getByRole('heading').first().waitFor({ timeout: 30_000 })
+    })
+  }
+
+  parte('backup')
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: backup em arquivo, pelo Compartilhar e de volta (6.35)`, async () => {
+      await irPara(page, 'Configurações')
+      const cartao = page.getByRole('region', { name: 'Backup em arquivo' })
+      await cartao.scrollIntoViewIfNeeded()
+      // o Compartilhar de verdade é do sistema: aqui só se confere o que o app entrega a ele
+      await page.evaluate(() => {
+        navigator.canShare = () => true
+        navigator.share = async ({ files }) => void (window.entregue = files[0])
+      })
+      await cartao.getByRole('button', { name: 'Baixar backup' }).tap()
+      await cartao.getByText('Último backup neste aparelho:').waitFor()
+      const { nome: arquivo, bytes } = await page.evaluate(async () => ({ nome: window.entregue.name, bytes: [...new Uint8Array(await window.entregue.arrayBuffer())] }))
+      afirmar(arquivo.endsWith('.delogocon'), arquivo)
+      await medir(page, `backup-cartao-${nome}`)
+      const seletor = page.waitForEvent('filechooser')
+      await cartao.getByRole('button', { name: 'Carregar backup' }).tap()
+      await (await seletor).setFiles({ name: arquivo, mimeType: 'application/octet-stream', buffer: Buffer.from(bytes) })
+      const janela = page.getByRole('dialog')
+      await janela.getByRole('button', { name: /^Carregar \d concurso/ }).waitFor()
+      await medir(page, `backup-conferir-${nome}`)
+      await janela.getByRole('button', { name: 'Cancelar' }).tap()
+      await janela.waitFor({ state: 'detached' })
     })
   }
 
