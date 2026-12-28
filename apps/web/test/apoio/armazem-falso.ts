@@ -3,9 +3,9 @@ import type { Armazem } from '../../src/worker/armazem'
 
 /** O armazém na memória. `gravar` é espião: dá para fazer uma gravação falhar ou demorar. */
 export function armazemFalso(guardado: Map<string, Uint8Array>) {
-  const gravar = vi.fn<Armazem['gravar']>(async (chave, dados, junto) => {
+  const gravar = vi.fn<Armazem['gravar']>(async (chave, dados, ...junto) => {
     guardado.set(chave, dados.slice())
-    if (junto) guardado.set(junto.chave, junto.dados.slice())
+    for (const j of junto) guardado.set(j.chave, j.dados.slice())
   })
   const armazem = {
     ler: async (chave) => guardado.get(chave)?.slice(),

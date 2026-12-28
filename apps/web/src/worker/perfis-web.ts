@@ -23,7 +23,7 @@ import {
   type Perfil,
   type SqliteBruto
 } from '@pf/database/web'
-import type { Armazem } from './armazem'
+import type { Armazem, Gravacao } from './armazem'
 import { chaveDoBanco, ESTADO_NOVO, gravar, gravarBanco, lerEstado } from './estado'
 import { ehVaga, VAGAS } from './vagas'
 
@@ -47,7 +47,7 @@ export class VagaVazia extends Error {
 }
 
 /** `criados` vai do usado há mais tempo ao mais recente. `nomes`: dos concursos da pessoa, para quando o banco não abre. */
-type Registro = { ultimo: string; criados: string[]; nomes?: Record<string, string> }
+export type Registro = { ultimo: string; criados: string[]; nomes?: Record<string, string> }
 
 export type OpcoesWeb = {
   conta: string
@@ -82,7 +82,7 @@ export type GerenciadorWeb = {
 
 const chaveDoRegistro = (conta: string): string => `${conta}/perfis`
 
-async function lerRegistro(armazem: Armazem, conta: string): Promise<Registro> {
+export async function lerRegistro(armazem: Armazem, conta: string): Promise<Registro> {
   const dados = await armazem.ler(chaveDoRegistro(conta))
   try {
     const r = JSON.parse(new TextDecoder().decode(dados)) as Registro
@@ -96,7 +96,9 @@ async function lerRegistro(armazem: Armazem, conta: string): Promise<Registro> {
 /** Este navegador já abriu algum concurso desta conta? */
 export const temRegistro = async (armazem: Armazem, conta: string): Promise<boolean> => (await armazem.ler(chaveDoRegistro(conta))) !== undefined
 
-const gravarRegistro = (armazem: Armazem, conta: string, r: Registro): Promise<void> => gravar(armazem, chaveDoRegistro(conta), new TextEncoder().encode(JSON.stringify(r)))
+export const registroEmBytes = (conta: string, r: Registro): Gravacao => ({ chave: chaveDoRegistro(conta), dados: new TextEncoder().encode(JSON.stringify(r)) })
+
+const gravarRegistro = (armazem: Armazem, conta: string, r: Registro): Promise<void> => gravar(armazem, chaveDoRegistro(conta), registroEmBytes(conta, r).dados)
 
 /** O nome guardado de um concurso da pessoa; undefined nos do app. */
 export const nomeGuardado = async (armazem: Armazem, conta: string, id: string): Promise<string | undefined> => (await lerRegistro(armazem, conta)).nomes?.[id]
@@ -135,10 +137,10 @@ export async function escolherConcurso(armazem: Armazem, conta: string, perfil: 
   await gravarRegistro(armazem, conta, { ...(await lerRegistro(armazem, conta)), ultimo: perfil })
 }
 
-type OpcoesDosBancos = Omit<OpcoesWeb, 'aoReabrir'>
+export type OpcoesDosBancos = Omit<OpcoesWeb, 'aoReabrir'>
 
 /** Lê algo da cópia guardada de um concurso que não está aberto; undefined se não houver cópia ou ela não abrir. */
-async function espiar<T>({ conta, armazem, motor }: OpcoesDosBancos, id: string, fn: (b: BancoWeb) => T | Promise<T>): Promise<T | undefined> {
+export async function espiar<T>({ conta, armazem, motor }: OpcoesDosBancos, id: string, fn: (b: BancoWeb) => T | Promise<T>): Promise<T | undefined> {
   try {
     const copia = await armazem.ler(chaveDoBanco(conta, id))
     if (!copia) return undefined
@@ -167,7 +169,7 @@ function concursoDe({ editais, perfis }: OpcoesDosBancos, id: string, raw: Sqlit
   return montar(id, guardado)
 }
 
-async function prontoParaUso(o: OpcoesDosBancos, id: string, copia?: Uint8Array): Promise<BancoWeb> {
+export async function prontoParaUso(o: OpcoesDosBancos, id: string, copia?: Uint8Array): Promise<BancoWeb> {
   let banco: BancoWeb | null = null
   try {
     banco = abrirBancoWasm(o.motor, copia)

@@ -1,6 +1,6 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
 import type { ResumoDaExclusao } from '@pf/database'
-import type { DocBizu, EditalDaPessoa, LeituraDosCargos, MudancasDoDossie, Pagina, PedidoRevisoes } from '@pf/core-engine'
+import type { DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -355,6 +355,8 @@ export type Recursos = {
   extras?: boolean
   /** criar um concurso a partir de um edital em PDF; só na web */
   outroConcurso?: boolean
+  /** baixar e carregar os registros num arquivo (SPEC 6.35); só na web */
+  backupEmArquivo?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -370,6 +372,24 @@ export type EstadoDaNuvem = {
   salvoEm: string | null
   /** o lado que não ficou valendo na última escolha, do concurso aberto */
   guardada: { nome: string; alteradoEm: string; guardadaEm: string } | null
+}
+
+/** SPEC 6.35: por que um arquivo não serve como backup. */
+export type MotivoDaRecusa = 'incompleto' | 'outro-arquivo' | 'versao-nova'
+/** `guardadaDe`: a cópia guardada que a troca substitui (instante). */
+export type LinhaDoArquivo = LinhaDoBackup & { guardadaDe: string | null }
+/** `ficam`: os concursos do app que o arquivo não tem. */
+export type BackupEscolhido = { recusa: MotivoDaRecusa } | { recusa: null; feitoEm: string; outraConta: boolean; linhas: LinhaDoArquivo[]; ficam: string[] }
+export type BackupFeito = { nome: string; tamanho: number; feitoEm: string }
+export type BackupEmArquivo = {
+  /** null: a pessoa desistiu de salvar */
+  baixar(): Promise<Resposta<BackupFeito | null>>
+  /** Só dentro do clique: abre o seletor. null: a pessoa desistiu. */
+  escolher(): Promise<Resposta<BackupEscolhido | null>>
+  /** Põe na nuvem o que falta, antes de trocar. false: não deu, e nada mudou. */
+  guardar(): Promise<Resposta<{ guardou: boolean }>>
+  /** Os `id` das linhas do último arquivo escolhido. Dando certo, o app fecha, abre de novo e avisa. */
+  carregar(ids: string[]): Promise<Resposta<null>>
 }
 
 /** SPEC 6.32. `sigla`: do concurso, para o nome da agenda. */
@@ -445,6 +465,8 @@ export type ApiPf = {
   contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean }>>
   /** só com `recursos.agenda` */
   agenda?: AgendaDaPessoa
+  /** só com `recursos.backupEmArquivo` */
+  backupEmArquivo?: BackupEmArquivo
   /** Só na web. Sem `recursos.outroConcurso`, não dá para ler edital novo; corrigir e excluir continuam. */
   concursoDaPessoa?: ConcursoDaPessoa
   agendaLer(endereco: string): Promise<Resposta<AgendaLida>>

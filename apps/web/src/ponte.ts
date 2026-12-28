@@ -10,10 +10,11 @@ import { criarConcursoDaPessoa } from './edital/api'
 import type { Motor } from './edital/leitor'
 import { imprimir } from './imprimir'
 import type { Instalacao } from './instalacao'
+import type { BackupLocal } from './worker/backup-local'
 import type { NuvemLocal } from './worker/nuvem-local'
 import type { EstadoInicial } from './worker/sessao'
 
-export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal
+export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal | keyof BackupLocal
 export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unknown[] }
 export type Retorno = { id: number; valor?: unknown; erro?: string }
 /** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. `mudou`: a pessoa mudou algo, e já está gravado. */

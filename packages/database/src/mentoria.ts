@@ -22,6 +22,7 @@ import {
   type EntradaDesafios,
   type Formato,
   type ResumoConquistas,
+  type ResumoDoBackup,
   type Totais
 } from '@pf/core-engine'
 import { resumoArena } from './arena'
@@ -65,6 +66,11 @@ export function medidasDoBanco(raw: SqliteBruto): Medidas {
     arena: um('select count(*) as n from arena_reviews'),
     simulados: um('select count(*) as n from simulados')
   }
+}
+
+/** SPEC 6.35: o que o backup em arquivo diz de um banco. Pede um banco já migrado. */
+export function resumoDoBackup(raw: SqliteBruto): ResumoDoBackup {
+  return raw.prepare('select count(distinct dia_estudo) as dias, coalesce(sum(case when correct is not null then correct + wrong + blank end), 0) as questoes, max(dia_estudo) as ate from study_sessions').get() as ResumoDoBackup
 }
 
 export function totaisDasMedidas(lista: Medidas[]): Totais & { diasNaSequencia: number; minutos: number } {

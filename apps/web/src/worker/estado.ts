@@ -1,6 +1,6 @@
 // O estado da nuvem de cada concurso (SPEC 6.28), guardado ao lado do banco em `<conta>/<concurso>/nuvem`.
 import type { EstadoLocal } from '@pf/core-engine'
-import type { Armazem } from './armazem'
+import type { Armazem, Gravacao } from './armazem'
 
 /** Banco que acabou de ser criado: nada da pessoa ainda. */
 export const ESTADO_NOVO: EstadoLocal = { base: null, sujo: false, alteradoEm: null, mudancas: 0, guardarAnterior: false, enviando: null }
@@ -23,9 +23,9 @@ export async function lerEstado(armazem: Armazem, conta: string, concurso: strin
   }
 }
 
-export async function gravar(armazem: Armazem, chave: string, dados: Uint8Array, junto?: { chave: string; dados: Uint8Array }): Promise<void> {
+export async function gravar(armazem: Armazem, chave: string, dados: Uint8Array, ...junto: Gravacao[]): Promise<void> {
   try {
-    await armazem.gravar(chave, dados, junto)
+    await armazem.gravar(chave, dados, ...junto)
   } catch (e) {
     const semEspaco = (e as Error | null)?.name === 'QuotaExceededError'
     throw new Error(`Não consegui salvar neste navegador${semEspaco ? ': o espaço acabou' : ''}.`, { cause: e })
