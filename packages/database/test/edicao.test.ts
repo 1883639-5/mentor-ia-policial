@@ -191,10 +191,10 @@ describe('SPEC 6.17: a ordem guardada acompanha o que muda', () => {
 
   it('excluir, editar e adicionar entram na ordem guardada', async () => {
     await guardar()
-    const [i1, c1] = pendentes(await ciclo()) as [{ ids: string[] }, { ids: string[] }]
-    await excluirItem(b, i1.ids[0]!, AGORA)
+    const [i1, c1] = pendentes(await ciclo())
+    await excluirItem(b, i1!.ids[0]!, AGORA)
     expect(await guardada()).toEqual([[CONT, 60], [INF, 60], [PORT, 60]])
-    await editarItem(b, c1.ids[0]!, { disciplinaId: PORT, duracaoMin: 30 }, AGORA)
+    await editarItem(b, c1!.ids[0]!, { disciplinaId: PORT, duracaoMin: 30 }, AGORA)
     expect(await guardada()).toEqual([[PORT, 30], [INF, 60], [PORT, 60]])
     await adicionarEstudo(b, { disciplinaId: CONT, topicoId: null, tipo: 'livre', duracaoMin: 45, lugar: { em: 'volta', depoisDe: null } }, AGORA)
     expect(await guardada()).toEqual([[CONT, 45], [PORT, 30], [INF, 60], [PORT, 60]])

@@ -2,11 +2,12 @@
 import { eq } from 'drizzle-orm'
 import { diaDeEstudo, planejarBaixa, TIPOS_ATIVIDADE, type TipoAtividade } from '@pf/core-engine'
 import type { Banco } from './conexao'
-import { ordemDepoisDosDoDia } from './cronograma'
+import { cronogramaEm, ordemDepoisDosDoDia } from './cronograma'
 import { uuidv7 } from './ids'
 import { avaliarModoAtraso } from './motor'
 import { avancarSeFechada, passarSobraDoEstudo, reabrirCard, sobraMexida, type Linha } from './planejamento'
 import { planejamentoAtivo } from './plano'
+import { lerConfig, salvarConfig } from './repositorios'
 import { studySessions } from './schema'
 
 /** `data`: o dia do bloco; nula na sessão do Ciclo. */
@@ -75,6 +76,19 @@ export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, bl
   if (noCiclo) await avancarSeFechada(b, agora)
   await avaliarModoAtraso(b, agora)
   return { sessaoIds, blocos }
+}
+
+/** Uma vez só, depois da atualização: os estudos do cronograma em curso que ficaram sem baixa. No Ciclo não, porque as sessões não têm data. */
+export async function baixarEstudosAnteriores(b: Banco, agora: string): Promise<void> {
+  if ((await lerConfig(b)).baixaRetroativa !== null) return
+  const hoje = diaDeEstudo(agora)
+  const atual = (await planejamentoAtivo(b))?.modo === 'ciclo' ? null : await cronogramaEm(b, hoje)
+  const estudos = atual
+    ? (b.raw.prepare('select id from study_sessions where meta_item_id is null and dia_estudo between ? and ? order by started_at, id').all(atual.inicio, hoje) as { id: string }[])
+    : []
+  const concluidos = new Set<string>()
+  for (const s of estudos) for (const x of (await baixarEstudo(b, s.id, agora))?.blocos ?? []) if (x.concluido) concluidos.add(x.itemId)
+  await salvarConfig(b, { baixaRetroativa: concluidos.size || -1 })
 }
 
 /** A sessão reaberta é de uma volta que já fechou: a seguinte, sem estudo, sai; com estudo, a sessão entra no começo dela. */

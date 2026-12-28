@@ -10,7 +10,11 @@ import {
   porNaSemana,
   refazerAvaliacao,
   resumoMentor,
+  adicionarEstudo,
   ajustarCiclo,
+  baixarEstudo,
+  desfazerBaixaDoEstudo,
+  salvarVolta,
   briefingDoMotor,
   criarPlanejamento,
   definirIncidencia,
@@ -124,6 +128,7 @@ import {
   acrescentarAssuntos,
   renomearAssunto,
   excluirAssunto,
+  type Baixa,
   type Medidas,
   type Banco,
   type Config
@@ -138,6 +143,7 @@ import type { Motor } from './motor'
 z.config(z.locales.pt())
 
 const inteiro = z.number().int().min(0).max(10_000)
+const TIPO_ATIVIDADE = z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre'])
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const instante = z.iso.datetime()
 const formato = z.enum(['ce', 'me'])
@@ -206,6 +212,7 @@ export const esquemas = {
     formato: formato.optional(),
     tipo: z.enum(TIPOS_SESSAO).optional(),
     metaItemId: z.string().min(1).nullable().optional(),
+    blocoId: z.string().min(1).nullable().optional(),
     revisoes: revisoes.optional()
   }),
   planejamento: z
@@ -238,11 +245,32 @@ export const esquemas = {
       revisoes: revisoes.optional()
     })
     .strict(),
+  sessaoIds: z.array(z.string().min(1)).min(1).max(50),
+  novoEstudo: z
+    .object({
+      disciplinaId: z.string().min(1),
+      topicoId: z.string().min(1).nullable(),
+      tipo: TIPO_ATIVIDADE,
+      duracaoMin: z.number().int(),
+      lugar: z.discriminatedUnion('em', [z.object({ em: z.literal('dia'), data: dia }), z.object({ em: z.literal('bandeja') }), z.object({ em: z.literal('volta'), depoisDe: z.string().min(1).nullable() })]),
+      confirmado: z.boolean().optional()
+    })
+    .strict(),
+  volta: z
+    .object({
+      volta: z.number().int(),
+      sessoes: z.array(z.object({ ids: z.array(z.string().min(1)).max(10), disciplinaId: z.string().min(1), minutos: z.number() }).strict()).max(500),
+      excluidos: z.array(z.string().min(1)).max(1000),
+      repetir: z.boolean().optional()
+    })
+    .strict(),
   alteracaoItem: z
     .object({
+      disciplinaId: z.string().min(1),
+      confirmado: z.boolean(),
       duracaoMin: z.number().int().min(1).max(1440),
       topicoId: z.string().min(1).nullable(),
-      tipo: z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre']),
+      tipo: TIPO_ATIVIDADE,
       materialPath: z.string().max(1000).nullable()
     })
     .partial()
@@ -254,7 +282,7 @@ export const esquemas = {
   /** uma lista de assuntos colada, um por linha */
   listaDeAssuntos: z.string().max(100_000),
   tituloDeAssunto: z.string().max(1000),
-  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional(), revisoes: revisoes.optional() }),
+  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional(), revisoes: revisoes.optional(), blocoId: z.string().min(1).nullable().optional() }),
   marcarRevisoes: z.object({ sessaoId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), pedido: revisoes }).strict(),
   tiposPeriodo: z.enum(['cronograma', 'mes', 'tudo']),
   simulado: z.object({
@@ -378,6 +406,16 @@ export type OpcoesDosTratadores = {
 }
 
 /** Todos os canais que funcionam igual nos dois apps, para o banco dado. */
+/** O estudo já está gravado: se a baixa falhar, ele fica avulso, e a tela não manda registrar de novo. */
+async function darBaixaSemFalhar(b: Banco, sessaoId: string, agora: string, blocoId: string | null | undefined): Promise<Baixa | null> {
+  try {
+    return await baixarEstudo(b, sessaoId, agora, blocoId ?? null)
+  } catch (erro) {
+    console.error('baixa automática:', erro)
+    return null
+  }
+}
+
 export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBackup, pacotes = async () => new Map(), depoisDoOnboarding, agora = () => new Date().toISOString() }: OpcoesDosTratadores): Tratadores {
   const t: Tratadores = {}
   const lidar = (canal: Canal, fn: Tratador): void => {
@@ -410,20 +448,23 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   lidar(CANAIS.niveisSalvar, (n) => salvarNiveis(b, esquemas.niveis.parse(n)))
   lidar(CANAIS.bateriaRegistrar, async (p) => {
     const t = agora()
-    const { metaItemId, ...entrada } = esquemas.bateria.parse(p)
+    const { metaItemId, blocoId, ...entrada } = esquemas.bateria.parse(p)
     const s = await registrarBateria(b, entrada, t)
     const blocoErro = metaItemId ? await ligarBateria(b, { itemId: metaItemId, minutos: Math.max(1, entrada.duracaoMin), sessaoId: s.id }, t) : undefined
+    const baixa = metaItemId ? null : await darBaixaSemFalhar(b, s.id, t, blocoId)
     const reforco = await reforcoDaBateria(b, s.id, t)
     const falsoDominio = await falsoDominioDaBateria(b, s.id, t)
     await motor.mudou()
-    return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio, blocoErro }
+    return { ...s, reforco: falsoDominio?.reforco ?? reforco, falsoDominio, blocoErro, baixa }
   })
   lidar(CANAIS.tempoRegistrar, async (p) => {
-    const entrada = esquemas.tempo.parse(p)
-    const s = await registrarTempo(b, entrada, agora())
+    const { blocoId, ...entrada } = esquemas.tempo.parse(p)
+    const t = agora()
+    const s = await registrarTempo(b, entrada, t)
+    const baixa = await darBaixaSemFalhar(b, s.id, t, blocoId)
     // 6.4: com revisões marcadas, o calendário e Hoje mudaram
-    if (entrada.revisoes) await motor.mudou()
-    return s
+    if (entrada.revisoes || baixa) await motor.mudou()
+    return { ...s, baixa }
   })
   lidar(CANAIS.revisoesMarcar, async (e) => {
     const r = await marcarRevisoes(b, esquemas.marcarRevisoes.parse(e), agora())
@@ -459,8 +500,8 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
     return lerSemanaCompleta(b, agora())
   })
-  lidar(CANAIS.itemMover, async (id, data, ordem) => {
-    const r = await moverItem(b, esquemas.id.parse(id), dia.nullable().parse(data), z.number().int().min(0).max(999).parse(ordem), agora())
+  lidar(CANAIS.itemMover, async (id, data, ordem, confirmado) => {
+    const r = await moverItem(b, esquemas.id.parse(id), dia.nullable().parse(data), z.number().int().min(0).max(999).parse(ordem), agora(), z.boolean().optional().parse(confirmado))
     if (r.ok) await motor.mudou()
     return r
   })
@@ -538,6 +579,23 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   lidar(CANAIS.itemExcluir, async (id) => {
     await excluirItem(b, esquemas.id.parse(id), agora())
     await motor.mudou()
+  })
+  lidar(CANAIS.estudoAdicionar, async (e) => {
+    const r = await adicionarEstudo(b, esquemas.novoEstudo.parse(e), agora())
+    if (r.ok) await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.voltaSalvar, async (e) => {
+    const r = await salvarVolta(b, esquemas.volta.parse(e), agora())
+    if (r.ok) await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.baixaDesfazer, async (ids) => {
+    await desfazerBaixaDoEstudo(b, esquemas.sessaoIds.parse(ids), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.baixaRetroativaVista, async () => {
+    await salvarConfig(b, { baixaRetroativa: -1 })
   })
   lidar(CANAIS.incidenciaDefinir, async (id, nivel) => {
     await definirIncidencia(b, esquemas.id.parse(id), esquemas.incidencia.parse(nivel))
