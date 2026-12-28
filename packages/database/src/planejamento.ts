@@ -42,7 +42,7 @@ import { gerarAvaliacaoPendente } from './avaliacao'
 import { cronogramaEm, encerrarCronograma, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { horasDosCards, livresDasDatas, minutosDoTempo, salvarTempo, type Tempo } from './horarios'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
+import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Recusa, type Semana, type StatusItem } from './motor'
 import { planejamentoAtivo, type Planejamento } from './plano'
 import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
@@ -298,7 +298,7 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   const avaliaEncerrado = !!meta && somarDias(meta.inicio, DIAS_CRONOGRAMA.min) <= hoje
   const cardsQueSaem = (
     b.raw
-      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and not ${PROTEGIDO} and (volta is not null or (meta_id = ? and (scheduled_date is null or scheduled_date >= ?)))`)
+      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and not ${PROTEGIDO} and (volta is not null or (coalesce(concluido_min, 0) = 0 and meta_id = ? and (scheduled_date is null or scheduled_date >= ?)))`)
       .get(meta?.id ?? '', hoje) as { n: number }
   ).n
   const reforcosQueFicam = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
@@ -422,6 +422,10 @@ export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora:
   await validarEntrada(b, e)
   // antes de encerrar o atual e fora da transação dele: `b.transacao` não aninha
   if (e.tempo) await salvarTempo(b, e.tempo, agora)
+  // 6.16: um planejamento novo recomeça: os blocos que a pessoa pôs e não estudou saem com os outros
+  b.raw
+    .prepare(`delete from meta_items where da_pessoa = 1 and status = 'pendente' and volta is null and coalesce(concluido_min, 0) = 0 and (scheduled_date is null or scheduled_date >= ?) and not ${PROTEGIDO}`)
+    .run(diaDeEstudo(agora))
   await fecharAtual(b, e.dias, agora)
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
@@ -827,36 +831,53 @@ export async function detalheDoBloco(b: Banco, itemId: string, agora: string): P
   }
 }
 
-export type AlteracaoItem = { duracaoMin?: number; topicoId?: string | null; tipo?: TipoAtividade; materialPath?: string | null }
+/** `disciplinaId`: trocar a matéria. `confirmado`: seguir mesmo contra a trava didática. */
+export type AlteracaoItem = { duracaoMin?: number; disciplinaId?: string; confirmado?: boolean; topicoId?: string | null; tipo?: TipoAtividade; materialPath?: string | null }
+
+const temEstudo = (b: Banco, id: string): boolean => !!b.raw.prepare('select 1 from study_sessions where meta_item_id = ?').get(id)
+
+/** A matéria existe e não foi excluída (vale também a que está em espera no planejamento). */
+export function exigirMateria(b: Banco, id: string): void {
+  if (!b.raw.prepare('select 1 from disciplines where id = ? and excluida = 0').get(id)) throw new Error('Matéria não encontrada.')
+}
 
 /** Edita um card pendente. Mudar tópico ou tipo de um card agendado passa pela trava didática (6.5). */
-export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora: string): Promise<{ ok: true } | Recusa> {
   const item = exigirLinha(b, id)
   recusarMarcada(b, id)
   if (item.status === 'concluido') throw new Error('Card concluído não pode ser editado: desfaça o registro antes.')
   if (alt.duracaoMin !== undefined && (!Number.isInteger(alt.duracaoMin) || alt.duracaoMin < 1 || alt.duracaoMin > 24 * 60)) throw new Error('A duração deve ser um número inteiro de minutos (1 a 1440).')
   if (item.kind === 'reinforcement' && (alt.tipo !== undefined || alt.topicoId !== undefined)) throw new Error('Reforço não muda de tópico nem de tipo: ele nasceu de uma bateria.')
   if (alt.tipo !== undefined && item.kind !== 'activity') throw new Error('Só blocos de atividade têm tipo.')
+  const disciplinaNova = alt.disciplinaId !== undefined && alt.disciplinaId !== item.discipline_id ? alt.disciplinaId : null
+  if (disciplinaNova) {
+    if (item.kind !== 'activity') throw new Error('Só blocos de atividade trocam de matéria.')
+    if ((item.concluido_min ?? 0) > 0 || temEstudo(b, id)) throw new Error('Este card tem estudo registrado: desfaça o registro antes de trocar a matéria.')
+    exigirMateria(b, disciplinaNova)
+  }
   if (alt.topicoId) {
     const t = b.raw.prepare('select discipline_id as d from topics where id = ?').get(alt.topicoId) as { d: string } | undefined
     if (!t) throw new Error('Tópico não encontrado.')
-    if (item.discipline_id && t.d !== item.discipline_id) throw new Error('O tópico precisa ser da mesma disciplina do card.')
+    const materia = disciplinaNova ?? item.discipline_id
+    if (materia && t.d !== materia) throw new Error('O tópico precisa ser da mesma disciplina do card.')
   }
-  const topicoNovo = alt.topicoId !== undefined ? alt.topicoId : item.topic_id
+  const topicoNovo = alt.topicoId !== undefined ? alt.topicoId : disciplinaNova ? null : item.topic_id
   const tipoNovo = alt.tipo ?? item.activity_type
-  if (item.scheduled_date && (alt.topicoId !== undefined || alt.tipo !== undefined)) {
+  if (item.scheduled_date && !alt.confirmado && (alt.topicoId !== undefined || alt.tipo !== undefined)) {
     const semana = await lerSemana(b, agora)
     const r = verificarTrava(
       { id, topicoId: topicoNovo, activityType: tipoNovo, data: item.scheduled_date, ordem: item.day_order },
       semana.itens.filter(valeNaTrava).map((x) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })),
       contextoTrava(b)
     )
-    if (!r.ok) return r
+    if (!r.ok) return { ...r, trava: true }
   }
   await b.orm
     .update(metaItems)
     .set({
       ...(alt.duracaoMin !== undefined ? { durationMin: alt.duracaoMin } : {}),
+      // a matéria nova sai do bloco de teoria e questões da antiga
+      ...(disciplinaNova ? { disciplineId: disciplinaNova, topicId: null, materialPath: null, grupo: null, daPessoa: true } : {}),
       ...(alt.topicoId !== undefined ? { topicId: alt.topicoId } : {}),
       ...(alt.tipo !== undefined ? { activityType: alt.tipo } : {}),
       ...(alt.materialPath !== undefined ? { materialPath: alt.materialPath } : {})
@@ -871,7 +892,7 @@ export async function excluirItem(b: Banco, id: string, agora: string): Promise<
   const item = exigirLinha(b, id)
   if (item.kind === 'reinforcement') throw new Error('Reforço não pode ser excluído: ele tem prazo.')
   if (item.status === 'concluido') throw new Error('Card concluído não pode ser excluído: desfaça o registro antes.')
-  if ((b.raw.prepare('select count(*) as n from study_sessions where meta_item_id = ?').get(id) as { n: number }).n > 0) throw new Error('Este card tem estudo registrado: desfaça o registro antes de excluir.')
+  if (temEstudo(b, id)) throw new Error('Este card tem estudo registrado: desfaça o registro antes de excluir.')
   b.raw.prepare('delete from meta_items where id = ?').run(id)
   if (item.volta !== null) await avancarSeFechada(b, agora)
   await avaliarModoAtraso(b, agora)

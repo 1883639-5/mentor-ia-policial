@@ -160,7 +160,7 @@ describe('6.5 trava ao mover', () => {
     const d = item('dre', '2026-12-17')
     await b.orm.insert(metaItems).values([e, d])
 
-    expect(await moverItem(b, d.id, '2026-12-15', 0, AGORA)).toEqual({ ok: false, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração está na quarta, 16/12.' })
+    expect(await moverItem(b, d.id, '2026-12-15', 0, AGORA)).toEqual({ ok: false, trava: true, mensagem: 'Trava didática: DRE exige Escrituração antes. Escrituração está na quarta, 16/12.' })
     expect(await moverItem(b, e.id, '2026-12-18', 0, AGORA)).toMatchObject({ ok: false })
     expect(await moverItem(b, d.id, '2026-12-18', 0, AGORA)).toEqual({ ok: true })
     const s = await lerSemana(b, AGORA)

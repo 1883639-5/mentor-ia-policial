@@ -53,7 +53,7 @@ function bloco(id: string, min: number, mais: { tipo?: string; topico?: string |
 const estudar = async (min: number, mais: { materia?: string; topico?: string; tipo?: 'teoria' | 'questoes' | 'revisao' | 'reforco'; inicio?: string } = {}) =>
   (await registrarTempo(b, { disciplinaId: mais.materia ?? CONT, topicoId: mais.topico ?? null, duracaoMin: min, iniciadaEm: mais.inicio ?? '2026-12-14T18:00:00.000Z', tipo: mais.tipo ?? 'teoria' }, AGORA)).id
 const bateria = async (min: number, inicio = '2026-12-14T18:00:00.000Z') =>
-  (await registrarBateria(b, { disciplinaId: CONT, certas: 8, erradas: 2, brancos: 0, revisouAntes: true, causas: { conteudo: 2, interpretacao: 0, distracao: 0, branco: 0 }, duracaoMin: min, iniciadaEm: inicio } as Parameters<typeof registrarBateria>[1], AGORA)).id
+  (await registrarBateria(b, { disciplinaId: CONT, certas: 8, erradas: 2, brancos: 0, revisouAntes: true, causas: { conteudo: 2, interpretacao: 0, distracao: 0, branco: 0 }, duracaoMin: min, iniciadaEm: inicio } as unknown as Parameters<typeof registrarBateria>[1], AGORA)).id
 
 beforeEach(async () => {
   ordem = 0

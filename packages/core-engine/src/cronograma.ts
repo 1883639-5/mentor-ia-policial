@@ -1,6 +1,6 @@
 // SPEC 6.4, 6.16 e 6.20 — cronograma de 7 a 30 dias: matéria em sequência no dia e trechos de 7 dias.
 import { tamanhosPorFaixa, type Faixa } from './horarios'
-import { BLOCO_MIN, blocosPorMateria, gerarMeta, type DiaMeta, type DisciplinaMeta, type EntradaMeta, type ItemMeta, type TopicoMeta } from './meta'
+import { BLOCO_MIN, blocosPorMateria, gerarMeta, minutosOcupados, type DiaMeta, type DisciplinaMeta, type EntradaMeta, type ItemMeta, type TopicoMeta } from './meta'
 import { tamanhosDoDia } from './planejamento'
 import { PARAMETROS_PADRAO, type KindItem, type Parametros } from './parametros'
 import { datasEntre, disponibilidadeDasDatas, somarDias } from './tempo'
@@ -82,13 +82,13 @@ export type EntradaCronograma = Omit<EntradaMeta, 'semanaInicio' | 'disponibilid
 
 /** Blocos de cada matéria no período, antes dos reforços: o que o Resumo mostra. `maximo`: Σ min(2, blocos do dia). */
 export function blocosDoPeriodo(
-  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number>; fatiaExtras?: number; livres?: Record<string, Faixa[]> },
+  e: { disponibilidade: number[]; inicio: string; fim: string; disciplinas: DisciplinaMeta[]; blocoMin?: number; pesosBlocos?: Record<string, number>; fatiaExtras?: number; ocupados?: { data: string; minutos: number }[]; livres?: Record<string, Faixa[]> },
   p: Parametros = PARAMETROS_PADRAO
 ): { total: number; maximo: number; porDisciplina: Record<string, number> } {
   const datas = datasEntre(e.inicio, e.fim)
   const porDia = disponibilidadeDasDatas(e.disponibilidade, datas).map((disp, i) => {
     if (e.livres) return tamanhosPorFaixa(e.livres[datas[i]!] ?? [], e.blocoMin ?? BLOCO_MIN).length
-    const cap = Math.max(0, disp - p.arenaMinDia)
+    const cap = Math.max(0, disp - p.arenaMinDia - minutosOcupados(e.ocupados, datas[i]!))
     return e.blocoMin === undefined ? Math.floor(cap / BLOCO_MIN) : tamanhosDoDia(cap, e.blocoMin).length
   })
   const total = porDia.reduce((a, x) => a + x, 0)
