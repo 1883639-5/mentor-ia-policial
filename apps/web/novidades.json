@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.11.0",
+    "data": null,
+    "itens": [
+      { "tipo": "novidade", "texto": "Backup em arquivo, em Configurações: baixe todos os seus concursos num arquivo e carregue de volta quando quiser. O que você tinha antes fica na Cópia guardada." }
+    ]
+  },
+  {
     "versao": "1.10.0",
     "data": "2026-12-28",
     "itens": [

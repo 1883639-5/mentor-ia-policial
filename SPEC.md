@@ -975,7 +975,7 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 
 **O envio** sai 20 segundos depois da última mudança, no máximo 5 minutos depois da primeira, com pelo menos 3 minutos entre dois envios.
 
-**As cópias.** Cada concurso tem três conjuntos de partes na nuvem (`a`, `b`, `c`): um é o atual, outro é a cópia guardada, e o envio usa o que sobra. Só depois de tudo gravado o atual é trocado, se a versão ainda for a esperada. O lado não escolhido vira a cópia guardada, uma por concurso; voltar a ela troca as duas.
+**As cópias.** Cada concurso tem três conjuntos de partes na nuvem (`a`, `b`, `c`): um é o atual, outro é a cópia guardada, e o envio usa o que sobra. Só depois de tudo gravado o atual é trocado, se a versão ainda for a esperada. O lado não escolhido, ou o que havia antes de carregar um backup (6.35), vira a cópia guardada, uma por concurso; voltar a ela troca as duas.
 
 **Na tela.** A barra do topo diz a situação (**Salvo**, **Falta enviar**, **Enviando…**, **Sem internet**, **Não enviou**), e o cartão **Conta** traz **Tentar agora** e a **Cópia guardada**. "Salvo" só aparece com o servidor confirmando. Quem perde a vez vê **O DelogoCon passou para outro aparelho**, com o que faltava enviar guardado no aparelho. Banco que não abre oferece **Trazer da nuvem**.
 
@@ -1269,6 +1269,26 @@ Exemplos:
 - **EX-203** Matéria com 7 questões e nenhum assunto → pedida de novo; se voltar vazia, fica para conferir e não cria.
 - **EX-204** Página que termina o cargo 15 e abre "CARGO 16: AGENTE" → o que vem antes dessa linha não é enviado.
 - **EX-205** A mesma lista de Português em 3 das 100 páginas, para 3 cargos → não é tratada como cabeçalho.
+
+### 6.35 Backup em arquivo (só na web)
+Em **Configurações**, abaixo de **Conta**: **Baixar backup** guarda todos os concursos num arquivo, e **Carregar backup** os traz de volta. É além da nuvem (6.28). Regra pura em `core-engine` (`backup.ts`). Desenho: `docs/superpowers/specs/2026-12-28-backup-em-arquivo-design.md`. Prévia: `docs/design/previas/backup/`.
+
+- **O arquivo:** `DelogoCon-backup-AAAA-MM-DD.delogocon`, com um cabeçalho (versão do app, data, um código da conta e o resumo de cada concurso) e a cópia comprimida de cada banco, tudo com SHA-256. Vai tudo o que está no banco, inclusive os concursos da pessoa (6.34), a foto e as configurações. Não vão a chave da Google Agenda, o cronômetro em andamento nem o rascunho de edital. **Não tem senha**, e a tela diz isso.
+- **Baixar** funciona sem internet. O arquivo pronto é lido e conferido antes de ser entregue; se um concurso não abrir, o backup não é feito. No celular e no tablet, sai pelo Compartilhar quando o aparelho deixa.
+- **Carregar** confere o arquivo e mostra, por concurso, o que há agora e o que há no backup. A pessoa marca quais trocar. **Troca, não soma.** Concurso que não está no arquivo, ou desmarcado, fica como está.
+- **Desfazer:** antes de trocar, o app guarda na nuvem o que falta; o que havia vira a **Cópia guardada** de cada concurso, no lugar da anterior, e a janela avisa. Por isso precisa de internet.
+- **Ou troca tudo, ou nada:** os concursos marcados entram na mesma gravação.
+- **Concurso da pessoa** acha o de mesmo cargo e instituição, em qualquer vaga; senão, usa a primeira vaga livre. Vaga ocupada na nuvem e ainda não baixada não conta como livre.
+- **Google Agenda (6.32):** vale a ligação de agora, não a do arquivo.
+- **Limites:** apagar os dados (6.29) não alcança os arquivos que a pessoa baixou.
+
+- **EX-214** Um dos bancos não bate com a conferência → "Este arquivo está incompleto", e nenhum concurso é trocado, nem os que estavam bons.
+- **EX-215** Arquivo com PF e PRF, app com PF, PRF e PC-PR → a PC-PR fica como está.
+- **EX-216** Concurso da pessoa com o mesmo cargo e instituição em outra vaga → troca o que existe. Diferente → primeira vaga livre. Sem vaga → não pode ser marcado.
+- **EX-217** Arquivo de versão mais nova do app → não carrega. De versão anterior → carrega.
+- **EX-218** Sem internet, ou com envio que falhou → nada muda.
+- **EX-219** Dois concursos marcados e a gravação falha → nenhum dos dois é trocado.
+- **EX-220** Arquivo de outra conta → avisa e permite.
 
 ## 7. Modelo de dados
 
