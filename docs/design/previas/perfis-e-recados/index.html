@@ -71,7 +71,18 @@ details{position:relative}summary{list-style:none;cursor:pointer;font:600 13px S
 .fone .colegas button{min-height:64px;padding:11px 2px;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 12px}.fone .colegas .gn{display:none}
 .fone .quem{gap:12px}.fone .quem h3{font-size:21px}.fone .quem .graduacao{width:42px}.fone summary{min-height:44px;display:flex;align-items:center}
 .fone .rec small button{min-height:30px}.fone .menu button{min-height:46px}
-@media(max-width:860px){.par,.visita{grid-template-columns:minmax(0,1fr)}.tela{padding:10px}.bt{min-height:44px}.colegas .gn{display:none}}
+/* aviso */
+.pop{width:380px;max-width:100%;background:var(--sf);border:1px solid var(--bd2);border-left:4px solid var(--gold);border-radius:2px;box-shadow:0 14px 34px rgb(0 0 0/.22);padding:14px 14px 12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;font-size:14px}
+.pop .bicho{grid-row:1/3}.pop b{font-size:15px}.pop p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.pop .linha{grid-column:1/-1;margin-top:6px}.pop .bt{min-height:36px;padding:6px 14px}
+#canto{position:fixed;right:20px;bottom:20px;z-index:9;width:380px;max-width:calc(100vw - 24px)}
+#canto .pop{animation:entra .28s ease-out}@keyframes entra{from{opacity:0;transform:translateX(40px)}}@media(prefers-reduced-motion:reduce){#canto .pop{animation:none}}
+.cena{position:relative;height:430px;background:var(--bg);border:1px solid var(--bd2);overflow:hidden}
+.cena .fundo{position:absolute;inset:18px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px}.fundo .mn{background:var(--sf);border:1px solid var(--bd);padding:12px 0;font-size:13.5px}.fundo .mn span{display:flex;justify-content:space-between;align-items:center;padding:6px 12px}.fundo .mn .on{background:var(--gold);color:var(--sobre)}.fundo .mn .novo{padding:0 7px}.fundo .q{background:var(--sf);border:1px solid var(--bd);padding:14px}
+.cena .pilha{position:absolute;right:16px;bottom:16px;left:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.crono{width:300px;max-width:100%;background:var(--sf);border:1px solid var(--gold);padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;box-shadow:0 8px 20px rgb(0 0 0/.16)}.crono strong{font-size:23px;font-variant-numeric:tabular-nums}
+.cena.cel{width:346px;max-width:100%}.cena.cel .pilha{right:10px;left:10px;bottom:66px}.cena.cel .barra-pe{position:absolute;left:0;right:0;bottom:0;height:56px;background:var(--sf);border-top:1px solid var(--bd);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-size:12px;color:var(--mu)}.cena.cel .bt{min-height:44px;flex:1}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
+@media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.cena .fundo{grid-template-columns:minmax(0,1fr)}.cena .mn{display:none}.par,.visita{grid-template-columns:minmax(0,1fr)}.tela{padding:10px}.bt{min-height:44px}.colegas .gn{display:none}}
 </style>
 </head>
 <body>
@@ -112,14 +123,26 @@ details{position:relative}summary{list-style:none;cursor:pointer;font:600 13px S
   <div class="fones" id="fones"></div>
 </section>
 
-<section><h2>4. Janelas de confirmação</h2><div class="par">
+<section><h2>4. Aviso de recado novo</h2>
+  <p class="mu">Abre no canto inferior direito, em qualquer tela do app. Aperte um botão para ver de verdade no canto desta página. Sai sozinho em 12 segundos; com o mouse em cima, espera.</p>
+  <div class="linha"><button class="bt p" data-pop="um">Chegou um recado</button><button class="bt" data-pop="tres">Chegaram de três colegas</button></div>
+  <div class="duo">
+    <div class="cena"><div class="fundo"><div class="mn"><span>Briefing</span><span class="on">Cronograma</span><span>Arena</span><span>Conquistas</span><span>Colegas <i class="novo" style="font-style:normal">1</i></span></div><div class="q"><h4>Cronograma</h4><p class="mu">Com o cronômetro correndo, o aviso fica acima dele.</p></div></div>
+      <div class="pilha"><div id="pop-pc" style="display:contents"></div><div class="crono"><span><b>Direito Penal</b><br><span class="mu">Livre</span></span><strong>32:10</strong></div></div></div>
+    <div class="cena cel"><div style="padding:14px"><h4>Hoje</h4><p class="mu">No celular, acima da barra.</p></div><div class="pilha" id="pop-cel"></div><div class="barra-pe"><span>Hoje</span><span>Cronograma</span><span>Registrar</span><span>Painéis</span><span>Mais <i class="novo" style="font-style:normal;padding:0 6px">1</i></span></div></div>
+  </div>
+  <p class="mu">Não aparece com a conversa da pessoa aberta. Com o cronômetro em tela cheia, espera você sair dela.</p>
+</section>
+<div id="canto" role="status" aria-live="polite"></div>
+
+<section><h2>5. Janelas de confirmação</h2><div class="par">
   <div class="janela"><h3>Apagar esta conversa?</h3><p>Todos os recados entre você e <b>Marina</b> serão apagados, <b>para os dois</b>. Não dá para desfazer.</p><div class="linha fim"><button class="bt">Cancelar</button><button class="bt e">Apagar para os dois</button></div></div>
   <div class="janela"><h3>Não receber recados de Rocha?</h3><p>Rocha não vai conseguir escrever para você, e a tela vai dizer isso a quem tentar. O seu perfil continua aparecendo. Dá para voltar atrás aqui mesmo.</p><div class="linha fim"><button class="bt">Cancelar</button><button class="bt p">Não receber</button></div></div>
   <div class="janela"><h3>Deixar de aparecer?</h3><p>O seu perfil some para os colegas, e as suas <b>3 conversas</b> são apagadas, para os dois lados. Os seus registros de estudo não mudam.</p><div class="linha fim"><button class="bt">Cancelar</button><button class="bt e">Deixar de aparecer</button></div></div>
   <div class="janela"><h3>Seu cartão</h3><p class="mu">No alto da lista, para trocar apelido, frase, foto e concurso.</p><div id="meu"></div></div>
 </div></section>
 
-<section><h2>5. Quando algo não dá certo</h2><div class="par">
+<section><h2>6. Quando algo não dá certo</h2><div class="par">
   <div class="cartao recados"><div class="cab"><h4>Recado que não foi</h4></div><div class="pe" style="border:0"><textarea aria-label="Recado para Téo">Amanhã tem simulado?</textarea><p class="erro">O recado não foi enviado. O texto continua aqui.</p><div class="linha fim"><button class="bt p">Tentar de novo</button></div></div></div>
   <div class="cartao recados"><div class="cab"><h4>A pessoa não recebe de você</h4></div><div class="pe" style="border:0"><textarea disabled aria-label="Recado">Oi, tudo certo?</textarea><p class="mu">Esta pessoa não está recebendo os seus recados.</p></div></div>
   <div class="cartao"><h4>Sem internet</h4><p>Não deu para carregar os colegas. O resto do app continua funcionando.</p><div class="linha"><button class="bt">Tentar de novo</button></div></div>
@@ -206,12 +229,26 @@ for (const o of [{}, { pessoa: 'marina', aba: 'perfil' }, { pessoa: 'marina', ab
   $('#fones').append(d)
   montar(d, { fone: true, ...o })
 }
+const pop = (tipo) => tipo === 'tres'
+  ? `<div class="pop">${bicho('mico', 48)}<b>3 colegas deixaram recados</b><p>Marina, Téo e Lia.</p><div class="linha fim"><button class="bt" data-fechar>Fechar</button><button class="bt p" data-fechar>Abrir</button></div></div>`
+  : `<div class="pop">${bicho('mico', 48)}<b>Recado de Marina</b><p>Vai fazer o simulado de domingo? Estou pensando em começar às 8h.</p><div class="linha fim"><button class="bt" data-fechar>Fechar</button><button class="bt p" data-fechar>Abrir</button></div></div>`
+$('#pop-pc').innerHTML = $('#pop-cel').innerHTML = pop('um').replaceAll(' data-fechar', '')
+let sai
+const agendar = () => { clearTimeout(sai); sai = setTimeout(() => ($('#canto').innerHTML = ''), 12000) }
+$('#canto').addEventListener('pointerenter', () => clearTimeout(sai))
+$('#canto').addEventListener('pointerleave', agendar)
+$('#canto').addEventListener('focusin', () => clearTimeout(sai))
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pop]')
+  if (b) { $('#canto').innerHTML = pop(b.dataset.pop); agendar() }
+  if (e.target.closest('[data-fechar]')) $('#canto').innerHTML = ''
+})
 const EU = { bicho: 'tucano', grau: 2, div: 10, n: ['64h', '430', '11 dias'], med: { constancia: 2, horas: 2, questoes: 1 }, br: ['acerto', 'manha'] }
 const amostra = () => {
   const p = { ...EU, nome: $('#apelido').value.trim() || 'Seu apelido', frase: $('#frase').value.trim(), foco: $('#foco').checked ? 'PF · Agente' : '' }
   $('#amostra').innerHTML = `<p class="mu">É assim que os colegas vão ver você:</p>` + perfil(p).replace('class="cartao"', 'style="display:flex;flex-direction:column;gap:14px"')
   $('#aparecer').disabled = $('#apelido').value.trim().length < 2
-  $('#meu').innerHTML = `<div class="linha" style="gap:14px;flex-wrap:nowrap">${bicho('tucano', 56)}<div style="flex:1;min-width:0"><b>${esc(p.nome)}</b><br><span class="mu">Aparecendo para 4 colegas</span></div></div><div class="linha" style="margin-top:12px"><button class="bt">Editar</button><button class="bt e">Deixar de aparecer</button></div>`
+  $('#meu').innerHTML = `<div class="linha" style="gap:14px;flex-wrap:nowrap">${bicho('tucano', 56)}<div style="flex:1;min-width:0"><b>${esc(p.nome)}</b><br><span class="mu">Aparecendo para 4 colegas</span></div></div><label class="marca" style="margin-top:12px"><input type="checkbox" checked><span>Avisar na tela quando chegar recado</span></label><div class="linha" style="margin-top:12px"><button class="bt">Editar</button><button class="bt e">Deixar de aparecer</button></div>`
 }
 for (const id of ['#apelido', '#frase', '#foco']) $(id).addEventListener('input', amostra)
 amostra()

@@ -1,6 +1,6 @@
 # Colegas: perfis e recados
 
-Data: 2026-12-28. Situação: **por aprovar**, junto com a prévia (`docs/design/previas/perfis-e-recados/index.html`). Os itens com ◆ são propostas deste desenho, não pedidos do usuário.
+Data: 2026-12-28. Situação: **por aprovar**, junto com a prévia (`docs/design/previas/perfis-e-recados/index.html`). Os itens com ◆ são propostas deste desenho, não pedidos do usuário. O aviso de recado novo (seção 5.1) foi pedido pelo usuário depois da primeira prévia.
 
 Quinto dos oito pedidos de 2026-12-28. Mudança **grande** (tela, regra, nuvem e privacidade). Mexe nas seções 4.15, 4.16, 4.18, 6.28, 6.29, 6.35 e 7 do SPEC e cria uma nova. Só na versão web.
 
@@ -14,7 +14,7 @@ O pedido: "Usuários podem visitar perfis de outros usuários e deixar um recadi
 - Trocar recados a dois, sem que os outros colegas vejam.
 - Apagar a conversa inteira, de verdade.
 
-**Fora desta entrega:** grupos; mural público; foto, áudio ou arquivo no recado; aviso no celular com o app fechado; ranking; "visto por último"; tudo o que é da Comunidade de 2026-12-23 (XP, personagem, Delegacia e chat do dia).
+**Fora desta entrega:** grupos; mural público; foto, áudio ou arquivo no recado; aviso do sistema com o app fechado; ranking; "visto por último"; tudo o que é da Comunidade de 2026-12-23 (XP, personagem, Delegacia e chat do dia).
 
 **Seria fracasso:** alguém aparecer sem ter escolhido; um recado ser lido por outro colega; a pessoa achar que apagou e não ter apagado.
 
@@ -56,12 +56,26 @@ Item novo no menu, **Colegas**, depois de Conquistas; no celular e no tablet, de
 
 - Texto de até **300 letras**. Emoji pode; link aparece como texto. ◆
 - Cada recado mostra o dia e a hora. A tela traz os 50 últimos, com **Ver anteriores**. ◆
-- **Quando chega:** com a conversa aberta, em até 10 segundos. Fora dela, o app confere ao abrir, ao voltar para a aba e a cada 3 minutos, e põe um número no menu **Colegas** (quantas conversas têm recado novo). ◆ Não há "visto" para quem escreveu.
+- **Quando chega:** com a conversa aberta, em até 10 segundos. Fora dela, o app confere ao abrir, ao voltar para a aba e a cada 1 minuto com a página à vista; mostra o aviso (5.1) e põe um número no menu **Colegas** (quantas conversas têm recado novo). ◆ Não há "visto" para quem escreveu.
 - Recado que não foi enviado continua no campo, com o aviso. Nunca aparece como enviado sem a resposta do servidor.
 - Quem escreveu pode **apagar um recado** seu: some para os dois. ◆
 - **Apagar conversa**, por qualquer um dos dois, apaga **tudo, para os dois**, e pede confirmação. Não há como desfazer. ◆ A partir da confirmação, o servidor não entrega mais nenhum daqueles recados. Se a internet cair no meio da limpeza, ela termina quando um dos dois abrir a conversa ou o app.
 - Depois de apagada, a conversa pode recomeçar, vazia.
 - **Não receber recados de alguém:** a pessoa não consegue mais escrever, e a tela diz a ela "Esta pessoa não está recebendo os seus recados". Dá para voltar atrás. ◆ Ela continua vendo o perfil: para isso não há trava, só deixar de aparecer.
+
+### 5.1 Aviso de recado novo
+
+Pedido do usuário: "Abrir um pop-up quando receber um recado de outra pessoa no canto inferior direito."
+
+- Aparece em **qualquer tela do app**, no canto inferior direito, na mesma pilha dos avisos e **acima do cartão do cronômetro**. No celular e no tablet, acima da barra do pé.
+- Mostra o bicho ou a foto, o apelido e o começo do recado (até duas linhas), com **Abrir** e **Fechar**. Abrir leva direto à conversa. ◆
+- **Fica 12 segundos** e sai sozinho; com o mouse, o toque ou o foco do teclado nele, espera. O número no menu continua até a conversa ser aberta. ◆
+- **Um aviso por vez.** Recado novo da mesma pessoa troca o texto. Com recados de mais de uma pessoa: "3 colegas deixaram recados", e Abrir leva à lista. ◆
+- Cada recado avisa **uma vez por aparelho**. O que chegou com o app fechado avisa ao abrir. ◆
+- **Não aparece** com a conversa daquela pessoa aberta. Com o **cronômetro em tela cheia**, espera a pessoa sair dela, para não interromper o estudo. ◆
+- Não toma o foco nem interrompe o que está sendo digitado; o leitor de tela o anuncia.
+- **Dá para desligar** em Seu cartão: "Avisar na tela quando chegar recado". Começa ligado e vale para aquele aparelho. O número no menu continua. ◆
+- **Limite:** é um aviso dentro do app. Com a página fechada ou o celular bloqueado, nada aparece.
 
 ## 6. Privacidade e administração
 
@@ -74,7 +88,7 @@ Item novo no menu, **Colegas**, depois de Conquistas; no celular e no tablet, de
 
 ## 7. O que muda por dentro
 
-- `core-engine`: `colegas.ts` com a montagem da ficha a partir das conquistas, a conferência do apelido e do recado, a ordem da lista e o que é recado novo. Teste primeiro.
+- `core-engine`: `colegas.ts` com a montagem da ficha a partir das conquistas, a conferência do apelido e do recado, a ordem da lista e o que é recado novo e o que o aviso mostra. Teste primeiro.
 - **Sem mudança no banco de cada concurso.** Apelido, frase e recados ficam só na nuvem.
 - **Firestore**, com regras próprias, testadas no emulador:
 
@@ -89,13 +103,14 @@ Item novo no menu, **Colegas**, depois de Conquistas; no celular e no tablet, de
 - `{par}` são os dois identificadores em ordem, então a mesma dupla nunca tem duas conversas.
 - **Continua a versão reduzida do Firestore** que o app já usa. A Comunidade previa a completa, para mostrar tudo ao vivo; aqui não precisa.
 - A tela é um pedaço à parte do app, baixado só ao abrir. `window.pf.recursos` a esconde no Windows.
-- As regras novas são publicadas **antes** do site, e só a pedido do usuário.
+- Um índice novo no Firestore (as duas pessoas e a hora do último recado) deixa o app ler só as conversas com novidade.
+- As regras novas e o índice são publicados **antes** do site, e só a pedido do usuário.
 
 **Custo.** Continua no plano grátis. Conta feita antes do código, para 10 pessoas com o app aberto 4 horas por dia e 15 minutos de conversa cada uma:
 
 | | Por dia | Limite grátis |
 |---|---|---|
-| Leituras a mais | cerca de 13 mil | 50 mil |
+| Leituras a mais | cerca de 10 mil | 50 mil |
 | Gravações a mais | cerca de 1 mil | 20 mil |
 
 O plano mede de novo no emulador. A cota é a mesma do salvamento na nuvem; por isso o app só confere recados com a página à vista e limita cada pessoa a 200 recados por dia. ◆ Esse limite é do app, não do servidor.
@@ -113,9 +128,14 @@ Numeração provisória: o plano confere a última usada no SPEC.
 - **EX-227** Ana escreve e Bruno ainda não abriu: um a mais no menu dele e nenhum no dela. Ele abre: volta a zero, também no outro aparelho dele.
 - **EX-228** Ana apaga os dados dela: ficha e conversas somem também para os colegas.
 - **EX-229** Ficha gravada por versão mais nova, com medalha desconhecida: o perfil abre sem ela.
+- **EX-230** Chega um recado de Bruno com Ana no Cronograma: o aviso abre em até 1 minuto, sai depois de 12 segundos, e o menu continua com 1.
+- **EX-231** Três colegas escrevem entre uma conferência e outra: um aviso só, "3 colegas deixaram recados".
+- **EX-232** Ana recarrega a página sem ter aberto a conversa: o mesmo recado não avisa de novo.
+- **EX-233** Recado chega com o cronômetro em tela cheia: nada aparece; ao sair dela, o aviso abre.
+- **EX-234** Aviso desligado neste aparelho: só o número no menu.
 
 ## 9. Pronto quando
 
-- EX-221 a EX-229 passam, com as regras no emulador e três pessoas.
-- As duas fumaças completas passam, com paradas novas: aparecer, visitar, recado de ida e volta, recusar e apagar a conversa.
+- EX-221 a EX-234 passam, com as regras no emulador e três pessoas.
+- As duas fumaças completas passam, com paradas novas: aparecer, visitar, recado de ida e volta com o aviso, recusar e apagar a conversa.
 - Conferido no site com duas contas de verdade.
