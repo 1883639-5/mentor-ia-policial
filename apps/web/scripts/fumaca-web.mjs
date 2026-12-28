@@ -1968,6 +1968,8 @@ try {
 
   await parada('privacidade: Ana apaga, registra de novo, e nem recarregar, nem sair, nem uma cópia velha desfazem', async () => {
     const antes = consoleErros.length
+    // as fotos trocam o tema dela, e essa mudança sobe sozinha só depois de um tempo: sem enviar agora, seria outro lado (6.28)
+    await salvar(ana)
     // um navegador que fica fechado, com a cópia de antes
     const velho = await novoNavegador()
     await entrarComo(velho.page, 'Ana Exemplo')
