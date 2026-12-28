@@ -28,6 +28,7 @@ definirPartes({
   agenda: ['horarios'],
   revisoes: ['comeco'],
   cronometro: ['comeco'],
+  livre: ['comeco'],
   edital: ['comeco'],
   instalar: ['comeco'],
   abas: ['estudo'],
@@ -1663,6 +1664,162 @@ try {
     await adiantar(0)
     await noBloco('Livre').click()
     await noBloco('Círculo').click()
+  })
+
+  // ---------- cronograma livre e baixa automática (6.16, 6.17 e 6.38) ----------
+
+  parte('livre')
+  const LV = {
+    cont: 'Contabilidade',
+    planejar: async (modo, conteudo = 'livre') => {
+      const { disciplinas } = await pf(page, 'editalLer')
+      const quatro = disciplinas.slice(0, 4)
+      LV.disciplinas = disciplinas
+      LV.quatro = quatro
+      await pf(page, 'planejamentoCriar', { modo, conteudo, disciplinas: quatro.map((d) => d.id), blocoMin: 60, ...(modo === 'ciclo' ? { voltaMin: Object.fromEntries(quatro.map((d) => [d.id, 60])) } : {}) })
+      await page.keyboard.press('Control+1')
+      await page.keyboard.press('Control+3')
+      await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
+    },
+    volta: async () => (await pf(page, 'semanaLer')).ciclo.sessoes.map((s) => [s.disciplinaId, s.minutos, s.feita]),
+    painel: () => page.locator('aside[aria-label^="Card:"]')
+  }
+
+  await parada('livre: Editar volta muda a ordem, a matéria e o tempo, tira, põe e guarda a ordem', async () => {
+    await LV.planejar('ciclo')
+    const antes = await LV.volta()
+    await page.getByRole('button', { name: 'Editar volta' }).click()
+    const j = page.getByRole('dialog', { name: /^Editar volta/ })
+    await page.waitForTimeout(450)
+    await capturar(page, 'livre-editar-volta')
+    afirmar(await j.getByRole('checkbox', { name: /Usar esta ordem/ }).isChecked(), 'a caixa não veio marcada')
+    await j.getByRole('button', { name: /^Subir .*, sessão 2$/ }).click()
+    await j.getByLabel('Minutos da sessão 1').fill('45')
+    await j.getByRole('button', { name: /^Excluir .*, sessão 4$/ }).click()
+    await j.getByRole('button', { name: 'Adicionar estudo' }).click()
+    const outra = LV.disciplinas[6].id
+    await j.getByLabel('Matéria da sessão 4').selectOption(outra)
+    // arrastar pela alça: a última vai para o começo
+    const alca = j.locator('li').nth(3).locator('.cursor-grab')
+    await alca.dragTo(j.locator('li').first())
+    await j.getByLabel('Matéria da sessão 1').waitFor()
+    afirmar((await j.getByLabel('Matéria da sessão 1').inputValue()) === outra, 'arrastar não levou a sessão para o começo')
+    await j.getByRole('button', { name: 'Salvar' }).click()
+    await j.waitFor({ state: 'detached' })
+    const depois = await LV.volta()
+    afirmar(JSON.stringify(depois.map((x) => x[0])) === JSON.stringify([outra, antes[1][0], antes[0][0], antes[2][0]]), `ordem errada: ${JSON.stringify(depois)}`)
+    afirmar(depois[1][1] === 45, `o tempo não mudou: ${depois[1][1]}`)
+    afirmar((await pf(page, 'semanaLer')).ciclo.ordemGuardada === 'ligada', 'a ordem não foi guardada')
+  })
+
+  await parada('livre: o card da volta muda de posição, e Ajustar ciclo avisa que refaz a ordem', async () => {
+    const antes = await LV.volta()
+    const { itemId } = (await pf(page, 'semanaLer')).ciclo.sequencia[0]
+    const nome = LV.disciplinas.find((d) => d.id === antes[0][0]).nome
+    await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana' }).click()
+    await page.locator('.cal-sem .cal-ent').filter({ hasText: nome }).first().click()
+    const p = LV.painel()
+    await p.getByText('Primeira das que faltam').waitFor()
+    await capturar(page, 'livre-painel-ciclo')
+    await p.getByRole('button', { name: 'Depois' }).click()
+    await p.getByText(/^Depois de /).waitFor()
+    afirmar((await pf(page, 'semanaLer')).ciclo.sequencia[1].itemId === itemId, 'o card não foi para a segunda posição')
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Ajustar ciclo' }).click()
+    await page.getByText('A ordem que você guardou será refeita.').waitFor()
+    await page.keyboard.press('Escape')
+  })
+
+  await parada('livre: adicionar um estudo no dia, com o selo Seu, que Refazer cronograma não tira', async () => {
+    await LV.planejar('cronograma')
+    await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Dia' }).click()
+    await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+    await page.getByRole('button', { name: 'Adicionar estudo' }).click()
+    const j = page.getByRole('dialog', { name: 'Adicionar estudo' })
+    await j.getByLabel('Matéria').selectOption(LV.disciplinas[6].id)
+    await j.getByLabel('Duração (min)').fill('50')
+    await capturar(page, 'livre-adicionar')
+    await j.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await j.waitFor({ state: 'detached' })
+    const linha = page.locator('.cal-linha').filter({ hasText: LV.disciplinas[6].nome })
+    await linha.getByText('Seu', { exact: true }).waitFor()
+    await capturar(page, 'livre-dia-seu')
+    await page.getByRole('button', { name: 'Refazer cronograma' }).click()
+    await page.getByText(/Os blocos com o selo/).waitFor()
+    await page.getByRole('button', { name: 'Confirmar: refazer pendentes' }).click()
+    await page.getByText(/Cronograma refeito/).waitFor()
+    await linha.getByText('Seu', { exact: true }).waitFor()
+  })
+
+  await parada('livre: trocar a matéria em Editar limpa o tópico e marca o card', async () => {
+    const hoje = (await pf(page, 'semanaLer')).itens.find((i) => i.status === 'pendente' && i.kind === 'activity' && !i.daPessoa && i.data === i.data && LV.quatro.some((d) => d.id === i.disciplinaId))
+    await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana' }).click()
+    await page.locator('.cal-sem .cal-ent').filter({ hasText: hoje.disciplina }).filter({ hasNotText: 'Seu' }).first().click()
+    const p = LV.painel()
+    await p.getByRole('button', { name: 'Editar' }).click()
+    const j = page.getByRole('dialog', { name: 'Editar card' })
+    await j.getByLabel('Matéria').selectOption(LV.disciplinas[7].id)
+    await capturar(page, 'livre-editar-card')
+    await j.getByRole('button', { name: 'Salvar' }).click()
+    await p.getByText('Seu', { exact: true }).waitFor()
+    await p.getByRole('heading', { name: new RegExp(`^${LV.disciplinas[7].nome}`) }).waitFor()
+    await capturar(page, 'livre-painel')
+    await page.keyboard.press('Escape')
+  })
+
+  await parada('livre: a trava avisa ao mover, e a pessoa coloca mesmo assim', async () => {
+    // nenhum edital publicado traz pré-requisito: a regra está nos testes do banco (EX-261), e aqui se confere a tela
+    await page.evaluate(() => {
+      const de = window.pf.estudoAdicionar
+      window.__voltarTrava = () => void (window.pf.estudoAdicionar = de)
+      window.pf.estudoAdicionar = async (e) => {
+        window.__confirmado = e.confirmado ?? false
+        return e.confirmado ? de(e) : { ok: true, valor: { ok: false, trava: true, mensagem: 'Trava didática: Crase exige Regência antes. Regência não está agendado neste cronograma.' } }
+      }
+    })
+    await page.getByRole('button', { name: 'Adicionar estudo' }).click()
+    const j = page.getByRole('dialog', { name: 'Adicionar estudo' })
+    await j.getByRole('checkbox', { name: /Deixar na bandeja/ }).check()
+    await j.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await j.getByText('Trava didática:').waitFor()
+    await capturar(page, 'livre-trava')
+    await j.getByRole('button', { name: 'Colocar mesmo assim' }).click()
+    await j.waitFor({ state: 'detached' })
+    afirmar(await page.evaluate(() => (window.__voltarTrava(), window.__confirmado)), 'a confirmação não foi junto')
+  })
+
+  await parada('livre: o estudo lançado conclui o bloco do dia, e "Não era esse" solta', async () => {
+    const s = await pf(page, 'semanaLer')
+    const alvo = LV.disciplinas[8]
+    const criado = await pf(page, 'estudoAdicionar', { disciplinaId: alvo.id, topicoId: null, tipo: 'teoria', duracaoMin: 40, lugar: { em: 'dia', data: s.hoje } })
+    const inicio = new Date(Math.max(Date.now() - 3_600_000, new Date(`${s.hoje}T00:05:00-03:00`).getTime())).toISOString()
+    const item = async () => (await pf(page, 'blocoDetalhe', criado.id))
+    // metade: o bloco continua aberto e mostra quanto falta
+    const metade = await pf(page, 'tempoRegistrar', { disciplinaId: alvo.id, duracaoMin: 20, iniciadaEm: inicio, tipo: 'teoria' })
+    afirmar(metade.baixa?.blocos[0].itemId === criado.id && !metade.baixa.blocos[0].concluido, `baixa errada: ${JSON.stringify(metade.baixa)}`)
+    await page.keyboard.press('Control+1')
+    await page.keyboard.press('Control+3')
+    await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Dia' }).click()
+    await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+    const linha = page.locator('.cal-linha').filter({ hasText: alvo.nome })
+    await linha.getByText('20 de 40 min').waitFor()
+    await capturar(page, 'livre-pela-metade')
+    // o resto, pela janela
+    await page.keyboard.press('Control+7')
+    await page.getByRole('button', { name: /Registrar estudo manual/ }).click()
+    const j = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+    await j.getByLabel('Disciplina').selectOption(alvo.id)
+    await j.getByLabel(/Duração/).fill('20')
+    await j.getByRole('button', { name: 'Lançar estudo' }).click()
+    await page.getByText(/Bloco de hoje concluído/).waitFor()
+    await capturar(page, 'livre-aviso-da-baixa')
+    afirmar((await item()).item.status === 'concluido', 'o bloco não foi concluído')
+    await page.getByRole('button', { name: 'Não era esse' }).click()
+    await page.getByText('O estudo ficou avulso, e o bloco voltou a aberto.').waitFor()
+    const d = await item()
+    afirmar(d.item.status === 'pendente' && d.registradoMin === 20, `o bloco não voltou ao que era: ${d.item.status}, ${d.registradoMin} min`)
+    await pf(page, 'baixaDesfazer', d.sessoes.map((x) => x.id))
+    await pf(page, 'itemExcluir', criado.id)
   })
 
   // ---------- subir edital (6.34) ----------
