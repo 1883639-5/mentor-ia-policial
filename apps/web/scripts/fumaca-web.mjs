@@ -215,12 +215,12 @@ try {
     })
     await page.reload()
     await esperarApp(page)
+    // sem clicar em nada, ele já aparece para os colegas, e é avisado (EX-253). O aviso sai uma vez só: esperar antes de recarregar
+    await page.locator('[data-aviso-de-recado]').getByText('Você aparece para os colegas').waitFor({ timeout: 20_000 })
     await pf(page, 'planejamentoCriar', { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 })
     await page.reload()
     await esperarApp(page)
     topico = (await pf(page, 'editalProgresso')).find((x) => x.topicos.length)
-    // sem clicar em nada, ele já aparece para os colegas, e é avisado (EX-253)
-    await page.locator('[data-aviso-de-recado]').getByText('Você aparece para os colegas').waitFor({ timeout: 20_000 })
     await jaAparece(page)
     await capturar(page, '1-briefing')
   })
@@ -289,7 +289,8 @@ try {
     if (!(await botao.isVisible())) await page.getByText(topico.nome).first().click()
     await botao.click()
     const caixa = page.getByRole('textbox', { name: 'Texto da página' })
-    if (!(await caixa.isVisible().catch(() => false))) await page.getByRole('button', { name: /nova página|adicionar página|criar/i }).first().click()
+    // a janela sempre abre com uma página: só esperar. Clicar em "Nova página" enquanto carrega trava a digitação
+    await caixa.waitFor()
     await caixa.click()
   }
 
