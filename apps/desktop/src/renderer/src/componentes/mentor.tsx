@@ -1,8 +1,9 @@
-// SPEC 4.14 e 4.15 — o mascote, as falas, as insígnias, os brasões e o avatar.
-import { MENTORES, type Expressao, type Fala, type Tecido } from '@pf/core-engine'
+// SPEC 4.14 e 4.15 — o mascote, as falas, as medalhas, os brevês, as graduações e o avatar.
+import { MENTORES, type Expressao, type Desafio, type Fala, type IdTrilha } from '@pf/core-engine'
 import { useMemo } from 'react'
 import { svgMentor } from '../arte/corujas'
-import { svgAvatar, svgInsignia, svgRemendo } from '../arte/insignias'
+import { svgAvatar } from '../arte/avatares'
+import { svgBreve, svgGraduacao, svgMedalha } from '../arte/insignias'
 import { useEstado } from '../estado'
 import { cx } from './ui'
 
@@ -39,13 +40,21 @@ export function FalaDoMentor({ fala, className }: { fala: Fala; className?: stri
   )
 }
 
-export function Insignia({ icone, nivel, nova = false, rotulo, className }: { icone: string; nivel: number; nova?: boolean; rotulo: string; className?: string }) {
-  const svg = useMemo(() => svgInsignia(icone, nivel, nova, rotulo), [icone, nivel, nova, rotulo])
+export function Insignia({ trilha, nivel, nova = false, rotulo, className }: { trilha: IdTrilha; nivel: number; nova?: boolean; rotulo: string; className?: string }) {
+  const svg = useMemo(() => svgMedalha(trilha, nivel, nova, rotulo), [trilha, nivel, nova, rotulo])
   return <Arte svg={svg} className={className} />
 }
 
-export function Remendo({ icone, tecido, selo, nome, className }: { icone: string; tecido: Tecido; selo: string; nome: string; className?: string }) {
-  const svg = useMemo(() => svgRemendo(icone, tecido, selo, nome), [icone, tecido, selo, nome])
+/** O brevê do desafio; antes de cumprir, fica apagado e sem estrelas. O cumprido antes de a dificuldade ser gravada conta como Médio. */
+export function Breve({ desafio, ganho = true, className }: { desafio: Desafio; ganho?: boolean; className?: string }) {
+  const { tipo, nome, alvo, unidade, dificuldade } = desafio
+  const svg = useMemo(() => svgBreve({ tipo, nome, texto: `${alvo} ${unidade}`.toUpperCase(), dificuldade: ganho ? (dificuldade ?? 2) : 0 }), [tipo, nome, alvo, unidade, dificuldade, ganho])
+  return <Arte svg={svg} className={className} />
+}
+
+/** A luva de ombro da graduação, na ordem de PATENTES (6.24). */
+export function Graduacao({ indice, apagada = false, className }: { indice: number; apagada?: boolean; className?: string }) {
+  const svg = useMemo(() => svgGraduacao(indice, apagada), [indice, apagada])
   return <Arte svg={svg} className={className} />
 }
 
@@ -53,7 +62,7 @@ export function Avatar({ tamanho = 40, escolha, className }: { tamanho?: number;
   const { config } = useEstado()
   const id = escolha ?? config?.avatar ?? 'onca'
   if (id === 'foto' && config?.fotoAvatar) return <img src={config.fotoAvatar} width={tamanho} height={tamanho} alt="Sua foto" className={cx('block flex-none object-cover', className)} />
-  return <Arte svg={svgAvatar(id === 'foto' ? 'onca' : (id as 'onca'), tamanho)} className={cx('flex-none', className)} />
+  return <Arte svg={svgAvatar(id, tamanho)} className={cx('flex-none', className)} />
 }
 
 /** Uma divisa por bloco do dia; a que acaba de ser preenchida entra da esquerda. */

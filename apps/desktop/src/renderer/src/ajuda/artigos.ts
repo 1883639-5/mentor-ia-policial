@@ -193,7 +193,7 @@ Intercalando as matérias, com no máximo 2 blocos da mesma matéria por dia e r
     texto: `No passo **Blocos** do novo planejamento você define duas coisas.
 
 ## Duração do bloco
-1h, 1h20, 1h30, 2h, 2h30 ou 3h. Um bloco é sempre **uma matéria só**.
+Escolha um dos atalhos (de 1h a 3h) ou digite **outra duração**, de 30 min a 24h, de 5 em 5 minutos. Um bloco é sempre **uma matéria só**. Se ele for maior que o seu dia, ocupa o dia inteiro.
 - Bloco de **até 1h**: um card só (teoria **ou** questões).
 - Bloco **acima de 1h**: a teoria e as questões do **mesmo tópico**, na proporção de 2/3 e 1/3. Um bloco de 2h tem 1h20 de teoria e 40 min de questões.
 
@@ -206,7 +206,7 @@ No passo **Horários** do novo planejamento, ou em Configurações, você pode d
 De 1 a 5, ou sem limite. O padrão é 3. Estudar muitas matérias no mesmo dia espalha a atenção; com o limite, cada dia fica mais focado. Reforços não contam no limite.
 
 ## E se eu quiser 5 horas de uma matéria no dia?
-Cada matéria tem no máximo **2 blocos por dia**. Com blocos de 2h30, isso dá 5h da mesma matéria.
+Cada matéria tem no máximo **2 blocos por dia**. Com blocos de 2h30, isso dá 5h da mesma matéria. Para mais tempo, aumente o bloco.
 
 ## Teoria que acaba antes
 Se você terminar a teoria antes do previsto e marcar **Terminei o conteúdo**, o tempo que sobrou passa para as questões do mesmo bloco.
@@ -270,10 +270,10 @@ Um tópico não pode ser estudado antes do seu pré-requisito. Se você arrastar
 A troca é feita em Configurações e vale a partir do domingo seguinte. Em Modo Atraso o mentor não soma nada.
 
 ## Conquistas
-São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua patente. Contam o estudo de todos os concursos.
+São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua graduação, de Novato a Guardião, com um símbolo para cada uma. As insígnias são medalhas: o metal vai do ferro ao ouro. Contam o estudo de todos os concursos.
 
 ## Desafio da semana
-Sai um por semana, sorteado entre os que atacam seus pontos fracos. Você pode aceitar, trocar uma vez ou deixar passar. Recusar ou falhar não tira nada.`,
+Sai um por semana, sorteado entre os que atacam seus pontos fracos. Você pode aceitar, trocar uma vez ou deixar passar. Recusar ou falhar não tira nada. Cumprido, rende um brevê, com uma a três estrelas pela dificuldade.`,
     veja: ['reforcos']
   },
   {
@@ -320,7 +320,7 @@ O Mentor compara o que falta da semana (de domingo a sábado) com o tempo que vo
 - **Desejável**: o que caberia com 30% a mais de tempo;
 - **Dispensável**: aprofundamentos e o resto. Ficam ocultos e voltam como candidatos na semana seguinte.
 
-A importância de cada card é o peso da matéria vezes o fator do nível vezes o tipo (teoria e questões valem mais que revisão e teste). O modo desliga sozinho quando a semana volta a caber.
+A importância de cada card é o peso da matéria vezes o fator do nível vezes o tipo (teoria e questões valem mais que revisão e teste). O modo desliga sozinho quando a semana volta a caber. Ele também **zera quando você troca de planejamento** ou encerra o cronograma e começa outro: a cobrança recomeça do zero, e o seu histórico fica como está.
 
 ## Bandeja
 É onde ficam os cards que não couberam em nenhum dia e as continuações de "Parei no meio". Arraste um card da bandeja para um dia quando tiver tempo.
@@ -565,7 +565,7 @@ Em Configurações › Mentoria você define a data-alvo da primeira passada e u
 - **Benchmark**: a nota projetada (o acerto das últimas 4 semanas em cada bloco da prova, vezes as questões do bloco) contra as notas de corte que você cadastra. Usa só o formato do concurso: líquidos no Certo ou Errado, acertos na múltipla escolha.
 - **Desempenho**: o acerto por matéria e por bloco ao longo do tempo. Cada formato aparece em separado (escolha qual ver no alto do painel); acerto líquido e acerto nunca se somam.
 - **Padrão de Erros**: as 6 causas por matéria.
-- **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59.
+- **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59. No Hoje, os **quadradinhos do Panorama** mostram os últimos 28 dias: cheio é a sequência atual, claro é um dia estudado antes dela.
 - **Favoritas**: os cards marcados com estrela.
 - **Avaliações**: o histórico das avaliações dos cronogramas.`,
     veja: ['avaliacao', 'causas']

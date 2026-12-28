@@ -186,7 +186,7 @@ describe('contas do edital', () => {
     // o edital só tem 1 tópico por abrir: 29 assuntos de extra não bastam para o desafio
     expect((await lerDesafios(b, AGORA)).atual).toBeNull()
 
-    const terreno: Desafio = { chave: 'terreno', tipo: 'terreno', nome: 'Terreno novo', texto: '', porque: '', selo: '', icone: 'edital', alvo: 3, prazoDias: 7 } as unknown as Desafio
+    const terreno: Desafio = { chave: 'terreno', tipo: 'terreno', nome: 'Terreno novo', texto: '', porque: '', dificuldade: 2, alvo: 3, prazoDias: 7 } as unknown as Desafio
     b.raw.prepare("insert into desafios (id, semana, dados_json, status, criado_em) values ('d1', '2026-12-13', ?, 'oferta', ?)").run(JSON.stringify(terreno), AGORA)
     await aceitarDesafio(b, 'd1', AGORA)
     teoria(CONT, 'cont-2', mais(1))

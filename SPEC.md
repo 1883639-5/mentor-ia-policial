@@ -254,7 +254,14 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
-Menu **Conquistas**, com as abas Insígnias (patente, escada, trilhas com 5 níveis) e Desafios (o da semana e os brasões ganhos). **Perfil** no topo à direita: nome, avatar (cinco desenhos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brasões. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas.
+Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (o da semana e os brevês ganhos). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
+
+**A arte** (prévia em `docs/design/previas/medalhas/`; toda desenhada para o app, sem copiar insígnia oficial):
+- **Insígnias são medalhas.** Cada trilha tem a sua fita e o seu ícone; o nível muda o metal (ferro, aço, bronze, prata, ouro), o numeral e os passadores da fita.
+- **Desafios são brevês emborrachados.** O tipo define a cor e o ícone; a faixa traz a meta; as estrelas, a dificuldade (6.25).
+- **Graduações têm símbolo na luva de ombro:** uma divisa (Novato), duas (Vigia), três e o arco (Sentinela), losango (Batedor), uma estrela (Rastreador), três estrelas (Veterano), sol com escudo e três estrelas em ouro (Guardião).
+- **O que falta ganhar** aparece apagado, em cinza.
+- **Bichos do avatar:** pastor-alemão, onça-pintada, lobo-guará, harpia, capivara, vira-lata caramelo, mico-leão-dourado, tucano-toco, jacaré-do-pantanal e bicho-preguiça.
 
 ### 4.16 Administração (só na web)
 Menu **Administração**, só para quem administra (`window.pf.recursos.administracao`), carregado quando é aberto. Prévia: `docs/design/previas/acesso/`.
@@ -550,6 +557,8 @@ Dispensáveis ficam ocultos e voltam como candidatos na próxima meta. Desempate
   - Forçados: Reforço + Redes = 90 → Indispensável.
   - Teoria Dir → 150 ≤ 300 → I. Questões Cont → 210 → I. Revisão Dir → 270 → I. Questões Port → 330 ≤ 390 → **Desejável**. Aprofundamento → **Dispensável**.
 - Revisão marcada (6.4) pendente não conta como pendência, e o tempo gasto nela não gasta a capacidade do dia (EX-111).
+- **Trocar de plano zera o Modo Atraso** (Novo planejamento ou Encerrar e começar outro): o modo e o aviso do cronograma anterior saem, e o que foi estudado hoje antes da troca não gasta a capacidade do novo. Só isso zera: estudos, questões, avaliações, compromissos e os outros avisos ficam. O aviso também sai quando o modo desliga sozinho, e nunca há mais de um.
+- **EX-206** Em atraso na quinta, a pessoa cria outro planejamento, ou encerra e começa outro: Modo Atraso desligado e nenhum aviso dele. **EX-207** 90 min estudados de manhã e troca às 10h: o cronograma novo não nasce em atraso; os 30 min lançados depois da troca já gastam a capacidade. **EX-208** A troca mantém os registros e os avisos de infração. **EX-209** A semana volta a caber: o aviso sai; se o modo ligar de novo, há um só, com os números de agora.
 
 ### 6.7 Prioridade do Briefing e alertas de tempo
 
@@ -640,6 +649,8 @@ O mapa do ano e o desafio semanal contam a semana de domingo a sábado.
 - Dia conta como estudado se a soma das sessões do dia ≥ 30 min (Arena incluída).
 - Sequência (streak) = dias estudados consecutivos até hoje (hoje ainda não estudado não quebra a sequência até 23:59).
 - Heatmap: valor = minutos do dia.
+- **Quadradinhos do Panorama:** um por dia, nos últimos 28, do mais antigo até hoje. Cheio = dia da sequência atual; claro = dia estudado fora dela; vazio = menos de 30 min. Hoje tem contorno.
+- **EX-212** Com os minutos do EX-16: 12 e 13 cheios, 10 claro, 11 e 14 vazios. 29 min não preenche; 30, sim.
 - **EX-16** Minutos: 10/12 = 45, 11/12 = 0, 12/12 = 35, 13/12 = 60, 14/12 (hoje, 10:00) = 0 → sequência **2** (12 e 13).
 
 ### 6.14 Indexação de materiais
@@ -675,7 +686,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
   - Se já houver outro reforço aberto do mesmo tópico (ou da disciplina, sem tópico), o antigo continua concluído.
   - **Card de atividade** só reabre se não sobrar nenhuma sessão nele. A continuação intacta sai; se ela já foi movida ou registrada, o card continua concluído.
   - Card pendente cujo tempo, depois de editado, passa a cobrir a duração é concluído (reforço, só se a sessão terminou dentro do prazo).
-  - Divisa e brasão já ganhos não se perdem; o contador das trilhas acompanha o card.
+  - Divisa e brevê já ganhos não se perdem; o contador das trilhas acompanha o card.
 - **Bateria excluída ou editada e o reforço** (`meta_items.gatilhos_json` guarda o que cada bateria pediu, como se fosse o único pedido): o que ela pediu sai do reforço aberto, que volta a ter o maior nível, a duração dele e o menor prazo dos pedidos que restam, mantendo o tempo registrado; ajuste feito no card pelo usuário fica. Sem pedido nenhum, o reforço sai (na edição, só se os números novos não pedirem outro). O que volta a caber no tempo registrado é concluído. Reforço feito ou expirado não muda. Vale também para excluir simulado. Reforço criado antes desta regra e já fundido não é apagado: fica como está.
 - **Editar** (duração, tipo, tópico, material) passa pela trava didática (6.5); **excluir** vale só para card do Mentor que não seja reforço, não esteja concluído e não tenha sessão.
 - EX-20: Teoria 60, registra 45 e "Parei no meio" → concluído com 45 e sobra de 15 na bandeja. EX-21: registra 50 → sem sobra (10 < 15). EX-22: Reforço intenso (30 min) registra 20 → pendente com 10 min e o mesmo prazo.
@@ -737,7 +748,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 
 ### 6.20 Blocos do planejamento
 
-- O planejamento guarda `bloco_min` ∈ {60, 80, 90, 120, 150, 180} e `max_materias_dia` ∈ 1..5 ou nulo (sem limite). O assistente pergunta os dois no passo **Blocos** (padrão 1h e 3 matérias). `bloco_min` nulo é o comportamento anterior: blocos de 60, sem bloco menor e sem grupo.
+- O planejamento guarda `bloco_min`, livre de 30 min a 24h, em múltiplos de 5 (atalhos 1h, 1h20, 1h30, 2h, 2h30 e 3h), e `max_materias_dia` ∈ 1..5 ou nulo (sem limite). O assistente pergunta os dois no passo **Blocos** (padrão 1h e 3 matérias). `bloco_min` nulo é o comportamento anterior: blocos de 60, sem bloco menor e sem grupo.
 - **Dia**: os reforços entram primeiro na capacidade (disponibilidade − Arena). O resto vira blocos inteiros de `bloco_min`; a sobra ≥ 30 min vira um último bloco menor.
 - **Com horários fixos** (6.31), a mesma conta vale para cada faixa: blocos inteiros e, se sobrarem 30 min ou mais, um menor.
 - **Bloco** = uma matéria só. Até 60 min, um card. Acima de 60, **teoria ⅔ + questões ⅓ do mesmo tópico**; pendências (questões de tópicos vistos, revisão) se agrupam de 3 em 3 (terços) ou de 2 em 2 (metades); uma pendência sozinha divide o bloco com a teoria do tópico seguinte, e as questões dele abrem o próximo bloco. Estudo livre, Teste e "questões da matéria" (sem tópico) ocupam o bloco sozinhos. Durações arredondadas a 5; parte < 15 min passa o tempo à vizinha. Os cards de um bloco têm o mesmo `meta_items.grupo`.
@@ -745,6 +756,7 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Ciclo**: sessões de até `bloco_min`; a sessão longa se divide em teoria + questões com o mesmo grupo. A sugestão de hoje e a projeção fecham o dia quando a próxima matéria passaria do limite.
 - **Registro**: teoria do bloco concluída com "Terminei" antes do previsto passa a sobra às questões pendentes do mesmo grupo; desfazer devolve (mínimo 15).
 - EX-34: 210 min com blocos de 2h → 2h + 1h30; 140 → um bloco de 2h (sobra de 20 fica). EX-35: 6 matérias, 5h15 por dia, limite 3 → nenhum dia com mais de 3 matérias. EX-36: bloco de 2h no tópico Escrituração → teoria 80 + questões 40, mesmo grupo. EX-37: blocos de 2h30 e 5h15 livres → 2 blocos (5h).
+- **EX-210** Bloco de 30 min, 45 min, 4h ou 24h: aceito. De 25 min, 62 min ou mais de 24h: recusado. **EX-211** Bloco de 4h: num dia de 9h, dois de 4h e um de 1h; num dia de 3h, um bloco com o dia inteiro. Cada um de 4h tem 2h40 de teoria e 1h20 de questões.
 
 ### 6.21 Formato de questão
 
@@ -840,7 +852,7 @@ Oito trilhas com cinco níveis; cada nível vale uma **divisa** (40 no total). O
 | Arena | cards revisados | 100, 500, 1.500, 4.000, 10.000 |
 | Simulados | simulados lançados | 1, 3, 6, 12, 20 |
 
-**Patentes** por divisas: Novato 0, Vigia 3, Sentinela 7, Batedor 11, Rastreador 18, Veterano 26, Guardião 35.
+**Graduações** por divisas: Novato 0, Vigia 3, Sentinela 7, Batedor 11, Rastreador 18, Veterano 26, Guardião 35.
 
 - **EX-63** 11 dias, 64 h, 1.430 questões, 14 baterias, 22 tópicos, 9 reforços, 420 cards, 0 simulados: 10 divisas, Sentinela, falta 1 para Batedor. A mais perto é Questões (faltam 70 para 1.500).
 - **EX-64** Com o nível 2 de Questões já gravado e 1.600 questões: a única divisa nova é Questões 3. Se o histórico for apagado e o total cair, as divisas gravadas ficam.
@@ -848,7 +860,7 @@ Oito trilhas com cinco níveis; cada nível vale uma **divisa** (40 no total). O
 Na trilha Edital, as matérias extras (6.33) não contam. As outras trilhas contam tudo.
 
 ### 6.25 Desafios do Coruja
-Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brasão.
+Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brevê, com uma estrela no Fácil, duas no Médio e três no Difícil.
 
 1. **Candidatos**, só os que atacam um ponto fraco dos últimos 28 dias:
 
@@ -871,6 +883,7 @@ Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se nã
 - **EX-66** Mesma semente e mesmos candidatos dão o mesmo desafio; a troca nunca devolve o que saiu.
 - **EX-67** 45 questões com 58%: não cumpriu. 60 questões com 60%: cumpriu.
 - **EX-68** 70 min do mentor aceitos na quarta, prazo de 4 dias: dois blocos de 35 min, em dias diferentes. Com 20 min de teto, um bloco de 20. Com 10, nenhum.
+- **EX-213** O desafio guarda a dificuldade do nível em que nasceu (Fácil 1, Médio 2, Difícil 3). Trocar o nível do mentor depois não muda as estrelas do brevê.
 
 As matérias extras (6.33) geram "Acerto de contas" e "Olho vivo", como as do edital (`mentoria.ts`: as matérias vêm de todas as não excluídas). Só o "Terreno novo" não as conta (`mentoria.ts`: a contagem de tópicos novos deixa de fora os de `TOPICOS_DAS_EXTRAS`). Desafio oferecido ou aceito para uma extra que é excluída é retirado como recusado, sem punição.
 

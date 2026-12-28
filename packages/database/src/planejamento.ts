@@ -7,7 +7,7 @@ import {
   blocosSemDia,
   MENTORES,
   DIAS_CRONOGRAMA,
-  DURACOES_BLOCO,
+  blocoValido,
   FATIA_EXTRAS,
   calcularVolta,
   datasEntre,
@@ -188,7 +188,7 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   if (e.dias !== undefined) validarDias(e.dias)
   if (e.fatiaExtras !== undefined) validarFatia(e.fatiaExtras)
   if (e.tempo) minutosDoTempo(e.tempo)
-  if (e.blocoMin != null && !(DURACOES_BLOCO as readonly number[]).includes(e.blocoMin)) throw new Error('Duração do bloco inválida: use 1h, 1h20, 1h30, 2h, 2h30 ou 3h.')
+  if (e.blocoMin != null && !blocoValido(e.blocoMin)) throw new Error('O bloco vai de 30 min a 24h, de 5 em 5 minutos.')
   if (e.maxMateriasDia != null && (!Number.isInteger(e.maxMateriasDia) || e.maxMateriasDia < 1 || e.maxMateriasDia > 5)) throw new Error('O limite de matérias por dia vai de 1 a 5 (ou sem limite).')
   for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
     if (!e.disciplinas.includes(d) || !Number.isInteger(m) || m < 30 || m > 24 * 60 * 7) throw new Error('Ajuste da volta inválido: use minutos inteiros (30 ou mais) das matérias escolhidas.')

@@ -194,8 +194,11 @@ export function projetarCiclo(pendentes: SessaoCiclo[], capacidades: number[], s
 
 // ───────────────────────── 6.20 Blocos do planejamento ─────────────────────────
 
-/** Durações de bloco que o planejamento aceita (min). */
+/** Atalhos de duração do bloco no assistente (min). */
 export const DURACOES_BLOCO = [60, 80, 90, 120, 150, 180] as const
+/** Duração livre do bloco (min): as partes dele saem em múltiplos de 5, então ele também. */
+export const BLOCO_LIVRE = { min: 30, max: 24 * 60, passo: 5 } as const
+export const blocoValido = (min: number): boolean => Number.isInteger(min) && min >= BLOCO_LIVRE.min && min <= BLOCO_LIVRE.max && min % BLOCO_LIVRE.passo === 0
 export const BLOCO_MENOR_MIN = 30
 const PARTE_MIN = 15
 

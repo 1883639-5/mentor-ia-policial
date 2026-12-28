@@ -1,4 +1,4 @@
-// SPEC 4.15 — a janela da conquista: divisa nova ou brasão de desafio.
+// SPEC 4.15 — a janela da conquista: divisa nova ou brevê de desafio.
 import { lerChaveDivisa } from '@pf/core-engine'
 import { useCallback, useEffect, useState } from 'react'
 import type { ConquistasVisao } from '../../../shared/canais'
@@ -6,7 +6,7 @@ import { pf } from '../api'
 import { useEstado } from '../estado'
 import { formatarNumero } from '../formato'
 import { useDesafios } from './desafio'
-import { Insignia, Mentor, Remendo } from './mentor'
+import { Breve, Graduacao, Insignia, Mentor } from './mentor'
 import { Modal } from './modal'
 import { Botao } from './ui'
 
@@ -22,7 +22,7 @@ export function useConquistas(): ConquistasVisao | null {
         setC(v)
         if (!v.novas.length) return
         window.dispatchEvent(new CustomEvent(EVENTO, { detail: v }))
-        void recarregar() // a patente do topo vem da configuração
+        void recarregar() // a graduação do topo vem da configuração
       })
       .catch((e: Error) => avisar('erro', e.message))
   }, [avisar, versaoMotor, resumo?.minutosHoje, resumo?.sessoesHoje.length])
@@ -42,14 +42,14 @@ export function Premios() {
       const v = (e as CustomEvent<ConquistasVisao>).detail
       // a primeira abertura com histórico libera várias de uma vez: uma janela só
       if (v.novas.length >= 4) {
-        setFila((q) => [...q, { titulo: `${v.divisas} divisas conquistadas`, texto: `O seu histórico já contava. Você é ${v.patente.nome}.`, arte: <Insignia icone="conquistas" nivel={5} rotulo="Conquistas" className="w-28" /> }])
+        setFila((q) => [...q, { titulo: `${v.divisas} divisas conquistadas`, texto: `O seu histórico já contava. Você é ${v.patente.nome}.`, arte: <Graduacao indice={v.patente.indice} className="w-24" /> }])
         return
       }
       setFila((q) => [
         ...q,
         ...v.novas.map((chave) => {
           const { trilha, nivel } = lerChaveDivisa(chave)!
-          return { titulo: `${trilha.nome}, nível ${nivel}`, texto: `${formatarNumero(trilha.marcas[nivel - 1]!)} ${trilha.unidade}. Patente: ${v.patente.nome}.`, arte: <Insignia icone={trilha.id} nivel={nivel} nova rotulo={trilha.nome} className="w-28" /> }
+          return { titulo: `${trilha.nome}, nível ${nivel}`, texto: `${formatarNumero(trilha.marcas[nivel - 1]!)} ${trilha.unidade}. Graduação: ${v.patente.nome}.`, arte: <Insignia trilha={trilha.id} nivel={nivel} nova rotulo={trilha.nome} className="w-28" /> }
         })
       ])
     }
@@ -64,7 +64,7 @@ export function Premios() {
     setFila((q) =>
       q.some((p) => p.titulo === titulo)
         ? q
-        : [...q, { titulo, texto: `${novo.desafio.nome}. O brasão já está no seu perfil.`, arte: <Remendo icone={novo.desafio.icone} tecido={novo.desafio.tecido} selo={novo.desafio.selo} nome={novo.desafio.nome} className="w-28" />, aoFechar: () => void pf('desafioCelebrar', novo.id).catch(() => undefined) }]
+        : [...q, { titulo, texto: `${novo.desafio.nome}. O brevê já está no seu perfil.`, arte: <Breve desafio={novo.desafio} className="w-56" />, aoFechar: () => void pf('desafioCelebrar', novo.id).catch(() => undefined) }]
     )
   }, [novo?.id])
 

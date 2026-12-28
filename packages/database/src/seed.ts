@@ -1,6 +1,6 @@
 // SPEC 5 — o edital é dado. O seed é idempotente: atualiza nomes e itens sem apagar níveis nem sessões.
 import { sql } from 'drizzle-orm'
-import { DIAS_CRONOGRAMA, type Horarios } from '@pf/core-engine'
+import { DIAS_CRONOGRAMA, type BichoAvatar, type Horarios } from '@pf/core-engine'
 import type { ConfigAgenda } from './agenda'
 import type { Banco } from './conexao'
 import { availability, BLOCO_EXTRAS, blocks, disciplines, settings, topics } from './schema'
@@ -36,7 +36,7 @@ export const CONFIG_PADRAO = {
   versiculos: true,
   // SPEC 4.14 e 4.15 — da pessoa: acompanham a troca de concurso
   nome: '',
-  avatar: 'onca' as 'pastor' | 'onca' | 'lobo' | 'harpia' | 'capivara' | 'foto',
+  avatar: 'onca' as BichoAvatar | 'foto',
   /** data URL de uma imagem pequena; vazio = sem foto */
   fotoAvatar: '',
   /** 6.23 */

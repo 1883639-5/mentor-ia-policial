@@ -1,5 +1,17 @@
 [
   {
+    "versao": "1.10.0",
+    "data": "2026-12-28",
+    "itens": [
+      { "tipo": "novidade", "texto": "Insígnias viraram medalhas, com fita própria em cada trilha e metal do ferro ao ouro. Desafios viraram brevês, com estrelas pela dificuldade." },
+      { "tipo": "novidade", "texto": "Cada graduação, de Novato a Guardião, tem o seu símbolo. No computador, ele aparece também no topo da tela." },
+      { "tipo": "novidade", "texto": "Cinco bichos novos para a foto do perfil: vira-lata caramelo, mico-leão-dourado, tucano, jacaré e bicho-preguiça." },
+      { "tipo": "novidade", "texto": "No Panorama, um quadradinho para cada um dos últimos 28 dias. Conta o dia com 30 minutos de estudo ou mais." },
+      { "tipo": "melhoria", "texto": "A duração do bloco é livre: de 30 minutos a 24 horas." },
+      { "tipo": "correcao", "texto": "Ao trocar de planejamento, o Coruja não cobra mais o atraso do plano anterior." }
+    ]
+  },
+  {
     "versao": "1.9.0",
     "data": "2026-12-28",
     "itens": [

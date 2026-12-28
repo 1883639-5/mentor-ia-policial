@@ -547,8 +547,16 @@ describe('SPEC 6.20 — blocos do planejamento no banco', () => {
     expect(comGrupo('grupo is not null')).toHaveLength(0)
   })
 
-  it('rejeita duração e limite fora das opções', async () => {
-    await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 100 }, AGORA)).rejects.toThrow('Duração do bloco')
+  it('EX-211 aceita bloco de 4h: teoria e questões do mesmo tópico somam o bloco, sem passar do dia', async () => {
+    await salvarDisponibilidade(b, [300, 300, 300, 300, 300, 300, 300])
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin: 240 }, AGORA)
+    const grupos = b.raw.prepare("select grupo, count(distinct discipline_id) as materias, sum(duration_min) as min from meta_items where grupo is not null and scheduled_date is not null and kind = 'activity' group by grupo").all() as { grupo: number; materias: number; min: number }[]
+    expect(grupos.some((g) => g.min === 240)).toBe(true)
+    expect(grupos.every((g) => g.materias === 1 && g.min <= 240)).toBe(true)
+  })
+
+  it('EX-210 rejeita duração fora de 30 min a 24h, e limite fora das opções', async () => {
+    for (const blocoMin of [20, 62, 1500]) await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, blocoMin }, AGORA)).rejects.toThrow('O bloco vai de 30 min a 24h')
     await expect(criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: ATIVAS4, maxMateriasDia: 9 }, AGORA)).rejects.toThrow('limite de matérias')
   })
 })

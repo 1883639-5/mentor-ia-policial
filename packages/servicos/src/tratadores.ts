@@ -1,6 +1,6 @@
 // Os canais comuns ao Windows e à web, com validação zod (SPEC 11). Toda resposta é { ok, valor } ou { ok: false, erro }.
 import { z } from 'zod'
-import { lerDossie } from '@pf/core-engine'
+import { BICHOS_AVATAR, blocoValido, lerDossie } from '@pf/core-engine'
 import {
   adiarDispensaveis,
   adiarItem,
@@ -162,7 +162,7 @@ export const esquemas = {
       cor: z.enum(['amarelo', 'azul']),
       versiculos: z.boolean(),
       nome: z.string().trim().max(30),
-      avatar: z.enum(['pastor', 'onca', 'lobo', 'harpia', 'capivara', 'foto']),
+      avatar: z.enum([...BICHOS_AVATAR, 'foto']),
       barraRecolhida: z.boolean(),
       pastaFlashcards: z.string(),
       pastaExportacao: z.string(),
@@ -203,7 +203,7 @@ export const esquemas = {
       disciplinas: z.array(z.string().min(1)).min(1).max(40),
       voltaMin: z.record(z.string(), z.number().int().min(30).max(10080)).optional(),
       blocos: z.record(z.string(), z.number().int().min(0).max(300)).optional(),
-      blocoMin: z.number().int().min(60).max(180).nullable().optional(),
+      blocoMin: z.number().int().refine(blocoValido).nullable().optional(),
       maxMateriasDia: z.number().int().min(1).max(5).nullable().optional(),
       // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa
       dias: z.number().optional(),

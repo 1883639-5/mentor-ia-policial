@@ -4,6 +4,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
+import { conquistasDeTeste } from './conquistas-de-teste.mjs'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
 import { acertarRelogio, afirmar, base, canal, comRelogio, concluirComeco, consoleErros, construirEmulador, DESVIO, encerrar, enderecoDoWorker, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { abrirAgendaDeMentira } from './agenda-de-mentira.mjs'
@@ -35,6 +36,7 @@ definirPartes(
     cards: ['cronograma'],
     paineis: ['registrar'],
     telas: ['comeco'],
+    conquistas: ['comeco'],
     bizu: ['comeco'],
     horarios: ['comeco'],
     agenda: ['horarios'],
@@ -334,7 +336,13 @@ try {
         const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
         await janela.getByRole('radio', { name: new RegExp(`^${modo}`) }).tap()
         // no modo Por dia há também o passo Horários (6.31)
-        for (let i = 0; i < (modo === 'Ciclo' ? 5 : 6); i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
+        for (let i = 0; i < (modo === 'Ciclo' ? 4 : 5); i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
+        if (modo === 'Por dia') {
+          // a duração livre do bloco (6.20)
+          await janela.getByRole('spinbutton', { name: 'Horas do bloco' }).fill('4')
+          await medir(page, `blocos-livres-${nome}`)
+        }
+        await janela.getByRole('button', { name: 'Continuar' }).tap()
         const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
         await tabela.waitFor()
         const mais = tabela.getByRole('button', { name: /^Aumentar / }).first()
@@ -348,6 +356,16 @@ try {
         await janela.getByRole('button', { name: 'Fechar' }).tap()
         await janela.waitFor({ state: 'detached', timeout: 5_000 })
       }
+    })
+  }
+
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: os quadradinhos do Panorama cabem na tela (6.13)`, async () => {
+      await irPara(page, 'Hoje')
+      const faixa = page.getByRole('img', { name: /dos últimos 28 dias/ })
+      await faixa.scrollIntoViewIfNeeded()
+      afirmar((await faixa.locator('> span').count()) === 28, 'deviam ser 28 quadradinhos')
+      await medir(page, `panorama-dias-${nome}`)
     })
   }
 
@@ -804,6 +822,28 @@ try {
         if (tela === 'Bizus') await page.locator('main').getByText('Para editar, prefira o computador.').waitFor({ timeout: 5_000 })
       }
       afirmar(ruins.length === 0, ruins.join(' | '))
+    })
+  }
+
+  parte('conquistas')
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: medalhas, brevês, graduações e bichos cabem na tela (4.15)`, async () => {
+      await irPara(page, 'Hoje')
+      await page.evaluate(conquistasDeTeste, { novas: [], celebrado: true })
+      await irPara(page, 'Conquistas')
+      await page.locator('main .escada svg.graduacao').nth(6).waitFor()
+      await medir(page, `conquistas-medalhas-${nome}`)
+      await page.locator('main').getByRole('tab', { name: 'Desafios' }).tap()
+      await page.locator('main li svg.breve').nth(6).waitFor()
+      await medir(page, `conquistas-breves-${nome}`)
+      await irPara(page, 'Seu perfil')
+      await page.locator('main li svg.breve').first().waitFor()
+      await medir(page, `perfil-conquistas-${nome}`)
+      await page.getByRole('button', { name: 'Editar perfil' }).tap()
+      afirmar((await page.getByRole('group', { name: 'Avatar' }).locator('svg.avatar').count()) === 10, 'deviam ser 10 bichos')
+      await medir(page, `perfil-bichos-${nome}`)
+      await page.reload()
+      await page.locator('main').getByRole('heading').first().waitFor({ timeout: 30_000 })
     })
   }
 

@@ -5,21 +5,22 @@ import { useEstado } from '../estado'
 import { useLeituraDoCrono } from './leitura-do-crono'
 import { useFormato } from '../formato-tela'
 import { AvisoNuvem } from './aviso-nuvem'
-import { Avatar } from './mentor'
+import { Avatar, Graduacao } from './mentor'
 import { cx } from './ui'
 import { relogio } from '../formato'
 import { SeletorPerfil } from './seletor-perfil'
 
-/** Quem está estudando: nome e patente; abre o perfil. */
+/** Quem está estudando: nome e graduação; abre o perfil. */
 function BotaoPerfil() {
   const { config, tela, navegar } = useEstado()
-  const divisas = Object.keys(config?.divisas ?? {}).length
+  const { nome, indice } = patenteDe(Object.keys(config?.divisas ?? {}).length)
   return (
     <button type="button" aria-label="Seu perfil" aria-current={tela === 'perfil' ? 'page' : undefined} onClick={() => navegar('perfil')} className={cx('ml-1 flex h-full shrink-0 cursor-pointer items-center gap-3 border-0 bg-transparent pr-1 pl-3 text-tx hover:bg-hv', tela === 'perfil' && 'bg-hv')}>
       <span className="flex flex-col text-right leading-tight max-[1100px]:hidden">
         <strong className="max-w-[180px] truncate text-sm">{config?.nome || 'Seu nome'}</strong>
-        <span className="text-xs text-mu">{patenteDe(divisas).nome}</span>
+        <span className="text-xs text-mu">{nome}</span>
       </span>
+      <Graduacao indice={indice} className="w-[26px] flex-none" />
       <Avatar tamanho={40} />
     </button>
   )

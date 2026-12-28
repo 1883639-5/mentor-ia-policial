@@ -64,3 +64,7 @@ export function resumoConquistas(totais: Totais, gravadas: readonly string[]): R
   const maisPerto = trilhas.filter((t) => t.proximo !== null).sort((a, b) => b.fracao - a.fracao)[0] ?? null
   return { divisas, patente: patenteDe(divisas), trilhas, maisPerto }
 }
+
+/** Os desenhos da foto do perfil (SPEC 4.15). */
+export const BICHOS_AVATAR = ['pastor', 'onca', 'lobo', 'harpia', 'capivara', 'caramelo', 'mico', 'tucano', 'jacare', 'preguica'] as const
+export type BichoAvatar = (typeof BICHOS_AVATAR)[number]

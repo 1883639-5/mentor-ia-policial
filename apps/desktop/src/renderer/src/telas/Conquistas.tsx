@@ -1,10 +1,10 @@
-// SPEC 4.15, 6.24 e 6.25 — Conquistas: Insígnias e Desafios (prévia em docs/design/previas/mentoria).
+// SPEC 4.15, 6.24 e 6.25 — Conquistas: Insígnias e Desafios (prévias em docs/design/previas/mentoria e /medalhas).
 import { DIVISAS_NO_TOTAL, PATENTES, type TrilhaVisao } from '@pf/core-engine'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import type { ConquistasVisao } from '../../../shared/canais'
 import { CartaDesafio, useDesafios } from '../componentes/desafio'
-import { Insignia, Remendo } from '../componentes/mentor'
+import { Breve, Graduacao, Insignia } from '../componentes/mentor'
 import { useConquistas } from '../componentes/premio'
 import { Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
@@ -23,13 +23,12 @@ export function FaixaPatente({ c }: { c: ConquistasVisao }) {
   const de = PATENTES[indice]!.divisas
   const ate = PATENTES[indice + 1]?.divisas ?? DIVISAS_NO_TOTAL
   return (
-    <Cartao aria-label="Patente" className="grid grid-cols-[180px_minmax(0,1fr)] items-center gap-8 p-5 celular:grid-cols-1 celular:gap-3 celular:p-4">
-      <div className="flex flex-col">
-        <span className="text-xs text-mu">Patente</span>
-        <strong className="text-3xl leading-tight font-semibold">{nome}</strong>
-      </div>
+    <Cartao aria-label="Graduação" className="grid grid-cols-[104px_minmax(0,1fr)] items-center gap-x-8 gap-y-3 p-5 celular:grid-cols-[64px_minmax(0,1fr)] celular:gap-x-4 celular:p-4">
+      <Graduacao indice={indice} />
       <div className="min-w-0">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <span className="block text-xs text-mu">Graduação</span>
+        <strong className="block text-3xl leading-tight font-semibold">{nome}</strong>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-3">
           <span className="num">
             <strong>{c.divisas}</strong> de {DIVISAS_NO_TOTAL} divisas
           </span>
@@ -39,15 +38,16 @@ export function FaixaPatente({ c }: { c: ConquistasVisao }) {
             </span>
           )}
         </div>
-        <ol aria-label="Escada de patentes" className="escada">
+      </div>
+      <ol aria-label="Escada de graduações" className="escada col-span-2">
           {PATENTES.map((p, i) => (
             <li key={p.nome} aria-current={i === indice ? 'step' : undefined} className={cx(i === indice ? 'font-semibold text-tx' : i < indice ? 'text-tx' : 'text-mu')}>
+              <Graduacao indice={i} apagada={i > indice} className="mx-auto w-[38px]" />
               <i style={{ '--p': i < indice ? 1 : i === indice ? Math.max(0.12, (c.divisas - de) / Math.max(1, ate - de)) : 0 } as React.CSSProperties} />
               <span>{p.nome}</span>
             </li>
           ))}
         </ol>
-      </div>
     </Cartao>
   )
 }
@@ -65,7 +65,7 @@ function Insignias({ c }: { c: ConquistasVisao }) {
       <FaixaPatente c={c} />
       {mp && (
         <section className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-6 border border-gold bg-sf2 px-6 py-4">
-          <Insignia icone={mp.id} nivel={mp.nivel} rotulo={mp.nome} />
+          <Insignia trilha={mp.id} nivel={mp.nivel} rotulo={mp.nome} />
           <div className="flex flex-col gap-1.5">
             <h2 className="m-0 font-titulo text-base">
               Mais perto: {mp.nome}, nível {mp.nivel + 1}
@@ -103,7 +103,7 @@ function Insignias({ c }: { c: ConquistasVisao }) {
             <ol className="m-0 mt-2 grid list-none grid-cols-5 gap-4 p-0">
               {sel.marcas.map((m, i) => (
                 <li key={m} className="flex flex-col items-center text-center">
-                  <Insignia icone={sel.id} nivel={i + 1} rotulo={sel.nome} className={cx('mb-2 w-[72px]', i >= sel.nivel && 'opacity-35')} />
+                  <Insignia trilha={sel.id} nivel={i + 1} rotulo={sel.nome} className={cx('mb-2 w-[72px]', i >= sel.nivel && 'opacity-35')} />
                   <strong className={cx('num', i >= sel.nivel && 'text-mu')}>{formatarNumero(m)}</strong>
                   <span className="text-xs text-mu">{sel.unidade}</span>
                 </li>
@@ -118,7 +118,7 @@ function Insignias({ c }: { c: ConquistasVisao }) {
             {lista.map((t) => (
               <li key={t.id}>
                 <button type="button" aria-expanded={aberta === t.id} onClick={() => setAberta(aberta === t.id ? null : t.id)} className={cx(aberta === t.id && 'bg-hv')}>
-                  <Insignia icone={t.id} nivel={t.nivel} rotulo={t.nome} className="mb-2 w-[92px]" />
+                  <Insignia trilha={t.id} nivel={t.nivel} rotulo={t.nome} className="mb-2 w-[92px]" />
                   <strong className="text-[17px] font-semibold">{t.nome}</strong>
                   <span className="text-xs text-mu">{t.nivel ? `Nível ${t.nivel} de 5` : 'Ainda bloqueada'}</span>
                   <span className="mt-2 flex w-full flex-col gap-1.5">
@@ -151,16 +151,16 @@ function Desafios() {
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="m-0 font-titulo text-lg">Desafios cumpridos</h2>
           <span className="num text-sm text-mu">
-            {dados.cumpridos.length} {dados.cumpridos.length === 1 ? 'brasão' : 'brasões'}
+            {dados.cumpridos.length} {dados.cumpridos.length === 1 ? 'brevê' : 'brevês'}
           </span>
         </div>
         {dados.cumpridos.length === 0 ? (
-          <p className="m-0 pt-3 text-sm text-mu">O primeiro brasão aparece aqui quando você cumprir um desafio.</p>
+          <p className="m-0 pt-3 text-sm text-mu">O primeiro brevê aparece aqui quando você cumprir um desafio.</p>
         ) : (
           <ul className="m-0 mt-5 grid list-none grid-cols-3 gap-7 p-0 max-[1180px]:grid-cols-1">
             {dados.cumpridos.map((d) => (
-              <li key={d.id} className="grid grid-cols-[84px_minmax(0,1fr)] items-start gap-4">
-                <Remendo icone={d.desafio.icone} tecido={d.desafio.tecido} selo={d.desafio.selo} nome={d.desafio.nome} />
+              <li key={d.id} className="grid grid-cols-[132px_minmax(0,1fr)] items-start gap-4">
+                <Breve desafio={d.desafio} />
                 <div className="flex flex-col gap-0.5">
                   <strong className="text-base font-semibold">{d.desafio.nome}</strong>
                   <span className="num text-xs text-mu">{dataBR(d.encerradoEm!.slice(0, 10))}</span>
