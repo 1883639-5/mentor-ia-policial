@@ -37,11 +37,13 @@ export type NuvemDeColegas = {
   atualizar(d: Partial<DadosDaFicha>): Promise<void>
   /** As dos outros. Recusado para quem não aparece. */
   fichas(): Promise<Ficha[]>
+  /** A de um colega; null se ele não aparece mais. */
+  ficha(outro: string): Promise<Ficha | null>
   /** Todas, ou só as que receberam recado de `desde` em diante. */
   conversas(desde?: string): Promise<Conversa[]>
   conversa(outro: string): Promise<Conversa | null>
-  /** Do mais antigo para o mais novo, os últimos RECADOS_POR_VEZ (antes de `antesDe`). Recusado se a conversa foi apagada. */
-  recados(outro: string, caderno: string, antesDe?: number): Promise<Recado[]>
+  /** Do mais antigo para o mais novo, os últimos `quantos` (antes de `antesDe`). Recusado se a conversa foi apagada. */
+  recados(outro: string, caderno: string, o?: { antesDe?: number; quantos?: number }): Promise<Recado[]>
   escrever(outro: string, texto: string): Promise<void>
   /** `ate`: o `ultimoEm` da conversa que foi mostrada. */
   ler(outro: string, ate: string): Promise<void>

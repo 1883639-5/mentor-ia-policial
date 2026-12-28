@@ -33,7 +33,7 @@ let marcas: Record<string, Marca | 'fora'>
 /** os bancos de cada um neste navegador */
 let daqui: Record<string, CopiaDaqui>
 /** o que cada passo de apagar faz de diferente: rejeitar, ou mudar o servidor antes */
-let ao: Partial<Record<'confirmarConta' | 'marcar' | 'limparPartes' | 'copia.ler' | 'copia.apagar' | 'apagarLogin', () => void>>
+let ao: Partial<Record<'confirmarConta' | 'marcar' | 'limparPartes' | 'colegas.apagarTudo' | 'copia.ler' | 'copia.apagar' | 'apagarLogin', () => void>>
 /** o pedido de marcar passou do prazo e ainda está a caminho; chamar é ele terminar */
 let aCaminho: (() => void) | null
 let prender: boolean
@@ -110,6 +110,7 @@ beforeEach(() => {
       if (login === 'sai') servidor[uid] = resposta(null)
     },
     limparPartes: async () => passo('limparPartes'),
+    colegas: () => ({ apagarTudo: async () => passo('colegas.apagarTudo') }),
     leitura: null,
     apagarLogin: async () => {
       passo('apagarLogin')
@@ -436,6 +437,7 @@ describe('apagar os próprios dados', () => {
         'fechar',
         'mostrar apagando',
         'limparPartes',
+        'colegas.apagarTudo',
         'copia.apagar uid-bruno',
         'apagarLogin',
         'mostrar apagado'
@@ -464,8 +466,34 @@ describe('apagar os próprios dados', () => {
       expect(await controle.apagar()).toEqual({ erro: null })
       expect(passos).toContain('marcar fica')
       expect(passos).toContain('limparPartes')
+      expect(passos).toContain('colegas.apagarTudo')
       expect(passos).not.toContain('apagarLogin')
       expect(tela()).toMatchObject({ tela: 'bloqueado', pessoa: bruno, apagadoEm: INICIO })
+    })
+
+    it('com o login mantido, o outro aparelho limpa as partes e não toca em Colegas: a ficha pode ser de depois', async () => {
+      logada = bruno
+      servidor[bruno.uid] = resposta('liberada')
+      marcas[bruno.uid] = { em: ONTEM, login: 'fica' }
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      await controle.comecar()
+      expect(passos).toContain('limparPartes')
+      expect(passos).not.toContain('colegas.apagarTudo')
+    })
+
+    it('sem conseguir apagar as conversas, falta terminar, e o login não sai', async () => {
+      await aberto()
+      daqui[bruno.uid] = { conhecida: null, temRegistros: true }
+      ao['colegas.apagarTudo'] = () => {
+        throw new ErroDaNuvem('sem-resposta')
+      }
+      await controle.apagar()
+      await assentar()
+      expect(passos).not.toContain('apagarLogin')
+      expect(tela()).toMatchObject({ tela: 'falta-terminar' })
+      delete ao['colegas.apagarTudo']
+      await controle.terminarDeApagar()
+      expect(passos.at(-1)).toBe('mostrar apagado')
     })
 
     it('administrador: o app reabre vazio, com a data nova e o aviso', async () => {

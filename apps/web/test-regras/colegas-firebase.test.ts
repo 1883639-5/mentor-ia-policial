@@ -82,6 +82,7 @@ describe('EX-239: só vê quem também aparece', () => {
     await aparecem([ana, 'Ana'], [bruno, 'Bruno'])
     expect(await ana.colegas.fichas()).toEqual([{ ...ficha('Bruno'), uid: bruno.uid }])
     expect(await ana.colegas.minhaFicha()).toEqual({ ...ficha('Ana'), uid: ana.uid })
+    expect([await ana.colegas.ficha(bruno.uid), await ana.colegas.ficha(carla.uid)]).toEqual([{ ...ficha('Bruno'), uid: bruno.uid }, null])
   })
 
   it('quem ainda não foi liberado não aparece nem vê', async () => {
@@ -209,7 +210,7 @@ describe('recados', () => {
     const { caderno } = (await bruno.colegas.conversa(ana.uid))!
     const ultimos = await bruno.colegas.recados(ana.uid, caderno)
     expect([ultimos.length, ultimos[0]!.texto, ultimos[49]!.texto]).toEqual([50, 'r3', 'r52'])
-    expect((await bruno.colegas.recados(ana.uid, caderno, ultimos[0]!.n)).map((r) => r.texto)).toEqual(['r0', 'r1', 'r2'])
+    expect((await bruno.colegas.recados(ana.uid, caderno, { antesDe: ultimos[0]!.n })).map((r) => r.texto)).toEqual(['r0', 'r1', 'r2'])
   }, 60_000)
 
   it('quem escreveu apaga o seu recado, e os dois ficam sabendo', async () => {

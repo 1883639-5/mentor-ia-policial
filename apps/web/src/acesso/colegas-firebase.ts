@@ -174,14 +174,18 @@ export function colegasDoFirestore({
       const { docs } = await ler(getDocs(fichas))
       return docs.filter((d) => d.id !== uid).map((d) => lerFicha(d.id, d.data()))
     },
+    async ficha(outro) {
+      const d = await ler(getDoc(doc(fichas, outro)))
+      return d.exists() ? lerFicha(outro, d.data()) : null
+    },
     conversas,
     async conversa(outro) {
       const d = await ler(getDoc(daConversa(outro)))
       return d.exists() ? lerConversa(d.data() as Guardada) : null
     },
-    async recados(outro, caderno, antesDe) {
+    async recados(outro, caderno, { antesDe, quantos = RECADOS_POR_VEZ } = {}) {
       const antes = antesDe === undefined ? [] : [where('n', '<', antesDe)]
-      const { docs } = await ler(getDocs(query(doCaderno(outro, caderno), ...antes, orderBy('n', 'desc'), limit(RECADOS_POR_VEZ))))
+      const { docs } = await ler(getDocs(query(doCaderno(outro, caderno), ...antes, orderBy('n', 'desc'), limit(quantos))))
       return docs
         .map((d): Recado => {
           const { n, de, texto, em } = d.data()

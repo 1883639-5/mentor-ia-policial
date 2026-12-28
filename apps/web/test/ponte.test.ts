@@ -1,5 +1,6 @@
 // A ponte entre a página e o Worker, com uma porta falsa no lugar dele.
 import { CANAIS, INTERNOS, type EstadoDaNuvem } from '@pf/servicos/canais'
+import type { Colegas } from '@pf/servicos/canais'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import novidades from '../novidades.json'
 import { criarPonte } from '../src/ponte'
@@ -20,7 +21,7 @@ const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com',
 const nova = (administrador = false) =>
   criarPonte(
     { postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never,
-    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, leitura: null, recarregar }
+    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, leitura: null, colegas: {} as Colegas, recarregar }
   )
 
 beforeEach(() => {
@@ -91,6 +92,7 @@ describe('chamadas', () => {
       extras: true,
       outroConcurso: false,
       backupEmArquivo: true,
+      colegas: true,
       conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
       administracao: false,
       prefixoLocal: 'uid-1/'

@@ -7,6 +7,7 @@ import { App } from '../../desktop/src/renderer/src/App'
 import { iniciarFormato } from '../../desktop/src/renderer/src/formato-tela'
 import { gravarPendencias } from '../../desktop/src/renderer/src/pendencias'
 import { sincronizarDossie } from './acesso/dossie'
+import { criarColegas, type ColegasDaPagina } from './colegas/colegas'
 import { pintarBarra } from './barra-da-janela'
 import { criarControle } from './acesso/controle'
 import { criarGoogle } from './agenda/google'
@@ -54,6 +55,18 @@ function temaDoSistema(): void {
 function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, comServidor: boolean, aviso?: string): AppAberto {
   const worker = new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module', name: 'delogocon' })
   let ponte: Ponte
+  const daConta = criarColegas({
+    uid: conta.uid,
+    nuvem: nuvem.colegas(conta.uid),
+    memoria: localStorage,
+    agora: () => new Date().toISOString(),
+    visivel: () => document.visibilityState === 'visible',
+    esperar(ms, fn) {
+      const timer = setTimeout(fn, ms)
+      return () => clearTimeout(timer)
+    }
+  })
+  colegas = daConta
   const administracao = conta.administrador ? (
     <Suspense>
       <Administracao nuvem={nuvem} eu={conta.uid} sincronizar={() => sincronizarDossie(nuvem, ponte)} />
@@ -68,7 +81,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
     aviso,
     conferirAcesso: controle.conferirDeNovo,
     criarPonte(daPagina) {
-      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao, agenda: DA_AGENDA, leitura: nuvem.leitura })
+      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao, agenda: DA_AGENDA, leitura: nuvem.leitura, colegas: daConta.api })
       window.pf = ponte.api
       return ponte
     },
@@ -96,6 +109,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
         case 'nada':
           return flushSync(() => raiz.render(null))
         case 'app':
+          void daConta.comecar().catch(registrar)
           return mostrar(<App administracao={administracao} privacidade={privacidade} aviso={t.aviso} />)
         case 'outra-aba':
           return mostrar(<AvisoDeAba aoUsar={() => void t.usar()} naoSalvos={t.naoSalvos} />)
@@ -125,6 +139,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
 
 const registrar = (e: unknown): void => console.error(e)
 let app: AppAberto | null = null
+let colegas: ColegasDaPagina | null = null
 /** O emulador fala com `scripts/agenda-de-mentira.mjs`. */
 const GOOGLE_AGENDA = import.meta.env.MODE === 'emulador' ? 'http://127.0.0.1:9198' : 'https://www.googleapis.com/calendar/v3'
 const DA_AGENDA: OpcoesDaPonte['agenda'] = {
@@ -152,6 +167,8 @@ const controle = criarControle({
   },
   prepararSaida: async () => (app ? app.prepararSaida() : false),
   async fechar(o) {
+    colegas?.encerrar()
+    colegas = null
     const perdidos = (await app?.fechar(o)) ?? []
     app = null
     return perdidos
@@ -170,10 +187,12 @@ document.addEventListener('visibilitychange', () => {
   }
   // se não der para gravar, o motor tenta de novo no próximo ciclo
   void app?.voltou().catch(registrar)
+  void colegas?.voltou().catch(registrar)
   void controle.tique().catch(registrar)
 })
 addEventListener('online', () => {
   void app?.voltou().catch(registrar)
+  void colegas?.voltou().catch(registrar)
   void controle.voltouInternet().catch(registrar)
 })
 setInterval(() => void controle.tique().catch(registrar), 60_000)

@@ -1,6 +1,6 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
 import type { ResumoDaExclusao } from '@pf/database'
-import type { DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes } from '@pf/core-engine'
+import type { DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes, NumerosDaFicha } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -357,6 +357,8 @@ export type Recursos = {
   outroConcurso?: boolean
   /** baixar e carregar os registros num arquivo (SPEC 6.35); só na web */
   backupEmArquivo?: boolean
+  /** ver o perfil de quem escolheu aparecer e trocar recados (SPEC 6.37); só na web */
+  colegas?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -390,6 +392,61 @@ export type BackupEmArquivo = {
   guardar(): Promise<Resposta<{ guardou: boolean }>>
   /** Os `id` das linhas do último arquivo escolhido. Dando certo, o app fecha, abre de novo e avisa. */
   carregar(ids: string[]): Promise<Resposta<null>>
+}
+
+/** O que a pessoa escolhe mostrar em Colegas (SPEC 6.37). */
+export type CartaoDeColega = { apelido: string; frase: string; comFoto: boolean; comFoco: boolean }
+/** O que vai na ficha e muda sozinho; quem calcula é a tela, com o mesmo que o Perfil mostra. */
+export type ConteudoDaFicha = { bicho: string; foto: string | null; foco: string | null; numeros: NumerosDaFicha }
+export type PerfilDeColega = ConteudoDaFicha & { uid: string; apelido: string; frase: string }
+/** `perfil` nulo: a conversa ficou, mas a pessoa não aparece mais. */
+export type LinhaDeColega = { uid: string; perfil: PerfilDeColega | null; novo: boolean; ultimoEm: string | null; recusado: boolean }
+export type RecadoVisto = { n: number; meu: boolean; texto: string; em: string }
+export type ConversaAberta = {
+  outro: string
+  fase: 'carregando' | 'pronta' | 'sem-resposta'
+  recados: RecadoVisto[]
+  temAnteriores: boolean
+  /** a outra pessoa não recebe recados desta */
+  meRecusou: boolean
+}
+/** `de` nulo: são de mais de um colega. `chave` muda quando o aviso é outro. */
+export type AvisoDeRecado = { chave: string; de: string | null; titulo: string; texto: string | null; bicho: string; foto: string | null }
+export type EstadoDeColegas = {
+  /** `fora`: a pessoa não aparece, e por isso não vê ninguém */
+  fase: 'carregando' | 'sem-resposta' | 'fora' | 'dentro'
+  meu: CartaoDeColega | null
+  /** null até a tela pedir */
+  lista: LinhaDeColega[] | null
+  /** conversas com recado, para dizer quantas somem ao deixar de aparecer */
+  conversas: number
+  /** quantas têm recado novo */
+  novos: number
+  aviso: AvisoDeRecado | null
+  avisarNaTela: boolean
+  conversa: ConversaAberta | null
+}
+/** Fala direto com a nuvem: nada disto passa pelo banco do concurso nem fica no aparelho. */
+export type Colegas = {
+  ler(): EstadoDeColegas
+  aoMudar(fn: () => void): () => void
+  /** O que a ficha deve ter agora. Vai para a nuvem no máximo uma vez a cada 10 minutos. */
+  oferecer(c: ConteudoDaFicha): void
+  carregar(): Promise<Resposta<null>>
+  /** Aparecer, e também mudar o cartão. */
+  salvarCartao(c: CartaoDeColega): Promise<Resposta<null>>
+  deixarDeAparecer(): Promise<Resposta<null>>
+  /** null: a conversa saiu da tela. */
+  abrir(outro: string | null): void
+  anteriores(): Promise<Resposta<null>>
+  enviar(texto: string): Promise<Resposta<null>>
+  tirar(n: number): Promise<Resposta<null>>
+  apagarConversa(): Promise<Resposta<null>>
+  recusar(outro: string, sim: boolean): Promise<Resposta<null>>
+  /** O aviso chegou à tela: aqueles recados não avisam de novo neste aparelho. */
+  avisoMostrado(): void
+  fecharAviso(): void
+  avisarNaTela(sim: boolean): void
 }
 
 /** SPEC 6.32. `sigla`: do concurso, para o nome da agenda. */
@@ -467,6 +524,8 @@ export type ApiPf = {
   agenda?: AgendaDaPessoa
   /** só com `recursos.backupEmArquivo` */
   backupEmArquivo?: BackupEmArquivo
+  /** só com `recursos.colegas` */
+  colegas?: Colegas
   /** Só na web. Sem `recursos.outroConcurso`, não dá para ler edital novo; corrigir e excluir continuam. */
   concursoDaPessoa?: ConcursoDaPessoa
   agendaLer(endereco: string): Promise<Resposta<AgendaLida>>
