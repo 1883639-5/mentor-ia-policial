@@ -734,3 +734,14 @@ Desenho em `docs/superpowers/specs/2026-12-28-perfis-e-recados-design.md`; plano
 - **O nome do brevê é conferido na leitura.** Ele entra no desenho em SVG, e a ficha vem de outra pessoa.
 - **Publicar:** as regras **e o índice** (`firebase deploy --only firestore`) antes do site. O índice leva alguns minutos para ficar pronto, e o `publicar:web` para se ele faltar.
 - **Falta conferir no Firebase de verdade,** com duas contas: o índice, o recado de ida e volta e o aviso no celular.
+
+## Versão web: baralho do Anki na Arena (2026-12-28)
+Desenho em `docs/superpowers/specs/2026-12-28-baralho-anki-na-arena-design.md`; plano em `docs/superpowers/plans/2026-12-28-baralho-anki-na-arena.md`; SPEC 6.36.
+
+- **Cota conferida** (firebase.google.com/docs/firestore/quotas, 2026-12-28): 1 GiB guardado, 20.000 gravações e 50.000 leituras por dia, para o projeto inteiro. O aperto é o espaço, dividido com os registros de estudo. Por isso o **teto é de 60 MB por conta** (cerca de 17 contas cheias), com 70 vagas numeradas de até 900 KB: a regra garante o teto por construção.
+- **`fzstd` 0.1.1** (MIT, sem dependências) só em `apps/web`. O zip é lido com código próprio e `DecompressionStream`.
+- **O banco do Anki vem em modo WAL** e não abre em memória: os bytes 18 e 19 do cabeçalho são trocados por 1 antes de abrir. A ordenação `unicase` é registrada antes da primeira consulta.
+- **A migração 0020 só acrescenta.** Refazer `arena_cards` apagaria as respostas em cascata. Múltipla escolha é gravada lá como `pergunta_resposta`; o tipo certo está em `baralho_cards`.
+- **O card só entra no banco quando é respondido, tirado da fila ou corrigido.** Assim, o novo que ninguém respondeu não toma o lugar do assunto do dia seguinte.
+- **O pacote fica fora do banco**, no IndexedDB, porque cada `chamar` grava o banco inteiro. Na nuvem, fila e prazo próprios.
+- **Publicar:** primeiro as regras do Firestore, depois o site.

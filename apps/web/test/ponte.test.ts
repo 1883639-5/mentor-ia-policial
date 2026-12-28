@@ -12,7 +12,7 @@ let ouvintes: Record<string, (e: unknown) => void>
 let recarregar: ReturnType<typeof vi.fn<() => void>>
 let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
 const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
-const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined), antesDeCriar: vi.fn(async () => [] as string[]), soNaNuvem: vi.fn(async () => []), guardadas: vi.fn(() => ({})), guardarTudo: vi.fn(async () => true), reabrirCom: vi.fn() }
+const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined), antesDeCriar: vi.fn(async () => [] as string[]), soNaNuvem: vi.fn(async () => []), guardadas: vi.fn(() => ({})), guardarTudo: vi.fn(async () => true), reabrirCom: vi.fn(), avisoDaSaida: vi.fn(async () => null as string | null), envio: vi.fn() }
 const instalacao = { ler: vi.fn(() => ({ fase: 'oferecida', plataforma: 'computador' }) as const), aoMudar: vi.fn(() => () => undefined), instalar: vi.fn(async () => undefined) }
 const agenda = { pedirChave: vi.fn(async () => 'chave'), google: vi.fn(), endereco: 'https://exemplo.test' }
 let ponte: ReturnType<typeof criarPonte>
@@ -60,6 +60,17 @@ describe('chamadas', () => {
     expect(await r).toEqual({ ok: false, erro: 'quebrou' })
   })
 
+  it('o baralho do Anki vai direto ao Worker, fora dos canais', async () => {
+    const r = ponte.baralhoLocal.parteLocal('b1', 2, 'em')
+    expect(pedidos[0]).toMatchObject({ tipo: 'parteLocal', args: ['b1', 2, 'em'] })
+    responder(pedidos[0]!, new Uint8Array([7]))
+    expect(await r).toEqual(new Uint8Array([7]))
+    const imagem = ponte.api.baralhoAnki!.imagem('b1', 4)
+    expect(pedidos[1]).toMatchObject({ tipo: 'imagem', args: ['b1', 4] })
+    responder(pedidos[1]!, { dados: new Uint8Array([1, 2, 255]), mime: 'image/png' })
+    expect(await imagem).toBe('data:image/png;base64,AQL/')
+  })
+
   it('entregarDossie devolve o que mudou e rejeita com a mensagem se não gravar', async () => {
     const publicado = { arquivo: '{}', publicadoEm: '2026-12-10T12:00:00.000Z' }
     const a = ponte.entregarDossie('prf', publicado)
@@ -92,6 +103,7 @@ describe('chamadas', () => {
       extras: true,
       outroConcurso: false,
       backupEmArquivo: true,
+      baralhoAnki: true,
       colegas: true,
       conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
       administracao: false,
@@ -105,6 +117,9 @@ describe('chamadas', () => {
     expect(sair).toHaveBeenCalledWith(false)
     sair.mockResolvedValueOnce(false)
     expect(await ponte.api.contaSair()).toEqual({ ok: true, valor: { saiu: false } })
+    sair.mockResolvedValueOnce(false)
+    nuvem.avisoDaSaida.mockResolvedValueOnce('O baralho ainda está indo.')
+    expect(await ponte.api.contaSair()).toEqual({ ok: true, valor: { saiu: false, aviso: 'O baralho ainda está indo.' } })
     await ponte.api.contaSair(true)
     expect(sair).toHaveBeenLastCalledWith(true)
     expect(pedidos).toHaveLength(0)

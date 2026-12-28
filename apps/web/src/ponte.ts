@@ -7,15 +7,18 @@ import type { Pessoa, Publicado } from './acesso/nuvem'
 import { criarAgenda, type OpcoesDaAgenda } from './agenda/agenda'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
 import { criarBackup } from './backup'
+import { criarBaralhoAnki } from './baralho'
 import { criarConcursoDaPessoa } from './edital/api'
 import type { Motor } from './edital/leitor'
 import { imprimir } from './imprimir'
 import type { Instalacao } from './instalacao'
+import type { EnvioDoBaralho } from './nuvem/envio-do-baralho'
 import type { BackupLocal } from './worker/backup-local'
+import type { BaralhoLocal } from './worker/baralho-local'
 import type { NuvemLocal } from './worker/nuvem-local'
 import type { EstadoInicial } from './worker/sessao'
 
-export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal | keyof BackupLocal
+export type TipoDePedido = 'pegar' | 'iniciar' | 'chamar' | 'acordar' | 'recomecar' | 'abrirOutro' | 'encerrar' | keyof NuvemLocal | keyof BackupLocal | keyof BaralhoLocal
 export type Pedido = { id: number; tipo: TipoDePedido; canal?: string; args: unknown[] }
 export type Retorno = { id: number; valor?: unknown; erro?: string }
 /** `pediram`: outra aba quer a vez e espera esta gravar. `perdeu`: ela já tomou, sem esperar. `mudou`: a pessoa mudou algo, e já está gravado. */
@@ -40,6 +43,10 @@ export type NuvemDaPagina = {
   guardarTudo(): Promise<boolean>
   /** Fecha o app e abre de novo, com o que dizer quando ele aparecer. */
   reabrirCom(aviso: string): void
+  /** O dos baralhos do Anki. */
+  envio(): EnvioDoBaralho
+  /** O que dizer de um baralho que ainda não está todo na conta. */
+  avisoDaSaida(): Promise<string | null>
 }
 /** `sair`: false quando falta enviar e nada mudou. */
 export type OpcoesDaPonte = {
@@ -56,6 +63,7 @@ export type OpcoesDaPonte = {
 
 export type Ponte = NuvemLocal & {
   api: ApiPf
+  baralhoLocal: BaralhoLocal
   /** Uma aba por vez. Vem antes de tudo; com `encerrar`, a aba cede a vez a quem pediu. */
   pegar(tomar: boolean): Promise<VezDaAba>
   /** Só depois de `pegar`. Rejeita com a mensagem para a pessoa se o app não puder abrir. */
@@ -131,6 +139,19 @@ export function criarPonte(
   for (const aviso of ['mudou', 'motor'] as const) quando(aviso, agenda.mudou)
   for (const aviso of ['pediram', 'perdeu'] as const) quando(aviso, agenda.interromper)
 
+  const baralhoLocal: BaralhoLocal = {
+    conferirApkg: (arquivo, nome) => pedir('conferirApkg', [arquivo, nome]),
+    importarApkg: (ligacoes, ocupadas, emNaConta) => pedir('importarApkg', [ligacoes, ocupadas, emNaConta]),
+    descartarApkg: () => pedir('descartarApkg', []),
+    itensLocais: () => pedir('itensLocais', []),
+    parteLocal: (id, n, em) => pedir('parteLocal', [id, n, em]),
+    anotarEnvio: (id, em, m) => pedir('anotarEnvio', [id, em, m]),
+    receberItem: (item) => pedir('receberItem', [item]),
+    receberParte: (id, n, dados) => pedir('receberParte', [id, n, dados]),
+    imagem: (id, m) => pedir('imagem', [id, m]),
+    removerLocal: (id, como) => pedir('removerLocal', [id, como])
+  }
+
   const doApp = lerNovidades(novidades)
   const versaoAtual = doApp[0]!.versao
   const atualizacao: AtualizacaoVisao = { versaoAtual, estado: { fase: 'em-dia', procuradoEm: null }, versoes: juntarNovidades(doApp, [], versaoAtual) }
@@ -171,6 +192,7 @@ export function criarPonte(
       extras: true,
       outroConcurso: leitura !== null,
       backupEmArquivo: true,
+      baralhoAnki: true,
       colegas: true,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
@@ -196,7 +218,13 @@ export function criarPonte(
       nuvem
     }),
     colegas,
-    contaSair: (mesmoAssim = false) => responder(async () => ({ saiu: await sair(mesmoAssim) })),
+    baralhoAnki: criarBaralhoAnki({ local: baralhoLocal, envio: () => nuvem.envio() }),
+    contaSair: (mesmoAssim = false) =>
+      responder(async () => {
+        const saiu = await sair(mesmoAssim)
+        const aviso = saiu ? null : await nuvem.avisoDaSaida()
+        return aviso ? { saiu, aviso } : { saiu }
+      }),
     nuvemLer: () => nuvem.ler(),
     aoMudarNuvem: (fn: (e: EstadoDaNuvem) => void) => nuvem.aoMudar(fn),
     instalacaoLer: () => instalacao.ler(),
@@ -247,6 +275,7 @@ export function criarPonte(
 
   return {
     api,
+    baralhoLocal,
     pegar: (tomar) =>
       Promise.race([
         pedir<VezDaAba>('pegar', [conta.uid, tomar]),

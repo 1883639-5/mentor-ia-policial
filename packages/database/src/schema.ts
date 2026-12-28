@@ -1,6 +1,6 @@
 // SPEC 7 — tabelas da Fase 1. As demais entram por migração nas fases seguintes.
 import { sql } from 'drizzle-orm'
-import { check, index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { check, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /** SPEC 6.21 — formato de questão (o mesmo de @pf/core-engine; repetido aqui para o drizzle-kit ler o esquema sozinho) */
 export const FORMATOS = ['ce', 'me'] as const
@@ -288,6 +288,8 @@ export const levelChanges = sqliteTable(
 export const CARD_TIPOS = ['cebraspe', 'pergunta_resposta'] as const
 export const CARD_STATUS = ['rascunho', 'ativo', 'suspenso', 'exportado_anki'] as const
 export const CARD_AUTORES = ['ia', 'manual', 'importado'] as const
+/** Por que o card saiu da fila (6.36). */
+export const MOTIVOS_DE_SAIDA = ['suspenso', 'errado', 'desatualizado'] as const
 
 export const arenaCards = sqliteTable(
   'arena_cards',
@@ -314,7 +316,12 @@ export const arenaCards = sqliteTable(
     /** nunca revisado: entra no limite de novos por dia */
     novo: integer('novo', { mode: 'boolean' }).notNull().default(true),
     ankiNoteId: text('anki_note_id'),
-    createdAt: text('created_at').notNull()
+    createdAt: text('created_at').notNull(),
+    saidaMotivo: text('saida_motivo', { enum: MOTIVOS_DE_SAIDA }),
+    saidaNota: text('saida_nota'),
+    saidaEm: text('saida_em'),
+    /** a correção da pessoa vale sobre o que vier numa nova importação */
+    corrigidoEm: text('corrigido_em')
   },
   (t) => [
     index('arena_cards_due').on(t.status, t.dueAt),
@@ -331,13 +338,72 @@ export const arenaReviews = sqliteTable(
     cardId: text('card_id').notNull().references(() => arenaCards.id, { onDelete: 'cascade' }),
     reviewedAt: text('reviewed_at').notNull(),
     diaEstudo: text('dia_estudo').notNull(),
-    resposta: text('resposta', { enum: ['C', 'E'] }),
+    /** Certo ou Errado ou, na múltipla escolha, a letra */
+    resposta: text('resposta', { enum: ['A', 'B', 'C', 'D', 'E'] }),
     rating: integer('rating').notNull(),
     elapsedMs: integer('elapsed_ms').notNull(),
     /** primeira revisão do card (conta no limite de novos do dia) */
-    foiNovo: integer('foi_novo', { mode: 'boolean' }).notNull().default(false)
+    foiNovo: integer('foi_novo', { mode: 'boolean' }).notNull().default(false),
+    /** null: pergunta e resposta, em que a própria pessoa se avalia */
+    certa: integer('certa', { mode: 'boolean' }),
+    /** o card saiu como errado ou desatualizado: a resposta não entra no acerto */
+    foraDaConta: integer('fora_da_conta', { mode: 'boolean' }).notNull().default(false)
   },
   (t) => [index('arena_reviews_dia').on(t.diaEstudo), check('rating_1_4', sql`${t.rating} between 1 and 4`), check('elapsed_pos', sql`${t.elapsedMs} >= 0`)]
+)
+
+// ---------- Baralhos do Anki (SPEC 6.36) ----------
+// O texto e as imagens do baralho ficam fora daqui: só o card já respondido, corrigido ou tirado da fila tem linha.
+
+export const baralhos = sqliteTable('baralhos', {
+  id: text('id').primaryKey(),
+  nome: text('nome').notNull(),
+  importadoEm: text('importado_em').notNull()
+})
+
+export const baralhoAssuntos = sqliteTable(
+  'baralho_assuntos',
+  {
+    id: text('id').primaryKey(),
+    baralhoId: text('baralho_id').notNull().references(() => baralhos.id, { onDelete: 'cascade' }),
+    ordem: integer('ordem').notNull(),
+    /** os níveis do Anki: identifica o assunto entre uma importação e outra */
+    caminho: text('caminho').notNull(),
+    nome: text('nome').notNull(),
+    disciplineId: text('discipline_id').references(() => disciplines.id, { onDelete: 'set null' }),
+    /** cards no baralho, mais os vistos que saíram dele */
+    total: integer('total').notNull(),
+    /** a pessoa liberou sem ter registro de estudo */
+    liberadoEm: text('liberado_em')
+  },
+  (t) => [uniqueIndex('baralho_assuntos_caminho').on(t.baralhoId, t.caminho)]
+)
+
+export const baralhoAssuntoTopicos = sqliteTable(
+  'baralho_assunto_topicos',
+  {
+    assuntoId: text('assunto_id').notNull().references(() => baralhoAssuntos.id, { onDelete: 'cascade' }),
+    topicId: text('topic_id').notNull().references(() => topics.id, { onDelete: 'cascade' })
+  },
+  (t) => [primaryKey({ columns: [t.assuntoId, t.topicId] })]
+)
+
+/** O que um card do baralho tem a mais que os outros. Em arena_cards, a múltipla escolha é gravada como pergunta_resposta. */
+export const baralhoCards = sqliteTable(
+  'baralho_cards',
+  {
+    cardId: text('card_id').primaryKey().references(() => arenaCards.id, { onDelete: 'cascade' }),
+    baralhoId: text('baralho_id').notNull().references(() => baralhos.id, { onDelete: 'cascade' }),
+    assuntoId: text('assunto_id').notNull().references(() => baralhoAssuntos.id, { onDelete: 'cascade' }),
+    codigo: text('codigo').notNull(),
+    tipo: text('tipo', { enum: ['cebraspe', 'multipla_escolha', 'pergunta_resposta'] }).notNull(),
+    letra: text('letra', { enum: ['A', 'B', 'C', 'D', 'E'] }),
+    /** as alternativas, juntas: ABCD */
+    letras: text('letras').notNull().default(''),
+    frenteJson: text('frente_json').notNull(),
+    versoJson: text('verso_json').notNull()
+  },
+  (t) => [index('baralho_cards_assunto').on(t.assuntoId), index('baralho_cards_baralho').on(t.baralhoId)]
 )
 
 // ---------- Fase 4: notas de corte, materiais indexados e Caderno de Erros (SPEC 6.12, 6.14) ----------

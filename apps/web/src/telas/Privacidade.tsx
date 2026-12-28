@@ -5,7 +5,7 @@ import { ID_DESLIGAR, useAgenda } from '../../../desktop/src/renderer/src/compon
 import { Modal } from '../../../desktop/src/renderer/src/componentes/modal'
 import { Botao, campoBase, cx } from '../../../desktop/src/renderer/src/componentes/ui'
 import type { Controle, QuemApaga } from '../acesso/controle'
-import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda, sobreColegas, sobreOEdital } from './textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda, sobreColegas, sobreOBaralho, sobreOEdital } from './textos-da-privacidade'
 
 /** Um botão com cara de link, para não disputar com os botões da tela. */
 export function Liga({ ruim = false, onClick, children }: { ruim?: boolean; onClick(): void; children: ReactNode }) {
@@ -44,6 +44,9 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Colegas:</b> {sobreColegas}
           </li>
           <li>
+            <b>Baralho do Anki, se você importar:</b> {sobreOBaralho}
+          </li>
+          <li>
             <b>Do aparelho:</b> o navegador e o sistema (“Chrome no Windows”, por exemplo) e a hora em que ele salvou.
           </li>
           <li>
@@ -60,7 +63,7 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Você.</b>
           </li>
           <li>
-            <b>Quem administra o app</b> vê o seu nome e o seu e-mail e tem como abrir os seus registros e os seus recados no painel do Firebase.
+            <b>Quem administra o app</b> vê o seu nome e o seu e-mail e tem como abrir os seus registros, os seus recados e os seus baralhos no painel do Firebase.
           </li>
           <li>
             <b>Outras pessoas que usam o app</b> veem o seu cartão em Colegas, a não ser que você saia. Os seus registros, não. Cada recado só é lido por quem escreveu e por quem recebeu.

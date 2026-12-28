@@ -49,7 +49,8 @@ export function abrirBancoWasm(motor: MotorSqlite, copia?: Uint8Array): BancoWeb
 
 type Db = InstanceType<Sqlite3Static['oo1']['DB']>
 
-function carregarCopia({ capi, wasm }: MotorSqlite, db: Db, copia: Uint8Array): void {
+/** `copia` vira o banco inteiro de `db`. Rejeita se ela não for um banco são. */
+export function carregarCopia({ capi, wasm }: MotorSqlite, db: Db, copia: Uint8Array): void {
   // para o SQLite, arquivo vazio é um banco em branco; aqui seria perder os dados sem avisar
   if (!copia.length) throw new Error('arquivo vazio')
   const p = wasm.allocFromTypedArray(copia)

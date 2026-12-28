@@ -1,5 +1,13 @@
 [
   {
+    "versao": "1.14.0",
+    "data": "2026-12-28",
+    "itens": [
+      { "tipo": "novidade", "texto": "Traga o seu baralho do Anki para a Arena: ela solta até 20 cards novos por dia dos assuntos que você estudou, com Certo ou Errado, múltipla escolha, imagens e Tirar da fila." },
+      { "tipo": "novidade", "texto": "A Arena ganhou a aba Estatística, separada do desempenho em questões, e Configurações ganhou os cards novos e os minutos por dia da Arena." }
+    ]
+  },
+  {
     "versao": "1.13.0",
     "data": "2026-12-28",
     "itens": [

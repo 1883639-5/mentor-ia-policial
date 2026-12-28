@@ -64,8 +64,11 @@ export type OpcoesWeb = {
 export type GerenciadorWeb = {
   /** O edital da pessoa é lido do banco a cada vez: ele muda com "Corrigir edital". */
   ativo(): { id: string; banco: BancoWeb; edital: Edital; perfil: Perfil }
-  /** true se gravou; em falha lança e o banco ativo volta ao último estado salvo. `daPessoa`: conta como mudança por enviar à nuvem. */
-  salvar(daPessoa: boolean): Promise<boolean>
+  /**
+   * true se gravou; em falha lança e o banco ativo volta ao último estado salvo. `daPessoa`: conta como mudança por enviar à nuvem.
+   * `junto` entra na mesma gravação: ou tudo, ou nada.
+   */
+  salvar(daPessoa: boolean, ...junto: Gravacao[]): Promise<boolean>
   /** Salva o atual e abre o outro; se não der, o atual continua. Devolve false se já era o atual. */
   trocar(id: string): Promise<boolean>
   /** Os perfis das vagas ocupadas, na ordem de criação; por último, as que não abrem. */
@@ -207,11 +210,11 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
   /** O banco, os bytes da última gravação e o total de mudanças que eles já contêm. */
   type Aberto = { id: string; banco: BancoWeb; salvo: Uint8Array; mudancas: number }
 
-  async function guardar(id: string, banco: BancoWeb, estado: EstadoLocal): Promise<Aberto> {
+  async function guardar(id: string, banco: BancoWeb, estado: EstadoLocal, ...junto: Gravacao[]): Promise<Aberto> {
     // lido antes de exportar: o que mudar no meio do caminho fica para o próximo salvamento
     const mudancas = banco.totalDeMudancas()
     const salvo = await banco.exportar()
-    await gravarBanco(armazem, conta, id, salvo, estado)
+    await gravarBanco(armazem, conta, id, salvo, estado, ...junto)
     return { id, banco, salvo, mudancas }
   }
 
@@ -279,11 +282,11 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
   const registro = await lerRegistro(armazem, conta)
   let atual = await abrirPrimeiro([registro.ultimo, ...(ehVaga(registro.ultimo) ? await outros(registro.criados) : [])])
 
-  async function salvar(daPessoa: boolean): Promise<boolean> {
-    if (atual.banco.totalDeMudancas() === atual.mudancas) return false
+  async function salvar(daPessoa: boolean, ...junto: Gravacao[]): Promise<boolean> {
+    if (atual.banco.totalDeMudancas() === atual.mudancas && !junto.length) return false
     try {
       const estado = await lerEstado(armazem, conta, atual.id)
-      atual = await guardar(atual.id, atual.banco, daPessoa ? { ...estado, sujo: true, alteradoEm: agora(), mudancas: estado.mudancas + 1 } : estado)
+      atual = await guardar(atual.id, atual.banco, daPessoa ? { ...estado, sujo: true, alteradoEm: agora(), mudancas: estado.mudancas + 1 } : estado, ...junto)
       return true
     } catch (e) {
       const banco = abrirBancoWasm(motor, atual.salvo)

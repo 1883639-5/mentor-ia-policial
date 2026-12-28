@@ -24,3 +24,7 @@ docs/design/previas/avaliacao/a5-*.png
 # Firebase: cache do CLI e o apelido do projeto real
 .firebase/
 .firebaserc
+
+# Baralhos do Anki são de quem os adquiriu: nunca entram no git
+*.apkg
+*.anki2*

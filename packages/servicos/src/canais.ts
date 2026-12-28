@@ -1,6 +1,6 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
 import type { ResumoDaExclusao } from '@pf/database'
-import type { DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes, NumerosDaFicha } from '@pf/core-engine'
+import type { Certeza, DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes, TipoNoBaralho, NumerosDaFicha } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -31,6 +31,13 @@ import type {
   TopicoEdital,
   ResultadoResposta,
   ResumoArena,
+  AssuntoVisao,
+  BaralhoVisao,
+  Correcao,
+  EstatisticaDaArena,
+  Ligacao,
+  MotivoSaida,
+  PeriodoDaArena,
   DocumentoIndexado,
   EntradaCaderno,
   DadosErro,
@@ -123,6 +130,14 @@ export const CANAIS = {
   arenaResumo: 'arena:resumo',
   arenaFila: 'arena:fila',
   arenaResponder: 'arena:responder',
+  // Baralho do Anki (SPEC 6.36)
+  arenaTirar: 'arena:tirar',
+  arenaDevolver: 'arena:devolver',
+  arenaEstatistica: 'arena:estatistica',
+  cardCorrigir: 'cards:corrigir',
+  baralhosLer: 'baralhos:ler',
+  baralhoLigar: 'baralhos:ligar',
+  baralhoLiberar: 'baralhos:liberar',
   cardsListar: 'cards:listar',
   cardCriar: 'cards:criar',
   cardEditar: 'cards:editar',
@@ -357,6 +372,8 @@ export type Recursos = {
   outroConcurso?: boolean
   /** baixar e carregar os registros num arquivo (SPEC 6.35); só na web */
   backupEmArquivo?: boolean
+  /** trazer o próprio baralho do Anki para a Arena (SPEC 6.36); só na web */
+  baralhoAnki?: boolean
   /** ver o perfil de quem escolheu aparecer e trocar recados (SPEC 6.37); só na web */
   colegas?: boolean
   /** quem entrou com Google; null onde não há login */
@@ -394,6 +411,49 @@ export type BackupEmArquivo = {
   carregar(ids: string[]): Promise<Resposta<null>>
 }
 
+/** SPEC 6.36: o que um .apkg tem e não entra. */
+export type ForaDoBaralho = { motivo: 'sem-frente-ou-verso' | 'imagem-tapada' | 'repetido'; quantos: number }
+/** `certeza`: da ligação sugerida. A que a pessoa já tinha feito vem como `boa`. */
+export type AssuntoNaConferencia = { caminho: string; nome: string; cards: number; disciplinaId: string | null; topicos: string[]; certeza: Certeza }
+/** O arquivo lido, antes de importar. `jaExiste`: o id do baralho que ele atualiza. */
+export type Conferencia = {
+  nome: string
+  jaExiste: string | null
+  cards: number
+  porTipo: Record<TipoNoBaralho, number>
+  semGabarito: number
+  imagensQueFaltam: number
+  fora: ForaDoBaralho[]
+  assuntos: AssuntoNaConferencia[]
+  bytes: number
+}
+
+/**
+ * - `guardado`: na conta. Com `feitas` menor que `total`, faltam imagens aqui, que vêm quando aparecerem.
+ * - `enviando`, `chegando`: a caminho da conta, ou de outro aparelho.
+ * - `parado`: a internet caiu; continua sozinho.
+ * - `sem-espaco`: a conta encheu antes de ele ir; está só neste aparelho.
+ * - `sem-lugar`: o navegador deste aparelho não tem onde guardar o que falta.
+ * - `estragado`: alguma parte não abre ou sumiu; importar o arquivo de novo conserta.
+ */
+export type FaseDoBaralho = 'guardado' | 'enviando' | 'chegando' | 'parado' | 'sem-espaco' | 'sem-lugar' | 'estragado'
+/** De todos os concursos. `lida`: a conta já respondeu; antes disso, pode haver baralho que não aparece. `usado` e `limite`, em bytes; `feitas` e `total`, em partes. */
+export type SituacaoDosBaralhos = { lida: boolean; usado: number; limite: number; baralhos: { id: string; nome: string; concurso: string; fase: FaseDoBaralho; feitas: number; total: number }[] }
+export type BaralhoAnki = {
+  /** Só dentro do clique: abre o seletor. null: a pessoa desistiu. */
+  escolher(): Promise<Resposta<(Conferencia & { cabe: boolean; faltamMb: number }) | null>>
+  /** O último escolhido. */
+  importar(ligacoes: Ligacao[]): Promise<Resposta<{ id: string }>>
+  /** Desistiu na conferência: solta o arquivo da memória. */
+  descartar(): Promise<void>
+  /** Da conta e de todos os aparelhos, com os cards e as respostas. */
+  remover(id: string): Promise<Resposta<null>>
+  /** `m`: a imagem no texto do card. O endereço `data:`, ou null se não deu para trazê-la. */
+  imagem(baralhoId: string, m: number): Promise<string | null>
+  situacao(): SituacaoDosBaralhos
+  /** Devolve a função que cancela. */
+  aoMudar(fn: (s: SituacaoDosBaralhos) => void): () => void
+}
 /** O que a pessoa escolhe mostrar em Colegas (SPEC 6.37). */
 export type CartaoDeColega = { apelido: string; frase: string; comFoto: boolean; comFoco: boolean }
 /** O que vai na ficha e muda sozinho; quem calcula é a tela, com o mesmo que o Perfil mostra. */
@@ -521,12 +581,15 @@ export type ApiPf = {
   /**
    * Envia o que falta, apaga os registros deste computador e volta para a tela Entrar. No Windows não há conta.
    * `saiu: false`: não deu para enviar, e nada mudou. Com `mesmoAssim`, sai sem enviar, e os registros ficam no computador.
+   * `aviso`: o baralho que ainda está a caminho da conta.
    */
-  contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean }>>
+  contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean; aviso?: string }>>
   /** só com `recursos.agenda` */
   agenda?: AgendaDaPessoa
   /** só com `recursos.backupEmArquivo` */
   backupEmArquivo?: BackupEmArquivo
+  /** só com `recursos.baralhoAnki` */
+  baralhoAnki?: BaralhoAnki
   /** só com `recursos.colegas` */
   colegas?: Colegas
   /** Só na web. Sem `recursos.outroConcurso`, não dá para ler edital novo; corrigir e excluir continuam. */
@@ -604,6 +667,16 @@ export type ApiPf = {
   arenaResumo(): Promise<Resposta<ResumoArena>>
   arenaFila(): Promise<Resposta<CardFila[]>>
   arenaResponder(e: EntradaResposta): Promise<Resposta<ResultadoResposta>>
+  /** SPEC 6.36: suspenso, errado ou desatualizado; a anotação tem até 500 caracteres */
+  arenaTirar(cardId: string, s: { motivo: MotivoSaida; nota?: string }): Promise<Resposta<null>>
+  arenaDevolver(cardId: string): Promise<Resposta<null>>
+  /** null: tudo */
+  arenaEstatistica(periodo: PeriodoDaArena): Promise<Resposta<EstatisticaDaArena>>
+  cardCorrigir(cardId: string, c: Correcao): Promise<Resposta<null>>
+  /** os do concurso aberto, inclusive o que perdeu o pacote */
+  baralhosLer(): Promise<Resposta<BaralhoVisao[]>>
+  baralhoLigar(assuntoId: string, l: Omit<Ligacao, 'caminho'>): Promise<Resposta<null>>
+  baralhoLiberar(assuntoId: string): Promise<Resposta<null>>
   cardsListar(f: { status?: Card['status']; disciplinaId?: string; busca?: string }): Promise<Resposta<Card[]>>
   /** Card criado na tela é sempre manual. */
   cardCriar(e: Omit<EntradaCard, 'criadoPor'>): Promise<Resposta<{ id: string }>>
@@ -750,6 +823,13 @@ export type {
   ResultadoImportacao,
   ResultadoResposta,
   ResumoArena,
+  AssuntoVisao,
+  BaralhoVisao,
+  Correcao,
+  EstatisticaDaArena,
+  Ligacao,
+  MotivoSaida,
+  PeriodoDaArena,
   TopicoEdital,
   DocumentoIndexado,
   EntradaCaderno,

@@ -93,6 +93,13 @@ describe('Ajuda da web', () => {
     expect(lista(web).find((a) => a.id === 'materias-extras')?.titulo).toBe('Matérias extras')
     expect(lista(windows).map((a) => a.id)).not.toContain('materias-extras')
   })
+  it('o baralho do Anki tem artigo só na web (requer: baralhoAnki, SPEC 6.36)', () => {
+    const artigo = lista({ ...web, baralhoAnki: true }).find((a) => a.id === 'baralho-anki')
+    expect(artigo?.titulo).toBe('Trazer o seu baralho do Anki')
+    for (const trecho of ['**Exportar**', '**Incluir mídia**', '**Tirar da fila**', '**Suspenso**', '**Errado**', '**Desatualizado**', '**Corrigir**', '**Liberar**', '60 MB']) expect(artigo?.texto).toContain(trecho)
+    for (const r of [web, windows]) expect(lista(r).map((a) => a.id)).not.toContain('baralho-anki')
+  })
+
   it('nos artigos da nuvem, quem troca é o aparelho', () => {
     expect(texto(web, 'conta-e-acesso')).not.toMatch(/(outro|um|este|deste|neste|dois|os dois) computador/i)
     expect(texto(web, 'conta-e-acesso')).toContain('aberto em outro aparelho')

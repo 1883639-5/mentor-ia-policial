@@ -199,7 +199,7 @@ Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da seman
 Criados pela regra 6.2, com contagem regressiva, alerta carmesim abaixo de 24 h e infração ao expirar.
 
 ### 4.6 Arena de flashcards
-Regra 6.9. Revisão diária de 10–15 min, modo Certo/Errado Cebraspe, virada 3D (Motion). Fila "Rascunhos" para validar os cards criados pela IA.
+Regra 6.9. Revisão diária de 10–15 min, modo Certo/Errado Cebraspe, virada 3D (Motion). Fila "Rascunhos" para validar os cards criados pela IA. Na web, três abas (**Revisão do dia · Cards · Estatística**) e o baralho do Anki da própria pessoa (6.36).
 
 ### 4.7 Lançamento de simulado
 Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor só o **placar por disciplina**: uma linha por disciplina com C, E e B (umas 10 linhas), mais título, data e, se quiser, o arquivo do simulado e as causas dos erros. O app mostra na hora a nota líquida por bloco e no total. Sem gabarito e sem cartão-resposta. Regra 6.8.
@@ -585,14 +585,15 @@ Dispensáveis ficam ocultos e voltam como candidatos na próxima meta. Desempate
 ### 6.9 Arena (FSRS)
 
 - Biblioteca `ts-fsrs`, parâmetros padrão, `request_retention = 0,90`, `maximum_interval = 180` dias, fuzz ligado.
-- Limites diários: 20 cards novos; sessão encerra ao atingir `arenaMinDia` (pode continuar se quiser).
+- Limites diários: 20 cards novos (ajuste em Configurações, na web); sessão encerra ao atingir `arenaMinDia` (pode continuar se quiser).
 - Fluxo Cebraspe: mostra a afirmativa → você responde **C** ou **E** → o app compara com o gabarito:
   - errou → nota **Again (1)** automaticamente e mostra pegadinha + fundamento;
   - acertou → você escolhe **Com dúvida** (Hard, 2), **Certeza** (Good, 3) ou **Fácil** (Easy, 4).
 - **Dois tipos de card:**
   - `cebraspe` — afirmativa + gabarito C/E + pegadinha + fundamento (fluxo acima);
   - `pergunta_resposta` — frente e verso; você revela a resposta e escolhe Errei (1) / Com dúvida (2) / Certeza (3) / Fácil (4).
-- **Importação:** CSV de duas colunas `pergunta,resposta` (formato dos arquivos em `A - EXTRA\Flashcards\`) vira cards `pergunta_resposta` já `ativos`, com a disciplina pela pasta. O baralho `.apkg` existente fica para a ponte com o Anki (Fase 6).
+- **Importação:** CSV de duas colunas `pergunta,resposta` (formato dos arquivos em `A - EXTRA\Flashcards\`) vira cards `pergunta_resposta` já `ativos`, com a disciplina pela pasta. Na web, o baralho `.apkg` é importado direto (6.36).
+- Múltipla escolha, imagens, Tirar da fila e Corrigir são dos baralhos importados (6.36).
 - Status do card: `rascunho` (criado pela IA, fora da fila) → `ativo` (validado por você) → `suspenso` / `exportado_anki`.
 - Cards da IA precisam de `fonte` (documento + página ou trecho). Sem fonte, o app recusa.
 - Testes da Arena comparam o `due` calculado com um snapshot do `ts-fsrs` (o intervalo exato é do algoritmo, não desta especificação).
@@ -993,6 +994,7 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 - **Revisões marcadas (6.4)** entram na comparação dos dois lados como uma contagem ("3 revisões marcadas"): o app não as refaz sozinho.
 - **Matérias extras (6.33)** também entram como contagem: "2 matérias extras" (acrescentadas ou renomeadas), "40 assuntos de matérias extras" (acrescentados ou renomeados) e "1 matéria extra excluída" (a que tinha registro). Renomeada em um lado, conta nos dois, cada um com o seu nome. A excluída sem registro some do banco: aparece só no lado que ainda a tem.
 - **Concursos da pessoa (6.34):** vão nas vagas `meu-1` a `meu-5`, com as mesmas regras dos outros. A tela de conflito mostra o nome do concurso de cada lado. Vaga excluída sobe como vazia: o outro aparelho recebe a exclusão e não a desfaz.
+- **Baralhos do Anki (6.36):** sobem à parte, em `baralhos/{uid}`, com fila e prazo próprios, para não atrasar o envio do estudo. Não entram na comparação dos dois lados.
 - **Lado sem nada a mais:** "Nada a mais deste lado. Mudou só a configuração, ou algo foi excluído." O que foi apagado não deixa marca, então a tela não afirma que mudou só a configuração.
 
 ---
@@ -1000,7 +1002,7 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 ### 6.29 Apagar os próprios dados (só na web)
 Cada pessoa apaga os próprios registros e a própria conta em **Configurações > Conta**, em **Aguardando liberação** ou em **Acesso bloqueado**. Regra pura em `core-engine` (`marca.ts`). Desenho: `docs/superpowers/specs/2026-12-22-privacidade-design.md`. Prévia: `docs/design/previas/privacidade/`.
 
-Inclui os concursos que ela criou (6.34), com o rascunho da leitura guardado no aparelho. Inclui também a ficha, as conversas (para os dois lados) e a lista de quem ela não recebe (6.37), apagadas antes dos registros e do login.
+Inclui os concursos que ela criou (6.34), com o rascunho da leitura guardado no aparelho. Inclui também a ficha, as conversas (para os dois lados) e a lista de quem ela não recebe (6.37), apagadas antes dos registros e do login. Inclui os baralhos do Anki (6.36), no aparelho e na nuvem: o índice sai no mesmo lote da marca, e as partes em seguida.
 
 | Quem | Registros (nuvem e este aparelho) | Cadastro | Login no Firebase |
 |---|---|---|---|
@@ -1280,7 +1282,7 @@ Em **Configurações**, abaixo de **Conta**: **Baixar backup** guarda todos os c
 - **Ou troca tudo, ou nada:** os concursos marcados entram na mesma gravação.
 - **Concurso da pessoa** acha o de mesmo cargo e instituição, em qualquer vaga; senão, usa a primeira vaga livre. Vaga ocupada na nuvem e ainda não baixada não conta como livre.
 - **Google Agenda (6.32):** vale a ligação de agora, não a do arquivo.
-- **Limites:** apagar os dados (6.29) não alcança os arquivos que a pessoa baixou. Recados e ficha de Colegas (6.37) não vão no arquivo.
+- **Limites:** apagar os dados (6.29) não alcança os arquivos que a pessoa baixou. Recados e ficha de Colegas (6.37) não vão no arquivo. O baralho do Anki (6.36) também não: vão os cards já vistos e o progresso deles; para os demais, importa-se o `.apkg` de novo.
 
 - **EX-214** Um dos bancos não bate com a conferência → "Este arquivo está incompleto", e nenhum concurso é trocado, nem os que estavam bons.
 - **EX-215** Arquivo com PF e PRF, app com PF, PRF e PC-PR → a PC-PR fica como está.
@@ -1289,6 +1291,72 @@ Em **Configurações**, abaixo de **Conta**: **Baixar backup** guarda todos os c
 - **EX-218** Sem internet, ou com envio que falhou → nada muda.
 - **EX-219** Dois concursos marcados e a gravação falha → nenhum dos dois é trocado.
 - **EX-220** Arquivo de outra conta → avisa e permite.
+
+### 6.36 Baralho do Anki na Arena (só na web)
+Cada pessoa importa os próprios baralhos (`.apkg`), e a Arena traz os cards dos assuntos estudados, até 20 novos por dia, com estatística separada da de questões. Regras puras em `core-engine` (`baralho.ts`, `baralho-texto.ts`, `arena-novos.ts`, `arena-estatistica.ts`). Desenho: `docs/superpowers/specs/2026-12-28-baralho-anki-na-arena-design.md`. Prévia: `docs/design/previas/baralho-anki/`.
+
+**Importar.** Em **Arena > Cards > Importar baralho**: a pessoa escolhe o arquivo, confere o que entra e o que fica de fora, confere os assuntos (cada um com os tópicos do edital sugeridos; os sem par e em dúvida primeiro) e importa. O arquivo é lido no navegador; nada vai para IA nem para outro site. O baralho é de um concurso, com o aviso "Importe só material que você pode usar. Ele fica na sua conta e ninguém mais vê."
+
+**Fila**
+
+1. **Assunto estudado libera os cards dele.** Vale qualquer registro com assunto, menos Arena e Simulado, inclusive os feitos antes da importação.
+2. **Até 20 novos por dia**, no total (ajuste **Cards novos por dia**, de 0 a 100). Primeiro os assuntos estudados hoje, um card de cada por vez; se sobrar vaga, os outros liberados, do estudado mais recentemente para o mais antigo. Dentro do assunto, a ordem do baralho. Cards próprios, feitos à mão ou por CSV, entram antes e contam no limite.
+3. **Liberar à mão:** na lista de assuntos, **Liberar** põe na fila um assunto já dominado, sem criar registro de estudo, e vale como estudo naquele instante para a ordem. Assunto sem matéria fica guardado e fora da fila.
+4. **Revisões vencidas vêm antes dos novos.** O agendamento é o FSRS da Arena (6.9).
+5. **Excluir o registro de estudo** não tira da fila card que já apareceu.
+6. **Minutos por dia** da Arena é ajuste (5 a 120; padrão 15). Ele sai do que sobra para o plano, a partir do dia seguinte.
+
+**Resposta**
+
+7. **Certo/Errado:** como na Arena.
+8. **Múltipla escolha:** as alternativas como vieram e os botões A a D (ou E), ou as letras no teclado. A nota segue a regra 7.
+9. **Pergunta e resposta:** como na Arena.
+10. **Vídeo** vira o link **Abrir vídeo no YouTube**, em outra aba.
+
+**Tirar da fila**
+
+11. No card e na lista, com três motivos e anotação opcional:
+
+| Motivo | Respostas já dadas | Volta |
+|---|---|---|
+| Suspenso | Continuam na estatística | De onde parou |
+| Errado | Saem do acerto | Depois de corrigido, como novo |
+| Desatualizado | Saem do acerto | Depois de corrigido, como novo |
+
+12. **Corrigir** muda texto e gabarito. A correção vale sobre o que veio no baralho, mesmo importando de novo. Card de baralho não se edita nem se exclui na lista, e só aparece nela depois de respondido ou tirado da fila.
+13. O tempo estudado nunca é descontado.
+
+**Importação**
+
+14. **Gabarito não reconhecido não é adivinhado:** o card entra como pergunta e resposta, com o verso inteiro, e a conferência diz quantos foram. **Outros modelos:** lacuna vira pergunta e resposta, com [...]; nota com mais de dois campos usa a frente e o verso que o modelo do Anki mostraria; imagem com partes tapadas e card sem frente ou sem verso ficam de fora e aparecem na lista.
+15. **Repetido** só é pulado quando enunciado, imagem, gabarito e explicação são iguais.
+16. **Importar de novo** reconhece os cards pelo código do Anki: atualiza o texto, acrescenta os que faltam e mantém o progresso.
+17. **O texto é convertido** para um formato próprio (negrito, itálico, sublinhado, sub e sobrescrito, listas, quebras, destaque e imagem). O HTML original nunca vai para a tela, e as cores viram os destaques do tema.
+18. **Imagem que falta** aparece como "Imagem não veio no baralho". Na tela, ela ocupa no máximo 45% da altura, e o toque amplia.
+19. **Remover o baralho** pede confirmação e apaga os cards e as respostas dele, na conta e no aparelho. O tempo estudado fica.
+
+**Guardado.** No aparelho, o pacote (texto e imagens) fica no IndexedDB, sob a conta, fora do banco da pessoa; baixado, funciona sem internet. O banco recebe só os assuntos, a ligação ao edital e os cards já respondidos, tirados ou corrigidos. Na nuvem, `baralhos/{uid}` com o índice e até 70 vagas de parte de até 900 KB; **teto de 60 MB por conta**, somando os concursos. Só a própria pessoa lê e grava; dentro do app, nem quem administra vê os dos outros. A importação é uma gravação só (ou entra inteiro, ou nada muda), e o envio continua de onde parou. Em outro aparelho, as revisões funcionam enquanto o baralho chega, e com economia de dados as imagens vêm quando aparecem. **Sair** com o envio pela metade avisa. O baralho nunca toma o espaço dos registros: sem 20 MB de folga no navegador, a importação é recusada, e o que falta baixar espera, com o aviso de falta de espaço.
+
+**Estatística.** Aba própria na Arena (**Revisão do dia · Cards · Estatística**), com 7 dias, 30 dias ou Tudo: respostas, **Acerto nos cards** (a primeira resposta de cada card no dia, em Certo/Errado e múltipla escolha, sem desconto), Com dúvida e tempo; cards no baralho, vistos, firmes (intervalo de 21 dias ou mais) e fora da fila; próximos 7 dias; por matéria e assunto, com "poucas respostas" abaixo de 10. Pergunta e resposta vai em linha separada. Se a média da semana passar dos minutos reservados, avisa e oferece ajustar; o app não muda nada sozinho. **Nada disto aparece junto do desempenho em questões** nem altera aproveitamento, reforços, Falso Domínio, nota projetada, porcentagem do edital ou avaliação do Coruja. O tempo de Arena conta no dia estudado, e as revisões, nas conquistas e desafios de Arena.
+
+- **EX-221** Estudou um assunto hoje, 210 cards no baralho, nenhum visto → 20 dele, na ordem do baralho.
+- **EX-222** Estudou dois hoje → 10 de cada, alternados.
+- **EX-223** Hoje um assunto com 6 por ver; ontem outro com 50 → 6 do de hoje e 14 do de ontem.
+- **EX-224** Já viu 8 novos hoje → entram no máximo 12.
+- **EX-225** Nada estudado nem liberado → nenhum novo, e a tela diz o que fazer.
+- **EX-226** Registro só com a matéria → não libera.
+- **EX-227** Registro em "acareação", assunto que cobre oito tópicos → libera o assunto.
+- **EX-228** Múltipla escolha, gabarito B, marcou C → Errei, volta no mesmo dia.
+- **EX-229** Errou e depois acertou no mesmo dia → conta um erro no acerto.
+- **EX-230** Card marcado Errado, com 3 respostas → as 3 saem do acerto; o tempo fica.
+- **EX-231** Suspenso e devolvido → mantém a data de revisão.
+- **EX-232** 30 respostas erradas na Arena → reforços, Falso Domínio, aproveitamento, nota projetada, edital e avaliação iguais aos de antes.
+- **EX-233** Verso sem gabarito reconhecível → pergunta e resposta, contado na conferência.
+- **EX-234** Importou de novo o mesmo arquivo → nenhum card novo, progresso igual.
+- **EX-235** Baralho sem subdivisão → um assunto só, sem matéria, que a pessoa escolhe.
+- **EX-236** Lacuna "A pena é de {{c1::2 a 8}} anos" → frente com [...] e verso "2 a 8".
+- **EX-237** Conta com 40 MB, arquivo de 30 MB → recusa e diz que faltam 10 MB.
+- **EX-238** Outra pessoa, mesmo quem administra → não lê o baralho.
 
 ### 6.37 Colegas e recados (só na web)
 Perfis de quem usa o app e recados a dois. Regras puras em `core-engine` (`colegas.ts`); permissões em `apps/web/firestore.rules`. Desenho: `docs/superpowers/specs/2026-12-28-perfis-e-recados-design.md`; prévia: `docs/design/previas/perfis-e-recados/`.
@@ -1346,10 +1414,14 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `formato` (ce/me, 6.21), `created_at` (o placar fica em `study_sessions`) |
 | `level_changes` | `id`, `discipline_id`, `de`, `para`, `motivo`, `sessions_json`, `created_at` |
 | `alerts` | `id`, `tipo` (reforco_expirando/infracao/falso_dominio/modo_atraso/bloco_abaixo_minimo), `ref_id`, `texto`, `created_at`, `ack_at` |
-| `arena_cards` | `id`, `tipo` (cebraspe/pergunta_resposta), `discipline_id`, `topic_id`, `frente` (afirmativa ou pergunta), `verso` (resposta; nulo no tipo cebraspe), `gabarito` (C/E; nulo no tipo pergunta_resposta), `pegadinha`, `fundamento`, `fonte_chunk_id`, `fonte_texto`, `status`, `criado_por` (ia/manual/importado), `fsrs_json`, `due_at`, `anki_note_id` |
+| `arena_cards` | `id`, `tipo` (cebraspe/pergunta_resposta), `discipline_id`, `topic_id`, `frente` (afirmativa ou pergunta), `verso` (resposta; nulo no tipo cebraspe), `gabarito` (C/E; nulo no tipo pergunta_resposta), `pegadinha`, `fundamento`, `fonte_chunk_id`, `fonte_texto`, `status`, `criado_por` (ia/manual/importado), `fsrs_json`, `due_at`, `anki_note_id`, `saida_motivo`, `saida_nota`, `saida_em`, `corrigido_em` |
 | `caderno_erros` | `id`, `discipline_id`, `topic_id` (opcional), `motivo` (nao_sabia/confundi/li_errado/falta_tempo/chute), `enunciado`, `resposta_certa`, `anotacao`, `created_at` |
 | `error_notebook_entries` | `id`, `document_id`, `numero`, `banca`, `orgao`, `cargo`, `ano`, `enunciado`, `discipline_id`, `card_id` (se já virou card) |
-| `arena_reviews` | `id`, `card_id`, `reviewed_at`, `resposta` (C/E), `rating` (1–4), `elapsed_ms` |
+| `arena_reviews` | `id`, `card_id`, `reviewed_at`, `resposta` (C/E ou a letra), `rating` (1–4), `elapsed_ms`, `certa` (nulo em pergunta e resposta), `fora_da_conta` |
+| `baralhos` | `id`, `nome`, `importado_em` (6.36) |
+| `baralho_assuntos` | `id`, `baralho_id`, `ordem`, `caminho`, `nome`, `discipline_id` (opcional), `total`, `liberado_em` |
+| `baralho_assunto_topicos` | `assunto_id`, `topic_id` |
+| `baralho_cards` | `card_id` PK (`bk:<baralho>:<código>`), `baralho_id`, `assunto_id`, `codigo`, `tipo`, `letra`, `letras`, `frente_json`, `verso_json` |
 | `reports` | `id`, `tipo` (como_estou/o_que_mudou/trajetoria/por_que_erro/pos_edital), `periodo_ini`, `periodo_fim`, `modelo`, `corpo_md`, `metricas_json`, `created_at` |
 | `cut_scores` | `id`, `ano`, `cargo`, `nota_liquida`, `obs` |
 | `avaliacoes` | `id`, `inicio` (único), `fim`, `tom`, `dados_json` (retrato), `criada_em`, `lida_em` |

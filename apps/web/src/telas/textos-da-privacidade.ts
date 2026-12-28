@@ -4,7 +4,7 @@ import type { QuemApaga } from '../acesso/controle'
 
 /** O que a pessoa tem em Colegas (SPEC 6.37). */
 const DE_COLEGAS = 'O seu cartão em Colegas e as suas conversas, também para os colegas'
-const REGISTROS = 'Os seus registros de todos os concursos, na nuvem e neste aparelho'
+const REGISTROS = 'Os seus registros de todos os concursos e os baralhos que você importou, na nuvem e neste aparelho'
 
 /** O que a janela "Apagar meus dados?" lista. */
 export const oQueSome: Record<QuemApaga, { some: string[]; fica: string | null; nota: string | null }> = {
@@ -28,6 +28,10 @@ export const sobreOEdital =
 /** Depois de "Colegas:" (SPEC 6.37). */
 export const sobreColegas =
   'o seu cartão (apelido, frase, bicho ou foto, concurso em foco, graduação, números gerais, medalhas e brevês) e os recados que você troca. Você aparece assim que o acesso é liberado, com o nome do Perfil ou o primeiro nome da conta, e pode sair em Colegas. Se sair, fica só a marca de que saiu.'
+
+/** Depois de "Baralho do Anki, se você importar:" (SPEC 6.36). */
+export const sobreOBaralho =
+  'os cards, as imagens e os nomes dos assuntos do arquivo ficam na sua conta e neste aparelho. Ninguém mais os lê dentro do app, nem quem o administra. Nada dele vai para IA nem para outro site.'
 
 /** Apagar os dados não alcança o Google. A situação é a do concurso aberto; as dos outros, o app só saberia abrindo cada um. */
 export const avisoDaAgendaAoApagar = (situacao: SituacaoAgenda | null): { titulo: string; texto: string } | null =>

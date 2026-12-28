@@ -1,9 +1,12 @@
-// SPEC 4.6 / 6.9 — biblioteca de cards, importação dos CSVs e card novo.
+// SPEC 4.6 / 6.9 / 6.36 — biblioteca de cards, importação dos CSVs e card novo.
 import { diaDeEstudo } from '@pf/core-engine'
 import { Check, MoreHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { Card, ResultadoImportacao, ResumoArena } from '../../../shared/canais'
+import type { Card, MotivoSaida, ResultadoImportacao, ResumoArena } from '../../../shared/canais'
 import { pf } from '../api'
+import { Corrigir } from '../componentes/baralho/corrigir'
+import { ListaDeBaralhos } from '../componentes/baralho/lista-de-baralhos'
+import { MOTIVOS, TirarDaFila } from '../componentes/baralho/tirar-da-fila'
 import { FormCard } from '../componentes/form-card'
 import { Modal } from '../componentes/modal'
 import { Botao, Cartao, campoBase, cx } from '../componentes/ui'
@@ -24,7 +27,8 @@ function vencimento(c: Card): string {
   return `em ${dias} d`
 }
 
-function Menu({ card, mudar, editar }: { card: Card; mudar(): void; editar(): void }) {
+/** `tirar` e `corrigir` são do baralho do Anki (6.36): sem eles (Windows), o menu é o de sempre. */
+function Menu({ card, mudar, editar, tirar, corrigir }: { card: Card; mudar(): void; editar(): void; tirar?: (() => void) | undefined; corrigir?: (() => void) | undefined }) {
   const { avisar } = useEstado()
   const [aberto, setAberto] = useState(false)
   useEffect(() => {
@@ -49,36 +53,45 @@ function Menu({ card, mudar, editar }: { card: Card; mudar(): void; editar(): vo
         <MoreHorizontal size={15} aria-hidden />
       </button>
       {aberto && (
-        <div role="menu" className="absolute top-9 right-0 z-20 flex w-40 flex-col rounded-lg border border-bd bg-sf p-1.5 shadow-sombra">
-          <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), editar())}>
-            Editar
-          </button>
+        <div role="menu" className="absolute top-9 right-0 z-20 flex w-44 flex-col rounded-lg border border-bd bg-sf p-1.5 shadow-sombra">
+          {/* o do baralho não se edita nem se exclui: voltaria como novo, sem a correção */}
+          {corrigir && (card.rico || card.saida) ? (
+            <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), corrigir())}>
+              Corrigir
+            </button>
+          ) : (
+            <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), editar())}>
+              Editar
+            </button>
+          )}
           {card.status === 'rascunho' && (
             <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), fazer(pf('cardStatus', card.id, 'ativo')))}>
               Validar
             </button>
           )}
           {card.status === 'ativo' && (
-            <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), fazer(pf('cardStatus', card.id, 'suspenso')))}>
-              Suspender
+            <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), tirar ? tirar() : fazer(pf('cardStatus', card.id, 'suspenso')))}>
+              {tirar ? 'Tirar da fila' : 'Suspender'}
             </button>
           )}
           {card.status === 'suspenso' && (
-            <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), fazer(pf('cardStatus', card.id, 'ativo')))}>
-              Reativar
+            <button role="menuitem" type="button" className={item} onClick={() => (setAberto(false), fazer(tirar ? pf('arenaDevolver', card.id) : pf('cardStatus', card.id, 'ativo')))}>
+              {tirar ? 'Voltar para a fila' : 'Reativar'}
             </button>
           )}
-          <button
-            role="menuitem"
-            type="button"
-            className={cx(item, 'text-al-tx')}
-            onClick={() => {
-              setAberto(false)
-              if (window.confirm('Excluir este card e o histórico de revisões dele?')) fazer(pf('cardExcluir', card.id))
-            }}
-          >
-            Excluir
-          </button>
+          {!card.rico && (
+            <button
+              role="menuitem"
+              type="button"
+              className={cx(item, 'text-al-tx')}
+              onClick={() => {
+                setAberto(false)
+                if (window.confirm('Excluir este card e o histórico de revisões dele?')) fazer(pf('cardExcluir', card.id))
+              }}
+            >
+              Excluir
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -99,6 +112,13 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
   const dePastas = recursos().pastas
   const [materiaDosCsv, setMateriaDosCsv] = useState('')
   const [editando, setEditando] = useState<Card | null>(null)
+  // 6.36: o baralho do Anki, só na web
+  const comBaralho = !!recursos().baralhoAnki
+  const [motivo, setMotivo] = useState<MotivoSaida | ''>('')
+  const [tirando, setTirando] = useState<Card | null>(null)
+  const [corrigindo, setCorrigindo] = useState<Card | null>(null)
+  const foraDaFila = comBaralho && status === 'suspenso'
+  const visiveis = foraDaFila && motivo ? (cards?.filter((c) => c.saida?.motivo === motivo) ?? null) : cards
 
   const ler = useCallback(
     () =>
@@ -149,7 +169,7 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
               [
                 ['ativo', 'Ativos'],
                 ['rascunho', 'Rascunhos'],
-                ['suspenso', 'Suspensos']
+                ['suspenso', comBaralho ? 'Fora da fila' : 'Suspensos']
               ] as const
             ).map(([v, r]) => (
               <button
@@ -172,6 +192,16 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
               </option>
             ))}
           </select>
+          {foraDaFila && (
+            <select aria-label="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value as MotivoSaida | '')} className={cx(campoBase, 'h-8 text-[13px] celular:w-full')}>
+              <option value="">Todos os motivos ({cards?.length ?? 0})</option>
+              {MOTIVOS.map((m) => (
+                <option key={m.v} value={m.v}>
+                  {m.plural} ({cards?.filter((c) => c.saida?.motivo === m.v).length ?? 0})
+                </option>
+              ))}
+            </select>
+          )}
           <input type="search" aria-label="Buscar nos cards" placeholder="Buscar…" value={busca} onChange={(e) => setBusca(e.target.value)} className={cx(campoBase, 'h-8 w-[150px] text-[13px] celular:w-full')} />
         </div>
         {status === 'rascunho' && !!cards?.length && (
@@ -182,35 +212,43 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
             </Botao>
           </div>
         )}
-        {cards?.length === 0 && (
+        {foraDaFila && <p className="m-0 border-b border-bd bg-sf2 px-3.5 py-2.5 text-[13px] text-mu">Errado e Desatualizado voltam como card novo depois de corrigidos.</p>}
+        {visiveis?.length === 0 && (
           <p className="m-0 px-3.5 py-5 text-sm text-mu">
             {status === 'rascunho' ? 'Nenhum rascunho. Os cards criados pela IA (Fase 5) ficam aqui até você validar.' : 'Nenhum card aqui.'}
           </p>
         )}
-        {cards?.slice(0, LIMITE).map((c) => (
+        {visiveis?.slice(0, LIMITE).map((c) => (
           <div key={c.id} className="flex items-center gap-3 border-b border-bd px-3.5 py-2.5">
             <span className={cx('num w-[34px] flex-none rounded py-0.5 text-center text-[11px] font-bold', c.tipo === 'cebraspe' ? 'bg-fed-bg text-fed-tx' : 'bg-neutro-bg text-tx')}>
-              {c.tipo === 'cebraspe' ? 'C/E' : 'P/R'}
+              {c.tipo === 'cebraspe' ? 'C/E' : c.tipo === 'multipla_escolha' ? 'M/E' : 'P/R'}
             </span>
             {c.status === 'rascunho' && c.gabarito && <span className="num w-[18px] flex-none text-center text-xs font-bold text-gold-tx toque:w-auto" title={`Gabarito: ${c.gabarito === 'C' ? 'Certo' : 'Errado'}`}><span className="hidden toque:inline">gab. </span>{c.gabarito}</span>}
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-sm font-semibold toque:whitespace-normal" title={c.frente}>
-                {c.frente}
+                {c.frente || 'Card só com imagem'}
               </span>
               <span className="truncate text-xs text-mu toque:whitespace-normal">
-                {c.disciplina} · {c.origem ? c.origem.split(/[\\/]/).at(-1) : c.criadoPor === 'ia' ? 'criado pela IA' : 'manual'}
+                {c.disciplina} · {c.assunto ?? (c.origem ? c.origem.split(/[\\/]/).at(-1) : c.criadoPor === 'ia' ? 'criado pela IA' : 'manual')}
               </span>
+              {foraDaFila && c.saida && (
+                <span className="flex flex-wrap items-baseline gap-1.5 text-xs">
+                  <span className="rounded bg-neutro-bg px-1.5 py-0.5 font-semibold">{MOTIVOS.find((m) => m.v === c.saida!.motivo)!.nome}</span>
+                  {c.saida.nota && <span className="text-mu [overflow-wrap:anywhere]">Sua anotação: {c.saida.nota}</span>}
+                </span>
+              )}
             </div>
             <span className="num w-[64px] text-right text-xs text-mu">{vencimento(c)}</span>
-            <Menu card={c} mudar={mudou} editar={() => setEditando(c)} />
+            <Menu card={c} mudar={mudou} editar={() => setEditando(c)} tirar={comBaralho ? () => setTirando(c) : undefined} corrigir={comBaralho ? () => setCorrigindo(c) : undefined} />
           </div>
         ))}
         <p className="m-0 px-3.5 py-2.5 text-xs text-mu">
-          {cards && cards.length > LIMITE ? `Mostrando ${LIMITE} de ${cards.length}: use a busca ou o filtro. ` : ''}C/E = Certo ou Errado{bancaDoCertoOuErrado(atual) ? ` (${bancaDoCertoOuErrado(atual)})` : ''} · P/R = pergunta e resposta
+          {visiveis && visiveis.length > LIMITE ? `Mostrando ${LIMITE} de ${visiveis.length}: use a busca ou o filtro. ` : ''}C/E = Certo ou Errado{bancaDoCertoOuErrado(atual) ? ` (${bancaDoCertoOuErrado(atual)})` : ''} · P/R = pergunta e resposta{comBaralho ? ' · M/E = múltipla escolha' : ''}
         </p>
       </Cartao>
 
       <aside className="flex flex-col gap-3.5">
+        {recursos().baralhoAnki && <ListaDeBaralhos aoMudar={mudou} />}
         <Cartao aria-label="Importação" className="flex flex-col gap-2.5 px-[18px] py-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 font-titulo text-[15px] font-bold">{dePastas ? 'Importar CSVs' : 'Importar flashcards'}</h2>
@@ -269,6 +307,18 @@ export function BibliotecaCards({ resumo, aoMudar }: { resumo: ResumoArena | nul
           <FormCard onSalvo={mudou} />
         </Cartao>
       </aside>
+
+      {tirando && (
+        <TirarDaFila
+          onFechar={() => setTirando(null)}
+          onTirar={(s) =>
+            pf('arenaTirar', tirando.id, s)
+              .then(() => (setTirando(null), mudou()))
+              .catch((e: Error) => avisar('erro', e.message))
+          }
+        />
+      )}
+      {corrigindo && <Corrigir card={corrigindo} onFechar={() => setCorrigindo(null)} onSalvo={() => (setCorrigindo(null), mudou())} />}
 
       {editando && (
         <Modal titulo="Editar card" onFechar={() => setEditando(null)}>

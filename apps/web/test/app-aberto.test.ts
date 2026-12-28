@@ -3,6 +3,7 @@ import type { EstadoLocal } from '@pf/core-engine'
 import type { EstadoDaNuvem } from '@pf/servicos/canais'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarAppAberto, type AppAberto, type TelaDoApp } from '../src/nuvem/app-aberto'
+import type { EnvioDoBaralho } from '../src/nuvem/envio-do-baralho'
 import { PerdeuAVez } from '../src/nuvem/registros'
 import type { Abertura, OpcoesDoSincronizador, Sincronizador } from '../src/nuvem/sincronizador'
 import type { Aviso, NuvemDaPagina, Ponte } from '../src/ponte'
@@ -42,6 +43,9 @@ let avisos: Partial<Record<Aviso['aviso'], () => void>>
 let doSinc: Pick<OpcoesDoSincronizador, 'aoMudar' | 'aoPerderAVez' | 'aoReabrir'>
 let nuvem: NuvemDaPagina
 let app: AppAberto
+/** em partes, o que falta de baralho na conta */
+let porEnviar: () => Promise<{ feitas: number; total: number } | null>
+const envio = { acertar: vi.fn(async () => undefined), parar: vi.fn(), porEnviar: () => porEnviar() }
 
 const anotar = (p: string): void => void passos.push(p)
 const tela = (): TelaDoApp => telas.at(-1)!
@@ -84,6 +88,7 @@ function criar(comServidor = true, aviso?: string): AppAberto {
     conferirAcesso: async () => (anotar('conferir acesso'), conferirAcesso()),
     criarPonte: (n) => ((nuvem = n), ponte),
     criarSincronizador: (o) => ((doSinc = o), sincronizador),
+    criarEnvio: () => envio as unknown as EnvioDoBaralho,
     sincronizarDossie: async () => anotar('dossiê'),
     gravarPendencias: async () => (anotar('gravar pendências'), naoGrava),
     memoria: { get length() { return memoria.size }, key: (i) => [...memoria.keys()][i] ?? null, getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => void memoria.set(k, v), removeItem: (k) => void memoria.delete(k) },
@@ -121,6 +126,9 @@ beforeEach(() => {
   memoria = new Map()
   sair = vi.fn(async () => true)
   avisos = {}
+  porEnviar = async () => null
+  envio.acertar.mockReset().mockResolvedValue(undefined)
+  envio.parar.mockReset()
   app = criar()
 })
 afterEach(() => vi.useRealTimers())
@@ -456,6 +464,13 @@ describe('com o app aberto', () => {
     expect(tela()).toMatchObject({ t: { tela: 'passou', faltaEnviar: true } })
   })
 
+  it('perdeu a vez com um baralho por subir: não diz que tudo está na nuvem', async () => {
+    porEnviar = async () => ({ feitas: 3, total: 5 })
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    expect(tela()).toMatchObject({ t: { tela: 'passou', faltaEnviar: false, baralhoPorEnviar: true } })
+  })
+
   it('outra aba pediu a vez: grava, fecha e avisa', async () => {
     naoGrava = ['texto do Bizu']
     avisos.pediram!()
@@ -672,6 +687,93 @@ describe('sair', () => {
 })
 
 // SPEC 6.29
+describe('baralhos do Anki (SPEC 6.36)', () => {
+  it('acerta com a conta quando o app aparece e quando a aba ou a internet volta', async () => {
+    await app.abrir()
+    expect(envio.acertar).toHaveBeenCalledTimes(1)
+    await app.voltou()
+    expect(envio.acertar).toHaveBeenCalledTimes(2)
+  })
+  it('para quando outra aba pede a vez, antes de fechar o banco, e não volta com o app fora da tela', async () => {
+    await aberto()
+    envio.parar.mockImplementation(() => anotar('parar baralho'))
+    avisos.pediram!()
+    await assentar()
+    expect(passos.indexOf('parar baralho')).toBeGreaterThanOrEqual(0)
+    expect(passos.indexOf('parar baralho')).toBeLessThan(passos.indexOf('fechar banco'))
+    envio.acertar.mockClear()
+    await app.voltou()
+    expect(envio.acertar).not.toHaveBeenCalled()
+  })
+  it('com o envio pela metade, não sai, e diz quanto falta', async () => {
+    await aberto()
+    porEnviar = async () => ({ feitas: 23, total: 57 })
+    expect(await app.prepararSaida()).toBe(false)
+    expect(await nuvem.avisoDaSaida()).toBe('O baralho ainda está indo para a sua conta: 23 de 57 partes.')
+    porEnviar = async () => null
+    expect(await nuvem.avisoDaSaida()).toBeNull()
+  })
+  it('o baralho que não coube na conta não "está indo": a saída diz que ele só existe aqui', async () => {
+    await aberto()
+    porEnviar = async () => ({ feitas: 0, total: 0, semEspaco: 1 })
+    expect(await app.prepararSaida()).toBe(false)
+    expect(await nuvem.avisoDaSaida()).toBe('Um baralho não coube na sua conta e só existe neste aparelho.')
+    porEnviar = async () => ({ feitas: 2, total: 5, semEspaco: 2 })
+    expect(await nuvem.avisoDaSaida()).toBe('O baralho ainda está indo para a sua conta: 2 de 5 partes. 2 baralhos não couberam na sua conta e só existem neste aparelho.')
+  })
+  it('a última parte ainda pode chegar a tempo de sair; passou de 30 segundos, não', async () => {
+    await aberto()
+    porEnviar = async () => ({ feitas: 56, total: 57 })
+    envio.acertar.mockImplementation(async () => void (porEnviar = async () => null))
+    expect(await app.prepararSaida()).toBe(true)
+
+    porEnviar = async () => ({ feitas: 0, total: 57 })
+    envio.acertar.mockReturnValue(new Promise(() => undefined))
+    const saiu = app.prepararSaida()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(await saiu).toBe(false)
+  })
+  it('com baralho por enviar, ou sem saber, sair não apaga os registros daqui', async () => {
+    for (const x of [async () => ({ feitas: 1, total: 2 }), () => Promise.reject(new Error('sem Worker'))]) {
+      app = criar()
+      await aberto()
+      porEnviar = x
+      await app.fechar({ sair: true })
+      expect(passos).not.toContain('esquecer')
+    }
+  })
+  it('pela página da nuvem: sai sem apagar, em vez de não fazer nada', async () => {
+    await aberto()
+    porEnviar = async () => ({ feitas: 1, total: 2 })
+    doSinc.aoPerderAVez(VEZ, false)
+    await assentar()
+    await acoes().sair()
+    expect(sair).toHaveBeenLastCalledWith(true)
+    porEnviar = async () => null
+    await acoes().sair()
+    expect(sair).toHaveBeenLastCalledWith(false)
+  })
+  it('ao sair, os registros vão primeiro; se eles não foram, não espera o baralho', async () => {
+    await aberto()
+    porEnviar = async () => ({ feitas: 1, total: 2 })
+    envio.acertar.mockClear()
+    envio.acertar.mockImplementation(async () => void anotar('enviar baralho'))
+    await app.prepararSaida()
+    expect(passos.indexOf('enviar baralho')).toBeGreaterThan(passos.indexOf('enviarTudo'))
+    envio.acertar.mockClear()
+    enviarTudo = async () => false
+    expect(await app.prepararSaida()).toBe(false)
+    expect(envio.acertar).not.toHaveBeenCalled()
+  })
+  it('sem o app na tela, vale o mesmo', async () => {
+    abertura = async () => ({ tipo: 'sem-registros' })
+    await app.abrir()
+    expect(await app.prepararSaida()).toBe(true)
+    porEnviar = async () => ({ feitas: 1, total: 2 })
+    expect(await app.prepararSaida()).toBe(false)
+  })
+})
+
 describe('dados apagados', () => {
   it('o registro sumiu da nuvem: grava, fecha e pede para conferir o acesso; quem explica é o controlador', async () => {
     await aberto()

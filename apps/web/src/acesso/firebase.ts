@@ -1,5 +1,5 @@
 // A nuvem de verdade: Firebase Auth e Firestore Lite (desenho da etapa 2, seções 3 e 6). Fora daqui, só emulador.ts e edital/gemini.ts importam `firebase`.
-import { PARTES_MAX, type ConcursoNaNuvem, type Conjunto, type Consulta, type CopiaNaNuvem, type Marca, type RegistroNaNuvem, type SituacaoDaPessoa, type Vez } from '@pf/core-engine'
+import { BARALHO, PARTES_MAX, type ConcursoNaNuvem, type Conjunto, type Consulta, type CopiaNaNuvem, type Marca, type RegistroNaNuvem, type SituacaoDaPessoa, type Vez } from '@pf/core-engine'
 import { initializeApp } from 'firebase/app'
 import {
   browserPopupRedirectResolver,
@@ -35,13 +35,16 @@ import {
 import type { Configuracao } from '../../configuracao'
 import { carregarParte } from '../carregar'
 import type { Motor } from '../edital/leitor'
+import type { Baralhos } from '../nuvem/baralhos'
 import { PerdeuAVez, type Aparelho, type Parte, type Registros } from '../nuvem/registros'
+import type { ItemDoBaralho } from '../worker/baralho-local'
 import { colegasDoFirestore } from './colegas-firebase'
 import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
 import type { PessoaDeTeste } from './pessoas-de-teste'
 
 /** Rede que não responde: ler e pedir acesso desistem em 8 segundos (vale a regra dos 7 dias); o que se grava, e as partes dos registros, em 30. */
-export const PRAZOS = { leitura: 8_000, escrita: 30_000 }
+/** `vaga`: até 1,2 MB numa ida só; a 64 kbps, são dois minutos e meio. */
+export const PRAZOS = { leitura: 8_000, escrita: 30_000, vaga: 180_000 }
 /** O SDK descobre em até 1 segundo o login que outra aba gravou; passado isto, não vai descobrir mais. */
 const ESPERA_DA_OUTRA_ABA_MS = 3_000
 /** O Firebase respondeu que este login não vale mais. Qualquer outro erro é falta de resposta. */
@@ -88,6 +91,9 @@ const lerRegistro = (d: Record<string, unknown>): RegistroNaNuvem => ({
   ultimo: d.ultimo as string,
   concursos: Object.fromEntries(Object.entries(d.concursos as Record<string, ConcursoGuardado>).map(([id, c]) => [id, lerConcurso(c)]))
 })
+
+/** No Firestore, um mapa pelo id: dois aparelhos que importam ao mesmo tempo não disputam uma posição da lista. */
+const lerItens = (d: Record<string, unknown> | undefined): ItemDoBaralho[] => Object.entries((d?.itens ?? {}) as Record<string, Omit<ItemDoBaralho, 'id'>>).map(([id, i]) => ({ id, ...i }))
 
 function pessoaDe(u: User): Pessoa {
   const email = u.email ?? ''
@@ -146,8 +152,8 @@ let quantas = 0
 /** Cada chamada cria um app do Firebase com nome próprio, para o teste ter várias pessoas ao mesmo tempo. */
 export async function nuvemDoFirebase(
   c: Configuracao,
-  opcoes: { emulador?: boolean; persistencia?: Persistence; portaDoFirestore?: number; prazos?: typeof PRAZOS } = {}
-): Promise<Nuvem & { registros: Registros }> {
+  opcoes: { emulador?: boolean; persistencia?: Persistence; portaDoFirestore?: number; prazos?: Partial<typeof PRAZOS> } = {}
+): Promise<Nuvem & { registros: Registros; baralhos: Baralhos }> {
   // antes de criar o Auth: ele precisa ser ligado ao emulador logo em seguida
   let emulador: typeof import('./emulador') | null = null
   if (import.meta.env.MODE === 'emulador') {
@@ -178,13 +184,16 @@ export async function nuvemDoFirebase(
   if (recaptcha) lerEdital = ligarMotor(async () => (await import('../edital/gemini')).motorDoGemini(app, recaptcha))
   if (import.meta.env.MODE === 'emulador') lerEdital = ligarMotor(async () => (await import('../edital/gravado')).motorGravado())
 
-  const { leitura, escrita } = opcoes.prazos ?? PRAZOS
+  const { leitura, escrita, vaga: prazoDaVaga } = { ...PRAZOS, ...opcoes.prazos }
 
   const cadastro = (uid: string) => doc(banco, 'pessoas', uid)
   const publicado = (concurso: string) => doc(banco, 'dossies', concurso)
   const principal = (uid: string) => doc(banco, 'registros', uid)
   const ficha = (uid: string) => doc(banco, 'fichas', uid)
   const daParte = (uid: string, { concurso, conjunto, n }: Parte) => doc(banco, 'registros', uid, 'partes', `${concurso}-${conjunto}-${n}`)
+
+  const indice = (uid: string) => doc(banco, 'baralhos', uid)
+  const daVaga = (uid: string, vaga: number) => doc(banco, 'baralhos', uid, 'vagas', String(vaga))
 
   /** Confere, dentro da transação, que a vez ainda é deste computador. */
   async function comAVez(t: Transaction, onde: DocumentReference, aparelho: string): Promise<RegistroNaNuvem> {
@@ -194,24 +203,27 @@ export async function nuvemDoFirebase(
     return registro
   }
 
-  let anterior: Promise<unknown> = Promise.resolve()
   /**
-   * Grava registros, uma gravação por vez. A que passou do prazo ainda pode chegar ao servidor: a seguinte só sai depois que ela
+   * Uma fila de gravações, uma por vez. A que passou do prazo ainda pode chegar ao servidor: a seguinte só sai depois que ela
    * termina, ou uma parte antiga cairia por cima da nova e a cópia da nuvem não abriria mais. A que desiste na espera não sai.
    */
-  async function gravar<T>(fazer: () => Promise<T>): Promise<T> {
-    let desistiu = false
-    const esta = anterior.then(() => {
-      if (desistiu) throw new Error('Passou do prazo antes de sair.')
-      return fazer()
-    })
-    anterior = esta.catch(() => undefined)
-    try {
-      return await pedir(esta, escrita)
-    } finally {
-      desistiu = true
+  function umaPorVez() {
+    let anterior: Promise<unknown> = Promise.resolve()
+    return async <T>(fazer: () => Promise<T>, prazo = escrita): Promise<T> => {
+      let desistiu = false
+      const esta = anterior.then(() => {
+        if (desistiu) throw new Error('Passou do prazo antes de sair.')
+        return fazer()
+      })
+      anterior = esta.catch(() => undefined)
+      try {
+        return await pedir(esta, prazo)
+      } finally {
+        desistiu = true
+      }
     }
   }
+  const gravar = umaPorVez()
 
   const registros: Registros = {
     async ler(uid) {
@@ -274,6 +286,49 @@ export async function nuvemDoFirebase(
         return { atual: comHora(atual), guardada: guardada && comHora(guardada), guardadaEm }
       }
       return gravar(() => runTransaction(banco, aplicar))
+    }
+  }
+
+  // fila própria: com a internet lenta, uma parte leva minutos, e o envio do estudo não pode esperar por ela
+  const gravarBaralho = umaPorVez()
+  const baralhos: Baralhos = {
+    ler: async (uid) => lerItens((await pedir(getDoc(indice(uid)), leitura)).data()),
+
+    trocar(uid, depois, mudar) {
+      const aplicar = async (t: Transaction): Promise<ItemDoBaralho[]> => {
+        const antes = lerItens((await t.get(indice(uid))).data())
+        const novos = mudar(antes)
+        if (!novos) return antes
+        const itens = Object.fromEntries(novos.map(({ id, ...i }) => [id, i]))
+        t.set(indice(uid), { itens, ...(depois && { depois: Timestamp.fromDate(new Date(depois)) }) })
+        return novos
+      }
+      return gravarBaralho(() => runTransaction(banco, aplicar))
+    },
+
+    gravarVaga(uid, vaga, dados, { id, em }) {
+      const aplicar = async (t: Transaction): Promise<boolean> => {
+        const item = lerItens((await t.get(indice(uid))).data()).find((i) => i.id === id)
+        if (item?.em !== em || item.pronto || !item.partes.some((p) => p.vaga === vaga)) return false
+        t.set(daVaga(uid, vaga), { dados: Bytes.fromUint8Array(dados) })
+        return true
+      }
+      return gravarBaralho(() => runTransaction(banco, aplicar), prazoDaVaga)
+    },
+
+    async lerVaga(uid, vaga) {
+      const d = await pedir(getDoc(daVaga(uid, vaga)), prazoDaVaga)
+      if (!d.exists()) throw new ErroDaNuvem('recusado', 'not-found')
+      return (d.data().dados as Bytes).toUint8Array()
+    },
+
+    async apagarVagas(uid, vagas) {
+      if (!vagas.length) return
+      const aplicar = async (t: Transaction): Promise<void> => {
+        const emUso = new Set(lerItens((await t.get(indice(uid))).data()).flatMap((i) => i.partes.map((p) => p.vaga)))
+        for (const v of vagas) if (!emUso.has(v)) t.delete(daVaga(uid, v))
+      }
+      await gravarBaralho(() => runTransaction(banco, aplicar))
     }
   }
 
@@ -418,6 +473,7 @@ export async function nuvemDoFirebase(
   return {
     leitura: lerEdital,
     registros,
+    baralhos,
     colegas: (uid) => colegasDoFirestore({ banco, uid, ler: (p) => pedir(p, leitura), gravar: (p) => pedir(p, escrita) }),
     async usuario() {
       prazoDaAbertura = Date.now() + leitura
@@ -528,6 +584,7 @@ export async function nuvemDoFirebase(
         const lote = writeBatch(banco)
         lote.set(doc(banco, 'apagados', uid), { em: serverTimestamp(), login })
         lote.delete(principal(uid))
+        lote.delete(indice(uid))
         lote.delete(ficha(uid))
         if (login === 'sai') lote.delete(cadastro(uid))
         return lote.commit().finally(aoAssentar)
@@ -540,7 +597,8 @@ export async function nuvemDoFirebase(
 
     async limparPartes(uid, concursos) {
       // pelo nome: listar traria os dados junto, até 20 MB por concurso
-      const todas = concursos.flatMap((concurso) => CONJUNTOS.flatMap((conjunto) => Array.from({ length: PARTES_MAX }, (_, n) => daParte(uid, { concurso, conjunto, n }))))
+      const dosRegistros = concursos.flatMap((concurso) => CONJUNTOS.flatMap((conjunto) => Array.from({ length: PARTES_MAX }, (_, n) => daParte(uid, { concurso, conjunto, n }))))
+      const todas = [...dosRegistros, ...Array.from({ length: BARALHO.vagas }, (_, v) => daVaga(uid, v))]
       const apagar = (quais: typeof todas) =>
         gravar(() => {
           const lote = writeBatch(banco)

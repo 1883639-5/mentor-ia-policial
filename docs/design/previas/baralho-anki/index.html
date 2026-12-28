@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="claro" data-cor="amarelo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baralho do Anki na Arena</title>
+<meta name="claude:search" content="Prévia de design de um app de estudos: importar um baralho do Anki e revisar os flashcards. Mostra a revisão com certo/errado, múltipla escolha e imagem, tirar card da fila, a estatística só dos cards, a importação passo a passo e o celular, em temas claro e escuro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
+<style>
+[data-tema='escuro']{--bg:#141312;--sf:#211f1c;--sf2:#181715;--hv:#2d2a26;--bd:#35322d;--bd2:#504b43;--tx:#f1eee9;--mu:#aea89d;--gold:#c68d35;--gold-tx:#d6a456;--sobre:#1a1509;--al:#b5504a;--al-tx:#e4938c;--al-bg:#362622;--ok:#c68d35;--ok-bg:#3a3630;color-scheme:dark}
+[data-tema='claro']{--bg:#eae9e6;--sf:#fff;--sf2:#f3f2ef;--hv:#e8e6e1;--bd:#d9d6cf;--bd2:#8c8779;--tx:#1b1915;--mu:#5c574d;--gold:#b0771f;--gold-tx:#77500f;--sobre:#1a1509;--al:#9f3530;--al-tx:#96302b;--al-bg:#f7efee;--ok:#b0771f;--ok-bg:#ebe9e4;color-scheme:light}
+[data-cor='azul'][data-tema='escuro']{--bg:#101315;--sf:#1b2026;--sf2:#14181c;--hv:#262d35;--bd:#2e363f;--bd2:#48535f;--tx:#eaedf0;--mu:#a2abb4;--gold:#486f9d;--gold-tx:#a3bbd6;--sobre:#fff;--al:#ab5543;--al-tx:#dc9381;--al-bg:#31292b;--ok:#486f9d;--ok-bg:#272e36}
+[data-cor='azul'][data-tema='claro']{--bg:#e6e9eb;--sf:#fff;--sf2:#f0f2f4;--hv:#e3e8ec;--bd:#d2d8dd;--bd2:#84909c;--tx:#14181d;--mu:#515a64;--gold:#1f3a5f;--gold-tx:#1f3a5f;--sobre:#fff;--al:#a3402f;--al-tx:#963a2a;--al-bg:#f8f0ee;--ok:#1f3a5f;--ok-bg:#dae0e5}
+[data-tema='claro']{--av-bg:#fbeecb;--av-tx:#6b4700}[data-tema='escuro']{--av-bg:#3a2e12;--av-tx:#f0cd80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.5 Saira,system-ui,sans-serif}
+main{max-width:1160px;margin:0 auto;padding:24px 20px 64px;display:flex;flex-direction:column;gap:34px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px}
+h1{margin:0;font-size:28px;line-height:1.15;text-transform:uppercase}h2{margin:0;font-size:18px;text-transform:uppercase}h3{margin:0;font-size:17px;line-height:1.3}h4{margin:0;font-size:14px}
+p{margin:0;max-width:70ch}.mu{color:var(--mu);font-size:13.5px}
+section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ops,.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fim{justify-content:flex-end}.entre{justify-content:space-between}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--bd2);background:var(--sf)}
+.seg button{font:600 14px Saira,sans-serif;min-height:40px;padding:0 14px;border:0;background:transparent;color:var(--tx);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--sobre)}
+:is(button,input,select,textarea,a,summary):focus-visible{outline:2px solid var(--tx);outline-offset:2px}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.arena{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:16px;align-items:start}
+.cartao,.janela{background:var(--sf);border:1px solid var(--bd);border-radius:2px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.janela{border-color:var(--bd2);box-shadow:0 14px 34px rgb(0 0 0/.18);width:100%}
+.palco{background:var(--sf2);border:1px solid var(--bd);padding:26px 18px;display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+.bt{font:600 13px Saira,sans-serif;text-transform:uppercase;letter-spacing:.02em;min-height:40px;padding:8px 16px;border:1px solid var(--bd2);background:transparent;color:var(--tx);border-radius:2px;cursor:pointer}
+.bt:hover{background:var(--hv)}.bt.p{background:var(--gold);border-color:var(--gold);color:var(--sobre)}
+.aviso{background:var(--av-bg);color:var(--av-tx);padding:10px 14px;font-size:14px;max-width:none}
+.tag{font-size:11.5px;font-weight:600;padding:2px 9px;background:var(--hv);white-space:nowrap}.tag.g{border:1px solid var(--gold);color:var(--gold-tx);background:transparent}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:12px;font-weight:500;color:var(--mu);text-align:left}
+td,th{padding:9px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sub td:first-child{padding-left:26px;color:var(--mu)}
+.rola{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--bd2);padding:2px 9px;font-size:13px;margin:2px 4px 2px 0}
+.barra{height:8px;background:var(--bd)}.barra i{display:block;height:100%;background:var(--gold)}
+.kv{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--bd);padding:7px 0;font-size:14px}.kv b{font-variant-numeric:tabular-nums}
+.enun{font-size:20px;font-weight:600;line-height:1.45;max-width:none}
+.resp{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}.resp.q{grid-template-columns:repeat(4,1fr)}.resp.t{grid-template-columns:repeat(3,1fr)}
+.op{font:700 16px Saira,sans-serif;min-height:52px;border:2px solid var(--bd2);background:transparent;color:var(--tx);border-radius:2px;cursor:pointer;padding:4px 8px}
+.op small{display:block;font:500 11.5px Saira,sans-serif;color:var(--mu)}
+.op:hover:not(:disabled){background:var(--hv)}.op:disabled{cursor:default}.op.certo{border-color:var(--ok);background:var(--ok-bg)}.op.errado{border-color:var(--al);background:var(--al-bg);color:var(--al-tx)}
+.nota{border-width:1px;font-size:15px}
+.verso{border:1px solid var(--ok);background:var(--ok-bg);padding:14px 18px;display:flex;flex-direction:column;gap:8px}.verso.ruim{border-color:var(--al);background:var(--al-bg)}.verso.ruim strong{color:var(--al-tx)}
+.dest{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--gold);text-underline-offset:3px}
+.fig{background:#fff;color:#1b1915;padding:10px;align-self:center;max-width:440px;width:100%}.fig svg{display:block;width:100%;height:auto}
+.alt{margin:0;padding:0;list-style:none;font-size:17px;display:grid;gap:4px}
+.op-r{display:grid;grid-template-columns:24px 1fr;gap:2px 10px;padding:10px 0;border-top:1px solid var(--bd);cursor:pointer}.op-r input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--gold)}.op-r small{grid-column:2;color:var(--mu);font-size:13px}
+textarea,select{font:400 14px Saira,sans-serif;width:100%;background:var(--sf);color:var(--tx);border:1px solid var(--bd2);padding:9px;border-radius:2px}select{width:auto;min-height:40px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.nums div{border-left:3px solid var(--gold);padding-left:12px}.nums b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+.dias{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px}.dias div{display:flex;flex-direction:column;justify-content:end;height:100%;text-align:center;font-size:12.5px}.dias i{display:block;background:var(--gold);margin:3px 0}
+.fone{width:390px;max-width:100%;background:var(--bg);border:1px solid var(--bd2);padding:14px;display:flex;flex-direction:column;gap:12px}.fone .cartao{padding:16px}.fone .bt{min-height:44px}.fone .enun{font-size:18px}.fone .nums{grid-template-columns:repeat(2,1fr)}
+[hidden]{display:none!important}
+@media(max-width:820px){.par,.arena{grid-template-columns:minmax(0,1fr)}.palco{padding:14px 8px}.nums{grid-template-columns:repeat(2,1fr)}.bt,.seg button{min-height:44px}.cartao,.janela{padding:16px}.resp.t{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Baralho do Anki na Arena</h1><p class="mu">Prévia para aprovar antes do código. Os cards foram inventados e os números de uso são de exemplo.</p></div>
+  <div class="ops">
+    <div class="seg" role="group" aria-label="Tema"><button data-t="claro">Claro</button><button data-t="escuro">Escuro</button></div>
+    <div class="seg" role="group" aria-label="Cor"><button data-c="amarelo">Amarelo</button><button data-c="azul">Azul</button></div>
+  </div>
+</header>
+
+<section><h2>1. Revisão do dia</h2><p class="mu">Escolha o tipo de card e responda para ver o resultado.</p>
+  <div class="linha entre"><div class="seg" role="group" aria-label="Abas da Arena"><button aria-pressed="true" tabindex="-1">Revisão do dia</button><button aria-pressed="false" tabindex="-1">Cards</button><button aria-pressed="false" tabindex="-1">Estatística</button></div>
+  <div class="seg" role="group" aria-label="Tipo de card" id="tipos"><button data-k="ce">Certo/Errado</button><button data-k="me">Múltipla escolha</button><button data-k="pr">Pergunta</button></div></div>
+  <div class="arena"><div class="cartao" id="card"></div>
+    <div style="display:grid;gap:16px"><div class="cartao" style="gap:0"><div class="linha entre" style="padding-bottom:8px"><h3>Fila de hoje</h3><b style="font-size:20px">48</b></div>
+      <div class="kv"><span>Revisões</span><b>28</b></div><div class="kv"><span>Novos</span><b>20</b></div>
+      <h4 style="padding:12px 0 6px">De onde vêm os novos</h4>
+      <div class="kv"><span>Estatística descritiva<br><span class="mu">estudado hoje</span></span><b>10</b></div><div class="kv"><span>Direitos sociais<br><span class="mu">estudado hoje</span></span><b>10</b></div></div></div>
+  </div>
+</section>
+
+<section><h2>2. Tirar da fila</h2><p class="mu">Abre pelo botão do card, durante a revisão ou na lista de cards. À direita, o card depois de marcado.</p>
+  <div class="par"><div class="janela"><h3>Tirar este card da fila?</h3>
+    <div><label class="op-r"><input type="radio" name="m" checked><b>Suspenso</b><small>Não quero ver agora. As respostas continuam na estatística, e ele volta de onde parou.</small></label>
+    <label class="op-r"><input type="radio" name="m"><b>Errado</b><small>O gabarito ou a explicação está errado. As respostas saem do acerto.</small></label>
+    <label class="op-r"><input type="radio" name="m"><b>Desatualizado</b><small>A lei ou o entendimento mudou. As respostas saem do acerto.</small></label></div>
+    <label><span class="mu">Anotação (opcional)</span><textarea rows="2" placeholder="Ex.: o prazo mudou em 2026"></textarea></label>
+    <div class="linha fim"><button class="bt">Cancelar</button><button class="bt p">Tirar da fila</button></div></div>
+  <div class="cartao"><div class="linha entre"><h3>Fora da fila</h3><select aria-label="Motivo"><option>Todos os motivos (3)</option><option>Suspensos (1)</option><option>Errados (1)</option><option>Desatualizados (1)</option></select></div>
+    <div style="border-top:1px solid var(--bd);padding-top:12px;display:grid;gap:8px"><div><span class="tag">Desatualizado</span> <span class="mu">Direito Administrativo · Agentes públicos</span></div><p>O prazo para posse é de sessenta dias, contados da nomeação.</p><p class="mu">Sua anotação: conferir o prazo na lei.</p><div class="linha"><button class="bt">Corrigir</button><button class="bt">Voltar para a fila</button></div></div>
+    <p class="mu">Errado e Desatualizado voltam como card novo depois de corrigidos.</p></div></div>
+</section>
+
+<section><h2>3. Estatística da Arena</h2><p class="mu">Só dos cards. Não aparece nos Painéis nem mexe no desempenho em questões.</p>
+  <div class="cartao"><div class="linha entre"><h3>Acerto nos cards</h3><div class="seg" role="group" aria-label="Período"><button aria-pressed="true" tabindex="-1">7 dias</button><button aria-pressed="false" tabindex="-1">30 dias</button><button aria-pressed="false" tabindex="-1">Tudo</button></div></div>
+    <div class="nums"><div><span class="mu">Acerto</span><b>81,2%</b><span class="mu">289 de 356</span></div><div><span class="mu">Com dúvida</span><b>14,3%</b><span class="mu">51 de 356</span></div><div><span class="mu">Firmes</span><b>61</b><span class="mu">voltam em 21 dias ou mais</span></div><div><span class="mu">Tempo</span><b>2h34</b><span class="mu">22 min por dia</span></div></div>
+    <p class="mu">Conta a primeira resposta de cada card no dia, em Certo/Errado e múltipla escolha. Em pergunta e resposta, você lembrou 19 de 24 (79,2%).</p>
+    <div class="aviso linha entre"><span>Sua média é de 22 min por dia, e o plano reserva 15 para a Arena.</span><span class="linha"><button class="bt" style="color:inherit;border-color:currentColor">Ajustar os minutos</button><button class="bt" style="color:inherit;border-color:currentColor">Mudar novos por dia</button></span></div>
+    <div class="rola"><table><thead><tr><th>Matéria e assunto</th><th class="n">Vistos</th><th class="n">Respostas</th><th class="n">Acerto</th></tr></thead><tbody>
+    <tr><td><b>▾ Direito Constitucional</b></td><td class="n">60 de 500</td><td class="n">118</td><td class="n"><b>84,7%</b></td></tr>
+    <tr class="sub"><td>Direitos sociais</td><td class="n">12 de 60</td><td class="n">25</td><td class="n">72,0%</td></tr><tr class="sub"><td>Nacionalidade</td><td class="n">18 de 40</td><td class="n">32</td><td class="n">87,5%</td></tr><tr class="sub"><td>Direitos e deveres individuais</td><td class="n">30 de 200</td><td class="n">61</td><td class="n">88,5%</td></tr>
+    <tr><td><b>▸ Informática</b></td><td class="n">88 de 900</td><td class="n">134</td><td class="n"><b>80,6%</b></td></tr><tr><td><b>▸ Direito Administrativo</b></td><td class="n">52 de 805</td><td class="n">96</td><td class="n"><b>78,1%</b></td></tr><tr><td><b>▸ Estatística</b></td><td class="n">8 de 166</td><td class="n">8</td><td class="n mu">poucas respostas</td></tr></tbody></table></div></div>
+  <div class="cartao"><h3>Revisões marcadas para os próximos 7 dias</h3><div class="dias" id="dias"></div><p class="mu">Sem contar os novos de cada dia.</p></div>
+</section>
+
+<section><h2>4. Importar: escolher o arquivo</h2><p class="mu">Em Arena, Cards. Aparece para todos os usuários. À esquerda, antes do primeiro baralho; à direita, depois.</p>
+  <div class="par"><div class="cartao"><h3>Baralhos do Anki</h3><p>Traga os seus cards para revisar aqui. No Anki, use Exportar, formato <b>Pacote de Baralho do Anki (.apkg)</b>, com <b>Incluir mídia</b> marcado.</p><div class="linha"><button class="bt p">Importar baralho</button></div><p class="mu">Importe só material que você pode usar. Ele fica na sua conta e ninguém mais vê.</p></div>
+  <div class="cartao"><h3>Baralhos do Anki</h3><div style="border-top:1px solid var(--bd);padding-top:12px;display:grid;gap:8px"><b>Polícia Federal</b><span class="mu">7.886 cards · 220 vistos · 50 MB · importado em 28/12/2026</span><div class="linha"><button class="bt">Ver assuntos</button><button class="bt">Importar de novo</button><button class="bt">Remover</button></div></div><div><div class="barra"><i style="width:50%"></i></div><p class="mu">50 de 100 MB usados na sua conta</p></div><div class="linha"><button class="bt p">Importar outro baralho</button></div></div></div>
+</section>
+
+<section><h2>5. Importar: conferir</h2><p class="mu">Primeiro o que foi lido, depois a ligação dos assuntos com o edital.</p>
+  <div class="janela"><div class="linha entre"><h3>O que encontrei no arquivo</h3><span class="mu">Passo 1 de 2</span></div>
+    <div class="nums"><div><span class="mu">Cards</span><b>7.892</b><span class="mu">em 150 assuntos</span></div><div><span class="mu">Certo/Errado</span><b>7.356</b></div><div><span class="mu">Múltipla escolha</span><b>275</b></div><div><span class="mu">Pergunta e resposta</span><b>261</b></div></div>
+    <div><div class="kv"><span>Cards repetidos, iguais em tudo</span><b>6 pulados</b></div><div class="kv"><span>Cards com imagem</span><b>1.693</b></div><div class="kv"><span>Imagens que não vieram no arquivo</span><b>1</b></div><div class="kv"><span>Vídeos do YouTube, que viram link</span><b>79</b></div></div>
+    <div class="linha fim"><button class="bt">Cancelar</button><button class="bt p">Conferir assuntos</button></div></div>
+  <div class="janela"><div class="linha entre"><h3>Ligar os assuntos ao edital</h3><span class="mu">Passo 2 de 2</span></div>
+    <p>Quando você estuda um tópico, entram na fila os cards dos assuntos ligados a ele.</p>
+    <div class="linha entre"><div class="seg" role="group" aria-label="Mostrar"><button aria-pressed="true" tabindex="-1">Para conferir (47)</button><button aria-pressed="false" tabindex="-1">Sugeridos (103)</button></div><select aria-label="Matéria"><option>Todas as matérias</option><option>Legislação Especial</option><option>Direito Penal</option></select></div>
+    <div class="rola"><table><thead><tr><th>Assunto do baralho</th><th class="n">Cards</th><th>Tópicos do edital</th></tr></thead><tbody>
+    <tr><td>Lei de exemplo A<br><span class="mu">Legislação Especial</span></td><td class="n">40</td><td><span class="mu">Nenhum parecido.</span> <button class="bt">Escolher</button></td></tr>
+    <tr><td>Lei de exemplo B<br><span class="mu">Legislação Especial</span></td><td class="n">80</td><td><span class="mu">Nenhum parecido.</span> <button class="bt">Escolher</button></td></tr>
+    <tr><td>Prova<br><span class="mu">Direito Penal e Processual Penal</span></td><td class="n">154</td><td><span class="chip">Preservação de local de crime</span><span class="chip">Requisitos e ônus da prova</span><span class="chip">mais 6</span> <button class="bt">Mudar</button></td></tr></tbody></table></div>
+    <p class="mu">Assunto sem tópico também é importado, mas só entra na fila quando você liberar.</p>
+    <div class="linha fim"><button class="bt">Voltar</button><button class="bt p">Importar 7.886 cards</button></div></div>
+  <div class="par"><div class="janela"><h3>Baralho sem divisão por matéria</h3><p>Este arquivo tem um baralho só, com 320 cards. De qual matéria ele é?</p><select aria-label="Matéria do baralho"><option>Escolha a matéria</option><option>Informática</option><option>Português</option></select><div class="linha fim"><button class="bt">Cancelar</button><button class="bt p">Continuar</button></div></div>
+  <div class="janela"><h3>Enviando para a sua conta</h3><div class="barra"><i style="width:63%"></i></div><p>36 de 57 partes. Já dá para revisar neste aparelho.</p><p class="mu">Se fechar o app, o envio continua de onde parou quando você voltar.</p></div></div>
+</section>
+
+<section><h2>6. Assuntos do baralho</h2><p class="mu">Mostra o que já entra na fila e deixa liberar o que você estudou antes de usar o app.</p>
+  <div class="cartao"><div class="linha entre"><h3>Direito Constitucional</h3><span class="mu">2 de 4 assuntos na fila</span></div><div class="rola"><table><thead><tr><th>Assunto</th><th class="n">Vistos</th><th>Na fila</th><th></th></tr></thead><tbody>
+  <tr><td>Direitos sociais</td><td class="n">12 de 60</td><td>Sim, estudado hoje</td><td class="n"><button class="bt">Mudar tópicos</button></td></tr><tr><td>Nacionalidade</td><td class="n">18 de 40</td><td>Sim, liberado por você</td><td class="n"><button class="bt">Mudar tópicos</button></td></tr>
+  <tr><td>Direitos políticos</td><td class="n">0 de 40</td><td class="mu">Ainda não estudado</td><td class="n"><button class="bt">Liberar</button></td></tr><tr><td>Ordem social</td><td class="n">0 de 76</td><td class="mu">Ainda não estudado</td><td class="n"><button class="bt">Liberar</button></td></tr></tbody></table></div></div>
+</section>
+
+<section><h2>7. Quando algo não dá certo</h2>
+  <div class="par"><div class="janela"><h3>Não há espaço para este baralho</h3><p>Ele tem 50 MB, e a sua conta já usa 80 dos 100 MB. Remova um baralho que libere pelo menos 30 MB e tente de novo.</p><div class="linha fim"><button class="bt">Fechar</button><button class="bt p">Ver meus baralhos</button></div></div>
+  <div class="janela"><h3>Não consegui ler este arquivo</h3><p>Exporte de novo no Anki: formato Pacote de Baralho (.apkg), com “Suporta versões antigas do Anki” desmarcado.</p><div class="linha fim"><button class="bt">Fechar</button><button class="bt p">Escolher outro arquivo</button></div></div>
+  <div class="janela"><h3>12 cards ficaram de fora</h3><p>Nove têm imagem com partes tapadas, que a Arena não mostra. Três estão sem verso.</p><p class="mu">Os outros 308 entram normalmente.</p><div class="linha fim"><button class="bt">Ver a lista</button><button class="bt p">Continuar</button></div></div>
+  <div class="cartao"><h3>Nenhum card novo hoje</h3><p>Os cards entram quando você registra o estudo de um assunto. Se já estudou algum antes de usar o app, libere na lista.</p><div class="linha"><button class="bt p">Registrar estudo</button><button class="bt">Ver assuntos</button></div></div></div>
+</section>
+
+<section><h2>8. No celular</h2>
+  <div class="palco"><div class="fone"><div class="cartao" id="card-fone"></div></div>
+  <div class="fone"><h3>Estatística da Arena</h3><div class="cartao"><div class="nums"><div><span class="mu">Acerto</span><b>81,2%</b></div><div><span class="mu">Com dúvida</span><b>14,3%</b></div><div><span class="mu">Firmes</span><b>61</b></div><div><span class="mu">Tempo</span><b>2h34</b></div></div></div>
+  <div class="cartao" style="gap:0"><div class="kv" style="border:0"><span><b>Direito Constitucional</b><br><span class="mu">60 de 500 vistos · 118 respostas</span></span><b>84,7%</b></div><div class="kv"><span><b>Informática</b><br><span class="mu">88 de 900 vistos · 134 respostas</span></span><b>80,6%</b></div><div class="kv"><span><b>Direito Administrativo</b><br><span class="mu">52 de 805 vistos · 96 respostas</span></span><b>78,1%</b></div><div class="kv"><span><b>Estatística</b><br><span class="mu">8 de 166 vistos</span></span><span class="mu">poucas respostas</span></div></div></div></div>
+</section>
+</main>
+<script>
+const $=(s)=>document.querySelector(s)
+const V=[['Seg',6],['Ter',9],['Qua',4],['Qui',7],['Sex',2]]
+const graf='<div class="fig"><svg viewBox="0 0 420 200" role="img" aria-label="Colunas: segunda 6, terça 9, quarta 4, quinta 7, sexta 2 ocorrências">'+V.map(([d,v],i)=>'<rect x="'+(40+i*74)+'" y="'+(165-v*15)+'" width="50" height="'+v*15+'" fill="#e4e1da" stroke="#1b1915"/><text x="'+(65+i*74)+'" y="'+(158-v*15)+'" text-anchor="middle" font-size="14">'+v+'</text><text x="'+(65+i*74)+'" y="185" text-anchor="middle" font-size="14">'+d+'</text>').join('')+'<line x1="25" x2="405" y1="165" y2="165" stroke="#1b1915"/></svg></div>'
+const C={
+ce:{tipo:'Certo ou Errado',onde:'Direito Constitucional · Direitos sociais',f:'<p class="enun">A Constituição Federal inclui a moradia entre os direitos sociais.</p>',ops:['Certo','Errado'],g:0,v:'O art. 6º lista a <span class="dest">moradia</span> ao lado de educação, saúde, trabalho e outros direitos.'},
+me:{tipo:'Múltipla escolha',onde:'Estatística · Estatística descritiva',f:'<p class="enun">O gráfico mostra as ocorrências registradas de segunda a sexta. Qual foi a média diária?</p>'+graf+'<ul class="alt"><li><b>A)</b> 4,8</li><li><b>B)</b> 5,6</li><li><b>C)</b> 6,0</li><li><b>D)</b> 7,0</li></ul>',ops:['A','B','C','D'],g:1,v:'A soma é 6 + 9 + 4 + 7 + 2 = 28. Dividida por 5 dias, dá <span class="dest">5,6</span>.'},
+pr:{tipo:'Pergunta e resposta',onde:'Informática · Redes',f:'<p class="enun">Qual protocolo traduz nomes de domínio em endereços IP?</p>',v:'<span class="dest">DNS</span> (Domain Name System).'}}
+function pinta(el,k,m){const c=C[k],resp=m!==undefined,ok=m===c.g
+const notas=(l)=>'<span class="mu">Como foi?</span><div class="resp '+(l.length===4?'q':'t')+'"'+(el.id==='card-fone'?' style="grid-template-columns:repeat('+(l.length===4?2:1)+',1fr)"':'')+'>'+l.map(([n,t])=>'<button class="op nota">'+n+'<small>volta '+t+'</small></button>').join('')+'</div>'
+const N=[['Errei','em 10 min'],['Com dúvida','em 15 min'],['Certeza','amanhã'],['Fácil','em 8 dias']]
+let h='<div class="linha entre"><span class="linha"><span class="tag">'+c.tipo+'</span><span class="tag g">Novo</span><span class="mu">'+c.onde+'</span></span><button class="bt">Tirar da fila</button></div>'+c.f
+if(c.ops){h+='<div class="resp '+(c.ops.length===4?'q':'')+'">'+c.ops.map((o,i)=>'<button class="op '+(resp&&i===c.g?'certo':resp&&i===m?'errado':'')+'" data-i="'+i+'"'+(resp?' disabled':'')+'>'+o+(resp&&i===c.g?'<small>gabarito</small>':resp&&i===m?'<small>sua resposta</small>':'')+'</button>').join('')+'</div>'
+if(resp)h+='<div class="verso '+(ok?'':'ruim')+'" role="status"><strong>'+(ok?'Acertou':'Errou')+'. O gabarito é '+c.ops[c.g]+'.</strong><p>'+c.v+'</p></div>'+(ok?notas(N.slice(1)):'<div class="linha entre"><span class="mu">Este card volta em 10 min.</span><button class="bt p" data-r>Próximo card</button></div>')}
+else h+=resp?'<div class="verso"><p>'+c.v+'</p></div>'+notas(N):'<div><button class="bt p" data-i="9">Mostrar resposta</button></div>'
+el.innerHTML=h;el.onclick=(e)=>{const b=e.target.closest('[data-i],[data-r],.nota');if(!b)return;pinta(el,k,b.dataset.i===undefined?undefined:+b.dataset.i)}}
+const tipo=(k)=>{pinta($('#card'),k);for(const b of document.querySelectorAll('#tipos button'))b.setAttribute('aria-pressed',String(b.dataset.k===k))}
+tipo('me');pinta($('#card-fone'),'me',2)
+$('#tipos').onclick=(e)=>{const b=e.target.closest('button');if(b)tipo(b.dataset.k)}
+$('#dias').innerHTML=[['Ter',48],['Qua',52],['Qui',39],['Sex',61],['Sáb',44],['Dom',57],['Seg',50]].map(([d,n])=>'<div><b>'+n+'</b><i style="height:'+n*1.1+'%"></i>'+d+'</div>').join('')
+const R=document.documentElement
+const marcar=()=>{for(const b of document.querySelectorAll('[data-t],[data-c]'))b.setAttribute('aria-pressed',String(b.dataset.t?b.dataset.t===R.dataset.tema:b.dataset.c===R.dataset.cor))}
+document.addEventListener('click',(e)=>{const b=e.target.closest('[data-t],[data-c]');if(!b)return;if(b.dataset.t)R.dataset.tema=b.dataset.t;else R.dataset.cor=b.dataset.c;marcar()})
+marcar()
+</script>
+</body>
+</html>
