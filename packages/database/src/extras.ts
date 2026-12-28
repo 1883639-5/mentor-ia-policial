@@ -6,7 +6,7 @@ import { uuidv7 } from './ids'
 import { encerrarDesafios } from './mentoria'
 import { avaliarModoAtraso } from './motor'
 import { avancarSeFechada } from './planejamento'
-import { planejamentoAtivo } from './plano'
+import { guardarOrdem, planejamentoAtivo } from './plano'
 import { BLOCO_EXTRAS, blocks, disciplines, planejamentos, topics } from './schema'
 
 /** Depois das matérias do edital, que são numeradas a partir de 0. */
@@ -238,6 +238,8 @@ function esconder(b: Banco, id: string, agora: string): void {
 
 export async function tirarDoPlano(b: Banco, id: string): Promise<void> {
   const plano = await planejamentoAtivo(b)
+  // antes da saída: a matéria em espera também pode estar na ordem guardada da volta (6.17)
+  if (plano?.voltaPessoa?.some((s) => s.disciplinaId === id)) guardarOrdem(b, plano.id, plano.voltaPessoa.filter((s) => s.disciplinaId !== id))
   if (!plano?.disciplinas.includes(id)) return
   const sem = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).filter(([d]) => d !== id))
   const voltaMin = sem(plano.voltaMin)

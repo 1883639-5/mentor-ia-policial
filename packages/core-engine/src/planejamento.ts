@@ -113,6 +113,26 @@ export function calcularVolta(disciplinas: { id: string; s: number }[], totalMin
     })
 }
 
+/** 6.17: uma sessão da ordem que a pessoa guardou para as próximas voltas. */
+export type SessaoGuardada = { disciplinaId: string; minutos: number }
+
+/** Junta as linhas do mesmo bloco (6.20) no lugar da primeira. */
+export function ordemDaVolta(linhas: { disciplinaId: string; minutos: number; grupo: number | null }[]): SessaoGuardada[] {
+  const sessoes: SessaoGuardada[] = []
+  const doGrupo = new Map<number, SessaoGuardada>()
+  for (const l of linhas) {
+    const ja = l.grupo === null ? undefined : doGrupo.get(l.grupo)
+    if (ja) {
+      ja.minutos += l.minutos
+      continue
+    }
+    const s = { disciplinaId: l.disciplinaId, minutos: l.minutos }
+    sessoes.push(s)
+    if (l.grupo !== null) doGrupo.set(l.grupo, s)
+  }
+  return sessoes
+}
+
 export type SessaoCiclo = { disciplinaId: string; previstoMin: number; feitoMin: number; concluida: boolean }
 
 /** Sessões de até `maxMin` (o tamanho do bloco, 6.20), intercaladas na proporção do tempo de cada disciplina (maior saldo relativo vai primeiro). */

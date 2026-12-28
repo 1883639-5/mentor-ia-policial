@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planejarBaixa, type BlocoAberto, type EstudoFeito } from '../src/index'
+import { ordemDaVolta, planejarBaixa, type BlocoAberto, type EstudoFeito } from '../src/index'
 
 const bloco = (id: string, previstoMin: number, mais: Partial<BlocoAberto> = {}): BlocoAberto => ({ id, topicoId: null, tipo: 'teoria', previstoMin, feitoMin: 0, ordem: 0, ...mais })
 const estudo = (minutos: number, mais: Partial<EstudoFeito> = {}): EstudoFeito => ({ topicoId: null, tipo: 'teoria', minutos, temPlacar: false, ...mais })
@@ -56,5 +56,22 @@ describe('SPEC 6.38: qual bloco recebe o estudo', () => {
 
   it('EX-270: o bloco escolhido vem primeiro', () => {
     expect(planejarBaixa(estudo(60, { blocoId: 'b' }), [bloco('a', 60), bloco('b', 60, { ordem: 1 })])[0]!.blocoId).toBe('b')
+  })
+})
+
+describe('SPEC 6.17: a ordem guardada da volta', () => {
+  it('junta as linhas do mesmo bloco no lugar da primeira', () => {
+    expect(
+      ordemDaVolta([
+        { disciplinaId: 'cont', minutos: 40, grupo: 1 },
+        { disciplinaId: 'port', minutos: 60, grupo: null },
+        { disciplinaId: 'cont', minutos: 20, grupo: 1 },
+        { disciplinaId: 'port', minutos: 30, grupo: null }
+      ])
+    ).toEqual([
+      { disciplinaId: 'cont', minutos: 60 },
+      { disciplinaId: 'port', minutos: 60 },
+      { disciplinaId: 'port', minutos: 30 }
+    ])
   })
 })
