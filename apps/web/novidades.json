@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.13.0",
+    "data": null,
+    "itens": [
+      { "tipo": "melhoria", "texto": "Em Colegas, quem tem acesso liberado aparece sozinho, sem precisar entrar. Dá para sair em Seu cartão, e aí não volta sozinho." }
+    ]
+  },
+  {
     "versao": "1.12.0",
     "data": "2026-12-28",
     "itens": [

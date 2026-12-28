@@ -76,6 +76,15 @@ export function conferirApelido(texto: string): { apelido: string } | { erro: st
   return apelido.length < 2 || apelido.length > APELIDO_MAX ? { erro: `O apelido precisa ter de 2 a ${APELIDO_MAX} letras.` } : { apelido }
 }
 
+/** O apelido de quem aparece sozinho (EX-253): o nome do Perfil; sem ele, o primeiro nome da conta Google. */
+export function apelidoSugerido(doPerfil: string, daConta: string): string {
+  for (const nome of [doPerfil, daConta.trim().split(/\s+/)[0] ?? '']) {
+    const r = conferirApelido(numaLinha(nome).slice(0, APELIDO_MAX).trim())
+    if ('apelido' in r) return r.apelido
+  }
+  return 'Colega'
+}
+
 export function conferirFrase(texto: string): { frase: string } | { erro: string } {
   const frase = numaLinha(texto)
   return frase.length > FRASE_MAX ? { erro: `A frase pode ter até ${FRASE_MAX} letras.` } : { frase }

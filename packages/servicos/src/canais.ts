@@ -397,8 +397,11 @@ export type BackupEmArquivo = {
 /** O que a pessoa escolhe mostrar em Colegas (SPEC 6.37). */
 export type CartaoDeColega = { apelido: string; frase: string; comFoto: boolean; comFoco: boolean }
 /** O que vai na ficha e muda sozinho; quem calcula é a tela, com o mesmo que o Perfil mostra. */
-export type ConteudoDaFicha = { bicho: string; foto: string | null; foco: string | null; numeros: NumerosDaFicha }
-export type PerfilDeColega = ConteudoDaFicha & { uid: string; apelido: string; frase: string }
+export type ConteudoDaFicha = {
+  /** o apelido usado se a ficha for criada sozinha */
+  nome: string
+  bicho: string; foto: string | null; foco: string | null; numeros: NumerosDaFicha }
+export type PerfilDeColega = Omit<ConteudoDaFicha, 'nome'> & { uid: string; apelido: string; frase: string }
 /** `perfil` nulo: a conversa ficou, mas a pessoa não aparece mais. */
 export type LinhaDeColega = { uid: string; perfil: PerfilDeColega | null; novo: boolean; ultimoEm: string | null; recusado: boolean }
 export type RecadoVisto = { n: number; meu: boolean; texto: string; em: string }

@@ -1,5 +1,5 @@
 // Aparecer para os colegas, e o cartão de quem já aparece (SPEC 6.37; prévia perfis-e-recados, 1 e 5).
-import { APELIDO_MAX, conferirApelido, FRASE_MAX } from '@pf/core-engine'
+import { APELIDO_MAX, apelidoSugerido, conferirApelido, FRASE_MAX } from '@pf/core-engine'
 import type { CartaoDeColega, ConteudoDaFicha } from '@pf/servicos/canais'
 import { useState, type ReactNode } from 'react'
 import { aparecendoPara, conversasQueSomem } from '../../../../desktop/src/renderer/src/colegas-textos'
@@ -101,7 +101,7 @@ const amostraDe = (c: CartaoDeColega, m: ConteudoDaFicha) => ({
 export function Entrada({ aoEntrar }: { aoEntrar(): void }) {
   const { config, navegar } = useEstado()
   const meu = useMeuConteudo()
-  const [c, setC] = useState<CartaoDeColega>({ apelido: (config?.nome ?? '').trim().slice(0, APELIDO_MAX).trim(), frase: '', comFoto: false, comFoco: true })
+  const [c, setC] = useState<CartaoDeColega>({ apelido: apelidoSugerido(config?.nome ?? '', window.pf.recursos.conta?.nome ?? ''), frase: '', comFoto: false, comFoco: true })
   if (!meu)
     return (
       <p role="status" className="m-0 text-mu">
@@ -114,7 +114,7 @@ export function Entrada({ aoEntrar }: { aoEntrar(): void }) {
       <div className="grid grid-cols-2 items-start gap-4 max-[900px]:grid-cols-1">
         <Cartao className="flex flex-col gap-3.5 p-5 celular:p-4">
           <h2 className="m-0 font-titulo text-lg">Aparecer para os colegas</h2>
-          <p className="m-0">Você vê o perfil de quem também aparece, e pode deixar recados. Enquanto não entrar, ninguém vê nada seu.</p>
+          <p className="m-0">Você saiu de Colegas, e ninguém vê nada seu. Voltando, você vê o perfil de quem aparece e pode deixar recados.</p>
           <Formulario
             inicial={c}
             temFoto={meu.foto !== null}
@@ -130,7 +130,7 @@ export function Entrada({ aoEntrar }: { aoEntrar(): void }) {
             nota={
               <>
                 <p className="m-0 text-sm text-mu">
-                  <strong className="font-semibold">Nunca aparecem:</strong> acertos, erros, matérias, anotações, e-mail, nome da conta e se você está com o app aberto.
+                  <strong className="font-semibold">Nunca aparecem:</strong> acertos, erros, matérias, anotações, e-mail e se você está com o app aberto.
                 </p>
                 <p className="m-0 rounded bg-al-bg px-3.5 py-2.5 text-sm text-al-tx">Os recados são só de quem escreve e de quem recebe: nenhum outro colega lê. {QUEM_LE}</p>
               </>
@@ -161,7 +161,7 @@ export function SeuCartao({ onFechar }: { onFechar(): void }) {
     return (
       <Modal titulo="Deixar de aparecer?" onFechar={() => !saindo && setModo('ver')} largura={440}>
         <div className="flex flex-col gap-3.5">
-          <p className="m-0">O seu perfil some para os colegas. {conversasQueSomem(e.conversas)} Os seus registros de estudo não mudam.</p>
+          <p className="m-0">O seu perfil some para os colegas, e você não volta a aparecer sozinho. {conversasQueSomem(e.conversas)} Os seus registros de estudo não mudam.</p>
           {erro && (
             <p role="alert" className="m-0 text-sm font-semibold text-al-tx">
               {erro}

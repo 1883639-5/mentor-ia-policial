@@ -41,7 +41,7 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Outro concurso, se você subir um edital:</b> {sobreOEdital}
           </li>
           <li>
-            <b>Colegas, se você aparecer:</b> {sobreColegas}
+            <b>Colegas:</b> {sobreColegas}
           </li>
           <li>
             <b>Do aparelho:</b> o navegador e o sistema (“Chrome no Windows”, por exemplo) e a hora em que ele salvou.
@@ -63,7 +63,7 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Quem administra o app</b> vê o seu nome e o seu e-mail e tem como abrir os seus registros e os seus recados no painel do Firebase.
           </li>
           <li>
-            <b>Outras pessoas que usam o app</b> não veem nada seu, a não ser que você escolha aparecer em Colegas. Aí, quem também aparece vê o seu cartão. Cada recado só é lido por quem escreveu e por quem recebeu.
+            <b>Outras pessoas que usam o app</b> veem o seu cartão em Colegas, a não ser que você saia. Os seus registros, não. Cada recado só é lido por quem escreveu e por quem recebeu.
           </li>
         </ul>
         <p>O app não tem anúncios nem rastreamento, e não passa os seus registros a mais ninguém. O Google, que hospeda o app, registra o endereço de internet (IP) dos acessos por algumas semanas ou meses, por segurança.</p>

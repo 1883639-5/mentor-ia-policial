@@ -98,7 +98,9 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
             bicho: avisos.at(-1)!.bicho,
             foto: avisos.at(-1)!.foto
           }
-        : null,
+        : minha && lembrar('estreia', false)
+          ? { chave: 'estreia', de: null, titulo: 'Você aparece para os colegas', texto: `Como ${minha.apelido}. Em Colegas, no Seu cartão, você muda ou sai.`, bicho: bichoDaFicha(minha.bicho), foto: minha.foto }
+          : null,
       avisarNaTela: lembrar('avisar', true),
       conversa: naTela && {
         outro: naTela.outro,
@@ -133,13 +135,35 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
       const f = await nuvem.minhaFicha()
       falhou = false
       if (f) minha = f
-      else if (minha !== null) sairDeColegas()
+      else {
+        const saiu = await nuvem.saiu()
+        if (minha) sairDeColegas()
+        // sem a marca de saída, ela ainda vai aparecer
+        minha = saiu ? null : undefined
+      }
     } catch (e) {
       falhou = true
       throw e
     } finally {
       mudou()
     }
+  }
+
+  /** Quem tem acesso aparece sozinho (EX-253). Só cria com o servidor confirmando que não há ficha nem saída. */
+  let entrando: Promise<void> | null = null
+  function entrar(): Promise<void> {
+    return (entrando ??= (async () => {
+      await lerMinha()
+      if (minha !== undefined || !conteudo) return
+      const dados = paraGravar({ apelido: conteudo.nome, frase: '', comFoto: false, comFoco: true }, conteudo)
+      await nuvem.aparecer(dados)
+      minha = { ...dados, uid }
+      enviadaEm = Date.parse(agora())
+      guardar('estreia', true)
+    })().finally(() => {
+      entrando = null
+      mudou()
+    }))
   }
 
   const paraGravar = (cartao: CartaoDeColega, c: ConteudoDaFicha): DadosDaFicha => ({
@@ -228,7 +252,7 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
   function conferir(todas = false): Promise<void> {
     if (conferindo) return todas ? conferindo.catch(() => undefined).then(() => conferir(true)) : conferindo
     conferindo = (async () => {
-      if (minha === undefined) await lerMinha()
+      if (minha === undefined) await entrar()
       if (!minha) return
       await lerConversas(todas)
       await montarAvisos()
@@ -345,12 +369,14 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
     },
     oferecer(c) {
       conteudo = c
-      void atualizarFicha().then(mudou)
+      // a primeira leitura pode ter passado antes de os números chegarem
+      const vez = minha === undefined ? entrar().then(() => (minha === undefined ? entrar() : undefined)).then(() => conferir(true)) : atualizarFicha()
+      void vez.catch(() => undefined).then(mudou)
     },
 
     async carregar() {
       try {
-        await lerMinha()
+        await (minha === undefined ? entrar() : lerMinha())
         if (!minha) return certo
         const [lidas, naoRecebe] = await Promise.all([nuvem.fichas(), nuvem.recusados()])
         fichas.clear()
@@ -379,6 +405,7 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
       }
       minha = { ...dados, uid }
       enviadaEm = Date.parse(agora())
+      guardar('estreia', false)
       mudou()
       return certo
     },
@@ -501,7 +528,9 @@ export function criarColegas({ uid, nuvem, memoria, agora, visivel, esperar }: O
     },
     fecharAviso() {
       api.avisoMostrado()
-      pendentes.clear()
+      // o recado vem antes do de estreia: fechar tira o que está na tela
+      if (pendentes.size) pendentes.clear()
+      else guardar('estreia', false)
       mudou()
     },
     avisarNaTela(sim) {

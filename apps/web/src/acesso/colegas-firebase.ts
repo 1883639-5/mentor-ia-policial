@@ -152,7 +152,8 @@ export function colegasDoFirestore({
       await limpar(outro)
     }
   }
-  async function deixarDeAparecer(): Promise<void> {
+  const saida = doc(banco, 'saidas', uid)
+  async function sumir(): Promise<void> {
     await apagarConversas()
     await gravar(deleteDoc(minha))
     // um colega pode ter escrito no meio; sem a ficha, ninguém mais escreve
@@ -165,7 +166,14 @@ export function colegasDoFirestore({
       return d.exists() ? lerFicha(uid, d.data()) : null
     },
     async aparecer(d) {
-      await gravar(setDoc(minha, { ...d, em: serverTimestamp() }))
+      // na mesma gravação: quem voltou não fica marcado como quem saiu
+      const lote = writeBatch(banco)
+      lote.set(minha, { ...d, em: serverTimestamp() })
+      lote.delete(saida)
+      await gravar(lote.commit())
+    },
+    async saiu() {
+      return (await ler(getDoc(saida))).exists()
     },
     async atualizar(d) {
       await gravar(updateDoc(minha, { ...d, em: serverTimestamp() }))
@@ -230,9 +238,14 @@ export function colegasDoFirestore({
     async meRecusou(outro) {
       return (await ler(getDoc(doc(fichas, outro, 'recusados', uid)))).exists()
     },
-    deixarDeAparecer,
+    async deixarDeAparecer() {
+      // primeiro a marca: outro aparelho aberto não traz a ficha de volta
+      await gravar(setDoc(saida, { em: serverTimestamp() }))
+      await sumir()
+    },
     async apagarTudo() {
-      await deixarDeAparecer()
+      await sumir()
+      await gravar(deleteDoc(saida))
       const { docs } = await ler(getDocs(meusRecusados))
       await apagarEmLotes(docs.map((d) => d.ref))
     }

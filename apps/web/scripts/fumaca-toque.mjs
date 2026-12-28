@@ -99,6 +99,9 @@ try {
       afirmar((await pf(page, 'avaliacaoListar')).length === 1, 'a avaliação do cronograma fechado não nasceu')
       await page.reload()
       await esperarApp(page)
+      // já aparece em Colegas sem clicar em nada (EX-253); o aviso disso não fica por cima do resto
+      await page.waitForFunction(() => window.pf.colegas.ler().fase === 'dentro', null, { timeout: 20_000 })
+      await page.evaluate(() => window.pf.colegas.fecharAviso())
       afirmar((await formato(page)) === a.formato, `formato: ${await formato(page)}`)
       // com menos de 16 px, o iPhone dá zoom na página ao tocar no campo
       await page.keyboard.press('Control+b')
@@ -882,10 +885,13 @@ try {
   for (const { nome, page } of paginas) {
     await parada(`${nome}: aparece em Colegas, recebe o aviso, lê e responde (6.37)`, async () => {
       await irPara(page, 'Colegas')
+      await page.getByRole('button', { name: 'Seu cartão' }).tap()
+      await page.getByRole('button', { name: 'Editar' }).tap()
       await page.getByRole('textbox', { name: 'Apelido' }).fill('Quem estuda')
-      await medir(page, `colegas-entrada-${nome}`)
-      await page.getByRole('button', { name: 'Aparecer', exact: true }).tap()
-      await page.getByRole('button', { name: 'Seu cartão' }).waitFor()
+      await page.getByRole('button', { name: 'Salvar', exact: true }).tap()
+      await page.getByText('Quem estuda', { exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog').waitFor({ state: 'detached' })
       await tocarNaBarra(page, 'Hoje')
       await semearColega(await page.evaluate(() => window.pf.recursos.prefixoLocal.replace('/', '')))
       await page.evaluate(() => dispatchEvent(new Event('online')))
@@ -925,6 +931,7 @@ try {
       await medir(page, `colegas-sair-${nome}`)
       await page.getByRole('dialog', { name: 'Deixar de aparecer?' }).getByRole('button', { name: 'Deixar de aparecer' }).tap()
       await page.getByRole('heading', { name: 'Aparecer para os colegas' }).waitFor()
+      await medir(page, `colegas-entrada-${nome}`)
     })
   }
 

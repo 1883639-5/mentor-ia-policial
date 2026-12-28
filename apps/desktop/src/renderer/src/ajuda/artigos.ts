@@ -757,7 +757,7 @@ Em **Configurações**, na parte **Backup em arquivo**, **Baixar backup** guarda
 Para abrir a página é preciso internet. Com ela já aberta, o app continua funcionando se a internet cair, e quem já foi liberado neste navegador usa por até **7 dias** sem conseguir conferir o acesso. Depois aparece **Precisa de internet**: conecte-se e clique em **Conferir de novo**. Nada é apagado.
 
 ## Duas contas no mesmo navegador
-Cada conta tem os próprios registros, e uma não vê os da outra dentro do app (só o cartão de **Colegas**, de quem escolhe aparecer). Para trocar, saia e entre com a outra.
+Cada conta tem os próprios registros, e uma não vê os da outra dentro do app (só o cartão de **Colegas**, de quem não saiu). Para trocar, saia e entre com a outra.
 
 ## Limites
 - O app separa as contas, mas não as protege com senha própria: quem usa o mesmo perfil do navegador e entende de ferramentas técnicas consegue ler os dados de outra conta.
@@ -772,15 +772,15 @@ Cada conta tem os próprios registros, e uma não vê os da outra dentro do app 
     requer: 'conta',
     grupo: 'Acompanhar',
     titulo: 'Colegas e recados',
-    texto: `Em **Colegas** ficam os perfis de quem também usa o app e escolheu aparecer. Dá para visitar cada um e deixar recados.
+    texto: `Em **Colegas** ficam os perfis de quem também usa o app. Dá para visitar cada um e deixar recados. Não precisa adicionar ninguém.
 
 ## Aparecer
-Escolha um **apelido** e, se quiser, uma frase. Antes de confirmar, você vê como os colegas vão ver você. Só quem aparece vê os outros.
+Você aparece sozinho assim que o seu acesso é liberado e você abre o app, com o nome do **Perfil** como apelido (sem ele, o primeiro nome da sua conta Google). Um aviso diz isso. Só quem aparece vê os outros.
 
 - **O que aparece:** apelido, frase, bicho (ou a sua foto, se você marcar), graduação, tempo estudado, questões, maior sequência, medalhas e brevês. O concurso em foco aparece se você deixar marcado.
 - **O que nunca aparece:** acertos, erros, matérias, anotações, e-mail, nome da conta e se você está com o app aberto.
 
-Em **Seu cartão** você muda tudo isso ou deixa de aparecer. **Deixar de aparecer** apaga também as suas conversas, para os dois lados.
+Em **Seu cartão** você muda tudo isso ou deixa de aparecer. **Deixar de aparecer** apaga também as suas conversas, para os dois lados, e você não volta sozinho. Para voltar, abra **Colegas** e use **Aparecer**.
 
 ## Recados
 Cada recado tem até 300 letras, e só é lido por quem escreveu e por quem recebeu. Quem administra o app não vê os recados pelas telas, mas tem como abrir os dados no painel do Firebase.

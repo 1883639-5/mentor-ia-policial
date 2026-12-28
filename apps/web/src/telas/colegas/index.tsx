@@ -1,4 +1,4 @@
-// SPEC 6.37 — Colegas: quem escolheu aparecer, o perfil de cada um e os recados a dois. Só na web, e baixada ao abrir.
+// SPEC 6.37 — Colegas: quem também aparece, o perfil de cada um e os recados a dois. Só na web, e baixada ao abrir.
 import { patenteDe } from '@pf/core-engine'
 import type { LinhaDeColega } from '@pf/servicos/canais'
 import { ChevronLeft } from 'lucide-react'
@@ -98,10 +98,12 @@ export default function TelaColegas() {
     const r = await window.pf.colegas!.carregar()
     if (!r.ok) setErro(r.erro)
   }, [])
+  // de novo quando a ficha acaba de ser criada
+  const dentro = e?.fase === 'dentro'
   useEffect(() => {
     void carregar()
-    return () => escolher(null)
-  }, [carregar])
+  }, [carregar, dentro])
+  useEffect(() => () => escolher(null), [])
 
   if (!e) return null
   if (e.fase === 'fora') return <Entrada aoEntrar={() => void carregar()} />
