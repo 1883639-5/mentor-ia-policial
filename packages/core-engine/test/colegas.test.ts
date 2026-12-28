@@ -1,6 +1,6 @@
 // SPEC 6.37: a ficha, os recados e o aviso dos colegas.
 import { describe, expect, it } from 'vitest'
-import { bichoDaFicha, conferirApelido, conferirFrase, conferirRecado, lerNumeros, montarNumeros, ordenarColegas, parDe, temRecadoNovo, tituloDoAviso, type ConversaResumida } from '../src/colegas'
+import { apelidoSugerido, bichoDaFicha, conferirApelido, conferirFrase, conferirRecado, lerNumeros, montarNumeros, ordenarColegas, parDe, temRecadoNovo, tituloDoAviso, type ConversaResumida } from '../src/colegas'
 import { candidatosDesafio, type Desafio } from '../src/desafios'
 
 const desafio: Desafio = {
@@ -146,4 +146,17 @@ describe('a conversa', () => {
     expect(tituloDoAviso(['Bruno'])).toBe('Recado de Bruno')
     expect(tituloDoAviso(['Bruno', 'Carla', 'Téo'])).toBe('3 colegas deixaram recados')
   })
+})
+
+describe('EX-253: o apelido de quem aparece sozinho', () => {
+  it.each([
+    ['Jeff', 'Jefferson Silva', 'Jeff'],
+    ['', 'Jefferson Silva', 'Jefferson'],
+    ['  ', 'Maria Clara', 'Maria'],
+    ['J', 'Ana Exemplo', 'Ana'],
+    ['Um nome muito comprido demais', '', 'Um nome muito co'],
+    ['Nome comprido e mais', '', 'Nome comprido e'],
+    ['', '', 'Colega'],
+    ['', 'X', 'Colega']
+  ])('do Perfil "%s" e da conta "%s" sai "%s"', (perfil, conta, esperado) => expect(apelidoSugerido(perfil, conta)).toBe(esperado))
 })

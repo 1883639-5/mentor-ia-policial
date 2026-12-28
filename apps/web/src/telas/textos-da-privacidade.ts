@@ -2,7 +2,7 @@
 import type { SituacaoAgenda } from '@pf/core-engine'
 import type { QuemApaga } from '../acesso/controle'
 
-/** Quando a pessoa aparece em Colegas (SPEC 6.37). */
+/** O que a pessoa tem em Colegas (SPEC 6.37). */
 const DE_COLEGAS = 'O seu cartão em Colegas e as suas conversas, também para os colegas'
 const REGISTROS = 'Os seus registros de todos os concursos, na nuvem e neste aparelho'
 
@@ -25,9 +25,9 @@ export const sobreAAgenda =
 export const sobreOEdital =
   'o texto do edital (ou o arquivo inteiro, se ele for uma imagem) vai para o Gemini, do Google, que pode usá-lo para melhorar os produtos dele e mostrá-lo a revisores. Envie só o edital, nunca documentos seus. O PDF não fica guardado no app: ficam o edital que você conferiu e, neste aparelho, a leitura que ainda não virou concurso. Essa tela é protegida pelo reCAPTCHA, também do Google, que confere se quem está usando é uma pessoa.'
 
-/** Depois de "Colegas, se você aparecer:" (SPEC 6.37). */
+/** Depois de "Colegas:" (SPEC 6.37). */
 export const sobreColegas =
-  'o seu cartão (apelido, frase, bicho ou foto, concurso em foco, graduação, números gerais, medalhas e brevês) e os recados que você troca.'
+  'o seu cartão (apelido, frase, bicho ou foto, concurso em foco, graduação, números gerais, medalhas e brevês) e os recados que você troca. Você aparece assim que o acesso é liberado, com o nome do Perfil ou o primeiro nome da conta, e pode sair em Colegas. Se sair, fica só a marca de que saiu.'
 
 /** Apagar os dados não alcança o Google. A situação é a do concurso aberto; as dos outros, o app só saberia abrindo cada um. */
 export const avisoDaAgendaAoApagar = (situacao: SituacaoAgenda | null): { titulo: string; texto: string } | null =>

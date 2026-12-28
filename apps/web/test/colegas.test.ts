@@ -12,12 +12,13 @@ let relogio: ReturnType<typeof relogioFalso>
 let fichas: Map<string, DadosDaFicha>
 let conversas: Map<string, Guardada>
 let recusas: Set<string>
+let saidas: Set<string>
 let pedidos: string[]
 /** o servidor sem responder */
 let fora: boolean
 
 const numeros = (minutos = 600): NumerosDaFicha => montarNumeros({ divisas: 3, minutos, questoes: 90, sequencia: 4, trilhas: [], cumpridos: [] })
-const conteudo = (minutos = 600): ConteudoDaFicha => ({ bicho: 'onca', foto: null, foco: 'PF Agente', numeros: numeros(minutos) })
+const conteudo = (minutos = 600): ConteudoDaFicha => ({ nome: 'Ana', bicho: 'onca', foto: null, foco: 'PF Agente', numeros: numeros(minutos) })
 const ficha = (apelido: string): DadosDaFicha => ({ apelido, frase: '', bicho: 'lobo', comFoto: false, foto: null, comFoco: true, foco: 'PRF', numeros: JSON.stringify(numeros()) })
 
 /** As mesmas recusas das regras, que são provadas em test-regras. */
@@ -31,7 +32,7 @@ function nuvemDe(uid: string): NuvemDeColegas {
   const ver = (g: Guardada) => ({ outro: g.pessoas.find((p) => p !== uid)!, caderno: g.caderno, quantos: g.quantos, tirados: g.tirados, porLimpar: g.velhos > 0, ultimoEm: g.ultimoEm, ultimoDe: g.ultimoDe, lido: { ...g.lido } })
   const nuvem: NuvemDeColegas = {
     minhaFicha: async () => (pedir('minhaFicha'), fichas.has(uid) ? { ...fichas.get(uid)!, uid } : null),
-    aparecer: async (d) => (pedir('aparecer'), void fichas.set(uid, d)),
+    aparecer: async (d) => (pedir('aparecer'), saidas.delete(uid), void fichas.set(uid, d)),
     async atualizar(d) {
       pedir('atualizar')
       if (!fichas.has(uid)) throw new ErroDaNuvem('recusado', 'not-found')
@@ -82,8 +83,10 @@ function nuvemDe(uid: string): NuvemDeColegas {
     recusados: async () => (pedir('recusados'), [...recusas].filter((x) => x.startsWith(`${uid} `)).map((x) => x.split(' ')[1]!)),
     recusar: async (outro, sim) => (pedir('recusar'), void (sim ? recusas.add(`${uid} ${outro}`) : recusas.delete(`${uid} ${outro}`))),
     meRecusou: async (outro) => (pedir('meRecusou'), recusas.has(`${outro} ${uid}`)),
+    saiu: async () => (pedir('saiu'), saidas.has(uid)),
     async deixarDeAparecer() {
       pedir('deixarDeAparecer')
+      saidas.add(uid)
       fichas.delete(uid)
       for (const [par, g] of conversas) if (g.pessoas.includes(uid)) conversas.delete(par)
     },
@@ -95,7 +98,7 @@ function nuvemDe(uid: string): NuvemDeColegas {
 type Aparelho = ColegasDaPagina & { memoria: Map<string, string>; vista: { sim: boolean } }
 const abertos: ColegasDaPagina[] = []
 /** Outro aparelho da mesma pessoa tem outra memória; recarregar a página mantém a mesma. */
-async function abrir(uid: string, memoria = new Map<string, string>()): Promise<Aparelho> {
+async function abrir(uid: string, memoria = new Map<string, string>(), comNumeros = true): Promise<Aparelho> {
   const vista = { sim: true }
   const c = criarColegas({
     uid,
@@ -106,7 +109,7 @@ async function abrir(uid: string, memoria = new Map<string, string>()): Promise<
     esperar: relogio.esperar
   })
   abertos.push(c)
-  c.api.oferecer(conteudo())
+  if (comNumeros) c.api.oferecer(conteudo())
   await c.comecar()
   await assentar()
   return { ...c, memoria, vista }
@@ -123,6 +126,7 @@ beforeEach(() => {
   fichas = new Map([['ana', ficha('Ana')], ['bruno', ficha('Bruno')], ['carla', ficha('Carla')], ['teo', ficha('Téo')]])
   conversas = new Map()
   recusas = new Set()
+  saidas = new Set()
   pedidos = []
   fora = false
 })
@@ -130,6 +134,7 @@ beforeEach(() => {
 describe('EX-239: quem não aparece', () => {
   it('não vê ninguém nem gasta leitura', async () => {
     fichas.delete('ana')
+    saidas.add('ana')
     const ana = await abrir('ana')
     expect(ana.api.ler()).toMatchObject({ fase: 'fora', lista: null, novos: 0 })
     pedidos = []
@@ -139,6 +144,7 @@ describe('EX-239: quem não aparece', () => {
 
   it('aparece com o cartão conferido, e passa a ver', async () => {
     fichas.delete('ana')
+    saidas.add('ana')
     const ana = await abrir('ana')
     const cartao = { apelido: ' Ana  Lu ', frase: '', comFoto: false, comFoco: false }
     expect(await ana.api.salvarCartao({ ...cartao, apelido: 'A' })).toMatchObject({ ok: false })
@@ -419,4 +425,72 @@ it('quem foi bloqueado: a conversa fica na lista, sem perfil', async () => {
   await ana.api.carregar()
   expect(ana.api.ler().lista!.find((l) => l.uid === 'bruno')).toMatchObject({ perfil: null, novo: true })
   expect(ana.api.ler().aviso).toMatchObject({ titulo: 'Recado de um colega' })
+})
+
+describe('EX-253: quem tem acesso aparece sozinho', () => {
+  it('com o apelido do Perfil, o concurso em foco e sem a foto, assim que os números chegam', async () => {
+    fichas.delete('ana')
+    const ana = await abrir('ana', new Map(), false)
+    expect(ana.api.ler()).toMatchObject({ fase: 'carregando', meu: null })
+    expect(doTipo('aparecer')).toBe(0)
+    ana.api.oferecer(conteudo())
+    await assentar()
+    expect(ana.api.ler()).toMatchObject({ fase: 'dentro', meu: { apelido: 'Ana', frase: '', comFoto: false, comFoco: true } })
+    expect(fichas.get('ana')).toMatchObject({ apelido: 'Ana', foto: null, foco: 'PF Agente' })
+    expect(doTipo('aparecer')).toBe(1)
+  })
+
+  it('o aviso diz que está aparecendo, uma vez só, também depois de recarregar antes de ele sumir', async () => {
+    fichas.delete('ana')
+    const ana = await abrir('ana')
+    ana.api.oferecer(conteudo())
+    await assentar()
+    expect(ana.api.ler().aviso).toMatchObject({ de: null, titulo: 'Você aparece para os colegas', texto: 'Como Ana. Em Colegas, no Seu cartão, você muda ou sai.' })
+    const outraVez = await abrir('ana', ana.memoria)
+    expect(outraVez.api.ler().aviso).toMatchObject({ titulo: 'Você aparece para os colegas' })
+    outraVez.api.fecharAviso()
+    expect(outraVez.api.ler().aviso).toBeNull()
+    const depois = await abrir('ana', ana.memoria)
+    expect(depois.api.ler().aviso).toBeNull()
+  })
+
+  it('sem internet não cria nada, e tenta de novo depois', async () => {
+    fichas.delete('ana')
+    fora = true
+    const ana = await abrir('ana')
+    ana.api.oferecer(conteudo())
+    await assentar()
+    expect(ana.api.ler().fase).toBe('sem-resposta')
+    fora = false
+    await relogio.avancar(60)
+    expect(ana.api.ler().fase).toBe('dentro')
+  })
+})
+
+describe('EX-254: quem saiu não volta sozinho', () => {
+  it('nem em outro aparelho, e volta quando quiser', async () => {
+    const ana = await abrir('ana')
+    await ana.api.deixarDeAparecer()
+    const outro = await abrir('ana')
+    outro.api.oferecer(conteudo())
+    await assentar()
+    expect(outro.api.ler()).toMatchObject({ fase: 'fora', aviso: null })
+    expect(fichas.has('ana')).toBe(false)
+    expect(await outro.api.salvarCartao({ apelido: 'Ana', frase: '', comFoto: false, comFoco: true })).toEqual({ ok: true, valor: null })
+    expect(saidas.has('ana')).toBe(false)
+  })
+
+  it('a ficha apagada em outro aparelho não é recriada por este', async () => {
+    const ana = await abrir('ana')
+    ana.api.oferecer(conteudo())
+    await assentar()
+    await nuvemDe('ana').deixarDeAparecer()
+    await relogio.avancar(60)
+    ana.api.oferecer(conteudo(900))
+    await relogio.avancar(660)
+    ana.api.oferecer(conteudo(1200))
+    await assentar()
+    expect(ana.api.ler().fase).toBe('fora')
+    expect(fichas.has('ana')).toBe(false)
+  })
 })

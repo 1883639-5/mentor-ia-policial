@@ -1,5 +1,5 @@
 // O que a ficha da pessoa deve ter: os mesmos números que o Perfil mostra (SPEC 6.37).
-import { montarNumeros } from '@pf/core-engine'
+import { apelidoSugerido, montarNumeros } from '@pf/core-engine'
 import type { ConteudoDaFicha } from '@pf/servicos/canais'
 import { useEffect, useMemo, useState } from 'react'
 import { useColegas } from '../../../../desktop/src/renderer/src/colegas'
@@ -44,17 +44,19 @@ export function useMeuConteudo(): ConteudoDaFicha | null {
   const foco = disponiveis.find((p) => p.id === ativo)
   const nomeDoFoco = foco ? `${foco.sigla} · ${foco.cargo}`.slice(0, 60) : null
   const bicho = config && config.avatar !== 'foto' ? config.avatar : 'onca'
+  const nome = apelidoSugerido(config?.nome ?? '', window.pf.recursos.conta?.nome ?? '')
   return useMemo(() => {
     if (!config || !c || !dados) return null
     if (original && reduzida?.de !== original) return null
     const { minutos, questoes, diasNaSequencia } = c.totais
     return {
+      nome,
       bicho,
       foto: original ? reduzida!.foto : null,
       foco: nomeDoFoco,
       numeros: montarNumeros({ divisas: c.divisas, minutos, questoes, sequencia: diasNaSequencia, trilhas: c.trilhas, cumpridos: dados.cumpridos.map((d) => d.desafio) })
     }
-  }, [config, c, dados, original, reduzida, bicho, nomeDoFoco])
+  }, [config, c, dados, original, reduzida, nome, bicho, nomeDoFoco])
 }
 
 function Oferecer() {
@@ -65,9 +67,9 @@ function Oferecer() {
   return null
 }
 
-/** Quem não aparece não calcula nada; a tela Colegas precisa dos números antes, para o exemplo. */
+/** Quem saiu não calcula nada; a tela Colegas precisa dos números antes, para o exemplo. No começo do uso, ainda não há o que mostrar. */
 export function ManterFicha() {
-  const { tela } = useEstado()
+  const { tela, config } = useEstado()
   const fase = useColegas()?.fase
-  return fase === 'dentro' || tela === 'colegas' ? <Oferecer /> : null
+  return config?.onboardingConcluido && (fase !== 'fora' || tela === 'colegas') ? <Oferecer /> : null
 }

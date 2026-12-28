@@ -139,3 +139,11 @@ A seção 6.36 e os exemplos EX-221 a EX-238 são do baralho do Anki, feito em o
 - EX-239 a EX-252 passam, com as regras no emulador e três pessoas.
 - As duas fumaças completas passam, com paradas novas: aparecer, visitar, recado de ida e volta com o aviso, recusar e apagar a conversa.
 - Conferido no site com duas contas de verdade.
+
+## Mudança depois de publicado (2026-12-28, versão 1.13.0)
+Pedido do usuário: o app é de uso pessoal e de amigos próximos, então todos os perfis são colegas uns dos outros. Vale acima do que este documento diz sobre escolher aparecer.
+
+- Quem tem acesso liberado **aparece sozinho**, com o apelido do Perfil (ou o primeiro nome da conta Google), o concurso em foco, sem a foto. Um aviso diz isso e onde sair.
+- **Quem sai não volta sozinho.** A marca fica em `saidas/{uid}`, que só a própria pessoa lê; some quando ela volta ou apaga os dados.
+- O nome da conta deixa de estar entre o que nunca aparece. E-mail continua.
+- Exemplos: EX-253 e EX-254 (SPEC 6.37).

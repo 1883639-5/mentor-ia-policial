@@ -254,7 +254,7 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
-Na web, os colegas veem uma cópia pequena do perfil de quem escolhe aparecer (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (o da semana e os brevês ganhos). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
+Na web, os colegas veem uma cópia pequena do perfil de quem aparece em Colegas (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (o da semana e os brevês ganhos). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
 
 **A arte** (prévia em `docs/design/previas/medalhas/`; toda desenhada para o app, sem copiar insígnia oficial):
 - **Insígnias são medalhas.** Cada trilha tem a sua fita e o seu ícone; o nível muda o metal (ferro, aço, bronze, prata, ouro), o numeral e os passadores da fita.
@@ -1291,9 +1291,10 @@ Em **Configurações**, abaixo de **Conta**: **Baixar backup** guarda todos os c
 - **EX-220** Arquivo de outra conta → avisa e permite.
 
 ### 6.37 Colegas e recados (só na web)
-Perfis de quem escolheu aparecer e recados a dois. Regras puras em `core-engine` (`colegas.ts`); permissões em `apps/web/firestore.rules`. Desenho: `docs/superpowers/specs/2026-12-28-perfis-e-recados-design.md`; prévia: `docs/design/previas/perfis-e-recados/`.
+Perfis de quem usa o app e recados a dois. Regras puras em `core-engine` (`colegas.ts`); permissões em `apps/web/firestore.rules`. Desenho: `docs/superpowers/specs/2026-12-28-perfis-e-recados-design.md`; prévia: `docs/design/previas/perfis-e-recados/`.
 
-- **Só aparece quem escolhe,** com apelido de 2 a 16 letras e frase opcional de até 80. Quem não aparece não vê ninguém, e o servidor recusa a leitura.
+- **Quem tem acesso aparece sozinho** na primeira vez que abre o app, depois do começo do uso: apelido do Perfil (sem ele, o primeiro nome da conta Google), concurso em foco, sem a foto e sem frase. Um aviso diz isso. Apelido de 2 a 16 letras, frase de até 80. Quem não aparece não vê ninguém, e o servidor recusa a leitura.
+- **Quem sai não volta sozinho,** em nenhum aparelho: fica uma marca na nuvem, que some quando a pessoa volta ou apaga os dados.
 - **O que aparece:** apelido, frase, bicho (ou a foto, se marcada), concurso em foco (se marcado), graduação, tempo, questões, maior sequência, medalhas e até 8 brevês. **Nunca:** acertos, erros, matérias, anotações, avaliação, e-mail, nome da conta, nem se a pessoa está com o app aberto.
 - **A ficha** é uma cópia pequena na nuvem, atualizada no máximo uma vez a cada 10 minutos. O que não for reconhecido nela é ignorado: o desenho nunca recebe texto que não passou por `lerNumeros`.
 - **Tela Colegas:** lista (recado novo primeiro, depois a conversa mais recente, depois o apelido) e a visita, com o perfil e os **Recados** lado a lado; no celular e no tablet em pé, duas abas, e o recado só conta como lido com a aba Recados aberta.
@@ -1305,7 +1306,7 @@ Perfis de quem escolheu aparecer e recados a dois. Regras puras em `core-engine`
 - **Deixar de aparecer** apaga a ficha e as conversas, dos dois lados. Bloquear ou remover (4.16) apaga só a ficha: o colega ainda lê e apaga a conversa.
 - **Limites:** nada avisa com o app fechado; recado copiado antes de ser apagado não volta; apelido pode se repetir; recados e ficha não vão no backup (6.35).
 
-- **EX-239** Ana não aparece: não vê a lista, e ninguém a vê. O servidor recusa a leitura.
+- **EX-239** Ana saiu: não vê a lista, e ninguém a vê. O servidor recusa a leitura.
 - **EX-240** Ana e Bruno conversam; Carla, liberada e com ficha, pede a conversa dos dois → recusada. Quem administra, pelo app → recusada.
 - **EX-241** Bruno apaga a conversa → Ana, com a tela aberta, vê a conversa vazia em até 10 segundos, e o servidor não entrega mais nada do que havia.
 - **EX-242** A internet cai depois de confirmar o apagar → nenhum dos dois lê os recados antigos, e a limpeza termina na próxima abertura.
@@ -1319,6 +1320,8 @@ Perfis de quem escolheu aparecer e recados a dois. Regras puras em `core-engine`
 - **EX-250** Ana recarrega a página sem ter aberto a conversa → o mesmo recado não avisa de novo.
 - **EX-251** Recado com o cronômetro em tela cheia → nada aparece; ao sair dela, o aviso abre.
 - **EX-252** Aviso desligado neste aparelho → só o número no menu.
+- **EX-253** Ana, liberada, abre o app pela primeira vez → aparece sem clicar em nada, com o nome do Perfil, e um aviso diz como sair.
+- **EX-254** Ana deixa de aparecer e abre o app em outro aparelho → continua fora. Volta só se pedir.
 
 ## 7. Modelo de dados
 

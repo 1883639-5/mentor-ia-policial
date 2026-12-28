@@ -369,3 +369,23 @@ describe('sair de Colegas', () => {
     await nadaDaAna()
   })
 })
+
+describe('EX-254: a marca de quem saiu', () => {
+  it('nasce ao deixar de aparecer, some ao voltar, e só a própria pessoa a lê', async () => {
+    await aparecem([ana, 'Ana'], [bruno, 'Bruno'])
+    expect(await ana.colegas.saiu()).toBe(false)
+    await ana.colegas.deixarDeAparecer()
+    expect(await ana.colegas.saiu()).toBe(true)
+    await expect(getDoc(doc(bruno.banco, 'saidas', ana.uid))).rejects.toMatchObject(recusado)
+    await expect(setDoc(doc(bruno.banco, 'saidas', ana.uid), { em: serverTimestamp() })).rejects.toMatchObject(recusado)
+    await ana.colegas.aparecer(ficha('Ana'))
+    expect(await ana.colegas.saiu()).toBe(false)
+  })
+
+  it('apagar os dados não deixa a marca', async () => {
+    await aparecem([ana, 'Ana'])
+    await ana.colegas.deixarDeAparecer()
+    await ana.colegas.apagarTudo()
+    expect(await existe(`saidas/${ana.uid}`)).toBe(false)
+  })
+})

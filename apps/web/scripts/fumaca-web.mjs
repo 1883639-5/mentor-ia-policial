@@ -99,6 +99,11 @@ try {
     return { contexto, page }
   }
 
+  /** Quem tem acesso aparece sozinho em Colegas (6.37). Fecha o aviso, que ficaria por cima do resto. */
+  const jaAparece = async (p) => {
+    await p.waitForFunction(() => window.pf.colegas.ler().fase === 'dentro', null, { timeout: 20_000 })
+    await p.evaluate(() => window.pf.colegas.fecharAviso())
+  }
   const titulo = (p, nome) => p.getByRole('heading', { name: nome }).waitFor({ timeout: 30_000 })
   const entrarComo = (p, nome) => p.getByRole('button', { name: `Entrar como ${nome}` }).click({ timeout: 20_000 })
   const conferirDeNovo = (p) => p.getByRole('button', { name: 'Conferir de novo' }).click()
@@ -181,6 +186,7 @@ try {
     ana = (await novoNavegador()).page
     await entrarComo(ana, 'Ana Exemplo')
     await concluirComeco(ana)
+    await jaAparece(ana)
     await menu(ana, 'Administração')
     await grupo('Aguardando', 1)
     await ana.getByText('bruno@exemplo.com').waitFor()
@@ -209,10 +215,13 @@ try {
     })
     await page.reload()
     await esperarApp(page)
+    // sem clicar em nada, ele já aparece para os colegas, e é avisado (EX-253). O aviso sai uma vez só: esperar antes de recarregar
+    await page.locator('[data-aviso-de-recado]').getByText('Você aparece para os colegas').waitFor({ timeout: 20_000 })
     await pf(page, 'planejamentoCriar', { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 })
     await page.reload()
     await esperarApp(page)
     topico = (await pf(page, 'editalProgresso')).find((x) => x.topicos.length)
+    await jaAparece(page)
     await capturar(page, '1-briefing')
   })
 
@@ -280,7 +289,8 @@ try {
     if (!(await botao.isVisible())) await page.getByText(topico.nome).first().click()
     await botao.click()
     const caixa = page.getByRole('textbox', { name: 'Texto da página' })
-    if (!(await caixa.isVisible().catch(() => false))) await page.getByRole('button', { name: /nova página|adicionar página|criar/i }).first().click()
+    // a janela sempre abre com uma página: só esperar. Clicar em "Nova página" enquanto carrega trava a digitação
+    await caixa.waitFor()
     await caixa.click()
   }
 
@@ -687,10 +697,16 @@ try {
   }
   // com recado novo, o nome do item traz a conta
   const irAColegas = (p) => p.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Colegas/ }).click()
-  const aparecer = async (p, apelido, frase) => {
+  const mudarCartao = async (p, apelido, frase) => {
     await irAColegas(p)
+    await p.getByRole('button', { name: 'Seu cartão' }).click()
+    await p.getByRole('button', { name: 'Editar' }).click()
     await p.getByRole('textbox', { name: 'Apelido' }).fill(apelido)
     await p.getByRole('textbox', { name: 'Frase (opcional)' }).fill(frase)
+    await p.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await p.getByText(apelido, { exact: true }).waitFor({ timeout: 20_000 })
+    await p.keyboard.press('Escape')
+    await p.getByRole('dialog').waitFor({ state: 'detached' })
   }
   const confereJa = (p) => p.evaluate(() => dispatchEvent(new Event('online')))
   const avisoDeRecado = page.locator('[data-aviso-de-recado]')
@@ -701,14 +717,11 @@ try {
     await fio(p, para).getByText(texto).waitFor({ timeout: 20_000 })
   }
 
-  await parada('Colegas: só aparece quem escolhe, e cada um vê o perfil do outro (6.37)', async () => {
-    await aparecer(page, 'Bruno B.', 'Um tópico por dia, todo dia.')
-    await page.getByText('É assim que os colegas vão ver você:').waitFor()
-    await semFraco(page, 'colegas-entrada', 'main *')
-    await page.getByRole('button', { name: 'Aparecer', exact: true }).click()
-    await page.getByText('Nenhum colega apareceu ainda.').waitFor({ timeout: 20_000 })
-    await aparecer(ana, 'Ana', '')
-    await ana.getByRole('button', { name: 'Aparecer', exact: true }).click()
+  await parada('Colegas: quem tem acesso já está na lista, e muda o próprio cartão (6.37)', async () => {
+    await irAColegas(page)
+    await page.getByRole('button', { name: /^Ana/ }).waitFor({ timeout: 20_000 })
+    await mudarCartao(page, 'Bruno B.', 'Um tópico por dia, todo dia.')
+    await irAColegas(ana)
     await ana.getByRole('button', { name: /Bruno B\./ }).click({ timeout: 20_000 })
     await ana.getByRole('heading', { name: 'Bruno B.', exact: true }).waitFor()
     await ana.getByText('Um tópico por dia, todo dia.').waitFor()
@@ -796,6 +809,13 @@ try {
       await p.getByRole('dialog', { name: 'Deixar de aparecer?' }).getByRole('button', { name: 'Deixar de aparecer' }).click()
       await p.getByRole('heading', { name: 'Aparecer para os colegas' }).waitFor({ timeout: 20_000 })
     }
+    // quem saiu não volta sozinho, nem recarregando (EX-254)
+    await page.reload()
+    await esperarApp(page)
+    await irAColegas(page)
+    await page.getByRole('heading', { name: 'Aparecer para os colegas' }).waitFor({ timeout: 20_000 })
+    await page.getByText('É assim que os colegas vão ver você:').waitFor()
+    await semFraco(page, 'colegas-entrada', 'main *')
     await menu(ana, 'Administração')
     perdoar(antes, /403|PERMISSION_DENIED|permission-denied|Missing or insufficient permissions/)
   })

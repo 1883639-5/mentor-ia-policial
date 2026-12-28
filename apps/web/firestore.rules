@@ -160,6 +160,13 @@ service cloud.firestore {
       }
     }
 
+    // quem saiu de Colegas, para não voltar a aparecer sozinho (SPEC 6.37)
+    match /saidas/{uid} {
+      allow get: if eu(uid);
+      allow create, update: if eu(uid) && request.resource.data.keys().hasOnly(['em']) && request.resource.data.em == request.time;
+      allow delete: if eu(uid);
+    }
+
     // Nenhum texto aqui. Apagar vale para quem já não aparece ou foi bloqueado: os dados são da pessoa (SPEC 6.29).
     match /conversas/{par} {
       function eDaDupla(d) {

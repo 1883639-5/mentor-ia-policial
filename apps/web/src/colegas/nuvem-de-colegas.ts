@@ -33,6 +33,8 @@ export type NuvemDeColegas = {
   /** null só com o servidor confirmando que a pessoa não aparece. */
   minhaFicha(): Promise<Ficha | null>
   aparecer(d: DadosDaFicha): Promise<void>
+  /** true se a pessoa deixou de aparecer: aí ela não volta sozinha. */
+  saiu(): Promise<boolean>
   /** Recusado se a ficha já não existe: nunca a traz de volta. */
   atualizar(d: Partial<DadosDaFicha>): Promise<void>
   /** As dos outros. Recusado para quem não aparece. */
@@ -57,8 +59,8 @@ export type NuvemDeColegas = {
   recusados(): Promise<string[]>
   recusar(outro: string, sim: boolean): Promise<void>
   meRecusou(outro: string): Promise<boolean>
-  /** Apaga as conversas e a ficha. Se parar no meio, a pessoa ainda aparece, e dá para repetir. */
+  /** Marca que saiu, e apaga as conversas e a ficha. Se parar no meio, a pessoa ainda aparece, e dá para repetir. */
   deixarDeAparecer(): Promise<void>
-  /** O mesmo e a lista de recusados. Vale para quem foi bloqueado ou já não aparece. */
+  /** As conversas, a ficha, a lista de recusados e a marca de saída. Vale para quem foi bloqueado ou já não aparece. */
   apagarTudo(): Promise<void>
 }
