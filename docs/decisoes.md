@@ -706,3 +706,20 @@ Regras no SPEC 6.33; desenho em `docs/superpowers/specs/2026-12-26-materias-extr
 - **Medidas de conta são só pelo bloco.** `medidasDoBanco` lê também bancos de outros concursos, que podem não ter a migração nova. Lá vale só `block_id = 'extras'`, coluna que sempre existiu.
 - **Excluir não apaga o que foi estudado.** Sem registro, a matéria some; com registro, só sai das listas e do plano, e o Histórico continua com o nome.
 - **Não dá para voltar a uma versão web anterior a esta** depois que alguém tiver extras. A carga do edital de antes (`seed.ts`) apaga, ao abrir, todo assunto fora do edital que não tenha registro, e os das extras são assim. Nada barra a abertura: o migrador (`migrador.ts`) só aplica o que falta e não recusa um banco com migração que ele não conhece; o aviso "Há uma versão nova do app" (6.28) olha só a cópia da nuvem. Problema nesta versão se corrige com outra mais nova.
+
+## Versão web: subir edital (2026-12-27)
+
+Regras no SPEC 6.34; desenho em `docs/superpowers/specs/2026-12-27-subir-edital-design.md`, com o teste de leitura na seção 10.
+
+- **Gemini dentro do app, pelo Firebase AI Logic,** e não uma IA por fora com copiar e colar. Dá menos trabalho para a pessoa. O preço: uma cota grátis dividida entre todas, e o edital vai para o Google.
+- **`gemini-3.5-flash-lite`, e não o `gemini-3.8-flash`.** Na chave grátis, o maior só aceita 20 pedidos por dia no projeto inteiro.
+- **A leitura nunca vale sozinha.** O app compara cada assunto e cada número com o texto do PDF e mostra o que sobrou. Sem isso, um assunto que a IA pulasse sumiria sem aviso.
+- **O concurso da pessoa é um banco comum, numa vaga de nome fixo** (`meu-1` a `meu-5`). Nuvem, regras do Firestore e "Apagar meus dados" já alcançam os bancos pelo nome.
+- **O edital fica no próprio banco** (migração `0019`), e a carga do edital lê de lá. Os códigos de matéria e assunto não mudam nem voltam a ser usados: renomear mantém o estudo.
+- **Não publicar pacote anterior à 1.9.0** depois que alguém criar um concurso: a versão antiga não conhece as vagas nem a tabela. Problema nesta versão se corrige com uma versão nova.
+- **App Check só nesta tela.** O reCAPTCHA só é carregado para subir edital; quem não usa não o vê. Depois de ligado, os pedidos seguintes ao Firestore e ao login também levam o atestado, até recarregar.
+- **Sem a chave do reCAPTCHA no pacote, a opção não aparece.** O site pode ser publicado antes de o console estar pronto.
+- **As fumaças não chamam a IA:** o Firebase não tem emulador para ela. As respostas de um edital inventado estão em `gravado.ts`; o PDF é montado na hora. O texto do edital fica à parte, em `inventado.ts`, porque a fumaça o lê direto pelo Node.
+- **A fumaça acha o worker dos canais pelo pacote,** e agora há dois. A busca pula o do PDF; sem isso, o relógio atrasado ia para o worker errado.
+- **Traço próprio para cada bloco no gráfico semanal, em todos os concursos.** A animação da linha escondia o tracejado, e no tema amarelo os blocos I e III ficavam iguais. A linha deixou de se desenhar aos poucos.
+- **Falta conferir no Firebase de verdade:** a leitura pelo AI Logic, o reCAPTCHA no app instalado no iPhone e o botão de abrir o PDF no celular.

@@ -19,6 +19,10 @@ export const oQueSome: Record<QuemApaga, { some: string[]; fica: string | null; 
 export const sobreAAgenda =
   'a matéria, o assunto e o horário dos seus blocos vão para uma agenda que o app cria na sua conta Google. O app só alcança essa agenda: não vê os seus outros compromissos. Ele guarda as suas escolhas (cor, lembrete e o que incluir), o endereço da agenda e um resumo do último envio. A chave que o Google dá para isso vale cerca de 1 hora e não é gravada.'
 
+/** Depois de "Outro concurso, se você subir um edital:" (SPEC 6.34). */
+export const sobreOEdital =
+  'o texto do edital (ou o arquivo inteiro, se ele for uma imagem) vai para o Gemini, do Google, que pode usá-lo para melhorar os produtos dele e mostrá-lo a revisores. Envie só o edital, nunca documentos seus. O PDF não fica guardado no app: ficam o edital que você conferiu e, neste aparelho, a leitura que ainda não virou concurso. Essa tela é protegida pelo reCAPTCHA, também do Google, que confere se quem está usando é uma pessoa.'
+
 /** Apagar os dados não alcança o Google. A situação é a do concurso aberto; as dos outros, o app só saberia abrindo cada um. */
 export const avisoDaAgendaAoApagar = (situacao: SituacaoAgenda | null): { titulo: string; texto: string } | null =>
   !situacao || situacao === 'desligada' || situacao === 'sem-hora'

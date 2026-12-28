@@ -2,7 +2,8 @@
 import type { LeituraDoEdital } from '@pf/core-engine'
 import type { FalhaDaLeitura, Rascunho, RespostaDaLeitura } from '@pf/servicos'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { CARGOS_GRAVADOS, CONTEUDOS_GRAVADOS, COTA_ESGOTADA, EDITAL_INVENTADO, motorGravado, SEMPRE_CORTADA } from '../src/edital/gravado'
+import { CARGOS_GRAVADOS, CONTEUDOS_GRAVADOS, motorGravado } from '../src/edital/gravado'
+import { COTA_ESGOTADA, EDITAL_INVENTADO, SEMPRE_CORTADA } from '../src/edital/inventado'
 import { abrirPaginas, criarLeitor, ErroDoMotor, erroDaResposta, type Motor } from '../src/edital/leitor'
 import { SO_ESTAS } from '../src/edital/pedidos'
 

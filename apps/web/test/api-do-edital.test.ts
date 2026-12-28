@@ -2,7 +2,8 @@
 import { CANAIS, INTERNOS, type Rascunho, type RespostaDaLeitura, type Resposta } from '@pf/servicos/canais'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { criarConcursoDaPessoa } from '../src/edital/api'
-import { CARGOS_GRAVADOS, EDITAL_INVENTADO, motorGravado } from '../src/edital/gravado'
+import { CARGOS_GRAVADOS, motorGravado } from '../src/edital/gravado'
+import { EDITAL_INVENTADO } from '../src/edital/inventado'
 import type { Motor } from '../src/edital/leitor'
 import { editalDaPessoa } from './apoio/edital-da-pessoa'
 
