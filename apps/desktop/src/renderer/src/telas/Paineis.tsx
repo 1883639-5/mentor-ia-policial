@@ -390,8 +390,6 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
   // no celular o gráfico é desenhado mais estreito: esticado de 880 para 330 px, a letra ficaria ilegível
   const celular = useFormato() === 'celular'
   const { disciplinas } = useEstado()
-  // a animação da linha usa o mesmo tracejado e o cobre; no concurso da pessoa, que pode ter mais blocos do que cores, vale o traço
-  const tracejado = usePerfis().atual.daPessoa
   const estilos = estilosDosBlocos([...new Set(disciplinas.filter((x) => !x.extra).map((x) => x.bloco))])
   const valores = d.semanas.flatMap((s) => Object.values(s.blocos))
   if (valores.length === 0) return <p className="m-0 py-10 text-center text-sm text-mu">Sem baterias nem simulados nas últimas 8 semanas.</p>
@@ -456,7 +454,7 @@ function GraficoSemanal({ d }: { d: PainelDesempenho }) {
         const ultimo = [...pts].reverse().find((p) => p !== null)
         return (
           <g key={b.id}>
-            {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} {...(tracejado ? { className: 'an-ponto', strokeLinecap: 'butt' } : { pathLength: 1, className: 'an-linha', strokeLinecap: 'round' })} points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
+            {trechos.map((t, k) => (t.length > 1 ? <polyline key={k} className="an-ponto" strokeLinecap="butt" points={t.map((p) => p.join(',')).join(' ')} fill="none" strokeWidth="3" strokeLinejoin="round" strokeDasharray={b.traco} style={{ stroke: b.cor }} /> : null))}
             {pts.map((p, i) => (p ? <circle key={i} className="an-ponto" cx={p[0]} cy={p[1]} r="3.5" style={{ fill: b.cor, ['--atraso' as string]: '600ms' }} /> : null))}
             {ultimo && (
               <text className="an-ponto" style={{ fill: 'var(--tx)', ['--atraso' as string]: '600ms' }} x={Math.min(ultimo[0] + (celular ? 8 : 12), largura - (celular ? 50 : 80))} y={(rotuloY.get(b.id) ?? ultimo[1]) + 4} fontFamily="Inter, sans-serif" fontSize="13" fontWeight="600">
