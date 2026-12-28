@@ -247,11 +247,34 @@ describe('repescagem', () => {
   it('EX-203', () => {
     const vazia = conferir(leitura([direito, m('Física', [])]), texto)
     const id = materias(vazia)[1]!.id
-    expect(materias(vazia)[1]!.situacao).toBe('conferir')
     expect(paraRepescar(vazia)).toEqual([id])
     const deNovo = juntarRepescagem(vazia, conferir(leitura([direito, m('Física', [])]), texto), [id])
-    expect(materias(deNovo)[1]).toMatchObject({ id, assuntos: [], situacao: 'conferir' })
+    expect(materias(deNovo)[1]).toMatchObject({ id, assuntos: [] })
     expect(pendencias(deNovo).textos).toContain('Física está sem assunto.')
+  })
+  it('a matéria que veio vazia não pede mais nada depois que a pessoa escreve os assuntos dela', () => {
+    const e = conferir(leitura([direito, m('Física', [])]), texto)
+    const escrita = { ...e, blocos: e.blocos.map((b) => ({ ...b, materias: b.materias.map((x) => (x.nome === 'Física' ? { ...x, assuntos: [{ id: 'a99', titulo: 'Óptica', pagina: null, leiSeca: false, situacao: 'pessoa' as const }] } : x)) })) }
+    expect(pendencias(escrita).textos.filter((t) => t.includes('Física'))).toEqual([])
+  })
+  it('a mesma matéria em dois blocos: pedir uma de novo não mexe na outra, nem no que sobrou dela', () => {
+    const paginas = ['BLOCO I LÍNGUA PORTUGUESA: 1 Crase. 2 Regência. 3 Pontuação correta.\nBLOCO II LÍNGUA PORTUGUESA: 1 Fonologia. 2 Morfologia.']
+    const lp = (...t: string[]) => m('Língua Portuguesa', t.map((x, i) => a(x, 12, '', String(i + 1))))
+    const em = (um: MateriaLida, dois: MateriaLida[]) =>
+      leitura([], { blocos: [{ nome: 'Bloco I', questoes: null, materias: [um] }, { nome: 'Bloco II', questoes: null, materias: dois }] })
+    const lido = em(lp('Crase', 'Regência'), [lp()])
+    const antes = conferir(lido, paginas)
+    expect(sobras(antes, 0).join()).toContain('3 Pontuação correta.')
+    const ids = paraRepescar(antes)
+    expect(ids).toEqual([materias(antes)[1]!.id])
+    const completa = em(lp('Crase', 'Regência', 'Pontuação correta'), [lp('Fonologia', 'Morfologia')])
+    const so2 = leitura([lp('Fonologia', 'Morfologia')])
+    for (const nova of [completa, so2]) {
+      const junto = juntarRepescagem(antes, conferir(trocarMaterias(lido, nova, [1]), paginas), ids)
+      expect(assuntos(junto, 0).map((x) => x.titulo)).toEqual(['Crase', 'Regência'])
+      expect(sobras(junto, 0).join()).toContain('3 Pontuação correta.')
+      expect(assuntos(junto, 1).map((x) => x.titulo)).toEqual(['Fonologia', 'Morfologia'])
+    }
   })
   it('cinco trechos sobrando pedem de novo; quatro, não', () => {
     const e = (...t: string[]) => conferir(leitura([direito, fisica(...t)]), texto)
@@ -272,12 +295,29 @@ describe('repescagem', () => {
     // ao contrário: a segunda leitura foi pior, e fica a primeira
     expect(assuntos(juntarRepescagem(boa, antes, [materias(boa)[1]!.id]), 1)).toHaveLength(7)
   })
-  it('trocarMaterias põe só as pedidas, pelo nome, e não aceita versão vazia', () => {
+  it('trocarMaterias põe só as pedidas, pela posição, e não aceita versão vazia', () => {
     const l = leitura([direito, fisica('Óptica')])
     const nova = leitura([m('DIREITO', [a('Inventado')]), m('FISICA', [a('Óptica'), a('Acústica')])])
     const nomes = (x: LeituraDoEdital) => x.blocos[0]!.materias.map((y) => [y.nome, y.assuntos.length])
-    expect(nomes(trocarMaterias(l, nova, ['Física']))).toEqual([['Direito', 1], ['Física', 2]])
-    expect(nomes(trocarMaterias(l, leitura([m('Física', [])]), ['Física']))).toEqual([['Direito', 1], ['Física', 1]])
+    expect(nomes(trocarMaterias(l, nova, [1]))).toEqual([['Direito', 1], ['Física', 2]])
+    expect(nomes(trocarMaterias(l, leitura([m('Física', [])]), [1]))).toEqual([['Direito', 1], ['Física', 1]])
+  })
+})
+
+describe('página que não existe', () => {
+  it('vira a da matéria ou nenhuma, e o assunto continua sendo achado', () => {
+    const texto = ['DIREITO: 1 Fontes. 2 Costumes.', 'Total de 60 questões']
+    const e = conferir(
+      leitura([{ ...m('Direito', [a('Fontes', 0, '', '1'), a('Costumes', 999, '', '2')]), pagina: 12 }], { totalDeQuestoes: { valor: 60, pagina: 0, trecho: '60 questões' } }),
+      texto
+    )
+    expect(assuntos(e)).toMatchObject([{ pagina: 12, situacao: 'confere' }, { pagina: 12, situacao: 'confere' }])
+    expect(e.total).toMatchObject({ valor: 60, pagina: null })
+  })
+  it('no digitalizado, sem a página da matéria também, fica sem página', () => {
+    const e = conferir(leitura([{ ...m('Direito', [a('Fontes', 0)]), pagina: -1 }], { pesosDiferentes: { pagina: 0, trecho: 'peso 2' } }), ['', ''], { digitalizado: true })
+    expect(assuntos(e)[0]!.pagina).toBeNull()
+    expect(e.pesos === null || e.pesos.pagina >= 1).toBe(true)
   })
 })
 

@@ -135,9 +135,11 @@ export function criarLeitor(motor: Motor, esperar: (ms: number) => Promise<void>
         let edital = conferirLeitura(lido, comQue)
         const ids = paraRepescar(edital)
         if (ids.length > 0) {
-          const nomes = edital.blocos.flatMap((b) => b.materias.filter((m) => ids.includes(m.id)).map((m) => m.nome))
+          const materias = edital.blocos.flatMap((b) => b.materias)
+          const posicoes = materias.flatMap((m, i) => (ids.includes(m.id) ? [i] : []))
+          const nomes = [...new Set(posicoes.map((i) => materias[i]!.nome))]
           try {
-            const depois = conferirLeitura(trocarMaterias(lido, await copiar(nomes), nomes), comQue)
+            const depois = conferirLeitura(trocarMaterias(lido, await copiar(nomes), posicoes), comQue)
             edital = juntarRepescagem(edital, depois, ids)
           } catch (e) {
             // a primeira leitura vale: o que faltou nela já aparece para conferir

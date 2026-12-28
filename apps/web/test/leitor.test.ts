@@ -1,5 +1,5 @@
 // Subir edital (desenho de 2026-12-27, seção 5): os dois pedidos à IA, com um motor de mentira que conta os pedidos.
-import type { LeituraDoEdital } from '@pf/core-engine'
+import { pendencias, type LeituraDoEdital } from '@pf/core-engine'
 import type { FalhaDaLeitura, Rascunho, RespostaDaLeitura } from '@pf/servicos'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CARGOS_GRAVADOS, CONTEUDOS_GRAVADOS, motorGravado } from '../src/edital/gravado'
@@ -155,7 +155,8 @@ describe('lerConteudo', () => {
     for (const erro of [new ErroDoMotor('cota-do-dia'), new ErroDoMotor('sem-internet')]) {
       respostas = [semAssuntos(perito, 'CRIMINALÍSTICA'), erro]
       const r = valor(await leitor.lerConteudo(comCargos(), PERITO, { pdf: null, sinal }))
-      expect(materias(r)[2]).toMatchObject({ assuntos: [], situacao: 'conferir' })
+      expect(materias(r)[2]).toMatchObject({ assuntos: [] })
+      expect(pendencias(r.edital!).textos).toContain(`${materias(r)[2]!.nome} está sem assunto.`)
     }
   })
 

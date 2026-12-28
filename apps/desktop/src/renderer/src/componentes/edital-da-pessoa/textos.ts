@@ -1,5 +1,5 @@
 // Subir edital: textos das telas (prévia subir-edital). Sem React, para os testes.
-import { contasDoEdital, LIMITES_EDITAL, type AssuntoDaPessoa, type CargoLido, type ContasDoEdital, type EditalDaPessoa } from '@pf/core-engine'
+import { contasDoEdital, LIMITES_EDITAL, type AssuntoDaPessoa, type CargoLido, type ContasDoEdital, type EditalDaPessoa, type MateriaDaPessoa } from '@pf/core-engine'
 import type { FalhaDaLeitura, ResumoDaExclusao } from '../../../../shared/canais'
 import { horas } from '../../formato'
 
@@ -43,6 +43,19 @@ export const LIMITE_DE_CONCURSOS: AvisoDaLeitura = {
 
 export const contar = (n: number, um: string, mais: string): string => `${n} ${n === 1 ? um : mais}`
 export const pagina = (n: number): string => `p. ${n}`
+/** Fora do trecho entre a primeira e a última matéria, o texto pode ser de outra parte do edital: o app não tem como dizer se faltou algo ali. */
+export function avisoDasPontas(materias: MateriaDaPessoa[]): string | null {
+  const [primeira, ultima] = [materias[0], materias.at(-1)]
+  if (!primeira || !ultima) return null
+  const onde = (p: number | null | undefined) => (p ? ` (página ${p})` : '')
+  const antes = onde(primeira.assuntos[0]?.pagina)
+  const depois = onde(ultima.assuntos.at(-1)?.pagina)
+  const falta =
+    primeira === ultima && !antes && !depois
+      ? `antes ou depois dos assuntos de ${primeira.nome}`
+      : `antes de ${primeira.nome}${antes} ou depois do último assunto de ${ultima.nome}${depois}`
+  return `O app não percebe se faltou algo ${falta}. Compare com o PDF.`
+}
 export const paraConferir = (n: number): string => `${contar(n, 'item', 'itens')} para conferir`
 export const detalheDoArquivo = (paginas: number): string => contar(paginas, 'página', 'páginas')
 

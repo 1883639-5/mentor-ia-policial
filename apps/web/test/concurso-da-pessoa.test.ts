@@ -257,6 +257,16 @@ describe('excluir', () => {
     expect((await perfis(s)).ativo).toBe('pf-agente')
     expect(await config(s)).toMatchObject({ onboardingConcluido: false, nome: 'Fulano' })
   })
+  it('um concurso estragado não impede excluir outro', async () => {
+    const s = await abrir()
+    await trocar(s, 'prf')
+    await trocar(s, await criar(s))
+    guardado.set('local/prf', new Uint8Array(4096).fill(7))
+    await excluir(s)
+    expect((await perfis(s)).ativo).toBe('pf-agente')
+    expect((await perfis(s)).disponiveis.map((p) => p.id)).toEqual(DO_APP)
+    expect(guardado.get('local/prf')).toEqual(new Uint8Array(4096).fill(7))
+  })
   it('excluir e criar de novo: nome, foto e tema continuam', async () => {
     const s = await abrir()
     await trocar(s, await criar(s, 'A'))

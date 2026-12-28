@@ -249,13 +249,17 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
     }
   }
 
-  /** O primeiro da lista que tem concurso. A vaga que ficou vazia (excluída em outro aparelho, talvez) sai do registro. */
-  async function abrirPrimeiro(ids: string[]): Promise<Aberto> {
+  /**
+   * O primeiro da lista que tem concurso. A vaga que ficou vazia (excluída em outro aparelho, talvez) sai do registro.
+   * `pularEstragados`: quem só precisa de um concurso qualquer não para no que não abre; a cópia dele fica como está.
+   */
+  async function abrirPrimeiro(ids: string[], pularEstragados = false): Promise<Aberto> {
     const { criados } = await lerRegistro(armazem, conta)
     for (const id of [...new Set(ids)].filter(existe)) {
       try {
         return await abrirInicial(id, criados)
       } catch (e) {
+        if (pularEstragados && e instanceof ConcursoEstragado) continue
         if (!(e instanceof VagaVazia)) throw e
         await anotar(id, null)
       }
@@ -372,7 +376,7 @@ export async function abrirGerenciadorWeb({ aoReabrir, ...o }: OpcoesWeb): Promi
       const { criados } = await lerRegistro(armazem, conta)
       let novo: Aberto | null = null
       try {
-        novo = await abrirPrimeiro((await outros(criados)).filter((c) => c !== id))
+        novo = await abrirPrimeiro((await outros(criados)).filter((c) => c !== id), true)
         await copiarPreferencias(banco, novo.banco)
         novo = await guardar(novo.id, novo.banco, await lerEstado(armazem, conta, novo.id))
         await esvaziarVaga(o, id)

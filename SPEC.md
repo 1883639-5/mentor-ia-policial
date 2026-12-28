@@ -1193,7 +1193,7 @@ Os quatro concursos do app continuam os principais, na mesma página inicial e n
 2. O app tira o texto do PDF no próprio aparelho, sem as linhas que estão em mais da metade das páginas (cabeçalho e rodapé).
 3. Primeiro pedido ao Gemini: instituição, banca, cargos e as páginas de cada um. A pessoa escolhe o cargo.
 4. Segundo pedido, só com as páginas do cargo, cortadas na linha que o abre e na que abre o seguinte: blocos, matérias, questões e assuntos, cada um com a página.
-5. Matéria vazia ou com muita sobra é pedida de novo, uma vez. Se o novo pedido falhar, vale a primeira leitura.
+5. Matéria vazia ou com muita sobra é pedida de novo, uma vez, e troca de lugar só ela, mesmo que outro bloco tenha uma de mesmo nome. Se o novo pedido falhar, vale a primeira leitura.
 6. Resposta cortada é pedida de novo, uma vez. Cortada outra vez, a tela avisa, e nenhum concurso é criado.
 
 O modelo é o `gemini-3.5-flash-lite`, pelo Firebase AI Logic no plano grátis; o nome fica num lugar só (`pedidos.ts`). A leitura é cancelável, desiste depois de 90 s sem receber nada e guarda no aparelho cada passo que deu certo. O rascunho não vai para a nuvem. Digitalizado (PDF sem texto) é enviado inteiro.
@@ -1205,10 +1205,11 @@ O modelo é o `gemini-3.5-flash-lite`, pelo Firebase AI Logic no plano grátis; 
 - Achou, mas no PDF o texto continua logo depois, sem ponto nem numeração: veio cortado e fica para conferir.
 - **Número de questões:** o trecho citado precisa estar na página e conter o número. Se não, fica para conferir.
 - **Item que tem subitens** ("1.2" de "1.2.1") vira o grupo deles, e não um assunto a mais. Continua como assunto se trouxer lista própria.
-- **Matéria sem assunto** fica para conferir e impede criar.
+- **Matéria sem assunto** impede criar. Depois que a pessoa escreve os assuntos dela, não pede mais nada.
+- **Página que não existe no PDF** (0, por exemplo) não vale: fica a do assunto anterior ou a da matéria e, sem ela, nenhuma.
 - **Digitalizado:** nada confere sozinho. A pessoa confirma matéria por matéria, com o PDF aberto na página.
 
-**Sobrou no edital.** Nas páginas da matéria, o texto que não virou assunto aparece a partir de 20 letras, ou de 4 se tiver numeração própria. Cada assunto cobre um lugar só, na ordem do edital. Cada trecho vira assunto ou é ignorado; **Ignorar todos** vale por matéria.
+**Sobrou no edital.** Nas páginas da matéria, o texto que não virou assunto aparece a partir de 20 letras, ou de 4 se tiver numeração própria. Cada assunto cobre um lugar só, na ordem do edital. Cada trecho vira assunto ou é ignorado; **Ignorar todos** vale por matéria. Isso só alcança o que está entre a primeira e a última matéria achadas: o que vem antes ou depois pode ser de outra parte do edital. Por isso, sem mais nada para conferir, a tela diz as duas páginas e pede para comparar o começo e o fim com o PDF.
 
 **Questões não informadas**
 

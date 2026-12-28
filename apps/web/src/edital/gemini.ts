@@ -9,6 +9,22 @@ import { GERACAO, MODELO } from './pedidos'
 const SILENCIO_MS = 90_000
 const NAO_ATENDEU = 'A IA do Google não atendeu. Tente de novo mais tarde.'
 
+/** O Safari só tem esta função desde o 17.4, e o SDK do Firebase também a usa: sem ela, todo pedido parecia falta de internet. */
+function completarAbortSignal(): void {
+  if (typeof AbortSignal.any === 'function') return
+  AbortSignal.any = (sinais) => {
+    const junto = new AbortController()
+    for (const s of sinais) {
+      if (s.aborted) {
+        junto.abort(s.reason)
+        break
+      }
+      s.addEventListener('abort', () => junto.abort(s.reason), { once: true, signal: junto.signal })
+    }
+    return junto.signal
+  }
+}
+
 /** Uma vez por app do Firebase: o App Check não aceita ser ligado duas vezes com chaves diferentes. */
 export function motorDoGemini(app: FirebaseApp, recaptcha: string): Motor {
   initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptcha), isTokenAutoRefreshEnabled: false })
@@ -16,6 +32,7 @@ export function motorDoGemini(app: FirebaseApp, recaptcha: string): Motor {
 
   return {
     async pedir({ instrucao, esquema, texto, pdf, sinal }) {
+      completarAbortSignal()
       const modelo = getGenerativeModel(ai, {
         model: MODELO,
         generationConfig: { ...GERACAO, responseSchema: esquema as SchemaRequest, thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }

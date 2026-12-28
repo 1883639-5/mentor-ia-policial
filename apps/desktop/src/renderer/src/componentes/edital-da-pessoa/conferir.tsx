@@ -9,7 +9,7 @@ import { Botao, campoBase, cx, Segmentado } from '../ui'
 import * as ed from './edicao'
 import { LinhaDasQuestoes, Materia, type Mudar } from './materia'
 import { Destaque, Fim } from './moldura'
-import { contar, pagina, paraConferir } from './textos'
+import { avisoDasPontas, contar, pagina, paraConferir } from './textos'
 
 type Janela = { j: 'dados' } | { j: 'materia'; bloco: string; m: MateriaDaPessoa | null } | { j: 'bloco'; b: BlocoDaPessoa | null }
 
@@ -210,6 +210,8 @@ export function Conferir({ e, onMudar, corrigindo = false, digitalizado = false,
   const contas = useMemo(() => contasDoEdital(e), [e])
   const falta = useMemo(() => pendencias(e), [e])
   const varios = e.blocos.length > 1
+  // no digitalizado a pessoa já compara tudo com o PDF; na correção não houve leitura
+  const pontas = corrigindo || digitalizado ? null : avisoDasPontas(e.blocos.flatMap((b) => b.materias))
   const pronto = () => {
     setEnviando(true)
     void onPronto().finally(() => setEnviando(false))
@@ -313,8 +315,8 @@ export function Conferir({ e, onMudar, corrigindo = false, digitalizado = false,
             </>
           ) : (
             <>
-              <b className="block">Tudo conferido.</b>
-              <span className="text-mu">{corrigindo ? 'O estudo já registrado continua nas mesmas matérias e assuntos.' : 'Dá para corrigir o edital depois também.'}</span>
+              <b className="block">{pontas ? 'Falta só comparar o começo e o fim.' : 'Tudo conferido.'}</b>
+              <span className="text-mu">{pontas ?? (corrigindo ? 'O estudo já registrado continua nas mesmas matérias e assuntos.' : 'Dá para corrigir o edital depois também.')}</span>
             </>
           )}
         </p>

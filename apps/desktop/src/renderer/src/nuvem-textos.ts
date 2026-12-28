@@ -18,6 +18,12 @@ export function depoisDe(salvoEm: string | null, agora: string): string {
 }
 
 /** Para a cópia guardada, que mostra o dia mesmo quando é o de hoje. */
+/** O que a janela "Voltar a esta cópia?" diz antes e depois da data. A cópia de um concurso da pessoa pode ser de outro, que ela excluiu (6.34). */
+export const voltaDaCopia = (concurso: string, daPessoa: boolean): { antes: string; depois: string } =>
+  daPessoa
+    ? { antes: `No lugar de ${concurso}, volta o que estava guardado em`, depois: ' Se era de um concurso que você excluiu, é ele que volta.' }
+    : { antes: `${concurso} volta a ficar como estava em`, depois: '' }
+
 export const dataDaCopia = (iso: string): { dia: string; hora: string } => ({ dia: dataBR(hojeISO(new Date(iso))).slice(0, 5), hora: horaSP(iso).replace(':', 'h') })
 
 export type AvisoDaNuvem = { icone: IconeDaNuvem; rotulo: string; frase: string; ruim: boolean }

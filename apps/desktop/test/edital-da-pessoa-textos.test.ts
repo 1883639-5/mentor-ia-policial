@@ -1,7 +1,7 @@
 // Subir edital: o que a tela diz em cada situação (prévia subir-edital, telas 3, 4 e 6).
 import { describe, expect, it } from 'vitest'
 import type { FalhaDaLeitura } from '../src/shared/canais'
-import { avisoDaFalha, contar, detalheDoArquivo, itensDoBloco, listaDaExclusao, motivoDoAssunto, planoDaMateria, questoesDaMateria, paginasDoCargo, paraConferir, pagina, quantosCriados } from '../src/renderer/src/componentes/edital-da-pessoa/textos'
+import { avisoDaFalha, avisoDasPontas, contar, detalheDoArquivo, itensDoBloco, listaDaExclusao, motivoDoAssunto, planoDaMateria, questoesDaMateria, paginasDoCargo, paraConferir, pagina, quantosCriados } from '../src/renderer/src/componentes/edital-da-pessoa/textos'
 
 const FALHAS: Record<FalhaDaLeitura, true> = {
   'sem-internet': true,
@@ -53,6 +53,24 @@ describe('conferir', () => {
     expect(planoDaMateria('m1', c)).toBe('o plano usa 15')
     expect(planoDaMateria('m1', { ...c, total: null })).toBe('o plano dá o mesmo peso a todas')
     expect(planoDaMateria('m1', { ...c, problemas: ['As matérias somam 105 questões, e a prova tem 100.'] })).toBe('confira a soma das questões')
+  })
+})
+
+describe('o que o app não consegue conferir', () => {
+  const materia = (nome: string, ...paginas: (number | null)[]) => ({
+    id: 'm1', nome, questoes: { valor: null, pagina: null, situacao: 'confere' as const }, situacao: 'confere' as const, sobras: [],
+    assuntos: paginas.map((pagina, i) => ({ id: `a${i}`, titulo: 'x', pagina, leiSeca: false, situacao: 'confere' as const }))
+  })
+  it('diz onde a leitura começou e onde terminou, para a pessoa comparar com o PDF', () => {
+    expect(avisoDasPontas([materia('Português', 12, 13), materia('Física', 14), materia('Direito Penal', 15, 16)])).toBe(
+      'O app não percebe se faltou algo antes de Português (página 12) ou depois do último assunto de Direito Penal (página 16). Compare com o PDF.'
+    )
+  })
+  it('sem a página, fica só o nome', () => {
+    expect(avisoDasPontas([materia('Português', null)])).toBe('O app não percebe se faltou algo antes ou depois dos assuntos de Português. Compare com o PDF.')
+    expect(avisoDasPontas([materia('Português', null), materia('Física')])).toBe(
+      'O app não percebe se faltou algo antes de Português ou depois do último assunto de Física. Compare com o PDF.'
+    )
   })
 })
 

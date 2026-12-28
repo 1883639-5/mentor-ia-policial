@@ -106,6 +106,7 @@ export function passosDoEdital(page, tocar) {
         await page.waitForTimeout(100)
       }
       afirmar(await botao('Criar concurso').isEnabled(), 'tudo confirmado, e não dá para criar')
+      await page.getByText('Falta só comparar o começo e o fim.').waitFor()
     },
     async abrirMateria(nome) {
       const linha = page.getByRole('button', { name: new RegExp(`^${nome}`, 'i') }).first()

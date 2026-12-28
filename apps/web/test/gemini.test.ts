@@ -40,6 +40,23 @@ describe('motorDoGemini', () => {
       generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 65536, thinkingConfig: { thinkingLevel: 'LOW' }, responseSchema: ESQUEMA_DOS_CARGOS }
     })
   })
+  it('funciona no iPhone antigo, que não tem AbortSignal.any', async () => {
+    const any = AbortSignal.any
+    Object.defineProperty(AbortSignal, 'any', { value: undefined, configurable: true, writable: true })
+    try {
+      rede.mockResolvedValue(pedacos({ ...parte('{}'), finishReason: 'STOP' }))
+      expect(await pedir()).toEqual({ texto: '{}', terminou: true })
+      // e cancelar continua cancelando
+      const cancelar = new AbortController()
+      rede.mockImplementation((_, o) => new Promise((_ok, falha) => o!.signal!.addEventListener('abort', () => falha(o!.signal!.reason))))
+      const pedido = pedir(cancelar.signal)
+      await vi.waitFor(() => expect(rede).toHaveBeenCalledTimes(2))
+      cancelar.abort()
+      await expect(pedido).rejects.toThrow()
+    } finally {
+      Object.defineProperty(AbortSignal, 'any', { value: any, configurable: true, writable: true })
+    }
+  })
   it('parou no meio: não terminou', async () => {
     rede.mockResolvedValue(pedacos({ ...parte('{"a"'), finishReason: 'MAX_TOKENS' }))
     expect(await pedir()).toEqual({ texto: '{"a"', terminou: false })

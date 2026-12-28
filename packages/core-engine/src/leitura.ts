@@ -413,25 +413,33 @@ export function conferirLeitura(
   q: { cargo: string; instituicao: string; banca: string; paginas: Pagina[]; digitalizado: boolean }
 ): EditalDaPessoa {
   const t = indexar([...q.paginas].sort((a, b) => a.numero - b.numero))
+  // a IA às vezes manda 0 no lugar da página que não achou
+  const ultimaPagina = Math.max(0, ...q.paginas.map((p) => p.numero))
+  const existe = (pagina: number) => pagina >= 1 && pagina <= ultimaPagina
 
   const numero = (n: NumeroLido): Numero => {
     if (!n || !Number.isInteger(n.valor) || n.valor < 1) return { valor: null, pagina: null, situacao: 'confere' }
     // inteiro no trecho: o 20 de "120" e o 200 de "1.200" não valem
     const aparece = new RegExp(`(?<!\\d|\\d[.,])0*${n.valor}(?!\\d|[.,]\\d)`).test(n.trecho)
-    return { valor: n.valor, pagina: n.pagina, situacao: !q.digitalizado && aparece && esta(t, n.trecho, n.pagina) ? 'confere' : 'conferir' }
+    return { valor: n.valor, pagina: existe(n.pagina) ? n.pagina : null, situacao: !q.digitalizado && aparece && esta(t, n.trecho, n.pagina) ? 'confere' : 'conferir' }
   }
   const pesos = (): EditalDaPessoa['pesos'] => {
     const p = l.pesosDiferentes
     if (!p || p.trecho.trim() === '') return null
     const trecho = espacos(p.trecho)
-    if (q.digitalizado) return { pagina: p.pagina, trecho }
+    if (q.digitalizado) return { pagina: existe(p.pagina) ? p.pagina : 1, trecho }
     const i = t.T.indexOf(chave(trecho))
     return chave(trecho) === '' || i < 0 ? null : { pagina: esta(t, trecho, p.pagina) && t.paginas.some((x) => x.numero === p.pagina) ? p.pagina : paginaDe(t, i), trecho }
   }
 
   const blocos = l.blocos.filter((b) => b.materias.length > 0 || b.questoes !== null || b.nome.trim() !== '')
   const nomesDosBlocos = new Set(blocos.map((b) => chave(b.nome)))
-  const materias = blocos.flatMap((b) => b.materias.map((m) => ({ nome: espacos(m.nome), itens: arrumarItens(m.nome, m.assuntos) })))
+  /** Sem página que exista, vale a do assunto anterior ou a da matéria; 0 se nem ela. */
+  const comPagina = (m: MateriaLida): AssuntoLido[] => {
+    let anterior = existe(m.pagina) ? m.pagina : 0
+    return m.assuntos.map((a) => ({ ...a, pagina: (anterior = existe(a.pagina) ? a.pagina : anterior) }))
+  }
+  const materias = blocos.flatMap((b) => b.materias.map((m) => ({ nome: espacos(m.nome), itens: arrumarItens(m.nome, comPagina(m)) })))
   const conferidas = q.digitalizado ? null : conferirMaterias(t, materias)
   // o que pode vir logo depois de um assunto inteiro numa lista sem ponto nem número
   const conhecidos = new Set(materias.flatMap((m) => [m.nome, ...m.itens.flatMap((a) => [a.titulo, a.grupo])]).map(chave).filter((k) => k.length >= 3))
@@ -471,7 +479,7 @@ export function conferirLeitura(
           .filter((a) => !a.pai)
           .map((a): AssuntoDaPessoa => {
             const titulo = juntar(a)
-            const base = { id: `a${proximo++}`, titulo, pagina: a.pagina, leiSeca: citaNorma(titulo) }
+            const base = { id: `a${proximo++}`, titulo, pagina: a.pagina || null, leiSeca: citaNorma(titulo) }
             // sem texto para comparar, quem confere é a pessoa, matéria por matéria: nada aqui aparece como "confere"
             if (q.digitalizado) return { ...base, situacao: 'pessoa' }
             const achou = esta(t, a.titulo, a.pagina) && (a.grupo === '' || esta(t, a.grupo, a.pagina) || esta(t, a.grupo, a.pagina - 1))
@@ -482,7 +490,7 @@ export function conferirLeitura(
           id,
           nome: materias[i]!.nome,
           questoes: numero(m.questoes),
-          situacao: q.digitalizado || assuntos.length === 0 ? 'conferir' : 'confere',
+          situacao: q.digitalizado ? 'conferir' : 'confere', // a vazia já pede os assuntos dela
           assuntos,
           // o título do bloco seguinte fica entre duas matérias, e já está no edital
           sobras: conferida?.sobras.filter((s) => !nomesDosBlocos.has(chave(s.texto))) ?? []
@@ -501,17 +509,26 @@ export function paraRepescar(e: EditalDaPessoa): string[] {
   return e.blocos.flatMap((b) => b.materias.filter((m) => m.assuntos.length === 0 || m.sobras.length >= SOBRAS_PARA_REPESCAR).map((m) => m.id))
 }
 
-/** A leitura com as matérias pedidas de novo no lugar das antigas. Versão vazia não entra. */
-export function trocarMaterias(l: LeituraDoEdital, nova: LeituraDoEdital, nomes: string[]): LeituraDoEdital {
-  const pedidas = new Set(nomes.map(chave))
+/** A leitura com as matérias pedidas de novo no lugar das antigas. `posicoes`: contando todas as matérias, bloco a bloco. Versão vazia não entra. */
+export function trocarMaterias(l: LeituraDoEdital, nova: LeituraDoEdital, posicoes: number[]): LeituraDoEdital {
+  const pedidas = new Set(posicoes)
+  const nomes = l.blocos.flatMap((b) => b.materias.map((m) => chave(m.nome)))
   const novas = new Map<string, MateriaLida[]>()
   for (const m of nova.blocos.flatMap((b) => b.materias)) novas.set(chave(m.nome), [...(novas.get(chave(m.nome)) ?? []), m])
+  /** Com o mesmo nome em dois blocos: se vieram as duas, vale a ordem do edital; se não, a ordem do pedido. */
+  const versao = (i: number): MateriaLida | undefined => {
+    const vieram = novas.get(nomes[i]!) ?? []
+    const iguais = nomes.flatMap((n, j) => (n === nomes[i] ? [j] : []))
+    return vieram[(vieram.length >= iguais.length ? iguais : iguais.filter((j) => pedidas.has(j))).indexOf(i)]
+  }
+  let posicao = 0
   return {
     ...l,
     blocos: l.blocos.map((b) => ({
       ...b,
       materias: b.materias.map((m) => {
-        const outra = pedidas.has(chave(m.nome)) ? novas.get(chave(m.nome))?.shift() : undefined
+        const i = posicao++
+        const outra = pedidas.has(i) ? versao(i) : undefined
         return outra && outra.assuntos.length > 0 ? { ...m, pagina: outra.pagina, assuntos: outra.assuntos } : m
       })
     }))
