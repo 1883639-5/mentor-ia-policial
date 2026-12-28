@@ -1,5 +1,6 @@
 // O que a página pede à nuvem (desenho da etapa 2, seções 3, 4 e 6). Sem Firebase aqui: o controlador e as telas só conhecem isto.
 import type { Consulta, Marca, SituacaoDaPessoa } from '@pf/core-engine'
+import type { NuvemDeColegas } from '../colegas/nuvem-de-colegas'
 import type { Motor } from '../edital/leitor'
 import type { PessoaDeTeste } from './pessoas-de-teste'
 
@@ -24,6 +25,7 @@ export type Nuvem = {
   /** null só com o servidor confirmando que não existe. */
   dossie(concurso: string): Promise<Publicado | null>
   listarPessoas(): Promise<Cadastro[]>
+  /** Bloquear também tira a ficha de Colegas, na mesma gravação; remover, também. */
   decidir(uid: string, situacao: 'liberada' | 'bloqueada'): Promise<void>
   remover(uid: string): Promise<void>
   publicarDossie(concurso: string, arquivo: string): Promise<void>
@@ -40,7 +42,7 @@ export type Nuvem = {
    */
   chaveDaAgenda(teste?: PessoaDeTeste): Promise<string>
   /**
-   * Num lote só: grava a marca, apaga o registro principal e, com 'sai', o cadastro.
+   * Num lote só: grava a marca, apaga o registro principal, a ficha de Colegas e, com 'sai', o cadastro.
    * `aoAssentar`: o pedido terminou, bem ou mal. Depois do prazo ele ainda pode chegar ao servidor, e só isto diz que não chega mais.
    */
   marcar(uid: string, login: Marca['login'], aoAssentar?: () => void): Promise<void>
@@ -51,6 +53,9 @@ export type Nuvem = {
    * outra conta entrou no lugar, `auth/user-mismatch`; a pessoa saiu, `auth/no-current-user` (sair não é apagar).
    */
   apagarLogin(uid: string): Promise<void>
+
+  /** Colegas (SPEC 6.37), pela conta que está logada. */
+  colegas(uid: string): NuvemDeColegas
 
   /** Subir edital: quem lê o PDF, com o login desta pessoa. null se o site não tem a chave do reCAPTCHA. */
   leitura: (() => Promise<Motor>) | null
