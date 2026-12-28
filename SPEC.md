@@ -152,6 +152,7 @@ Gerenciador: **pnpm workspaces**. Node LTS atual. Testes: **Vitest**.
 
 ### 4.1 Onboarding
 - Qual concurso (o perfil, `docs/plano-perfis.md`), com o aviso de que o app é independente. Os itens abaixo valem para cada perfil.
+- Na web, abaixo dos quatro concursos do app, a opção **Outro concurso** sobe o PDF de um edital (6.34). Os quatro continuam os principais.
 - Nível declarado (1–4) por disciplina.
 - Minutos disponíveis por dia da semana (a tela mostra de domingo a sábado; a gravação continua de 0 = segunda a 6 = domingo, sem migração). As horas semanais **são a soma** desses minutos.
 - Pasta de materiais e pasta de backup. (Na web não há pastas: o começo do uso tem três etapas, sem esta.)
@@ -203,6 +204,8 @@ Regra 6.9. Revisão diária de 10–15 min, modo Certo/Errado Cebraspe, virada 3
 ### 4.7 Lançamento de simulado
 Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor só o **placar por disciplina**: uma linha por disciplina com C, E e B (umas 10 linhas), mais título, data e, se quiser, o arquivo do simulado e as causas dos erros. O app mostra na hora a nota líquida por bloco e no total. Sem gabarito e sem cartão-resposta. Regra 6.8.
 
+Num concurso da pessoa cujo edital não informa o total da prova (6.34), o lançamento fica fechado e a tela diz por quê; os já lançados continuam na lista.
+
 ### 4.8 Bizu e rastreamento do edital
 - **Um Bizu por assunto (tópico), com quantas páginas o usuário criar.** Cada página tem título e cresce com o texto, sem limite. É o mesmo Bizu no Edital, na Semana e no painel do bloco. Abrir um assunto sem Bizu não cria nada; excluir a última página apaga o Bizu.
 - Página sem título aparece como "Página N", pela posição.
@@ -218,6 +221,7 @@ Você faz e corrige o simulado no PDF, fora do app. Depois lança no PF Mentor s
 - **PDF do Bizu:** botão na janela do editor e em cada linha de Materiais › Bizus. Escolhem-se as páginas e se cada uma começa em folha nova. A4, sempre claro, com logo, concurso, matéria, assunto e última edição no alto e "N de M" no rodapé. O título padrão "Página N" não sai no papel.
 - **Na web** o PDF sai pela impressão do navegador ("Salvar como PDF"), sem pasta de destino. **Destino:** `<pasta dos PDFs>/<sigla - cargo>/Bizus/<matéria>/<assunto>.pdf`. A pasta é escolhida pelo usuário (`settings.pastaExportacao`, por perfil) e não é criada pelo app: se estiver indisponível, ele avisa. Exportar de novo escreve por cima.
 - Árvore do edital com % concluído por tópico e disciplina (6.10). As matérias extras (6.33) aparecem numa seção própria, abaixo das do edital, com assuntos, progresso e exclusão; não entram no % do edital.
+- No concurso que a pessoa criou (6.34), a tela traz **Corrigir edital** e **Excluir concurso**, avisa que a lista veio de um edital enviado por ela e mostra "o plano usa N" onde o edital não informa as questões.
 
 ### 4.9 Painéis
 Desempenho (AL por disciplina e bloco ao longo do tempo, por semana fechada de domingo a sábado), Padrão de Erros (6 causas × disciplina), Benchmark PF (nota projetada × nota de corte de referência, 6.12), Jornada (heatmap anual, 6.13), Favoritas (blocos/cards marcados, com etiquetas, para revisão de véspera). Gráficos com Apache ECharts.
@@ -225,6 +229,8 @@ Desempenho (AL por disciplina e bloco ao longo do tempo, por semana fechada de d
 A aba Jornada tem o quadro **Tempo por tipo de estudo**: horas e % por tipo, no cronograma atual, no mês ou desde o começo. Simulado e Arena têm linha própria, e o que não tem tipo aparece como "Sem tipo".
 
 As matérias extras (6.33) ficam num grupo próprio, abaixo dos blocos, e não entram no gráfico por bloco nem no Benchmark.
+
+No gráfico semanal, cada bloco tem traço próprio além da cor (I cheio, II tracejado, III pontilhado), em todos os concursos: duas das cores ficam iguais no tema amarelo.
 
 ### 4.10 Avaliação do cronograma
 Antes quinzenal; regra em 6.19. O Briefing avisa até a avaliação ser lida e mostra o andamento dos compromissos; **Painéis › Avaliações** guarda o histórico com o tom de cada uma; o `Ctrl+K` abre a mais recente.
@@ -322,6 +328,8 @@ O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. D
 Cada concurso é um **perfil** (`docs/plano-perfis.md`), com pasta de dados própria. Um perfil sem `edital.json` não aparece para escolha. Os quatro perfis têm edital (`pf-agente`, `prf`, `pcpr-delegado` e `pmpr-cadete`; fontes em `docs/decisoes.md`); o que segue usa o do PF como exemplo. Ao lado do edital pode haver um `concurso.json` com `etapas`, `datas` e `observacoes` (cada entrada com `fonte`: documento e página), que alimenta a página Concurso (4.12, 6.22); o `perfil.json` aceita `titulo` para o nome do concurso na página.
 
 O edital é **dado, não código**: ao sair um novo edital, edita-se o JSON e cria-se uma nova versão. O seed da Fase 1 é feito a partir do PDF do edital que estiver na pasta de materiais, transcrito e **revisado por você**. O Claude Code não deve inventar tópicos.
+
+Na web, o concurso criado pela pessoa (6.34) não tem pasta em `data/`: o perfil e o edital dele ficam no próprio banco (`concurso_da_pessoa`, Seção 7) e são lidos na abertura, antes da carga do edital.
 
 Distribuição usada como padrão (da v1; **confirmar no próximo edital**): Bloco I = 60 itens (Português, Direito, RLM, Estatística), Bloco II = 36 itens (Informática), Bloco III = 24 itens (Contabilidade). Total 120.
 
@@ -623,6 +631,8 @@ Prontidão  = 0,4 · cobertura + 0,4 · desempenho + 0,2 · constância
 
 A nota projetada e o Benchmark não contam as matérias extras (6.33). A prontidão (cobertura e constância) também não (EX-181).
 
+No concurso da pessoa sem o total da prova ou de algum bloco (6.34), não há nota projetada. A prontidão mostra cobertura e constância e diz o que falta para o total.
+
 ### 6.13 Jornada e sequência
 
 O mapa do ano e o desafio semanal contam a semana de domingo a sábado.
@@ -776,6 +786,7 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 
 1. **Título** = `titulo` do perfil; sem ele, `cargoCompleto`. A linha de cima é `CONCURSO · <instituição>`.
 2. **Banca** só aparece com banca definida. A correção é "Certo ou Errado · erro anula acerto" (`ce`) ou "Múltipla escolha · sem desconto por erro" (`me`).
+   No concurso da pessoa (6.34), o que o edital não informa não aparece: duração, banca e total da prova.
 3. **Prova** = `itensProva` (rótulo "itens" em `ce`, "questões" em `me`) e "em N blocos". **Duração** = `duracaoMin` em horas e minutos ("4h30"), com o tempo médio por item arredondado ao segundo ("2 min e 15 s").
 4. **Conteúdo** = número de disciplinas e de tópicos do edital.
 5. **Peso na prova**: as matérias de cada bloco, na ordem do edital, com os itens estimados (ou os do dossiê, se ele os traz). A barra é proporcional à matéria de mais itens da prova inteira.
@@ -968,12 +979,15 @@ Quem está com o app aberto renova a vez a cada **3 minutos**.
 - **EX-95** Primeiro envio no conjunto `a`, o segundo no `b`; guardando o anterior, sobra o `c`. Voltar à cópia troca as duas.
 - **Revisões marcadas (6.4)** entram na comparação dos dois lados como uma contagem ("3 revisões marcadas"): o app não as refaz sozinho.
 - **Matérias extras (6.33)** também entram como contagem: "2 matérias extras" (acrescentadas ou renomeadas), "40 assuntos de matérias extras" (acrescentados ou renomeados) e "1 matéria extra excluída" (a que tinha registro). Renomeada em um lado, conta nos dois, cada um com o seu nome. A excluída sem registro some do banco: aparece só no lado que ainda a tem.
+- **Concursos da pessoa (6.34):** vão nas vagas `meu-1` a `meu-5`, com as mesmas regras dos outros. A tela de conflito mostra o nome do concurso de cada lado. Vaga excluída sobe como vazia: o outro aparelho recebe a exclusão e não a desfaz.
 - **Lado sem nada a mais:** "Nada a mais deste lado. Mudou só a configuração, ou algo foi excluído." O que foi apagado não deixa marca, então a tela não afirma que mudou só a configuração.
 
 ---
 
 ### 6.29 Apagar os próprios dados (só na web)
 Cada pessoa apaga os próprios registros e a própria conta em **Configurações > Conta**, em **Aguardando liberação** ou em **Acesso bloqueado**. Regra pura em `core-engine` (`marca.ts`). Desenho: `docs/superpowers/specs/2026-12-22-privacidade-design.md`. Prévia: `docs/design/previas/privacidade/`.
+
+Inclui os concursos que ela criou (6.34), com o rascunho da leitura guardado no aparelho.
 
 | Quem | Registros (nuvem e este aparelho) | Cadastro | Login no Firebase |
 |---|---|---|---|
@@ -1105,6 +1119,7 @@ Desenho em `docs/superpowers/specs/2026-12-26-materias-extras-design.md`; prévi
 - A pessoa acrescenta ao planejamento matérias que o edital aberto não tem, do catálogo (71 nomes) ou digitadas, com assuntos ou sem. Cada extra é uma matéria do banco do concurso presa ao bloco reservado `extras` (0 itens, fora das telas do edital). "É extra" tem uma fonte só: `block_id = 'extras'`.
 - **Fatia:** uma só para todas as extras juntas, de 5% a 50%, de 5 em 5, padrão 20%. Fica no planejamento e vale para os próximos cronogramas, até criar outro. Só vale com pelo menos uma matéria do edital e uma extra marcadas.
 - **Nome:** de 2 a 80 letras. Não repete, sem contar acento e maiúscula, matéria do edital nem outra extra. Até 20 extras por concurso.
+- **No concurso da pessoa (6.34)** a comparação é com o edital dele, e **Corrigir edital** recusa matéria com o nome de uma extra em uso.
 - **Assuntos:** até 300 por matéria. O limite de 200 letras vale só para os digitados: o título copiado de um edital entra inteiro. Os assuntos prontos vêm só dos editais que o app traz (`assuntosDe`, `catalogo.ts`), e deles só o título e a lei seca são copiados (`assuntosDaFonte`). Linha vazia ou repetida é ignorada, e a tela diz quantas entraram (EX-183). Os assuntos são copiados ao acrescentar; mudar o edital de origem depois não mexe neles.
 - **Matéria que o edital já tem:** ao acrescentar e ao renomear, o serviço (`tratadores.ts`, `exigirForaDoEdital`) recusa um nome que o catálogo marca como coberto pelo edital aberto, com "… já está no seu edital." (na PF, "Direito Penal"). Na janela, os nomes do catálogo que o edital aberto já cobre aparecem desligados, com "já está no seu edital", e um nome digitado que é matéria do edital aparece com "… já está no seu edital." (`adicionar-materias.tsx`). Por último, o banco (`conferirNome`, `database/extras.ts`) recusa qualquer nome igual ao de uma matéria do edital, com "… já está no edital." (EX-179). Na PF, "Direito Processual Penal" fica, porque o edital da PF traz só parte dela.
 - **Nível:** de 1 a 4, começando em 1 ("Nunca vi"). Entre as extras, quem tem nível mais baixo recebe mais.
@@ -1164,6 +1179,84 @@ Exemplos (com 15 blocos e as matérias do EX-11, salvo quando dito):
 - **EX-183** Colar 5 linhas, uma vazia e uma repetida: entram 3.
 - **EX-184** 32 blocos com 20%: as extras ficam com 6, sejam duas ou três.
 
+### 6.34 Outro concurso: subir um edital (só na web)
+
+Desenho em `docs/superpowers/specs/2026-12-27-subir-edital-design.md`; prévia em `docs/design/previas/subir-edital/`. Regras puras em `core-engine`: contas e validação em `edital-da-pessoa.ts`, conferência da leitura em `leitura.ts`. Banco em `database` (`concurso-da-pessoa.ts`); vagas em `apps/web/src/worker/vagas.ts`; PDF e Gemini em `apps/web/src/edital/`. Telas: `EscolhaConcurso.tsx`, `OutroConcurso.tsx` e `componentes/edital-da-pessoa/`.
+
+Os quatro concursos do app continuam os principais, na mesma página inicial e na mesma ordem. Abaixo deles entra só a opção **Outro concurso**, que também está no seletor do alto. Os concursos que a pessoa já criou aparecem depois dos quatro.
+
+**Quando aparece.** `window.pf.recursos.outroConcurso`, ligado só quando o pacote tem `VITE_RECAPTCHA_ENTERPRISE`. Sem a chave não se sobe edital, mas quem já criou um concurso continua podendo corrigir e excluir.
+
+**Leitura**
+
+1. A pessoa confirma que tem 18 anos ou mais (uma vez por aparelho) e escolhe o PDF. Limites: 300 páginas, e 14 MB se for digitalizado.
+2. O app tira o texto do PDF no próprio aparelho, sem as linhas que estão em mais da metade das páginas (cabeçalho e rodapé).
+3. Primeiro pedido ao Gemini: instituição, banca, cargos e as páginas de cada um. A pessoa escolhe o cargo.
+4. Segundo pedido, só com as páginas do cargo, cortadas na linha que o abre e na que abre o seguinte: blocos, matérias, questões e assuntos, cada um com a página.
+5. Matéria vazia ou com muita sobra é pedida de novo, uma vez, e troca de lugar só ela, mesmo que outro bloco tenha uma de mesmo nome. Se o novo pedido falhar, vale a primeira leitura.
+6. Resposta cortada é pedida de novo, uma vez. Cortada outra vez, a tela avisa, e nenhum concurso é criado.
+
+O modelo é o `gemini-3.5-flash-lite`, pelo Firebase AI Logic no plano grátis; o nome fica num lugar só (`pedidos.ts`). A leitura é cancelável, desiste depois de 90 s sem receber nada e guarda no aparelho cada passo que deu certo. O rascunho não vai para a nuvem. Digitalizado (PDF sem texto) é enviado inteiro.
+
+**Conferência de cada assunto.** O app procura o grupo e o título, separados, no texto da página informada, da anterior e da seguinte. Ignora maiúsculas, acentos, pontuação, espaços e hífen de fim de linha.
+
+- Achou os dois: confere.
+- Não achou: fica para conferir. A pessoa confirma, corrige ou tira.
+- Achou, mas no PDF o texto continua logo depois, sem ponto nem numeração: veio cortado e fica para conferir.
+- **Número de questões:** o trecho citado precisa estar na página e conter o número. Se não, fica para conferir.
+- **Item que tem subitens** ("1.2" de "1.2.1") vira o grupo deles, e não um assunto a mais. Continua como assunto se trouxer lista própria.
+- **Matéria sem assunto** impede criar. Depois que a pessoa escreve os assuntos dela, não pede mais nada.
+- **Página que não existe no PDF** (0, por exemplo) não vale: fica a do assunto anterior ou a da matéria e, sem ela, nenhuma.
+- **Digitalizado:** nada confere sozinho. A pessoa confirma matéria por matéria, com o PDF aberto na página.
+
+**Sobrou no edital.** Nas páginas da matéria, o texto que não virou assunto aparece a partir de 20 letras, ou de 4 se tiver numeração própria. Cada assunto cobre um lugar só, na ordem do edital. Cada trecho vira assunto ou é ignorado; **Ignorar todos** vale por matéria. Isso só alcança o que está entre a primeira e a última matéria achadas: o que vem antes ou depois pode ser de outra parte do edital. Por isso, sem mais nada para conferir, a tela diz as duas páginas e pede para comparar o começo e o fim com o PDF.
+
+**Questões não informadas**
+
+| Falta | O plano usa | Fica indisponível |
+|---|---|---|
+| Questões de uma matéria | O que resta do bloco, por igual; a sobra vai para as primeiras, na ordem do edital | Nada |
+| Total dos blocos | O total da prova, por igual entre as matérias sem número | Nota projetada. O simulado confere só o total da prova |
+| Total da prova | O mesmo peso para todas as matérias | Nota projetada, nota de corte e lançamento de simulado |
+
+O número calculado aparece sempre como "o plano usa N", e o edital guarda "não informado". Prova sem divisão conta como um bloco só. Cada tela diz o que falta e leva a **Corrigir edital**.
+
+**Somas que não fecham** impedem criar, e a mensagem mostra a conta.
+
+**Limites:** 5 concursos por conta, 40 matérias, 300 assuntos por matéria e 600 letras por assunto.
+
+**Criar** ocupa a primeira vaga livre (`meu-1` a `meu-5`) no aparelho e na nuvem e abre os níveis das matérias (4.1). O app marca como lei seca o assunto que cita norma com número ou a Constituição; a pessoa pode desmarcar. A incidência começa vazia, que conta como média.
+
+**Corrigir edital.** Os códigos de matéria e assunto nunca mudam nem são reaproveitados: renomear mantém o estudo. Matéria ou assunto com estudo, erro, card ou Bizu não sai, e a tela diz o motivo. Nada muda até **Salvar edital**.
+
+**Excluir concurso.** A janela lista o que some. Com a agenda do Google ligada, é preciso desligá-la antes. As horas e questões dele deixam de somar nas conquistas; as divisas já ganhas ficam. O app abre o concurso usado antes ou, sem outro, a escolha de concurso. A exclusão vai para a nuvem como uma mudança comum, a vaga fica livre, e a nuvem guarda a versão anterior, que "Apagar meus dados" remove.
+
+**Testes.** O Firebase não tem emulador para a IA: os testes e as fumaças usam as respostas gravadas de um edital inventado (`gravado.ts`, `inventado.ts`) e não gastam cota. Para medir com PDFs de verdade: `pnpm --filter @pf/web leitura`.
+
+Exemplos:
+
+- **EX-185** Prova de 100; matérias com 40, 30 e uma não informada → a terceira aparece "não informado", e o plano usa 30.
+- **EX-186** Bloco de 60 com 8 matérias não informadas → 8, 8, 8, 8, 7, 7, 7 e 7, como na PF.
+- **EX-187** Matérias com 40, 30 e 35 numa prova de 100 → "As matérias somam 105 questões, e a prova tem 100"; não cria.
+- **EX-188** Prova de 80 sem blocos, 4 matérias sem número → 20 cada, um bloco só, com nota projetada.
+- **EX-189** Prova de 120 com blocos I e II sem total → o plano funciona; nota projetada e total da prontidão não aparecem, com o motivo.
+- **EX-190** Prova sem total, 5 matérias → peso 0,2 cada; simulado, nota de corte e nota projetada indisponíveis, com o motivo.
+- **EX-191** "Agentes públicos" e "conceito" na página 12, com acento e quebra de linha diferentes → "confere", título "Agentes públicos: conceito".
+- **EX-192** Título que não está na página informada, na anterior nem na seguinte → fica para conferir, e "Criar concurso" não libera.
+- **EX-193** "7.4 Perícia em local de crime" está na página e não veio na resposta → aparece em "Sobrou no edital".
+- **EX-194** A resposta diz 40 questões, mas o trecho não está na página → fica para conferir.
+- **EX-195** Resposta cortada duas vezes → aviso, e nenhum concurso criado.
+- **EX-196** Renomear um assunto com 2h estudadas → as 2h continuam nele. Tirá-lo é recusado.
+- **EX-197** Excluir o concurso num aparelho → o outro recebe a exclusão, não o envia de volta e, se ele era o último usado, abre outro; a vaga aceita um novo.
+- **EX-198** Apagar meus dados com um concurso da pessoa → não sobra parte dele na nuvem.
+- **EX-199** No concurso da pessoa, uma matéria extra com nome que já está no edital dela é recusada.
+- **EX-200** Com e sem concurso da pessoa criado, os quatro do app continuam na página inicial, na mesma ordem, com as mesmas matérias, pesos, assuntos e registros.
+- **EX-201** "Lei nº 13.060 - Disciplina o uso dos instrumentos de" e, no PDF, segue "menor potencial ofensivo" → fica para conferir, e o resto aparece em "Sobrou no edital".
+- **EX-202** "1.2 Aplicação da lei penal" com "1.2.1 Lei penal no tempo" → um assunto só, "Aplicação da lei penal: Lei penal no tempo".
+- **EX-203** Matéria com 7 questões e nenhum assunto → pedida de novo; se voltar vazia, fica para conferir e não cria.
+- **EX-204** Página que termina o cargo 15 e abre "CARGO 16: AGENTE" → o que vem antes dessa linha não é enviado.
+- **EX-205** A mesma lista de Português em 3 das 100 páginas, para 3 cargos → não é tratada como cabeçalho.
+
 ## 7. Modelo de dados
 
 Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-12-14T13:00:00Z`); datas de calendário como `YYYY-MM-DD` no fuso de São Paulo; booleanos 0/1; enums como `TEXT` com `CHECK`.
@@ -1204,6 +1297,8 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 **Matérias extras** (6.33): as extras são as matérias com `block_id = 'extras'`, presas ao bloco reservado `extras` (`blocks`, com 0 itens e fora das telas do edital); `disciplines.excluida` marca a extra excluída com registro; `planejamentos.fatia_extras` guarda a fatia (de 5 a 50, padrão 20). A migração `0018` só acrescenta as colunas; o bloco `extras` é criado ao acrescentar a primeira extra.
 
 **Google Agenda** (6.32): `settings.agenda` guarda `{ calendario, opcoes, enviado }`: o identificador da agenda no Google (nulo = desligada), a cor, o lembrete e o que incluir, e o último envio (quando, até que dia e um resumo por dia). Sem migração. A chave de acesso não é gravada em lugar nenhum.
+
+**Outro concurso** (6.34, só na web): a tabela `concurso_da_pessoa`, de uma linha, guarda o perfil e o edital conferido em `dados_json`. A migração `0019` só acrescenta a tabela. O número não informado fica nulo ali; `blocks` e `disciplines` recebem o calculado, de que o motor precisa.
 
 **Na nuvem (Firestore, só a web).** O acesso, os dossiês e os registros de estudo de cada pessoa (6.28).
 
@@ -1256,6 +1351,8 @@ Direção **Divisa** (a partir da 0.7.0; prévia em `docs/design/previas/redesig
 
 ### 9.1 Princípio
 A IA **escreve**; o app **decide**. Nada que mude nível, crie reforço ou altere a meta depende da IA. A IA lê métricas, busca trechos, escreve Bizus, relatórios e **rascunhos** de flashcards.
+
+Na web, a única IA em uso é a leitura do edital (6.34): ela só transcreve o PDF, o app confere no texto e a pessoa decide.
 
 ### 9.2 API HTTP local (`127.0.0.1:47821`)
 - Escuta só em `127.0.0.1`. Recusa requisição cujo `Host` não seja `127.0.0.1:47821` ou `localhost:47821` (proteção contra DNS rebinding, como no `server.js` do Escritório).
@@ -1382,6 +1479,7 @@ Skills de desenvolvimento: criar **quando a fase precisar**, apontando para as s
 | **Web — Google Agenda** (5ª) | Cronograma na agenda da pessoa (6.32, 1.7.0). Desenho: `docs/superpowers/specs/2026-12-23-google-agenda-design.md` | `EX-148…160` e as duas fumaças passando. Na `main` (PR 15) e no ar desde 2026-12-26; conferida no computador com o Google de verdade. Falta provar no iPhone com o app instalado |
 | **Web — comunidade** (6ª) | XP, personagem e Delegacia. Desenho: `docs/superpowers/specs/2026-12-23-comunidade-design.md` | Desenho aprovado e planos 6a e 6b escritos; código depois da 4ª e da 5ª |
 | **Web — matérias extras** (pedida em 2026-12-26, fora das seis) | Matérias além do edital, com fatia própria do tempo e exclusão só delas (6.33, 1.8.0). Desenho: `docs/superpowers/specs/2026-12-26-materias-extras-design.md` | `EX-174…184` e as duas fumaças passando; catálogo de 71 matérias aprovado. Na `main` (PR 17) e no ar desde 2026-12-27. Falta provar no site com conta de verdade |
+| **Web — subir edital** (pedida em 2026-12-27, fora das seis) | Outro concurso a partir do PDF do edital, lido pelo Gemini e conferido pela pessoa (6.34, 1.9.0). Desenho: `docs/superpowers/specs/2026-12-27-subir-edital-design.md` | `EX-185…205` e as duas fumaças passando. Falta: ligar o AI Logic e o App Check no console, e ler um edital de verdade no site |
 
 ### 12.1 Estudei
 Descontinuado em 2026-12-14: o PF Mentor é o único registro de estudo. Não há extensão nem importação.

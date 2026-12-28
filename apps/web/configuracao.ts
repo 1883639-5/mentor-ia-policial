@@ -1,5 +1,12 @@
 // Chaves web do Firebase. Não são segredo, mas ficam em .env.local (fora do git), para que cópias do projeto não apontem para o Firebase de ninguém.
-export type Configuracao = { apiKey: string; authDomain: string; projectId: string; appId: string }
+export type Configuracao = {
+  apiKey: string
+  authDomain: string
+  projectId: string
+  appId: string
+  /** chave do site no reCAPTCHA Enterprise. Sem ela, "Outro concurso" não aparece */
+  recaptcha?: string
+}
 
 declare global {
   /** Posta pelo vite.config.ts: as chaves de .env.local ou, no modo emulador, as inventadas. */
@@ -25,5 +32,12 @@ export function lerConfiguracao(env: Record<string, string | undefined>): Config
   if (!/^[\w.-]+$/.test(authDomain)) {
     throw new Error('VITE_FIREBASE_AUTH_DOMAIN em apps/web/.env.local deve ser só o domínio, sem https:// nem barra.')
   }
-  return { apiKey: ler('VITE_FIREBASE_API_KEY'), authDomain, projectId: ler('VITE_FIREBASE_PROJECT_ID'), appId: ler('VITE_FIREBASE_APP_ID') }
+  const recaptcha = env.VITE_RECAPTCHA_ENTERPRISE?.trim()
+  return {
+    apiKey: ler('VITE_FIREBASE_API_KEY'),
+    authDomain,
+    projectId: ler('VITE_FIREBASE_PROJECT_ID'),
+    appId: ler('VITE_FIREBASE_APP_ID'),
+    ...(recaptcha && { recaptcha })
+  }
 }

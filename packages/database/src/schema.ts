@@ -70,6 +70,14 @@ export const dossie = sqliteTable('dossie', {
   guardadoEm: text('guardado_em').notNull()
 })
 
+/** Subir edital: o edital que a pessoa enviou, já conferido. Uma linha só (id 1), e só no banco do concurso dela; sem linha, a vaga está vazia. */
+export const concursoDaPessoa = sqliteTable('concurso_da_pessoa', {
+  id: integer('id').primaryKey(),
+  dadosJson: text('dados_json').notNull(),
+  criadoEm: text('criado_em').notNull(),
+  atualizadoEm: text('atualizado_em').notNull()
+})
+
 export const topicPrereqs = sqliteTable(
   'topic_prereqs',
   {

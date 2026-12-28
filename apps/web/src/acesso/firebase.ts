@@ -1,4 +1,4 @@
-// A nuvem de verdade: Firebase Auth e Firestore Lite (desenho da etapa 2, seções 3 e 6). Fora daqui, só emulador.ts importa `firebase`.
+// A nuvem de verdade: Firebase Auth e Firestore Lite (desenho da etapa 2, seções 3 e 6). Fora daqui, só emulador.ts e edital/gemini.ts importam `firebase`.
 import { PARTES_MAX, type ConcursoNaNuvem, type Conjunto, type Consulta, type CopiaNaNuvem, type Marca, type RegistroNaNuvem, type SituacaoDaPessoa, type Vez } from '@pf/core-engine'
 import { initializeApp } from 'firebase/app'
 import {
@@ -34,6 +34,8 @@ import {
   type Transaction
 } from 'firebase/firestore/lite'
 import type { Configuracao } from '../../configuracao'
+import { carregarParte } from '../carregar'
+import type { Motor } from '../edital/leitor'
 import { PerdeuAVez, type Aparelho, type Parte, type Registros } from '../nuvem/registros'
 import { ErroDaNuvem, ErroDeLogin, type Nuvem, type Pessoa } from './nuvem'
 import type { PessoaDeTeste } from './pessoas-de-teste'
@@ -163,6 +165,18 @@ export async function nuvemDoFirebase(
   // lê a marca de dados apagados sem login nenhum: no outro aparelho, o login apagado já não consegue pedir nada
   const semLogin = getFirestore(initializeApp(c, `${app.name}-sem-login`))
   emulador?.ligar(auth, [banco, semLogin], opcoes.portaDoFirestore)
+
+  /** o App Check só pode ser ligado uma vez: se a parte não chegar, a próxima tentativa pede de novo */
+  let motor: Promise<Motor> | null = null
+  const ligarMotor = (abrir: () => Promise<Motor>) => (): Promise<Motor> =>
+    (motor ??= carregarParte(abrir).catch((e: unknown) => {
+      motor = null
+      throw e
+    }))
+  let lerEdital: (() => Promise<Motor>) | null = null
+  const { recaptcha } = c
+  if (recaptcha) lerEdital = ligarMotor(async () => (await import('../edital/gemini')).motorDoGemini(app, recaptcha))
+  if (import.meta.env.MODE === 'emulador') lerEdital = ligarMotor(async () => (await import('../edital/gravado')).motorGravado())
 
   const { leitura, escrita } = opcoes.prazos ?? PRAZOS
 
@@ -401,6 +415,7 @@ export async function nuvemDoFirebase(
   }
 
   return {
+    leitura: lerEdital,
     registros,
     async usuario() {
       prazoDaAbertura = Date.now() + leitura

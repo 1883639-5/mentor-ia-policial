@@ -6,7 +6,7 @@ import { assuntosDaFonte, lerCatalogo } from '../src/catalogo'
 import { EDITAIS } from '../src/perfis'
 
 const materias: { nome: string; disciplina?: string }[] = catalogo.areas.flatMap((a) => a.materias)
-const nasTelas = (perfil: string) => new Map(lerCatalogo(perfil).flatMap((a) => a.materias).map((m) => [m.nome, m]))
+const nasTelas = (perfil: string) => new Map(lerCatalogo(EDITAIS[perfil]!).flatMap((a) => a.materias).map((m) => [m.nome, m]))
 
 describe('o arquivo', () => {
   it('tem as 71 matérias do anexo, 25 com assuntos, nas áreas na ordem', () => {
@@ -63,7 +63,7 @@ describe('lerCatalogo', () => {
   })
 
   it('mantém as áreas e a ordem do arquivo', () => {
-    expect(lerCatalogo('pf-agente').map((a) => [a.nome, a.materias.map((m) => m.nome)])).toEqual(catalogo.areas.map((a) => [a.nome, a.materias.map((m) => m.nome)]))
+    expect(lerCatalogo(EDITAIS['pf-agente']!).map((a) => [a.nome, a.materias.map((m) => m.nome)])).toEqual(catalogo.areas.map((a) => [a.nome, a.materias.map((m) => m.nome)]))
   })
 })
 

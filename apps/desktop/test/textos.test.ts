@@ -6,7 +6,7 @@ import prf from '../../../data/perfis/prf/perfil.json'
 import pcpr from '../../../data/perfis/pcpr-delegado/perfil.json'
 import pmpr from '../../../data/perfis/pmpr-cadete/perfil.json'
 import { artigosDaAjuda } from '../src/renderer/src/ajuda/artigos'
-import { exemploDeSimulado, nomeDaCalculadora, nomeDoBloco, resumoDasMudancas } from '../src/renderer/src/textos'
+import { estilosDosBlocos, exemploDeSimulado, faltaParaProjecao, faltaParaProntidao, nomeDaCalculadora, nomeDoBloco, projecaoNoPanorama, resumoDasMudancas } from '../src/renderer/src/textos'
 
 const PF = pf as Perfil
 const PRF = prf as Perfil
@@ -93,5 +93,48 @@ describe('rótulos das telas lidos do perfil', () => {
     expect(nomeDaCalculadora(PF)).toBe('Calculadora Cebraspe')
     expect(nomeDaCalculadora(PCPR)).toBe('Calculadora de nota líquida')
     expect(nomeDaCalculadora(PMPR)).toBe('Calculadora de nota líquida')
+  })
+})
+
+describe('prova incompleta (Subir edital)', () => {
+  const MEU = { daPessoa: true }
+  const HOJE = 'A projeção aparece quando os três blocos tiverem baterias ou simulados. Hoje ela usa só o que já foi lançado.'
+  it('nos quatro do app, o texto de sempre', () => {
+    for (const p of TODOS) {
+      expect(faltaParaProjecao(p, null, 3)).toBe(HOJE)
+      expect(faltaParaProntidao(p, null, 3)).toBe('Falta a nota projetada dos três blocos.')
+    }
+  })
+  it('no da pessoa, conforme os blocos do edital', () => {
+    expect(faltaParaProjecao(MEU, null, 4)).toBe('A projeção aparece quando todos os blocos tiverem baterias ou simulados. Hoje ela usa só o que já foi lançado.')
+    expect(faltaParaProjecao(MEU, null, 1)).toBe('A projeção aparece quando a prova tiver baterias ou simulados. Hoje ela usa só o que já foi lançado.')
+    expect(faltaParaProntidao(MEU, null, 4)).toBe('Falta a nota projetada de todos os blocos.')
+    expect(faltaParaProntidao(MEU, null, 1)).toBe('Falta a nota projetada da prova.')
+  })
+  it('o que o edital não informa vem antes', () => {
+    expect(faltaParaProjecao(MEU, 'blocos', 2)).toBe('O edital não informa as questões de cada bloco.')
+    expect(faltaParaProjecao(MEU, 'total', 1)).toBe('O edital não informa o total de questões.')
+    expect(faltaParaProntidao(MEU, 'total', 1)).toBe('Falta a nota projetada. O edital não informa o total de questões.')
+  })
+  const p = (als: (number | null)[], falta: 'total' | 'blocos' | null = null) => ({ falta, total: 61.5, itensProva: 120, porBloco: als.map((AL) => ({ AL, antigo: false })) })
+  it('panorama do Briefing: sem o dado do edital, nenhum número', () => {
+    expect(projecaoNoPanorama(p([0.5, 0.6], 'total'))).toEqual({ v: '—', u: '', n: 'o edital não informa o total' })
+    expect(projecaoNoPanorama(p([0.5, 0.6], 'blocos'))).toEqual({ v: '—', u: '', n: 'o edital não informa os blocos' })
+  })
+  it('panorama do Briefing: com a prova completa, como sempre foi', () => {
+    expect(projecaoNoPanorama(p([null, null]))).toEqual({ v: '—', u: '', n: 'sem baterias nos blocos' })
+    expect(projecaoNoPanorama(p([0.5, null]))).toEqual({ v: '61,5', u: 'de 120', n: '1 bloco(s) sem dados' })
+    expect(projecaoNoPanorama(p([0.5, 0.6]))).toEqual({ v: '61,5', u: 'de 120', n: 'últimos 28 dias' })
+    expect(projecaoNoPanorama({ ...p([0.5]), porBloco: [{ AL: 0.5, antigo: true }] }).n).toBe('há dado antigo')
+  })
+  it('I, II e III mantêm cor e traço; do quarto em diante, cada bloco tem o seu', () => {
+    expect(estilosDosBlocos(['I', 'II', 'III'])).toEqual([
+      { id: 'I', cor: 'var(--gold)', traco: undefined },
+      { id: 'II', cor: 'var(--fed)', traco: '8 5' },
+      { id: 'III', cor: 'var(--ok)', traco: '2 5' }
+    ])
+    const dez = estilosDosBlocos(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'])
+    expect(new Set(dez.map((b) => b.traco)).size).toBe(10)
+    expect(estilosDosBlocos(['III', 'IV'])[0]).toEqual({ id: 'III', cor: 'var(--ok)', traco: '2 5' })
   })
 })

@@ -11,6 +11,7 @@ import { BLOCO_EXTRAS, blocks, disciplines, planejamentos, topics } from './sche
 
 /** Depois das matérias do edital, que são numeradas a partir de 0. */
 const PRIMEIRA_ORDEM = 1000
+export const ASSUNTO_COM_REGISTRO = 'Este assunto já tem registro. Você pode renomear.'
 const DO_EDITAL = 'As matérias do edital não podem ser alteradas.'
 
 export type NovaExtra = { nome: string; nivel: number; assuntos: { titulo: string; leiSeca: boolean }[] }
@@ -139,25 +140,34 @@ export function renomearAssunto(b: Banco, topicoId: string, titulo: string): Pro
 
 const COM_BIZU = "(trim(coalesce(bizu_md, '')) <> '' or id in (select topic_id from bizus))"
 
-/** Estudo, erro, card da Arena, bloco concluído ou Bizu: o que não se apaga. */
-function temRegistro(b: Banco, coluna: 'discipline_id' | 'topic_id', id: string): boolean {
-  return !!b.raw
+/** Matérias ou assuntos com estudo, erro, card da Arena, bloco concluído ou Bizu: o que não se apaga. */
+export function comRegistro(b: Banco, coluna: 'discipline_id' | 'topic_id'): Set<string> {
+  const linhas = b.raw
     .prepare(
-      `select 1 where exists (select 1 from study_sessions where ${coluna} = ?)
-         or exists (select 1 from caderno_erros where ${coluna} = ?)
-         or exists (select 1 from arena_cards where ${coluna} = ?)
-         or exists (select 1 from meta_items where ${coluna} = ? and status = 'concluido')
-         or exists (select 1 from topics where ${coluna === 'topic_id' ? 'id' : coluna} = ? and ${COM_BIZU})`
+      `select ${coluna} as id from study_sessions
+         union select ${coluna} from caderno_erros
+         union select ${coluna} from arena_cards
+         union select ${coluna} from meta_items where status = 'concluido'
+         union select ${coluna === 'topic_id' ? 'id' : coluna} from topics where ${COM_BIZU}`
     )
-    .get(id, id, id, id, id)
+    .all() as { id: string | null }[]
+  return new Set(linhas.flatMap((l) => l.id ?? []))
+}
+
+const temRegistro = (b: Banco, coluna: 'discipline_id' | 'topic_id', id: string): boolean => comRegistro(b, coluna).has(id)
+
+/** Sem registro: o assunto some, e o card dele continua sem assunto. */
+export function apagarAssunto(b: Banco, id: string): void {
+  b.raw.prepare('update meta_items set topic_id = null where topic_id = ?').run(id)
+  b.raw.prepare('delete from topic_prereqs where topic_id = ? or prereq_id = ?').run(id, id)
+  b.raw.prepare('delete from topics where id = ?').run(id)
 }
 
 export function excluirAssunto(b: Banco, topicoId: string): Promise<void> {
   return b.transacao(async () => {
     exigirAssunto(b, topicoId)
-    if (temRegistro(b, 'topic_id', topicoId)) throw new Error('Este assunto já tem registro. Você pode renomear.')
-    b.raw.prepare('update meta_items set topic_id = null where topic_id = ?').run(topicoId)
-    await b.orm.delete(topics).where(eq(topics.id, topicoId))
+    if (temRegistro(b, 'topic_id', topicoId)) throw new Error(ASSUNTO_COM_REGISTRO)
+    apagarAssunto(b, topicoId)
   })
 }
 
@@ -201,7 +211,7 @@ export async function lerExclusaoExtra(b: Banco, id: string): Promise<ExclusaoEx
 }
 
 /** Sem registro: a matéria some, com os cards e os assuntos. */
-function apagar(b: Banco, id: string): void {
+export function apagar(b: Banco, id: string): void {
   // o que só aponta para ela: mudança de nível sem a bateria que a causou e arquivos indexados pelo nome da pasta
   b.raw.prepare('delete from level_changes where discipline_id = ?').run(id)
   for (const tabela of ['drive_documents', 'error_notebook_entries']) b.raw.prepare(`update ${tabela} set discipline_id = null where discipline_id = ?`).run(id)
@@ -226,7 +236,7 @@ function esconder(b: Banco, id: string, agora: string): void {
   }
 }
 
-async function tirarDoPlano(b: Banco, id: string): Promise<void> {
+export async function tirarDoPlano(b: Banco, id: string): Promise<void> {
   const plano = await planejamentoAtivo(b)
   if (!plano?.disciplinas.includes(id)) return
   const sem = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).filter(([d]) => d !== id))
@@ -242,6 +252,11 @@ async function tirarDoPlano(b: Banco, id: string): Promise<void> {
     .where(eq(planejamentos.id, plano.id))
 }
 
+/** O desafio da matéria que sai, oferecido ou aceito, é retirado como um recusado: sem punição. */
+export function retirarDesafios(b: Banco, id: string, agora: string): void {
+  b.raw.prepare("update desafios set status = 'recusado', encerrado_em = ? where status in ('oferta', 'aceito') and json_extract(dados_json, '$.disciplinaId') = ?").run(agora, id)
+}
+
 /** Devolve quantos blocos pendentes saíram. */
 export async function excluirExtra(b: Banco, id: string, agora: string): Promise<{ blocos: number }> {
   // antes de retirar o desafio dela: o que já foi cumprido, e nenhuma tela leu ainda, rende o brasão
@@ -250,8 +265,7 @@ export async function excluirExtra(b: Banco, id: string, agora: string): Promise
     const e = await lerExclusaoExtra(b, id)
     if (e.unica) throw new Error('É a única matéria do planejamento em uso. Crie outro planejamento antes de excluir.')
     await tirarDoPlano(b, id)
-    // o desafio dela, oferecido ou aceito, é retirado como um recusado: sem punição
-    b.raw.prepare("update desafios set status = 'recusado', encerrado_em = ? where status in ('oferta', 'aceito') and json_extract(dados_json, '$.disciplinaId') = ?").run(agora, id)
+    retirarDesafios(b, id, agora)
     if (e.apaga) apagar(b, id)
     else esconder(b, id, agora)
     return e.blocos

@@ -774,9 +774,6 @@ button.cal-linha[aria-pressed='true'] {
 @keyframes an-anel {
   from { stroke-dasharray: 0 1000; }
 }
-@keyframes an-linha {
-  from { stroke-dashoffset: 1; }
-}
 @keyframes an-check {
   from { stroke-dashoffset: 1; }
 }
@@ -791,7 +788,6 @@ button.cal-linha[aria-pressed='true'] {
 .an-caixa { animation: an-caixa 0.18s var(--ease) both; }
 .an-barra { transform-origin: left; animation: an-barra 0.6s var(--ease) both; animation-delay: var(--atraso, 0ms); }
 .an-anel { animation: an-anel 0.6s var(--ease) both; }
-.an-linha { stroke-dasharray: 1; animation: an-linha 0.7s cubic-bezier(0.4, 0, 0.2, 1) both; }
 .an-ponto { animation: an-veu 0.2s ease-out both; animation-delay: var(--atraso, 0ms); }
 .an-check { stroke-dasharray: 1; animation: an-check 0.2s ease-out both; }
 .an-brilho { animation: an-brilho 0.5s ease-out both; }

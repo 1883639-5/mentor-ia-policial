@@ -1,12 +1,16 @@
 // O lado do computador na nuvem dos registros (SPEC 6.28): exporta, recebe e compara cópias. Sem conhecer o Firebase.
 import type { EstadoLocal } from '@pf/core-engine'
-import { abrirBancoWasm, migrar, soDesteLado, type MotorSqlite, type SoDeUmLado, type SqliteBruto } from '@pf/database/web'
+import { abrirBancoWasm, lerConcursoDaPessoa, migrar, soDesteLado, type MotorSqlite, type SoDeUmLado, type SqliteBruto } from '@pf/database/web'
 import type { Armazem } from './armazem'
 import { chaveDoBanco, chaveDoEstado, estadoEmBytes, gravar, gravarBanco, lerEstado } from './estado'
 import { desempacotar, empacotar, type Pacote } from './pacote'
 import { escolherConcurso, temRegistro } from './perfis-web'
+import { ehVaga } from './vagas'
 
 export type Exportado = Pacote & { migracao: string; alteradoEm: string; mudancas: number }
+
+/** `nome`: só nas vagas da pessoa; null se o concurso foi excluído daquele lado. */
+export type LadoComparado = { so: SoDeUmLado; nome?: string | null }
 
 export type NuvemLocal = {
   /** Só concursos com banco guardado. */
@@ -17,7 +21,7 @@ export type NuvemLocal = {
   enviado(concurso: string, versao: number, mudancas: number): Promise<void>
   /** Só com o banco fechado. Se o que veio não servir, o daqui continua. */
   receber(concurso: string, partes: Uint8Array[], copia: { sha256: string; versao: number }): Promise<void>
-  comparar(concurso: string, partes: Uint8Array[], sha256: string): Promise<{ aqui: SoDeUmLado; nuvem: SoDeUmLado }>
+  comparar(concurso: string, partes: Uint8Array[], sha256: string): Promise<{ aqui: LadoComparado; nuvem: LadoComparado }>
   /** Só com o banco fechado: apaga banco e estado, para a próxima abertura buscar o da nuvem. */
   trazerDeNovo(concurso: string): Promise<void>
   /** Só se este navegador ainda não tem registro. */
@@ -100,7 +104,11 @@ export function criarNuvemLocal({ conta, armazem, motor, concursos, agora, emFil
       return usar(daqui, (aqui) =>
         usar(daNuvem, (nuvem) => {
           for (const raw of [aqui, nuvem]) migrar(raw)
-          return { aqui: soDesteLado(aqui, nuvem), nuvem: soDesteLado(nuvem, aqui) }
+          const lado = (deste: SqliteBruto, outro: SqliteBruto): LadoComparado => ({
+            so: soDesteLado(deste, outro),
+            ...(ehVaga(concurso) && { nome: lerConcursoDaPessoa(deste)?.edital.cargo ?? null })
+          })
+          return { aqui: lado(aqui, nuvem), nuvem: lado(nuvem, aqui) }
         })
       )
     },

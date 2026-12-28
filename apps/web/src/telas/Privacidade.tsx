@@ -5,7 +5,7 @@ import { ID_DESLIGAR, useAgenda } from '../../../desktop/src/renderer/src/compon
 import { Modal } from '../../../desktop/src/renderer/src/componentes/modal'
 import { Botao, campoBase, cx } from '../../../desktop/src/renderer/src/componentes/ui'
 import type { Controle, QuemApaga } from '../acesso/controle'
-import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda } from './textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, oQueSome, sobreAAgenda, sobreOEdital } from './textos-da-privacidade'
 
 /** Um botão com cara de link, para não disputar com os botões da tela. */
 export function Liga({ ruim = false, onClick, children }: { ruim?: boolean; onClick(): void; children: ReactNode }) {
@@ -38,6 +38,9 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Google Agenda, se você ligar:</b> {sobreAAgenda}
           </li>
           <li>
+            <b>Outro concurso, se você subir um edital:</b> {sobreOEdital}
+          </li>
+          <li>
             <b>Do aparelho:</b> o navegador e o sistema (“Chrome no Windows”, por exemplo) e a hora em que ele salvou.
           </li>
           <li>
@@ -60,7 +63,7 @@ export function JanelaDoTexto({ aoFechar }: { aoFechar(): void }) {
             <b>Outras pessoas que usam o app</b> não veem nada seu.
           </li>
         </ul>
-        <p>O app não tem anúncios nem rastreamento, e não passa os seus dados a mais ninguém. O Google, que hospeda o app, registra o endereço de internet (IP) dos acessos por algumas semanas ou meses, por segurança.</p>
+        <p>O app não tem anúncios nem rastreamento, e não passa os seus registros a mais ninguém. O Google, que hospeda o app, registra o endereço de internet (IP) dos acessos por algumas semanas ou meses, por segurança.</p>
       </Secao>
       <Secao titulo="Por quanto tempo">
         <p>Até você apagar. Se o seu acesso for bloqueado ou removido, os registros continuam guardados, e você ainda pode apagá-los.</p>

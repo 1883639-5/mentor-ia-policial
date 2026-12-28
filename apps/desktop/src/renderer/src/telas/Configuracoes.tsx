@@ -8,7 +8,7 @@ import { recursos } from '../recursos'
 import { ICONES_DA_NUVEM, useNuvem } from '../componentes/aviso-nuvem'
 import { CartaoInstalar } from '../componentes/instalacao'
 import { Modal } from '../componentes/modal'
-import { dataDaCopia, depoisDe, situacaoDaNuvem } from '../nuvem-textos'
+import { dataDaCopia, depoisDe, situacaoDaNuvem, voltaDaCopia } from '../nuvem-textos'
 import { usePerfis } from '../perfil'
 import { QuadroDaAgenda } from '../componentes/agenda-google'
 import { Mentor } from '../componentes/mentor'
@@ -156,11 +156,12 @@ function SituacaoNaNuvem({ estado, agora }: { estado: EstadoDaNuvem; agora: stri
 }
 
 /** O lado que não ficou valendo na última escolha (prévia nuvem, 5c e 5d). */
-function CopiaGuardada({ guardada, concurso }: { guardada: NonNullable<EstadoDaNuvem['guardada']>; concurso: string }) {
+function CopiaGuardada({ guardada, concurso, daPessoa }: { guardada: NonNullable<EstadoDaNuvem['guardada']>; concurso: string; daPessoa: boolean }) {
   const { avisar } = useEstado()
   const [confirmando, setConfirmando] = useState(false)
   const [trocando, setTrocando] = useState(false)
   const ate = dataDaCopia(guardada.alteradoEm)
+  const volta = voltaDaCopia(concurso, daPessoa)
   const voltar = () => {
     setTrocando(true)
     // dando certo, o app fecha, abre de novo e avisa
@@ -183,11 +184,11 @@ function CopiaGuardada({ guardada, concurso }: { guardada: NonNullable<EstadoDaN
       {confirmando && (
         <Modal titulo="Voltar a esta cópia?" largura={560} onFechar={() => !trocando && setConfirmando(false)}>
           <p className="m-0">
-            {concurso} volta a ficar como estava em{' '}
+            {volta.antes}{' '}
             <b>
               {guardada.nome}, {ate.dia} às {ate.hora}
             </b>
-            . O que você tem agora vira a cópia guardada, e dá para desfazer.
+            .{volta.depois} O que você tem agora vira a cópia guardada, e dá para desfazer.
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <Botao disabled={trocando} onClick={() => setConfirmando(false)}>
@@ -241,7 +242,7 @@ function CartaoConta({ nome, email, privacidade }: { nome: string; email: string
         <span className="text-mu">{email}</span>
       </p>
       {nuvem && <SituacaoNaNuvem estado={nuvem} agora={agora} />}
-      {nuvem?.guardada && <CopiaGuardada guardada={nuvem.guardada} concurso={`${atual.sigla} · ${atual.cargo}`} />}
+      {nuvem?.guardada && <CopiaGuardada guardada={nuvem.guardada} concurso={`${atual.sigla} · ${atual.cargo}`} daPessoa={atual.daPessoa ?? false} />}
       <p className="m-0 text-[13px] text-mu">Ao sair, os seus registros são apagados deste aparelho e continuam na nuvem. Eles voltam quando você entrar com esta conta.</p>
       <Botao
         className="self-start"

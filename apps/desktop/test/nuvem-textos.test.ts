@@ -1,7 +1,7 @@
 // SPEC 6.28 — o que a barra do topo e o cartão Conta dizem em cada situação (prévia nuvem, 1a a 1e e 5a a 6a).
 import { describe, expect, it } from 'vitest'
 import type { EstadoDaNuvem } from '../src/shared/canais'
-import { avisoDaNuvem, dataDaCopia, depoisDe, situacaoDaNuvem } from '../src/renderer/src/nuvem-textos'
+import { avisoDaNuvem, dataDaCopia, depoisDe, situacaoDaNuvem, voltaDaCopia } from '../src/renderer/src/nuvem-textos'
 
 /** 22/12, 16h00 em São Paulo */
 const AGORA = '2026-12-22T19:00:00.000Z'
@@ -71,6 +71,18 @@ describe('situacaoDaNuvem', () => {
       detalhe: 'O que você fez depois das 14h32 está só neste aparelho. O app tenta de novo sozinho.',
       ruim: true,
       tentar: true
+    })
+  })
+})
+
+describe('voltar à cópia guardada', () => {
+  it('num concurso do app, é ele que volta', () => {
+    expect(voltaDaCopia('PF · Agente', false)).toEqual({ antes: 'PF · Agente volta a ficar como estava em', depois: '' })
+  })
+  it('num concurso da pessoa, avisa que pode ser outro, já excluído', () => {
+    expect(voltaDaCopia('PCSC · Perito', true)).toEqual({
+      antes: 'No lugar de PCSC · Perito, volta o que estava guardado em',
+      depois: ' Se era de um concurso que você excluiu, é ele que volta.'
     })
   })
 })

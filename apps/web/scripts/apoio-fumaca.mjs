@@ -33,12 +33,12 @@ function desvioAte(hora) {
 export const DESVIO = desvioAte(process.env.FUMACA_HORA)
 if (DESVIO) deslocarRelogio(DESVIO)
 
-/** O endereço do worker no pacote do emulador, já construído: é ele que grava as datas. */
+/** O endereço do worker dos canais no pacote do emulador, já construído: é ele que grava as datas. O do PDF não conta. */
 export function enderecoDoWorker() {
   const assets = join(raiz, 'dist-emulador', 'assets')
   const worker = readdirSync(assets)
     .filter((f) => f.endsWith('.js'))
-    .map((f) => readFileSync(join(assets, f), 'utf8').match(/new Worker\(new URL\([`'"]\/assets\/([^`'"]+)/)?.[1])
+    .map((f) => readFileSync(join(assets, f), 'utf8').match(/new Worker\(new URL\([`'"]\/assets\/((?!pdf\.worker)[^`'"]+)/)?.[1])
     .find(Boolean)
   if (!worker) throw new Error('não achei o arquivo do worker no pacote')
   return `**/assets/${worker}`

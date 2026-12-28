@@ -1,5 +1,6 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
-import type { DocBizu, MudancasDoDossie, PedidoRevisoes } from '@pf/core-engine'
+import type { ResumoDaExclusao } from '@pf/database'
+import type { DocBizu, EditalDaPessoa, LeituraDosCargos, MudancasDoDossie, Pagina, PedidoRevisoes } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -253,7 +254,8 @@ export const CANAIS_DO_WINDOWS = [
 /** Valem para o app inteiro, e não para o banco do concurso aberto. */
 export const CANAIS_DO_APP = [CANAIS.perfisLer, CANAIS.concursoLer, CANAIS.perfilTrocar, CANAIS.atualizacaoLer, CANAIS.atualizacaoProcurar, CANAIS.atualizacaoInstalar] as const satisfies readonly Canal[]
 
-export type PerfilVisao = Perfil & { diasDeEstudo: number }
+/** `daPessoa`: veio de um edital que ela enviou */
+export type PerfilVisao = Perfil & { diasDeEstudo: number; daPessoa?: boolean }
 
 export type PerfisVisao = {
   ativo: string
@@ -287,7 +289,50 @@ export type Onboarding = {
 export type Resposta<T> = { ok: true; valor: T } | { ok: false; erro: string }
 
 /** Canais que só a web usa, atendidos pela sessão do Worker e fora de `ApiPf`: a página escolhe o arquivo e manda o conteúdo. */
-export const INTERNOS = { foto: 'web:foto', cards: 'web:cards', bizu: 'web:bizu-doc', erros: 'web:erros-doc', dossie: 'web:dossie' } as const
+export const INTERNOS = {
+  foto: 'web:foto',
+  cards: 'web:cards',
+  bizu: 'web:bizu-doc',
+  erros: 'web:erros-doc',
+  dossie: 'web:dossie',
+  proprioCriar: 'web:proprio-criar',
+  proprioLer: 'web:proprio-ler',
+  proprioCorrigir: 'web:proprio-corrigir',
+  proprioExclusao: 'web:proprio-exclusao',
+  proprioExcluir: 'web:proprio-excluir',
+  rascunhoLer: 'web:rascunho-ler',
+  rascunhoGravar: 'web:rascunho-gravar'
+} as const
+
+/**
+ * O edital que a pessoa está enviando. `paginas`: todas até a leitura do cargo; depois, só as usadas, já sem cabeçalho e
+ * rodapé. Fica só neste navegador.
+ */
+export type Rascunho = {
+  arquivo: string
+  paginas: Pagina[]
+  digitalizado: boolean
+  cargos: LeituraDosCargos | null
+  cargo: string | null
+  edital: EditalDaPessoa | null
+}
+
+/**
+ * Por que a leitura do edital parou. `sem-arquivo`: a página foi recarregada, e este passo precisa do PDF de novo.
+ * `outro-arquivo`: o PDF escolhido de novo não é o do rascunho.
+ */
+export type FalhaDaLeitura =
+  | 'sem-internet'
+  | 'cota-do-dia'
+  | 'ocupado'
+  | 'incompleta'
+  | 'nao-e-pdf'
+  | 'com-senha'
+  | 'grande'
+  | 'sem-conteudo'
+  | 'sem-arquivo'
+  | 'outro-arquivo'
+export type RespostaDaLeitura = { ok: true; valor: Rascunho } | { ok: false; falha: FalhaDaLeitura }
 
 /** O que existe só em um dos apps. As telas leem daqui o que mostrar; nenhuma pergunta "é web?". */
 export type Recursos = {
@@ -308,6 +353,8 @@ export type Recursos = {
   agenda?: boolean
   /** matérias que o edital não tem; só na web */
   extras?: boolean
+  /** criar um concurso a partir de um edital em PDF; só na web */
+  outroConcurso?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -366,6 +413,29 @@ export type EstadoDaInstalacao = { plataforma: 'computador' | 'android' | 'apple
 )
 
 /** API exposta em window.pf: pelo preload no Windows, pela ponte na web. */
+/** Subir edital: a leitura do PDF e o concurso criado a partir dele. Cada passo da leitura que dá certo já fica no rascunho. */
+export type ConcursoDaPessoa = {
+  rascunho(): Promise<Rascunho | null>
+  /** null descarta */
+  guardarRascunho(r: Rascunho | null): Promise<void>
+  /** Chame dentro do clique. null: cancelou. Com `de`, só devolve à memória o PDF daquele rascunho, que a página recarregada perdeu. `solto`: o arquivo que a pessoa soltou na tela, sem abrir a janela de escolha. `aoEscolher`: já há arquivo, e a leitura dele começou. */
+  escolherPdf(o?: { de?: Rascunho; solto?: File; aoEscolher?(): void }): Promise<RespostaDaLeitura | null>
+  /** Com um cargo só, já volta com `cargo`. null: cancelada. */
+  lerCargos(r: Rascunho): Promise<RespostaDaLeitura | null>
+  lerConteudo(r: Rascunho, cargo: string): Promise<RespostaDaLeitura | null>
+  /** Em outra aba. Chame dentro do clique. false: o arquivo não está mais na memória. */
+  abrirPdf(pagina: number): boolean
+  cancelar(): void
+  /** Dando certo, o app abre de novo, já no concurso criado. O que a tela anota vai em `antesDeAbrir`: depois disso, a página já saiu. */
+  criar(e: EditalDaPessoa, antesDeAbrir?: (id: string) => void): Promise<Resposta<{ id: string }>>
+  /** `presos`: o que já tem estudo e não pode sair do edital, com o motivo. */
+  ler(): Promise<Resposta<{ edital: EditalDaPessoa; presos: Record<string, string> }>>
+  corrigir(e: EditalDaPessoa): Promise<Resposta<null>>
+  exclusao(): Promise<Resposta<ResumoDaExclusao>>
+  /** Dando certo, o app abre de novo, em outro concurso. */
+  excluir(antesDeAbrir?: () => void): Promise<Resposta<null>>
+}
+
 export type ApiPf = {
   recursos: Recursos
   /**
@@ -375,6 +445,8 @@ export type ApiPf = {
   contaSair(mesmoAssim?: boolean): Promise<Resposta<{ saiu: boolean }>>
   /** só com `recursos.agenda` */
   agenda?: AgendaDaPessoa
+  /** Só na web. Sem `recursos.outroConcurso`, não dá para ler edital novo; corrigir e excluir continuam. */
+  concursoDaPessoa?: ConcursoDaPessoa
   agendaLer(endereco: string): Promise<Resposta<AgendaLida>>
   agendaGravar(m: Partial<ConfigAgenda>): Promise<Resposta<ConfigAgenda>>
   /** null onde não há o que instalar (Windows) */
@@ -571,6 +643,7 @@ export type EstadoIndexador = {
 export type {
   CatalogoVisao,
   ExclusaoExtra,
+  ResumoDaExclusao,
   ConfigAgenda,
   OpcoesAgenda,
   SituacaoAgenda,

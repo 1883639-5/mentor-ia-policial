@@ -30,6 +30,7 @@ import { Historico } from './telas/Historico'
 import { Mais } from './telas/Mais'
 import { Materiais } from './telas/Materiais'
 import { Onboarding } from './telas/Onboarding'
+import { OutroConcurso } from './telas/OutroConcurso'
 import { Paineis } from './telas/Paineis'
 import { Perfil } from './telas/Perfil'
 import { recursos } from './recursos'
@@ -102,7 +103,7 @@ function AvisoAoAbrir({ texto }: { texto: string }) {
 }
 
 function Conteudo({ administracao, privacidade }: Props) {
-  const { config, tela, navegar, bizu, fecharBizu } = useEstado()
+  const { config, tela, navegar, bizu, fecharBizu, outroConcurso } = useEstado()
   const formato = useFormato()
   // o que o botão Registrar abriu mora aqui, e não na barra: girar o aparelho troca a barra pelo trilho
   const [registro, setRegistro] = useState<'folha' | 'tempo' | null>(null)
@@ -112,6 +113,7 @@ function Conteudo({ administracao, privacidade }: Props) {
     if (formato === 'computador' && tela === 'mais') navegar('briefing')
   }, [formato, tela, navegar])
   if (!config) return <div className="h-full bg-bg" aria-busy="true" />
+  if (outroConcurso) return <OutroConcurso />
   if (!config.onboardingConcluido) return <Onboarding />
   return (
     <div className="fundo-pontos flex h-full text-tx toque:pr-[env(safe-area-inset-right)] toque:pl-[env(safe-area-inset-left)]">

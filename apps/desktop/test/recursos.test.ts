@@ -82,6 +82,13 @@ describe('Ajuda da web', () => {
     const t = texto(web, 'celular')
     for (const trecho of ['**Registrar**', '**Mover para**', '**Usar aqui**', 'Compartilhar', 'Adicionar à Tela de Início', 'Adicionar à tela inicial', 'precisa de internet', 'aparelho onde começou']) expect(t).toContain(trecho)
   })
+  it('subir edital tem artigo só onde dá para subir (requer: outroConcurso)', () => {
+    const artigo = lista({ ...web, outroConcurso: true }).find((a) => a.id === 'outro-concurso')
+    expect(artigo?.titulo).toBe('Outro concurso: subir um edital')
+    expect(artigo?.texto).toContain('Gemini, do Google')
+    for (const r of [web, windows]) expect(lista(r).map((a) => a.id)).not.toContain('outro-concurso')
+  })
+
   it('as matérias extras têm artigo só na web (requer: extras)', () => {
     expect(lista(web).find((a) => a.id === 'materias-extras')?.titulo).toBe('Matérias extras')
     expect(lista(windows).map((a) => a.id)).not.toContain('materias-extras')

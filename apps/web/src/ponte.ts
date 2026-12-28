@@ -6,6 +6,8 @@ import novidades from '../novidades.json'
 import type { Pessoa, Publicado } from './acesso/nuvem'
 import { criarAgenda, type OpcoesDaAgenda } from './agenda/agenda'
 import { escolherArquivos, fotoQuadrada } from './arquivos'
+import { criarConcursoDaPessoa } from './edital/api'
+import type { Motor } from './edital/leitor'
 import { imprimir } from './imprimir'
 import type { Instalacao } from './instalacao'
 import type { NuvemLocal } from './worker/nuvem-local'
@@ -26,9 +28,20 @@ export type NuvemDaPagina = {
   enviar(): Promise<void>
   /** Rejeita sem trocar nada. */
   voltarCopia(): Promise<void>
+  /** Confere a nuvem e devolve os concursos que estão nela e não aqui. Rejeita se ela mudou: o app abre de novo antes. */
+  antesDeCriar(): Promise<string[]>
 }
 /** `sair`: false quando falta enviar e nada mudou. */
-export type OpcoesDaPonte = { conta: ContaAberta; sair(mesmoAssim: boolean): Promise<boolean>; nuvem: NuvemDaPagina; instalacao: Instalacao; agenda: Pick<OpcoesDaAgenda, 'pedirChave' | 'google' | 'endereco'>; recarregar?(): void }
+export type OpcoesDaPonte = {
+  conta: ContaAberta
+  sair(mesmoAssim: boolean): Promise<boolean>
+  nuvem: NuvemDaPagina
+  instalacao: Instalacao
+  agenda: Pick<OpcoesDaAgenda, 'pedirChave' | 'google' | 'endereco'>
+  /** Quem lê o edital. null: este site não tem a leitura configurada. */
+  leitura: (() => Promise<Motor>) | null
+  recarregar?(): void
+}
 
 export type Ponte = NuvemLocal & {
   api: ApiPf
@@ -55,7 +68,7 @@ const QUIETO_MS = 50
 /** Uma ponte por conta aberta, como o Worker do outro lado. */
 export function criarPonte(
   porta: Pick<Worker, 'postMessage' | 'addEventListener'>,
-  { conta, sair, nuvem, instalacao, agenda: daAgenda, recarregar = () => location.reload() }: OpcoesDaPonte
+  { conta, sair, nuvem, instalacao, agenda: daAgenda, leitura, recarregar = () => location.reload() }: OpcoesDaPonte
 ): Ponte {
   const pendentes = new Map<number, { ok(valor: unknown): void; falhou(e: Error): void }>()
   const ouvintes: Record<Aviso['aviso'], Set<() => void>> = { motor: new Set(), mudou: new Set(), pediram: new Set(), perdeu: new Set() }
@@ -145,11 +158,19 @@ export function criarPonte(
       nuvem: true,
       agenda: true,
       extras: true,
+      outroConcurso: leitura !== null,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
       prefixoLocal: `${conta.uid}/`
     } satisfies Recursos,
     agenda: agenda.api,
+    concursoDaPessoa: criarConcursoDaPessoa({
+      chamar,
+      agenda,
+      antesDeCriar: () => nuvem.antesDeCriar(),
+      recarregar,
+      motor: leitura ?? (() => Promise.reject(new Error('A leitura de editais não está disponível.')))
+    }),
     contaSair: (mesmoAssim = false) => responder(async () => ({ saiu: await sair(mesmoAssim) })),
     nuvemLer: () => nuvem.ler(),
     aoMudarNuvem: (fn: (e: EstadoDaNuvem) => void) => nuvem.aoMudar(fn),

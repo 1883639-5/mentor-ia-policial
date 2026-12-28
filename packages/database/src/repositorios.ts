@@ -336,6 +336,11 @@ function dividirDuracao(total: number, pesos: number[]): number[] {
   return base
 }
 
+/** Subir edital: sem o total da prova não há simulado nem nota de corte. */
+export function exigirTotalDaProva(cfg: Config): void {
+  if (!cfg.prova.total) throw new Error('O edital não informa o total de questões. Informe em Corrigir edital.')
+}
+
 export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string): Promise<{ id: string; resultado: ResultadoSimulado }> {
   const titulo = e.titulo.trim()
   if (!titulo) throw new Error('Dê um título ao simulado.')
@@ -350,8 +355,10 @@ export async function lancarSimulado(b: Banco, e: EntradaSimulado, agora: string
     return { disciplinaId: l.disciplinaId, bloco: d.bloco, certas: l.certas, erradas: l.erradas, brancos: l.brancos }
   })
   const cfg = await lerConfig(b)
+  exigirTotalDaProva(cfg)
   const formato = e.formato ?? cfg.formatoPadrao
-  const resultado = calcularSimulado(linhas, await listarBlocos(b), cfg.itensProva, formato)
+  const listaBlocos = await listarBlocos(b)
+  const resultado = calcularSimulado(linhas, cfg.prova.porBloco ? listaBlocos : listaBlocos.map((bl) => ({ ...bl, itens: null })), cfg.itensProva, formato)
   if (resultado.erros.length) throw new Error(resultado.erros.join(' '))
   for (const l of e.linhas) {
     if (l.causas && Object.values(l.causas).some(Boolean)) {
@@ -431,9 +438,12 @@ export type ResumoBriefing = {
   /** a disponibilidade somada dos dias do cronograma */
   metaSemanaMin: number
   progressoSemana: number | null
-  projecao: { formato: Formato; total: number; completa: boolean; itensProva: number; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }
+  projecao: { formato: Formato; total: number; completa: boolean; falta: FaltaNaProva; itensProva: number; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }
   sessoesHoje: SessaoListada[]
 }
+
+/** o que o edital da pessoa não informa e impede a nota projetada; null nos concursos do app */
+export type FaltaNaProva = 'total' | 'blocos' | null
 
 type Agg = { bloco: string; liquida: number; n: number }
 
@@ -441,8 +451,8 @@ type Agg = { bloco: string; liquida: number; n: number }
  * 6.12: janela de 28 dias; bloco sem dados usa a última janela de 28 dias que tem dados ("dado antigo").
  * 6.21: só o formato padrão do perfil entra; na múltipla escolha a projeção é de acertos.
  */
-export async function projecaoRecente(b: Banco, hoje: string): Promise<{ formato: Formato; total: number; completa: boolean; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }> {
-  const formato = (await lerConfig(b)).formatoPadrao
+export async function projecaoRecente(b: Banco, hoje: string): Promise<{ formato: Formato; total: number; completa: boolean; falta: FaltaNaProva; porBloco: { id: string; itens: number; AL: number | null; projetada: number | null; antigo: boolean }[] }> {
+  const { formatoPadrao: formato, prova } = await lerConfig(b)
   const agregar = (de: string, ate: string, bloco?: string): Agg[] =>
     b.raw
       .prepare(
@@ -469,7 +479,11 @@ export async function projecaoRecente(b: Banco, hoje: string): Promise<{ formato
     }
   }
   const p = notaProjetada(listaBlocos.map((bl) => ({ id: bl.id, itens: bl.itens, liquida: recentes.get(bl.id)?.liquida ?? 0, N: recentes.get(bl.id)?.n ?? 0 })))
-  return { formato, total: p.total, completa: p.completa, porBloco: p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) })) }
+  const falta: FaltaNaProva = !prova.total ? 'total' : !prova.porBloco ? 'blocos' : null
+  const porBloco = p.porBloco.map((x) => ({ ...x, antigo: antigos.has(x.id) }))
+  // com número calculado pelo app no lugar do que o edital não diz, não há nota projetada
+  if (falta) return { formato, total: 0, completa: false, falta, porBloco: porBloco.map((x) => ({ ...x, projetada: null })) }
+  return { formato, total: p.total, completa: p.completa, falta, porBloco }
 }
 
 export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBriefing> {
@@ -496,7 +510,7 @@ export async function resumoBriefing(b: Banco, agora: string): Promise<ResumoBri
     minutosSemana,
     metaSemanaMin,
     progressoSemana: progressoSemana(minutosSemana, [metaSemanaMin]),
-    projecao: { formato: p.formato, total: p.total, completa: p.completa, itensProva: cfg.itensProva, porBloco: p.porBloco },
+    projecao: { formato: p.formato, total: p.total, completa: p.completa, falta: p.falta, itensProva: cfg.itensProva, porBloco: p.porBloco },
     sessoesHoje: await listarSessoesDoDia(b, hoje)
   }
 }

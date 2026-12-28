@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avisoDaAgendaAoApagar, confirma, diaDe, oQueSome, sobreAAgenda } from '../src/telas/textos-da-privacidade'
+import { avisoDaAgendaAoApagar, confirma, diaDe, oQueSome, sobreAAgenda, sobreOEdital } from '../src/telas/textos-da-privacidade'
 
 describe('apagar meus dados (SPEC 6.29)', () => {
   it('só APAGAR acende o botão', () => {
@@ -35,6 +35,12 @@ describe('apagar meus dados (SPEC 6.29)', () => {
   it('o que o app guarda da agenda, e o que não grava', () => {
     expect(sobreAAgenda).toContain('não vê os seus outros compromissos')
     expect(sobreAAgenda).toContain('vale cerca de 1 hora e não é gravada')
+  })
+
+  it('o edital vai para o Google, que pode usá-lo e mostrá-lo a revisores (SPEC 6.34)', () => {
+    expect(sobreOEdital).toContain('vai para o Gemini, do Google')
+    expect(sobreOEdital).toContain('melhorar os produtos dele e mostrá-lo a revisores')
+    expect(sobreOEdital).toContain('Envie só o edital')
   })
 
   it('o dia é o de São Paulo', () => {

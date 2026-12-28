@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AlvoJanela } from './componentes/bizu/janela'
-import { pausarEstudo, type RelogioGuardado } from '@pf/core-engine'
+import { pausarEstudo, type EditalDaPessoa, type RelogioGuardado } from '@pf/core-engine'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
 import { chaveLocal } from './recursos'
@@ -39,6 +39,12 @@ type Estado = {
   alternarTema(): void
   /** Pausa o cronômetro deste perfil e abre o outro; a janela recarrega. */
   trocarPerfil(id: string): Promise<void>
+  /** Subir edital: cobre o app inteiro, também antes do primeiro uso. null = fechada */
+  outroConcurso: 'subir' | 'corrigir' | null
+  abrirOutroConcurso(modo: 'subir' | 'corrigir' | null): void
+  /** Os dois abrem o app de novo quando dão certo; se não, devolvem o motivo. */
+  criarConcurso(e: EditalDaPessoa): Promise<string | null>
+  excluirConcurso(): Promise<string | null>
   avisos: Aviso[]
   avisar(tipo: Aviso['tipo'], texto: string): void
   preBateria: PreBateria | null
@@ -136,6 +142,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
     if (id) setArtigoAjuda(id)
     setTela('ajuda')
   }, [])
+  const [outroConcurso, abrirOutroConcurso] = useState<Estado['outroConcurso']>(null)
   const [bizu, setBizu] = useState<AlvoJanela | null>(null)
   const [versaoBizu, setVersaoBizu] = useState(0)
   const fecharBizu = useCallback(() => {
@@ -251,6 +258,28 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
     [crono, setCrono, avisar]
   )
 
+  const criarConcurso = useCallback(
+    async (e: EditalDaPessoa) => {
+      const pausado = pausarEstudo(crono, Date.now())
+      if (pausado !== crono) setCrono(() => pausado)
+      const r = await window.pf.concursoDaPessoa!.criar(e, (id) => {
+        // a vaga pode ter sido de um concurso excluído em outro aparelho: o cronômetro dele não vale aqui
+        localStorage.removeItem(chaveDoCrono(id))
+        sessionStorage.setItem(CHAVE_ESCOLHIDO, id)
+      })
+      if (!r.ok) {
+        if (pausado !== crono) setCrono(() => crono)
+        return r.erro
+      }
+      return null
+    },
+    [crono, setCrono]
+  )
+  const excluirConcurso = useCallback(async () => {
+    const r = await window.pf.concursoDaPessoa!.excluir(() => localStorage.removeItem(chaveCrono))
+    return r.ok ? null : r.erro
+  }, [chaveCrono])
+
   const valor = useMemo<Estado>(
     () => ({
       config,
@@ -262,6 +291,10 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       recarregar,
       alternarTema,
       trocarPerfil,
+      outroConcurso,
+      abrirOutroConcurso,
+      criarConcurso,
+      excluirConcurso,
       avisos,
       avisar,
       preBateria,
@@ -291,7 +324,7 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       fecharBizu,
       versaoBizu
     }),
-    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, avisos, avisar, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
+    [config, disciplinas, resumo, tela, salvarConfig, recarregar, alternarTema, trocarPerfil, outroConcurso, criarConcurso, excluirConcurso, avisos, avisar, preBateria, crono, setCrono, prefCrono, setPrefCrono, paletaAberta, planejamentoAberto, versaoMotor, avaliacaoId, abrirAvaliacao, artigoAjuda, abrirAjuda, abaPaineis, abaConquistas, atualizacao, atualizacaoAdiada, adiarAtualizacao, bizu, fecharBizu, versaoBizu]
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

@@ -7,6 +7,7 @@ import { contrastesBaixos } from '../../desktop/scripts/contraste.mjs'
 import { PESSOAS_DE_TESTE } from '../src/acesso/pessoas-de-teste.ts'
 import { acertarRelogio, afirmar, base, canal, comRelogio, concluirComeco, consoleErros, construirEmulador, DESVIO, encerrar, enderecoDoWorker, esperarApp, parada, pedidosDeFora, pf, raiz, servir, vigiar, vigiarRede } from './apoio-fumaca.mjs'
 import { abrirAgendaDeMentira } from './agenda-de-mentira.mjs'
+import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, retrato } from './edital-da-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear } from './semear.mjs'
 import { definirPartes, parte } from './apoio-fumaca.mjs'
@@ -37,6 +38,7 @@ definirPartes(
     bizu: ['comeco'],
     horarios: ['comeco'],
     agenda: ['horarios'],
+    edital: ['comeco'],
     computador: [],
     entrada: []
   },
@@ -81,6 +83,7 @@ try {
       const page = await abrirNavegador(a.viewport, true)
       paginas.push({ ...a, page })
       await page.getByRole('button', { name: `Entrar como ${a.pessoa}` }).click({ timeout: 30_000 })
+      paginas.at(-1).osQuatro = await cartoes(page) // a parte `edital` confere que não mudaram
       const disciplinas = await concluirComeco(page)
       const plano = { modo: 'cronograma', conteudo: 'mentor', disciplinas: disciplinas.slice(0, 4).map((d) => d.id), blocoMin: 60, maxMateriasDia: 3, dias: 14 }
       await pf(page, 'planejamentoCriar', plano) // com o worker dez dias atrás
@@ -957,6 +960,79 @@ try {
     await irPara(page, 'Hoje')
     await page.setViewportSize(viewport)
   })
+
+  // ---------- subir edital (6.34) ----------
+
+  parte('edital')
+  for (const { nome, page, formato, osQuatro } of paginas) {
+    const subir = passosDoEdital(page, 'tap')
+    let antes = ''
+
+    await parada(`${nome}: subir o edital, os avisos e a conferência cabem, com alvos de 44 px`, async () => {
+      antes = await retrato(page)
+      await subir.abrir()
+      await medir(page, `edital-subir-${nome}`)
+      await subir.escolherPdf(PDFS.digitalizado)
+      await page.getByText('Este PDF é uma imagem, sem texto.').waitFor()
+      await medir(page, `edital-digitalizado-${nome}`)
+      await subir.descartar()
+      for (const [arquivo, aviso] of [[PDFS.semCota, 'A leitura de editais esgotou por hoje'], [PDFS.cortado, 'A leitura veio incompleta']]) {
+        await subir.escolherPdf(arquivo)
+        await page.getByText(aviso).waitFor()
+        await medir(page, `${arquivo.name.replace('.pdf', '')}-${nome}`)
+        await page.reload()
+        await esperarApp(page)
+        await subir.abrir()
+        await subir.descartar()
+      }
+      await subir.lerAteConferir(PDFS.comDuvida)
+      await subir.abrirMateria('Criminalística')
+      await medir(page, `edital-conferir-${nome}`)
+      await subir.apertar(/^Corrigir Balística forense/)
+      await medir(page, `edital-corrigir-assunto-${nome}`)
+      await page.getByRole('textbox', { name: 'Assunto' }).fill('Balística forense e munições')
+      await subir.apertar('Guardar')
+      await page.getByText('Balística forense e munições').waitFor()
+      await subir.confirmarTudo()
+    })
+
+    await parada(`${nome}: cria, define os níveis, planeja e registra; os quatro cartões são os mesmos`, async () => {
+      afirmar((await subir.criar()) === 3, 'os níveis deviam ser de 3 matérias')
+      await page.reload()
+      const agora = await cartoes(page)
+      afirmar(osQuatro.length === 4 && JSON.stringify(agora.slice(0, 4)) === JSON.stringify(osQuatro), `os quatro cartões mudaram: ${agora.join(' | ')}`)
+      afirmar(agora.length === 5 && agora[4].includes(CARGO), `o quinto cartão devia ser o criado: ${agora[4]}`)
+      await medir(page, `edital-pagina-inicial-${nome}`)
+      await subir.apertar('Continuar')
+      await subir.concluirNiveis()
+      await subir.planejarEEstudar()
+      await page.reload()
+      await esperarApp(page)
+      afirmar((await registrosDe(page)).length === 1, 'o estudo não ficou depois de recarregar')
+    })
+
+    await parada(`${nome}: corrige o edital e exclui o concurso; a PF continua igual`, async () => {
+      await irPara(page, 'Edital')
+      await medir(page, `edital-da-pessoa-${nome}`)
+      await subir.apertar('Corrigir edital')
+      await subir.apertar('Corrigir os dados')
+      await page.getByLabel('Cargo').fill(CARGO_CORRIGIDO)
+      await subir.apertar('Guardar')
+      await subir.apertar('Salvar edital')
+      await page.getByText('Edital corrigido.').waitFor()
+      afirmar((await pf(page, 'perfisLer')).disponiveis.some((p) => p.cargo === CARGO_CORRIGIDO), 'o cargo corrigido não chegou à lista')
+      await subir.apertar('Excluir concurso')
+      const janela = page.getByRole('dialog', { name: /^Excluir / })
+      await janela.waitFor()
+      await medir(page, `edital-excluir-${nome}`)
+      await subir.apertar('Excluir concurso', janela)
+      await page.getByRole('button', { name: /Concurso: .*PF.*Trocar de perfil/ }).waitFor({ timeout: 40_000 })
+      await esperarApp(page)
+      afirmar(formato === (await page.evaluate(() => document.documentElement.dataset.formato)), 'o formato mudou')
+      afirmar((await pf(page, 'perfisLer')).disponiveis.length === 4, 'o concurso excluído continua na lista')
+      afirmar((await retrato(page)) === antes, 'a PF mudou depois de criar e excluir outro concurso')
+    })
+  }
 
   parte('computador')
   await parada('computador (1280 × 800): o formato é computador', async () => {

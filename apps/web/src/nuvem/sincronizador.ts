@@ -16,16 +16,15 @@ import {
   type RegistroNaNuvem,
   type Vez
 } from '@pf/core-engine'
-import type { SoDeUmLado } from '@pf/database/web'
 import type { EstadoDaNuvem } from '@pf/servicos/canais'
 import { ErroDaNuvem } from '../acesso/nuvem'
 import type { Ponte } from '../ponte'
-import type { Exportado } from '../worker/nuvem-local'
+import type { Exportado, LadoComparado } from '../worker/nuvem-local'
 import { PerdeuAVez, type Aparelho, type Registros } from './registros'
 
 export type DoWorker = Pick<Ponte, 'estados' | 'exportar' | 'enviado' | 'receber' | 'comparar' | 'escolherUltimo'>
 
-export type Lado = { alteradoEm: string | null; so: SoDeUmLado }
+export type Lado = LadoComparado & { alteradoEm: string | null }
 export type Abertura =
   | { tipo: 'abrir' }
   | { tipo: 'outro-computador'; nome: string; salvoEm: string | null }
@@ -56,6 +55,8 @@ export type Sincronizador = {
   estado(): EstadoDaNuvem
   /** Quando a nuvem recebeu a cópia atual deste concurso; null se não há, ou se o servidor não respondeu. */
   salvoNaNuvem(concurso: string): string | null
+  /** Os concursos que a nuvem tem, pelo que se leu dela por último. A vaga de um excluído também conta. */
+  naNuvem(): string[]
 }
 
 export type OpcoesDoSincronizador = {
@@ -420,12 +421,17 @@ export function criarSincronizador({ uid, depois, aparelho, registros, worker, m
     if (duvida !== undefined) {
       const { atual } = registro.concursos[duvida]!
       try {
-        const so = await duasVezes(async () => worker.comparar(duvida, await baixarPartes(duvida, atual), atual.sha256))
+        const lados = await duasVezes(async () => worker.comparar(duvida, await baixarPartes(duvida, atual), atual.sha256))
+        // excluído dos dois lados: não há o que a pessoa escolher
+        if (lados.aqui.nome === null && lados.nuvem.nome === null) {
+          await escolher(duvida, 'nuvem')
+          return preparar({ comServidor, tomar })
+        }
         return {
           tipo: 'escolher',
           concurso: duvida,
-          aqui: { alteradoEm: locais[duvida]!.alteradoEm, so: so.aqui },
-          nuvem: { alteradoEm: atual.alteradoEm, so: so.nuvem }
+          aqui: { alteradoEm: locais[duvida]!.alteradoEm, ...lados.aqui },
+          nuvem: { alteradoEm: atual.alteradoEm, ...lados.nuvem }
         }
       } catch (e) {
         baixaFalhou = true
@@ -551,6 +557,7 @@ export function criarSincronizador({ uid, depois, aparelho, registros, worker, m
 
     estado,
 
-    salvoNaNuvem: (concurso) => registro?.concursos[concurso]?.atual.salvoEm ?? null
+    salvoNaNuvem: (concurso) => registro?.concursos[concurso]?.atual.salvoEm ?? null,
+    naNuvem: () => Object.keys(registro?.concursos ?? {})
   }
 }

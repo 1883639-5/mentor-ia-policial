@@ -8,7 +8,7 @@ import { CAMINHOS, DESINSTALAR, NOME_DO_APP, bancaDoCertoOuErrado, nomeDaCalcula
 export type GrupoAjuda = 'Começando' | 'Planejar' | 'Estudar e registrar' | 'Acompanhar' | 'Sistema'
 
 /** `requer`: o recurso do app (window.pf.recursos) sem o qual o artigo não faz sentido; sem ele, some da lista e da busca. */
-export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' | 'extras' }
+export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto: string; veja?: string[]; requer?: 'materiais' | 'pastas' | 'abrirArquivo' | 'atualizacao' | 'conta' | 'administracao' | 'agenda' | 'extras' | 'outroConcurso' }
 
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
@@ -695,6 +695,39 @@ Uma matéria extra sem assuntos alterna estudo e Questões, do mesmo jeito que a
 ## Excluir
 Só as extras podem ser excluídas. Antes de confirmar, a janela mostra o que sai. Se não há nenhum registro, a matéria some com os assuntos. Se você já estudou, errou, criou cards ou escreveu um Bizu dela, ela só sai do plano e das listas: o que foi feito continua com o nome no **Histórico** e nos **Painéis**, e também no caderno de erros e em **Bizus**, quando houver. Acrescentar a mesma matéria de novo a traz de volta. Não dá para excluir uma matéria com tempo do cronômetro ainda não gravado (correndo, pausado ou à espera da bateria), nem a única do planejamento em uso.`,
     veja: ['cronograma-ou-ciclo', 'edital']
+  },
+  {
+    id: 'outro-concurso',
+    requer: 'outroConcurso',
+    grupo: 'Planejar',
+    titulo: 'Outro concurso: subir um edital',
+    texto: `Se o seu concurso não está entre os do app, suba o PDF do edital. O app lê as matérias, os assuntos e as questões, você confere, e o concurso passa a funcionar como os outros: cronograma, revisões, Bizu, simulados e painéis. Dá para ter até 5 concursos seus.
+
+## Subir o edital
+Clique no nome do concurso, na barra do topo, e em **Outro concurso**. Confirme que tem 18 anos ou mais, escolha o PDF e o seu cargo. A leitura pode levar alguns minutos: deixe a tela aberta. Se você sair, o que já foi lido fica guardado neste aparelho.
+
+O texto vai para o Gemini, do Google, que pode usá-lo para melhorar os produtos dele e mostrá-lo a revisores. **Envie só o edital, nunca documentos seus.**
+
+## Conferir
+O app procura no PDF cada assunto e cada número que a leitura trouxe. O que ele achou aparece como conferido. O resto fica para você:
+- **Assunto não encontrado ou cortado**: diga que está certo, corrija ou tire.
+- **Sobrou no edital**: um trecho que não virou assunto. Vire assunto ou ignore.
+- **Número não encontrado**: confirme ou corrija as questões.
+
+**Criar concurso** só libera quando não falta conferir nada e as somas fecham. Se o PDF for uma imagem, sem texto, o app não consegue comparar: você abre a página e confere matéria por matéria.
+
+## Quando o edital não informa as questões
+- **De uma matéria**: aparece "não informado", e o plano divide por igual o que resta do bloco.
+- **De cada bloco**: o plano funciona, mas não há nota projetada.
+- **Da prova inteira**: todas as matérias pesam igual, e não há nota projetada, nota de corte nem simulado.
+
+Se a informação sair depois, coloque em **Corrigir edital**.
+
+## Corrigir ou excluir
+Em **Edital**, use **Corrigir edital**: mudar o nome de um assunto mantém o que você já estudou nele. Matéria ou assunto com estudo, erro, card ou Bizu não pode ser tirado. **Excluir concurso** tira o concurso e os registros dele de todos os seus aparelhos.
+
+> A leitura pode errar. Confira no edital oficial antes de decidir o que estudar.`,
+    veja: ['edital', 'materias-extras', 'simulados']
   },
   {
     id: 'conta-e-acesso',

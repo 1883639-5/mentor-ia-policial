@@ -1,6 +1,7 @@
 // O catálogo de matérias extras (desenho de 2026-12-26, seção 4): só os nomes, em data/catalogo-materias.json. Os assuntos
 // prontos são os dos editais embutidos, copiados ao acrescentar; nenhum é inventado.
 import { chaveDoNome } from '@pf/core-engine'
+import type { Edital } from '@pf/database/web'
 import { EDITAIS, PERFIS } from './perfis'
 
 type Arquivo = { areas: { nome: string; materias: { nome: string; disciplina?: string }[] }[] }
@@ -12,9 +13,9 @@ export type CatalogoVisao = { nome: string; materias: MateriaDoCatalogo[] }[]
 
 const assuntosDe = (perfil: string, disciplina: string | undefined) => EDITAIS[perfil]?.topicos.filter((t) => t.disciplina === disciplina) ?? []
 
-/** `perfil`: o concurso aberto. A matéria está no edital dele pelo id ou pelo nome. */
-export function lerCatalogo(perfil: string): CatalogoVisao {
-  const doEdital = EDITAIS[perfil]?.disciplinas ?? []
+/** `edital`: o do concurso aberto. A matéria está nele pelo id ou pelo nome. */
+export function lerCatalogo(edital: Edital): CatalogoVisao {
+  const doEdital = edital.disciplinas
   const ids = new Set(doEdital.map((d) => d.id))
   const nomes = new Set(doEdital.map((d) => chaveDoNome(d.nome)))
   return arquivo.areas.map((area) => ({
@@ -34,10 +35,10 @@ export function lerCatalogo(perfil: string): CatalogoVisao {
  * Recusa o nome que o edital aberto cobre com outro ("Direito Penal" na PF, que o chama de "Direito Penal e Processual
  * Penal"). O de nome igual fica para o banco, que responde "já está no edital".
  */
-export function exigirForaDoEdital(perfil: string, nome: string): void {
+export function exigirForaDoEdital(edital: Edital, nome: string): void {
   const chave = chaveDoNome(nome)
-  if (EDITAIS[perfil]?.disciplinas.some((d) => chaveDoNome(d.nome) === chave)) return
-  const igual = lerCatalogo(perfil)
+  if (edital.disciplinas.some((d) => chaveDoNome(d.nome) === chave)) return
+  const igual = lerCatalogo(edital)
     .flatMap((a) => a.materias)
     .find((m) => m.noEdital && chaveDoNome(m.nome) === chave)
   if (igual) throw new Error(`${igual.nome} já está no seu edital.`)

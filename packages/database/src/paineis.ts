@@ -23,7 +23,7 @@ import type { Banco } from './conexao'
 import { cronogramaEm } from './cronograma'
 import { progressoEdital } from './dominio'
 import { uuidv7 } from './ids'
-import { lerConfig, projecaoRecente } from './repositorios'
+import { exigirTotalDaProva, lerConfig, projecaoRecente } from './repositorios'
 import { pontosSql } from './formato'
 import { BLOCO_EXTRAS, cutScores } from './schema'
 
@@ -37,6 +37,7 @@ export async function listarNotasCorte(b: Banco): Promise<NotaCorte[]> {
 
 export async function salvarNotaCorte(b: Banco, e: { ano: number; cargo: string; notaLiquida: number; obs?: string | null }, agora: string): Promise<{ id: string }> {
   const cfg = await lerConfig(b)
+  exigirTotalDaProva(cfg)
   const anoAtual = Number(agora.slice(0, 4))
   if (!Number.isInteger(e.ano) || e.ano < 1990 || e.ano > anoAtual + 1) throw new Error('Informe um ano válido para a nota de corte.')
   if (!e.cargo?.trim()) throw new Error('Informe o cargo.')

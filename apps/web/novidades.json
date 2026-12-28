@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.9.0",
+    "data": "2026-12-27",
+    "itens": [
+      { "tipo": "novidade", "texto": "Outro concurso: suba o PDF do edital, escolha o cargo e confira. O app monta as matérias e os assuntos, e o concurso funciona como os outros." },
+      { "tipo": "novidade", "texto": "Dá para ter até 5 concursos seus, corrigir o edital depois sem perder o que estudou, e excluir o que não quiser mais." },
+      { "tipo": "melhoria", "texto": "No gráfico de Desempenho, cada bloco tem um traço próprio, e não só a cor." }
+    ]
+  },
+  {
     "versao": "1.8.0",
     "data": "2026-12-26",
     "itens": [

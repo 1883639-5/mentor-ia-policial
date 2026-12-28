@@ -11,7 +11,7 @@ let ouvintes: Record<string, (e: unknown) => void>
 let recarregar: ReturnType<typeof vi.fn<() => void>>
 let sair: ReturnType<typeof vi.fn<(mesmoAssim: boolean) => Promise<boolean>>>
 const SALVO: EstadoDaNuvem = { fase: 'salvo', salvoEm: '2026-12-22T17:32:00.000Z', guardada: null }
-const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined) }
+const nuvem = { ler: vi.fn(() => SALVO), aoMudar: vi.fn(() => () => undefined), enviar: vi.fn(async () => undefined), voltarCopia: vi.fn(async () => undefined), antesDeCriar: vi.fn(async () => [] as string[]) }
 const instalacao = { ler: vi.fn(() => ({ fase: 'oferecida', plataforma: 'computador' }) as const), aoMudar: vi.fn(() => () => undefined), instalar: vi.fn(async () => undefined) }
 const agenda = { pedirChave: vi.fn(async () => 'chave'), google: vi.fn(), endereco: 'https://exemplo.test' }
 let ponte: ReturnType<typeof criarPonte>
@@ -20,7 +20,7 @@ const conta = { uid: 'uid-1', nome: 'Bruno Exemplo', email: 'bruno@exemplo.com',
 const nova = (administrador = false) =>
   criarPonte(
     { postMessage: (m: Pedido) => void pedidos.push(m), addEventListener: (tipo: string, fn: (e: never) => void) => void (ouvintes[tipo] = fn as (e: unknown) => void) } as never,
-    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, recarregar }
+    { conta: { ...conta, administrador }, sair, nuvem, instalacao, agenda, leitura: null, recarregar }
   )
 
 beforeEach(() => {
@@ -89,6 +89,7 @@ describe('chamadas', () => {
       nuvem: true,
       agenda: true,
       extras: true,
+      outroConcurso: false,
       conta: { nome: 'Bruno Exemplo', email: 'bruno@exemplo.com' },
       administracao: false,
       prefixoLocal: 'uid-1/'

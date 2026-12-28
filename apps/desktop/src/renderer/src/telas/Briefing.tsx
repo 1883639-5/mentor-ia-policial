@@ -13,6 +13,7 @@ import { Botao, Cartao, Kbd, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { useFormato } from '../formato-tela'
 import { cabecalhoData, dataBR, formatarNumero, hojeISO, formatarPct, horas, frase } from '../formato'
+import { projecaoNoPanorama } from '../textos'
 import { registrosDoDia } from '../sessoes'
 import { SeloTom, periodoCurto, textoReal } from './Avaliacao'
 import { abrirDoCard } from '../cronometro'
@@ -207,8 +208,6 @@ export function Briefing() {
   const andamento = mentor?.andamento
   const p = resumo.projecao
   const nRegistros = registrosDoDia(resumo.sessoesHoje).length
-  const blocosSemDado = p.porBloco.filter((b) => b.AL === null).length
-  const antigo = p.porBloco.some((b) => b.antigo)
   const extraMax = MENTORES[nivel].extraMin
   const feitos = motor?.feitosHoje ?? []
   const totalDoDia = feitos.length + (motor?.totalHoje ?? 0)
@@ -225,9 +224,7 @@ export function Briefing() {
     { r: 'Estudo hoje', v: horas(resumo.minutosHoje), u: '', n: `${nRegistros} ${nRegistros === 1 ? 'registro' : 'registros'}`, ir: () => navegar('historico') },
     {
       r: p.formato === 'me' ? 'Nota projetada (acertos)' : 'Nota líquida projetada',
-      v: blocosSemDado === p.porBloco.length ? '—' : formatarNumero(p.total),
-      u: blocosSemDado === p.porBloco.length ? '' : `de ${p.itensProva}`,
-      n: blocosSemDado === p.porBloco.length ? 'sem baterias nos blocos' : blocosSemDado ? `${blocosSemDado} bloco(s) sem dados` : antigo ? 'há dado antigo' : 'últimos 28 dias',
+      ...projecaoNoPanorama(p),
       ir: paineis('benchmark')
     },
     { r: 'Cronograma', v: formatarPct(resumo.progressoSemana), u: '', n: `${horas(resumo.minutosSemana)} de ${horas(resumo.metaSemanaMin)}${extraMax ? `, e até ${horas(extraMax)} do mentor` : ''}`, ir: () => navegar('semana') }
@@ -537,7 +534,7 @@ export function Briefing() {
         {p.porBloco.map((b) => (
           <div key={b.id} className="flex items-center gap-4 border-t border-bd py-2.5 text-sm celular:flex-wrap celular:gap-x-3 celular:gap-y-1">
             <span className="w-24 font-medium">Bloco {b.id}</span>
-            <span className="num flex-1 text-[13px] text-mu">{b.itens} itens</span>
+            <span className="num flex-1 text-[13px] text-mu">{p.falta ? '' : `${b.itens} itens`}</span>
             <span className="num w-28 text-right text-[13px] celular:w-auto">{b.AL === null ? 'sem dados' : `${formatarPct(b.AL)} ${p.formato === 'me' ? 'de acerto' : 'líquido'}`}</span>
             <span className="num w-24 text-right font-bold celular:w-auto">{b.projetada === null ? '—' : `${formatarNumero(b.projetada)} pts`}</span>
             <span className={cx('w-24 text-right text-xs celular:w-auto', b.antigo ? 'text-al-tx' : 'text-mu')}>{b.antigo ? 'dado antigo' : b.AL === null ? '' : 'últimos 28 dias'}</span>

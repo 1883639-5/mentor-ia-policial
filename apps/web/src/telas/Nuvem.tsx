@@ -6,7 +6,7 @@ import { Botao, cx } from '../../../desktop/src/renderer/src/componentes/ui'
 import { depoisDe } from '../../../desktop/src/renderer/src/nuvem-textos'
 import type { Lado } from '../nuvem/sincronizador'
 import { BarraDeEspera, PaginaDeAviso } from './pagina-de-aviso'
-import { linhasDoLado, nomeDoConcurso, quandoFoi } from './textos-da-nuvem'
+import { choqueDeVaga, linhasDoLado, nomeDoConcurso, quandoFoi } from './textos-da-nuvem'
 import { TextosNaoSalvos } from './textos-nao-salvos'
 
 export type TelaDaNuvem =
@@ -67,6 +67,7 @@ function CartaoDoLado({ id, lado, marcado, aoMarcar, agora }: { id: 'aqui' | 'nu
         <input type="radio" name="lado" value={id} checked={marcado} onChange={aoMarcar} className="m-0 size-[18px] accent-gold-tx focus-visible:outline-none" />
         <b>{NOME_DO_LADO[id]}</b>
       </span>
+      {lado.nome !== undefined && <b className="font-semibold [overflow-wrap:anywhere]">{lado.nome ?? 'Concurso excluído'}</b>}
       {lado.alteradoEm && <span className="text-[13px] text-mu">Última mudança: {quandoFoi(lado.alteradoEm, agora)}</span>}
       <span className="mt-2 border-t border-bd pt-2.5 text-[13px] font-semibold">Só deste lado</span>
       <span role="list" className="flex flex-col gap-[7px] text-sm">
@@ -147,8 +148,8 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
         return (
           <>
             {texto(
-              <>
-                Você usou dois aparelhos sem internet entre um e outro, e cada um ficou com uma parte dos registros de <b className="font-semibold text-tx">{nomeDoConcurso(t.concurso)}</b>. Eles não são somados.
+              choqueDeVaga(t.aqui.nome, t.nuvem.nome) ?? <>
+                Você usou dois aparelhos sem internet entre um e outro, e cada um ficou com uma parte dos registros de <b className="font-semibold text-tx">{t.aqui.nome ?? nomeDoConcurso(t.concurso)}</b>. Eles não são somados.
               </>
             )}
             <fieldset className="m-0 grid w-full min-w-0 grid-cols-2 gap-3 border-0 p-0 text-left max-[700px]:grid-cols-1">
@@ -156,7 +157,12 @@ export function Nuvem({ t, naoSalvos, acoes }: { t: TelaDaNuvem; naoSalvos: stri
               <CartaoDoLado id="aqui" lado={t.aqui} marcado={lado === 'aqui'} aoMarcar={() => setLado('aqui')} agora={agora} />
               <CartaoDoLado id="nuvem" lado={t.nuvem} marcado={lado === 'nuvem'} aoMarcar={() => setLado('nuvem')} agora={agora} />
             </fieldset>
-            {texto('O lado que você não escolher fica guardado em Configurações, e dá para voltar a ele.', true)}
+            {texto(
+              t.aqui.nome === null || t.nuvem.nome === null
+                ? 'Se valer o excluído, o concurso some dos dois aparelhos.'
+                : 'O lado que você não escolher fica guardado em Configurações, e dá para voltar a ele.',
+              true
+            )}
           </>
         )
     }

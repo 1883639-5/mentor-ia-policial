@@ -5,8 +5,20 @@ import { pf } from './api'
 
 const brasoes = import.meta.glob('../../../../../data/perfis/*/brasao.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 
+/** O concurso que a pessoa criou não tem brasão: usa o emblema neutro do app. */
+export function Emblema({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 48 58" aria-hidden className={className}>
+      <path d="M24 2 45 9v21c0 13-9 21-21 26C12 51 3 43 3 30V9z" className="fill-fed-bg stroke-gold" strokeWidth="2.5" />
+      <path d="m13 27 11-8 11 8M13 37l11-8 11 8" fill="none" className="stroke-gold" strokeWidth="4" />
+    </svg>
+  )
+}
+
 export function Brasao({ id, className }: { id: string; className: string }) {
-  return <img src={brasoes[`../../../../../data/perfis/${id}/brasao.png`]} alt="" className={`object-contain ${className}`} />
+  const imagem = brasoes[`../../../../../data/perfis/${id}/brasao.png`]
+  if (!imagem) return <Emblema className={className} />
+  return <img src={imagem} alt="" className={`object-contain ${className}`} />
 }
 
 type Perfis = PerfisVisao & {

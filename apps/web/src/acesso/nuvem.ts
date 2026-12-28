@@ -1,5 +1,6 @@
 // O que a página pede à nuvem (desenho da etapa 2, seções 3, 4 e 6). Sem Firebase aqui: o controlador e as telas só conhecem isto.
 import type { Consulta, Marca, SituacaoDaPessoa } from '@pf/core-engine'
+import type { Motor } from '../edital/leitor'
 import type { PessoaDeTeste } from './pessoas-de-teste'
 
 export type Pessoa = { uid: string; nome: string; email: string }
@@ -50,6 +51,9 @@ export type Nuvem = {
    * outra conta entrou no lugar, `auth/user-mismatch`; a pessoa saiu, `auth/no-current-user` (sair não é apagar).
    */
   apagarLogin(uid: string): Promise<void>
+
+  /** Subir edital: quem lê o PDF, com o login desta pessoa. null se o site não tem a chave do reCAPTCHA. */
+  leitura: (() => Promise<Motor>) | null
 }
 
 export class ErroDeLogin extends Error {

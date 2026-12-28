@@ -68,7 +68,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
     aviso,
     conferirAcesso: controle.conferirDeNovo,
     criarPonte(daPagina) {
-      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao, agenda: DA_AGENDA })
+      ponte = criarPonte(worker, { conta, sair: controle.sair, nuvem: daPagina, instalacao, agenda: DA_AGENDA, leitura: nuvem.leitura })
       window.pf = ponte.api
       return ponte
     },
@@ -108,6 +108,7 @@ function abrirApp({ marca, ...conta }: ContaAberta & { marca: string | null }, c
             <Suspense>
               <DadosEstragados
                 perfil={t.perfil}
+                nome={t.nome}
                 salvoEm={t.salvoEm}
                 faltaEnviar={t.faltaEnviar}
                 aoTrazer={() => ponte.trazerDeNovo(t.perfil).then(recarregar)}

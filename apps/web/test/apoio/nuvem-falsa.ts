@@ -187,7 +187,7 @@ export function workerFalso(agora: () => string, migracao = MIGRACAO) {
       bancos.set(c, { texto, estado: { ...LIMPO, base: copia.versao, mudancas: bancos.get(c)?.estado.mudancas ?? 0 } })
     },
     async comparar(c, partes, sha256) {
-      return { aqui: { ...NADA, bizus: [pegar(c).texto] }, nuvem: { ...NADA, bizus: [abrir(partes, sha256)] } }
+      return { aqui: { so: { ...NADA, bizus: [pegar(c).texto] } }, nuvem: { so: { ...NADA, bizus: [abrir(partes, sha256)] } } }
     },
     escolherUltimo: async (c) => void (ultimo ??= c)
   }

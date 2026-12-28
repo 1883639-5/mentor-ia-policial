@@ -148,6 +148,60 @@ pnpm dev:web:projeto
 3. Se a janela do Google disser que o endereço não é autorizado: **Authentication** › **Settings** › **Authorized domains** › **Add domain**, com o seu endereço, sem `https://`.
 4. **Antes de convidar alguém**, faça no endereço novo o teste do passo 7: liberar, **Bloquear**, **Liberar** e **Remover** a segunda conta.
 
+## 9. Ligar a leitura de editais (Outro concurso)
+
+Só depois do passo 8, com o site no ar. Leva uns 20 minutos. Enquanto você não fizer isto, a opção **Outro concurso** não aparece, e o resto do app funciona igual.
+
+**Pare se aparecer *Blaze*, *billing* ou pedido de cartão.** Nada aqui precisa disso. Não aceite: volte e mostre a tela, sem dados pessoais.
+
+**9.1. Ligar o AI Logic**
+
+1. No console do Firebase, menu **AI Services** › **AI Logic** › **Get started** (Começar).
+2. Quando perguntar o provedor, escolha **Gemini Developer API**. **Não** escolha *Agent Platform Gemini API* (antes, *Vertex AI*): essa cobra.
+3. Siga até o fim. Se mostrar uma chave do Gemini ou um trecho de código, não copie: o app não usa.
+
+**O que deve aparecer:** a página do AI Logic com as abas do serviço, e o projeto ainda no plano **Spark**.
+
+**9.2. Criar a chave do reCAPTCHA**
+
+1. Abra o [Google Cloud](https://console.cloud.google.com) e confira, no alto, se o projeto é o mesmo.
+2. Procure por **reCAPTCHA** (o menu pode se chamar **Fraud Defense**). Se pedir, ative a **reCAPTCHA Enterprise API**.
+3. **Create key** (Criar chave), do tipo **Web**. Em domínios, ponha os dois endereços do seu site, sem `https://`: o que termina em `.web.app` e o que termina em `.firebaseapp.com`. **Não** ponha `localhost`.
+4. Deixe **desmarcada** a opção *Use checkbox challenge*. Crie e copie o identificador da chave (*key ID*).
+
+**9.3. Registrar o site no App Check**
+
+1. No console do Firebase, **Security** › **App Check** › aba **Apps**. Abra o seu app da web, escolha **reCAPTCHA Enterprise**, cole o identificador e salve.
+2. Na aba **APIs**, veja a linha **Firebase AI Logic**. Se disser **Unenforced**, clique nela › **Set up** › em *Baseline protection*, **Enforced** › em *Replay protection*, **Disabled** › **Continue**.
+3. **Não** exija o App Check em **Cloud Firestore** nem em **Authentication**. O app só o liga na tela de subir edital: com a exigência, ninguém mais entraria.
+
+**9.4. Exigir login**
+
+**AI Services** › **AI Logic** › aba **Settings** › **Authenticated-users mode**: mude para **Enforced** e confirme.
+
+**9.5. Baixar o limite por pessoa**
+
+1. No Google Cloud, procure por **Firebase AI Logic API** › **Manage** (Gerenciar) › aba **Quotas & System Limits**.
+2. Filtre por **Generate content requests**. São as linhas por pessoa e por minuto (*per user*), que começam em 100. Ignore a linha *(default)*.
+3. Marque essas linhas › três pontinhos › **Edit quota** › **5** › **Done** › **Submit request**. Se só der para mudar uma por vez, repita.
+
+**9.6. Guardar a chave e publicar**
+
+1. Abra o arquivo de chaves:
+
+```powershell
+notepad apps/web/.env.local
+```
+
+2. Acrescente a linha `VITE_RECAPTCHA_ENTERPRISE=` com o identificador do passo 9.2, sem aspas nem espaço. Salve.
+3. Publique de novo, como no passo 8. No endereço `localhost` a leitura não funciona, porque a chave só vale para o seu site.
+
+**O que deve aparecer:** no site, clique no nome do concurso, no alto: a última opção é **Outro concurso**. Suba um edital de verdade e confira.
+
+- **A opção não aparece:** falta a chave no `.env.local`, ou a página está na versão antiga. Recarregue.
+- **A leitura falha logo no começo:** espere 15 minutos, porque o App Check demora a valer. Depois confira os domínios do passo 9.2 e o registro do 9.3.
+- **"A leitura de editais esgotou por hoje":** a cota grátis acabou. Volta no dia seguinte, sem cobrança.
+
 ---
 
 ## Depois, quando precisar
@@ -157,7 +211,7 @@ pnpm dev:web:projeto
 - **Ver o uso do dia:** **Firestore** › aba **Usage** (Uso): leituras, gravações e espaço. O plano grátis dá 20 mil gravações e 50 mil leituras por dia e 1 GiB guardado; passou disso, o app continua salvando no computador e mostra **Não enviou** até o dia seguinte.
 - **Avise as pessoas** de que os registros ficam no seu projeto e que você pode vê-los pelo console.
 - **Publicar uma versão nova:** escreva o que mudou em `apps/web/novidades.json`, com a data do dia, faça o commit e rode o mesmo `pnpm publicar:web`. Sem a data na versão do topo, ele para antes de publicar. Quem estiver com o site aberto continua na versão antiga até recarregar.
-- **Voltar para a versão anterior:** no console, **Hosting** › **Release history** (Histórico de versões) › os três pontinhos da versão que funcionava › **Roll back** (Reverter).
+- **Voltar para a versão anterior:** no console, **Hosting** › **Release history** (Histórico de versões) › os três pontinhos da versão que funcionava › **Roll back** (Reverter). **Não volte para antes da 1.9.0** depois que alguém criar um concurso próprio, nem para antes da 1.8.0 depois que alguém tiver matéria extra: a versão antiga não conhece esses registros. Nesses casos, peça uma versão nova com a correção.
 - **Mudou `firestore.rules`?** O `publicar:web` não publica as regras, e para enquanto as do ar forem diferentes: repita o passo 5.
 - **Quando não testar mais o app neste computador:** tire o `localhost` de **Authorized domains**.
 - **Trocar a região do banco** não é possível: seria preciso criar outro projeto.
