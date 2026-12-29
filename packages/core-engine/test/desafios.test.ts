@@ -1,6 +1,6 @@
 // SPEC 6.25 — os desafios novos: quando cada um aparece e o que pede.
 import { describe, expect, it } from 'vitest'
-import { candidatosDesafio, type Desafio, type EntradaDesafios, type EntradaNovos, type TipoDesafio } from '../src/desafios'
+import { candidatosDaVaga, candidatosDesafio, emDescanso, type Candidato, type Desafio, type EntradaDesafios, type EntradaNovos, type TipoDesafio } from '../src/desafios'
 import type { NivelMentor } from '../src/mentor'
 
 const NADA: EntradaNovos = {
@@ -107,5 +107,34 @@ describe('6.25 os 12 desafios novos', () => {
       expect(lista.map((d) => d.tipo).sort()).toEqual(['bandeira', 'leitura', 'marcha', 'memoria', 'mira', 'ordem', 'pontocego', 'prova', 'retorno', 'ronda', 'varredura', 'volume'])
       expect(lista.every((d) => d.extraMin === 0 && d.dificuldade === estrelas)).toBe(true)
     }
+  })
+})
+
+const cand = (tipo: TipoDesafio): Candidato => ({ peso: 2, desafio: { chave: tipo, tipo, nome: tipo, texto: '', porque: '', dificuldade: 2, alvo: 1, unidade: 'x', acerto: null, formato: 'ce', hora: null, prazoDias: 7, extraMin: 0, disciplinaId: null } })
+
+describe('6.25 descanso e vagas', () => {
+  it('EX-329 o desafio volta na quarta semana', () => {
+    const o = [{ chave: 'semana', semana: '2027-01-03' }]
+    expect(emDescanso(o, '2027-01-10').has('semana')).toBe(true)
+    expect(emDescanso(o, '2027-01-24').has('semana')).toBe(true)
+    expect(emDescanso(o, '2027-01-31').has('semana')).toBe(false)
+    // a da própria semana não é descanso: quem a tira do sorteio é o banco
+    expect(emDescanso(o, '2027-01-03').has('semana')).toBe(false)
+  })
+
+  it('EX-330 a vaga da queda, e o Modo Atraso', () => {
+    const todos = [cand('questoes'), cand('retorno'), cand('mira'), cand('volume')]
+    const t = (v: 'semana' | 'queda', modoAtraso: boolean, fora: string[] = []) => candidatosDaVaga(todos, v, { modoAtraso, fora: new Set(fora) }).map((c) => c.desafio.tipo)
+    expect(t('queda', false)).toEqual(['retorno', 'mira'])
+    expect(t('queda', true)).toEqual(['retorno'])
+    expect(t('queda', false, ['retorno'])).toEqual(['mira'])
+    expect(t('semana', true)).toEqual([])
+    expect(t('semana', false, ['mira'])).toEqual(['questoes', 'retorno', 'volume'])
+  })
+
+  it('na vaga da queda, Rota de volta pesa mais', () => {
+    const quedas = [cand('retorno'), cand('mira'), cand('marcha'), cand('ordem')]
+    expect(candidatosDaVaga(quedas, 'queda', { modoAtraso: false, fora: new Set() }).map((c) => c.peso)).toEqual([4, 3, 2, 2])
+    expect(candidatosDaVaga(quedas, 'semana', { modoAtraso: false, fora: new Set() }).map((c) => c.peso)).toEqual([2, 2, 2, 2])
   })
 })

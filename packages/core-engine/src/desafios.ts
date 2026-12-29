@@ -2,6 +2,7 @@
 import { duracaoEmTexto } from './concurso'
 import type { Formato } from './formato'
 import { porNivel, type NivelMentor } from './mentor'
+import { somarDias } from './tempo'
 
 export const TIPOS_ANTIGOS = ['questoes', 'atencao', 'manha', 'reforcos', 'semana', 'arena', 'terreno'] as const
 export const TIPOS_NOVOS = ['retorno', 'mira', 'marcha', 'ordem', 'pontocego', 'volume', 'varredura', 'ronda', 'memoria', 'prova', 'leitura', 'bandeira'] as const
@@ -228,6 +229,27 @@ function candidatosNovos(e: EntradaNovos, n: <T>(a: T, b: T, c: T) => T, base: B
     entra({ tipo: 'bandeira', nome: 'Fincar bandeira', texto: `Finalizar ${alvo} ${unidade} ${alvo === 1 ? 'iniciado' : 'iniciados'} em 10 dias`, porque: `${e.abertos.length} assuntos estão abertos há mais de duas semanas.`, alvo, unidade, prazoDias: 10, ids: e.abertos })
   }
   return r
+}
+
+/** `semana`: oferta do domingo, ou a segunda da semana por uma queda; `lendario` não conta nas duas. */
+export const VAGAS = ['semana', 'queda', 'lendario'] as const
+export type Vaga = (typeof VAGAS)[number]
+
+const DESCANSO_SEMANAS = 3
+
+/** As chaves oferecidas nas 3 semanas anteriores à informada; `semana` é o domingo ISO. */
+export function emDescanso(ofertas: { chave: string; semana: string }[], semana: string): Set<string> {
+  const desde = somarDias(semana, -7 * DESCANSO_SEMANAS)
+  return new Set(ofertas.filter((o) => o.semana >= desde && o.semana < semana).map((o) => o.chave))
+}
+
+const PESO_DA_QUEDA: Partial<Record<TipoDesafio, number>> = { retorno: 4, mira: 3, marcha: 2, ordem: 2 }
+
+/** Quem entra no sorteio de cada vaga: no Modo Atraso, só a Rota de volta, pela vaga da queda. */
+export function candidatosDaVaga(cs: Candidato[], vaga: 'semana' | 'queda', o: { modoAtraso: boolean; fora: Set<string> }): Candidato[] {
+  const livres = cs.filter((c) => !o.fora.has(c.desafio.chave))
+  if (vaga === 'semana') return o.modoAtraso ? [] : livres
+  return livres.filter((c) => (o.modoAtraso ? c.desafio.tipo === 'retorno' : TIPOS_DE_QUEDA.includes(c.desafio.tipo))).map((c) => ({ ...c, peso: PESO_DA_QUEDA[c.desafio.tipo]! }))
 }
 
 /** FNV-1a: um número de 0 a 1 que só depende do texto. */

@@ -8,6 +8,7 @@ import {
   TIPOS_ANTIGOS,
   classificarAtraso,
   divisasNovas,
+  falaDoDesafio,
   falaDoDia,
   fundirReforco,
   gerarMeta,
@@ -175,5 +176,16 @@ describe('6.25 desafios', () => {
     expect(b(70, 10)).toEqual([])
     // dia sem disponibilidade não recebe bloco
     expect(blocosDoDesafio({ extraMin: 70, restante: 120, datas: ['2026-12-16', '2026-12-17'], minutosPorDia: [0, 60] })).toEqual([{ data: '2026-12-17', duracaoMin: 40 }])
+  })
+})
+
+describe('6.25 as falas da queda e do lendário', () => {
+  it('uma por nível', () => {
+    expect(['facil', 'medio', 'dificil'].map((n) => falaDoDesafio(n as NivelMentor, 'queda'))).toEqual([
+      { expressao: 'cobrando', texto: 'Vi uma queda. Que tal recuperar?' },
+      { expressao: 'cobrando', texto: 'Percebi uma queda. Topa buscar de volta?' },
+      { expressao: 'cobrando', texto: 'Você caiu. Recupere.' }
+    ])
+    expect(['facil', 'medio', 'dificil'].map((n) => falaDoDesafio(n as NivelMentor, 'lendario').texto)).toEqual(['Uma chance que não volta. Vamos juntos.', 'Lendário aberto. É agora ou nunca.', 'Lendário aberto. Perdeu, não volta.'])
   })
 })

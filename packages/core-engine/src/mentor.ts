@@ -52,14 +52,16 @@ export function comentarioDaBateria(e: { nivel: NivelMentor; disciplina: string;
 /** Acréscimo do mentor ao recado de um reforço nas últimas horas. */
 export const falaReforcoVencendo = (nivel: NivelMentor, aviso: string): Fala => ({ expressao: nivel === 'dificil' ? 'bravo' : 'cobrando', texto: `${aviso} ${porNivel(nivel, ['Faça antes dos outros blocos.', 'Ele vem antes de tudo.', 'Resolva isso antes de abrir qualquer outra coisa.'])}` })
 
-export type MomentoDesafio = 'oferta' | 'aceito' | 'cumprido' | 'recusado' | 'falhou'
+export type MomentoDesafio = 'oferta' | 'aceito' | 'cumprido' | 'recusado' | 'falhou' | 'queda' | 'lendario'
 export function falaDoDesafio(nivel: NivelMentor, m: MomentoDesafio): Fala {
   const t: Record<MomentoDesafio, [Expressao, readonly [string, string, string]]> = {
     oferta: ['neutro', ['Tenho um desafio para você.', 'Desafio da semana. Topa?', 'Desafio da semana. Quero ver se aguenta.']],
     aceito: ['cobrando', ['Um pouco por dia e você chega lá.', 'Aceitou, agora cumpra.', 'Aceitou. Não quero desculpa.']],
     cumprido: ['satisfeito', ['Parabéns, você conseguiu.', 'Cumprido. O brasão é seu.', 'Cumpriu. O brasão é merecido.']],
     recusado: ['neutro', ['Sem problema. Na próxima semana tem outro.', 'Certo. Semana que vem tem outro.', 'Anotado. Semana que vem eu volto.']],
-    falhou: ['cobrando', ['Não deu desta vez. Na próxima semana tem outro.', 'O prazo passou. Semana que vem tem outro.', 'O prazo passou e você não cumpriu. Semana que vem eu cobro de novo.']]
+    falhou: ['cobrando', ['Não deu desta vez. Na próxima semana tem outro.', 'O prazo passou. Semana que vem tem outro.', 'O prazo passou e você não cumpriu. Semana que vem eu cobro de novo.']],
+    queda: ['cobrando', ['Vi uma queda. Que tal recuperar?', 'Percebi uma queda. Topa buscar de volta?', 'Você caiu. Recupere.']],
+    lendario: ['neutro', ['Uma chance que não volta. Vamos juntos.', 'Lendário aberto. É agora ou nunca.', 'Lendário aberto. Perdeu, não volta.']]
   }
   return { expressao: t[m][0], texto: porNivel(nivel, t[m][1]) }
 }
