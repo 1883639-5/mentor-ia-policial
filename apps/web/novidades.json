@@ -4,7 +4,8 @@
     "data": "2026-12-29",
     "itens": [
       { "tipo": "novidade", "texto": "Em Cronograma, Detalhes do cronograma mostra o modelo em uso, as matérias, a proporção e o tempo estudado de cada uma." },
-      { "tipo": "melhoria", "texto": "A linha sob o título do Cronograma agora diz também quando ele é Por dia." }
+      { "tipo": "melhoria", "texto": "A linha sob o título do Cronograma agora diz também quando ele é Por dia." },
+      { "tipo": "correcao", "texto": "No modo Ciclo, a barra do alto do Cronograma agora mostra o andamento da volta. Antes ela podia marcar 100% com a volta pela metade." }
     ]
   },
   {

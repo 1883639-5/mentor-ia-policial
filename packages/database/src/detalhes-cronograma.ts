@@ -1,5 +1,5 @@
 // SPEC 6.41 — junta o que a janela Detalhes do cronograma mostra. A conta é do core-engine; aqui só se lê.
-import { BLOCO_MIN, detalharCronograma, programadoDoCronograma, type ContaDetalhes, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
+import { andamentoDaVolta, BLOCO_MIN, detalharCronograma, programadoDoCronograma, type ContaDetalhes, type ConteudoPlano, type ModoPlano } from '@pf/core-engine'
 import type { Banco } from './conexao'
 import { lerTempo } from './horarios'
 import { lerPlanejamento, lerSemanaCompleta } from './planejamento'
@@ -64,8 +64,7 @@ export async function lerDetalhesCronograma(b: Banco, agora: string): Promise<De
     volta: ciclo
       ? {
           numero: ciclo.volta,
-          feitoMin: somar(ciclo.resumo, (r) => r.feitoMin),
-          totalMin: somar(ciclo.resumo, (r) => r.previstoMin),
+          ...andamentoDaVolta(ciclo.resumo),
           sessoesFeitas: ciclo.sequencia.filter((x) => x.status === 'feita').length,
           sessoes: ciclo.sequencia.length,
           ordemDaPessoa: ciclo.ordemGuardada === 'ligada'

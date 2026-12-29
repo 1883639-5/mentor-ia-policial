@@ -1,6 +1,6 @@
 // SPEC 6.41 — a conta da janela Detalhes do cronograma.
 import { describe, expect, it } from 'vitest'
-import { detalharCronograma, programadoDoCronograma } from '../src/index'
+import { andamentoDaVolta, detalharCronograma, programadoDoCronograma } from '../src/index'
 
 const base = { volta: null, registros: [], inicio: '2026-12-26', fim: '2027-01-09', hoje: '2026-12-29' }
 const m = (id: string, ativa = true) => ({ id, nome: id.toUpperCase(), ativa, extra: false })
@@ -57,5 +57,9 @@ describe('detalhes do cronograma', () => {
   it('programado: sem aprofundamento, e feito é só o concluído', () => {
     const i = (kind: string, status: string, duracaoMin: number) => ({ kind, status, duracaoMin })
     expect(programadoDoCronograma([i('activity', 'concluido', 60), i('reinforcement', 'pendente', 30), i('deepening', 'concluido', 90)])).toEqual({ feitoMin: 60, totalMin: 90 })
+  })
+
+  it('EX-322 no Ciclo, o alto mostra a volta, com as sessões que faltam', () => {
+    expect(andamentoDaVolta([{ feitoMin: 120, previstoMin: 120 }, { feitoMin: 60, previstoMin: 360 }])).toEqual({ feitoMin: 180, totalMin: 480 })
   })
 })

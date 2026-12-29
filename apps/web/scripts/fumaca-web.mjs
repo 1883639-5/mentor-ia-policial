@@ -2057,6 +2057,15 @@ try {
       const depois = await conferir(titulo)
       afirmar(depois === total + 30, 'o tempo não subiu 30 min: de ' + total + ' para ' + depois)
       await fechar()
+      if (modo === 'ciclo') {
+        // EX-322: o alto conta a volta inteira, e não só o que já tem data
+        const { resumo } = (await pf(page, 'semanaLer')).ciclo
+        const feito = resumo.reduce((x, r) => x + r.feitoMin, 0)
+        const volta = resumo.reduce((x, r) => x + r.previstoMin, 0)
+        const linha = 'Volta 1: ' + emHoras(feito) + ' de ' + emHoras(volta) + ' feitas · ' + Math.round((feito / volta) * 100) + '%'
+        await page.locator('main header').getByText(linha).waitFor()
+        await page.screenshot({ path: join(capturas, 'detalhes-alto-ciclo.png') })
+      }
     }
   })
 

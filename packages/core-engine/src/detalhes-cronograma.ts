@@ -79,3 +79,8 @@ export function programadoDoCronograma(itens: { kind: string; status: string; du
   const contaveis = itens.filter((i) => i.kind !== 'deepening')
   return { totalMin: somar(contaveis, (i) => i.duracaoMin), feitoMin: somar(contaveis.filter((i) => i.status === 'concluido'), (i) => i.duracaoMin) }
 }
+
+/** No Ciclo, o alto do Cronograma e a janela mostram a volta: as sessões que faltam não têm data e não estão nos itens. */
+export function andamentoDaVolta(resumo: { feitoMin: number; previstoMin: number }[]): { feitoMin: number; totalMin: number } {
+  return { feitoMin: somar(resumo, (r) => r.feitoMin), totalMin: somar(resumo, (r) => r.previstoMin) }
+}
