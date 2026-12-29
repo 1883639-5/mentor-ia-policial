@@ -1,8 +1,10 @@
 // Lançamento manual de estudo feito fora do computador (tablet, papel, aula). Só tempo, com o tipo de estudo;
 // para questões, use "Registrar bateria".
 import { useEffect, useMemo, useState } from 'react'
-import { diaDeEstudo, TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
-import type { DisciplinaEdital } from '../../../shared/canais'
+import { continuarDe, diaDeEstudo, temPaginas, TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
+import type { DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
+import { anotacaoDe, erroDaAnotacao } from '../anotacao-textos'
+import { CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
 import { useBaixa } from './baixa'
 import { pf } from '../api'
 import { deCampo, horas, paraCampo } from '../formato'
@@ -37,6 +39,9 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const marcadas = useMarcadas(disciplinaId, assunto)
   const [escolha, setEscolha] = useState(SEM_REVISOES)
   const diaEstudo = diaDeEstudo(deCampo(quando))
+  const comPaginas = temPaginas(tipo)
+  const [anotacao, setAnotacao] = useAnotacao()
+  const [ultima, setUltima] = useState<UltimaAnotacao | null>(null)
 
   // o reforço é de uma matéria: ao trocar de matéria (ou se ele expirar), o tipo volta a Teoria
   useEffect(() => {
@@ -50,16 +55,18 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const valido = !!disciplinaId && duracao >= 1 && !!quando && (tipo !== 'reforco' || !!reforco)
   const salvar = () => {
     if (salvando || !valido) return
-    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    const falta = erroDaAnotacao(anotacao, comPaginas) ?? erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
     if (falta) return setErro(falta)
     setSalvando(true)
     setErro(null)
     const iniciadaEm = deCampo(quando)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     const revisoes = pedido ? { revisoes: pedido } : {}
+    const anotado = anotacaoDe(anotacao, comPaginas)
+    const extras = { ...revisoes, ...(anotado ? { anotacao: anotado } : {}) }
     const gravar = reforco
-      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...revisoes }).then(() => null)
-      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...revisoes }).then((r) => r.baixa)
+      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...extras }).then(() => null)
+      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...extras }).then((r) => r.baixa)
     gravar
       .then((baixa) => {
         avisarEstudo(`Estudo de ${horas(duracao)} lançado.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`, baixa)
@@ -106,6 +113,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
               </select>
             </label>
           )}
+          <UltimaVez disciplinaId={disciplinaId} topicoId={assunto} onUltima={setUltima} className="col-span-2 celular:col-span-1" />
           <label className={rotulo}>
             Quando estudei (início)
             <input type="datetime-local" value={quando} max={agora} onChange={(e) => e.target.value && setQuando(e.target.value)} className={cx(campoBase, 'num')} />
@@ -125,6 +133,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         {reforco && (
           <p className="m-0 text-xs text-mu">{duracao < reforco.faltaMin ? `Vão faltar ${reforco.faltaMin - duracao} min; o prazo do reforço não muda.` : 'Com este tempo, o reforço fica concluído.'}</p>
         )}
+        <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} continuar={ultima && continuarDe(ultima)} />
         <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
         <button type="button" onClick={() => (onFechar(), navegar('bateria'))} className="cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-fed-tx underline">
           Resolveu questões? Registre como bateria, com placar e causas dos erros.

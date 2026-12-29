@@ -1,8 +1,8 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
-import { diaDeEstudo, docVazio, textoPrazo, type TipoAtividade } from '@pf/core-engine'
+import { continuarDe, diaDeEstudo, docVazio, temPaginas, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, ChevronDown, ChevronUp, Timer, Trash2, Undo2, Unlink, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital } from '../../../shared/canais'
+import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { useEstado } from '../estado'
@@ -25,6 +25,8 @@ import { HorarioDoBloco } from './horario-do-bloco'
 import { abrirDoCard } from '../cronometro'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
+import { anotacaoDe, camposDe, erroDaAnotacao } from '../anotacao-textos'
+import { CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
   { v: 'teoria', r: 'Teoria' },
@@ -172,6 +174,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const [excluir, setExcluir] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const [versao, setVersao] = useState(0)
+  const [anotacao, setAnotacao] = useAnotacao()
+  const [ultima, setUltima] = useState<UltimaAnotacao | null>(null)
   const campoAgora = useMemo(() => paraCampo(new Date().toISOString()), [])
   const [escolha, setEscolha] = useState(SEM_REVISOES)
   const { desfazer: soltarBaixa } = useBaixa()
@@ -191,7 +195,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     setSoTempo(false)
     setQuando(null)
     setEscolha(SEM_REVISOES)
-  }, [itemId])
+    setAnotacao(camposDe(null, anotacao.modo))
+  }, [itemId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => void ler(), [ler, versao])
 
   const item = d?.item
@@ -269,6 +274,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const motivos = [...d.motivos, ...(reforco && item.expiresAt ? [textoPrazo(item.expiresAt, agora)] : [])]
   const rapidos = [...new Set([15, 30, 45, 60, falta].filter((x) => x > 0 && x <= 1440))].sort((a, b) => a - b)
   const precisaDisciplina = aprofundamento && !escolhaDisc
+  // 6.39: o tipo que o registro vai gravar decide se há páginas
+  const comPaginas = temPaginas(reforco ? 'reforco' : livre ? escolhaTipo : item.activityType)
   // o card que sobrou de uma extra excluída é histórico: registro, bateria e cronômetro iriam para ela
   const semMateria = materiaExcluida(disciplinas, item.disciplinaId)
 
@@ -281,6 +288,9 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     if (salvando || minutos < 1 || precisaDisciplina) return
     const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
     if (falta) return avisar('erro', falta)
+    const erroAnotado = erroDaAnotacao(anotacao, comPaginas)
+    if (erroAnotado) return avisar('erro', erroAnotado)
+    const anotado = anotacaoDe(anotacao, comPaginas)
     setSalvando(true)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     void pf('blocoRegistrar', {
@@ -291,7 +301,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       ...(aprofundamento ? { disciplinaId: escolhaDisc } : {}),
       ...(livre || aprofundamento ? { topicoId: escolhaTopico || null } : {}),
       ...(livre ? { tipo: escolhaTipo } : {}),
-      ...(pedido ? { revisoes: pedido } : {})
+      ...(pedido ? { revisoes: pedido } : {}),
+      ...(anotado ? { anotacao: anotado } : {})
     })
       .then((r) => {
         const partes = [`${horas(minutos)} registrados.`]
@@ -300,6 +311,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         if (pedido) partes.push(avisoMarcadas(pedido.datas.length))
         avisar('ok', partes.join(' '))
         setEscolha(SEM_REVISOES)
+        setAnotacao(camposDe(null, anotacao.modo))
         atualizar()
         void recarregar()
       })
@@ -454,6 +466,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
             </label>
           )}
 
+          {!precisaDisciplina && <UltimaVez disciplinaId={disciplinaId ?? ''} topicoId={assunto} onUltima={setUltima} />}
+
           {bateria && !soTempo && (
             <>
               <p className="m-0 text-[13px] leading-snug text-mu">Questões contam no placar: lance a bateria e este card é concluído junto.</p>
@@ -494,6 +508,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   ))}
                 </span>
               </div>
+              <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} continuar={ultima && continuarDe(ultima)} />
               {!reforco && (
                 <div role="radiogroup" aria-label="Como terminou" className="flex flex-col gap-1.5">
                   {(

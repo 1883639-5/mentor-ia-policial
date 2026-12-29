@@ -89,7 +89,7 @@ export function CamposAnotacao({ valor, onChange, comPaginas, continuar }: { val
 }
 
 /** "Da última vez": a anotação anterior do assunto (ou da matéria, sem tópico). Sem resultado, não desenha nada. */
-export function UltimaVez({ disciplinaId, topicoId, onUltima }: { disciplinaId: string; topicoId: string | null; onUltima?(u: UltimaAnotacao | null): void }) {
+export function UltimaVez({ disciplinaId, topicoId, onUltima, className }: { disciplinaId: string; topicoId: string | null; onUltima?(u: UltimaAnotacao | null): void; className?: string }) {
   const [ultima, setUltima] = useState<UltimaAnotacao | null>(null)
   useEffect(() => {
     let valeu = true
@@ -111,7 +111,7 @@ export function UltimaVez({ disciplinaId, topicoId, onUltima }: { disciplinaId: 
   if (!ultima) return null
   const [rotulo, onde] = textoUltima(ultima).split(/: (.*)/s)
   return (
-    <p className="m-0 rounded-lg border border-bd bg-sf2 px-3 py-2 text-[13px] break-words">
+    <p className={cx('m-0 min-w-0 rounded-lg border border-bd bg-sf2 px-3 py-2 text-[13px] [overflow-wrap:anywhere]', className)}>
       <strong>{rotulo}</strong> <span className="whitespace-pre-line">{onde}</span>
       {ultima.observacao && ultima.paginas !== null && <span className="mt-1 block whitespace-pre-line text-mu">“{ultima.observacao}”</span>}
     </p>
