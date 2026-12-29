@@ -192,8 +192,11 @@ function soltarBlocos(b: Banco, topicoId: string): void {
  * Matéria extra: só sai o assunto sem registro (6.33). Matéria do edital (6.40): o acrescentado sem registro é apagado;
  * os demais ficam guardados, fora da tela, da % e do Mentor, e podem ser restaurados.
  */
-export function excluirAssunto(b: Banco, topicoId: string, agora: string): Promise<{ guardado: boolean }> {
+export async function excluirAssunto(b: Banco, topicoId: string, agora: string): Promise<{ guardado: boolean }> {
+  // antes de retirar o desafio dele: o que já foi cumprido rende o brevê
+  await encerrarDesafios(b, agora)
   return b.transacao(async () => {
+    retirarDesafios(b, topicoId, agora)
     const { disciplinaId, daPessoa } = assunto(b, topicoId)
     const extra = exigirMateria(b, disciplinaId).bloco === BLOCO_EXTRAS
     const registro = temRegistro(b, 'topic_id', topicoId)
@@ -298,7 +301,10 @@ export async function tirarDoPlano(b: Banco, id: string): Promise<void> {
 
 /** O desafio da matéria que sai, oferecido ou aceito, é retirado como um recusado: sem punição. */
 export function retirarDesafios(b: Banco, id: string, agora: string): void {
-  b.raw.prepare("update desafios set status = 'recusado', encerrado_em = ? where status in ('oferta', 'aceito') and json_extract(dados_json, '$.disciplinaId') = ?").run(agora, id)
+  // id de matéria ou de assunto: o do desafio, ou um da lista dele
+  b.raw
+    .prepare("update desafios set status = 'recusado', encerrado_em = ? where status in ('oferta', 'aceito') and (json_extract(dados_json, '$.disciplinaId') = ? or json_extract(dados_json, '$.topicoId') = ? or exists (select 1 from json_each(dados_json, '$.ids') where value = ?))")
+    .run(agora, id, id, id)
 }
 
 /** Devolve quantos blocos pendentes saíram. */

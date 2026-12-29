@@ -91,7 +91,10 @@ export async function corrigirConcursoDaPessoa(b: Banco, e: EditalDaPessoa, agor
     if (plano && doPlano.length > 0 && doPlano.length === plano.disciplinas.length)
       throw new Error(`O planejamento em uso ficaria sem matéria. Crie outro planejamento antes de tirar ${doPlano.map((m) => m.nome).join(', ')}.`)
 
-    for (const a of assuntosQueSaem) apagarAssunto(b, a.id)
+    for (const a of assuntosQueSaem) {
+      retirarDesafios(b, a.id, agora)
+      apagarAssunto(b, a.id)
+    }
     for (const m of saem) {
       await tirarDoPlano(b, m.id)
       retirarDesafios(b, m.id, agora)

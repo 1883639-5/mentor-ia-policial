@@ -19,6 +19,7 @@ import {
   resumoConquistas,
   somarDias,
   sortearDesafio,
+  TIPOS_NOVOS,
   type Candidato,
   type ChaveDivisa,
   type Desafio,
@@ -33,6 +34,7 @@ import {
 } from '@pf/core-engine'
 import { resumoArena } from './arena'
 import type { Banco } from './conexao'
+import { assuntosAbertos, blocosAFazer, entradaNovos, medirNovo } from './desafios-medidas'
 import type { SqliteBruto } from './sqlite'
 import { uuidv7 } from './ids'
 import { cronogramaEm } from './cronograma'
@@ -132,6 +134,7 @@ const horaSP = (t: string): number => Number(new Intl.DateTimeFormat('en-US', { 
 /** O que foi feito do desafio depois do aceite. */
 function medir(b: Banco, d: Desafio, desde: string, ate: string): { feito: number; acerto: number | null } {
   const contar = (sql: string, ...p: string[]): number => (b.raw.prepare(sql).get(...p) as { n: number }).n
+  if ((TIPOS_NOVOS as readonly string[]).includes(d.tipo)) return medirNovo(b, d, desde, ate)
   // fim do último dia do prazo, para nada feito depois contar
   const limite = `${somarDias(ate, 1)}`
   if (d.tipo === 'questoes' || d.tipo === 'atencao') {
@@ -206,7 +209,8 @@ async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesaf
     // quem começou há menos de duas semanas não é cobrado pelos dias de antes
     diasEstudados14: cfg.inicioUso && cfg.inicioUso <= de14 ? dias.filter((d) => d.min >= 30).length : 14,
     arenaVencidos: (await resumoArena(b, agora)).devidos,
-    topicosNovos
+    topicosNovos,
+    novos: await entradaNovos(b, agora, { materias: ds, formato, inicioUso: cfg.inicioUso })
   }
 }
 
@@ -276,9 +280,27 @@ function oferta(b: Banco, id: string): Linha {
   return l
 }
 
+/** O que o aceite ajusta: o total de blocos é o de agora, e só se pede dos assuntos ainda abertos. */
+function noAceite(b: Banco, d: Desafio, hoje: string): Desafio {
+  if (d.tipo === 'ordem') {
+    const n = blocosAFazer(b, hoje, somarDias(hoje, d.prazoDias - 1))
+    // no fim da semana, sem a próxima gerada, sobra pouco: aí vale o total da oferta
+    return n >= 3 ? { ...d, alvo: Math.ceil(n * d.pct! - 1e-9) } : d
+  }
+  if (d.tipo === 'bandeira') {
+    const ids = assuntosAbertos(b, d.ids ?? [])
+    if (!ids.length) throw new Error('Os assuntos deste desafio já foram finalizados.')
+    if (ids.length >= d.alvo) return { ...d, ids }
+    const um = ids.length === 1
+    const unidade = um ? 'assunto' : 'assuntos'
+    return { ...d, ids, alvo: ids.length, unidade, texto: `Finalizar ${ids.length} ${unidade} ${um ? 'iniciado' : 'iniciados'} em ${d.prazoDias} dias` }
+  }
+  return d
+}
+
 export async function aceitarDesafio(b: Banco, id: string, agora: string): Promise<void> {
-  const d = JSON.parse(oferta(b, id).dados) as Desafio
   const hoje = diaDeEstudo(agora)
+  const d = noAceite(b, JSON.parse(oferta(b, id).dados) as Desafio, hoje)
   const meta = await cronogramaEm(b, hoje)
   const datas = datasEntre(hoje, [somarDias(hoje, d.prazoDias - 1), somarDias(inicioDaSemana(hoje), 6), meta?.fim ?? hoje].sort()[0]!)
   const blocos =
@@ -286,7 +308,7 @@ export async function aceitarDesafio(b: Banco, id: string, agora: string): Promi
       ? blocosDoDesafio({ extraMin: d.extraMin, restante: await tempoLivreDoMentor(b, hoje), datas, minutosPorDia: disponibilidadeDasDatas(await lerDisponibilidade(b), datas) })
       : []
   await b.transacao(async () => {
-    await b.orm.update(desafios).set({ status: 'aceito', aceitoEm: agora, terminaEm: somarDias(hoje, d.prazoDias - 1) }).where(eq(desafios.id, id))
+    await b.orm.update(desafios).set({ status: 'aceito', aceitoEm: agora, terminaEm: somarDias(hoje, d.prazoDias - 1), dadosJson: JSON.stringify(d) }).where(eq(desafios.id, id))
     for (const bl of blocos) {
       const bloco = uuidv7(Date.parse(agora))
       await b.orm.insert(metaItems).values({ id: bloco, metaId: meta!.id, kind: 'activity', activityType: 'questoes', disciplineId: d.disciplinaId, durationMin: bl.duracaoMin, createdAt: agora, extra: true, desafioId: id })
