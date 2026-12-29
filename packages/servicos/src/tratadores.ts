@@ -54,6 +54,8 @@ import {
   listarSimulados,
   registrarBateria,
   registrarTempo,
+  anotarSessao,
+  ultimaAnotacao,
   resumoBriefing,
   salvarConfig,
   salvarDisponibilidade,
@@ -148,6 +150,9 @@ const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const instante = z.iso.datetime()
 const formato = z.enum(['ce', 'me'])
 const causas = z.partialRecord(z.enum(['desconhecimento', 'esquecimento', 'confusao_conceitual', 'interpretacao', 'falta_atencao', 'falta_tempo']), inteiro)
+// 6.39: os limites são da regra; aqui só a forma
+const paginaInformada = z.number().int().nullable()
+const anotacao = z.object({ paginaDe: paginaInformada, paginaAte: paginaInformada, paginas: paginaInformada, observacao: z.string().max(2000).nullable() }).partial().strict()
 
 const minutosDaSemana = z.array(z.number().int().min(0).max(1440)).length(7)
 const minutoDoDia = z.number().int().min(0).max(1440)
@@ -213,7 +218,8 @@ export const esquemas = {
     tipo: z.enum(TIPOS_SESSAO).optional(),
     metaItemId: z.string().min(1).nullable().optional(),
     blocoId: z.string().min(1).nullable().optional(),
-    revisoes: revisoes.optional()
+    revisoes: revisoes.optional(),
+    anotacao: anotacao.optional()
   }),
   planejamento: z
     .object({
@@ -242,7 +248,8 @@ export const esquemas = {
       disciplinaId: z.string().min(1).optional(),
       topicoId: z.string().min(1).nullable().optional(),
       tipo: z.enum(['teoria', 'revisao', 'mapeamento', 'lei_seca', 'questoes', 'teste', 'sos', 'livre']).optional(),
-      revisoes: revisoes.optional()
+      revisoes: revisoes.optional(),
+      anotacao: anotacao.optional()
     })
     .strict(),
   sessaoIds: z.array(z.string().min(1)).min(1).max(50),
@@ -282,7 +289,7 @@ export const esquemas = {
   /** uma lista de assuntos colada, um por linha */
   listaDeAssuntos: z.string().max(100_000),
   tituloDeAssunto: z.string().max(1000),
-  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional(), revisoes: revisoes.optional(), blocoId: z.string().min(1).nullable().optional() }),
+  tempo: z.object({ disciplinaId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), duracaoMin: z.number().int().min(1).max(1440), iniciadaEm: instante, source: z.enum(['cronometro', 'manual']).optional(), tipo: z.enum(TIPOS_SESSAO).optional(), revisoes: revisoes.optional(), anotacao: anotacao.optional(), blocoId: z.string().min(1).nullable().optional() }),
   marcarRevisoes: z.object({ sessaoId: z.string().min(1), topicoId: z.string().min(1).nullable().optional(), pedido: revisoes }).strict(),
   tiposPeriodo: z.enum(['cronograma', 'mes', 'tudo']),
   simulado: z.object({
@@ -359,7 +366,8 @@ export const esquemas = {
       revisouAntes: z.boolean(),
       gabarito: z.enum(['apos_cada', 'ao_final', 'nao_consultou']),
       causas,
-      formato
+      formato,
+      anotacao
     })
     .partial()
     .strict()
@@ -471,6 +479,12 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
     return r
   })
+  lidar(CANAIS.sessaoAnotar, async (id, a) => {
+    const r = anotarSessao(b, esquemas.id.parse(id), anotacao.parse(a))
+    await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.anotacaoUltima, (disciplinaId, topicoId) => ultimaAnotacao(b, { disciplinaId: esquemas.id.parse(disciplinaId), topicoId: esquemas.id.nullable().parse(topicoId) }))
   lidar(CANAIS.revisoesDoAssunto, (disciplinaId, topicoId) => revisoesDoAssunto(b, { disciplinaId: esquemas.id.parse(disciplinaId), topicoId: esquemas.id.nullable().parse(topicoId) }))
   lidar(CANAIS.sessaoExcluir, async (id) => {
     await excluirSessao(b, esquemas.id.parse(id), agora())
