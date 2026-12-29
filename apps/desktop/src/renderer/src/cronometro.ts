@@ -1,5 +1,5 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { acionar, lerCronometro, NOMES_LINHA, pausarEstudo, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { acionar, lerCronometro, NOMES_LINHA, pausarEstudo, somarBaterias, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type BateriaAnotada, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
 import { horas, relogio } from './formato'
 import type { Cronometro } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
@@ -203,4 +203,14 @@ export function sinalDeFim(antes: SituacaoCronometro | null, l: LeituraCronometr
   const s = l.situacao
   if (antes === null || antes === s || l.desde === null || agora - l.desde > SINAL_VALE_MS) return null
   return s === 'encerrado' || s === 'descansando' || s === 'esperando' ? s : null
+}
+
+// 6.42: as baterias anotadas durante o estudo
+const contar = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`
+export const resumoDaBateria = (b: BateriaAnotada): string =>
+  [contar(b.certas, 'certa', 'certas'), contar(b.erradas, 'errada', 'erradas'), ...(b.brancos ? [`${b.brancos} em branco`] : [])].join(' · ')
+export function resumoDasBaterias(l: BateriaAnotada[]): string {
+  if (l.length === 0) return 'Nenhuma bateria anotada'
+  const s = somarBaterias(l)
+  return [contar(l.length, 'bateria', 'baterias'), contar(s.certas, 'certa', 'certas'), contar(s.erradas, 'errada', 'erradas'), `${s.brancos} em branco`].join(' · ')
 }

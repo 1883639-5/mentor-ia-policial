@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
@@ -221,5 +221,18 @@ describe('6.42 o cronômetro em "Teoria + questões"', () => {
   it('sem bateria anotada, o card manda no tipo', () => {
     const c = abrirDoCard({ ...emMisto, baterias: [] }, { id: 'm1', kind: 'activity', activityType: 'questoes', disciplinaId: 'b' }, 30, prefs)
     expect(c).toMatchObject({ tipo: 'questoes', misto: false })
+  })
+})
+
+describe('6.42 o resumo das baterias anotadas', () => {
+  const b = (certas: number, erradas: number, brancos = 0) => ({ certas, erradas, brancos, causas: {} })
+  it('soma o estudo, no plural e no singular', () => {
+    expect(resumoDasBaterias([b(8, 2), b(9, 1), b(7, 2, 1)])).toBe('3 baterias · 24 certas · 5 erradas · 1 em branco')
+    expect(resumoDasBaterias([b(1, 1)])).toBe('1 bateria · 1 certa · 1 errada · 0 em branco')
+    expect(resumoDasBaterias([])).toBe('Nenhuma bateria anotada')
+  })
+  it('a linha de uma bateria só cita os brancos quando há', () => {
+    expect(resumoDaBateria(b(8, 2))).toBe('8 certas · 2 erradas')
+    expect(resumoDaBateria(b(7, 1, 1))).toBe('7 certas · 1 errada · 1 em branco')
   })
 })
