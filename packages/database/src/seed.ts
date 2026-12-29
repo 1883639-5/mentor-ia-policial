@@ -72,6 +72,8 @@ export const CONFIG_PADRAO = {
   inicioUso: '',
   /** dia da última notificação do Briefing das 8h */
   ultimaNotificacaoBriefing: '',
+  /** SPEC 6.38: estudos de antes da baixa automática. null = ainda não conferidos; n > 0 = blocos concluídos, a mostrar; -1 = visto */
+  baixaRetroativa: null as number | null,
   /** pasta dos CSVs de flashcards (SPEC 6.9); vazio = <materiais>/A - EXTRA/Flashcards */
   pastaFlashcards: '',
   /** SPEC 4.8: pasta dos PDFs exportados (Bizu e caderno de erros), em geral dentro do Drive */

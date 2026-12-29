@@ -11,7 +11,7 @@ import { abrirAgendaDeMentira } from './agenda-de-mentira.mjs'
 import { CARGO, CARGO_CORRIGIDO, cartoes, passosDoEdital, PDFS, registrosDe, retrato } from './edital-da-fumaca.mjs'
 import { medirToque } from './medir-toque.mjs'
 import { semear, semearColega } from './semear.mjs'
-import { definirPartes, parte } from './apoio-fumaca.mjs'
+import { cobrarAlinhamento, definirPartes, parte } from './apoio-fumaca.mjs'
 import { assuntoDoEdital, cardAtual, imagemDoCard, importarBaralho, modoDaArena, responderOsTres, tirarDaFila } from './baralho-da-fumaca.mjs'
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'toque')
@@ -33,6 +33,7 @@ definirPartes(
     planejamento: ['comeco'],
     extras: ['planejamento'],
     cronograma: ['comeco'],
+    livre: ['comeco'],
     registrar: ['comeco'],
     cards: ['cronograma'],
     paineis: ['registrar'],
@@ -503,7 +504,8 @@ try {
       await visao(page, 'Dia')
       afirmar((await page.locator('[draggable="true"]').count()) === 0, 'há o que arrastar numa tela de toque')
 
-      const pendente = page.locator('button.cal-linha', { hasText: 'previsto' }).first()
+      // um estudo lançado antes já pode ter preenchido parte do bloco (6.38)
+      const pendente = page.locator('button.cal-linha', { hasText: /previsto|\d de \d+ min/ }).first()
       const nomeDoCard = (await pendente.getAttribute('aria-label')).replace('Abrir o card: ', '')
       await pendente.tap()
       const card = page.getByRole(f === 'tablet' && deitado ? 'complementary' : 'dialog', { name: /^Card:/ })
@@ -527,7 +529,7 @@ try {
       const card = page.getByRole(deitado ? 'complementary' : 'dialog', { name: /^Card:/ })
       const data = card.locator('input[type=date]')
       await data.waitFor()
-      await responder(page, 'itemMover', { ok: true, valor: { ok: false, mensagem: 'Trava didática: estude antes o assunto anterior.' } })
+      await responder(page, 'itemMover', { ok: true, valor: { ok: false, trava: true, mensagem: 'Trava didática: estude antes o assunto anterior.' } })
       const depois = await page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now() + 2 * 86_400_000))
       await data.fill(depois)
       await card.getByRole('button', { name: /^Mover .* para / }).tap()
@@ -592,7 +594,7 @@ try {
       })
       await bloco.getByRole('button', { name: 'Pausar' }).tap()
       await bloco.getByRole('button', { name: 'Concluir bloco' }).tap()
-      await aviso('registrados')
+      await aviso(/registrad/)
       await page.evaluate(() => (Date.now = window.__agora))
       // 6.4: depois de gravar, o cronômetro pergunta pelas revisões
       const perguntar = page.getByRole('dialog', { name: 'Estudo gravado' })
@@ -1021,6 +1023,54 @@ try {
     await page.getByRole('group', { name: 'Visão' }).locator('[aria-pressed="true"]', { hasText: 'Dia' }).waitFor()
   })
 
+  // ---------- cronograma livre (6.16 e 6.17) ----------
+
+  parte('livre')
+  for (const { page, f, nome } of paginas)
+    await parada(`${nome}: Editar volta pelas setas, Adicionar estudo e o painel do card`, async () => {
+      const { disciplinas } = await pf(page, 'editalLer')
+      const tres = disciplinas.slice(0, 3).map((d) => d.id)
+      const planejar = async (modo) => {
+        await pf(page, 'planejamentoCriar', { modo, conteudo: 'livre', disciplinas: tres, blocoMin: 60, ...(modo === 'ciclo' ? { voltaMin: Object.fromEntries(tres.map((d) => [d, 60])) } : {}) })
+        await irPara(page, 'Configurações')
+        await irPara(page, 'Cronograma')
+      }
+      const ver = async (janela, qual) => {
+        if (f === 'celular') return telaCheia(page, janela, `${qual} ${nome}`)
+        await page.waitForTimeout(450)
+        const ruins = await defeitos(page)
+        afirmar(ruins.length === 0, `${qual}: ${ruins.join(' | ')}`)
+        await foto(page, `${qual} ${nome}`)
+      }
+      await planejar('ciclo')
+      await visao(page, 'Semana')
+      const antes = (await pf(page, 'semanaLer')).ciclo.sessoes.map((s) => s.disciplinaId)
+      await page.getByRole('button', { name: 'Editar volta' }).tap()
+      const j = page.getByRole('dialog', { name: /^Editar volta/ })
+      await j.getByRole('button', { name: /^Subir .*, sessão 3$/ }).tap()
+      await ver(j, 'editar volta')
+      await j.getByRole('button', { name: 'Salvar' }).tap()
+      await j.waitFor({ state: 'detached' })
+      const depois = (await pf(page, 'semanaLer')).ciclo.sessoes.map((s) => s.disciplinaId)
+      afirmar(JSON.stringify(depois) === JSON.stringify([antes[0], antes[2], antes[1]]), `ordem errada: ${depois}`)
+      await planejar('cronograma')
+      await page.getByRole('button', { name: 'Adicionar estudo' }).tap()
+      const a = page.getByRole('dialog', { name: 'Adicionar estudo' })
+      await a.getByLabel('Matéria').selectOption(disciplinas[5].id)
+      await ver(a, 'adicionar estudo')
+      await a.getByRole('button', { name: 'Adicionar', exact: true }).tap()
+      await a.waitFor({ state: 'detached' })
+      await visao(page, 'Dia')
+      // a visão Dia abre no dia em que o calendário está: hoje
+      await page.locator('.cal-linha').filter({ hasText: disciplinas[5].nome }).tap()
+      await page.getByText('Por que este bloco').waitFor()
+      const card = page.getByRole('dialog', { name: /^Card/ })
+      if (await card.count()) await ver(card, 'card seu')
+      else await foto(page, `card seu ${nome}`)
+      if (await card.count()) await card.getByRole('button', { name: 'Fechar' }).first().tap()
+      else await page.getByRole('button', { name: 'Fechar' }).first().tap()
+    })
+
   // ---------- horários fixos (6.31) ----------
 
   parte('horarios')
@@ -1339,6 +1389,7 @@ try {
   })
 
   parte(null)
+  await cobrarAlinhamento()
   await parada('nenhum erro no console e nenhuma chamada a outro endereço', async () => {
     afirmar(consoleErros.length === 0, `erros no console: ${consoleErros.slice(0, 3).join(' | ')}`)
     afirmar(pedidosDeFora.length === 0, `chamadas para fora: ${pedidosDeFora.slice(0, 3).join(', ')}`)

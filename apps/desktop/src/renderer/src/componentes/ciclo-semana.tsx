@@ -10,7 +10,7 @@ import { DivisaoTempo } from './divisao-tempo'
 import { Modal } from './modal'
 import { Botao, cx } from './ui'
 
-export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void }) {
+export function FaixaCiclo({ c, onAjustar, onEditar }: { c: CicloVisao; onAjustar(): void; onEditar(): void }) {
   const feitas = c.sequencia.filter((x) => x.status === 'feita').length
   const sigla = (id: string) => {
     const palavras = (c.resumo.find((r) => r.disciplinaId === id)?.disciplina ?? id).split(/[\s.]+/)
@@ -52,9 +52,14 @@ export function FaixaCiclo({ c, onAjustar }: { c: CicloVisao; onAjustar(): void 
         <span className="num">
           {feitas} de {c.sequencia.length} sessões · {horas(c.sequencia.reduce((a, x) => a + x.minutos, 0))}
         </span>
-        <Botao tamanho="sm" onClick={onAjustar} className="ml-auto">
-          Ajustar ciclo
-        </Botao>
+        <span className="ml-auto flex gap-2 celular:ml-0 celular:w-full celular:[&>button]:flex-1">
+          <Botao tamanho="sm" onClick={onEditar}>
+            Editar volta
+          </Botao>
+          <Botao tamanho="sm" onClick={onAjustar}>
+            Ajustar ciclo
+          </Botao>
+        </span>
       </div>
     </section>
   )
@@ -77,6 +82,7 @@ export function AjustarCiclo({ c, onFechar, onSalvo }: { c: CicloVisao; onFechar
     <Modal titulo={`Ajustar a volta ${c.volta}`} onFechar={onFechar} largura={640}>
       <div className="flex flex-col gap-3">
         <p className="m-0 text-[13px] leading-normal text-mu">Vale para esta volta e para as próximas. O que você já estudou é descontado, e as sessões pendentes são refeitas.</p>
+        {c.ordemGuardada === 'ligada' && <p className="m-0 rounded border border-gold bg-gold-bg px-3 py-2 text-[13px] leading-snug">A ordem que você guardou será refeita.</p>}
         <DivisaoTempo conta={conta} partes={partes} onMudar={setPartes} onRecalcular={() => setPartes(inicial)} />
         {erro && (
           <p role="alert" className="m-0 rounded-md border border-al bg-al-bg px-3 py-2 text-[13px] text-al-tx">

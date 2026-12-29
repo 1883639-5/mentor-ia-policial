@@ -3,7 +3,8 @@ import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, resumirHistor
 import type { Banco } from './conexao'
 import { disciplinasComPeso, fecharReforcos, parametrosDe, pesoNoReforco, reforcoDaBateria, retirarPedidos, type ReforcoCriado } from './motor'
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
-import { depoisDoEstorno, estornarSessao } from './planejamento'
+import { baixarEstudo } from './baixa'
+import { depoisDoEstorno, estornarSessao, veioDaBaixa } from './planejamento'
 import { desfazerMudancaDaSessao, validarDuracao, type Gabarito } from './repositorios'
 import { levarRevisoes } from './revisoes'
 
@@ -243,11 +244,14 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
   const geradoReforco = !!b.raw.prepare("select 1 from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id)
   const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
 
+  // 6.38: a pessoa não escolheu esse bloco; com outra matéria ou outro dia, o estudo sai dele e procura o certo
+  const trocaDeBloco = (n.disciplinaId !== s.d || diaDeEstudo(n.iniciadaEm) !== diaDeEstudo(s.ini)) && veioDaBaixa(b, id)
   let card: { volta: number | null } | null = null
   const reforcos: string[] = []
   await b.transacao(async () => {
     if (n.bateria) desfazerMudancaDaSessao(b, [id])
-    card = estornarSessao(b, id, { duracaoMin: n.duracaoMin, iniciadaEm: n.iniciadaEm }, agora)
+    card = estornarSessao(b, id, trocaDeBloco ? null : { duracaoMin: n.duracaoMin, iniciadaEm: n.iniciadaEm }, agora)
+    if (trocaDeBloco) b.raw.prepare('update study_sessions set meta_item_id = null where id = ?').run(id)
     if (n.bateria) {
       reforcos.push(...retirarPedidos(b, id, agora))
       const ligado = b.raw.prepare('select meta_item_id as item from study_sessions where id = ?').get(id) as { item: string | null }
@@ -268,6 +272,8 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
   })
 
   // antes de reavaliar a bateria: um reforço que voltou vencido não recebe o gatilho novo
+  // a correção já está gravada: se a baixa falhar, o estudo fica avulso
+  if (trocaDeBloco) await baixarEstudo(b, id, agora).catch((e: unknown) => console.error('baixa automática', e))
   if (card) await depoisDoEstorno(b, card, agora)
 
   if (!n.bateria) return { desfez: { reforco: false, falsoDominio: false }, reforco: null, falsoDominio: null }

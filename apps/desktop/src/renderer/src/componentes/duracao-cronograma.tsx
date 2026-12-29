@@ -23,14 +23,14 @@ export function EscolhaDias({ valor, onChange, inicio }: { valor: number; onChan
             type="button"
             aria-pressed={valor === n}
             onClick={() => onChange(n)}
-            className={cx('h-10 min-w-[84px] cursor-pointer rounded border font-semibold', valor === n ? 'border-gold bg-gold text-sobre-gold' : 'border-bd2 bg-sf text-tx hover:bg-hv')}
+            className={cx('h-[38px] min-w-[84px] cursor-pointer rounded border font-semibold', valor === n ? 'border-gold bg-gold text-sobre-gold' : 'border-bd2 bg-sf text-tx hover:bg-hv')}
           >
             {n} dias
           </button>
         ))}
         <label className="inline-flex items-center gap-2 text-[13px] text-mu">
           Outro
-          <input type="number" min={DIAS_CRONOGRAMA.min} max={DIAS_CRONOGRAMA.max} value={valor || ''} onChange={(e) => onChange(lerInteiro(e.target.value))} className={cx(campoBase, 'num h-10 w-[74px] font-semibold')} />
+          <input type="number" min={DIAS_CRONOGRAMA.min} max={DIAS_CRONOGRAMA.max} value={valor || ''} onChange={(e) => onChange(lerInteiro(e.target.value))} className={cx(campoBase, 'num w-[74px] font-semibold')} />
           dias
         </label>
       </div>

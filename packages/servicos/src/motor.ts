@@ -1,5 +1,5 @@
 // O ciclo da mentoria: prazos de reforço, cronograma e avisos (SPEC 6.7). O que depende do lugar chega pela plataforma.
-import { avaliarModoAtraso, gerarAvaliacaoPendente, gerarMetaSemanal, lerConfig, salvarConfig, verificarPrazos, type Banco } from '@pf/database/web'
+import { avaliarModoAtraso, baixarEstudosAnteriores, gerarAvaliacaoPendente, gerarMetaSemanal, lerConfig, salvarConfig, verificarPrazos, type Banco } from '@pf/database/web'
 import { diaDeEstudo, FUSO } from '@pf/core-engine'
 
 const INTERVALO_MS = 15 * 60_000
@@ -37,6 +37,7 @@ export function iniciarMotor(b: Banco, p: PlataformaMotor): Motor {
         p.notificar('Avaliação do cronograma', 'O Coruja terminou a sua avaliação. Abra o DelogoCon para ler.')
       }
       await gerarMetaSemanal(b, t)
+      await baixarEstudosAnteriores(b, t)
       // Disponibilidade, sessões e a hora mudam a capacidade: o Modo Atraso é reavaliado a cada ciclo (6.6).
       await avaliarModoAtraso(b, t)
       for (const a of await verificarPrazos(b, t)) p.notificar(a.tipo === 'infracao' ? 'Infração de reforço' : 'Reforço nas últimas 24 h', a.texto)

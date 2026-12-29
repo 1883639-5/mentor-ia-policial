@@ -223,7 +223,11 @@ export const metaItems = sqliteTable(
     /** SPEC 6.4: revisão marcada pela pessoa; não pertence a cronograma (meta_id nulo) */
     revisaoMarcada: integer('revisao_marcada', { mode: 'boolean' }).notNull().default(false),
     /** id da revisão cujo registro deu baixa nesta */
-    baixaPor: text('baixa_por')
+    baixaPor: text('baixa_por'),
+    /** SPEC 6.16: posto ou trocado pela pessoa: Refazer cronograma não tira */
+    daPessoa: integer('da_pessoa', { mode: 'boolean' }).notNull().default(false),
+    /** SPEC 6.38: concluído pela baixa automática; o tipo e o tópico de antes, para desfazer */
+    antesDaBaixaJson: text('antes_da_baixa_json')
   },
   (t) => [
     index('meta_items_meta').on(t.metaId),
@@ -520,6 +524,8 @@ export const planejamentos = sqliteTable('planejamentos', {
   disciplinasJson: text('disciplinas_json').notNull(),
   /** ajustes manuais da volta do ciclo: { disciplinaId: minutos } */
   voltaMinJson: text('volta_min_json'),
+  /** SPEC 6.17: a ordem que a pessoa guardou para as próximas voltas; [] = desligada */
+  voltaPessoaJson: text('volta_pessoa_json'),
   /** SPEC 6.16: blocos por matéria ajustados no Resumo do cronograma: { disciplinaId: blocos } */
   blocosJson: text('blocos_json'),
   voltaAtual: integer('volta_atual').notNull().default(1),

@@ -141,7 +141,7 @@ describe('situacaoDaHora', () => {
 describe('linhaDoTempo', () => {
   const entrada = (chave: string, extra: Partial<EntradaCal> = {}): EntradaCal => ({
     chave, itemId: chave, origem: 'card', tipo: 'teoria', situacao: 'programado', disciplinaId: 'x', disciplina: 'X', topico: null, titulo: null,
-    previstoMin: 60, feitoMin: 0, placar: null, nivelReforco: null, expiresAt: null, ordem: 0, marcada: false, eraDe: null, ...extra
+    previstoMin: 60, feitoMin: 0, placar: null, nivelReforco: null, expiresAt: null, ordem: 0, marcada: false, eraDe: null, daPessoa: false, aberto: false, ...extra
   })
   const dia = (extra: Partial<DiaCal> = {}): DiaCal => ({
     data: '2026-12-28', estado: 'hoje', noCronograma: true, disponivelMin: 195, previstoMin: 195, revisoesMin: 0, feitoMin: 0,

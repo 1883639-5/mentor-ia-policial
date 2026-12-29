@@ -74,10 +74,14 @@ export type EntradaMeta = {
    * mas a matéria deles conta no limite de matérias do dia.
    */
   fixos?: { data: string; disciplinaId: string }[]
+  /** 6.16: minutos do dia já tomados pelos blocos da pessoa e pelos que ela já começou; com `livres`, já vêm descontados */
+  ocupados?: { data: string; minutos: number }[]
   /** 6.23: minutos que o mentor ainda pode somar a esta semana, além da disponibilidade */
   extraMin?: number
   fuso?: string
 }
+
+export const minutosOcupados = (ocupados: { data: string; minutos: number }[] | undefined, data: string): number => (ocupados ?? []).reduce((a, x) => a + (x.data === data ? x.minutos : 0), 0)
 
 export type ItemMeta = {
   chave: string
@@ -266,7 +270,7 @@ export function gerarMeta(e: EntradaMeta, p: Parametros = PARAMETROS_PADRAO): Me
   })
   const dias: DiaMeta[] = e.disponibilidade.slice(0, 7).map((disp, i) => {
     const data = somarDias(e.semanaInicio, i)
-    const cap = data < e.aPartirDe ? 0 : faixas ? somaDasFaixas(faixas[i]!) : Math.max(0, disp - p.arenaMinDia)
+    const cap = data < e.aPartirDe ? 0 : faixas ? somaDasFaixas(faixas[i]!) : Math.max(0, disp - p.arenaMinDia - minutosOcupados(e.ocupados, data))
     if (longo) return { data, cap, blocos: 0, sobra: cap }
     const blocos = Math.floor(cap / BLOCO_MIN)
     return { data, cap, blocos, sobra: cap - BLOCO_MIN * blocos }

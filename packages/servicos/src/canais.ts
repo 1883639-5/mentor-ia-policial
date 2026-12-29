@@ -60,6 +60,10 @@ import type {
   EfeitoNoCard,
   ResultadoEdicao,
   AlteracaoItem,
+  Baixa,
+  EdicaoDaVolta,
+  NovoEstudo,
+  Recusa,
   Calendario,
   CicloVisao,
   DetalheBloco,
@@ -198,6 +202,10 @@ export const CANAIS = {
   blocoDetalhe: 'bloco:detalhe',
   itemEditar: 'item:editar',
   itemExcluir: 'item:excluir',
+  estudoAdicionar: 'estudo:adicionar',
+  voltaSalvar: 'volta:salvar',
+  baixaDesfazer: 'baixa:desfazer',
+  baixaRetroativaVista: 'baixa:retroativaVista',
   incidenciaDefinir: 'edital:incidencia',
   // Avaliação ao fim do cronograma (SPEC 6.19)
   mentorResumo: 'mentor:resumo',
@@ -636,8 +644,8 @@ export type ApiPf = {
   tempoSalvar(t: Tempo): Promise<Resposta<{ semHorario: number }>>
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
   /** Com `metaItemId`, a bateria também conclui o card do calendário (Questões e Teste). */
-  bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null }): Promise<Resposta<{ id: string; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
-  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes }): Promise<Resposta<{ id: string }>>
+  bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null; blocoId?: string | null }): Promise<Resposta<{ id: string; baixa: Baixa | null; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
+  tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes; blocoId?: string | null }): Promise<Resposta<{ id: string; baixa: Baixa | null }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>
   simuladoLancar(e: EntradaSimulado): Promise<Resposta<{ id: string; resultado: ResultadoSimulado; reforcos: ReforcoCriado[] }>>
@@ -653,7 +661,7 @@ export type ApiPf = {
   calendarioLer(de: string, ate: string): Promise<Resposta<Calendario>>
   metaRegerar(): Promise<Resposta<SemanaCompleta>>
   /** data null devolve o item para a bandeja. Recusa com a mensagem da trava didática. */
-  itemMover(id: string, data: string | null, ordem: number): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
+  itemMover(id: string, data: string | null, ordem: number, confirmado?: boolean): Promise<Resposta<{ ok: true } | Recusa>>
   /** 6.31: dois blocos do mesmo dia trocam de horário */
   itensTrocar(id: string, comId: string): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
   /** 6.31: os cards com que cabe trocar este de horário */
@@ -746,8 +754,14 @@ export type ApiPf = {
   blocoRegistrar(e: EntradaBloco): Promise<Resposta<ResultadoBloco>>
   blocoDesfazer(itemId: string): Promise<Resposta<null>>
   blocoDetalhe(itemId: string): Promise<Resposta<DetalheBloco>>
-  itemEditar(id: string, alt: AlteracaoItem): Promise<Resposta<{ ok: true } | { ok: false; mensagem: string }>>
+  itemEditar(id: string, alt: AlteracaoItem): Promise<Resposta<{ ok: true } | Recusa>>
   itemExcluir(id: string): Promise<Resposta<null>>
+  /** SPEC 6.16 e 6.17: um estudo da pessoa, num dia, na bandeja ou na volta */
+  estudoAdicionar(e: NovoEstudo): Promise<Resposta<{ ok: true; id: string } | Recusa>>
+  voltaSalvar(e: EdicaoDaVolta): Promise<Resposta<{ ok: true; voltaFechada: boolean } | { ok: false; mensagem: string }>>
+  /** SPEC 6.38: "Não era esse": o estudo fica avulso e o bloco volta a aberto */
+  baixaDesfazer(sessaoIds: string[]): Promise<Resposta<null>>
+  baixaRetroativaVista(): Promise<Resposta<null>>
   /** null volta a valer a incidência do dossiê. */
   incidenciaDefinir(topicoId: string, nivel: Incidencia | null): Promise<Resposta<null>>
   /** As telas das matérias extras só aparecem com `recursos.extras`. */
@@ -858,6 +872,10 @@ export type {
   ResultadoEdicao,
   ResumoHistorico,
   AlteracaoItem,
+  Baixa,
+  EdicaoDaVolta,
+  NovoEstudo,
+  Recusa,
   Calendario,
   CicloVisao,
   DetalheBloco,

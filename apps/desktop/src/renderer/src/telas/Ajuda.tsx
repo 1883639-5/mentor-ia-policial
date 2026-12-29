@@ -75,7 +75,7 @@ export function TelaAjuda() {
 
       <div className="grid grid-cols-[250px_minmax(0,1fr)] items-start gap-6 max-[900px]:grid-cols-1">
         <nav aria-label="Artigos da ajuda" className="sticky top-0 flex max-h-[calc(100vh-7rem)] flex-col gap-3 overflow-y-auto pr-1 max-[900px]:static max-[900px]:max-h-none">
-          <label className="flex items-center gap-2 rounded-lg border border-bd bg-sf px-2.5">
+          <label className="moldura-busca flex items-center gap-2 rounded-lg border border-bd bg-sf px-2.5">
             <Search size={15} className="flex-none text-mu" aria-hidden />
             <input
               ref={campo}

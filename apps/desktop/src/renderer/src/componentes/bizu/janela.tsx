@@ -13,7 +13,7 @@ import { registrarPendencia } from '../../pendencias'
 import { recursos } from '../../recursos'
 import { criarSalvador, type EstadoSalvamento } from '../../salvamento'
 import { Markdown } from '../markdown'
-import { Botao, campoBase, cx } from '../ui'
+import { Botao, campoBase, campoCompacto, cx } from '../ui'
 import { BarraBizu, type MenuAberto } from './barra'
 import { ExportarBizu } from './exportar'
 import { extensoesBizu } from './extensoes'
@@ -320,7 +320,7 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
                     onFocus={(e) => e.target.select()}
                     onKeyDown={(e) => e.key === 'Enter' && renomear(p.chave, e.currentTarget.value)}
                     onBlur={(e) => renomear(p.chave, e.target.value)}
-                    className={cx(campoBase, 'm-0.5 h-8 w-full min-w-0')}
+                    className={cx(campoCompacto, 'm-0.5 w-full min-w-0')}
                   />
                 ) : (
                   <button type="button" aria-current={p.chave === ativa ? 'page' : undefined} onClick={() => trocar(p.chave)} onDoubleClick={() => setRenomeando(p.chave)} className="grid min-w-0 flex-1 cursor-pointer grid-cols-[16px_1fr] items-center gap-2 border-0 bg-transparent px-2 py-2 text-left text-[13.5px] leading-snug text-inherit">

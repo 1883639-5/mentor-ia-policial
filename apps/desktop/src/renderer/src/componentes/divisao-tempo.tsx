@@ -47,7 +47,7 @@ function CampoPasso({ rotulo, nome, texto, teclado, descer, subir, onValor, onPa
       aria-label={`${sentido > 0 ? 'Aumentar' : 'Diminuir'} ${nome}`}
       aria-disabled={!ligado}
       onClick={() => ligado && onPasso(sentido)}
-      className="min-h-8 w-8 cursor-pointer border-0 bg-transparent text-[17px] leading-none font-semibold text-tx hover:bg-hv aria-disabled:cursor-not-allowed aria-disabled:text-mu aria-disabled:opacity-55 aria-disabled:hover:bg-transparent celular:w-11"
+      className="min-h-8 w-8 cursor-pointer self-stretch border-0 bg-transparent text-[17px] leading-none font-semibold text-tx hover:bg-hv aria-disabled:cursor-not-allowed aria-disabled:text-mu aria-disabled:opacity-55 aria-disabled:hover:bg-transparent celular:w-11"
     >
       {sentido > 0 ? '+' : '−'}
     </button>
@@ -117,7 +117,7 @@ export function DivisaoTempo({ conta, partes, onMudar, onRecalcular, nota }: { c
                 aria-pressed={u === unidade}
                 aria-label={u === 'pct' ? '% porcentagem' : undefined}
                 onClick={() => escolher(u)}
-                className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1', u === unidade ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
+                className={cx('h-9 cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1', u === unidade ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
               >
                 {NOME_DA_UNIDADE[u]}
               </button>

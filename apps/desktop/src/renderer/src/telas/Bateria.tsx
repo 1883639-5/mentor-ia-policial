@@ -2,6 +2,7 @@
 import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, diaDeEstudo, type Causa, type Fala, type Formato } from '@pf/core-engine'
 import { useEffect, useRef, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
+import { useBaixa } from '../componentes/baixa'
 import { pf } from '../api'
 import { FalaDoMentor, useNivelMentor } from '../componentes/mentor'
 import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
@@ -49,6 +50,7 @@ function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: st
 
 export function Bateria() {
   const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config, prefCrono } = useEstado()
+  const { avisarEstudo } = useBaixa()
   const { atual } = usePerfis()
   const toque = useFormato() !== 'computador'
   const [formato, setFormato] = useState<Formato>(atual.formato)
@@ -144,11 +146,13 @@ export function Bateria() {
         ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: preBateria.source } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) }),
         ...(tipo ? { tipo } : {}),
         ...(metaItemId ? { metaItemId } : {}),
+        // 6.38: o bloco do cronômetro vale enquanto a matéria for a mesma
+        ...(preBateria?.blocoId && preBateria.disciplinaId === disciplinaId ? { blocoId: preBateria.blocoId } : {}),
         ...(pedido ? { revisoes: pedido } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       const salva = res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`
-      avisar('ok', pedido ? `${salva} ${avisoMarcadas(pedido.datas.length)}` : salva)
+      avisarEstudo(pedido ? `${salva} ${avisoMarcadas(pedido.datas.length)}` : salva, res.baixa)
       setEscolha(SEM_REVISOES)
       setRegistrada((v) => v + 1)
       setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)

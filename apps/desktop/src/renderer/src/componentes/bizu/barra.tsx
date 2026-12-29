@@ -113,7 +113,7 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
           </Opcao>
         ))}
       </Lista>
-      <div role="group" aria-label="Tamanho da fonte" className="flex h-8 items-center rounded-lg border border-bd bg-sf2">
+      <div role="group" aria-label="Tamanho da fonte" className="flex h-8 items-center rounded-lg border border-bd bg-sf2 toque:h-auto">
         {simples('Diminuir a fonte', false, () => mudarTamanho(-1), '−', tamanho <= TAMANHO_BIZU.min)}
         <span className="num border-x border-bd px-2.5 text-[13px] font-bold" aria-live="polite">{tamanho}</span>
         {simples('Aumentar a fonte', false, () => mudarTamanho(1), '+', tamanho >= TAMANHO_BIZU.max)}

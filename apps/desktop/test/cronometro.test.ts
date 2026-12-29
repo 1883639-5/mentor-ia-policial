@@ -54,9 +54,9 @@ describe('6 Cronômetro e tipo de estudo', () => {
   })
   it('trocar de matéria nunca leva o reforço da outra', () => {
     const em = { tipo: 'reforco' as const, reforcoId: 'r1', abrirBateria: false }
-    expect(trocarMateria(em, 'b', reforcos)).toEqual({ disciplinaId: 'b', tipo: 'reforco', reforcoId: 'r3', abrirBateria: false })
-    expect(trocarMateria(em, 'c', reforcos)).toEqual({ disciplinaId: 'c', tipo: 'questoes', reforcoId: null, abrirBateria: true })
-    expect(trocarMateria({ tipo: 'lei_seca', reforcoId: null, abrirBateria: true }, 'c', reforcos)).toEqual({ disciplinaId: 'c', tipo: 'lei_seca', reforcoId: null, abrirBateria: true })
+    expect(trocarMateria(em, 'b', reforcos)).toEqual({ disciplinaId: 'b', blocoId: null, tipo: 'reforco', reforcoId: 'r3', abrirBateria: false })
+    expect(trocarMateria(em, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'questoes', reforcoId: null, abrirBateria: true })
+    expect(trocarMateria({ tipo: 'lei_seca', reforcoId: null, abrirBateria: true }, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'lei_seca', reforcoId: null, abrirBateria: true })
   })
   it('vindo de um card, o tipo é o do card', () => {
     expect(doCard({ id: 'm1', kind: 'reinforcement', activityType: null })).toEqual({ tipo: 'reforco', reforcoId: 'm1', abrirBateria: false })

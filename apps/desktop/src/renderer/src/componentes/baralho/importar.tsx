@@ -4,7 +4,7 @@ import type { AssuntoNaConferencia, Conferencia, DisciplinaEdital, Ligacao } fro
 import { agruparSemMateria, inteiro, linhasDaLeitura, megas, separarAssuntos } from '../../baralho-textos'
 import { useEstado } from '../../estado'
 import { Modal } from '../modal'
-import { Botao, campoBase, cx } from '../ui'
+import { Botao, campoBase, campoCompacto, cx } from '../ui'
 import { ChipsDeTopicos, EscolherTopicos, type LigacaoEscolhida } from './topicos'
 
 export type Lido = Conferencia & { cabe: boolean; faltamMb: number }
@@ -207,7 +207,7 @@ function Assuntos({ lido, materias, ligacoes, importando, onLigar, onVoltar, onI
       <span className="text-xs text-mu">{lido.nome} · passo 2 de 2</span>
       <p className="m-0 text-sm leading-normal">Quando você estuda um tópico, entram na fila os cards dos assuntos ligados a ele.</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Mostrar" className="flex gap-0.5 rounded-lg border border-bd p-[3px] celular:w-full">
+        <div role="group" aria-label="Mostrar" className="flex gap-0.5 rounded-lg border border-bd p-[3px] toque:p-0 celular:w-full">
           {(
             [
               ['conferir', `Para conferir (${paraConferir.length})`],
@@ -219,7 +219,7 @@ function Assuntos({ lido, materias, ligacoes, importando, onLigar, onVoltar, onI
             </button>
           ))}
         </div>
-        <select aria-label="Filtrar por matéria" value={materia} onChange={(e) => setMateria(e.target.value)} className={cx(campoBase, 'h-8 text-[13px] toque:h-11 celular:w-full')}>
+        <select aria-label="Filtrar por matéria" value={materia} onChange={(e) => setMateria(e.target.value)} className={cx(campoCompacto, 'toque:h-11 celular:w-full')}>
           <option value="">Todas as matérias</option>
           {materias.map((m) => (
             <option key={m.id} value={m.id}>

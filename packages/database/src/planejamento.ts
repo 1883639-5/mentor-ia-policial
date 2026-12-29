@@ -31,6 +31,7 @@ import {
   type ModoPlano,
   type Parametros,
   type SessaoCiclo,
+  type SessaoGuardada,
   estadoReforco,
   type NivelReforco,
   type TipoAtividade,
@@ -42,8 +43,8 @@ import { gerarAvaliacaoPendente } from './avaliacao'
 import { cronogramaEm, encerrarCronograma, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { horasDosCards, livresDasDatas, minutosDoTempo, salvarTempo, type Tempo } from './horarios'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Semana, type StatusItem } from './motor'
-import { planejamentoAtivo, type Planejamento } from './plano'
+import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Recusa, type Semana, type StatusItem } from './motor'
+import { atualizarOrdemGuardada, planejamentoAtivo, type Planejamento } from './plano'
 import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
 import { metaItems, planejamentos, studySessions } from './schema'
@@ -51,7 +52,7 @@ import { metaItems, planejamentos, studySessions } from './schema'
 
 const ESTUDO: string[] = ['teoria', 'mapeamento', 'lei_seca']
 
-type Linha = {
+export type Linha = {
   id: string
   meta_id: string | null
   kind: 'activity' | 'reinforcement' | 'deepening'
@@ -72,6 +73,8 @@ type Linha = {
   expires_at: string | null
   revisao_marcada: number
   origem_session_id: string | null
+  /** 6.38: concluído pela baixa automática; o tipo e o tópico de antes */
+  antes_da_baixa_json: string | null
 }
 
 /** O card ainda pode receber estudo: o não cumprido também (6.16). */
@@ -88,7 +91,7 @@ const questoesDoBloco = (b: Banco, l: Linha) =>
   l.grupo === null ? undefined : (b.raw.prepare("select id, duration_min as dur from meta_items where grupo = ? and id <> ? and activity_type = 'questoes' and status = 'pendente' order by day_order limit 1").get(l.grupo, l.id) as { id: string; dur: number } | undefined)
 
 /** 6.20: estudo concluído com "terminei" antes do previsto passa os minutos que sobraram para as questões do mesmo bloco. */
-function passarSobraDoEstudo(b: Banco, itemId: string): void {
+export function passarSobraDoEstudo(b: Banco, itemId: string): void {
   const l = exigirLinha(b, itemId)
   if (l.kind !== 'activity' || !l.activity_type || !ESTUDO.includes(l.activity_type) || l.status !== 'concluido' || l.parcial) return
   const falta = l.duration_min - (l.concluido_min ?? 0)
@@ -213,11 +216,14 @@ type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: Tip
  */
 async function montarVolta(
   b: Banco,
-  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[]; fatiaExtras: number },
+  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[]; fatiaExtras: number; voltaPessoa?: SessaoGuardada[] | null },
   feitoPorDisciplina: Record<string, number> = {}
 ): Promise<{ volta: { id: string; s: number; minutos: number }[]; sessoes: SessaoNova[] }> {
   const p = await parametrosDe(b)
-  const ativas = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
+  const materias = await disciplinasComPeso(b)
+  // a ordem guardada pode ter matéria em espera; a que não existe mais sai
+  const guardada = (e.voltaPessoa ?? []).filter((s) => materias.some((d) => d.id === s.disciplinaId))
+  const ativas = materias.filter((d) => (guardada.length > 0 ? guardada.some((s) => s.disciplinaId === d.id) : e.disciplinas.includes(d.id)))
   const volta = calcularVolta(
     pesosComFatia(ativas, e.fatiaExtras, p),
     await totalSemanalMin(b, e.disponibilidade),
@@ -226,7 +232,7 @@ async function montarVolta(
   const restante = volta.map((v) => ({ id: v.id, minutos: Math.max(0, v.minutos - (feitoPorDisciplina[v.id] ?? 0)) })).filter((v) => v.minutos > 0)
   const blocoMin = e.blocoMin ?? BLOCO_MIN
   const longo = blocoMin > BLOCO_MIN
-  const sequencia = montarSequenciaVolta(restante, blocoMin)
+  const sequencia = guardada.length > 0 ? guardada.map((s) => ({ disciplinaId: s.disciplinaId, previstoMin: s.minutos })) : montarSequenciaVolta(restante, blocoMin)
   const topicos = await topicosParaMeta(b, p)
   const blocos = new Map<string, ReturnType<typeof blocosDoFluxo>>()
   for (const d of ativas) {
@@ -296,7 +302,7 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   const avaliaEncerrado = !!meta && somarDias(meta.inicio, DIAS_CRONOGRAMA.min) <= hoje
   const cardsQueSaem = (
     b.raw
-      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and not ${PROTEGIDO} and (volta is not null or (meta_id = ? and (scheduled_date is null or scheduled_date >= ?)))`)
+      .prepare(`select count(*) as n from meta_items where status = 'pendente' and kind in ('activity','deepening') and not ${PROTEGIDO} and (volta is not null or (coalesce(concluido_min, 0) = 0 and meta_id = ? and (scheduled_date is null or scheduled_date >= ?)))`)
       .get(meta?.id ?? '', hoje) as { n: number }
   ).n
   const reforcosQueFicam = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
@@ -420,6 +426,10 @@ export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora:
   await validarEntrada(b, e)
   // antes de encerrar o atual e fora da transação dele: `b.transacao` não aninha
   if (e.tempo) await salvarTempo(b, e.tempo, agora)
+  // 6.16: um planejamento novo recomeça: os blocos que a pessoa pôs e não estudou saem com os outros
+  b.raw
+    .prepare(`delete from meta_items where da_pessoa = 1 and status = 'pendente' and volta is null and coalesce(concluido_min, 0) = 0 and (scheduled_date is null or scheduled_date >= ?) and not ${PROTEGIDO}`)
+    .run(diaDeEstudo(agora))
   await fecharAtual(b, e.dias, agora)
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
@@ -454,7 +464,7 @@ export async function ajustarCiclo(b: Banco, voltaMin: Record<string, number>, a
   await validarEntrada(b, { modo: 'ciclo', conteudo: plano.conteudo, disciplinas: plano.disciplinas, voltaMin })
   const feito: Record<string, number> = {}
   for (const l of b.raw.prepare('select discipline_id as d, coalesce(sum(concluido_min), 0) as m from meta_items where volta = ? group by discipline_id').all(plano.voltaAtual) as { d: string; m: number }[]) feito[l.d] = l.m
-  b.raw.prepare('update planejamentos set volta_min_json = ? where id = ?').run(JSON.stringify(voltaMin), plano.id)
+  b.raw.prepare('update planejamentos set volta_min_json = ?, volta_pessoa_json = null where id = ?').run(JSON.stringify(voltaMin), plano.id)
   b.raw.prepare("delete from meta_items where volta = ? and status = 'pendente'").run(plano.voltaAtual)
   await gerarVolta(b, agora, feito)
   await avancarSeFechada(b, agora)
@@ -670,19 +680,40 @@ export async function desfazerRegistroBloco(b: Banco, itemId: string, agora: str
 }
 
 /** A continuação (6.15) já saiu da bandeja ou tem registro. */
-const sobraMexida = (b: Banco, itemId: string): boolean =>
+export const sobraMexida = (b: Banco, itemId: string): boolean =>
   !!b.raw.prepare("select 1 from meta_items where origem_item_id = ? and (status <> 'pendente' or scheduled_date is not null or coalesce(concluido_min, 0) > 0)").get(itemId)
 
 /** Volta o card a pendente (ou a não cumprido, `statusReaberto`): tira a continuação (que precisa estar intacta) e devolve às questões o tempo da teoria (6.20). */
-function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agora: string): void {
+export function reabrirCard(b: Banco, item: Linha, feitoMin: number | null, agora: string): void {
   const q = item.status === 'concluido' && !item.parcial && item.activity_type && ESTUDO.includes(item.activity_type) ? questoesDoBloco(b, item) : undefined
   const falta = item.duration_min - (item.concluido_min ?? 0)
   if (q && falta > 0) b.raw.prepare('update meta_items set duration_min = ? where id = ?').run(Math.max(15, q.dur - falta), q.id)
   b.raw.prepare('delete from meta_items where origem_item_id = ?').run(item.id)
   desfazerBaixa(b, item.id)
+  if (item.antes_da_baixa_json) {
+    const antes = JSON.parse(item.antes_da_baixa_json) as { tipo: TipoAtividade; topicoId: string | null }
+    b.raw.prepare('update meta_items set activity_type = ?, topic_id = ?, antes_da_baixa_json = null where id = ?').run(antes.tipo, antes.topicoId, item.id)
+  }
   b.raw
     .prepare('update meta_items set status = ?, completed_at = null, concluido_min = ?, parcial = 0, scheduled_date = case when volta is null then scheduled_date end where id = ?')
     .run(statusReaberto(b, item.id, agora), feitoMin, item.id)
+  if (item.volta !== null) devolverAVolta(b, item.id, item.volta)
+}
+
+/**
+ * A sessão reaberta é de uma volta que já fechou (6.17). A volta seguinte, sem estudo nem edição da pessoa, sai; senão, a sessão
+ * entra no começo dela. Presa na volta antiga, ela não apareceria e travaria o ciclo.
+ */
+function devolverAVolta(b: Banco, itemId: string, volta: number): void {
+  const plano = b.raw.prepare('select id, modo, volta_atual as atual from planejamentos where ativo = 1').get() as { id: string; modo: string; atual: number } | undefined
+  if (plano?.modo !== 'ciclo' || volta >= plano.atual) return
+  const mexida = b.raw.prepare("select 1 from meta_items where volta > ? and (status = 'concluido' or coalesce(concluido_min, 0) > 0 or da_pessoa = 1)").get(volta)
+  if (mexida) {
+    b.raw.prepare('update meta_items set volta = ?, day_order = (select min(day_order) - 1 from meta_items where volta = ?) where id = ?').run(plano.atual, plano.atual, itemId)
+    return
+  }
+  b.raw.prepare('delete from meta_items where volta > ?').run(volta)
+  b.raw.prepare('update planejamentos set volta_atual = ? where id = ?').run(volta, plano.id)
 }
 
 // ───────────────────────── 6.15 Estorno pelo Histórico ─────────────────────────
@@ -705,7 +736,8 @@ function planejarEstorno(b: Banco, sessaoId: string, nova: { duracaoMin: number;
     // o registro de bloco credita pelo menos 1 minuto (bateria sem duração)
     antesMin: Math.max(1, s.dur),
     depoisMin: nova ? Math.max(1, nova.duracaoMin) : 0,
-    restamSessoes: !!nova || outras.n > 0
+    restamSessoes: !!nova || outras.n > 0,
+    porTempo: item.antes_da_baixa_json !== null
   })
 
   let reabre = r.reabre
@@ -766,6 +798,16 @@ export async function preverEstorno(b: Banco, sessaoId: string, duracaoMin: numb
   return { efeito: !p?.reabre ? null : p.expira ? 'expira' : 'reabre', revisoes }
 }
 
+/** 6.38: o estudo está num bloco que ele mesmo recebeu pela baixa automática, e não num registro feito no card. */
+export const veioDaBaixa = (b: Banco, sessaoId: string): boolean =>
+  !!b.raw
+    .prepare(
+      `select 1 from study_sessions s join meta_items m on m.id = s.meta_item_id
+        where s.id = ? and m.kind = 'activity' and coalesce(m.revisao_marcada, 0) = 0
+          and case when m.status = 'concluido' then m.antes_da_baixa_json is not null else coalesce(m.concluido_min, 0) > 0 end`
+    )
+    .get(sessaoId)
+
 export type DetalheBloco = {
   id: string
   item: ItemSemana
@@ -774,6 +816,8 @@ export type DetalheBloco = {
   registradoMin: number
   sessoes: { id: string; quando: string; minutos: number }[]
   podeDesfazer: boolean
+  /** 6.38: o estudo chegou pela baixa automática, e "Não era esse" o solta */
+  comBaixa: boolean
   /** AL = desempenho do formato da bateria: líquido no Certo ou Errado, acerto na múltipla escolha (6.21) */
   ultimaBateria: { em: string; N: number; AL: number; formato: 'ce' | 'me' } | null
   /** 6.4: na revisão marcada, o dia do estudo que a criou */
@@ -816,45 +860,66 @@ export async function detalheDoBloco(b: Banco, itemId: string, agora: string): P
     registradoMin: item.concluido_min ?? 0,
     sessoes: sessoes.map((s) => ({ id: s.id, quando: s.quando, minutos: s.minutos })),
     podeDesfazer: sessoes.length > 0 && sessoes.every((s) => s.correct === null) && sobras.every((s) => s.status === 'pendente' && s.data === null && !(s.feito ?? 0)),
+    comBaixa:
+      item.kind === 'activity' && !item.revisao_marcada && sessoes.length > 0 && (item.status === 'concluido' ? item.antes_da_baixa_json !== null : (item.concluido_min ?? 0) > 0),
     ultimaBateria: bat && N > 0 ? { em: bat.em, N, AL: (bat.f === 'me' ? bat.c : bat.c - bat.e) / N, formato: bat.f } : null
   }
 }
 
-export type AlteracaoItem = { duracaoMin?: number; topicoId?: string | null; tipo?: TipoAtividade; materialPath?: string | null }
+/** `disciplinaId`: trocar a matéria. `confirmado`: seguir mesmo contra a trava didática. */
+export type AlteracaoItem = { duracaoMin?: number; disciplinaId?: string; confirmado?: boolean; topicoId?: string | null; tipo?: TipoAtividade; materialPath?: string | null }
+
+export const temEstudo = (b: Banco, id: string): boolean => !!b.raw.prepare('select 1 from study_sessions where meta_item_id = ?').get(id)
+
+/** A matéria existe e não foi excluída (vale também a que está em espera no planejamento). */
+export function exigirMateria(b: Banco, id: string): void {
+  if (!b.raw.prepare('select 1 from disciplines where id = ? and excluida = 0').get(id)) throw new Error('Matéria não encontrada.')
+}
+
+export function exigirTopicoDa(b: Banco, topicoId: string, disciplinaId: string | null): void {
+  const t = b.raw.prepare('select discipline_id as d from topics where id = ?').get(topicoId) as { d: string } | undefined
+  if (!t) throw new Error('Tópico não encontrado.')
+  if (disciplinaId && t.d !== disciplinaId) throw new Error('O tópico precisa ser da mesma disciplina do card.')
+}
 
 /** Edita um card pendente. Mudar tópico ou tipo de um card agendado passa pela trava didática (6.5). */
-export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora: string): Promise<{ ok: true } | { ok: false; mensagem: string }> {
+export async function editarItem(b: Banco, id: string, alt: AlteracaoItem, agora: string): Promise<{ ok: true } | Recusa> {
   const item = exigirLinha(b, id)
   recusarMarcada(b, id)
   if (item.status === 'concluido') throw new Error('Card concluído não pode ser editado: desfaça o registro antes.')
   if (alt.duracaoMin !== undefined && (!Number.isInteger(alt.duracaoMin) || alt.duracaoMin < 1 || alt.duracaoMin > 24 * 60)) throw new Error('A duração deve ser um número inteiro de minutos (1 a 1440).')
   if (item.kind === 'reinforcement' && (alt.tipo !== undefined || alt.topicoId !== undefined)) throw new Error('Reforço não muda de tópico nem de tipo: ele nasceu de uma bateria.')
   if (alt.tipo !== undefined && item.kind !== 'activity') throw new Error('Só blocos de atividade têm tipo.')
-  if (alt.topicoId) {
-    const t = b.raw.prepare('select discipline_id as d from topics where id = ?').get(alt.topicoId) as { d: string } | undefined
-    if (!t) throw new Error('Tópico não encontrado.')
-    if (item.discipline_id && t.d !== item.discipline_id) throw new Error('O tópico precisa ser da mesma disciplina do card.')
+  const disciplinaNova = alt.disciplinaId !== undefined && alt.disciplinaId !== item.discipline_id ? alt.disciplinaId : null
+  if (disciplinaNova) {
+    if (item.kind !== 'activity') throw new Error('Só blocos de atividade trocam de matéria.')
+    if ((item.concluido_min ?? 0) > 0 || temEstudo(b, id)) throw new Error('Este card tem estudo registrado: desfaça o registro antes de trocar a matéria.')
+    exigirMateria(b, disciplinaNova)
   }
-  const topicoNovo = alt.topicoId !== undefined ? alt.topicoId : item.topic_id
+  if (alt.topicoId) exigirTopicoDa(b, alt.topicoId, disciplinaNova ?? item.discipline_id)
+  const topicoNovo = alt.topicoId !== undefined ? alt.topicoId : disciplinaNova ? null : item.topic_id
   const tipoNovo = alt.tipo ?? item.activity_type
-  if (item.scheduled_date && (alt.topicoId !== undefined || alt.tipo !== undefined)) {
+  if (item.scheduled_date && !alt.confirmado && (alt.topicoId !== undefined || alt.tipo !== undefined)) {
     const semana = await lerSemana(b, agora)
     const r = verificarTrava(
       { id, topicoId: topicoNovo, activityType: tipoNovo, data: item.scheduled_date, ordem: item.day_order },
       semana.itens.filter(valeNaTrava).map((x) => ({ id: x.id, topicoId: x.topicoId, activityType: x.activityType, data: x.data!, ordem: x.ordem })),
       contextoTrava(b)
     )
-    if (!r.ok) return r
+    if (!r.ok) return { ...r, trava: true }
   }
   await b.orm
     .update(metaItems)
     .set({
       ...(alt.duracaoMin !== undefined ? { durationMin: alt.duracaoMin } : {}),
+      // a matéria nova sai do bloco de teoria e questões da antiga
+      ...(disciplinaNova ? { disciplineId: disciplinaNova, topicId: null, materialPath: null, grupo: null, daPessoa: true } : {}),
       ...(alt.topicoId !== undefined ? { topicId: alt.topicoId } : {}),
       ...(alt.tipo !== undefined ? { activityType: alt.tipo } : {}),
       ...(alt.materialPath !== undefined ? { materialPath: alt.materialPath } : {})
     })
     .where(eq(metaItems.id, id))
+  if (item.volta !== null) await atualizarOrdemGuardada(b)
   await avaliarModoAtraso(b, agora)
   return { ok: true }
 }
@@ -864,9 +929,12 @@ export async function excluirItem(b: Banco, id: string, agora: string): Promise<
   const item = exigirLinha(b, id)
   if (item.kind === 'reinforcement') throw new Error('Reforço não pode ser excluído: ele tem prazo.')
   if (item.status === 'concluido') throw new Error('Card concluído não pode ser excluído: desfaça o registro antes.')
-  if ((b.raw.prepare('select count(*) as n from study_sessions where meta_item_id = ?').get(id) as { n: number }).n > 0) throw new Error('Este card tem estudo registrado: desfaça o registro antes de excluir.')
+  if (temEstudo(b, id)) throw new Error('Este card tem estudo registrado: desfaça o registro antes de excluir.')
   b.raw.prepare('delete from meta_items where id = ?').run(id)
-  if (item.volta !== null) await avancarSeFechada(b, agora)
+  if (item.volta !== null) {
+    await atualizarOrdemGuardada(b)
+    await avancarSeFechada(b, agora)
+  }
   await avaliarModoAtraso(b, agora)
 }
 
@@ -884,6 +952,9 @@ export type CicloVisao = {
    */
   resumo: { disciplinaId: string; disciplina: string; noPlano: boolean; s: number; previstoMin: number; feitoMin: number; status: 'fechada' | 'proxima' | 'aberta'; proximoTopico: string | null }[]
   sequencia: { itemId: string; disciplinaId: string; minutos: number; status: 'feita' | 'proxima' | 'pendente' }[]
+  /** 6.17: as sessões da volta para editar: teoria e questões do mesmo bloco numa linha só, as feitas à parte */
+  sessoes: { ids: string[]; disciplinaId: string; disciplina: string; topico: string | null; minutos: number; feitoMin: number; feita: boolean }[]
+  ordemGuardada: 'nunca' | 'ligada' | 'desligada'
   hoje: SessaoVisao[]
   futuro: { data: string; sessoes: SessaoVisao[] }[]
 }
@@ -930,6 +1001,24 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
     status: (l.status === 'concluido' ? 'feita' : l.id === proxima?.id ? 'proxima' : 'pendente') as 'feita' | 'proxima' | 'pendente'
   }))
 
+  const sessoes: CicloVisao['sessoes'] = []
+  const doBloco = new Map<string, CicloVisao['sessoes'][number]>()
+  for (const l of linhas) {
+    const feita = l.status !== 'pendente'
+    const chave = l.grupo === null ? l.id : `${l.grupo}-${feita}`
+    const ja = doBloco.get(chave)
+    if (ja) {
+      ja.ids.push(l.id)
+      ja.minutos += l.duration_min
+      ja.feitoMin += l.concluido_min ?? 0
+      continue
+    }
+    const s = { ids: [l.id], disciplinaId: l.discipline_id!, disciplina: nomes.get(l.discipline_id!)!, topico: l.topic_id ? (titulos.get(l.topic_id) ?? null) : null, minutos: l.duration_min, feitoMin: l.concluido_min ?? 0, feita }
+    doBloco.set(chave, s)
+    sessoes.push(s)
+  }
+  const ordemGuardada = plano.voltaPessoa === null ? 'nunca' : plano.voltaPessoa.length > 0 ? 'ligada' : 'desligada'
+
   // Capacidade líquida de cada dia, de hoje ao fim do cronograma: disponibilidade − Arena − reforços pendentes − o que já foi estudado hoje.
   const disp = await lerDisponibilidade(b)
   const minutosHoje = minutosDoLimite(b, hoje)
@@ -961,7 +1050,7 @@ export async function lerCiclo(b: Banco, agora: string): Promise<CicloVisao | nu
       grupo: l?.grupo ?? null
     }
   }
-  return { volta: plano.voltaAtual, blocoMin: plano.blocoMin ?? BLOCO_MIN, resumo, sequencia, hoje: proj[0]!.map(paraVisao), futuro: datas.slice(1).map((data, k) => ({ data, sessoes: proj[k + 1]!.map(paraVisao) })) }
+  return { volta: plano.voltaAtual, blocoMin: plano.blocoMin ?? BLOCO_MIN, resumo, sequencia, sessoes, ordemGuardada, hoje: proj[0]!.map(paraVisao), futuro: datas.slice(1).map((data, k) => ({ data, sessoes: proj[k + 1]!.map(paraVisao) })) }
 }
 
 export type SemanaCompleta = Semana & {

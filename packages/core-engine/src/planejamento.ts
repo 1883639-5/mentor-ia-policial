@@ -1,4 +1,5 @@
 // SPEC 6.15 a 6.18 — card aberto, planejamento (Ciclo ou Cronograma) e conteúdo do Mentor.
+import { cobreOBloco } from './baixa'
 import { fator, PARAMETROS_PADRAO, type KindItem, type Parametros } from './parametros'
 import type { ConteudoPlano, Incidencia, TopicoMeta } from './meta'
 import type { TipoAtividade } from './parametros'
@@ -56,6 +57,8 @@ export type EntradaEstorno = {
   antesMin: number
   depoisMin: number
   restamSessoes: boolean
+  /** 6.38: concluído pela baixa automática, isto é, porque o tempo cobriu o previsto */
+  porTempo?: boolean
 }
 
 export type ResultadoEstorno = { feitoMin: number; reabre: boolean; conclui: boolean }
@@ -65,7 +68,7 @@ export function estornarRegistro(e: EntradaEstorno): ResultadoEstorno {
   // no Ciclo parte da sessão pode ter transbordado para outros cards: aqui só sai o que ficou neste
   const ficouAqui = Math.min(e.antesMin, Math.max(0, e.feitoMin - e.outrasMin))
   const feitoMin = e.feitoMin - ficouAqui + Math.max(0, e.depoisMin - (e.antesMin - ficouAqui))
-  const perdeuCobertura = e.kind === 'reinforcement' && e.feitoMin >= e.previstoMin && feitoMin < e.previstoMin
+  const perdeuCobertura = e.kind === 'reinforcement' ? e.feitoMin >= e.previstoMin && feitoMin < e.previstoMin : !!e.porTempo && !cobreOBloco(e.previstoMin, feitoMin)
   return {
     feitoMin,
     reabre: e.concluido && (!e.restamSessoes || perdeuCobertura),
@@ -108,6 +111,26 @@ export function calcularVolta(disciplinas: { id: string; s: number }[], totalMin
       const calculado = Math.max(PASSO_CICLO_MIN, Math.round((totalMin * d.s) / soma / PASSO_CICLO_MIN) * PASSO_CICLO_MIN)
       return { id: d.id, s: d.s, minutos: ajustes[d.id] ?? calculado }
     })
+}
+
+/** 6.17: uma sessão da ordem que a pessoa guardou para as próximas voltas. */
+export type SessaoGuardada = { disciplinaId: string; minutos: number }
+
+/** Junta as linhas do mesmo bloco (6.20) no lugar da primeira. */
+export function ordemDaVolta(linhas: { disciplinaId: string; minutos: number; grupo: number | null }[]): SessaoGuardada[] {
+  const sessoes: SessaoGuardada[] = []
+  const doGrupo = new Map<number, SessaoGuardada>()
+  for (const l of linhas) {
+    const ja = l.grupo === null ? undefined : doGrupo.get(l.grupo)
+    if (ja) {
+      ja.minutos += l.minutos
+      continue
+    }
+    const s = { disciplinaId: l.disciplinaId, minutos: l.minutos }
+    sessoes.push(s)
+    if (l.grupo !== null) doGrupo.set(l.grupo, s)
+  }
+  return sessoes
 }
 
 export type SessaoCiclo = { disciplinaId: string; previstoMin: number; feitoMin: number; concluida: boolean }

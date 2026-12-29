@@ -3,7 +3,7 @@
 import { FUSO, agruparPorMateria, descontar, datasEntre, diaDaSemana, diaDeEstudo, encaixar, minutoDoDia, reordenarDia, separarArena, somaDasFaixas, validarFaixas, type Faixa, type Horario, type Horarios, type ItemDeMateria, type KindItem, type TipoAtividade, type Unidade } from '@pf/core-engine'
 import { and, eq, isNull, ne } from 'drizzle-orm'
 import type { Banco } from './conexao'
-import { cronogramaEm, horariosLigados, PROTEGIDO } from './cronograma'
+import { cronogramaEm, FICA_AO_REFAZER, horariosLigados } from './cronograma'
 import { planejamentoAtivo } from './plano'
 import { gravarConfig, gravarDisponibilidade, lerConfig, lerDisponibilidade, validarMinutos } from './repositorios'
 import { metaItems } from './schema'
@@ -72,7 +72,7 @@ const lerOnde = (b: Banco, onde: string, ...params: string[]): Linha[] =>
   b.raw
     .prepare(
       `select m.id, m.scheduled_date as data, m.kind, m.activity_type as tipo, m.topic_id as topicoId, m.duration_min as duracaoMin, m.concluido_min as concluidoMin, m.parcial, m.status, m.grupo,
-              m.extra, m.expires_at as expiresAt, m.created_at as criadoEm, m.completed_at as concluidoEm, ${PROTEGIDO} as protegido, w.gerada_em as geradaEm, m.day_order as ordem
+              m.extra, m.expires_at as expiresAt, m.created_at as criadoEm, m.completed_at as concluidoEm, ${FICA_AO_REFAZER} as protegido, w.gerada_em as geradaEm, m.day_order as ordem
          from meta_items m left join weekly_metas w on w.id = m.meta_id
         where ${onde} and m.status <> 'adiado' and m.revisao_marcada = 0 and m.volta is null
         order by m.scheduled_date, m.day_order, m.id`

@@ -1,11 +1,12 @@
 // SPEC 6.4 — "Revisar este assunto?": a mesma peça no estudo manual, na bateria, no painel do bloco e depois do cronômetro.
 import { useEffect, useId, useState } from 'react'
 import { diaDeEstudo, DURACOES_REVISAO, opcoesDeRevisao, REVISAO_MAX_DIAS, somarDias } from '@pf/core-engine'
-import type { DisciplinaEdital } from '../../../shared/canais'
+import type { Baixa, DisciplinaEdital } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
 import { avisoMarcadas, erroDaEscolha, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes, type EscolhaRevisoes } from '../revisoes-textos'
+import { linhaDaBaixa, useBaixa } from './baixa'
 import { Modal } from './modal'
 import { Botao, campoBase, cx } from './ui'
 
@@ -123,12 +124,19 @@ type JanelaProps = {
   topicoId: string | null
   minutos: number
   diaEstudo: string
+  /** 6.38: o bloco que recebeu o estudo; a linha e o botão se repetem aqui, porque a janela cobre o aviso */
+  baixa?: Baixa | null
   onFechar(): void
 }
 
 /** O cronômetro grava sem formulário: depois de gravar, abre esta janela pequena. O estudo já está salvo. */
-export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId, minutos, diaEstudo, onFechar }: JanelaProps) {
+export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: informado, minutos, diaEstudo, baixa: baixaInicial = null, onFechar }: JanelaProps) {
   const { avisar, recarregar } = useEstado()
+  const { desfazer } = useBaixa()
+  // 6.38: sem assunto informado, vale o do bloco que recebeu o estudo
+  const [baixa, setBaixa] = useState(baixaInicial)
+  const [soltando, setSoltando] = useState(false)
+  const topicoId = informado ?? baixa?.blocos[0]?.topicoId ?? null
   const [escolha, setEscolha] = useState(SEM_REVISOES)
   const [escolhido, setEscolhido] = useState('')
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
@@ -167,10 +175,25 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId, m
       <p className="m-0 text-sm">
         <strong className="num">{horas(minutos)}</strong> de <strong>{disciplina}</strong>, {diaEstudo === hoje ? 'hoje' : `em ${ddmm(diaEstudo)}`}.
       </p>
+      {baixa && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-bd bg-sf2 px-3 py-2.5 text-[13px]">
+          <span className="min-w-0 flex-[1_1_200px]">{linhaDaBaixa(baixa)}</span>
+          <Botao
+            tamanho="sm"
+            disabled={soltando || salvando}
+            onClick={() => {
+              setSoltando(true)
+              void desfazer(baixa.sessaoIds).then((ok) => (ok && setBaixa(null), setSoltando(false)))
+            }}
+          >
+            Não era esse
+          </Botao>
+        </div>
+      )}
       {!topicoId && (
         <label className="flex flex-col gap-1.5 text-[13px] text-mu">
           Tópico (opcional)
-          <select value={escolhido} disabled={topicos.length === 0} onChange={(e) => setEscolhido(e.target.value)} className={cx(campoBase, 'h-[38px] disabled:opacity-60')}>
+          <select value={escolhido} disabled={topicos.length === 0} onChange={(e) => setEscolhido(e.target.value)} className={cx(campoBase, 'disabled:opacity-60')}>
             <option value="">Sem tópico</option>
             {topicos.map((t) => (
               <option key={t.id} value={t.id}>

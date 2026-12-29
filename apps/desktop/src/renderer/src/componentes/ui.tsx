@@ -15,9 +15,9 @@ export function Botao({ variante = 'secundario', tamanho = 'md', className, type
     <button
       type={type}
       className={cx(
-        'inline-flex cursor-pointer items-center justify-center gap-2 rounded font-semibold uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex cursor-pointer items-center justify-center gap-2 rounded font-semibold whitespace-nowrap uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         tamanho === 'lg' && 'h-11 px-5 text-[15px]',
-        tamanho === 'md' && 'h-9 px-4 text-sm',
+        tamanho === 'md' && 'h-[38px] px-4 text-sm',
         tamanho === 'sm' && 'h-8 px-3 text-[13px]',
         variante === 'primario' && 'bg-gold text-sobre-gold hover:bg-gold-h',
         variante === 'secundario' && 'border border-bd2 bg-transparent text-tx hover:bg-hv',
@@ -63,7 +63,7 @@ export function Segmentado<T extends string>({ rotulo, opcoes, valor, onChange }
               type="button"
               aria-pressed={on}
               onClick={() => onChange(o.v)}
-              className={cx('h-[34px] cursor-pointer border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-auto celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
+              className={cx('h-9 cursor-pointer border-0 px-3.5 text-[13px] font-semibold whitespace-nowrap toque:h-11 celular:flex-auto celular:px-1.5', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-tx hover:bg-hv')}
             >
               {o.r}
             </button>
@@ -105,7 +105,11 @@ export function lerInteiro(s: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0
 }
 
-export const campoBase = 'h-[38px] rounded border border-bd2 bg-sf2 px-2.5 text-sm text-tx'
+const campo = 'rounded border border-bd2 bg-sf2 px-2.5 text-tx'
+/** SPEC 8: duas alturas no computador, 38 px e, na linha compacta, 32 px. Não some outra `h-`: o CSS escolheria por conta própria. */
+export const campoBase = `h-[38px] text-sm ${campo}`
+/** Ao lado de botões `sm`. */
+export const campoCompacto = `h-8 text-[13px] ${campo}`
 
 /** Uma escolha grande, com explicação, dentro de um `radiogroup`. */
 export function Opcao({ on, titulo, texto, onClick }: { on: boolean; titulo: string; texto: string; onClick(): void }) {

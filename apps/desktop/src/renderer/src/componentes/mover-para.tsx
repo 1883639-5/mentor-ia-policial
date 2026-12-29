@@ -1,7 +1,7 @@
 // Etapa B, tarefa 10: "Mover para" como campo de data, de hoje ao fim do cronograma. Funciona pelo teclado.
 import { useId, useState } from 'react'
 import { diaMes } from '../calendario'
-import { Botao, campoBase, cx } from './ui'
+import { Botao, campoCompacto, cx } from './ui'
 
 type Props = {
   /** hoje */
@@ -36,7 +36,7 @@ export function MoverPara({ min, max, atual, nome, onMover, className, legenda }
           value={data}
           aria-label={`Mover para: ${nome}`}
           onChange={(e) => setData(e.target.value)}
-          className={cx(campoBase, 'num h-8 min-w-0 flex-1')}
+          className={cx(campoCompacto, 'num min-w-0 flex-1')}
         />
         <Botao tamanho="sm" disabled={!valida || data === atual} aria-label={`Mover ${nome} para ${valida ? diaMes(data) : 'a data escolhida'}`} onClick={() => onMover(data)}>
           Mover

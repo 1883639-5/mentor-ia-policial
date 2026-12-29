@@ -33,6 +33,10 @@ export type EntradaCal = {
   marcada: boolean
   /** na revisão atrasada, o dia em que deveria ter sido feita */
   eraDe: string | null
+  /** 6.16: selo "Seu" */
+  daPessoa: boolean
+  /** 6.38: já tem estudo, mas ainda falta ("30 de 60 min") */
+  aberto: boolean
   /** 6.31: a hora planejada, no dia previsto; ausente sem horários fixos e nos dias passados; null = não cabe nas faixas */
   horario?: Horario | null
   /** 6.31: da primeira à última sessão do dia, só com horários fixos */
@@ -77,6 +81,8 @@ export type CardCal = {
   emCurso: boolean
   /** revisão marcada pela pessoa: não pertence a cronograma e não vence */
   marcada?: boolean
+  /** 6.16: adicionado ou com a matéria trocada pela pessoa */
+  daPessoa?: boolean
 }
 
 export type SessaoCal = {
@@ -123,7 +129,7 @@ export function gradeDoMes(mes: string): { de: string; ate: string } {
   return { de: inicioDaSemana(`${mes}-01`), ate: somarDias(inicioDaSemana(ultimo), 6) }
 }
 
-const VAZIA = { itemId: null, disciplinaId: null, disciplina: null, topico: null, titulo: null, previstoMin: null, feitoMin: 0, placar: null, nivelReforco: null, expiresAt: null, ordem: 0, marcada: false, eraDe: null }
+const VAZIA = { itemId: null, disciplinaId: null, disciplina: null, topico: null, titulo: null, previstoMin: null, feitoMin: 0, placar: null, nivelReforco: null, expiresAt: null, ordem: 0, marcada: false, eraDe: null, daPessoa: false, aberto: false }
 const tipada = (s: SessaoCal): SessaoTipada => ({ source: s.source, tipo: s.tipo, temPlacar: s.certas !== null })
 const minutos = (ss: SessaoCal[]) => ss.reduce((a, s) => a + s.duracaoMin, 0)
 
@@ -169,14 +175,14 @@ export function montarCalendario(e: EntradaMontagem): DiaCal[] {
   }
 
   for (const c of [...e.cards].sort((a, b) => a.ordem - b.ordem)) {
-    const base = { ...VAZIA, chave: `c:${c.id}`, itemId: c.id, origem: 'card' as const, tipo: tipoDoCard(c), disciplinaId: c.disciplinaId, disciplina: c.disciplina, topico: c.topico, nivelReforco: c.nivelReforco, expiresAt: c.expiresAt, marcada: !!c.marcada }
+    const base = { ...VAZIA, chave: `c:${c.id}`, itemId: c.id, origem: 'card' as const, tipo: tipoDoCard(c), disciplinaId: c.disciplinaId, disciplina: c.disciplina, topico: c.topico, nivelReforco: c.nivelReforco, expiresAt: c.expiresAt, marcada: !!c.marcada, daPessoa: !!c.daPessoa }
     const concluido = c.status === 'concluido'
     const dias = grupos(doCard.get(c.id) ?? [], (s) => s.dia)
     dias.forEach((ss, i) => {
       const { dia, inicio } = ss[0]!
       const ultimo = concluido && i === dias.length - 1
       const noDiaPrevisto = !concluido && c.data === dia // o que falta é do mesmo dia: uma entrada só
-      guardar(feitas, dia, { ...base, situacao: ultimo && !c.parcial ? 'feito' : 'parcial', previstoMin: ultimo || noDiaPrevisto ? c.previstoMin : null, feitoMin: minutos(ss), placar: placarDe(ss), ...horarioEm(c, dia), ...estudado(ss), quando: inicio })
+      guardar(feitas, dia, { ...base, situacao: ultimo && !c.parcial ? 'feito' : 'parcial', previstoMin: ultimo || noDiaPrevisto ? c.previstoMin : null, feitoMin: minutos(ss), aberto: noDiaPrevisto && c.status === 'pendente', placar: placarDe(ss), ...horarioEm(c, dia), ...estudado(ss), quando: inicio })
     })
     if (concluido) {
       const dia = c.concluidoEm ?? c.data

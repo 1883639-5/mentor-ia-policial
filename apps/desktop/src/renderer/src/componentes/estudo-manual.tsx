@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { diaDeEstudo, TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
 import type { DisciplinaEdital } from '../../../shared/canais'
+import { useBaixa } from './baixa'
 import { pf } from '../api'
 import { deCampo, horas, paraCampo } from '../formato'
 import { useEstado } from '../estado'
@@ -27,6 +28,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const [tipo, setTipo] = useState<TipoSessao>('teoria')
   const [reforcoId, setReforcoId] = useState('')
   const { reforcos, reler } = useReforcosAbertos()
+  const { avisarEstudo } = useBaixa()
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === disciplinaId)
   const reforco = tipo === 'reforco' ? (daMateria.find((r) => r.itemId === reforcoId) ?? daMateria[0]) : undefined
   const semReforco = reforcos !== null && daMateria.length === 0
@@ -55,12 +57,12 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
     const iniciadaEm = deCampo(quando)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
     const revisoes = pedido ? { revisoes: pedido } : {}
-    const gravar: Promise<unknown> = reforco
-      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...revisoes })
-      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...revisoes })
+    const gravar = reforco
+      ? pf('blocoRegistrar', { itemId: reforco.itemId, minutos: duracao, terminou: false, iniciadaEm, source: 'manual', ...revisoes }).then(() => null)
+      : pf('tempoRegistrar', { disciplinaId, ...(topicoId ? { topicoId } : {}), duracaoMin: duracao, iniciadaEm, source: 'manual', tipo, ...revisoes }).then((r) => r.baixa)
     gravar
-      .then(() => {
-        avisar('ok', `Estudo de ${horas(duracao)} lançado.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`)
+      .then((baixa) => {
+        avisarEstudo(`Estudo de ${horas(duracao)} lançado.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`, baixa)
         void recarregar()
         onSalvo()
       })
@@ -81,7 +83,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         <div className="grid grid-cols-2 gap-3 celular:grid-cols-1">
           <label className={rotulo}>
             Disciplina
-            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''), setReforcoId(''), tipo === 'reforco' && setTipo('teoria'))} className={cx(campoBase, 'h-[38px]')}>
+            <select value={disciplinaId} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''), setReforcoId(''), tipo === 'reforco' && setTipo('teoria'))} className={campoBase}>
               {disciplinas.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.nome}
@@ -94,7 +96,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
           ) : (
             <label className={rotulo}>
               Tópico (opcional)
-              <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'h-[38px] disabled:opacity-60')}>
+              <select value={topicoId} disabled={topicos.length === 0} onChange={(e) => setTopicoId(e.target.value)} className={cx(campoBase, 'disabled:opacity-60')}>
                 <option value="">Sem tópico</option>
                 {topicos.map((t) => (
                   <option key={t.id} value={t.id}>

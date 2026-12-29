@@ -7,6 +7,9 @@ import { metaItems, weeklyMetas } from './schema'
 /** Cards que a regeração não refaz: continuação (6.15), os que nasceram de uma sessão (6.3) e os de desafio (6.25). */
 export const PROTEGIDO = '(origem_item_id is not null or origem_session_id is not null or desafio_id is not null)'
 
+/** O que Refazer cronograma deixa no lugar: os protegidos, os da pessoa (6.16) e os que já receberam parte do estudo (6.38). */
+export const FICA_AO_REFAZER = `(${PROTEGIDO} or da_pessoa = 1 or (status = 'pendente' and coalesce(concluido_min, 0) > 0))`
+
 export type Cronograma = {
   id: string
   /** primeiro e último dia, inclusive */

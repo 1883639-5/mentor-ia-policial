@@ -7,7 +7,7 @@ import type { Favorita, NotaCorte, PainelBenchmark, PainelDesempenho, PainelErro
 import { pf } from '../api'
 import { AtalhoCorrigir } from '../componentes/edital-da-pessoa/lido'
 import { Modal } from '../componentes/modal'
-import { Botao, Cartao, Segmentado, Titulo, campoBase, cx } from '../componentes/ui'
+import { Botao, Cartao, Segmentado, Titulo, campoBase, campoCompacto, cx } from '../componentes/ui'
 import { useEstado, type AbaPaineis as Aba } from '../estado'
 import { HistoricoAvaliacoes } from './Avaliacao'
 import { useContador } from '../componentes/animacao'
@@ -63,7 +63,7 @@ export function Paineis() {
                 type="button"
                 aria-current={a.id === aba ? 'page' : undefined}
                 onClick={() => setAba(a.id)}
-                className={cx('h-[34px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold toque:shrink-0', a.id === aba ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
+                className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3.5 text-sm font-semibold toque:shrink-0', a.id === aba ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {a.nome}
               </button>
@@ -810,7 +810,7 @@ function Favoritas() {
                     salvarEtiquetas(f)
                   }}
                 >
-                  <input autoFocus aria-label="Etiquetas separadas por vírgula" className={cx(campoBase, 'h-8 min-w-0 flex-1')} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="vespera, pegadinha" />
+                  <input autoFocus aria-label="Etiquetas separadas por vírgula" className={cx(campoCompacto, 'min-w-0 flex-1')} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="vespera, pegadinha" />
                   <Botao tamanho="sm" type="submit">
                     Salvar
                   </Botao>

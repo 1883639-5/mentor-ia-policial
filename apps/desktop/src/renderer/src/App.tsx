@@ -128,7 +128,7 @@ function Conteudo({ administracao, privacidade, colegas }: Props) {
         <div className={formato === 'computador' ? 'contents' : cx('flex min-h-0 flex-1', formato === 'tablet' && 'pb-[var(--pe)]')}>
         {formato === 'tablet' && <Trilho onRegistrar={abrirRegistro} />}
         <main className="min-h-0 flex-1 overflow-y-auto toque:min-w-0">
-          <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-4 py-7 celular:px-3.5 celular:py-4', tela === 'semana' ? 'max-w-[1280px] px-7' : 'max-w-[1100px] px-9')}>
+          <div key={tela} className={cx('an-tela mx-auto flex flex-col gap-4 py-7 celular:px-3.5 celular:py-4', tela === 'semana' ? 'max-w-[1296px] px-9' : 'max-w-[1100px] px-9')}>
             {tela === 'briefing' && <Briefing />}
             {tela === 'semana' && <Semana />}
             {tela === 'foco' && <Foco />}
