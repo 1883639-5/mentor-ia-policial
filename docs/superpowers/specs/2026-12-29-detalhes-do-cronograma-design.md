@@ -1,6 +1,6 @@
 # Detalhes do cronograma atual
 
-Desenho de 2026-12-29 (etapa 4 dos nove pedidos: item 3). Só na web. Tamanho: **média** (tela nova). Prévia: `docs/design/previas/detalhes-do-cronograma/index.html`. Vira a seção 6.41 do SPEC e a web 1.18.0, depois da etapa 3 (PR 28).
+Desenho de 2026-12-29 (etapa 4 dos nove pedidos: item 3). Só na web. Tamanho: **média** (tela nova). Prévia: `docs/design/previas/detalhes-do-cronograma/index.html`. Vira a seção 6.41 do SPEC e a web 1.18.0. Desenho e prévia aprovados pelo usuário em 2026-12-29.
 
 ## Para quê
 
@@ -41,8 +41,10 @@ Quem já gerou vários cronogramas esquece qual está usando. A janela responde:
 
 - **Proporção no Por dia:** minutos dos blocos do período inteiro, feitos, pendentes e na bandeja. **No Ciclo:** minutos da volta em curso. Inteira, pelo maior resto, somando 100, como no Resumo (6.16).
 - **Reforços e revisões marcadas** ficam fora da proporção: não são escolha do planejamento. Quando existem, uma linha abaixo da tabela diz quanto somam, porque entram no "Programado já feito".
-- **Estudado** conta pelo dia de estudo, de qualquer origem. No Ciclo soma todas as voltas do período, por isso pode passar do "Por volta".
+- **Bandeja:** o bloco sem dia entra na proporção, mas não no "Programado já feito", que repete o número do alto da tela. Quando há algum, a mesma linha diz quanto soma.
+- **Estudado** conta pelo dia de estudo: cronômetro, registro manual, bloco e bateria. No Ciclo soma todas as voltas do período, por isso pode passar do "Por volta".
 - **Outros estudos:** o que foi registrado em matéria em espera, Arena ou simulado ganha uma linha própria, sem proporção, para o total bater com o "Tempo estudado". Sem nada disso, a linha não aparece.
+- **Matéria em espera com um bloco "Seu"** (6.16) ganha linha com proporção e sai da lista "Em espera".
 - **Matéria extra** aparece com o nome e "fora do edital", como no Resumo.
 - **Criado em** é a data do planejamento, que pode ser anterior ao período: o mesmo planejamento gera vários cronogramas seguidos.
 - **Sem planejamento criado** (padrão do app): "Por dia · O Mentor escolhe", todas as matérias, e "Criado em" some.
