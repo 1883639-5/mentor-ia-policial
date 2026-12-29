@@ -270,22 +270,30 @@ export const alerts = sqliteTable(
 // ---------- Desafios do Coruja (SPEC 6.25) ----------
 
 export const DESAFIO_STATUS = ['oferta', 'aceito', 'cumprido', 'recusado', 'falhou'] as const
+/** SPEC 6.25 — as vagas de desafio (as mesmas de @pf/core-engine, repetidas pelo mesmo motivo do formato) */
+export const VAGAS = ['semana', 'queda', 'lendario'] as const
 
-export const desafios = sqliteTable('desafios', {
-  id: text('id').primaryKey(),
-  /** domingo da semana em que foi oferecido (segunda-feira nos anteriores à 0.10); um por semana */
-  semana: text('semana').notNull().unique(),
-  dadosJson: text('dados_json').notNull(),
-  status: text('status', { enum: DESAFIO_STATUS }).notNull(),
-  trocou: integer('trocou', { mode: 'boolean' }).notNull().default(false),
-  criadoEm: text('criado_em').notNull(),
-  aceitoEm: text('aceito_em'),
-  /** último dia do prazo */
-  terminaEm: text('termina_em'),
-  encerradoEm: text('encerrado_em'),
-  /** a janela do brasão já foi mostrada */
-  celebradoEm: text('celebrado_em')
-})
+export const desafios = sqliteTable(
+  'desafios',
+  {
+    id: text('id').primaryKey(),
+    /** domingo da semana em que foi oferecido (segunda-feira nos anteriores à 0.10); no lendário, o dia em que abre */
+    semana: text('semana').notNull(),
+    /** um por vaga e por semana */
+    vaga: text('vaga', { enum: VAGAS }).notNull().default('semana'),
+    dadosJson: text('dados_json').notNull(),
+    status: text('status', { enum: DESAFIO_STATUS }).notNull(),
+    trocou: integer('trocou', { mode: 'boolean' }).notNull().default(false),
+    criadoEm: text('criado_em').notNull(),
+    aceitoEm: text('aceito_em'),
+    /** último dia do prazo */
+    terminaEm: text('termina_em'),
+    encerradoEm: text('encerrado_em'),
+    /** a janela do brasão já foi mostrada */
+    celebradoEm: text('celebrado_em')
+  },
+  (t) => [uniqueIndex('desafios_vaga_semana').on(t.vaga, t.semana)]
+)
 
 // ---------- Fase 3: Falso Domínio (6.3) e Arena (6.9) ----------
 

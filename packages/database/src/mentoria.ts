@@ -5,25 +5,31 @@ import {
   PARAMETROS_PADRAO,
   avaliarDesafio,
   blocosDoDesafio,
+  candidatosDaVaga,
   candidatosDesafio,
   desempenho,
   datasEntre,
   diaDeEstudo,
   disponibilidadeDasDatas,
   divisasNovas,
+  emDescanso,
   inicioDaSemana,
   maiorSequencia,
   reguaDoFormato,
   resumoConquistas,
   somarDias,
   sortearDesafio,
+  type Candidato,
   type ChaveDivisa,
   type Desafio,
   type EntradaDesafios,
   type Formato,
+  type IdLendario,
+  type Parte,
   type ResumoConquistas,
   type ResumoDoBackup,
-  type Totais
+  type Totais,
+  type Vaga
 } from '@pf/core-engine'
 import { resumoArena } from './arena'
 import type { Banco } from './conexao'
@@ -100,6 +106,9 @@ export async function conferirConquistas(b: Banco, medidas: Medidas[], agora: st
 export type DesafioVisao = {
   id: string
   semana: string
+  vaga: Vaga
+  /** as metas do lendário, cada uma com o seu feito */
+  partes?: Parte[]
   status: 'oferta' | 'aceito' | 'cumprido' | 'recusado' | 'falhou'
   desafio: Desafio
   trocou: boolean
@@ -111,10 +120,12 @@ export type DesafioVisao = {
   encerradoEm: string | null
   celebrado: boolean
 }
-export type DesafiosVisao = { atual: DesafioVisao | null; cumpridos: DesafioVisao[] }
+export type LendarioVisao = { id: IdLendario; nome: string; inicio: string; fim: string; texto: string; meta: string; estado: 'por_abrir' | 'aberto' | 'ganho' | 'encerrado'; partes: Parte[]; ganhoEm: string | null }
+/** `atual` é a vaga da semana; `queda`, a segunda oferta. */
+export type DesafiosVisao = { atual: DesafioVisao | null; queda: DesafioVisao | null; lendarios: LendarioVisao[]; cumpridos: DesafioVisao[] }
 
-type Linha = { id: string; semana: string; dados: string; status: DesafioVisao['status']; trocou: number; aceitoEm: string | null; terminaEm: string | null; encerradoEm: string | null; celebradoEm: string | null }
-const SELECT = 'select id, semana, dados_json as dados, status, trocou, aceito_em as aceitoEm, termina_em as terminaEm, encerrado_em as encerradoEm, celebrado_em as celebradoEm from desafios'
+type Linha = { id: string; semana: string; vaga: Vaga; dados: string; status: DesafioVisao['status']; trocou: number; aceitoEm: string | null; terminaEm: string | null; encerradoEm: string | null; celebradoEm: string | null }
+const SELECT = 'select id, semana, vaga, dados_json as dados, status, trocou, aceito_em as aceitoEm, termina_em as terminaEm, encerrado_em as encerradoEm, celebrado_em as celebradoEm from desafios'
 
 const horaSP = (t: string): number => Number(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, hour: 'numeric', hourCycle: 'h23' }).format(new Date(t)))
 
@@ -151,7 +162,7 @@ function visao(b: Banco, l: Linha, hoje: string): DesafioVisao {
   const desafio = JSON.parse(l.dados) as Desafio
   const m = l.aceitoEm ? medir(b, desafio, l.aceitoEm, l.terminaEm!) : { feito: 0, acerto: null }
   const dias = l.terminaEm ? Math.round((Date.parse(`${l.terminaEm}T00:00:00Z`) - Date.parse(`${hoje}T00:00:00Z`)) / 86_400_000) + 1 : null
-  return { id: l.id, semana: l.semana, status: l.status, desafio, trocou: !!l.trocou, feito: m.feito, acerto: m.acerto, terminaEm: l.terminaEm, diasRestantes: dias, encerradoEm: l.encerradoEm, celebrado: !!l.celebradoEm }
+  return { id: l.id, semana: l.semana, vaga: l.vaga, status: l.status, desafio, trocou: !!l.trocou, feito: m.feito, acerto: m.acerto, terminaEm: l.terminaEm, diasRestantes: dias, encerradoEm: l.encerradoEm, celebrado: !!l.celebradoEm }
 }
 
 async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesafios> {
@@ -213,27 +224,48 @@ export async function encerrarDesafios(b: Banco, agora: string): Promise<void> {
   }
 }
 
-/** Encerra o que foi cumprido ou venceu, oferece o da semana e devolve o estado. */
+/** As chaves que não podem ser oferecidas: as desta semana, em qualquer vaga, e as em descanso. `menos`: a linha que está sendo trocada. */
+function chavesDeFora(b: Banco, semana: string, menos?: string): Set<string> {
+  const linhas = b.raw.prepare("select id, semana, json_extract(dados_json, '$.chave') as chave from desafios").all() as { id: string; semana: string; chave: string }[]
+  const outras = linhas.filter((l) => l.id !== menos)
+  const fora = emDescanso(outras, semana)
+  for (const l of outras) if (l.semana >= semana && l.semana <= somarDias(semana, 6)) fora.add(l.chave)
+  return fora
+}
+
+const candidatosAgora = async (b: Banco, agora: string): Promise<Candidato[]> => candidatosDesafio(await entradaDosDesafios(b, agora))
+const emModoAtraso = async (b: Banco, hoje: string): Promise<boolean> => !!(await cronogramaEm(b, hoje))?.modoAtraso
+
+/** Encerra o que foi cumprido ou venceu, faz as ofertas da semana e devolve o estado. */
 export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisao> {
   const hoje = diaDeEstudo(agora)
   const semana = inicioDaSemana(hoje)
   await encerrarDesafios(b, agora)
 
-  const emAndamento = b.raw.prepare(`${SELECT} where status = 'aceito' order by semana desc`).get() as Linha | undefined
   // por intervalo: o que foi oferecido na segunda, antes de a semana começar no domingo, continua valendo
-  const daSemana = () => b.raw.prepare(`${SELECT} where semana between ? and ? order by semana desc`).get(semana, somarDias(semana, 6)) as Linha | undefined
-  let atual = emAndamento ?? daSemana()
-  if (!atual && (await lerConfig(b)).onboardingConcluido && !(await cronogramaEm(b, hoje))?.modoAtraso) {
-    const anterior = b.raw.prepare(`${SELECT} order by semana desc`).get() as Linha | undefined
-    const d = sortearDesafio(candidatosDesafio(await entradaDosDesafios(b, agora)), `${semana}:0`, anterior ? (JSON.parse(anterior.dados) as Desafio).chave : null)
-    if (d) {
-      await b.orm.insert(desafios).values({ id: uuidv7(Date.parse(agora)), semana, dadosJson: JSON.stringify(d), status: 'oferta', criadoEm: agora })
-      atual = daSemana()
+  const daVaga = (vaga: Vaga) =>
+    (b.raw.prepare(`${SELECT} where vaga = ? and status = 'aceito' order by semana desc`).get(vaga) ??
+      b.raw.prepare(`${SELECT} where vaga = ? and semana between ? and ? order by semana desc`).get(vaga, semana, somarDias(semana, 6))) as Linha | undefined
+  const linhas = { semana: daVaga('semana'), queda: daVaga('queda') }
+
+  if ((!linhas.semana || !linhas.queda) && (await lerConfig(b)).onboardingConcluido) {
+    const todos = await candidatosAgora(b, agora)
+    const modoAtraso = await emModoAtraso(b, hoje)
+    // a da semana primeiro: a da queda não repete a chave dela
+    for (const vaga of ['semana', 'queda'] as const) {
+      if (linhas[vaga]) continue
+      const cs = candidatosDaVaga(todos, vaga, { modoAtraso, fora: chavesDeFora(b, semana) })
+      const d = sortearDesafio(cs, vaga === 'semana' ? `${semana}:0` : `${semana}:${vaga}:0`, null)
+      if (!d) continue
+      await b.orm.insert(desafios).values({ id: uuidv7(Date.parse(agora)), semana, vaga, dadosJson: JSON.stringify(d), status: 'oferta', criadoEm: agora })
+      linhas[vaga] = daVaga(vaga)
     }
   }
 
   return {
-    atual: atual ? visao(b, atual, hoje) : null,
+    atual: linhas.semana ? visao(b, linhas.semana, hoje) : null,
+    queda: linhas.queda ? visao(b, linhas.queda, hoje) : null,
+    lendarios: [],
     cumpridos: (b.raw.prepare(`${SELECT} where status = 'cumprido' order by encerrado_em desc`).all() as Linha[]).map((l) => visao(b, l, hoje))
   }
 }
@@ -267,7 +299,9 @@ export async function trocarDesafio(b: Banco, id: string, agora: string): Promis
   const l = oferta(b, id)
   if (l.trocou) throw new Error('A troca desta semana já foi usada.')
   const atual = (JSON.parse(l.dados) as Desafio).chave
-  const novo = sortearDesafio(candidatosDesafio(await entradaDosDesafios(b, agora)), `${l.semana}:1`, atual)
+  const vaga = l.vaga === 'queda' ? 'queda' : 'semana'
+  const cs = candidatosDaVaga(await candidatosAgora(b, agora), vaga, { modoAtraso: await emModoAtraso(b, diaDeEstudo(agora)), fora: chavesDeFora(b, inicioDaSemana(diaDeEstudo(agora)), id) })
+  const novo = sortearDesafio(cs, vaga === 'semana' ? `${l.semana}:1` : `${l.semana}:${vaga}:1`, atual)
   if (!novo || novo.chave === atual) throw new Error('Não há outro desafio para os seus pontos fracos agora.')
   await b.orm.update(desafios).set({ dadosJson: JSON.stringify(novo), trocou: true }).where(eq(desafios.id, id))
 }
