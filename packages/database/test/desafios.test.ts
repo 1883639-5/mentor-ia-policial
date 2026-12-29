@@ -45,7 +45,7 @@ describe('6.25 as vagas', () => {
     const v = await lerDesafios(b, AGORA)
     expect(v.queda).toMatchObject({ id: velha, vaga: 'queda', status: 'aceito' })
     expect(v.atual).toMatchObject({ vaga: 'semana', status: 'oferta' })
-    expect(v.lendarios).toEqual([])
+    expect(v.lendarios.map((l) => l.estado)).toEqual(Array(6).fill('por_abrir'))
   })
 
   it('a da semana não repete a chave que já está na semana', async () => {
@@ -321,5 +321,72 @@ describe('6.25 os novos no banco', () => {
     expect(tipos).toContain('retorno')
     expect(tipos).toContain('pontocego')
     expect(tipos).toContain('ronda')
+  })
+})
+
+describe('6.25 lendários no banco', () => {
+  /** um registro por dia a partir de `desde`; `criado`: quando foi gravado (no próprio dia, se omitido) */
+  const estudar = (o: { dias: number; min: number; desde: string; criado?: string }) => {
+    for (let i = 0; i < o.dias; i++) {
+      const dia = new Date(Date.parse(`${o.desde}T12:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10)
+      sessao({ em: o.criado ?? `${dia}T13:00:00.000Z`, dia, min: o.min })
+    }
+  }
+  const linhaDe = (id: string) => b.raw.prepare('select status, semana, vaga, aceito_em as aceitoEm, termina_em as terminaEm from desafios where id = ?').get(`lendario:${id}`)
+
+  it('EX-336 o que foi registrado desde a abertura conta, mesmo visto depois', async () => {
+    estudar({ dias: 10, min: 120, desde: '2027-01-10' }) // sem ler os desafios no meio
+    const v = await lerDesafios(b, '2027-01-19T23:00:00.000Z')
+    expect(v.lendarios[0]).toMatchObject({ id: 'alvorada-2027', estado: 'ganho', ganhoEm: '2027-01-19T23:00:00.000Z' })
+    const brasao = v.cumpridos.find((d) => d.id === 'lendario:alvorada-2027')!
+    expect(brasao).toMatchObject({ vaga: 'lendario', celebrado: false, desafio: { tipo: 'lendario', lendario: 'alvorada-2027', dificuldade: 3, alvo: 10, unidade: 'dias', nome: 'Alvorada' } })
+    expect(brasao.partes).toEqual([{ feito: 10, alvo: 10, unidade: 'dias' }, { feito: 1200, alvo: 1200, unidade: 'min' }])
+  })
+
+  it('fechado, mas cumprido dentro do prazo, ainda rende o brevê na primeira leitura', async () => {
+    estudar({ dias: 10, min: 120, desde: '2027-01-10' })
+    expect((await lerDesafios(b, '2027-03-02T13:00:00.000Z')).lendarios[0]!.estado).toBe('ganho')
+  })
+
+  it('EX-337 lançar depois do prazo não ganha', async () => {
+    estudar({ dias: 10, min: 120, desde: '2027-01-10', criado: '2027-01-25T12:00:00.000Z' })
+    const v = await lerDesafios(b, '2027-01-25T13:00:00.000Z')
+    expect(v.lendarios[0]!.estado).toBe('encerrado')
+    expect(linhaDe('alvorada-2027')).toBeUndefined()
+  })
+
+  it('aberto: vira linha aceita com o progresso, sem gastar as vagas da semana, e falha ao fechar', async () => {
+    await bateria('contabilidade', 4, 16, '2027-01-11T13:00:00.000Z')
+    estudar({ dias: 4, min: 120, desde: '2027-01-12' })
+    const v = await lerDesafios(b, '2027-01-15T13:00:00.000Z')
+    expect(v.lendarios[0]).toMatchObject({ estado: 'aberto', ganhoEm: null, partes: [{ feito: 5, alvo: 10, unidade: 'dias' }, { feito: 510, alvo: 1200, unidade: 'min' }] })
+    expect(v.atual!.status).toBe('oferta')
+    expect(linhaDe('alvorada-2027')).toEqual({ status: 'aceito', semana: '2027-01-10', vaga: 'lendario', aceitoEm: '2027-01-10', terminaEm: '2027-01-23' })
+    await expect(recusarDesafio(b, 'lendario:alvorada-2027', '2027-01-15T13:00:00.000Z')).rejects.toThrow('não está mais em aberto')
+    await lerDesafios(b, '2027-01-24T13:00:00.000Z')
+    expect(linhaDe('alvorada-2027')).toMatchObject({ status: 'falhou' })
+  })
+
+  it('sem o primeiro acesso concluído não há linha', async () => {
+    await salvarConfig(b, { onboardingConcluido: false })
+    const v = await lerDesafios(b, '2027-01-15T13:00:00.000Z')
+    expect(v.lendarios[0]!.estado).toBe('aberto')
+    expect(linhas()).toEqual([])
+  })
+
+  it('estados por data', async () => {
+    const v = await lerDesafios(b, '2027-02-07T13:00:00.000Z')
+    expect(v.lendarios.map((l) => l.estado)).toEqual(['encerrado', 'aberto', 'por_abrir', 'por_abrir', 'por_abrir', 'por_abrir'])
+    expect((await lerDesafios(b, AGORA)).lendarios.map((l) => l.estado)).toEqual(Array(6).fill('por_abrir'))
+  })
+
+  it('Última guarda pede um simulado com data e lançamento dentro do prazo', async () => {
+    estudar({ dias: 10, min: 30, desde: '2027-12-20' })
+    const simulado = (id: string, data: string, criado: string) => void b.raw.prepare('insert into simulados (id, titulo, data, created_at) values (?, ?, ?, ?)').run(id, 's', data, criado)
+    simulado('fora', '2027-12-19', '2027-12-30T13:00:00.000Z')
+    simulado('tarde', '2027-12-28', '2028-01-02T13:00:00.000Z')
+    expect((await lerDesafios(b, '2027-12-31T13:00:00.000Z')).lendarios[5]!.estado).toBe('aberto')
+    simulado('vale', '2027-12-28', '2027-12-31T14:00:00.000Z')
+    expect((await lerDesafios(b, '2027-12-31T15:00:00.000Z')).lendarios[5]!.estado).toBe('ganho')
   })
 })

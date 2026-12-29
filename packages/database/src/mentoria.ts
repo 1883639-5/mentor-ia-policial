@@ -2,6 +2,7 @@
 import { eq } from 'drizzle-orm'
 import {
   FUSO,
+  LENDARIOS,
   PARAMETROS_PADRAO,
   avaliarDesafio,
   blocosDoDesafio,
@@ -34,6 +35,7 @@ import {
 } from '@pf/core-engine'
 import { resumoArena } from './arena'
 import type { Banco } from './conexao'
+import { criarLendarios, idDoLendario, medirNoBanco } from './desafios-lendarios'
 import { assuntosAbertos, blocosAFazer, entradaNovos, medirNovo } from './desafios-medidas'
 import type { SqliteBruto } from './sqlite'
 import { uuidv7 } from './ids'
@@ -163,9 +165,12 @@ function medir(b: Banco, d: Desafio, desde: string, ate: string): { feito: numbe
 
 function visao(b: Banco, l: Linha, hoje: string): DesafioVisao {
   const desafio = JSON.parse(l.dados) as Desafio
-  const m = l.aceitoEm ? medir(b, desafio, l.aceitoEm, l.terminaEm!) : { feito: 0, acerto: null }
+  const lendario = desafio.tipo === 'lendario' ? LENDARIOS.find((x) => x.id === desafio.lendario) : undefined
+  const partes = lendario && medirNoBanco(b, lendario).partes
+  // o de um lendário que esta versão não tem não se mede
+  const m = partes ? { feito: partes[0]!.feito, acerto: null } : l.aceitoEm && desafio.tipo !== 'lendario' ? medir(b, desafio, l.aceitoEm, l.terminaEm!) : { feito: 0, acerto: null }
   const dias = l.terminaEm ? Math.round((Date.parse(`${l.terminaEm}T00:00:00Z`) - Date.parse(`${hoje}T00:00:00Z`)) / 86_400_000) + 1 : null
-  return { id: l.id, semana: l.semana, vaga: l.vaga, status: l.status, desafio, trocou: !!l.trocou, feito: m.feito, acerto: m.acerto, terminaEm: l.terminaEm, diasRestantes: dias, encerradoEm: l.encerradoEm, celebrado: !!l.celebradoEm }
+  return { id: l.id, semana: l.semana, vaga: l.vaga, status: l.status, desafio, trocou: !!l.trocou, feito: m.feito, acerto: m.acerto, terminaEm: l.terminaEm, diasRestantes: dias, encerradoEm: l.encerradoEm, celebrado: !!l.celebradoEm, ...(partes && { partes }) }
 }
 
 async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesafios> {
@@ -221,7 +226,8 @@ export async function encerrarDesafios(b: Banco, agora: string): Promise<void> {
   const hoje = diaDeEstudo(agora)
   for (const l of b.raw.prepare(`${SELECT} where status = 'aceito'`).all() as Linha[]) {
     const v = visao(b, l, hoje)
-    const status = avaliarDesafio(v.desafio, v).cumprido ? 'cumprido' : hoje > l.terminaEm! ? 'falhou' : null
+    const cumprido = v.partes ? v.partes.every((p) => p.feito >= p.alvo) : avaliarDesafio(v.desafio, v).cumprido
+    const status = cumprido ? 'cumprido' : hoje > l.terminaEm! ? 'falhou' : null
     if (!status) continue
     await b.orm.update(desafios).set({ status, encerradoEm: agora }).where(eq(desafios.id, l.id))
     apagarBlocos(b, l.id)
@@ -240,10 +246,23 @@ function chavesDeFora(b: Banco, semana: string, menos?: string): Set<string> {
 const candidatosAgora = async (b: Banco, agora: string): Promise<Candidato[]> => candidatosDesafio(await entradaDosDesafios(b, agora))
 const emModoAtraso = async (b: Banco, hoje: string): Promise<boolean> => !!(await cronogramaEm(b, hoje))?.modoAtraso
 
+/** Os seis, ganhos ou não, pela linha gravada e, sem ela, pela data. */
+function lendarios(b: Banco, hoje: string): LendarioVisao[] {
+  return LENDARIOS.map((l) => {
+    const linha = b.raw.prepare(`${SELECT} where id = ?`).get(idDoLendario(l)) as Linha | undefined
+    const ganhoEm = linha?.status === 'cumprido' ? linha.encerradoEm : null
+    const estado = ganhoEm ? 'ganho' : hoje < l.inicio ? 'por_abrir' : hoje <= l.fim ? 'aberto' : 'encerrado'
+    return { id: l.id, nome: l.nome, inicio: l.inicio, fim: l.fim, texto: l.texto, meta: l.meta, estado, partes: medirNoBanco(b, l).partes, ganhoEm }
+  })
+}
+
 /** Encerra o que foi cumprido ou venceu, faz as ofertas da semana e devolve o estado. */
 export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisao> {
   const hoje = diaDeEstudo(agora)
   const semana = inicioDaSemana(hoje)
+  const onboarding = (await lerConfig(b)).onboardingConcluido
+  // antes de encerrar: o que já foi cumprido é encerrado nesta mesma leitura
+  if (onboarding) criarLendarios(b, agora)
   await encerrarDesafios(b, agora)
 
   // por intervalo: o que foi oferecido na segunda, antes de a semana começar no domingo, continua valendo
@@ -252,7 +271,7 @@ export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisa
       b.raw.prepare(`${SELECT} where vaga = ? and semana between ? and ? order by semana desc`).get(vaga, semana, somarDias(semana, 6))) as Linha | undefined
   const linhas = { semana: daVaga('semana'), queda: daVaga('queda') }
 
-  if ((!linhas.semana || !linhas.queda) && (await lerConfig(b)).onboardingConcluido) {
+  if ((!linhas.semana || !linhas.queda) && onboarding) {
     const todos = await candidatosAgora(b, agora)
     const modoAtraso = await emModoAtraso(b, hoje)
     // a da semana primeiro: a da queda não repete a chave dela
@@ -269,7 +288,7 @@ export async function lerDesafios(b: Banco, agora: string): Promise<DesafiosVisa
   return {
     atual: linhas.semana ? visao(b, linhas.semana, hoje) : null,
     queda: linhas.queda ? visao(b, linhas.queda, hoje) : null,
-    lendarios: [],
+    lendarios: lendarios(b, hoje),
     cumpridos: (b.raw.prepare(`${SELECT} where status = 'cumprido' order by encerrado_em desc`).all() as Linha[]).map((l) => visao(b, l, hoje))
   }
 }
