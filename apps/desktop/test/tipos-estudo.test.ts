@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { TipoCalendario } from '@pf/core-engine'
+import { nomeDaOpcao, OPCOES_CRONOMETRO, OPCOES_MANUAIS } from '../src/renderer/src/cronometro'
 import { TIPOS_UI } from '../src/renderer/src/tipos-estudo'
 
 const css = readFileSync(new URL('../src/renderer/src/estilos.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -112,5 +113,16 @@ describe('Cores por tipo de estudo (etapa B, tarefa 9)', () => {
         expect(g > r + 20 && g > b + 20, `${nome} ${k} não é verde`).toBe(false)
       }
     }
+  })
+})
+
+describe('6.42 as opções da grade de tipos', () => {
+  it('"Teoria + questões" entra logo depois de Teoria, no manual e no cronômetro', () => {
+    expect(OPCOES_MANUAIS).toEqual(['teoria', 'misto', 'mapeamento', 'lei_seca', 'revisao', 'teste', 'livre', 'reforco'])
+    expect(OPCOES_CRONOMETRO).toEqual(['questoes', ...OPCOES_MANUAIS])
+  })
+  it('o nome de cada opção', () => {
+    expect(nomeDaOpcao('misto')).toBe('Teoria + questões')
+    expect(nomeDaOpcao('lei_seca')).toBe('Lei Seca')
   })
 })

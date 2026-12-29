@@ -1,12 +1,13 @@
 // Lançamento manual de estudo feito fora do computador (tablet, papel, aula). Só tempo, com o tipo de estudo;
-// para questões, use "Registrar bateria".
+// para questões, use "Registrar bateria". Com "Teoria + questões" (SPEC 6.42), esta janela não grava: leva à tela de bateria.
 import { useEffect, useMemo, useState } from 'react'
-import { continuarDe, diaDeEstudo, temPaginas, TIPOS_MANUAIS, type TipoSessao } from '@pf/core-engine'
+import { continuarDe, diaDeEstudo, temPaginas } from '@pf/core-engine'
 import type { DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
 import { anotacaoDe, erroDaAnotacao } from '../anotacao-textos'
 import { CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
 import { useBaixa } from './baixa'
 import { pf } from '../api'
+import { OPCOES_MANUAIS, type OpcaoDeTipo } from '../cronometro'
 import { deCampo, horas, paraCampo } from '../formato'
 import { useEstado } from '../estado'
 import { avisoMarcadas } from '../revisoes-textos'
@@ -18,7 +19,7 @@ import { Botao, campoBase, cx, lerInteiro } from './ui'
 const RAPIDOS = [30, 45, 60, 90, 120]
 
 export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(): void }) {
-  const { disciplinas, avisar, navegar, recarregar } = useEstado()
+  const { disciplinas, avisar, navegar, recarregar, setPreBateria } = useEstado()
   const agora = useMemo(() => paraCampo(new Date().toISOString()), [])
   const [disciplinaId, setDisciplinaId] = useState(disciplinas[0]?.id ?? '')
   const [topicoId, setTopicoId] = useState('')
@@ -27,7 +28,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
-  const [tipo, setTipo] = useState<TipoSessao>('teoria')
+  const [tipo, setTipo] = useState<OpcaoDeTipo>('teoria')
   const [reforcoId, setReforcoId] = useState('')
   const { reforcos, reler } = useReforcosAbertos()
   const { avisarEstudo } = useBaixa()
@@ -39,7 +40,8 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
   const marcadas = useMarcadas(disciplinaId, assunto)
   const [escolha, setEscolha] = useState(SEM_REVISOES)
   const diaEstudo = diaDeEstudo(deCampo(quando))
-  const comPaginas = temPaginas(tipo)
+  const misto = tipo === 'misto'
+  const comPaginas = tipo !== 'misto' && temPaginas(tipo)
   const [anotacao, setAnotacao] = useAnotacao()
   const [ultima, setUltima] = useState<UltimaAnotacao | null>(null)
 
@@ -52,9 +54,16 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
     void pf('editalProgresso').then((ds) => setTopicos(ds.find((d) => d.id === disciplinaId)?.topicos ?? []))
   }, [disciplinaId])
 
-  const valido = !!disciplinaId && duracao >= 1 && !!quando && (tipo !== 'reforco' || !!reforco)
+  const valido = !!disciplinaId && duracao >= (misto ? 2 : 1) && !!quando && (tipo !== 'reforco' || !!reforco)
+  // 6.42: o placar, as páginas e as revisões do estudo misto são preenchidos na tela de bateria
+  const continuar = () => {
+    setPreBateria({ misto: true, disciplinaId, topicoId: topicoId || null, duracaoMin: duracao, iniciadaEm: deCampo(quando), source: 'manual' })
+    onFechar()
+    navegar('bateria')
+  }
   const salvar = () => {
     if (salvando || !valido) return
+    if (tipo === 'misto') return continuar()
     const falta = erroDaAnotacao(anotacao, comPaginas) ?? erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
     if (falta) return setErro(falta)
     setSalvando(true)
@@ -86,7 +95,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         className="flex flex-col gap-4"
       >
         <p className="m-0 -mt-1 text-[13px] leading-normal text-mu">Para o que você estudou fora do computador: tablet, papel, aula. Entra no tempo do dia e do cronograma, na data em que aconteceu.</p>
-        <SeletorTipo tipos={TIPOS_MANUAIS} valor={tipo} onChange={setTipo} desligados={semReforco ? ['reforco'] : []} />
+        <SeletorTipo tipos={OPCOES_MANUAIS} valor={tipo} onChange={setTipo} colunas={4} desligados={semReforco ? ['reforco'] : []} />
         <div className="grid grid-cols-2 gap-3 celular:grid-cols-1">
           <label className={rotulo}>
             Disciplina
@@ -113,7 +122,7 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
               </select>
             </label>
           )}
-          <UltimaVez disciplinaId={disciplinaId} topicoId={assunto} onUltima={setUltima} className="col-span-2 celular:col-span-1" />
+          {!misto && <UltimaVez disciplinaId={disciplinaId} topicoId={assunto} onUltima={setUltima} className="col-span-2 celular:col-span-1" />}
           <label className={rotulo}>
             Quando estudei (início)
             <input type="datetime-local" value={quando} max={agora} onChange={(e) => e.target.value && setQuando(e.target.value)} className={cx(campoBase, 'num')} />
@@ -133,21 +142,25 @@ export function EstudoManual({ onFechar, onSalvo }: { onFechar(): void; onSalvo(
         {reforco && (
           <p className="m-0 text-xs text-mu">{duracao < reforco.faltaMin ? `Vão faltar ${reforco.faltaMin - duracao} min; o prazo do reforço não muda.` : 'Com este tempo, o reforço fica concluído.'}</p>
         )}
-        <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} continuar={ultima && continuarDe(ultima)} />
-        <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
-        <button type="button" onClick={() => (onFechar(), navegar('bateria'))} className="cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-fed-tx underline">
-          Resolveu questões? Registre como bateria, com placar e causas dos erros.
-        </button>
+        {!misto && (
+          <>
+            <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} continuar={ultima && continuarDe(ultima)} />
+            <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
+            <button type="button" onClick={() => (onFechar(), navegar('bateria'))} className="cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-fed-tx underline">
+              Resolveu questões? Registre como bateria, com placar e causas dos erros.
+            </button>
+          </>
+        )}
         {erro && (
           <p role="alert" className="m-0 rounded-lg border border-al bg-al-bg px-3 py-2 text-[13px] text-tx">
             {erro}
           </p>
         )}
         <div className="flex items-center justify-end gap-2.5">
-          <span className="flex-1 text-xs text-mu toque:invisible">Ctrl Enter salva · Esc fecha</span>
+          <span className="flex-1 text-xs text-mu toque:invisible">{misto ? 'Ctrl Enter continua · Esc fecha' : 'Ctrl Enter salva · Esc fecha'}</span>
           <Botao onClick={onFechar}>Cancelar</Botao>
           <Botao variante="primario" onClick={salvar} disabled={salvando || !valido}>
-            Lançar estudo
+            {misto ? 'Continuar' : 'Lançar estudo'}
           </Botao>
         </div>
       </div>

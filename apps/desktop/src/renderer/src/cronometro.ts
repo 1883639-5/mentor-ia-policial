@@ -1,8 +1,16 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { acionar, lerCronometro, pausarEstudo, TIPOS_CRONOMETRO, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { acionar, lerCronometro, NOMES_LINHA, pausarEstudo, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
 import { horas, relogio } from './formato'
 import type { Cronometro } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
+
+/** 6.42: o que a grade de tipos oferece. "Teoria + questões" é uma forma de lançar, e não um tipo que se grave. */
+export type OpcaoDeTipo = TipoSessao | 'misto'
+
+const comMisto = (tipos: TipoSessao[]): OpcaoDeTipo[] => tipos.flatMap<OpcaoDeTipo>((t) => (t === 'teoria' ? [t, 'misto'] : [t]))
+export const OPCOES_MANUAIS: OpcaoDeTipo[] = comMisto(TIPOS_MANUAIS)
+export const OPCOES_CRONOMETRO: OpcaoDeTipo[] = comMisto(TIPOS_CRONOMETRO)
+export const nomeDaOpcao = (o: OpcaoDeTipo): string => (o === 'misto' ? 'Teoria + questões' : NOMES_LINHA[o])
 
 export type EscolhaDoCrono = { tipo: TipoSessao; reforcoId: string | null; abrirBateria: boolean }
 type Reforcos = { itemId: string; disciplinaId: string }[]
