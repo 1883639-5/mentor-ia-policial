@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AlvoJanela } from './componentes/bizu/janela'
-import { pausarEstudo, type EditalDaPessoa, type RelogioGuardado } from '@pf/core-engine'
+import { pausarEstudo, type BateriaAnotada, type EditalDaPessoa, type RelogioGuardado } from '@pf/core-engine'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
 import { chaveLocal } from './recursos'
@@ -12,7 +12,7 @@ export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'mater
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao }
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao; /** 6.42: teoria + questões; `duracaoMin` é o tempo total */ misto?: boolean; /** o que já foi anotado no cronômetro */ placar?: BateriaAnotada }
 
 export type Cronometro = RelogioGuardado & {
   disciplinaId: string
