@@ -1,7 +1,7 @@
 // SPEC 6.40: situação do assunto e edição dos assuntos da matéria.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
-import { abrirBanco, aplicarSeed, definirSituacao, migrar, progressoEdital, salvarConfig, salvarDisponibilidade, salvarNiveis, type Banco, type Edital } from '../src/index'
+import { abrirBanco, acrescentarAssuntos, aplicarSeed, definirSituacao, excluirAssunto, migrar, progressoEdital, restaurarAssunto, salvarConfig, salvarDisponibilidade, salvarNiveis, type Banco, type Edital } from '../src/index'
 
 const EDITAL: Edital = {
   ...(edital as Edital),
@@ -54,5 +54,61 @@ describe('situação gravada', () => {
   })
   it('assunto que não existe', async () => {
     await expect(definirSituacao(b, 'x', 'iniciado', AGORA)).rejects.toThrow('Tópico não encontrado.')
+  })
+})
+
+const bloco = (id: string) => b.raw.prepare('select topic_id as t from meta_items where id = ?').get(id) as { t: string | null } | undefined
+const ids = async () => (await materia(CONT)).topicos.map((t) => t.id)
+
+describe('acrescentar, excluir e restaurar', () => {
+  it('EX-304 acrescentado no edital entra no fim, marcado como da pessoa', async () => {
+    expect(await acrescentarAssuntos(b, CONT, ['Juros'], AGORA)).toEqual({ entraram: 1, repetidos: 0 })
+    expect((await materia(CONT)).topicos.at(-1)).toMatchObject({ titulo: 'Juros', daPessoa: true })
+  })
+  it('EX-305 excluir do edital guarda; restaurar traz de volta', async () => {
+    expect(await excluirAssunto(b, 'cont-1', AGORA)).toEqual({ guardado: true })
+    expect(await ids()).toEqual(['cont-2'])
+    expect((await materia(CONT)).excluidos).toEqual([{ id: 'cont-1', titulo: 'Escrituração', daPessoa: false }])
+    await restaurarAssunto(b, 'cont-1')
+    expect(await ids()).toEqual(['cont-1', 'cont-2'])
+  })
+  it('EX-306 acrescentado sem registro é apagado de vez', async () => {
+    await acrescentarAssuntos(b, CONT, ['Juros'], AGORA)
+    const juros = (await materia(CONT)).topicos.at(-1)!.id
+    expect(await excluirAssunto(b, juros, AGORA)).toEqual({ guardado: false })
+    expect((await materia(CONT)).excluidos).toEqual([])
+    expect(b.raw.prepare("select count(*) as n from topics where titulo = 'Juros'").get()).toEqual({ n: 0 })
+  })
+  it('acrescentado com registro fica nos excluídos', async () => {
+    await acrescentarAssuntos(b, CONT, ['Juros'], AGORA)
+    const juros = (await materia(CONT)).topicos.at(-1)!.id
+    concluirTeoria(juros, AGORA)
+    expect(await excluirAssunto(b, juros, AGORA)).toEqual({ guardado: true })
+    expect((await materia(CONT)).excluidos).toEqual([{ id: juros, titulo: 'Juros', daPessoa: true }])
+  })
+  it('EX-307 título de um excluído restaura o antigo', async () => {
+    await excluirAssunto(b, 'cont-1', AGORA)
+    expect(await acrescentarAssuntos(b, CONT, ['escrituração'], AGORA)).toEqual({ entraram: 1, repetidos: 0 })
+    expect(await ids()).toEqual(['cont-1', 'cont-2'])
+    expect(b.raw.prepare("select count(*) as n from topics where discipline_id = 'contabilidade'").get()).toEqual({ n: 2 })
+  })
+  it('EX-308 reabrir não apaga o acrescentado, não devolve o excluído, nem perde a marca', async () => {
+    await acrescentarAssuntos(b, CONT, ['Juros'], AGORA)
+    await excluirAssunto(b, 'cont-1', AGORA)
+    await definirSituacao(b, 'cont-2', 'finalizado', AGORA)
+    await aplicarSeed(b, EDITAL)
+    const m = await materia(CONT)
+    expect(m.topicos.map((t) => t.titulo)).toEqual(['Balanço', 'Juros'])
+    expect(m.excluidos.map((t) => t.id)).toEqual(['cont-1'])
+    expect(m.topicos[0]).toMatchObject({ situacao: 'finalizado', situacaoMarcada: true })
+  })
+  it('EX-309 pendentes perdem o assunto; a revisão marcada sai', async () => {
+    const teoria = inserirBloco('cont-1')
+    const revisao = inserirBloco('cont-1', { tipo: 'revisao', revisaoMarcada: 1 })
+    const feito = concluirTeoria('cont-1', AGORA)
+    await excluirAssunto(b, 'cont-1', AGORA)
+    expect(bloco(teoria)).toEqual({ t: null })
+    expect(bloco(revisao)).toBeUndefined()
+    expect(bloco(feito)).toEqual({ t: 'cont-1' })
   })
 })

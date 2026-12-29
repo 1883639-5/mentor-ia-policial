@@ -215,7 +215,7 @@ describe('matérias extras na escolha do lado (6.28, 6.33)', () => {
   it('excluída sem registro some: só o outro lado ainda a tem, com os assuntos', async () => {
     const [id] = await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens', 'Ventos'])], AGORA)
     separar()
-    await excluirAssunto(a, assuntoDe('Ventos'))
+    await excluirAssunto(a, assuntoDe('Ventos'), mais(2))
     expect(lados()).toEqual([NADA, { ...NADA, assuntosDeExtras: 1 }])
     await excluirExtra(a, id!, mais(1))
     expect(lados()).toEqual([NADA, { ...NADA, extras: 1, assuntosDeExtras: 2 }])

@@ -1,4 +1,5 @@
 // Matérias extras (desenho de 2026-12-26, seção 6): as que o edital não tem. Ficam no banco do concurso, presas ao bloco reservado.
+// E os assuntos de qualquer matéria (SPEC 6.40): acrescentar, excluir e restaurar.
 import { eq } from 'drizzle-orm'
 import { chaveDoNome, diaDeEstudo, LIMITES_EXTRAS } from '@pf/core-engine'
 import type { Banco } from './conexao'
@@ -11,6 +12,8 @@ import { BLOCO_EXTRAS, blocks, disciplines, planejamentos, topics } from './sche
 
 /** Depois das matérias do edital, que são numeradas a partir de 0. */
 const PRIMEIRA_ORDEM = 1000
+/** O acrescentado numa matéria do edital fica depois dos dela, mesmo que o edital cresça e seja recarregado. */
+const ORDEM_DA_PESSOA = 100_000
 export const ASSUNTO_COM_REGISTRO = 'Este assunto já tem registro. Você pode renomear.'
 const DO_EDITAL = 'As matérias do edital não podem ser alteradas.'
 
@@ -37,29 +40,38 @@ function conferirNome(b: Banco, nome: string, menosId?: string): Materia | undef
   return iguais[0]
 }
 
-function exigirExtra(b: Banco, id: string): Materia {
+function exigirMateria(b: Banco, id: string): Materia {
   const d = b.raw.prepare('select id, nome, block_id as bloco, excluida from disciplines where id = ?').get(id) as Materia | undefined
   if (!d || d.excluida) throw new Error('Matéria não encontrada.')
+  return d
+}
+
+function exigirExtra(b: Banco, id: string): Materia {
+  const d = exigirMateria(b, id)
   if (d.bloco !== BLOCO_EXTRAS) throw new Error(DO_EDITAL)
   return d
 }
 
-function exigirAssunto(b: Banco, topicoId: string): { disciplinaId: string } {
-  const t = b.raw.prepare('select discipline_id as disciplinaId from topics where id = ?').get(topicoId) as { disciplinaId: string } | undefined
+function assunto(b: Banco, topicoId: string): { disciplinaId: string; daPessoa: number } {
+  const t = b.raw.prepare('select discipline_id as disciplinaId, da_pessoa as daPessoa from topics where id = ?').get(topicoId) as { disciplinaId: string; daPessoa: number } | undefined
   if (!t) throw new Error('Tópico não encontrado.')
-  exigirExtra(b, t.disciplinaId)
   return t
 }
 
-const assuntosDa = (b: Banco, disciplinaId: string) => b.raw.prepare('select id, titulo, ordem from topics where discipline_id = ?').all(disciplinaId) as { id: string; titulo: string; ordem: number }[]
+const assuntosDa = (b: Banco, disciplinaId: string) =>
+  b.raw.prepare('select id, titulo, ordem, excluido_em as excluidoEm from topics where discipline_id = ?').all(disciplinaId) as { id: string; titulo: string; ordem: number; excluidoEm: string | null }[]
 
 // ───────────────────────── acrescentar e renomear ─────────────────────────
 
-/** Roda DENTRO de uma transação do chamador. Linha vazia ou repetida é ignorada. Não limita as letras: o título copiado de um edital entra inteiro. */
-async function inserirAssuntos(b: Banco, disciplinaId: string, novos: NovaExtra['assuntos'], agora: string): Promise<{ entraram: number; repetidos: number }> {
+/**
+ * Roda DENTRO de uma transação do chamador. Linha vazia ou repetida é ignorada; o título de um excluído o traz de volta.
+ * Não limita as letras: o título copiado de um edital entra inteiro.
+ */
+async function inserirAssuntos(b: Banco, disciplinaId: string, novos: NovaExtra['assuntos'], agora: string, daPessoa = false): Promise<{ entraram: number; repetidos: number }> {
   const atuais = assuntosDa(b, disciplinaId)
-  const chaves = new Set(atuais.map((t) => chaveDoNome(t.titulo)))
-  let ordem = Math.max(-1, ...atuais.map((t) => t.ordem))
+  const chaves = new Set(atuais.filter((t) => !t.excluidoEm).map((t) => chaveDoNome(t.titulo)))
+  const excluidos = new Map(atuais.filter((t) => t.excluidoEm).map((t) => [chaveDoNome(t.titulo), t.id]))
+  let ordem = Math.max(daPessoa ? ORDEM_DA_PESSOA - 1 : -1, ...atuais.map((t) => t.ordem))
   let entraram = 0
   let repetidos = 0
   for (const a of novos) {
@@ -72,7 +84,9 @@ async function inserirAssuntos(b: Banco, disciplinaId: string, novos: NovaExtra[
     }
     if (chaves.size >= LIMITES_EXTRAS.assuntos) throw new Error(`Cada matéria pode ter até ${LIMITES_EXTRAS.assuntos} assuntos.`)
     chaves.add(chave)
-    await b.orm.insert(topics).values({ id: uuidv7(Date.parse(agora)), disciplineId: disciplinaId, ordem: ++ordem, titulo, leiSeca: a.leiSeca })
+    const antigo = excluidos.get(chave)
+    if (antigo) await b.orm.update(topics).set({ excluidoEm: null }).where(eq(topics.id, antigo))
+    else await b.orm.insert(topics).values({ id: uuidv7(Date.parse(agora)), disciplineId: disciplinaId, ordem: ++ordem, titulo, leiSeca: a.leiSeca, daPessoa })
     entraram++
   }
   return { entraram, repetidos }
@@ -114,20 +128,22 @@ export function renomearExtra(b: Banco, id: string, nome: string): Promise<void>
 /** Um assunto por linha, para colar uma lista inteira. */
 export function acrescentarAssuntos(b: Banco, disciplinaId: string, linhas: string[], agora: string): Promise<{ entraram: number; repetidos: number }> {
   return b.transacao(async () => {
-    exigirExtra(b, disciplinaId)
+    const { bloco } = exigirMateria(b, disciplinaId)
     if (linhas.some((l) => limpo(l).length > LIMITES_EXTRAS.assunto)) throw new Error(`Cada assunto pode ter até ${LIMITES_EXTRAS.assunto} letras.`)
     return inserirAssuntos(
       b,
       disciplinaId,
       linhas.map((titulo) => ({ titulo, leiSeca: false })),
-      agora
+      agora,
+      bloco !== BLOCO_EXTRAS
     )
   })
 }
 
 export function renomearAssunto(b: Banco, topicoId: string, titulo: string): Promise<void> {
   return b.transacao(async () => {
-    const { disciplinaId } = exigirAssunto(b, topicoId)
+    const { disciplinaId } = assunto(b, topicoId)
+    exigirExtra(b, disciplinaId)
     const novo = limpo(titulo)
     if (!novo || novo.length > LIMITES_EXTRAS.assunto) throw new Error(`O assunto precisa ter de 1 a ${LIMITES_EXTRAS.assunto} letras.`)
     const igual = assuntosDa(b, disciplinaId).find((t) => t.id !== topicoId && chaveDoNome(t.titulo) === chaveDoNome(novo))
@@ -138,6 +154,7 @@ export function renomearAssunto(b: Banco, topicoId: string, titulo: string): Pro
 
 // ───────────────────────── excluir ─────────────────────────
 
+const PENDENTE = "status in ('pendente', 'adiado')"
 const COM_BIZU = "(trim(coalesce(bizu_md, '')) <> '' or id in (select topic_id from bizus))"
 
 /** Matérias ou assuntos com estudo, erro, card da Arena, bloco concluído ou Bizu: o que não se apaga. */
@@ -163,11 +180,38 @@ export function apagarAssunto(b: Banco, id: string): void {
   b.raw.prepare('delete from topics where id = ?').run(id)
 }
 
-export function excluirAssunto(b: Banco, topicoId: string): Promise<void> {
+/** Ao guardar um assunto do edital: os blocos por fazer ficam sem ele, e as revisões marcadas dele, sem nada feito, saem. */
+function soltarBlocos(b: Banco, topicoId: string): void {
+  b.raw
+    .prepare(`delete from meta_items where topic_id = ? and ${PENDENTE} and revisao_marcada = 1 and coalesce(concluido_min, 0) = 0 and id not in (select meta_item_id from study_sessions where meta_item_id is not null)`)
+    .run(topicoId)
+  b.raw.prepare(`update meta_items set topic_id = null where topic_id = ? and ${PENDENTE}`).run(topicoId)
+}
+
+/**
+ * Matéria extra: só sai o assunto sem registro (6.33). Matéria do edital (6.40): o acrescentado sem registro é apagado;
+ * os demais ficam guardados, fora da tela, da % e do Mentor, e podem ser restaurados.
+ */
+export function excluirAssunto(b: Banco, topicoId: string, agora: string): Promise<{ guardado: boolean }> {
   return b.transacao(async () => {
-    exigirAssunto(b, topicoId)
-    if (temRegistro(b, 'topic_id', topicoId)) throw new Error(ASSUNTO_COM_REGISTRO)
-    apagarAssunto(b, topicoId)
+    const { disciplinaId, daPessoa } = assunto(b, topicoId)
+    const extra = exigirMateria(b, disciplinaId).bloco === BLOCO_EXTRAS
+    const registro = temRegistro(b, 'topic_id', topicoId)
+    if (extra && registro) throw new Error(ASSUNTO_COM_REGISTRO)
+    if (!extra) soltarBlocos(b, topicoId)
+    if (extra || (daPessoa && !registro)) {
+      apagarAssunto(b, topicoId)
+      return { guardado: false }
+    }
+    await b.orm.update(topics).set({ excluidoEm: agora }).where(eq(topics.id, topicoId))
+    return { guardado: true }
+  })
+}
+
+export function restaurarAssunto(b: Banco, topicoId: string): Promise<void> {
+  return b.transacao(async () => {
+    assunto(b, topicoId)
+    await b.orm.update(topics).set({ excluidoEm: null }).where(eq(topics.id, topicoId))
   })
 }
 
@@ -187,8 +231,6 @@ export type ExclusaoExtra = {
   erros: number
   cards: number
 }
-
-const PENDENTE = "status in ('pendente', 'adiado')"
 
 /** O que sai e o que fica, para a janela de confirmação. */
 export async function lerExclusaoExtra(b: Banco, id: string): Promise<ExclusaoExtra> {

@@ -653,7 +653,7 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
   })
   lidar(CANAIS.assuntoExcluir, async (id) => {
-    await excluirAssunto(b, esquemas.id.parse(id))
+    await excluirAssunto(b, esquemas.id.parse(id), agora())
     await motor.mudou()
   })
   lidar(CANAIS.dossieConferir, (texto) => conferirDossie(z.string().parse(texto), concurso, lerDossieGuardado(b)?.dossie ?? null))
