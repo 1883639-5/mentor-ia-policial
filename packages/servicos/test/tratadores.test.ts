@@ -398,6 +398,13 @@ describe('SPEC 6.39: a anotação nos canais', () => {
     expect((await historico(t))[0]).toMatchObject({ paginas: 2, observacao: null })
   })
 
+  it('os detalhes do cronograma só leem: o motor não é avisado (SPEC 6.41)', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    expect(await responder(() => t[CANAIS.cronogramaDetalhes]!())).toMatchObject({ ok: true, valor: { estudadoMin: 0 } })
+    expect(motor.mudancas).toBe(0)
+  })
+
   it('anotar leva o assunto escolhido para o estudo', async () => {
     await aplicarSeed(b, { ...EDITAL_DE_TESTE, topicos: [{ id: 'p1', disciplina: 'portugues', titulo: 'Crase' }] })
     const t = criar()

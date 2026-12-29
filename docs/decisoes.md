@@ -781,3 +781,11 @@ Desenho em `docs/superpowers/specs/2026-12-29-assuntos-do-edital-design.md`; pla
 - **Matéria com todos os assuntos excluídos** continua a alternância também no Cronograma, como a extra sem assunto. A matéria do edital que nunca teve assunto não muda.
 - **A tela Edital perdeu** a contagem por incidência e o parágrafo que ensinava o ajuste, como na prévia aprovada; o filtro Mais cobrados conta as altas e os botões têm dica.
 - **Publicar:** só o site. As regras do Firestore não mudam.
+
+## Detalhes do cronograma atual (2026-12-29, SPEC 6.41)
+
+Desenho em `docs/superpowers/specs/2026-12-29-detalhes-do-cronograma-design.md`; plano em `docs/superpowers/plans/2026-12-29-detalhes-do-cronograma.md`.
+
+- **Arena e simulado em "Outros estudos"**, mesmo quando são de uma matéria do cronograma: não são tempo estudado daquele plano, e assim o total continua igual ao de Painéis.
+- **Uma leitura própria** (`cronogramaDetalhes`) em vez de juntar canais na tela: a conta fica testável sem tela.
+- **`@pf/database` tem duas entradas** (`index.ts` e `web.ts`): a leitura nova precisa estar nas duas.

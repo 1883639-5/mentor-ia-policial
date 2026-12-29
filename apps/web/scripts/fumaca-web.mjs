@@ -30,6 +30,7 @@ definirPartes({
   cronometro: ['comeco'],
   livre: ['comeco'],
   anotacao: ['comeco'],
+  detalhes: ['comeco'],
   alinhamento: ['comeco'],
   edital: ['comeco'],
   assuntos: ['comeco'],
@@ -1996,6 +1997,68 @@ try {
   })
 
   // ---------- alinhamento (seção 8): todas as telas do menu, com as abas de dentro ----------
+
+  // ---------- detalhes do cronograma (6.41) ----------
+
+  parte('detalhes')
+  await parada('detalhes: a janela diz o modelo, a proporção soma 100 e o tempo é o de Painéis, nos dois modos (6.41)', async () => {
+    const { disciplinas } = await pf(page, 'editalLer')
+    const duas = disciplinas.slice(0, 2)
+    const botao = page.getByRole('button', { name: 'Detalhes do cronograma' })
+    const janela = page.getByRole('dialog', { name: 'Detalhes do cronograma atual' })
+    const emHoras = (min) => (min < 60 ? min + ' min' : Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'))
+    const criar = async (modo, conteudo) => {
+      await pf(page, 'planejamentoCriar', { modo, conteudo, disciplinas: duas.map((d) => d.id), blocoMin: 60, maxMateriasDia: 2, dias: 10 })
+      await page.keyboard.press('Control+1')
+      await page.keyboard.press('Control+3')
+      await page.getByRole('heading', { name: 'Cronograma de estudo' }).waitFor()
+    }
+    const estudado = () => janela.getByText('Tempo estudado', { exact: true }).locator('xpath=following-sibling::span[1]').innerText()
+    const conferir = async (titulo) => {
+      await botao.click()
+      await janela.getByRole('table').waitFor()
+      await janela.getByText(titulo, { exact: true }).waitFor()
+      const pcts = (await janela.locator('tbody tr td:nth-of-type(1)').allInnerTexts()).map((t) => parseInt(t, 10)).filter((n) => !Number.isNaN(n))
+      afirmar(pcts.reduce((a, n) => a + n, 0) === 100, 'as porcentagens somam outra coisa: ' + pcts.join(', '))
+      const painel = await pf(page, 'painelTipos', 'cronograma')
+      const texto = await estudado()
+      afirmar(texto === emHoras(painel.totalMin), 'Tempo estudado ' + texto + ', Painéis ' + emHoras(painel.totalMin))
+      return painel.totalMin
+    }
+    const fechar = async () => {
+      await page.keyboard.press('Escape')
+      await janela.waitFor({ state: 'detached' })
+      const foco = await comFoco()
+      afirmar(foco === 'Detalhes do cronograma', 'o foco não voltou ao botão: ' + foco)
+    }
+    const vestidos = async (nome) => {
+      const antes = await aparencia()
+      const fracos = []
+      for (const a of QUATRO) {
+        await vestir(a)
+        await page.waitForTimeout(350)
+        for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde: '[role=dialog] *' })) fracos.push(a.tema + ' ' + a.cor + ': ' + r)
+        await page.screenshot({ path: join(capturas, 'detalhes-' + nome + '-' + a.tema + '-' + a.cor + '.png') })
+      }
+      await vestir(antes)
+      await page.waitForTimeout(350)
+      afirmar(fracos.length === 0, 'contraste abaixo de 4,5: ' + fracos.slice(0, 6).join('; '))
+    }
+
+    for (const [modo, conteudo, titulo] of [['cronograma', 'livre', 'Por dia · Livre'], ['ciclo', 'mentor', 'Ciclo · O Mentor escolhe']]) {
+      await criar(modo, conteudo)
+      if (modo === 'cronograma') await page.locator('main header').getByText('· por dia ·').waitFor()
+      await page.screenshot({ path: join(capturas, 'detalhes-botao-' + modo + '.png') })
+      const total = await conferir(titulo)
+      await page.waitForTimeout(450) // a janela entra animada
+      await vestidos(modo)
+      await fechar()
+      await pf(page, 'tempoRegistrar', { disciplinaId: duas[0].id, duracaoMin: 30, iniciadaEm: agora(), tipo: 'teoria' })
+      const depois = await conferir(titulo)
+      afirmar(depois === total + 30, 'o tempo não subiu 30 min: de ' + total + ' para ' + depois)
+      await fechar()
+    }
+  })
 
   parte('alinhamento')
   await parada('alinhamento: todas as telas abrem e passam pela conferência', async () => {

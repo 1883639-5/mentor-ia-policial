@@ -191,6 +191,7 @@ export function criarPonte(
       agenda: true,
       extras: true,
       assuntos: true,
+      detalhesCronograma: true,
       outroConcurso: leitura !== null,
       backupEmArquivo: true,
       baralhoAnki: true,

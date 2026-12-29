@@ -197,6 +197,7 @@ Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da seman
 - **Arrastar** (`@dnd-kit/core`) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
 - **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
 - **Páginas e observação** (6.39, só na web): o painel do bloco mostra "Da última vez", aceita a anotação ao registrar e mostra a de cada sessão já registrada.
+- **Detalhes do cronograma** (6.41, só na web): o botão no alto abre uma janela só de consulta com o modelo, o tempo estudado, a proporção de cada matéria e como foi montado. A linha sob o título diz também **por dia**.
 - **Encerrar e começar outro** vale na hora; o encerrado só é avaliado se durou 7 dias ou mais (6.19).
 - Modo Atraso (6.6) ativado automaticamente.
 - **Revisões marcadas** (6.4): aparecem no calendário na cor de Revisão, e o dia mostra "+ 40 min de revisões". Arrastar uma delas aceita hoje e qualquer dia futuro, e a navegação vai até a última marcada. O painel tem os minutos, "Revisar de novo?", "Concluir revisão", "Mover para" (até um ano) e "Excluir revisão"; não tem tipo, tópico, "Parei no meio" nem bandeja.
@@ -1505,6 +1506,26 @@ Desenho: `docs/superpowers/specs/2026-12-29-assuntos-do-edital-design.md`. Prév
 - EX-312: Assunto excluído sai da fila e não trava o que dependia dele.
 - EX-313: Marcar Finalizado deixa o bloco de teoria já programado sem o assunto.
 - EX-314: No Ciclo, matéria com todos os assuntos excluídos alterna teoria e questões.
+
+### 6.41 Detalhes do cronograma atual (só na web)
+Desenho: `docs/superpowers/specs/2026-12-29-detalhes-do-cronograma-design.md`. Prévia aprovada em `docs/design/previas/detalhes-do-cronograma/`. Conta pura em `core-engine` (`detalhes-cronograma.ts`); leitura em `packages/database`, pelo canal `cronogramaDetalhes`, que não grava nada próprio. Sem coluna nem migração.
+
+No alto do Cronograma, **Detalhes do cronograma** abre uma janela só de consulta: o modelo (**Por dia** ou **Ciclo**, **Livre** ou **O Mentor escolhe**), três números, as matérias e como o cronograma foi montado. A linha sob o título passa a dizer também **por dia**.
+
+- **Tempo estudado:** tudo o que foi registrado desde o começo do cronograma, o mesmo total de Painéis › Cronograma atual, com a média por dia estudado.
+- **Programado já feito** (Por dia): o número do alto da tela. No Ciclo, **Volta N**: tempo e sessões feitos na volta em curso.
+- **Proporção:** no Por dia, os blocos do período inteiro, com os da bandeja; no Ciclo, a volta em curso. Inteira, pelo maior resto, somando 100.
+- **Reforços e revisões marcadas** ficam fora da proporção; uma linha diz quanto somam. O que está na bandeja entra na proporção e não no "Programado já feito", e a mesma linha diz quanto é.
+- **Outros estudos:** matéria em espera, Arena e simulado, para o total bater. **Em espera** lista as matérias sem linha; a que tem um bloco **Seu** ganha linha.
+- **Sem planejamento criado:** "Por dia · O Mentor escolhe", todas as matérias, sem "Criado em".
+
+- EX-315: 270, 255, 210, 210, 210, 210 e 210 min → 17, 16, 14, 14, 13, 13 e 13%.
+- EX-316: Ciclo na 2ª volta, matéria com 2h por volta e 3h estudadas no período → "2h00" por volta e "3h00" estudadas.
+- EX-317: Estudo em matéria em espera, na Arena e em simulado → "Outros estudos", e o total da tabela é o "Tempo estudado".
+- EX-318: Um reforço de 30 min não muda a proporção; a linha abaixo da tabela diz "30 min".
+- EX-319: Matéria em espera com um bloco Seu ganha linha com proporção.
+- EX-320: Dias com estudo contados até hoje, dias que faltam e média; sem estudo, "0 min" e sem média.
+- EX-321: Sem planejamento criado, o padrão do app, com todas as matérias.
 
 ---
 

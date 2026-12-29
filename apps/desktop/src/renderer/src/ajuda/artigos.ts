@@ -13,8 +13,8 @@ export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
 /** Alguns textos mudam sem pastas ou sem Materiais (web); quem some por inteiro usa `requer`. */
-export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie' | 'assuntos'>): ArtigoAjuda[] {
-  const { pastas, materiais, importarDossie, assuntos } = recursos
+export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie' | 'assuntos' | 'detalhesCronograma'>): ArtigoAjuda[] {
+  const { pastas, materiais, importarDossie, assuntos, detalhesCronograma } = recursos
   const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
   const bancaCE = bancaDoCertoOuErrado(perfil)
@@ -99,7 +99,10 @@ Repita até o fim do tempo do dia. O que ficar para trás o Mentor reorganiza: s
     grupo: 'Planejar',
     titulo: 'Cronograma ou Ciclo',
     texto: `Em **Cronograma › Novo planejamento** você escolhe como o Mentor organiza o estudo.
-
+${detalhesCronograma ? `
+## Qual estou usando?
+No alto do **Cronograma**, **Detalhes do cronograma** mostra o modelo em uso, as matérias, a proporção de cada uma, quanto você já estudou e como o cronograma foi montado. A janela só informa: nada muda por ela.
+` : ''}
 ## Por dia
 Cada bloco tem **dia marcado**, e o cronograma dura de **7 a 30 dias**, que você escolhe no passo **Período**. Ao terminar, o Coruja avalia o que fechou e o próximo começa com a mesma duração. Você pode arrastar os cards para outro dia, respeitando a trava didática. É bom para quem tem rotina fixa.
 

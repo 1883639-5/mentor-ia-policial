@@ -102,6 +102,7 @@ describe('chamadas', () => {
       agenda: true,
       extras: true,
       assuntos: true,
+      detalhesCronograma: true,
       outroConcurso: false,
       backupEmArquivo: true,
       baralhoAnki: true,
