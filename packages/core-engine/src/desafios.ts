@@ -2,8 +2,14 @@
 import type { Formato } from './formato'
 import { porNivel, type NivelMentor } from './mentor'
 
-export const TIPOS_DESAFIO = ['questoes', 'atencao', 'manha', 'reforcos', 'semana', 'arena', 'terreno'] as const
+export const TIPOS_ANTIGOS = ['questoes', 'atencao', 'manha', 'reforcos', 'semana', 'arena', 'terreno'] as const
+export const TIPOS_NOVOS = ['retorno', 'mira', 'marcha', 'ordem', 'pontocego', 'volume', 'varredura', 'ronda', 'memoria', 'prova', 'leitura', 'bandeira'] as const
+export const TIPOS_DESAFIO = [...TIPOS_ANTIGOS, ...TIPOS_NOVOS, 'lendario'] as const
 export type TipoDesafio = (typeof TIPOS_DESAFIO)[number]
+/** os que respondem a uma queda: só eles entram na segunda vaga da semana */
+export const TIPOS_DE_QUEDA: readonly TipoDesafio[] = ['retorno', 'mira', 'marcha', 'ordem']
+export const IDS_LENDARIOS = ['alvorada-2027', 'folia-2027', 'tiradentes-2027', 'inverno-2027', 'setembro-2027', 'guarda-2027'] as const
+export type IdLendario = (typeof IDS_LENDARIOS)[number]
 
 export type Desafio = {
   /** tipo, ou tipo:disciplina — é o que o sorteio evita repetir */
@@ -24,6 +30,23 @@ export type Desafio = {
   prazoDias: number
   extraMin: number
   disciplinaId: string | null
+  /** Ponto cego: o assunto */
+  topicoId?: string | null
+  /** Varredura e Fincar bandeira: as matérias ou os assuntos fixados na oferta */
+  ids?: string[]
+  /** Varredura: minutos pedidos em cada matéria */
+  porItemMin?: number
+  /** Ordem de serviço: a fração dos blocos pedida */
+  pct?: number
+  lendario?: IdLendario
+}
+
+/** O texto da faixa do brevê, em maiúsculas; em `ordem` sai da dificuldade, que a ficha do colega também tem. */
+export function faixaDoBreve(d: Pick<Desafio, 'tipo' | 'alvo' | 'unidade' | 'dificuldade'>): string {
+  const i = (d.dificuldade ?? 2) - 1
+  if (d.tipo === 'ordem') return `${[60, 75, 90][i]}% FEITO`
+  if (d.tipo === 'marcha') return i === 2 ? 'RITMO +15%' : 'RITMO DE ANTES'
+  return `${d.alvo} ${d.unidade}`.toUpperCase()
 }
 
 export type EntradaDesafios = {

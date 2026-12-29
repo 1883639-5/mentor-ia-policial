@@ -1,6 +1,6 @@
 // SPEC 6.37 — Colegas: o que vai na ficha, o que vale como apelido e recado, e o que é recado novo.
 import { BICHOS_AVATAR, TRILHAS, type BichoAvatar, type IdTrilha } from './conquistas'
-import { TIPOS_DESAFIO, type Desafio, type TipoDesafio } from './desafios'
+import { IDS_LENDARIOS, TIPOS_DESAFIO, type Desafio, type IdLendario, type TipoDesafio } from './desafios'
 
 export const APELIDO_MAX = 16
 export const FRASE_MAX = 80
@@ -9,7 +9,7 @@ export const BREVES_NA_FICHA = 8
 const NIVEL_MAX = 5
 
 /** O brevê sem a matéria, o acerto pedido nem o porquê: é de um colega, não da mentoria. */
-export type BreveDaFicha = Pick<Desafio, 'tipo' | 'nome' | 'dificuldade' | 'alvo' | 'unidade'>
+export type BreveDaFicha = Pick<Desafio, 'tipo' | 'nome' | 'dificuldade' | 'alvo' | 'unidade' | 'lendario'>
 export type NumerosDaFicha = {
   divisas: number
   minutos: number
@@ -29,7 +29,7 @@ export function montarNumeros(e: { divisas: number; minutos: number; questoes: n
     sequencia: e.sequencia,
     medalhas: Object.fromEntries(e.trilhas.filter((t) => t.nivel > 0).map((t) => [t.id, t.nivel])),
     // o cumprido antes de a dificuldade ser gravada conta como Médio, como no Perfil
-    breves: e.cumpridos.slice(0, BREVES_NA_FICHA).map(({ tipo, nome, dificuldade, alvo, unidade }) => ({ tipo, nome, dificuldade: dificuldade ?? 2, alvo, unidade }))
+    breves: e.cumpridos.slice(0, BREVES_NA_FICHA).map(({ tipo, nome, dificuldade, alvo, unidade, lendario }) => ({ tipo, nome, dificuldade: dificuldade ?? 2, alvo, unidade, ...(lendario && { lendario }) }))
   }
 }
 
@@ -39,9 +39,11 @@ const inteiro = (x: unknown): number => (Number.isSafeInteger(x) && (x as number
 const curto = (x: unknown): x is string => typeof x === 'string' && /^[\p{L}\p{N} ]{1,40}$/u.test(x)
 
 function lerBreve(x: unknown): BreveDaFicha[] {
-  const { tipo, nome, dificuldade, alvo, unidade } = objeto(x)
+  const { tipo, nome, dificuldade, alvo, unidade, lendario } = objeto(x)
   if (!TIPOS_DESAFIO.includes(tipo as TipoDesafio) || !curto(nome) || !curto(unidade) || ![1, 2, 3].includes(dificuldade as number) || !inteiro(alvo)) return []
-  return [{ tipo: tipo as TipoDesafio, nome, dificuldade: dificuldade as 1 | 2 | 3, alvo: alvo as number, unidade }]
+  // o lendário de um ano que esta versão não conhece não tem desenho
+  if (tipo === 'lendario' && !IDS_LENDARIOS.includes(lendario as IdLendario)) return []
+  return [{ tipo: tipo as TipoDesafio, nome, dificuldade: dificuldade as 1 | 2 | 3, alvo: alvo as number, unidade, ...(tipo === 'lendario' && { lendario: lendario as IdLendario }) }]
 }
 
 /** Quem gravou foi o app de outra pessoa, talvez de outra versão: o que não se conhece fica de fora, e nada aqui rejeita. */

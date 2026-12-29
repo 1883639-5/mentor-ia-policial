@@ -1,7 +1,7 @@
 // SPEC 6.37: a ficha, os recados e o aviso dos colegas.
 import { describe, expect, it } from 'vitest'
 import { apelidoSugerido, bichoDaFicha, conferirApelido, conferirFrase, conferirRecado, lerNumeros, montarNumeros, ordenarColegas, parDe, temRecadoNovo, tituloDoAviso, type ConversaResumida } from '../src/colegas'
-import { candidatosDesafio, type Desafio } from '../src/desafios'
+import { candidatosDesafio, faixaDoBreve, type Desafio } from '../src/desafios'
 
 const desafio: Desafio = {
   chave: 'questoes:direito-penal',
@@ -159,4 +159,33 @@ describe('EX-253: o apelido de quem aparece sozinho', () => {
     ['', '', 'Colega'],
     ['', 'X', 'Colega']
   ])('do Perfil "%s" e da conta "%s" sai "%s"', (perfil, conta, esperado) => expect(apelidoSugerido(perfil, conta)).toBe(esperado))
+})
+
+describe('6.25: os brevês novos na ficha', () => {
+  it('a ficha leva o lendário e os tipos novos, e ignora lendário desconhecido', () => {
+    const n = lerNumeros(
+      JSON.stringify({
+        breves: [
+          { tipo: 'lendario', lendario: 'alvorada-2027', nome: 'Alvorada', dificuldade: 3, alvo: 10, unidade: 'dias' },
+          { tipo: 'mira', nome: 'Zerar a mira', dificuldade: 2, alvo: 45, unidade: 'questões' },
+          { tipo: 'lendario', lendario: 'outro-2030', nome: 'Outro', dificuldade: 3, alvo: 1, unidade: 'dias' }
+        ]
+      })
+    )
+    expect(n.breves.map((b) => b.tipo)).toEqual(['lendario', 'mira'])
+    expect(n.breves[0]!.lendario).toBe('alvorada-2027')
+  })
+
+  it('o lendário ganho vai na ficha com o nome dele', () => {
+    const ganho: Desafio = { ...desafio, chave: 'lendario:folia-2027', tipo: 'lendario', lendario: 'folia-2027', nome: 'Plantão da folia', dificuldade: 3, alvo: 5, unidade: 'dias seguidos' }
+    const n = montarNumeros({ divisas: 0, minutos: 0, questoes: 0, sequencia: 0, trilhas: [], cumpridos: [ganho] })
+    expect(lerNumeros(JSON.stringify(n)).breves).toEqual([{ tipo: 'lendario', lendario: 'folia-2027', nome: 'Plantão da folia', dificuldade: 3, alvo: 5, unidade: 'dias seguidos' }])
+  })
+
+  it('faixa do brevê', () => {
+    expect(faixaDoBreve({ tipo: 'ordem', alvo: 9, unidade: 'blocos', dificuldade: 1 })).toBe('60% FEITO')
+    expect(faixaDoBreve({ tipo: 'marcha', alvo: 840, unidade: 'min', dificuldade: 2 })).toBe('RITMO DE ANTES')
+    expect(faixaDoBreve({ tipo: 'marcha', alvo: 960, unidade: 'min', dificuldade: 3 })).toBe('RITMO +15%')
+    expect(faixaDoBreve({ tipo: 'mira', alvo: 45, unidade: 'questões', dificuldade: 2 })).toBe('45 QUESTÕES')
+  })
 })

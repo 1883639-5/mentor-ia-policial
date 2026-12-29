@@ -5,7 +5,7 @@ import {
   avaliarReforco,
   blocosDoDesafio,
   candidatosDesafio,
-  TIPOS_DESAFIO,
+  TIPOS_ANTIGOS,
   classificarAtraso,
   divisasNovas,
   falaDoDia,
@@ -135,7 +135,7 @@ describe('6.25 desafios', () => {
     const tudo: EntradaDesafios = { ...VAZIO, materias: [conta], descuidos: [{ id: 'portugues', nome: 'Português', erros: 4, total: 9, formato: 'ce' }], diasTarde: 3, diasMedidos: 5, reforcosAbertos: 4, diasEstudados14: 6, arenaVencidos: 50 }
     for (const [nivel, estrelas] of [['facil', 1], ['medio', 2], ['dificil', 3]] as const) {
       const lista = candidatosDesafio({ ...tudo, nivel }).map((c) => c.desafio)
-      expect(new Set(lista.map((d) => d.tipo))).toEqual(new Set(TIPOS_DESAFIO))
+      expect(new Set(lista.map((d) => d.tipo))).toEqual(new Set(TIPOS_ANTIGOS))
       expect(lista.map((d) => d.dificuldade)).toEqual(lista.map(() => estrelas))
     }
   })
