@@ -180,6 +180,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - Mostra na hora a Calculadora Cebraspe (6.1).
 - **Tipo de estudo:** o cronômetro pede o tipo (Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço; padrão Questões). Questões e Teste marcam "Ao concluir, abrir o registro de bateria"; a pessoa pode mudar a caixa, e o tipo escolhido é o gravado. Aberto a partir de um card, o cronômetro vem com o tipo do card. O lançamento manual oferece os mesmos, menos Questões (padrão Teoria). **Reforço** lista os reforços abertos da matéria e abate o escolhido (6.15); sem reforço aberto, fica desligado.
 - **Cor do tipo:** o tipo gravado também dá a cor da entrada no calendário (4.4, Seção 8). O lançamento manual entra no tempo do dia e do cronograma, na data em que aconteceu.
+- **Páginas e observação** (6.39, só na web): a janela **Estudo gravado**, o registro manual e a bateria aceitam a anotação. O cronômetro não mostra "Da última vez".
 - **Palavra do Coruja:** cartão abaixo de "Sessão de hoje" com uma frase ou um versículo (Bíblia Livre, com a referência; crédito na Ajuda). Muda quando a tela abre e quando entra um registro no dia, nunca com o relógio correndo. Em Configurações › Aparência dá para desligar os versículos.
 - **Marcar revisões** (6.4): a bateria, o estudo manual e o registro no painel do bloco têm a peça "Revisar este assunto?"; o cronômetro grava sem formulário e, depois, abre uma janela com a mesma peça e **Agora não**. Destino Bateria não abre a janela: a peça está na própria bateria.
 
@@ -195,6 +196,7 @@ Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da seman
 - **Histórico:** o passado nunca some; vai até o primeiro dia estudado (o mês anterior aparece no Mês). Fica levemente esmaecido, com ✓ no que foi feito, e o clique abre o que foi estudado, inclusive lançamento manual, cronômetro avulso, bateria e simulado fora do programado. Programado e não feito aparece como **não cumprido** (borda tracejada âmbar e texto, nunca vermelho). O esmaecido é feito por cor, com contraste mínimo de 4,5:1.
 - **Arrastar** (`@dnd-kit/core`) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
 - **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
+- **Páginas e observação** (6.39, só na web): o painel do bloco mostra "Da última vez", aceita a anotação ao registrar e mostra a de cada sessão já registrada.
 - **Encerrar e começar outro** vale na hora; o encerrado só é avaliado se durou 7 dias ou mais (6.19).
 - Modo Atraso (6.6) ativado automaticamente.
 - **Revisões marcadas** (6.4): aparecem no calendário na cor de Revisão, e o dia mostra "+ 40 min de revisões". Arrastar uma delas aceita hoje e qualquer dia futuro, e a navegação vai até a última marcada. O painel tem os minutos, "Revisar de novo?", "Concluir revisão", "Mover para" (até um ano) e "Excluir revisão"; não tem tipo, tópico, "Parei no meio" nem bandeja.
@@ -1437,6 +1439,29 @@ Desenho: `docs/superpowers/specs/2026-12-28-cronograma-livre-design.md`, seção
 - EX-270: Cronômetro aberto pelo segundo bloco de Português → a baixa é no segundo, não no primeiro.
 - EX-271: Reforço de Português aberto e nenhum bloco comum → a baixa não mexe no reforço.
 
+### 6.39 Páginas lidas e observação (só na web)
+Desenho: `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`. Prévia aprovada em `docs/design/previas/observacao-paginas/`. Regra pura em `core-engine` (`anotacao.ts`); gravação em `packages/database/src/anotacao.ts`. Os números EX-272 a 284 são do estudo misto.
+
+- **Os dois são opcionais.** Observação de até 500 caracteres, aparada. Páginas **De X a Y** (de 1 a 99.999, a quantidade é calculada) ou **Só a quantidade** (de 1 a 9.999).
+- **Onde há páginas:** todo registro de tempo, menos no tipo Questões. A observação vale em todos, inclusive na bateria. Simulado e Arena não recebem anotação.
+- **Onde se preenche:** janela **Estudo gravado** (com **Salvar** e **Agora não**; sair com algo digitado pede confirmação), registro manual, painel do bloco, revisão marcada e bateria. Numa bateria, há páginas só quando ela vem de um estudo de outro tipo.
+- **Da última vez:** no painel do bloco (e no da revisão marcada) e no registro manual, nunca no cronômetro. Vale o registro anotado mais recente do mesmo tópico; sem tópico, o da matéria. **Continuar da N** preenche o começo; o app não preenche sozinho.
+- **Onde se vê e corrige:** Histórico (segunda linha do registro, soma de páginas do período, **Editar** e CSV) e painel do bloco. Mudar só a anotação de uma bateria não reavalia reforço nem Falso Domínio.
+- **Estudo dividido** (6.38): a anotação fica só na primeira parte; **Não era esse**, que junta as partes, a mantém. O estudo que transborda para outra sessão do Ciclo também anota só a primeira.
+- **Uma bateria já gravada** ligada a um card mantém a anotação dela.
+
+- EX-285: De 42 a 57 → 16 páginas. De 10 a 10 → 1.
+- EX-286: De 57 a 42 → recusado. Só o "De" preenchido → recusado.
+- EX-287: Só a quantidade 16 → 16 páginas, sem começo nem fim.
+- EX-288: Nada preenchido, ou observação só com espaços → vazio.
+- EX-289: Observação com espaços nas pontas é aparada. Com 501 caracteres → recusada.
+- EX-290: No tipo Questões as páginas saem e a observação fica.
+- EX-291: Estudo de 90 min dividido em dois blocos, 16 páginas → o total do período continua 16.
+- EX-292: "Não era esse" no estudo dividido → um registro, com as 16 páginas e a observação.
+- EX-293: Anotações em dois tópicos → cada tópico traz a sua; sem tópico, a mais recente da matéria; tópico sem anotação, nenhuma.
+- EX-294: Mudar só a observação de uma bateria que gerou reforço → nada é reavaliado.
+- EX-295: Só o "De" preenchido ao salvar → o app diz o que falta e não grava o estudo sem as páginas.
+
 ---
 
 ## 7. Modelo de dados
@@ -1457,7 +1482,7 @@ Convenções: ids `TEXT` (UUID v7); instantes em UTC como texto ISO 8601 (`2026-
 | `availability` | `weekday` (0=seg … 6=dom), `minutos` |
 | `weekly_metas` | `id`, `week_start` (início do cronograma), `fim` (último dia), `legado` (meta de segunda a domingo, de antes dos cronogramas), `gerada_em`, `modo_atraso` |
 | `meta_items` | `id`, `meta_id`, `kind` (activity/reinforcement/deepening), `activity_type` (teoria/revisao/mapeamento/lei_seca/questoes/teste/sos), `reinforcement_level` (leve/medio/intenso, nulo se não for reforço), `discipline_id`, `topic_id`, `duration_min`, `scheduled_date`, `day_order`, `priority_delay` (indispensavel/desejavel/dispensavel/nulo), `status` (pendente/concluido/adiado/expirado), `created_at`, `expires_at`, `completed_at`, `material_path`, `bizu_md` (só texto antigo de bloco sem assunto, 4.8), `is_favorite`, `tags_json`, `origem_session_id`; `revisao_marcada` (0/1: revisão marcada pela pessoa, 6.4, sem `meta_id`), `baixa_por` (a revisão feita que deu baixa nesta atrasada) |
-| `study_sessions` | `id`, `source` (cronometro/manual/simulado/arena), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `tipo` (tipo de estudo, 4.3; pode ser nulo), `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at` |
+| `study_sessions` | `id`, `source` (cronometro/manual/simulado/arena), `discipline_id`, `topic_id`, `meta_item_id`, `simulado_id`, `tipo` (tipo de estudo, 4.3; pode ser nulo), `started_at`, `duration_min`, `correct`, `wrong`, `blank`, `formato` (ce/me, 6.21), `reviewed_before`, `gabarito_timing` (apos_cada/ao_final/nao_consultou), `created_at`, `page_from`, `page_to`, `page_count`, `note` (anotação, 6.39; todas podem ficar vazias) |
 | `session_error_causes` | `session_id`, `cause` (desconhecimento/esquecimento/confusao_conceitual/interpretacao/falta_atencao/falta_tempo), `count` |
 | `simulados` | `id`, `titulo`, `data`, `duration_min`, `file_path` (opcional), `formato` (ce/me, 6.21), `created_at` (o placar fica em `study_sessions`) |
 | `level_changes` | `id`, `discipline_id`, `de`, `para`, `motivo`, `sessions_json`, `created_at` |

@@ -43,6 +43,7 @@ definirPartes(
     colegas: ['comeco'],
     bizu: ['comeco'],
     baralho: ['comeco'],
+    anotacao: ['comeco'],
     horarios: ['comeco'],
     agenda: ['horarios'],
     edital: ['comeco'],
@@ -1244,6 +1245,95 @@ try {
       afirmar((await retrato(page)) === antes, 'a PF mudou depois de criar e excluir outro concurso')
     })
   }
+
+  // ---------- anotação (SPEC 6.39): os campos, a linha do Histórico e a janela Estudo gravado ----------
+
+  parte('anotacao')
+  for (const { page, formato: f, nome } of paginas)
+    await parada(`${nome}: as páginas e a observação cabem no formulário, no Histórico e na janela Estudo gravado`, async () => {
+      const PERIODO = { de: '2020-01-01', ate: '2100-01-01' }
+      const antes = new Set((await pf(page, 'historicoListar', PERIODO)).itens.map((i) => i.id))
+      const { disciplinas } = await pf(page, 'editalLer')
+      // 500 caracteres sem um espaço: o pior texto para caber na tela
+      const comprida = 'observação-sem-espaço_'.repeat(30).slice(0, 500)
+      const semRolar = async (onde) => {
+        const [largura, tela] = await page.evaluate(() => [Math.max(document.documentElement.scrollWidth, document.querySelector('main').scrollWidth), window.innerWidth])
+        afirmar(largura <= tela, `${onde}: rola ${largura - tela} px para o lado`)
+      }
+      const janela = async (j, qual) => {
+        if (f === 'celular') return telaCheia(page, j, `${qual} ${nome}`)
+        await medir(page, `${qual} ${nome}`)
+      }
+
+      await irPara(page, 'Histórico')
+      await titulo(page, 'Histórico')
+      const abrirManual = async () => {
+        await page.getByRole('button', { name: /Registrar estudo manual/ }).tap()
+        const j = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+        await j.getByLabel('Disciplina').selectOption(disciplinas[1].id)
+        return j
+      }
+      const manual = await abrirManual()
+      await manual.getByLabel('Da página').fill('42')
+      await manual.getByLabel('Até a página').fill('57')
+      await manual.getByText('= 16 páginas').waitFor()
+      await manual.getByLabel('Observação (opcional)').fill(comprida)
+      await janela(manual, 'anotacao manual')
+      await manual.getByRole('button', { name: 'Lançar estudo' }).tap()
+      await manual.waitFor({ state: 'detached' })
+      const linha = page.locator('div.an-lista').filter({ hasText: 'p. 42–57 · 16 páginas' })
+      await linha.waitFor()
+      // o aviso da baixa (1.15.0) tem um botão de 32 px no toque: mede depois que ele sai
+      const semAviso = () => page.getByRole('button', { name: 'Não era esse' }).first().waitFor({ state: 'detached', timeout: 15_000 })
+      await semAviso()
+      await semRolar('Histórico')
+      await medir(page, `anotacao historico ${nome}`)
+
+      const denovo = await abrirManual()
+      await denovo.getByText('parou na p. 57').waitFor()
+      await denovo.getByRole('button', { name: 'Continuar da 58' }).waitFor()
+      await semRolar('Da última vez')
+      await janela(denovo, 'anotacao ultima vez')
+      await denovo.getByRole('button', { name: 'Cancelar' }).tap()
+      await denovo.waitFor({ state: 'detached' })
+
+      await linha.getByRole('button', { name: /^Editar/ }).tap()
+      const editar = page.getByRole('dialog', { name: 'Editar tempo de estudo' })
+      await editar.getByLabel('Observação (opcional)').waitFor()
+      await janela(editar, 'anotacao editar')
+      await editar.getByRole('button', { name: 'Cancelar' }).tap()
+      await editar.waitFor({ state: 'detached' })
+
+      await irPara(page, 'Cronômetro')
+      const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
+      await bloco.getByRole('button', { name: 'Regressivo' }).tap()
+      await bloco.getByRole('combobox', { name: 'Disciplina' }).selectOption(disciplinas[1].id)
+      await bloco.getByText('Teoria', { exact: true }).tap()
+      await bloco.getByRole('checkbox', { name: /abrir o registro de bateria/ }).uncheck()
+      await bloco.getByRole('button', { name: 'Iniciar', exact: true }).tap()
+      await page.evaluate(() => {
+        const agora = Date.now.bind(Date)
+        window.__agora = Date.now
+        Date.now = () => agora() + 5 * 60_000
+      })
+      await bloco.getByRole('button', { name: 'Concluir bloco' }).tap()
+      const gravado = page.getByRole('dialog', { name: 'Estudo gravado' })
+      await gravado.waitFor()
+      await page.evaluate(() => (Date.now = window.__agora))
+      afirmar((await page.getByText(/Da última vez/).count()) === 0, 'o cronômetro mostrou "Da última vez"')
+      await gravado.getByRole('button', { name: 'Só a quantidade' }).tap()
+      await gravado.getByLabel('Quantidade de páginas').fill('3')
+      await gravado.getByLabel('Observação (opcional)').fill('Parei antes das súmulas.')
+      await semAviso()
+      await medir(page, `anotacao estudo gravado ${nome}`)
+      await gravado.getByRole('button', { name: 'Salvar', exact: true }).tap()
+      await gravado.waitFor({ state: 'detached' })
+      await irPara(page, 'Histórico')
+      await page.locator('div.an-lista').filter({ hasText: 'Parei antes das súmulas.' }).getByText('3 páginas', { exact: true }).waitFor()
+
+      for (const i of (await pf(page, 'historicoListar', PERIODO)).itens) if (!antes.has(i.id)) await pf(page, 'sessaoExcluir', i.id)
+      await page.evaluate(() => localStorage.removeItem('anotacao.modo'))
+    })
 
   parte('computador')
   await parada('computador (1280 × 800): o formato é computador', async () => {

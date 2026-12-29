@@ -60,7 +60,7 @@ export function CamposAnotacao({ valor, onChange, comPaginas, continuar }: { val
                 {conta.texto}
               </span>
               {!!continuar && (
-                <Botao tamanho="sm" onClick={() => onChange({ ...valor, de: String(continuar) })}>
+                <Botao onClick={() => onChange({ ...valor, de: String(continuar) })}>
                   Continuar da {continuar}
                 </Botao>
               )}

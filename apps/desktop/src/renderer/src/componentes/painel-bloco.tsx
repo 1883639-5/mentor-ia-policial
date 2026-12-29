@@ -466,7 +466,8 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
             </label>
           )}
 
-          {!precisaDisciplina && <UltimaVez disciplinaId={disciplinaId ?? ''} topicoId={assunto} onUltima={setUltima} />}
+          {/* a chave relê depois de registrar: o reforço continua aberto, e a última passou a ser a de agora */}
+          {!precisaDisciplina && <UltimaVez key={d.sessoes.length} disciplinaId={disciplinaId ?? ''} topicoId={assunto} onUltima={setUltima} />}
 
           {bateria && !soTempo && (
             <>
