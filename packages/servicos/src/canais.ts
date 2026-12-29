@@ -657,7 +657,7 @@ export type ApiPf = {
   tempoSalvar(t: Tempo): Promise<Resposta<{ semHorario: number }>>
   niveisSalvar(niveis: Record<string, number>): Promise<Resposta<null>>
   /** Com `metaItemId`, a bateria também conclui o card do calendário (Questões e Teste). */
-  bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null; blocoId?: string | null }): Promise<Resposta<{ id: string; baixa: Baixa | null; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
+  bateriaRegistrar(e: EntradaBateria & { metaItemId?: string | null; blocoId?: string | null; teoriaMin?: number }): Promise<Resposta<{ id: string; baixa: Baixa | null; resultado: ResultadoBateria; reforco: ReforcoCriado | null; falsoDominio: FalsoDominio | null; blocoErro?: string }>>
   tempoRegistrar(e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes; blocoId?: string | null }): Promise<Resposta<{ id: string; baixa: Baixa | null }>>
   sessaoExcluir(id: string): Promise<Resposta<null>>
   ultimaDisciplina(): Promise<Resposta<string | null>>

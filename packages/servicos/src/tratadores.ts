@@ -13,6 +13,7 @@ import {
   adicionarEstudo,
   ajustarCiclo,
   baixarEstudo,
+  baixarEstudoMisto,
   desfazerBaixaDoEstudo,
   salvarVolta,
   briefingDoMotor,
@@ -54,6 +55,7 @@ import {
   listarDisciplinas,
   listarSimulados,
   registrarBateria,
+  registrarEstudoMisto,
   registrarTempo,
   anotarSessao,
   ultimaAnotacao,
@@ -222,7 +224,9 @@ export const esquemas = {
     metaItemId: z.string().min(1).nullable().optional(),
     blocoId: z.string().min(1).nullable().optional(),
     revisoes: revisoes.optional(),
-    anotacao: anotacao.optional()
+    anotacao: anotacao.optional(),
+    /** 6.42: com ele, o registro é misto e `duracaoMin` é o tempo em questões */
+    teoriaMin: z.number().int().min(1).max(1439).optional()
   }),
   planejamento: z
     .object({
@@ -418,9 +422,9 @@ export type OpcoesDosTratadores = {
 
 /** Todos os canais que funcionam igual nos dois apps, para o banco dado. */
 /** O estudo já está gravado: se a baixa falhar, ele fica avulso, e a tela não manda registrar de novo. */
-async function darBaixaSemFalhar(b: Banco, sessaoId: string, agora: string, blocoId: string | null | undefined): Promise<Baixa | null> {
+async function darBaixaSemFalhar(baixar: () => Promise<Baixa | null>): Promise<Baixa | null> {
   try {
-    return await baixarEstudo(b, sessaoId, agora, blocoId ?? null)
+    return await baixar()
   } catch (erro) {
     console.error('baixa automática:', erro)
     return null
@@ -459,10 +463,14 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
   lidar(CANAIS.niveisSalvar, (n) => salvarNiveis(b, esquemas.niveis.parse(n)))
   lidar(CANAIS.bateriaRegistrar, async (p) => {
     const t = agora()
-    const { metaItemId, blocoId, ...entrada } = esquemas.bateria.parse(p)
-    const s = await registrarBateria(b, entrada, t)
+    const { metaItemId, blocoId, teoriaMin, ...entrada } = esquemas.bateria.parse(p)
+    if (teoriaMin && metaItemId) throw new Error('Teoria + questões não se liga a um card.')
+    const misto = teoriaMin ? await registrarEstudoMisto(b, { ...entrada, teoriaMin }, t) : null
+    const s = misto ?? (await registrarBateria(b, entrada, t))
     const blocoErro = metaItemId ? await ligarBateria(b, { itemId: metaItemId, minutos: Math.max(1, entrada.duracaoMin), sessaoId: s.id }, t) : undefined
-    const baixa = metaItemId ? null : await darBaixaSemFalhar(b, s.id, t, blocoId)
+    const baixa = metaItemId
+      ? null
+      : await darBaixaSemFalhar(() => (misto ? baixarEstudoMisto(b, { questoesId: misto.id, teoriaId: misto.teoriaId }, t, blocoId ?? null) : baixarEstudo(b, s.id, t, blocoId ?? null)))
     const reforco = await reforcoDaBateria(b, s.id, t)
     const falsoDominio = await falsoDominioDaBateria(b, s.id, t)
     await motor.mudou()
@@ -472,7 +480,7 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     const { blocoId, ...entrada } = esquemas.tempo.parse(p)
     const t = agora()
     const s = await registrarTempo(b, entrada, t)
-    const baixa = await darBaixaSemFalhar(b, s.id, t, blocoId)
+    const baixa = await darBaixaSemFalhar(() => baixarEstudo(b, s.id, t, blocoId ?? null))
     // 6.4: com revisões marcadas, o calendário e Hoje mudaram
     if (entrada.revisoes || baixa) await motor.mudou()
     return { ...s, baixa }
