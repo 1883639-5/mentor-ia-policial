@@ -9,6 +9,7 @@ import {
   corrigirConcursoDaPessoa,
   criarPagina,
   criarPlanejamento,
+  excluirAssunto,
   guardarConcursoDaPessoa,
   lancarSimulado,
   lerConcursoDaPessoa,
@@ -165,6 +166,35 @@ describe('corrigir o edital', () => {
     b.raw.prepare("insert into desafios (id, semana, dados_json, status, criado_em) values ('d-m3', '2026-12-13', '{\"disciplinaId\":\"m3\"}', 'oferta', ?)").run(AGORA)
     await corrigirConcursoDaPessoa(b, semMateria('m3'), DEPOIS)
     expect(linhas("select status from desafios where id = 'd-m3'")).toEqual([{ status: 'recusado' }])
+  })
+  // cumprido e ainda não encerrado: nenhuma tela leu entre o que cumpriu e a retirada
+  const aceito = (dados: object) =>
+    b.raw
+      .prepare("insert into desafios (id, semana, dados_json, status, criado_em, aceito_em, termina_em) values ('d', '2026-12-13', ?, 'aceito', ?, ?, '2026-12-20')")
+      .run(JSON.stringify({ alvo: 1, acerto: null, ...dados }), AGORA, AGORA)
+  const finalizar = (id: string) => b.raw.prepare("update topics set situacao_usuario = 'finalizado', situacao_em = ? where id = ?").run(AGORA, id)
+  const situacao = () => linhas("select status from desafios where id = 'd'")
+
+  it('6.25: a varredura já cumprida rende o brevê, mesmo que outra matéria da lista saia do concurso', async () => {
+    await preparar()
+    aceito({ tipo: 'varredura', ids: ['m1', 'm3'], porItemMin: 30 })
+    await tempo('m1', 30)
+    await corrigirConcursoDaPessoa(b, semMateria('m3'), DEPOIS)
+    expect(situacao()).toEqual([{ status: 'cumprido' }])
+  })
+  it('6.25: a bandeira já cumprida rende o brevê, mesmo que outro assunto da lista saia do concurso', async () => {
+    await preparar()
+    aceito({ tipo: 'bandeira', ids: ['a11', 'a12'] })
+    finalizar('a12')
+    await corrigirConcursoDaPessoa(b, semAssunto('a11'), DEPOIS)
+    expect(situacao()).toEqual([{ status: 'cumprido' }])
+  })
+  it('6.25: a bandeira já cumprida rende o brevê, mesmo que o assunto dela seja excluído na tela', async () => {
+    await preparar()
+    aceito({ tipo: 'bandeira', ids: ['a11'] })
+    finalizar('a11')
+    await excluirAssunto(b, 'a11', DEPOIS)
+    expect(situacao()).toEqual([{ status: 'cumprido' }])
   })
   it('as matérias do planejamento em uso não podem sair todas', async () => {
     await preparar()
