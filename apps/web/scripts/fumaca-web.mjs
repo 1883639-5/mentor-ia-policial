@@ -1919,7 +1919,7 @@ try {
     const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
     await bloco.getByRole('button', { name: 'Regressivo' }).click()
     await bloco.getByRole('combobox', { name: 'Disciplina' }).selectOption(AN.disciplina.id)
-    await page.getByRole('radio', { name: 'Teoria' }).check({ force: true })
+    await page.getByRole('radio', { name: 'Teoria', exact: true }).check({ force: true })
     await bloco.getByRole('checkbox', { name: /abrir o registro de bateria/ }).uncheck()
     await bloco.getByRole('button', { name: /^Iniciar/ }).click()
     await page.evaluate(() => sessionStorage.setItem('fumaca.anotacao', String(5 * 60_000 + 1000)))
