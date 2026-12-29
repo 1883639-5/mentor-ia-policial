@@ -1,37 +1,58 @@
 // SPEC 5 — edital como dado: blocos, disciplinas e níveis. Tópicos entram quando o edital oficial for transcrito.
+import { Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import type { Bloco, DisciplinaEdital, Incidencia, TopicoEdital } from '../../../shared/canais'
+import type { Bloco, DisciplinaEdital, TopicoEdital } from '../../../shared/canais'
 import { pf } from '../api'
+import { PeDaMateria, useFocoDepois } from '../componentes/assuntos-da-materia'
 import { ExcluirConcurso } from '../componentes/edital-da-pessoa/excluir'
 import { useEditalDaPessoa } from '../componentes/edital-da-pessoa/lido'
 import { Destaque } from '../componentes/edital-da-pessoa/moldura'
 import { itensDoBloco, questoesDaMateria } from '../componentes/edital-da-pessoa/textos'
+import { vizinhoDe } from '../componentes/extras/contas'
 import { MateriasExtras } from '../componentes/extras/materias-extras'
-import { CabecalhoMateria, LinhaAssunto, useMudarIncidencia } from '../componentes/linhas-do-edital'
+import { BotaoIcone, CabecalhoColunas, CabecalhoMateria, LinhaAssunto, useMudarIncidencia, useMudarSituacao } from '../componentes/linhas-do-edital'
 import { Botao, Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
+import { useFormato } from '../formato-tela'
 import { Emblema, nomeDoFormato, usePerfis } from '../perfil'
 import { recursos } from '../recursos'
 import { LegendaNiveis, SeletorNivel } from './Onboarding'
 
-// SPEC 6.10 — conclusão por tópico e Bizu (4.8). Prévia da Fase 3 aprovada.
-type Filtro = 'todos' | 'cobrados' | 'naoVistos'
+// SPEC 6.10 e 6.40 — conclusão e situação por assunto, e Bizu (4.8). Prévia aprovada em docs/design/previas/assuntos-do-edital.
+type Filtro = 'todos' | 'nao_iniciado' | 'iniciado' | 'finalizado' | 'cobrados'
+
+const FILTROS: [Filtro, string][] = [
+  ['todos', 'Todos'],
+  ['nao_iniciado', 'Não iniciados'],
+  ['iniciado', 'Iniciados'],
+  ['finalizado', 'Finalizados'],
+  ['cobrados', 'Mais cobrados']
+]
+/** As partes da faixa, da mais avançada para a que falta. */
+const FAIXA = [
+  ['finalizado', 'Finalizados', 'bg-gold text-sobre-gold'],
+  ['iniciado', 'Iniciados', 'bg-neutro-bg text-tx'],
+  ['nao_iniciado', 'Não iniciados', 'bg-sf2 text-mu']
+] as const
+
+const casa = (t: TopicoEdital, f: Filtro): boolean => f === 'todos' || (f === 'cobrados' ? t.incidencia === 'alta' : t.situacao === f)
 
 function Conclusao() {
-  const { atual } = usePerfis()
   const { versaoMotor, versaoBizu, avisar } = useEstado()
+  const celular = useFormato() === 'celular'
   const [lista, setLista] = useState<DisciplinaEdital[]>([])
   const [abertas, setAbertas] = useState<Set<string>>(new Set())
   const [filtro, setFiltro] = useState<Filtro>('todos')
-  // as extras têm quadro próprio: aqui e nas contagens de incidência, só o edital
+  // as extras têm quadro próprio: aqui e nas contagens, só o edital
   const ler = useCallback(() => pf('editalProgresso').then((ds) => setLista(ds.filter((d) => !d.extra))).catch((e: Error) => avisar('erro', e.message)), [avisar])
   useEffect(() => void ler(), [ler, versaoMotor, versaoBizu])
 
   const todos = lista.flatMap((d) => d.topicos)
-  const conta = (n: Incidencia) => todos.filter((t) => t.incidencia === n).length
-  const ajustados = todos.filter((t) => t.incidenciaUsuario).length
-  const visivel = (t: TopicoEdital) => (filtro === 'cobrados' ? t.incidencia === 'alta' : filtro === 'naoVistos' ? !t.estudo : true)
+  const conta = (f: Filtro) => todos.filter((t) => casa(t, f)).length
+  const parte = (f: Filtro) => (todos.length ? conta(f) / todos.length : 0)
   const mudarIncidencia = useMudarIncidencia(ler)
+  const mudarSituacao = useMudarSituacao(ler)
+  const foco = useFocoDepois()
 
   const alternar = (id: string) =>
     setAbertas((a) => {
@@ -41,50 +62,88 @@ function Conclusao() {
       return n
     })
 
+  const excluir = (d: DisciplinaEdital, t: TopicoEdital) => {
+    // o foco vai para o assunto vizinho; sem nenhum, para "Adicionar assuntos"
+    const vizinho = vizinhoDe(d.topicos.filter((x) => casa(x, filtro)).map((x) => x.id), t.id)
+    void pf('assuntoExcluir', t.id)
+      .then((r) => {
+        foco.depois(vizinho ? `lixo:${vizinho}` : `colar:${d.id}`)
+        avisar('ok', r.guardado ? `“${t.titulo}” saiu da matéria. Para trazer de volta, abra os excluídos no pé dela.` : `“${t.titulo}” foi apagado.`)
+        return ler()
+      })
+      .catch((e: Error) => avisar('erro', e.message))
+  }
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Filtro de tópicos" className="flex gap-0.5 rounded-lg border border-bd bg-sf p-[3px]">
-          {(
-            [
-              { v: 'todos', r: 'Todos' },
-              { v: 'cobrados', r: 'Mais cobrados' },
-              { v: 'naoVistos', r: 'Não vistos' }
-            ] as const
-          ).map((o) => (
-            <button key={o.v} type="button" aria-pressed={filtro === o.v} onClick={() => setFiltro(o.v)} className={cx('h-8 cursor-pointer rounded-md border-0 px-3 text-[13px] font-semibold', filtro === o.v ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}>
-              {o.r}
+    <>
+      <Cartao className="flex flex-col gap-3 p-4 celular:p-3.5">
+        <div role="img" aria-label={`${conta('finalizado')} finalizados, ${conta('iniciado')} iniciados, ${conta('nao_iniciado')} não iniciados`} className="num flex h-6 overflow-hidden rounded border border-bd">
+          {FAIXA.map(([v, nome, cor]) =>
+            conta(v) ? (
+              <span key={v} className={cx('flex items-center justify-center overflow-hidden text-xs font-semibold whitespace-nowrap', cor)} style={{ width: `${parte(v) * 100}%` }}>
+                {/* numa fatia estreita o número sairia cortado */}
+                {parte(v) >= 0.04 && `${parte(v) > (celular ? 0.3 : 0.12) ? `${nome} ` : ''}${Math.round(parte(v) * 100)}%`}
+              </span>
+            ) : null
+          )}
+        </div>
+        <div role="group" aria-label="Filtro de assuntos" className="flex flex-wrap gap-1.5 celular:-mx-3.5 celular:flex-nowrap celular:overflow-x-auto celular:px-3.5 celular:[scrollbar-width:none]">
+          {FILTROS.map(([v, nome]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={filtro === v}
+              onClick={() => setFiltro(v)}
+              className={cx('flex h-8 toque:h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md border px-3 text-[13px] font-semibold whitespace-nowrap', filtro === v ? 'border-gold bg-gold text-sobre-gold' : 'border-bd bg-transparent text-tx hover:bg-hv')}
+            >
+              {nome}
+              <span className={cx('num', filtro !== v && 'text-mu')}>{conta(v)}</span>
             </button>
           ))}
         </div>
-        <div className="num flex flex-wrap gap-x-4 gap-y-1 text-xs text-mu">
-          <span><strong className="text-gold-tx">Alta</strong> {conta('alta')} tópicos</span>
-          <span><strong className="text-tx">Média</strong> {conta('media')}</span>
-          <span><strong className="text-tx">Baixa</strong> {conta('baixa')}</span>
-          <span><strong className="text-tx">Ajustados por você</strong> {ajustados}</span>
-        </div>
-      </div>
-      <p className="m-0 max-w-[820px] text-xs leading-normal text-mu">{atual.daPessoa ? 'Clique em Alta, Média ou Baixa para ajustar: o seu ajuste muda a ordem que o Mentor usa. Tópico sem ajuste conta como média.' : 'Clique em Alta, Média ou Baixa para ajustar: o seu ajuste vale mais que o dossiê e muda a ordem que o Mentor usa. Tópico sem dado conta como média.'}</p>
+      </Cartao>
       <Cartao className="flex flex-col overflow-hidden">
         {lista.map((d) => {
           const aberta = abertas.has(d.id)
+          const vistos = d.topicos.filter((t) => casa(t, filtro))
+          const vazia = d.topicos.length > 0 ? 'Nenhum assunto neste filtro.' : d.excluidos.length > 0 ? 'Todos os assuntos foram excluídos: o Mentor estuda a matéria inteira.' : 'Os tópicos entram quando o edital oficial for transcrito e revisado.'
           return (
             <div key={d.id} className="border-b border-bd last:border-b-0">
               <CabecalhoMateria d={d} aberta={aberta} semAssuntos="sem tópicos" onAlternar={() => alternar(d.id)} />
               {aberta && (
-                <div className="flex flex-col px-4 pt-1 pb-3 pl-10">
-                  {d.topicos.length === 0 && <p className="m-0 py-2 text-[13px] text-mu">Os tópicos entram quando o edital oficial for transcrito e revisado.</p>}
-                  {d.topicos.filter(visivel).length === 0 && d.topicos.length > 0 && <p className="m-0 py-2 text-[13px] text-mu">Nenhum tópico neste filtro.</p>}
-                  {d.topicos.filter(visivel).map((t) => (
-                    <LinhaAssunto key={t.id} t={t} onIncidencia={mudarIncidencia} />
-                  ))}
+                <div className="border-t border-bd">
+                  {vistos.length === 0 ? (
+                    <p className="m-0 px-4 py-4 text-[13px] text-mu">{vazia}</p>
+                  ) : (
+                    <>
+                      <CabecalhoColunas />
+                      <div className="divide-y divide-bd">
+                        {vistos.map((t) => (
+                          <LinhaAssunto
+                            key={t.id}
+                            t={t}
+                            onIncidencia={mudarIncidencia}
+                            onSituacao={mudarSituacao}
+                            acoes={
+                              recursos().assuntos && (
+                                <BotaoIcone nome={`Excluir ${t.titulo}`} dica="Excluir" botaoRef={foco.volta(`lixo:${t.id}`)} onClick={() => excluir(d, t)}>
+                                  <Trash2 size={15} aria-hidden />
+                                </BotaoIcone>
+                              )
+                            }
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {recursos().assuntos && <PeDaMateria d={d} ler={ler} foco={foco} />}
                 </div>
               )}
             </div>
           )
         })}
       </Cartao>
-    </div>
+    </>
   )
 }
 
@@ -151,8 +210,10 @@ export function Edital() {
   return (
     <>
       {atual.daPessoa ? <DaPessoa /> : <Titulo sub={`Versão ${config?.editalVersao ?? ''}`}>Edital</Titulo>}
-      <p className="m-0 max-w-[760px] text-sm text-mu">
-        Tópico: 40% quando a Teoria ou o Mapeamento está feito, 40% com uma bateria de 10 itens ou mais, 20% com a Revisão. A disciplina é a média dos tópicos.
+      <p className="m-0 max-w-[820px] text-sm text-mu">
+        {recursos().assuntos
+          ? 'O app marca a situação pelo que você registra, e você pode mudar. Finalizado vale os 40% do estudo e o Mentor para de programar teoria do assunto; bateria (40%) e revisão (20%) continuam.'
+          : 'Tópico: 40% quando a Teoria ou o Mapeamento está feito, 40% com uma bateria de 10 itens ou mais, 20% com a Revisão. A disciplina é a média dos tópicos.'}
       </p>
       <Conclusao />
       {recursos().extras && <MateriasExtras />}
