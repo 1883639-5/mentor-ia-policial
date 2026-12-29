@@ -1,5 +1,13 @@
 [
   {
+    "versao": "1.17.0",
+    "data": "2026-12-29",
+    "itens": [
+      { "tipo": "novidade", "texto": "Marque cada assunto do edital como Não iniciado, Iniciado ou Finalizado; o Mentor para de dar teoria do que está finalizado." },
+      { "tipo": "novidade", "texto": "Acrescente, exclua e restaure assuntos de uma matéria do edital." }
+    ]
+  },
+  {
     "versao": "1.16.0",
     "data": "2026-12-28",
     "itens": [

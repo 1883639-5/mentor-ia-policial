@@ -32,6 +32,7 @@ definirPartes({
   anotacao: ['comeco'],
   alinhamento: ['comeco'],
   edital: ['comeco'],
+  assuntos: ['comeco'],
   instalar: ['comeco'],
   abas: ['estudo'],
   contas: ['comeco'],
@@ -2125,6 +2126,65 @@ try {
     await esperarApp(page)
     afirmar((await nomesDosPerfis()).length === 4, 'o concurso excluído continua na lista')
     afirmar((await retrato(page)) === pfAntes, 'a PF mudou depois de criar e excluir outro concurso')
+  })
+
+  // ---------- situação do assunto e edição dos assuntos (6.40) ----------
+
+  parte('assuntos')
+  await parada('assuntos: Finalizado vale 40% e o filtro o mostra; excluir, restaurar e acrescentar ficam depois de recarregar', async () => {
+    const doEdital = async () => (await pf(page, 'editalProgresso')).filter((d) => !d.extra)
+    const materia = (await doEdital()).find((d) => d.topicos.filter((t) => t.situacao === 'nao_iniciado').length >= 2)
+    afirmar(materia, 'nenhuma matéria do edital tem dois assuntos não iniciados')
+    const [um, dois] = materia.topicos.filter((t) => t.situacao === 'nao_iniciado')
+    const feitos = materia.topicos.filter((t) => t.situacao === 'finalizado').length
+    const total = materia.topicos.length
+    const NOVO = 'Assunto da fumaça'
+    const linha = (titulo) => page.locator('[data-linha]').filter({ has: page.getByRole('group', { name: `Situação de ${titulo}`, exact: true }) })
+    const marcar = (titulo, valor) => linha(titulo).getByRole('button', { name: valor, exact: true }).click()
+    const excluir = (titulo) => page.getByRole('button', { name: `Excluir ${titulo}`, exact: true }).click()
+    const abrir = async () => {
+      await page.reload()
+      await esperarApp(page)
+      await menu(page, 'Edital')
+      await abrirMateria(materia.nome)
+      await linha(um.titulo).waitFor({ timeout: 20_000 })
+    }
+    await abrir()
+
+    await marcar(um.titulo, 'Finalizado')
+    await linha(um.titulo).getByText('40%', { exact: true }).locator('visible=true').waitFor()
+    await page.getByText(`${feitos + 1} de ${total} finalizados`, { exact: true }).waitFor()
+    await capturar(page, '17-assuntos-finalizado')
+    const filtro = page.getByRole('group', { name: 'Filtro de assuntos' })
+    await filtro.getByRole('button', { name: /^Finalizados/ }).click()
+    await linha(um.titulo).waitFor()
+    afirmar((await linha(dois.titulo).count()) === 0, 'o filtro Finalizados mostrou um assunto não iniciado')
+    await filtro.getByRole('button', { name: /^Todos/ }).click()
+
+    await excluir(dois.titulo)
+    await linha(dois.titulo).waitFor({ state: 'detached' })
+    await page.getByRole('button', { name: '1 excluído', exact: true }).click()
+    await capturar(page, '17-assuntos-excluido')
+    await page.getByRole('button', { name: `Restaurar ${dois.titulo}`, exact: true }).click()
+    await linha(dois.titulo).waitFor()
+
+    await page.getByRole('button', { name: 'Adicionar assuntos', exact: true }).click()
+    await page.locator('textarea').fill(NOVO)
+    await page.getByRole('button', { name: 'Adicionar assuntos', exact: true }).click()
+    await linha(NOVO).getByText('Acrescentado por você').waitFor({ timeout: 20_000 })
+
+    await abrir()
+    const depois = (await doEdital()).find((d) => d.id === materia.id)
+    afirmar(depois.topicos.length === total + 1, `a matéria devia ter ${total + 1} assuntos: ${depois.topicos.length}`)
+    afirmar(depois.topicos.find((t) => t.id === um.id).situacao === 'finalizado', 'a marca sumiu ao recarregar')
+
+    // deixa a matéria como estava: o acrescentado sem registro é apagado, e a marca sai
+    await excluir(NOVO)
+    await linha(NOVO).waitFor({ state: 'detached' })
+    await marcar(um.titulo, 'Não iniciado')
+    await page.getByText(`${feitos} de ${total} finalizados`, { exact: true }).waitFor()
+    const fim = (await doEdital()).find((d) => d.id === materia.id)
+    afirmar(fim.topicos.length === total && fim.excluidos.length === 0, `sobrou assunto: ${fim.topicos.length} e ${fim.excluidos.length} excluídos`)
   })
 
   parte('instalar')

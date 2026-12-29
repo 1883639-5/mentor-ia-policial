@@ -13,8 +13,8 @@ export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
 /** Alguns textos mudam sem pastas ou sem Materiais (web); quem some por inteiro usa `requer`. */
-export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie'>): ArtigoAjuda[] {
-  const { pastas, materiais, importarDossie } = recursos
+export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie' | 'assuntos'>): ArtigoAjuda[] {
+  const { pastas, materiais, importarDossie, assuntos } = recursos
   const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
   const bancaCE = bancaDoCertoOuErrado(perfil)
@@ -698,7 +698,13 @@ O **dossiê** é um arquivo que diz quais tópicos do edital mais caem. O app us
 
 ## Edital
 A árvore do edital mostra o progresso de cada tópico e de cada matéria (a média dos tópicos), o seu nível e o Bizu. É também onde você ajusta a **incidência** de um tópico (alta, média ou baixa).
+${assuntos ? `
+### Situação do assunto
+Cada assunto está **Não iniciado**, **Iniciado** ou **Finalizado**. O app marca sozinho pelo que você registra, e você pode mudar: a sua marca vale até você estudar o assunto de novo. **Finalizado** vale os 40% do estudo e o Mentor para de programar teoria dele; bateria e revisão continuam. No alto da tela, os filtros mostram só os assuntos de uma situação.
 
+### Acrescentar e excluir assuntos
+No pé de cada matéria, **Adicionar assuntos** recebe um assunto por linha. A lixeira tira um assunto da matéria: ele sai da porcentagem, do Mentor e das listas, e fica em **excluídos**, no pé, com **Restaurar**. O que você já registrou continua no Histórico. Um assunto que você mesmo acrescentou e nunca estudou é apagado de vez.
+` : ''}
 ## Histórico
 O **Histórico** (Ctrl 7) lista tudo o que você registrou, com filtros. Uma bateria pode ser editada ou excluída ali.`,
     veja: ['mentor-ou-livre', 'registrar-tempo']
@@ -780,7 +786,7 @@ No **Novo planejamento › Matérias**, clique em **Adicionar matérias**. Busqu
 Com uma extra e uma matéria do edital marcadas, aparece **Tempo para as extras**, de 5% a 50%, começando em 20%. Esse é o total de todas as extras juntas, e não de cada uma. Com nenhuma extra marcada, o planejamento continua igual. As extras não entram na nota projetada, no simulado nem no % do edital.
 
 ## Assuntos
-Em **Edital**, dentro de uma matéria extra, clique em **Adicionar assuntos** e cole uma lista inteira, um assunto por linha. Linhas vazias e repetidas são ignoradas, e a tela diz quantas entraram. Também dá para renomear, excluir e ajustar a incidência de cada assunto.
+Em **Edital**, dentro de uma matéria extra, clique em **Adicionar assuntos** e cole uma lista inteira, um assunto por linha. Linhas vazias e repetidas são ignoradas, e a tela diz quantas entraram. Também dá para renomear, excluir, marcar a situação e ajustar a incidência de cada assunto. Assunto de extra com estudo registrado não é excluído.
 
 ## Sem assuntos
 Uma matéria extra sem assuntos alterna estudo e Questões, do mesmo jeito que as outras sem assuntos.

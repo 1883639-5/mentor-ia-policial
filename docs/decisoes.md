@@ -770,3 +770,14 @@ Desenho em `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`; p
 - **O estudo do cronômetro não grava o assunto sozinho.** Para o "Da última vez", o estudo sem tópico vale o do bloco em que deu baixa; o assunto escolhido na janela Estudo gravado é gravado nele.
 - **No CSV, observação que começa por = + - @ ganha um espaço na frente:** sem ele, a planilha lê "- refazer" como fórmula.
 - **Publicar:** só o site. As regras do Firestore não mudam.
+
+## Versão web: situação do assunto e edição dos assuntos (2026-12-29)
+Desenho em `docs/superpowers/specs/2026-12-29-assuntos-do-edital-design.md`; plano em `docs/superpowers/plans/2026-12-29-assuntos-do-edital.md`; SPEC 6.40.
+
+- **A situação é calculada na leitura;** o banco guarda só a marca e o instante dela (migração 0023). Comparar o instante, e não o dia, faz o estudo feito depois da marca no mesmo dia contar.
+- **Excluir não apaga** assunto do edital: o arquivo do edital o devolveria na próxima abertura. A coluna `excluido_em` é preservada pelo recarregar.
+- **O acrescentado numa matéria do edital** recebe ordem a partir de 100000: o recarregar renumera os do edital, e um edital corrigido passaria os dele para depois.
+- **Instante de um bloco concluído** sem `completed_at`: vale o da criação.
+- **Matéria com todos os assuntos excluídos** continua a alternância também no Cronograma, como a extra sem assunto. A matéria do edital que nunca teve assunto não muda.
+- **A tela Edital perdeu** a contagem por incidência e o parágrafo que ensinava o ajuste, como na prévia aprovada; o filtro Mais cobrados conta as altas e os botões têm dica.
+- **Publicar:** só o site. As regras do Firestore não mudam.
