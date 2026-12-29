@@ -1,5 +1,6 @@
 // SPEC 4.10 — Histórico de estudos: listagem com filtros e edição de baterias e tempos.
-import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, resumirHistorico, validarCausas, type Causa, type Formato, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
+import { avaliarReforco, calcularBateria, desempenho, diaDeEstudo, normalizarAnotacao, resumirHistorico, validarCausas, type Anotacao, type AnotacaoGravada, type Causa, type Formato, type NivelReforco, type ResumoHistorico } from '@pf/core-engine'
+import { anotarSessao } from './anotacao'
 import type { Banco } from './conexao'
 import { disciplinasComPeso, fecharReforcos, parametrosDe, pesoNoReforco, reforcoDaBateria, retirarPedidos, type ReforcoCriado } from './motor'
 import { falsoDominioDaBateria, type FalsoDominio } from './dominio'
@@ -36,6 +37,12 @@ export type ItemHistorico = {
   geraReforco: NivelReforco | null
   /** a bateria participou de um rebaixamento ou da recuperação de nível */
   geraFalsoDominio: boolean
+  /** 6.39: o tipo do estudo (nulo no simulado e nos registros antigos) e a anotação dele */
+  estudo: string | null
+  paginaDe: number | null
+  paginaAte: number | null
+  paginas: number | null
+  observacao: string | null
 }
 
 const ORDEM_NIVEL: NivelReforco[] = ['leve', 'medio', 'intenso']
@@ -58,6 +65,11 @@ type Linha = {
   rev: number | null
   gab: Gabarito | null
   f: Formato
+  estudo: string | null
+  paginaDe: number | null
+  paginaAte: number | null
+  paginas: number | null
+  observacao: string | null
 }
 
 /** Linhas de tempo de revisão da Arena não entram: são automáticas e ficam nos painéis. */
@@ -72,7 +84,8 @@ export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ i
     .prepare(
       `select s.id, s.discipline_id as disciplinaId, d.nome as disciplina, s.topic_id as topicoId, t.titulo as topico, s.simulado_id as simuladoId,
               m.titulo as titulo, m.duration_min as simDuracao, s.started_at as iniciadaEm, s.dia_estudo as dia, s.duration_min as duracaoMin,
-              s.correct as c, s.wrong as e, s.blank as bl, s.reviewed_before as rev, s.gabarito_timing as gab, s.formato as f
+              s.correct as c, s.wrong as e, s.blank as bl, s.reviewed_before as rev, s.gabarito_timing as gab, s.formato as f,
+              s.tipo as estudo, s.page_from as paginaDe, s.page_to as paginaAte, s.page_count as paginas, s.note as observacao
        from study_sessions s join disciplines d on d.id = s.discipline_id
        left join topics t on t.id = s.topic_id left join simulados m on m.id = s.simulado_id
        where ${filtros.join(' and ')} order by s.started_at desc, s.created_at desc`
@@ -123,7 +136,12 @@ export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ i
       gabarito: l.gab,
       titulo: null,
       geraReforco: reforcoPor.get(l.id) ?? null,
-      geraFalsoDominio: gatilhos.has(l.id)
+      geraFalsoDominio: gatilhos.has(l.id),
+      estudo: l.estudo,
+      paginaDe: l.paginaDe,
+      paginaAte: l.paginaAte,
+      paginas: l.paginas,
+      observacao: l.observacao
     })
   }
   for (const [simuladoId, ls] of simulados) {
@@ -154,7 +172,12 @@ export async function listarHistorico(b: Banco, f: FiltroHistorico): Promise<{ i
       gabarito: null,
       titulo: ls[0]!.titulo,
       geraReforco: niveis.sort((x, y) => ORDEM_NIVEL.indexOf(y) - ORDEM_NIVEL.indexOf(x))[0] ?? null,
-      geraFalsoDominio: false
+      geraFalsoDominio: false,
+      estudo: null,
+      paginaDe: null,
+      paginaAte: null,
+      paginas: null,
+      observacao: null
     })
   }
   itens.sort((a, c) => (a.iniciadaEm < c.iniciadaEm ? 1 : a.iniciadaEm > c.iniciadaEm ? -1 : 0))
@@ -177,6 +200,8 @@ export type AlteracaoSessao = Partial<{
   causas: Partial<Record<Causa, number>>
   /** 6.21: corrigir o formato de uma bateria registrada no formato errado */
   formato: Formato
+  /** 6.39: troca a anotação inteira ({} apaga) */
+  anotacao: Anotacao
 }>
 
 export type ResultadoEdicao = {
@@ -185,11 +210,11 @@ export type ResultadoEdicao = {
   falsoDominio: FalsoDominio | null
 }
 
-type Sessao = { id: string; d: string; t: string | null; ini: string; dur: number; c: number | null; e: number | null; bl: number | null; rev: number | null; gab: Gabarito | null; sim: string | null; f: Formato }
+type Sessao = { id: string; d: string; t: string | null; ini: string; dur: number; c: number | null; e: number | null; bl: number | null; rev: number | null; gab: Gabarito | null; sim: string | null; f: Formato; tipo: string | null }
 
 const lerSessao = (b: Banco, id: string): Sessao => {
   const s = b.raw
-    .prepare('select id, discipline_id as d, topic_id as t, started_at as ini, duration_min as dur, correct as c, wrong as e, blank as bl, reviewed_before as rev, gabarito_timing as gab, simulado_id as sim, formato as f from study_sessions where id = ?')
+    .prepare('select id, discipline_id as d, topic_id as t, started_at as ini, duration_min as dur, correct as c, wrong as e, blank as bl, reviewed_before as rev, gabarito_timing as gab, simulado_id as sim, formato as f, tipo from study_sessions where id = ?')
     .get(id) as Sessao | undefined
   if (!s) throw new Error('Sessão não encontrada.')
   if (s.sim) throw new Error('Linhas de simulado se corrigem na tela Simulados (exclua e lance o placar de novo).')
@@ -241,6 +266,14 @@ const ultimaBateriaDa = (b: Banco, disciplinaId: string): string | null =>
 export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, agora: string): Promise<ResultadoEdicao> {
   const s = lerSessao(b, id)
   const n = conferir(b, s, alt)
+  if (alt.anotacao) {
+    normalizarAnotacao(alt.anotacao, s.tipo) // anotação inválida não grava nada
+    // 6.39: mudar só a anotação não reavalia reforço nem Falso Domínio
+    if (!mudouOEstudo(b, s, n)) {
+      anotarSessao(b, id, alt.anotacao)
+      return { desfez: { reforco: false, falsoDominio: false }, reforco: null, falsoDominio: null }
+    }
+  }
   const geradoReforco = !!b.raw.prepare("select 1 from meta_items where kind = 'reinforcement' and status = 'pendente' and origem_session_id = ?").get(id)
   const geradoFD = (b.raw.prepare('select sessions_json as s from level_changes where discipline_id = ?').all(s.d) as { s: string }[]).some((l) => (JSON.parse(l.s) as string[]).includes(id))
 
@@ -269,6 +302,7 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
       const ins = b.raw.prepare('insert into session_error_causes (session_id, cause, count) values (?, ?, ?)')
       for (const [cause, count] of Object.entries(n.causas!)) if (count) ins.run(id, cause, count)
     }
+    if (alt.anotacao) anotarSessao(b, id, alt.anotacao)
   })
 
   // antes de reavaliar a bateria: um reforço que voltou vencido não recebe o gatilho novo
@@ -288,6 +322,14 @@ export async function editarSessao(b: Banco, id: string, alt: AlteracaoSessao, a
   // só agora: o reforço que a bateria ainda pede foi reaproveitado, com o tempo que já tinha
   await b.transacao(async () => fecharReforcos(b, reforcos, agora))
   return { desfez: { reforco: geradoReforco, falsoDominio: geradoFD }, reforco: falsoDominio?.reforco ?? reforco, falsoDominio }
+}
+
+/** O que foi pedido difere do que está gravado? A anotação fica de fora. */
+function mudouOEstudo(b: Banco, s: Sessao, n: ReturnType<typeof conferir>): boolean {
+  if (n.disciplinaId !== s.d || n.topicoId !== s.t || n.duracaoMin !== s.dur || n.iniciadaEm !== s.ini) return true
+  if (!n.bateria) return false
+  const marcadas = (c: Partial<Record<Causa, number>>) => Object.entries(c).filter(([, v]) => v).sort().join()
+  return n.certas !== s.c || n.erradas !== s.e || n.brancos !== s.bl || n.revisouAntes !== !!s.rev || n.gabarito !== s.gab || n.formato !== s.f || marcadas(n.causas!) !== marcadas(causasDe(b, s.id))
 }
 
 export type PreviaEdicao = {

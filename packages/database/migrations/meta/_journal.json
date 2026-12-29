@@ -155,6 +155,13 @@
       "when": 1798497431180,
       "tag": "0021_lean_jackpot",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1798504051568,
+      "tag": "0022_calm_mephisto",
+      "breakpoints": true
     }
   ]
 }

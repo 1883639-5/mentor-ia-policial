@@ -1,7 +1,7 @@
 // Os canais comuns ao Windows e à web (plano da versão web, tarefa 3).
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Dossie, PacoteTexto, Rico } from '@pf/core-engine'
-import { aplicarSeed, gravarBaralho, lerConfig, lerDossieGuardado, listarErros, type Banco, type BaralhoVisao, type CardFila, type Edital } from '@pf/database'
+import { aplicarSeed, criarPlanejamento, gravarBaralho, lerConfig, lerDossieGuardado, listarErros, salvarConfig, salvarDisponibilidade, salvarNiveis, type Banco, type BaralhoVisao, type CardFila, type Edital } from '@pf/database'
 import { CANAIS, CANAIS_DO_APP, CANAIS_DO_WINDOWS, type Canal, type Onboarding, type Resposta } from '../src/canais'
 import { importarTextos } from '../src/flashcards'
 import { criarTratadores, responder, salvarFoto } from '../src/tratadores'
@@ -352,5 +352,67 @@ describe('SPEC 6.36: ajustes da Arena', () => {
       expect((await lerConfig(b)).arenaMinDia).toBe(arenaMinDia)
     }
     for (const arenaMinDia of [4, 121, 7.5]) expect((await salvar({ arenaMinDia })).ok).toBe(false)
+  })
+})
+
+describe('SPEC 6.39: a anotação nos canais', () => {
+  const anotacao = { paginaDe: 42, paginaAte: 57, observacao: 'súmulas' }
+  const tempo = { disciplinaId: 'portugues', duracaoMin: 30, iniciadaEm: '2026-12-21T13:00:00.000Z', tipo: 'teoria' }
+  const bateria = { disciplinaId: 'portugues', certas: 8, erradas: 0, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: {}, duracaoMin: 20 }
+  type Item = { id: string; paginas: number | null; observacao: string | null }
+  const historico = async (t: ReturnType<typeof criar>) => {
+    const r = await responder(() => t[CANAIS.historicoListar]!({ de: '2026-12-01', ate: '2026-12-31' }))
+    if (!r.ok) throw new Error(r.erro)
+    return (r.valor as { itens: Item[] }).itens
+  }
+  const idDe = (r: Resposta<unknown>) => {
+    if (!r.ok) throw new Error(r.erro)
+    return (r.valor as { id?: string; sessaoId?: string }).id ?? (r.valor as { sessaoId: string }).sessaoId
+  }
+
+  it('tempo, bateria e bloco levam a anotação ao banco', async () => {
+    await salvarNiveis(b, Object.fromEntries(EDITAL_DE_TESTE.disciplinas.map((d) => [d.id, 3])))
+    await salvarDisponibilidade(b, [240, 240, 240, 240, 240, 240, 240])
+    await salvarConfig(b, { inicioUso: '2026-12-14' })
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'livre', disciplinas: ['portugues'] }, AGORA)
+    const t = criar()
+    const tempoId = idDe(await responder(() => t[CANAIS.tempoRegistrar]!({ ...tempo, anotacao })))
+    const bateriaId = idDe(await responder(() => t[CANAIS.bateriaRegistrar]!({ ...bateria, anotacao: { observacao: 'crase' } })))
+    const bloco = b.raw.prepare("select id from meta_items where kind = 'activity' and status = 'pendente' order by scheduled_date, day_order limit 1").get() as { id: string }
+    const blocoId = idDe(await responder(() => t[CANAIS.blocoRegistrar]!({ itemId: bloco.id, minutos: 15, terminou: false, anotacao: { paginas: 3 } })))
+    const itens = await historico(t)
+    expect(itens.find((i) => i.id === tempoId)).toMatchObject({ paginas: 16, observacao: 'súmulas' })
+    expect(itens.find((i) => i.id === bateriaId)).toMatchObject({ paginas: null, observacao: 'crase' })
+    expect(itens.find((i) => i.id === blocoId)).toMatchObject({ paginas: 3 })
+  })
+
+  it('anotar um estudo gravado avisa o motor; a última e a edição respondem', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    const id = idDe(await responder(() => t[CANAIS.tempoRegistrar]!(tempo)))
+    const antes = motor.mudancas
+    expect(await responder(() => t[CANAIS.sessaoAnotar]!(id, anotacao))).toEqual({ ok: true, valor: { paginaDe: 42, paginaAte: 57, paginas: 16, observacao: 'súmulas' } })
+    expect(motor.mudancas).toBe(antes + 1)
+    expect(await responder(() => t[CANAIS.anotacaoUltima]!('portugues', null))).toEqual({ ok: true, valor: { paginaDe: 42, paginaAte: 57, paginas: 16, observacao: 'súmulas', dia: '2026-12-21' } })
+    expect((await responder(() => t[CANAIS.sessaoEditar]!(id, { anotacao: { paginas: 2 } }))).ok).toBe(true)
+    expect((await historico(t))[0]).toMatchObject({ paginas: 2, observacao: null })
+  })
+
+  it('anotar leva o assunto escolhido para o estudo', async () => {
+    await aplicarSeed(b, { ...EDITAL_DE_TESTE, topicos: [{ id: 'p1', disciplina: 'portugues', titulo: 'Crase' }] })
+    const t = criar()
+    const id = idDe(await responder(() => t[CANAIS.tempoRegistrar]!(tempo)))
+    expect((await responder(() => t[CANAIS.sessaoAnotar]!(id, { paginas: 3 }, 'p1'))).ok).toBe(true)
+    expect((await historico(t))[0]).toMatchObject({ topicoId: 'p1', paginas: 3 })
+  })
+
+  it('texto longo demais volta com a mensagem da regra; campo desconhecido é recusado', async () => {
+    const t = criar()
+    expect(await responder(() => t[CANAIS.tempoRegistrar]!({ ...tempo, anotacao: { observacao: 'a'.repeat(501) } }))).toEqual({ ok: false, erro: 'A observação passa de 500 caracteres.' })
+    expect((await responder(() => t[CANAIS.tempoRegistrar]!({ ...tempo, anotacao: { pagina: 3 } }))).ok).toBe(false)
+    const id = idDe(await responder(() => t[CANAIS.tempoRegistrar]!(tempo)))
+    expect((await responder(() => t[CANAIS.sessaoAnotar]!(id, { pagina: 3 }))).ok).toBe(false)
+    expect((await responder(() => t[CANAIS.sessaoAnotar]!(id, undefined))).ok).toBe(false)
+    expect(await historico(t)).toHaveLength(1)
   })
 })

@@ -8,8 +8,12 @@ import {
   periodoDoHistorico,
   validarCausas,
   type Causa,
-  type TipoPeriodo
+  type TipoPeriodo,
+  temPaginas,
+  type Anotacao
 } from '@pf/core-engine'
+import { anotacaoDe, erroDaAnotacao, textoDeCelula, textoPaginas } from '../anotacao-textos'
+import { CamposAnotacao, useAnotacao } from '../componentes/anotacao'
 import { ClipboardCheck, FileText, Timer, Trash2, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DisciplinaEdital, ItemHistorico, PreviaEdicao, ResultadoEdicao, ResumoHistorico } from '../../../shared/canais'
@@ -108,8 +112,8 @@ export function Historico() {
 
   const exportar = () => {
     if (!dados) return
-    const linhas = [['Data', 'Hora', 'Tipo', 'Disciplina', 'Tópico', 'Certas', 'Erradas', 'Brancos', 'Formato', 'Acerto', 'Duração (min)']].concat(
-      dados.itens.map((i) => [dataBR(i.dia), horaSP(i.iniciadaEm), NOME_TIPO[i.tipo], i.disciplina, i.topico ?? i.titulo ?? '', String(i.certas ?? ''), String(i.erradas ?? ''), String(i.brancos ?? ''), i.tipo === 'tempo' ? '' : nomeDoFormato(i.formato), i.al === null ? '' : formatarPct(i.al), String(i.duracaoMin)])
+    const linhas = [['Data', 'Hora', 'Tipo', 'Disciplina', 'Tópico', 'Certas', 'Erradas', 'Brancos', 'Formato', 'Acerto', 'Duração (min)', 'Página inicial', 'Página final', 'Páginas', 'Observação']].concat(
+      dados.itens.map((i) => [dataBR(i.dia), horaSP(i.iniciadaEm), NOME_TIPO[i.tipo], i.disciplina, i.topico ?? i.titulo ?? '', String(i.certas ?? ''), String(i.erradas ?? ''), String(i.brancos ?? ''), i.tipo === 'tempo' ? '' : nomeDoFormato(i.formato), i.al === null ? '' : formatarPct(i.al), String(i.duracaoMin), String(i.paginaDe ?? ''), String(i.paginaAte ?? ''), String(i.paginas ?? ''), textoDeCelula(i.observacao)])
     )
     const csv = '﻿' + linhas.map((l) => l.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
     const a = document.createElement('a')
@@ -129,7 +133,7 @@ export function Historico() {
       detalhe: d.formato === 'me' ? `certas ÷ questões · ${d.questoes}` : 'certas − erradas ÷ questões',
       cor: d.valor === null ? 'text-mu' : d.valor >= (d.formato === 'me' ? (config?.reguaMe ?? 0.7) : 0.5) ? 'text-ok-tx' : 'text-al-tx'
     })),
-    { rotulo: 'Tempo', valor: horas(r?.minutos ?? 0), detalhe: `${r?.dias ?? 0} ${r?.dias === 1 ? 'dia' : 'dias'} com registro`, cor: 'text-gold-tx' },
+    { rotulo: 'Tempo', valor: horas(r?.minutos ?? 0), detalhe: `${r?.dias ?? 0} ${r?.dias === 1 ? 'dia' : 'dias'} com registro${r?.paginas ? ` · ${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}` : ''}`, cor: 'text-gold-tx' },
     { rotulo: 'Registros', valor: String(r?.registros ?? 0), detalhe: `${r?.baterias ?? 0} ${r?.baterias === 1 ? 'bateria' : 'baterias'} · ${r?.simulados ?? 0} ${r?.simulados === 1 ? 'simulado' : 'simulados'}`, cor: 'text-tx' }
   ]
   let n = 0
@@ -257,6 +261,7 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
   const corte = i.formato === 'me' ? (config?.reguaMe ?? 0.7) : 0.5
   const nome = `${NOME_TIPO[i.tipo].toLowerCase()} de ${i.disciplina} às ${horaSP(i.iniciadaEm)}`
   const detalhe = [i.titulo ?? i.topico, i.tipo === 'tempo' ? null : nomeDoFormato(i.formato), i.geraFalsoDominio ? 'mudou o nível (Falso Domínio)' : null, i.geraReforco ? `gerou Reforço ${NOME_NIVEL[i.geraReforco]}` : null].filter(Boolean).join(' · ')
+  const paginas = textoPaginas(i)
   return (
     <div className="an-lista an-hover flex flex-col rounded border border-bd bg-sf" style={{ ['--i' as string]: indice }}>
       <div className="flex flex-wrap items-center gap-3.5 px-3.5 py-2.5">
@@ -280,6 +285,12 @@ function Linha({ i, indice, confirmando, aoEditar, aoExcluir, aoCancelar, aoConf
           </button>
         </div>
       </div>
+      {(paginas || i.observacao) && (
+        <div className="-mt-1 flex min-w-0 flex-col gap-0.5 pr-3.5 pb-2.5 pl-[182px] text-xs [overflow-wrap:anywhere] toque:pl-3.5">
+          {paginas && <span className="num font-semibold text-gold-tx">{paginas}</span>}
+          {i.observacao && <span className="whitespace-pre-line text-mu">{i.observacao}</span>}
+        </div>
+      )}
       {confirmando && (
         <div role="alertdialog" aria-label="Confirmar exclusão" className="an-veu flex flex-wrap items-center gap-2.5 rounded-b-[10px] border-t border-bd bg-al-bg px-3.5 py-2.5">
           <span className="min-w-[240px] flex-1 text-[13px]">
@@ -331,6 +342,11 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
   const [erradas, setErradas] = useState(item.erradas ?? 0)
   const [brancos, setBrancos] = useState(item.brancos ?? 0)
   const [causas, setCausas] = useState<Record<Causa, number>>(() => ({ ...ZERO(), ...item.causas }) as Record<Causa, number>)
+  const comPaginas = temPaginas(item.estudo)
+  const [anotacao, setAnotacao] = useAnotacao(item)
+  // 6.39: a anotação só vai quando muda; {} apaga a que havia
+  const [anotacaoGravada] = useState(() => JSON.stringify(anotacaoDe(anotacao, comPaginas) ?? {}))
+  const anotada = JSON.stringify(anotacaoDe(anotacao, comPaginas) ?? {})
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
   const [previa, setPrevia] = useState<PreviaEdicao | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -357,9 +373,10 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
       ...(quando !== paraCampo(item.iniciadaEm) ? { iniciadaEm: deCampo(quando) } : {}),
       ...(duracao !== item.duracaoMin ? { duracaoMin: duracao } : {}),
       ...(bateria && formato !== item.formato ? { formato } : {}),
-      ...(bateria ? { certas, erradas, brancos, causas: Object.fromEntries(CAUSAS.filter((c) => causas[c] > 0).map((c) => [c, causas[c]])) } : {})
+      ...(bateria ? { certas, erradas, brancos, causas: Object.fromEntries(CAUSAS.filter((c) => causas[c] > 0).map((c) => [c, causas[c]])) } : {}),
+      ...(anotada !== anotacaoGravada ? { anotacao: JSON.parse(anotada) as Anotacao } : {})
     }),
-    [mudouDisc, disciplinaId, topicoId, quando, duracao, certas, erradas, brancos, causas, bateria, item, formato]
+    [mudouDisc, disciplinaId, topicoId, quando, duracao, certas, erradas, brancos, causas, bateria, item, formato, anotada, anotacaoGravada]
   )
 
   useEffect(() => {
@@ -374,6 +391,8 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
 
   const salvar = () => {
     if (salvando || (bateria && !causasOk)) return
+    const erroAnotado = erroDaAnotacao(anotacao, comPaginas)
+    if (erroAnotado) return setErro(erroAnotado)
     setSalvando(true)
     setErro(null)
     pf('sessaoEditar', item.id, alteracao)
@@ -486,6 +505,8 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
             </section>
           </>
         )}
+
+        <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} />
 
         {duracao !== item.duracaoMin && <AvisoDoCard id={item.id} duracaoMin={duracao} className="rounded-lg border border-al bg-al-bg px-3 py-2" />}
 

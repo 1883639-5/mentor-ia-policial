@@ -33,13 +33,13 @@ describe('4.10 períodos do Histórico', () => {
 
 describe('4.10 resumo do período', () => {
   const itens = [
-    { tipo: 'bateria' as const, dia: '2026-12-15', certas: 12, erradas: 8, brancos: 5, duracaoMin: 50 },
-    { tipo: 'tempo' as const, dia: '2026-12-15', certas: null, erradas: null, brancos: null, duracaoMin: 80 },
+    { tipo: 'bateria' as const, dia: '2026-12-15', certas: 12, erradas: 8, brancos: 5, duracaoMin: 50, paginas: 16 },
+    { tipo: 'tempo' as const, dia: '2026-12-15', certas: null, erradas: null, brancos: null, duracaoMin: 80, paginas: 30 },
     { tipo: 'simulado' as const, dia: '2026-12-14', certas: 79, erradas: 41, brancos: 0, duracaoMin: 240 }
   ]
   it('soma questões, acerto líquido (C−E)/N, tempo, dias e registros por tipo', () => {
     const r = resumirHistorico(itens)
-    expect(r).toMatchObject({ questoes: 145, certas: 91, erradas: 49, brancos: 5, minutos: 370, dias: 2, registros: 3, baterias: 1, tempos: 1, simulados: 1 })
+    expect(r).toMatchObject({ questoes: 145, certas: 91, erradas: 49, brancos: 5, minutos: 370, dias: 2, registros: 3, baterias: 1, tempos: 1, simulados: 1, paginas: 46 })
     expect(r.al).toBeCloseTo((91 - 49) / 145, 6)
   })
   it('tempo de estudo sem placar não entra nas questões nem no acerto', () => {
@@ -49,6 +49,6 @@ describe('4.10 resumo do período', () => {
     expect(r.minutos).toBe(80)
   })
   it('lista vazia dá zeros e acerto vazio', () => {
-    expect(resumirHistorico([])).toMatchObject({ questoes: 0, al: null, minutos: 0, dias: 0, registros: 0 })
+    expect(resumirHistorico([])).toMatchObject({ questoes: 0, al: null, minutos: 0, dias: 0, registros: 0, paginas: 0 })
   })
 })

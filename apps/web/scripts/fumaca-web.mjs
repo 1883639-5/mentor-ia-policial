@@ -29,6 +29,7 @@ definirPartes({
   revisoes: ['comeco'],
   cronometro: ['comeco'],
   livre: ['comeco'],
+  anotacao: ['comeco'],
   alinhamento: ['comeco'],
   edital: ['comeco'],
   instalar: ['comeco'],
@@ -1821,6 +1822,176 @@ try {
     afirmar(d.item.status === 'pendente' && d.registradoMin === 20, `o bloco não voltou ao que era: ${d.item.status}, ${d.registradoMin} min`)
     await pf(page, 'baixaDesfazer', d.sessoes.map((x) => x.id))
     await pf(page, 'itemExcluir', criado.id)
+  })
+
+  // ---------- anotação (SPEC 6.39): páginas lidas e observação ----------
+
+  parte('anotacao')
+  const AN = { sessoes: [] }
+  const anotados = async () => (await registros(page)).filter((i) => !AN.antes.has(i.id))
+  const linhaDoHistorico = (texto) => page.locator('div.an-lista').filter({ hasText: texto })
+  const SUMULAS = 'Faltam as súmulas do fim do capítulo.'
+
+  await parada('anotacao: a janela Estudo gravado leva as páginas e a observação, e o Histórico mostra', async () => {
+    AN.antes = new Set((await registros(page)).map((i) => i.id))
+    AN.disciplina = (await pf(page, 'editalLer')).disciplinas[0]
+    // um relógio adiantado só para o cronômetro: cinco minutos sem esperar cinco minutos
+    await page.addInitScript(() => {
+      const agora = Date.now.bind(Date)
+      Date.now = () => agora() + Number(sessionStorage.getItem('fumaca.anotacao') ?? 0)
+    })
+    await page.reload()
+    await esperarApp(page)
+    await page.keyboard.press('Control+2')
+    const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
+    await bloco.getByRole('button', { name: 'Regressivo' }).click()
+    await bloco.getByRole('combobox', { name: 'Disciplina' }).selectOption(AN.disciplina.id)
+    await page.getByRole('radio', { name: 'Teoria' }).check({ force: true })
+    await bloco.getByRole('checkbox', { name: /abrir o registro de bateria/ }).uncheck()
+    await bloco.getByRole('button', { name: /^Iniciar/ }).click()
+    await page.evaluate(() => sessionStorage.setItem('fumaca.anotacao', String(5 * 60_000 + 1000)))
+    await bloco.getByRole('button', { name: /Concluir bloco/ }).click()
+    const j = page.getByRole('dialog', { name: 'Estudo gravado' })
+    await j.waitFor()
+    await page.evaluate(() => sessionStorage.removeItem('fumaca.anotacao'))
+    afirmar((await page.getByText(/Da última vez/).count()) === 0, 'o cronômetro mostrou "Da última vez"')
+    await j.getByLabel('Da página').fill('42')
+    await j.getByText('Falta o fim.').waitFor()
+    await j.getByLabel('Até a página').fill('57')
+    await j.getByText('= 16 páginas').waitFor()
+    await j.getByLabel('Observação (opcional)').fill(SUMULAS)
+    // se o estudo deu baixa num bloco com assunto, a janela já o tem e não pergunta
+    const assunto = (await pf(page, 'editalProgresso')).find((d) => d.id === AN.disciplina.id).topicos[1]
+    const escolha = j.getByLabel('Tópico (opcional)')
+    const perguntou = (await escolha.count()) === 1
+    if (perguntou) await escolha.selectOption(assunto.id)
+    await page.waitForTimeout(450)
+    await capturar(page, 'anotacao-estudo-gravado')
+    // um Esc por engano não leva o que foi digitado
+    page.once('dialog', (d) => d.dismiss())
+    await page.keyboard.press('Escape')
+    afirmar((await j.getByLabel('Da página').inputValue()) === '42', 'o Esc levou a anotação')
+    await j.getByRole('button', { name: 'Salvar', exact: true }).click()
+    await j.waitFor({ state: 'detached' })
+    await page.keyboard.press('Control+7')
+    await linhaDoHistorico('p. 42–57 · 16 páginas').getByText(SUMULAS).waitFor()
+    // o assunto da janela (o do bloco ou o escolhido) vale para o "Da última vez" dele
+    const gravado = (await anotados()).find((i) => i.paginaDe === 42)
+    afirmar(!!gravado.topicoId && (!perguntou || gravado.topicoId === assunto.id), 'o assunto da janela não foi para o estudo')
+    afirmar((await pf(page, 'anotacaoUltima', AN.disciplina.id, gravado.topicoId))?.paginaAte === 57, 'o assunto não traz a anotação do cronômetro')
+    await page.getByText(/com registro · 16 páginas/).waitFor()
+    await capturar(page, 'anotacao-historico')
+  })
+
+  await parada('anotacao: no registro manual, Da última vez aparece e Continuar preenche', async () => {
+    await page.keyboard.press('Control+2')
+    await page.getByRole('region', { name: 'Bloco em andamento' }).waitFor()
+    afirmar((await page.getByText(/Da última vez/).count()) === 0, 'o cronômetro mostrou "Da última vez"')
+    await page.keyboard.press('Control+7')
+    await page.getByRole('button', { name: /Registrar estudo manual/ }).click()
+    const j = page.getByRole('dialog', { name: 'Registrar estudo manual' })
+    await j.getByLabel('Disciplina').selectOption(AN.disciplina.id)
+    await j.getByText(/Da última vez \(\d\d\/\d\d\)/).waitFor()
+    await j.getByText('parou na p. 57').waitFor()
+    await j.getByRole('button', { name: 'Continuar da 58' }).click()
+    afirmar((await j.getByLabel('Da página').inputValue()) === '58', 'Continuar não preencheu o começo')
+    await j.getByLabel('Até a página').fill('72')
+    await j.getByLabel(/Duração/).fill('20')
+    await page.waitForTimeout(450)
+    await capturar(page, 'anotacao-manual')
+    await j.getByRole('button', { name: 'Lançar estudo' }).click()
+    await j.waitFor({ state: 'detached' })
+    await linhaDoHistorico('p. 58–72 · 15 páginas').waitFor()
+    await page.getByText(/com registro · 31 páginas/).waitFor()
+  })
+
+  await parada('anotacao: editar a observação no Histórico vale depois de recarregar', async () => {
+    await linhaDoHistorico('p. 58–72').getByRole('button', { name: /^Editar/ }).click()
+    const j = page.getByRole('dialog', { name: 'Editar tempo de estudo' })
+    afirmar((await j.getByLabel('Até a página').inputValue()) === '72', 'a edição não trouxe as páginas')
+    await j.getByLabel('Observação (opcional)').fill('Refazer o quadro na revisão.\n- atributos do ato')
+    await page.waitForTimeout(450)
+    await capturar(page, 'anotacao-editar')
+    await j.getByRole('button', { name: 'Salvar alterações' }).click()
+    await j.waitFor({ state: 'detached' })
+    await page.reload()
+    await esperarApp(page)
+    await page.keyboard.press('Control+7')
+    await linhaDoHistorico('p. 58–72 · 15 páginas').getByText('Refazer o quadro na revisão.').waitFor()
+    const csv = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Exportar CSV' }).click()
+    const texto = readFileSync(await (await csv).path(), 'utf8')
+    afirmar(texto.includes('"Página inicial";"Página final";"Páginas";"Observação"') && texto.includes('"58";"72";"15";"Refazer o quadro na revisão.'), 'o CSV não levou a anotação')
+  })
+
+  await parada('anotacao: o painel do bloco mostra Da última vez e o que já foi registrado nele', async () => {
+    // o do cronômetro começou segundos depois da hora (sem segundos) do manual, e valeria como o mais recente
+    for (const i of (await anotados()).filter((i) => i.paginaDe === 42)) await pf(page, 'sessaoExcluir', i.id)
+    // o painel grava como começado há 15 min; o manual acabou de entrar com "agora": volta uma hora para ficar atrás
+    for (const i of (await anotados()).filter((i) => i.paginaDe === 58)) await pf(page, 'sessaoEditar', i.id, { iniciadaEm: new Date(Date.parse(i.iniciadaEm) - 3_600_000).toISOString() })
+    const hoje = (await pf(page, 'semanaLer')).hoje
+    AN.bloco = (await pf(page, 'estudoAdicionar', { disciplinaId: AN.disciplina.id, topicoId: null, tipo: 'teoria', duracaoMin: 40, lugar: { em: 'dia', data: hoje } })).id
+    await page.keyboard.press('Control+3')
+    await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Dia' }).click()
+    await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+    await page.locator('.cal-linha').filter({ hasText: AN.disciplina.nome }).filter({ hasText: 'Seu' }).first().click()
+    const p = page.locator('aside[aria-label^="Card:"]')
+    await p.getByText(/Da última vez/).waitFor()
+    await p.getByRole('button', { name: 'Continuar da 73' }).waitFor()
+    await p.getByRole('button', { name: 'Só a quantidade' }).click()
+    await p.getByLabel('Quantidade de páginas').fill('4')
+    await p.getByLabel('Observação (opcional)').fill('Só o resumo.')
+    await p.getByLabel('Minutos estudados').fill('15')
+    await capturar(page, 'anotacao-painel')
+    // terminar o conteúdo não deixa um card com o resto na bandeja
+    await p.getByRole('radio', { name: /^Terminei o conteúdo/ }).click()
+    await p.getByRole('button', { name: /^Registrar 15 min/ }).click()
+    await p.getByText('4 páginas', { exact: true }).waitFor()
+    await p.getByText('Só o resumo.').last().waitFor()
+    await capturar(page, 'anotacao-painel-registrado')
+    await page.keyboard.press('Escape')
+  })
+
+  await parada('anotacao: no reforço, que continua aberto, o Da última vez é o do registro que acabou de entrar', async () => {
+    const materia = AN.disciplina
+    // o último assunto: nenhuma outra parte registra nele, e o reforço é só desta parada
+    const topico = (await pf(page, 'editalProgresso')).find((d) => d.id === materia.id).topicos.at(-1)
+    await pf(page, 'bateriaRegistrar', { disciplinaId: materia.id, topicoId: topico.id, certas: 2, erradas: 8, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 8 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 3 * 3_600_000).toISOString() })
+    const semana = await pf(page, 'semanaLer')
+    const reforco = semana.itens.find((i) => i.kind === 'reinforcement' && i.status === 'pendente' && i.topicoId === topico.id)
+    await page.keyboard.press('Control+3')
+    await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Dia' }).click()
+    await page.getByRole('button', { name: 'Hoje', exact: true }).click()
+    for (let d = semana.hoje; d < reforco.data; d = new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10)) await page.getByRole('button', { name: 'Próximo' }).click()
+    await page.locator('.cal-linha').filter({ hasText: reforco.topico }).filter({ hasText: 'Reforço' }).first().click()
+    const p = page.locator('aside[aria-label^="Card:"]')
+    await p.getByRole('button', { name: 'Só a quantidade' }).click()
+    await p.getByLabel('Quantidade de páginas').fill('6')
+    await p.getByLabel('Minutos estudados').fill('15')
+    await p.getByRole('button', { name: /^Registrar 15 min/ }).click()
+    await p.getByText('leu 6 páginas').waitFor()
+    await page.keyboard.press('Escape')
+  })
+
+  await parada('anotacao: a bateria leva só a observação', async () => {
+    await page.keyboard.press('Control+B')
+    await titulo(page, 'Registrar bateria')
+    const obs = page.getByLabel('Observação (opcional)')
+    await obs.waitFor()
+    afirmar((await page.getByText('Páginas lidas (opcional)').count()) === 0, 'a bateria de Questões mostrou páginas')
+    await obs.fill('Errei as de crase facultativa.')
+    for (let i = 0; i < 10; i++) await page.getByRole('button', { name: 'Aumentar certas' }).click()
+    await obs.scrollIntoViewIfNeeded()
+    await capturar(page, 'anotacao-bateria')
+    await page.getByRole('button', { name: 'Salvar bateria' }).click()
+    await page.getByRole('region', { name: 'Recado do Inspetor Coruja' }).waitFor()
+    afirmar((await obs.inputValue()) === '', 'a observação ficou no formulário depois de salvar')
+    await page.keyboard.press('Control+7')
+    await linhaDoHistorico('Errei as de crase facultativa.').waitFor()
+    // apaga o que esta parte criou, para as contagens das outras não mudarem
+    for (const i of await anotados()) await pf(page, 'sessaoExcluir', i.id)
+    await pf(page, 'itemExcluir', AN.bloco)
+    await page.evaluate(() => localStorage.removeItem('anotacao.modo'))
   })
 
   // ---------- alinhamento (seção 8): todas as telas do menu, com as abas de dentro ----------

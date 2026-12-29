@@ -103,7 +103,7 @@ export function Foco() {
       navegar('bateria')
       return
     }
-    const gravado = { disciplina: disciplina?.nome ?? '', disciplinaId: crono.disciplinaId, minutos, diaEstudo: diaDeEstudo(crono.iniciadaEm) }
+    const gravado = { disciplina: disciplina?.nome ?? '', disciplinaId: crono.disciplinaId, tipo: crono.tipo, minutos, diaEstudo: diaDeEstudo(crono.iniciadaEm) }
     try {
       if (para === 'reforco') {
         const r = await pf('blocoRegistrar', { itemId: crono.reforcoId!, minutos, terminou: false, iniciadaEm: crono.iniciadaEm, source: 'cronometro' })

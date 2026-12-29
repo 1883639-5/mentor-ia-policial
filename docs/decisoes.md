@@ -757,3 +757,16 @@ Desenho em `docs/superpowers/specs/2026-12-28-cronograma-livre-design.md`; plano
 - **Nenhum edital publicado traz pré-requisito.** A trava só aparece com pré-requisito cadastrado; a fumaça confere a tela com resposta simulada, e a regra está nos testes do banco (EX-261).
 - **Alinhamento medido pela fumaça.** `h-8` somado a `campoBase` não valia, porque o CSS ficava com os 38 px; por isso existe `campoCompacto`.
 - **Publicar:** só o site. As regras do Firestore não mudam.
+
+## Versão web: páginas lidas e observação (2026-12-28)
+Desenho em `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`; plano em `docs/superpowers/plans/2026-12-28-observacao-e-paginas.md`; SPEC 6.39.
+
+- **Quatro colunas em `study_sessions`** (migração 0022), sem tabela nova: a anotação nasce presa ao estudo e vai junto no backup e na nuvem.
+- **A baixa copia a sessão** para cada bloco que recebe o estudo; as cópias saem sem anotação, senão as páginas contam em dobro.
+- **Salvar uma bateria no Histórico reavalia reforço e Falso Domínio.** Mudar só a anotação grava as quatro colunas e não reavalia nada.
+- **O Histórico não muda o tipo** de um estudo: um registro do tipo Questões não mostra páginas, e não há o que apagar.
+- **A janela Estudo gravado continua com Agora não;** o botão Marcar revisões virou Salvar. Sair dela com algo digitado pede confirmação: um Esc por engano perderia o texto.
+- **"Da última vez" não aparece no cronômetro** (decisão do usuário): nem a linha na tela, nem o botão na janela Estudo gravado. O painel da revisão marcada é painel do bloco e mostra.
+- **O estudo do cronômetro não grava o assunto sozinho.** Para o "Da última vez", o estudo sem tópico vale o do bloco em que deu baixa; o assunto escolhido na janela Estudo gravado é gravado nele.
+- **No CSV, observação que começa por = + - @ ganha um espaço na frente:** sem ele, a planilha lê "- refazer" como fórmula.
+- **Publicar:** só o site. As regras do Firestore não mudam.

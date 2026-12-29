@@ -1,11 +1,13 @@
 // SPEC 6.4 — "Revisar este assunto?": a mesma peça no estudo manual, na bateria, no painel do bloco e depois do cronômetro.
 import { useEffect, useId, useState } from 'react'
-import { diaDeEstudo, DURACOES_REVISAO, opcoesDeRevisao, REVISAO_MAX_DIAS, somarDias } from '@pf/core-engine'
+import { diaDeEstudo, DURACOES_REVISAO, opcoesDeRevisao, REVISAO_MAX_DIAS, somarDias, temPaginas } from '@pf/core-engine'
 import type { Baixa, DisciplinaEdital } from '../../../shared/canais'
+import { anotacaoDe, erroDaAnotacao } from '../anotacao-textos'
 import { pf } from '../api'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
 import { avisoMarcadas, erroDaEscolha, erroDoOutro, pedidoDe, resumoRevisoes, SEM_REVISOES, tituloRevisoes, type EscolhaRevisoes } from '../revisoes-textos'
+import { CamposAnotacao, useAnotacao } from './anotacao'
 import { linhaDaBaixa, useBaixa } from './baixa'
 import { Modal } from './modal'
 import { Botao, campoBase, cx } from './ui'
@@ -121,6 +123,8 @@ type JanelaProps = {
   sessaoId: string
   disciplina: string
   disciplinaId: string
+  /** 6.39: o tipo gravado; em Questões não há páginas */
+  tipo: string | null
   topicoId: string | null
   minutos: number
   diaEstudo: string
@@ -130,7 +134,7 @@ type JanelaProps = {
 }
 
 /** O cronômetro grava sem formulário: depois de gravar, abre esta janela pequena. O estudo já está salvo. */
-export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: informado, minutos, diaEstudo, baixa: baixaInicial = null, onFechar }: JanelaProps) {
+export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: informado, tipo, minutos, diaEstudo, baixa: baixaInicial = null, onFechar }: JanelaProps) {
   const { avisar, recarregar } = useEstado()
   const { desfazer } = useBaixa()
   // 6.38: sem assunto informado, vale o do bloco que recebeu o estudo
@@ -145,6 +149,9 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: i
   const assunto = topicoId ?? (escolhido || null)
   const marcadas = useMarcadas(disciplinaId, assunto)
   const hoje = diaDeEstudo(new Date())
+  // 6.39: nada vem do "Da última vez" aqui, só o que a pessoa digitar
+  const comPaginas = temPaginas(tipo)
+  const [anotacao, setAnotacao] = useAnotacao()
 
   useEffect(() => {
     void pf('editalProgresso')
@@ -152,26 +159,38 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: i
       .catch(() => {})
   }, [disciplinaId])
 
-  const marcar = () => {
+  const salvar = () => {
     if (salvando) return
     // com "Outro dia" aberto e sem data boa, a janela fica: este estudo não teria outra chance de marcar
-    const falta = erroDaEscolha(escolha, hoje, marcadas)
+    const falta = erroDaAnotacao(anotacao, comPaginas) ?? erroDaEscolha(escolha, hoje, marcadas)
     if (falta) return setErro(falta)
+    const anotado = anotacaoDe(anotacao, comPaginas)
     const pedido = pedidoDe(escolha, diaEstudo, hoje, marcadas)
-    if (!pedido) return (avisar('ok', 'Nenhuma revisão marcada.'), onFechar())
+    // o assunto que a pessoa escolheu na janela também se salva, mesmo sozinho
+    const soAssunto = !pedido && !anotado && !topicoId && !!escolhido
+    if (!pedido && !anotado && !soAssunto) return (avisar('ok', 'Nenhuma revisão marcada.'), onFechar())
     setSalvando(true)
     setErro(null)
-    void pf('revisoesMarcar', { sessaoId, topicoId: assunto, pedido })
-      .then((r) => {
+    void (async () => {
+      if (anotado || soAssunto) await pf('sessaoAnotar', sessaoId, anotado ?? {}, assunto)
+      if (pedido) {
+        const r = await pf('revisoesMarcar', { sessaoId, topicoId: assunto, pedido })
         avisar('ok', avisoMarcadas(r.marcadas))
         void recarregar()
-        onFechar()
-      })
-      .catch((e: Error) => (setErro(e.message), setSalvando(false)))
+      } else avisar('ok', soAssunto ? 'Assunto salvo.' : 'Anotação salva.')
+      onFechar()
+    })().catch((e: Error) => (setErro(e.message), setSalvando(false)))
+  }
+
+  // um Esc por engano não pode levar o que foi digitado
+  const sair = () => {
+    const digitado = comPaginas ? anotacao.de + anotacao.ate + anotacao.quantas + anotacao.observacao.trim() : anotacao.observacao.trim()
+    if (digitado && !window.confirm('Descartar a anotação? O estudo continua gravado.')) return
+    onFechar()
   }
 
   return (
-    <Modal titulo="Estudo gravado" onFechar={onFechar} largura={520}>
+    <Modal titulo="Estudo gravado" onFechar={sair} largura={520} focoNaCaixa>
       <p className="m-0 text-sm">
         <strong className="num">{horas(minutos)}</strong> de <strong>{disciplina}</strong>, {diaEstudo === hoje ? 'hoje' : `em ${ddmm(diaEstudo)}`}.
       </p>
@@ -203,6 +222,7 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: i
           </select>
         </label>
       )}
+      <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} />
       <MarcarRevisoes topicoId={assunto} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
       {erro && (
         <p role="alert" className="m-0 rounded-lg border border-al bg-al-bg px-3 py-2 text-[13px] text-tx">
@@ -210,9 +230,9 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: i
         </p>
       )}
       <div className="flex justify-end gap-2.5 celular:[&>button]:flex-1">
-        <Botao onClick={onFechar}>Agora não</Botao>
-        <Botao variante="primario" onClick={marcar} disabled={salvando}>
-          Marcar revisões
+        <Botao onClick={sair}>Agora não</Botao>
+        <Botao variante="primario" onClick={salvar} disabled={salvando}>
+          Salvar
         </Botao>
       </div>
     </Modal>

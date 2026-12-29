@@ -1,6 +1,6 @@
 // Os canais entre a tela e o app: no Windows, pelo IPC (CLAUDE.md: o renderer só fala com o main por aqui); na web, pelo Worker.
 import type { ResumoDaExclusao } from '@pf/database'
-import type { Certeza, DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes, TipoNoBaralho, NumerosDaFicha } from '@pf/core-engine'
+import type { Anotacao, AnotacaoGravada, Certeza, DocBizu, EditalDaPessoa, LeituraDosCargos, LinhaDoBackup, MudancasDoDossie, Pagina, PedidoRevisoes, TipoNoBaralho, NumerosDaFicha } from '@pf/core-engine'
 import type {
   Bizu,
   FiltroBizus,
@@ -54,6 +54,7 @@ import type {
   PainelJornada,
   ResultadoBusca,
   AlteracaoSessao,
+  UltimaAnotacao,
   FiltroHistorico,
   ItemHistorico,
   PreviaEdicao,
@@ -106,6 +107,8 @@ export const CANAIS = {
   bateriaRegistrar: 'bateria:registrar',
   tempoRegistrar: 'tempo:registrar',
   revisoesMarcar: 'revisoes:marcar',
+  sessaoAnotar: 'sessao:anotar',
+  anotacaoUltima: 'anotacao:ultima',
   revisoesDoAssunto: 'revisoes:assunto',
   sessaoExcluir: 'sessao:excluir',
   ultimaDisciplina: 'sessao:ultima-disciplina',
@@ -741,6 +744,10 @@ export type ApiPf = {
   sessaoPreverEstorno(id: string, duracaoMin: number | null): Promise<Resposta<{ efeito: EfeitoNoCard; revisoes: number }>>
   /** 6.4: marcar depois de gravar (cronômetro) e as datas já marcadas do assunto */
   revisoesMarcar(e: { sessaoId: string; topicoId?: string | null; pedido: PedidoRevisoes }): Promise<Resposta<{ marcadas: number }>>
+  /** 6.39: troca as páginas e a observação de um estudo gravado */
+  /** `topicoId`: o assunto escolhido junto; vai para o estudo se ele não tem um. */
+  sessaoAnotar(sessaoId: string, anotacao: Anotacao, topicoId?: string | null): Promise<Resposta<AnotacaoGravada>>
+  anotacaoUltima(disciplinaId: string, topicoId: string | null): Promise<Resposta<UltimaAnotacao | null>>
   revisoesDoAssunto(disciplinaId: string, topicoId: string | null): Promise<Resposta<string[]>>
   planejamentoLer(): Promise<Resposta<PlanejamentoLido>>
   planejamentoPrevia(e: EntradaPlanejamento): Promise<Resposta<PreviaPlanejamento>>
@@ -865,6 +872,7 @@ export type {
   TipoSessao,
   ResultadoBusca,
   AlteracaoSessao,
+  UltimaAnotacao,
   FiltroHistorico,
   ItemHistorico,
   PreviaEdicao,

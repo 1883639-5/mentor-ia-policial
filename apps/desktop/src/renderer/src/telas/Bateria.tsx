@@ -1,5 +1,5 @@
 // SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1); 6.21 — formato de questão (prévia perfis/p5).
-import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, diaDeEstudo, type Causa, type Fala, type Formato } from '@pf/core-engine'
+import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, diaDeEstudo, temPaginas, type Causa, type Fala, type Formato } from '@pf/core-engine'
 import { useEffect, useRef, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { useBaixa } from '../componentes/baixa'
@@ -12,6 +12,8 @@ import { useFormato } from '../formato-tela'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
 import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
+import { anotacaoDe, camposDe, erroDaAnotacao } from '../anotacao-textos'
+import { CamposAnotacao, useAnotacao } from '../componentes/anotacao'
 import { reforcoDaTela, tipoDaTela, novoBloco } from '../cronometro'
 import { materiaExcluida, oAssuntoOuNenhum } from '../componentes/extras/contas'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
@@ -78,9 +80,13 @@ export function Bateria() {
   const [topicos, setTopicos] = useState<TopicoEdital[]>([])
   // 6.4: revisões a marcar junto da bateria
   const [escolha, setEscolha] = useState(SEM_REVISOES)
+  const [anotacao, setAnotacao] = useAnotacao()
   const [registrada, setRegistrada] = useState(0)
   const marcadas = useMarcadas(disciplinaId, topicoId || null, registrada)
   const diaEstudo = diaDeEstudo(preBateria?.iniciadaEm ?? (quando ? deCampo(quando) : new Date()))
+  // 6.39: páginas só quando a bateria vem de um estudo que não é do tipo Questões
+  const tipoDaBateria = tipoDaTela(preBateria, disciplinaId)
+  const comPaginas = !!tipoDaBateria && temPaginas(tipoDaBateria)
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
@@ -122,7 +128,7 @@ export function Bateria() {
       else if (!causasOk) avisar('erro', `Classifique as ${E} erradas nas causas (agora: ${soma}).`)
       return
     }
-    const falta = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    const falta = erroDaAnotacao(anotacao, comPaginas) ?? erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
     if (falta) {
       avisar('erro', falta)
       return
@@ -132,6 +138,7 @@ export function Bateria() {
       const metaItemId = reforcoDaTela(preBateria, disciplinaId)
       const tipo = tipoDaTela(preBateria, disciplinaId)
       const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
+      const anotado = anotacaoDe(anotacao, comPaginas)
       const res = await pf('bateriaRegistrar', {
         disciplinaId,
         ...(topicoId ? { topicoId } : {}),
@@ -148,12 +155,14 @@ export function Bateria() {
         ...(metaItemId ? { metaItemId } : {}),
         // 6.38: o bloco do cronômetro vale enquanto a matéria for a mesma
         ...(preBateria?.blocoId && preBateria.disciplinaId === disciplinaId ? { blocoId: preBateria.blocoId } : {}),
-        ...(pedido ? { revisoes: pedido } : {})
+        ...(pedido ? { revisoes: pedido } : {}),
+        ...(anotado ? { anotacao: anotado } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
       const salva = res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`
       avisarEstudo(pedido ? `${salva} ${avisoMarcadas(pedido.datas.length)}` : salva, res.baixa)
       setEscolha(SEM_REVISOES)
+      setAnotacao(camposDe(null, anotacao.modo))
       setRegistrada((v) => v + 1)
       setReforco(res.falsoDominio?.tipo === 'rebaixar' ? null : res.reforco)
       setFalso(res.falsoDominio)
@@ -321,6 +330,7 @@ export function Bateria() {
             </div>
           </div>
 
+          <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} />
           <MarcarRevisoes topicoId={topicoId || null} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} />
         </Cartao>
 

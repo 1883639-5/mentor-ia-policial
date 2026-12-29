@@ -55,7 +55,8 @@ export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, bl
       const id = i === 0 ? s.id : uuidv7(Date.parse(agora) + i)
       sessaoIds.push(id)
       if (i === 0) await b.orm.update(studySessions).set({ metaItemId: card.id, durationMin: parte.minutos }).where(eq(studySessions.id, id))
-      else await b.orm.insert(studySessions).values({ ...s, id, metaItemId: card.id, durationMin: parte.minutos })
+      // 6.39: a anotação fica só na primeira parte, para as páginas não contarem em dobro
+      else await b.orm.insert(studySessions).values({ ...s, id, metaItemId: card.id, durationMin: parte.minutos, pageFrom: null, pageTo: null, pageCount: null, note: null })
 
       const feito = (card.concluido_min ?? 0) + parte.minutos
       if (parte.conclui) {
@@ -115,6 +116,16 @@ export async function desfazerBaixaDoEstudo(b: Banco, sessaoIds: string[], agora
         continue
       }
       b.raw.prepare('update study_sessions set duration_min = duration_min + ? where id = ?').run(s.min, dona)
+      // a anotação pode estar na parte que vai sair
+      b.raw
+        .prepare(
+          `update study_sessions as d
+              set page_from = coalesce(d.page_from, p.page_from), page_to = coalesce(d.page_to, p.page_to),
+                  page_count = coalesce(d.page_count, p.page_count), note = coalesce(d.note, p.note)
+             from study_sessions as p
+            where d.id = ? and p.id = ?`
+        )
+        .run(dona, s.id)
       b.raw.prepare('delete from study_sessions where id = ?').run(s.id)
     }
   })

@@ -1,14 +1,16 @@
 // 6.4: o conteúdo do painel de um card que é revisão marcada. Fazer, remarcar, mover ou excluir; não tem tipo, tópico nem bandeja.
-import { diaDeEstudo, REVISAO_MAX_DIAS, somarDias } from '@pf/core-engine'
+import { continuarDe, diaDeEstudo, REVISAO_MAX_DIAS, somarDias, temPaginas } from '@pf/core-engine'
 import { Trash2, Undo2, X } from 'lucide-react'
 import { useState } from 'react'
-import type { DetalheBloco } from '../../../shared/canais'
+import type { DetalheBloco, UltimaAnotacao } from '../../../shared/canais'
+import { anotacaoDe, erroDaAnotacao } from '../anotacao-textos'
 import { pf } from '../api'
 import { diaMes } from '../calendario'
 import { useEstado } from '../estado'
 import { dataCurta, horas } from '../formato'
 import { chipItem } from '../itens'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
+import { AnotacaoDaSessao, CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { MoverPara } from './mover-para'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
@@ -38,6 +40,9 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
   const item = d.item
   const [minutos, setMinutos] = useState(String(item.duracaoMin))
   const [escolha, setEscolha] = useState(SEM_REVISOES)
+  const [anotacao, setAnotacao] = useAnotacao()
+  const [ultima, setUltima] = useState<UltimaAnotacao | null>(null)
+  const comPaginas = temPaginas(item.activityType)
   const [excluir, setExcluir] = useState(false)
   const [salvando, setSalvando] = useState(false)
   const todas = useMarcadas(item.disciplinaId ?? '', item.topicoId, versao)
@@ -51,11 +56,12 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
 
   const concluir = () => {
     if (salvando || !valido) return
-    const erro = erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    const erro = erroDaAnotacao(anotacao, comPaginas) ?? erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
     if (erro) return avisar('erro', erro)
+    const anotado = anotacaoDe(anotacao, comPaginas)
     setSalvando(true)
     const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
-    void pf('blocoRegistrar', { itemId: item.id, minutos: estudados, terminou: true, ...(pedido ? { revisoes: pedido } : {}) })
+    void pf('blocoRegistrar', { itemId: item.id, minutos: estudados, terminou: true, ...(pedido ? { revisoes: pedido } : {}), ...(anotado ? { anotacao: anotado } : {}) })
       .then(() => {
         avisar('ok', `Revisão concluída: ${horas(estudados)} registrados.${pedido ? ` ${avisoMarcadas(pedido.datas.length)}` : ''}`)
         setEscolha(SEM_REVISOES)
@@ -109,8 +115,9 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
           {d.sessoes.length > 0 && (
             <ul className="num m-0 list-none p-0 text-xs text-mu">
               {d.sessoes.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="[overflow-wrap:anywhere]">
                   {dataCurta(new Date(s.quando))} · {horas(s.minutos)}
+                  <AnotacaoDaSessao a={s} />
                 </li>
               ))}
             </ul>
@@ -128,6 +135,7 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
             <p className={AVISO_SEM_MATERIA}>{MATERIA_DO_CARD_EXCLUIDA}</p>
           ) : (
             <>
+              {item.disciplinaId && <UltimaVez disciplinaId={item.disciplinaId} topicoId={item.topicoId} onUltima={setUltima} />}
               <div className="flex flex-wrap items-center gap-2 border-t border-bd pt-3">
                 <input type="number" inputMode="numeric" min={1} max={1440} aria-label="Minutos estudados" value={minutos} onChange={(e) => setMinutos(e.target.value)} className={cx(campoBase, 'num w-20 toque:h-11')} />
                 <span className="text-[13px] text-mu">min</span>
@@ -137,6 +145,7 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
                   </Botao>
                 ))}
               </div>
+              <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} continuar={ultima && continuarDe(ultima)} />
               <MarcarRevisoes topicoId={item.topicoId} diaEstudo={diaEstudo} marcadas={marcadas} valor={escolha} onChange={setEscolha} titulo="Revisar de novo?" />
               <Botao variante="primario" onClick={concluir} disabled={!valido || salvando}>
                 Concluir revisão
