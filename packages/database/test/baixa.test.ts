@@ -5,6 +5,7 @@ import {
   aplicarSeed,
   avaliarModoAtraso,
   baixarEstudo,
+  baixarEstudoMisto,
   criarPlanejamento,
   desfazerBaixaDoEstudo,
   desfazerRegistroBloco,
@@ -16,6 +17,7 @@ import {
   migrar,
   planejamentoAtivo,
   registrarBateria,
+  registrarEstudoMisto,
   registrarTempo,
   salvarConfig,
   salvarDisponibilidade,
@@ -378,5 +380,110 @@ describe('o painel sabe se o bloco veio da baixa', () => {
     bloco('z', 60, { materia: INF })
     await registrarBloco(b, { itemId: 'z', minutos: 60, terminou: true }, AGORA)
     expect((await detalheDoBloco(b, 'z', AGORA)).comBaixa).toBe(false)
+  })
+})
+
+describe('SPEC 6.42: a baixa do estudo misto', () => {
+  async function misto(teoriaMin: number, questoesMin: number, mais: { blocoId?: string; topico?: string } = {}) {
+    const r = await registrarEstudoMisto(
+      b,
+      { disciplinaId: CONT, topicoId: mais.topico ?? null, teoriaMin, duracaoMin: questoesMin, certas: 8, erradas: 2, brancos: 0, revisouAntes: true, gabarito: 'ao_final', causas: { desconhecimento: 2 }, iniciadaEm: '2026-12-14T18:00:00.000Z' },
+      AGORA
+    )
+    return { ...r, baixa: await baixarEstudoMisto(b, { questoesId: r.id, teoriaId: r.teoriaId }, AGORA, mais.blocoId) }
+  }
+  const estados = (...ids: string[]) => ids.map((x) => [card(x).status, card(x).concluido_min])
+
+  it('EX-341: cada parte vai para o bloco do seu tipo', async () => {
+    bloco('t', 40)
+    bloco('q', 20, { tipo: 'questoes' })
+    const r = await misto(40, 20)
+    expect(estados('t', 'q')).toEqual([['concluido', 40], ['concluido', 20]])
+    expect(r.baixa!.sessaoIds).toEqual([r.id, r.teoriaId])
+    expect(r.baixa!.blocos.map((x) => x.itemId)).toEqual(['q', 't'])
+  })
+
+  it('EX-342: só há o bloco de Teoria, e ele recebe o tempo todo, uma vez no aviso', async () => {
+    bloco('t', 60)
+    const r = await misto(60, 30)
+    expect(estados('t')).toEqual([['concluido', 90]])
+    expect(r.baixa!.blocos).toHaveLength(1)
+    expect(r.baixa!.blocos[0]).toMatchObject({ itemId: 't', concluido: true, feitoMin: 90 })
+  })
+
+  it('EX-343: só há o bloco de Questões: recebe o tempo todo, e o assunto não conta como visto', async () => {
+    bloco('q', 30, { tipo: 'questoes', topico: 'cont-1' })
+    await misto(30, 15, { topico: 'cont-1' })
+    expect(estados('q')).toEqual([['concluido', 45]])
+    const t = await topicosParaMeta(b, await parametrosDe(b))
+    expect(t.find((x) => x.id === 'cont-1')!.teoriaConcluidaEm).toBeNull()
+  })
+
+  it('EX-344: o que passa da teoria vai para o bloco de Questões', async () => {
+    bloco('t', 60)
+    bloco('q', 60, { tipo: 'questoes' })
+    await misto(80, 40)
+    expect(estados('t', 'q')).toEqual([['concluido', 60], ['concluido', 60]])
+  })
+
+  it('EX-345: "Não era esse" reabre os dois blocos, e ficam dois estudos, sem juntar teoria com questões', async () => {
+    bloco('t', 40)
+    bloco('q', 20, { tipo: 'questoes' })
+    const r = await misto(40, 20)
+    await desfazerBaixaDoEstudo(b, r.baixa!.sessaoIds, AGORA)
+    expect(estados('t', 'q')).toEqual([['pendente', null], ['pendente', null]])
+    expect(sessoes().map((x) => [x.item, x.min, x.correct]).sort((a, z) => Number(a[1]) - Number(z[1]))).toEqual([[null, 20, 8], [null, 40, null]])
+  })
+
+  it('desfazer junta as partes da teoria que se dividiu', async () => {
+    bloco('t', 60)
+    const r = await misto(60, 30)
+    await desfazerBaixaDoEstudo(b, r.baixa!.sessaoIds, AGORA)
+    expect(estados('t')).toEqual([['pendente', null]])
+    expect(sessoes().map((x) => x.min).sort((a, z) => a - z)).toEqual([30, 60])
+  })
+
+  it('o bloco escolhido recebe a parte do tipo dele, e a outra segue a regra comum', async () => {
+    bloco('t', 60, { dia: ONTEM })
+    bloco('q', 30, { tipo: 'questoes' })
+    await misto(60, 30, { blocoId: 't' })
+    expect(estados('t', 'q')).toEqual([['concluido', 60], ['concluido', 30]])
+    bloco('qOntem', 30, { tipo: 'questoes', dia: ONTEM })
+    bloco('t2', 60)
+    await misto(60, 30, { blocoId: 'qOntem' })
+    expect(estados('qOntem', 't2')).toEqual([['concluido', 30], ['concluido', 60]])
+  })
+
+  it('sem bloco no dia, não há baixa', async () => {
+    expect((await misto(30, 15)).baixa).toBeNull()
+  })
+
+  describe('no Ciclo', () => {
+    const daVolta = (n: number) => b.raw.prepare('select count(*) as n from meta_items where volta = ? and concluido_min is not null').get(n)
+    beforeEach(async () => {
+      await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'livre', disciplinas: [CONT, INF], voltaMin: { [CONT]: 60, [INF]: 60 }, blocoMin: 60 }, '2026-12-14T12:00:00.000Z')
+      b.raw.prepare('delete from meta_items').run()
+    })
+    const naVolta = (id: string, min: number, tipo = 'teoria') => {
+      bloco(id, min, { tipo, dia: null })
+      b.raw.prepare('update meta_items set volta = 1 where id = ?').run(id)
+    }
+
+    it('conclui o de Teoria e o de Questões que faltavam, e a volta avança uma vez', async () => {
+      naVolta('t', 40)
+      naVolta('q', 20, 'questoes')
+      await misto(60, 20)
+      expect([card('t').status, card('q').status]).toEqual(['concluido', 'concluido'])
+      expect((await planejamentoAtivo(b))!.voltaAtual).toBe(2)
+      expect(daVolta(2)).toEqual({ n: 0 })
+    })
+
+    it('a volta só avança depois das duas partes: a teoria não cai na volta seguinte', async () => {
+      naVolta('q', 20, 'questoes')
+      const r = await misto(60, 20)
+      expect((await planejamentoAtivo(b))!.voltaAtual).toBe(2)
+      expect(daVolta(2)).toEqual({ n: 0 })
+      expect(r.baixa!.sessaoIds).toEqual([r.id])
+    })
   })
 })
