@@ -209,6 +209,7 @@ export function sinalDeFim(antes: SituacaoCronometro | null, l: LeituraCronometr
 const contar = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`
 export const resumoDaBateria = (b: BateriaAnotada): string =>
   [contar(b.certas, 'certa', 'certas'), contar(b.erradas, 'errada', 'erradas'), ...(b.brancos ? [`${b.brancos} em branco`] : [])].join(' · ')
+export const perguntaRemoverBateria = (i: number, b: BateriaAnotada): string => `Remover a ${i + 1}ª bateria (${resumoDaBateria(b)})?`
 export function resumoDasBaterias(l: BateriaAnotada[]): string {
   if (l.length === 0) return 'Nenhuma bateria anotada'
   const s = somarBaterias(l)

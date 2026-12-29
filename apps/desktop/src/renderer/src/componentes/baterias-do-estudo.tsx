@@ -1,7 +1,7 @@
 // SPEC 6.42: anotar uma bateria sem parar o relógio, e a lista das já anotadas neste estudo.
 import { CAUSAS, erroDaBateriaAnotada, somarBaterias, type BateriaAnotada, type Causa } from '@pf/core-engine'
 import { useState } from 'react'
-import { resumoDaBateria } from '../cronometro'
+import { perguntaRemoverBateria, resumoDaBateria } from '../cronometro'
 import { useFormato } from '../formato-tela'
 import { CausasDoErro } from './causas-do-erro'
 import { Contador } from './contador'
@@ -65,7 +65,7 @@ export function JanelaDaBateria({ materia, tempo, baterias, inicio = 'anotar', o
                   <Botao tamanho="sm" onClick={() => editar(i)} className="toque:h-11" aria-label={`Editar a ${i + 1}ª bateria`}>
                     Editar
                   </Botao>
-                  <Botao tamanho="sm" variante="perigo" onClick={() => onChange(baterias.filter((_, x) => x !== i))} className="toque:h-11" aria-label={`Remover a ${i + 1}ª bateria`}>
+                  <Botao tamanho="sm" variante="perigo" onClick={() => window.confirm(perguntaRemoverBateria(i, b)) && onChange(baterias.filter((_, x) => x !== i))} className="toque:h-11" aria-label={`Remover a ${i + 1}ª bateria`}>
                     Remover
                   </Botao>
                 </li>

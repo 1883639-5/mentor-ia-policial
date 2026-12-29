@@ -394,6 +394,15 @@ describe('SPEC 6.42: a baixa do estudo misto', () => {
   }
   const estados = (...ids: string[]) => ids.map((x) => [card(x).status, card(x).concluido_min])
 
+  it('falhando a segunda parte, nenhum bloco é abatido', async () => {
+    bloco('t', 40)
+    bloco('q', 20, { tipo: 'questoes' })
+    b.raw.exec("create trigger falha before update on meta_items when old.id = 't' begin select raise(abort, 'falha'); end")
+    await expect(misto(40, 20)).rejects.toThrow('falha')
+    expect(estados('t', 'q')).toEqual([['pendente', null], ['pendente', null]])
+    expect(sessoes().map((s) => s.item)).toEqual([null, null])
+  })
+
   it('EX-341: cada parte vai para o bloco do seu tipo', async () => {
     bloco('t', 40)
     bloco('q', 20, { tipo: 'questoes' })

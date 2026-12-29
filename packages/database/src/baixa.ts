@@ -34,7 +34,7 @@ async function candidatos(b: Banco, s: typeof studySessions.$inferSelect, blocoI
 
 /** Null = não há bloco para ele, e o estudo fica avulso. `blocoId`: o bloco pelo qual o cronômetro foi aberto. */
 export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, blocoId: string | null = null): Promise<Baixa | null> {
-  const r = await abater(b, sessaoId, agora, blocoId)
+  const r = await b.transacao(() => abater(b, sessaoId, agora, blocoId))
   if (!r) return null
   await fecharBaixa(b, agora, r.noCiclo)
   return { sessaoIds: r.sessaoIds, blocos: r.blocos }
@@ -43,12 +43,15 @@ export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, bl
 /**
  * 6.42: a baixa das duas partes do estudo misto. Primeiro as questões, porque o placar não se divide e elas abatem um bloco só;
  * o bloco escolhido vai para a parte do mesmo tipo. A volta do ciclo só avança depois das duas.
+ * As duas numa transação: se uma falhar, nenhum bloco é abatido, e não sobra baixa sem o "Não era esse".
  */
 export async function baixarEstudoMisto(b: Banco, ids: { questoesId: string; teoriaId: string }, agora: string, blocoId: string | null = null): Promise<Baixa | null> {
   const eDeQuestoes = !!blocoId && !!b.raw.prepare("select 1 from meta_items where id = ? and activity_type = 'questoes'").get(blocoId)
-  const questoes = await abater(b, ids.questoesId, agora, eDeQuestoes ? blocoId : null)
-  const teoria = await abater(b, ids.teoriaId, agora, eDeQuestoes ? null : blocoId)
-  const partes = [questoes, teoria].filter((p) => p !== null)
+  const feitas = await b.transacao(async () => [
+    await abater(b, ids.questoesId, agora, eDeQuestoes ? blocoId : null),
+    await abater(b, ids.teoriaId, agora, eDeQuestoes ? null : blocoId)
+  ])
+  const partes = feitas.filter((p) => p !== null)
   if (partes.length === 0) return null
   await fecharBaixa(b, agora, partes.some((p) => p.noCiclo))
   // o bloco que recebeu as duas partes aparece uma vez, com o estado final
@@ -61,6 +64,7 @@ async function fecharBaixa(b: Banco, agora: string, noCiclo: boolean): Promise<v
   await avaliarModoAtraso(b, agora)
 }
 
+/** Roda dentro da transação de quem chama. */
 async function abater(b: Banco, sessaoId: string, agora: string, blocoId: string | null): Promise<(Baixa & { noCiclo: boolean }) | null> {
   const [s] = await b.orm.select().from(studySessions).where(eq(studySessions.id, sessaoId))
   if (!s || s.metaItemId || s.durationMin <= 0 || s.source === 'simulado' || s.source === 'arena' || s.tipo === 'reforco') return null
@@ -76,32 +80,30 @@ async function abater(b: Banco, sessaoId: string, agora: string, blocoId: string
   const sessaoIds: string[] = []
   const blocos: BlocoBaixado[] = []
   let noCiclo = false
-  await b.transacao(async () => {
-    for (const [i, parte] of partes.entries()) {
-      const card = cards.find((c) => c.id === parte.blocoId)!
-      if (card.volta !== null) noCiclo = true
-      const id = i === 0 ? s.id : uuidv7(Date.parse(agora) + i)
-      sessaoIds.push(id)
-      if (i === 0) await b.orm.update(studySessions).set({ metaItemId: card.id, durationMin: parte.minutos }).where(eq(studySessions.id, id))
-      // 6.39: a anotação fica só na primeira parte, para as páginas não contarem em dobro
-      else await b.orm.insert(studySessions).values({ ...s, id, metaItemId: card.id, durationMin: parte.minutos, pageFrom: null, pageTo: null, pageCount: null, note: null })
+  for (const [i, parte] of partes.entries()) {
+    const card = cards.find((c) => c.id === parte.blocoId)!
+    if (card.volta !== null) noCiclo = true
+    const id = i === 0 ? s.id : uuidv7(Date.parse(agora) + i)
+    sessaoIds.push(id)
+    if (i === 0) await b.orm.update(studySessions).set({ metaItemId: card.id, durationMin: parte.minutos }).where(eq(studySessions.id, id))
+    // 6.39: a anotação fica só na primeira parte, para as páginas não contarem em dobro
+    else await b.orm.insert(studySessions).values({ ...s, id, metaItemId: card.id, durationMin: parte.minutos, pageFrom: null, pageTo: null, pageCount: null, note: null })
 
-      const feito = (card.concluido_min ?? 0) + parte.minutos
-      if (parte.conclui) {
-        const topico = s.topicId ?? card.topic_id
-        // só o Estudo livre muda de tipo: o previsto do Mentor continua o que era
-        const tipo = card.activity_type === 'livre' && TIPOS_ATIVIDADE.includes(s.tipo as TipoAtividade) ? s.tipo : card.activity_type
-        const ordem = card.volta === null && !card.scheduled_date ? ordemDepoisDosDoDia(b, diaFim) : null
-        b.raw
-          .prepare("update meta_items set status = 'concluido', parcial = 0, concluido_min = ?, completed_at = ?, scheduled_date = coalesce(scheduled_date, ?), day_order = coalesce(?, day_order), topic_id = ?, activity_type = ?, antes_da_baixa_json = ? where id = ?")
-          .run(feito, fim, diaFim, ordem, topico, tipo, JSON.stringify({ tipo: card.activity_type, topicoId: card.topic_id }), card.id)
-        passarSobraDoEstudo(b, card.id)
-      } else b.raw.prepare('update meta_items set concluido_min = ? where id = ?').run(feito, card.id)
+    const feito = (card.concluido_min ?? 0) + parte.minutos
+    if (parte.conclui) {
+      const topico = s.topicId ?? card.topic_id
+      // só o Estudo livre muda de tipo: o previsto do Mentor continua o que era
+      const tipo = card.activity_type === 'livre' && TIPOS_ATIVIDADE.includes(s.tipo as TipoAtividade) ? s.tipo : card.activity_type
+      const ordem = card.volta === null && !card.scheduled_date ? ordemDepoisDosDoDia(b, diaFim) : null
+      b.raw
+        .prepare("update meta_items set status = 'concluido', parcial = 0, concluido_min = ?, completed_at = ?, scheduled_date = coalesce(scheduled_date, ?), day_order = coalesce(?, day_order), topic_id = ?, activity_type = ?, antes_da_baixa_json = ? where id = ?")
+        .run(feito, fim, diaFim, ordem, topico, tipo, JSON.stringify({ tipo: card.activity_type, topicoId: card.topic_id }), card.id)
+      passarSobraDoEstudo(b, card.id)
+    } else b.raw.prepare('update meta_items set concluido_min = ? where id = ?').run(feito, card.id)
 
-      const nomes = b.raw.prepare('select d.nome as disciplina, t.id as topicoId, t.titulo as topico from meta_items m join disciplines d on d.id = m.discipline_id left join topics t on t.id = m.topic_id where m.id = ?').get(card.id) as { disciplina: string; topicoId: string | null; topico: string | null }
-      blocos.push({ itemId: card.id, ...nomes, data: card.volta === null ? (card.scheduled_date ?? diaFim) : null, concluido: parte.conclui, feitoMin: feito, previstoMin: card.duration_min })
-    }
-  })
+    const nomes = b.raw.prepare('select d.nome as disciplina, t.id as topicoId, t.titulo as topico from meta_items m join disciplines d on d.id = m.discipline_id left join topics t on t.id = m.topic_id where m.id = ?').get(card.id) as { disciplina: string; topicoId: string | null; topico: string | null }
+    blocos.push({ itemId: card.id, ...nomes, data: card.volta === null ? (card.scheduled_date ?? diaFim) : null, concluido: parte.conclui, feitoMin: feito, previstoMin: card.duration_min })
+  }
   return { sessaoIds, blocos, noCiclo }
 }
 
