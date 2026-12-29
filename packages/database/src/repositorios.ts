@@ -20,8 +20,11 @@ import {
   type LinhaPlacar,
   type ResultadoBateria,
   type ResultadoSimulado,
-  type TipoSessao
+  type TipoSessao,
+  normalizarAnotacao,
+  type Anotacao
 } from '@pf/core-engine'
+import { colunasDaAnotacao } from './anotacao'
 import type { Banco } from './conexao'
 import { cronogramaEm } from './cronograma'
 import { uuidv7 } from './ids'
@@ -146,6 +149,8 @@ export type EntradaBateria = {
   tipo?: TipoSessao
   /** 6.4: revisões a marcar junto */
   revisoes?: PedidoRevisoes
+  /** 6.39: páginas e observação */
+  anotacao?: Anotacao
 }
 
 /** Estudo lançado depois pode ter qualquer data passada, mas não futura (folga de 5 min para relógios diferentes). */
@@ -173,9 +178,11 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
   validarDuracao(e.duracaoMin)
   const iniciadaEm = e.iniciadaEm ?? new Date(Date.parse(agora) - e.duracaoMin * 60_000).toISOString()
   validarNaoFuturo(iniciadaEm, agora)
+  const anotacao = colunasDaAnotacao(normalizarAnotacao(e.anotacao, e.tipo ?? 'questoes'))
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
     await b.orm.insert(studySessions).values({
+      ...anotacao,
       id,
       source: e.source ?? 'manual',
       disciplineId: e.disciplinaId,
@@ -201,15 +208,17 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
 /** Tempo de estudo sem placar (ex.: bloco de Teoria no cronômetro). */
 export async function registrarTempo(
   b: Banco,
-  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes },
+  e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes; anotacao?: Anotacao },
   agora: string
 ): Promise<{ id: string }> {
   validarDuracao(e.duracaoMin)
   if (e.duracaoMin === 0) throw new Error('Sessão sem tempo: nada a registrar.')
   validarNaoFuturo(e.iniciadaEm, agora)
+  const anotacao = colunasDaAnotacao(normalizarAnotacao(e.anotacao, e.tipo ?? null))
   const id = uuidv7(Date.parse(agora))
   await b.transacao(async () => {
     await b.orm.insert(studySessions).values({
+      ...anotacao,
       id,
       source: e.source ?? 'cronometro',
       disciplineId: e.disciplinaId,

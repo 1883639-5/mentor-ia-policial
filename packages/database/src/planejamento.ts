@@ -36,8 +36,11 @@ import {
   type NivelReforco,
   type TipoAtividade,
   type TipoSessao,
-  type PedidoRevisoes
+  type PedidoRevisoes,
+  normalizarAnotacao,
+  type Anotacao
 } from '@pf/core-engine'
+import { colunasDaAnotacao } from './anotacao'
 import type { Banco } from './conexao'
 import { gerarAvaliacaoPendente } from './avaliacao'
 import { cronogramaEm, encerrarCronograma, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
@@ -487,6 +490,8 @@ export type EntradaBloco = {
   tipo?: TipoAtividade
   /** 6.4: revisões a marcar junto */
   revisoes?: PedidoRevisoes
+  /** 6.39: páginas e observação; com `sessaoId`, vale a anotação que a sessão já tem */
+  anotacao?: Anotacao
 }
 
 export type ResultadoBloco = { sessaoId: string; concluido: boolean; sobraId: string | null; sobraMin: number; pendenteMin: number; contaComoVisto: boolean; voltaFechada: boolean }
@@ -526,6 +531,7 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   const tipoSessao = (card: { kind: string; activity_type: TipoAtividade | null }): TipoSessao | null => (card.kind === 'reinforcement' ? 'reforco' : (tipoInformado ?? card.activity_type))
   const ligarSessao = (card: { id: string; kind: string; activity_type: TipoAtividade | null }) =>
     b.raw.prepare('update study_sessions set meta_item_id = ?, tipo = coalesce(?, tipo) where id = ?').run(card.id, tipoSessao(card), e.sessaoId!)
+  const anotacao = sessaoExistente ? null : colunasDaAnotacao(normalizarAnotacao(e.anotacao, tipoSessao(item)))
   const fim = new Date(Math.min(Date.parse(agora), Date.parse(iniciadaEm) + e.minutos * 60_000)).toISOString()
   const diaFim = diaDeEstudo(fim)
   const cfg = await lerConfig(b)
@@ -534,6 +540,8 @@ export async function registrarBloco(b: Banco, e: EntradaBloco, agora: string): 
   const gravarSessao = async (itemId: string, minutos: number, n: number, tipoDaSessao: TipoSessao | null): Promise<string> => {
     const id = novoId(n)
     await b.orm.insert(studySessions).values({
+      // o estudo que transborda para outras linhas não repete as páginas
+      ...(n === 0 ? anotacao : {}),
       id,
       source: e.source ?? 'manual',
       disciplineId: disciplinaId,

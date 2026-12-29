@@ -136,7 +136,12 @@ export const studySessions = sqliteTable(
     formato: text('formato', { enum: FORMATOS }).notNull().default('ce'),
     reviewedBefore: integer('reviewed_before', { mode: 'boolean' }),
     gabaritoTiming: text('gabarito_timing', { enum: GABARITO_TIMINGS }),
-    createdAt: text('created_at').notNull()
+    createdAt: text('created_at').notNull(),
+    /** 6.39: anotação opcional; com intervalo, page_count é calculado */
+    pageFrom: integer('page_from'),
+    pageTo: integer('page_to'),
+    pageCount: integer('page_count'),
+    note: text('note')
   },
   (t) => [
     index('study_sessions_dia').on(t.diaEstudo),
