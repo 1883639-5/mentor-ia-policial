@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.16.0",
+    "data": "2026-12-28",
+    "itens": [
+      { "tipo": "novidade", "texto": "Anote as páginas lidas e uma observação em qualquer estudo: na janela Estudo gravado, no registro manual, no bloco, na revisão e na bateria." },
+      { "tipo": "novidade", "texto": "No painel do bloco e no registro manual, Da última vez mostra onde você parou, e Continuar preenche a página seguinte." },
+      { "tipo": "melhoria", "texto": "O Histórico mostra e edita a anotação, soma as páginas do período e leva as duas coisas no CSV." }
+    ]
+  },
+  {
     "versao": "1.15.0",
     "data": "2026-12-28",
     "itens": [

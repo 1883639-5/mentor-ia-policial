@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anotacaoDe, camposDe, contaDoIntervalo, erroDaAnotacao, textoPaginas, textoUltima, type CamposDaAnotacao } from '../src/renderer/src/anotacao-textos'
+import { anotacaoDe, camposDe, contaDoIntervalo, erroDaAnotacao, textoDeCelula, textoPaginas, textoUltima, type CamposDaAnotacao } from '../src/renderer/src/anotacao-textos'
 
 const VAZIA = { paginaDe: null, paginaAte: null, paginas: null, observacao: null }
 const campos = (c: Partial<CamposDaAnotacao> = {}): CamposDaAnotacao => ({ modo: 'intervalo', de: '', ate: '', quantas: '', observacao: '', ...c })
@@ -60,5 +60,13 @@ describe('SPEC 6.39: como a anotação aparece', () => {
     expect(textoUltima({ paginaDe: 42, paginaAte: 57, paginas: 16, observacao: 'x', dia })).toBe('Da última vez (22/12): parou na p. 57')
     expect(textoUltima({ ...VAZIA, paginas: 16, dia })).toBe('Da última vez (22/12): leu 16 páginas')
     expect(textoUltima({ ...VAZIA, observacao: 'faltam as súmulas', dia })).toBe('Da última vez (22/12): faltam as súmulas')
+  })
+})
+
+describe('SPEC 6.39: a observação no CSV', () => {
+  it('um texto que começa como fórmula não vira fórmula na planilha', () => {
+    for (const t of ['- refazer as questões', '=> ver a p. 3', '+ súmulas', '@caderno']) expect(textoDeCelula(t)).toBe(` ${t}`)
+    expect(textoDeCelula('faltam 3 - 4 páginas')).toBe('faltam 3 - 4 páginas')
+    expect(textoDeCelula(null)).toBe('')
   })
 })

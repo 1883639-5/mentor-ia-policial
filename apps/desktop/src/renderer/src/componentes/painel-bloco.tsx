@@ -26,7 +26,7 @@ import { abrirDoCard } from '../cronometro'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { anotacaoDe, camposDe, erroDaAnotacao } from '../anotacao-textos'
-import { CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
+import { AnotacaoDaSessao, CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
 
 const TIPOS_EDICAO: { v: TipoAtividade; r: string }[] = [
   { v: 'teoria', r: 'Teoria' },
@@ -575,8 +575,9 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
       {d.sessoes.length > 0 && (
         <div className="flex flex-col gap-1">
           {d.sessoes.map((s) => (
-            <span key={s.id} className="num text-xs text-mu">
+            <span key={s.id} className="num text-xs text-mu [overflow-wrap:anywhere]">
               {dataCurta(new Date(s.quando))} · {horas(s.minutos)}
+              <AnotacaoDaSessao a={s} />
             </span>
           ))}
           {d.podeDesfazer && (

@@ -10,7 +10,7 @@ import { useEstado } from '../estado'
 import { dataCurta, horas } from '../formato'
 import { chipItem } from '../itens'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
-import { CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
+import { AnotacaoDaSessao, CamposAnotacao, UltimaVez, useAnotacao } from './anotacao'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { MoverPara } from './mover-para'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
@@ -115,8 +115,9 @@ export function RevisaoMarcada({ d, hoje, versao, encostado, onFechar, onMudou, 
           {d.sessoes.length > 0 && (
             <ul className="num m-0 list-none p-0 text-xs text-mu">
               {d.sessoes.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="[overflow-wrap:anywhere]">
                   {dataCurta(new Date(s.quando))} · {horas(s.minutos)}
+                  <AnotacaoDaSessao a={s} />
                 </li>
               ))}
             </ul>

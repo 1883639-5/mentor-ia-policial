@@ -507,7 +507,29 @@ O aviso depois de gravar diz qual bloco foi concluído. Se não era ele, use **N
 - **Desfazer registro** no card apaga as sessões dele e o devolve a pendente.
 - Excluir uma sessão no **Histórico**, ou mudar a duração dela, tira ou soma o tempo no card. Um reforço que deixa de estar coberto volta a ficar aberto; se o prazo já venceu, vira expirado, e o app avisa antes.
 - Baterias se editam ou se excluem no **Histórico** (Ctrl 7).`,
-    veja: ['cronometro', 'edital']
+    veja: ['anotacao', 'cronometro', 'edital']
+  },
+  {
+    id: 'anotacao',
+    grupo: 'Estudar e registrar',
+    titulo: 'Páginas lidas e observação',
+    texto: `Ao registrar um estudo você pode anotar **até onde leu** e uma **observação**. Os dois campos são opcionais.
+
+- **Páginas lidas:** informe **De X a Y** (42 a 57 são 16 páginas) ou **Só a quantidade**. Não aparecem no tipo Questões.
+- **Observação:** até 500 caracteres. Vale para todo estudo, inclusive a bateria.
+
+## Onde preencher
+- **Cronômetro:** na janela **Estudo gravado**, que abre ao concluir o bloco. Escreva e toque em **Salvar**.
+- **Registrar estudo manual**, painel do bloco, revisão marcada e **bateria:** os campos ficam no próprio formulário.
+
+## Da última vez
+No painel do bloco e no registro manual, o app mostra a anotação anterior do mesmo tópico (sem tópico, a da matéria). **Continuar da 58** preenche o começo das páginas; o app nunca preenche sozinho.
+
+## Onde ver e corrigir
+No **Histórico**, cada registro mostra as páginas e a observação, e **Editar** muda os dois. O quadro **Tempo** soma as páginas do período, e **Exportar CSV** leva as colunas.
+
+Quando um estudo é dividido entre dois blocos, a anotação fica só na primeira parte, para as páginas não contarem duas vezes.`,
+    veja: ['registrar-tempo', 'cronometro', 'baixa']
   },
   {
     id: 'bizu',

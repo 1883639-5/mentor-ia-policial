@@ -61,3 +61,6 @@ export function textoUltima(u: UltimaAnotacao): string {
   const onde = u.paginaAte !== null ? `parou na p. ${u.paginaAte}` : u.paginas !== null ? `leu ${nPaginas(u.paginas)}` : u.observacao
   return `Da última vez (${u.dia.slice(8)}/${u.dia.slice(5, 7)}): ${onde}`
 }
+
+/** Na planilha, um texto que começa por = + − ou @ seria lido como fórmula: o espaço o mantém como texto. */
+export const textoDeCelula = (s: string | null): string => (s && /^[=+\-@]/.test(s) ? ` ${s}` : (s ?? ''))

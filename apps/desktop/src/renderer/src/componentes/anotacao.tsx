@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { MAX_OBSERVACAO, type AnotacaoGravada } from '@pf/core-engine'
 import type { UltimaAnotacao } from '../../../shared/canais'
-import { camposDe, contaDoIntervalo, textoUltima, type CamposDaAnotacao } from '../anotacao-textos'
+import { camposDe, contaDoIntervalo, textoPaginas, textoUltima, type CamposDaAnotacao } from '../anotacao-textos'
 import { pf } from '../api'
 import { Botao, campoBase, cx, Segmentado } from './ui'
 
@@ -84,6 +84,17 @@ export function CamposAnotacao({ valor, onChange, comPaginas, continuar }: { val
           className={cx(campoBase, 'h-auto py-2')}
         />
       </label>
+    </>
+  )
+}
+
+/** As páginas e a observação de um registro já feito, abaixo da linha dele. */
+export function AnotacaoDaSessao({ a }: { a: AnotacaoGravada }) {
+  const paginas = textoPaginas(a)
+  return (
+    <>
+      {paginas && <span className="block text-gold-tx">{paginas}</span>}
+      {a.observacao && <span className="block whitespace-pre-line">{a.observacao}</span>}
     </>
   )
 }
