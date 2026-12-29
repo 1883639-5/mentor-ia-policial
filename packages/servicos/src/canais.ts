@@ -75,6 +75,7 @@ import type {
   Tempo,
   Planejamento,
   PlanejamentoLido,
+  DetalhesCronograma,
   PreviaPlanejamento,
   ResultadoBloco,
   SemanaCompleta,
@@ -200,6 +201,7 @@ export const CANAIS = {
   cronogramaDuracao: 'cronograma:duracao',
   cronogramaEncerrar: 'cronograma:encerrar',
   cicloAjustar: 'ciclo:ajustar',
+  cronogramaDetalhes: 'cronograma:detalhes',
   blocoRegistrar: 'bloco:registrar',
   blocoDesfazer: 'bloco:desfazer',
   blocoDetalhe: 'bloco:detalhe',
@@ -384,6 +386,8 @@ export type Recursos = {
   extras?: boolean
   /** marcar a situação e acrescentar ou excluir assuntos do edital (SPEC 6.40); só na web */
   assuntos?: boolean
+  /** a janela Detalhes do cronograma (SPEC 6.41); só na web */
+  detalhesCronograma?: boolean
   /** criar um concurso a partir de um edital em PDF; só na web */
   outroConcurso?: boolean
   /** baixar e carregar os registros num arquivo (SPEC 6.35); só na web */
@@ -761,6 +765,8 @@ export type ApiPf = {
   cronogramaDuracao(dias: number): Promise<Resposta<void>>
   /** encerra o cronograma em curso e começa outro hoje, com `dias` dias */
   cronogramaEncerrar(dias: number): Promise<Resposta<SemanaCompleta>>
+  /** 6.41: o cronograma atual, para consulta; só lê. */
+  cronogramaDetalhes(): Promise<Resposta<DetalhesCronograma>>
   /** Minutos por matéria na volta do ciclo; refaz as sessões pendentes. */
   cicloAjustar(voltaMin: Record<string, number>): Promise<Resposta<null>>
   blocoRegistrar(e: EntradaBloco): Promise<Resposta<ResultadoBloco>>
@@ -900,6 +906,7 @@ export type {
   Incidencia,
   Planejamento,
   PlanejamentoLido,
+  DetalhesCronograma,
   PreviaPlanejamento,
   ResultadoBloco,
   SemanaCompleta,

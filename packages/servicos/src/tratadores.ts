@@ -33,6 +33,7 @@ import {
   lerAgenda,
   lerCalendario,
   lerSemanaCompleta,
+  lerDetalhesCronograma,
   previaPlanejamento,
   ligarBateria,
   registrarBloco,
@@ -573,6 +574,7 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
     return r
   })
+  lidar(CANAIS.cronogramaDetalhes, () => lerDetalhesCronograma(b, agora()))
   lidar(CANAIS.cicloAjustar, async (v) => {
     await ajustarCiclo(b, esquemas.voltaMin.parse(v), agora())
     await motor.mudou()
