@@ -192,7 +192,7 @@ try {
 
       // o registro manual é uma janela: também não se perde ao girar
       await registrar(page, 'Tempo de estudo')
-      const duracao = page.getByRole('dialog').locator('input[type=number]')
+      const duracao = page.getByRole('dialog').getByLabel('Duração (min)')
       await duracao.fill('47')
       await page.setViewportSize({ width: 844, height: 390 })
       await page.waitForFunction(() => document.documentElement.dataset.formato === 'tablet')
@@ -675,7 +675,7 @@ try {
       await irPara(page, 'Hoje')
       await registrar(page, 'Tempo de estudo')
       const janela = page.getByRole('dialog', { name: 'Registrar estudo manual' })
-      await janela.locator('input[type=number]').fill('45')
+      await janela.getByLabel('Duração (min)').fill('45')
       await medir(page, `estudo manual ${nome}`)
       await janela.getByRole('button', { name: 'Lançar estudo' }).tap()
       await aviso('45 min lançado')
@@ -686,7 +686,7 @@ try {
       await irPara(page, 'Hoje')
       await registrar(page, 'Tempo de estudo')
       const janela = page.getByRole('dialog', { name: 'Registrar estudo manual' })
-      await janela.locator('input[type=number]').fill('15')
+      await janela.getByLabel('Duração (min)').fill('15')
       const peca = janela.getByRole('group', { name: /^Revisar est/ })
       await peca.getByRole('button', { name: /^Outro dia/ }).tap()
       await peca.getByLabel('Dia da revisão').fill(await page.evaluate(() => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(Date.now())))
