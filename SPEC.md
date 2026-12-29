@@ -178,6 +178,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - Ao fechar uma bateria: disciplina, tópico (opcional), C, E, B, "revisei antes?" (sim/não), "quando vi o gabarito?" (após cada questão / ao final / não consultei) e **classificação das E erradas** nas 6 causas: Desconhecimento, Esquecimento, Confusão Conceitual, Interpretação, Falta de Atenção, Falta de Tempo. Validação: a soma das causas = E.
 - Meta de usabilidade: registrar uma bateria em até 15 segundos (atalhos de teclado, último tópico pré-selecionado).
 - Mostra na hora a Calculadora Cebraspe (6.1).
+- **Teoria + questões** (6.42, só na web): além dos tipos abaixo, o cronômetro, o lançamento manual, a tela de bateria e o painel do bloco deixam estudar as duas coisas e lançar uma vez só. Os tipos aparecem em grade, com ícone.
 - **Tipo de estudo:** o cronômetro pede o tipo (Questões, Teoria, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre ou Reforço; padrão Questões). Questões e Teste marcam "Ao concluir, abrir o registro de bateria"; a pessoa pode mudar a caixa, e o tipo escolhido é o gravado. Aberto a partir de um card, o cronômetro vem com o tipo do card. O lançamento manual oferece os mesmos, menos Questões (padrão Teoria). **Reforço** lista os reforços abertos da matéria e abate o escolhido (6.15); sem reforço aberto, fica desligado.
 - **Cor do tipo:** o tipo gravado também dá a cor da entrada no calendário (4.4, Seção 8). O lançamento manual entra no tempo do dia e do cronograma, na data em que aconteceu.
 - **Páginas e observação** (6.39, só na web): a janela **Estudo gravado**, o registro manual e a bateria aceitam a anotação. O cronômetro não mostra "Da última vez".
@@ -185,6 +186,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - **Marcar revisões** (6.4): a bateria, o estudo manual e o registro no painel do bloco têm a peça "Revisar este assunto?"; o cronômetro grava sem formulário e, depois, abre uma janela com a mesma peça e **Agora não**. Destino Bateria não abre a janela: a peça está na própria bateria.
 
 - **Baixa automática** (6.38): o estudo concluído aqui, no lançamento manual ou numa bateria dá baixa no bloco previsto da matéria. O cronômetro aberto por um bloco guarda qual foi (`blocoId`) enquanto a matéria for a mesma.
+- **Estudo misto** (6.42): uma baixa para cada parte (questões antes), um aviso só; o painel dos blocos de Teoria e de Questões tem **Fiz teoria e questões**.
 
 ### 4.4 Cronograma de estudo e calendário
 **Editar o cronograma** (6.16 e 6.17): **Adicionar estudo** no alto; no Ciclo, **Editar volta** ao lado de Ajustar ciclo; no painel do bloco, Editar (com a matéria), Excluir e a estrela de favorito em linha e, no Ciclo, Antes e Depois. O bloco da pessoa leva o selo **Seu**. O que já tem estudo e ainda falta mostra "30 de 60 min" e uma barra.
@@ -1591,6 +1593,32 @@ No alto do Cronograma, **Detalhes do cronograma** abre uma janela só de consult
 - EX-320: Dias com estudo contados até hoje, dias que faltam e média; sem estudo, "0 min" e sem média.
 - EX-321: Sem planejamento criado, o padrão do app, com todas as matérias.
 - EX-322: Ciclo com 3h00 das 8h00 da volta feitas → o alto mostra "3h00 de 8h00" e 38%, mesmo com todos os blocos do calendário concluídos.
+
+### 6.42 Estudo misto: teoria + questões (só na web)
+Desenho: `docs/superpowers/specs/2026-12-28-estudo-misto-design.md` (a seção 10 vale sobre a 8). Prévia aprovada em `docs/design/previas/estudo-misto/`. Regra pura em `core-engine` (`estudo-misto.ts`); gravação em `packages/database/src/estudo-misto.ts`; baixa em `baixa.ts`. Sem coluna nem migração: **Teoria + questões** é escolha de tela, não um tipo de sessão novo.
+
+- **Onde:** no cronômetro, no lançamento manual, na caixa **Teve teoria junto** da tela de bateria e no botão **Fiz teoria e questões** do painel de um bloco de Teoria ou de Questões. Não se liga a um card.
+- **Cronômetro:** **+ Bateria** anota certas, erradas e em branco sem parar o relógio; "Por que errei" é opcional ali, e os motivos não passam das erradas. Dá para ver, editar e remover. As baterias ficam neste aparelho junto com o cronômetro. Com alguma anotada, o tipo fica travado; **Zerar** avisa que elas também saem. A caixa "Ao concluir, abrir o registro de bateria" não aparece: o registro abre sempre. Na tela cheia também há **+ Bateria**. O cronômetro aberto depois por um card mantém as baterias e o tipo e muda só a matéria e o bloco.
+- **Registro:** tempo total, **em questões** e o que vai para Teoria. A sugestão é um terço do total, de 5 em 5 (nunca mais que o total menos 1); o valor vai de 1 a total menos 1, e o total precisa ser de 2 min ou mais. O placar e os motivos chegam com a soma das baterias; falta classificar as erradas sem motivo. "Revisei o conteúdo antes?" vem em **Sim**. Páginas e observação ficam no registro de Teoria; as revisões marcadas, no de Questões, criadas uma vez.
+- **O que se grava:** um registro de **Teoria** (total menos questões) e um de **Questões** (com o placar somado), com a mesma matéria, tópico, início e dia de estudo. Ou os dois, ou nenhum. As baterias do estudo viram **uma só**. No Histórico são duas linhas, editadas e excluídas cada uma por si.
+- **Lançar só a teoria:** todo o tempo vai para um registro de Teoria, sem bateria; se já há placar digitado, pede confirmação.
+- **Baixa (6.38):** primeiro as questões (preferem o bloco de Questões; abatem um bloco só), depois a teoria (prefere o de Teoria e passa a sobra adiante). Aberto a partir de um bloco, ele recebe a parte do mesmo tipo. No Ciclo, a volta só avança depois das duas partes. Sai **um aviso só**; **Não era esse** desfaz as duas e não junta teoria com questões.
+- **Edital:** nada muda em 6.10.
+
+Exemplos:
+- **EX-338** 90 min, 30 em questões, placar 24/5/1 → Teoria 60 e Questões 30 com 24/5/1. O total do dia é 90.
+- **EX-339** Baterias 8/2/0, 9/1/0 e 7/2/1 → uma bateria de 24/5/1, com 30 questões.
+- **EX-340** Sugestão do tempo em questões: 90 → 30 · 50 → 15 · 10 → 5 · 2 → 1.
+- **EX-341** Hoje: Teoria 40 e Questões 20. Misto de 60 (40 + 20) → os dois concluídos, total 60.
+- **EX-342** Hoje só Teoria 60. Misto de 90 (60 + 30) → bloco concluído com 90.
+- **EX-343** Hoje só Questões 30. Misto de 45 (30 + 15) → bloco concluído com 45, e o tópico não conta como visto.
+- **EX-344** Hoje: Teoria 60 e Questões 60. Misto de 120 com a sugestão (80 + 40) → os dois concluídos: a teoria passa 20 para o bloco de Questões.
+- **EX-345** "Não era esse" no EX-341 → os dois blocos abertos, e o Histórico continua com Teoria 40 e Questões 20.
+- **EX-346** Início às 23:40, 60 min → os dois registros no dia em que começou.
+- **EX-347** Duas baterias anotadas, app fechado e reaberto → as duas continuam lá.
+- **EX-348** Lançar só a teoria com 50 min → um registro de Teoria com 50, sem bateria.
+- **EX-349** Falha ao gravar as questões → a teoria também não fica gravada.
+- **EX-350** Nível 3, duas baterias mistas seguidas abaixo da régua, com "Revisei antes" em Sim → não rebaixa.
 
 ---
 

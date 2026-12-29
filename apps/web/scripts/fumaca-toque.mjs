@@ -609,6 +609,57 @@ try {
       await medir(page, `cronometro livre ${nome}`)
     })
 
+    await parada(`${nome}: teoria + questões: anota sem parar o relógio, e a janela cabe na tela (6.42)`, async () => {
+      const registrados = async () => (await pf(page, 'historicoListar', { de: '2020-01-01', ate: '2100-01-01' })).itens
+      const antes = new Set((await registrados()).map((i) => i.id))
+      await irPara(page, 'Cronômetro')
+      const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
+      await bloco.getByText('Teoria + questões', { exact: true }).tap()
+      await bloco.getByRole('button', { name: 'Iniciar', exact: true }).tap()
+      await bloco.getByRole('button', { name: '+ Bateria' }).tap()
+      const janela = page.getByRole('dialog', { name: 'Anotar bateria' })
+      await janela.waitFor()
+      await page.waitForTimeout(450) // a janela entra animada
+      if (f === 'celular') {
+        const caixa = await janela.boundingBox()
+        afirmar(caixa.width >= viewport.width - 1, `a janela tem ${Math.round(caixa.width)} px, não a tela`)
+      }
+      await janela.getByRole('spinbutton', { name: 'Certas' }).fill('4')
+      await janela.getByRole('spinbutton', { name: 'Erradas' }).fill('1')
+      await janela.getByText('Por que errei (opcional)').tap()
+      await medir(page, `misto anotar ${nome}`)
+      await janela.getByRole('button', { name: 'Salvar bateria' }).tap()
+      await janela.waitFor({ state: 'detached' })
+      await bloco.getByRole('button', { name: 'Ver', exact: true }).tap()
+      const lista = page.getByRole('dialog', { name: 'Baterias deste estudo' })
+      await medir(page, `misto baterias ${nome}`)
+      await lista.getByRole('button', { name: 'Fechar' }).last().tap()
+      await lista.waitFor({ state: 'detached' })
+      await medir(page, `misto cronometro ${nome}`)
+      await semDicaDeTecla()
+      // dez minutos a mais, para o tempo se dividir
+      await page.evaluate(() => {
+        const agora = Date.now.bind(Date)
+        window.__agora = Date.now
+        Date.now = () => agora() + 600_000
+      })
+      await bloco.getByRole('button', { name: 'Concluir bloco' }).tap()
+      await titulo(page, 'Registrar teoria + questões')
+      await page.evaluate(() => (Date.now = window.__agora))
+      await medir(page, `misto registro ${nome}`)
+      await page.getByRole('button', { name: 'Aumentar Desconhecimento' }).tap()
+      await page.getByRole('button', { name: /^Salvar/ }).tap()
+      await aviso(/Teoria e questões de .+ salvas/)
+      const novos = (await registrados()).filter((i) => !antes.has(i.id))
+      afirmar(novos.length === 2, `esperados dois registros, vieram ${novos.length}`)
+      // apaga, para as contagens das outras paradas não mudarem
+      for (const n of novos) await pf(page, 'sessaoExcluir', n.id)
+      await irPara(page, 'Cronômetro')
+      await bloco.getByText('Teoria', { exact: true }).tap()
+      await page.reload()
+      await esperarApp(page)
+    })
+
     await parada(`${nome}: a bateria mostra o resultado antes de salvar, salva no fim e aparece no Histórico`, async () => {
       await registrar(page, 'Bateria de questões')
       await titulo(page, 'Registrar bateria')

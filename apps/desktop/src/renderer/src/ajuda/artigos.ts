@@ -409,6 +409,13 @@ Escolha o que vai estudar: Questões, Teoria, Mapeamento, Lei Seca, Revisão, Te
 
 Com **Reforço**, escolha qual dos reforços abertos da matéria recebe o tempo. Ele só é concluído quando o tempo cobre o que faltava, e o prazo não muda.
 
+## Teoria + questões
+Na versão web, para quando você alterna teoria e questões no mesmo estudo. Escolha **Teoria + questões** no tipo e, a cada bateria, toque em **+ Bateria** para anotar certas, erradas e em branco. O relógio não para, e as baterias ficam guardadas neste aparelho. **Ver** mostra a lista, para editar ou remover. Com uma bateria anotada, o tipo fica travado.
+
+Ao concluir, o registro já vem com o tempo e o placar somado. Confira quanto foi **em questões** (vem um terço do total) e salve: saem dois registros, um de Teoria e um de Questões, cada parte dá baixa no seu bloco, e as baterias viram uma só. Se não fez questões, use **Lançar só a teoria**.
+
+Também dá para lançar assim pelo **lançamento manual**, pela tela de bateria (caixa **Teve teoria junto**) e pelo painel de um bloco (**Fiz teoria e questões**).
+
 ## Palavra do Coruja
 Abaixo da sessão de hoje, o Coruja deixa uma frase de ânimo ou um versículo. Muda quando a tela abre e ao concluir um bloco. Para ficar só com as frases, desligue os versículos em **Configurações › Aparência**.
 
