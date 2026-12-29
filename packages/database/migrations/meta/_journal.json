@@ -169,6 +169,13 @@
       "when": 1798544760882,
       "tag": "0023_dapper_cannonball",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798554624431,
+      "tag": "0024_complete_lily_hollister",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 // SPEC 4.15 — medalhas das trilhas, brevês dos desafios e luvas das graduações. SVG em texto, todo nosso.
-import type { IdTrilha, TipoDesafio } from '@pf/core-engine'
+import type { IdLendario, IdTrilha, TipoDesafio } from '@pf/core-engine'
 
 let serie = 0
 const uid = (p: string) => `${p}${++serie}`
@@ -24,6 +24,21 @@ const IC = {
   simulados: '<path d="M9 2h6v4H9zM15 4h4v18H5V4h4M9 12h6M9 16h4"/>',
   olho: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   sol: '<path d="M12 3v5M4.500 10.500l2 2M19.500 10.500l-2 2M2 18h20M6 18a6 6 0 0 1 12 0M8 22h8"/>',
+  volta: '<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  marcha: '<path d="m5 20 7-6 7 6M5 14l7-6 7 6M5 8l7-6 7 6"/>',
+  fogo: '<path d="M12.500 2c.5 4.500 5.500 6 5.500 12a6 6 0 0 1-12 0c0-2.500 1-4 2.500-5 .3 2 1 3 2.200 3.300C12.500 9 10.500 6 12.500 2z"/>',
+  bussola: '<circle cx="12" cy="12" r="9.500"/><path d="m16 8-2.500 5.500L8 16l2.500-5.500z"/>',
+  livro: '<path d="M12 6C10 4 6 3.500 2.500 4.500V19c3.500-1 7.500-.5 9.500 1.500 2-2 6-2.500 9.500-1.500V4.500C18 3.500 14 4 12 6zM12 6v14.500"/>',
+  fincada: '<path d="M6 22V3h13l-3.500 4.500L19 12H6M2.500 22h8"/>',
+  ronda: '<path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l3.500 2"/>',
+  cego: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 20.500 20 3.500"/>',
+  ordem: '<path d="M12 2l8 3v7c0 5-3.500 8-8 10-4.500-2-8-5-8-10V5zM8 12l3 3 5-5.500"/>',
+  raio: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  mascara: '<path d="M2.500 7c4.500-2 14.500-2 19 0 0 6.500-2 10.500-5.300 10.500-2.200 0-2.700-2.500-4.200-2.500s-2 2.500-4.200 2.500C4.500 17.500 2.500 13.500 2.500 7zM6.500 11h3M14.500 11h3"/>',
+  triangulo: '<path d="M3 4h18v16H3zM12 7.500l5 9H7z"/>',
+  neve: '<path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500"/>',
+  espada: '<path d="M12 1.500 9.500 5v11h5V5zM6.500 16h11M12 16v6M10 22h4"/>',
+  ampulheta: '<path d="M6 2h12M6 22h12M7.500 2v4l4.500 6-4.500 6v4M16.500 2v4L12 12l4.500 6v4"/>',
   bandeira: '<path d="M5 22V3M5 4c5-3 9 3 14 0v10c-5 3-9-3-14 0"/>'
 }
 
@@ -101,20 +116,34 @@ ${relevo('<path stroke="none" d="M64 182 H96 L100 189 L96 196 H64 L60 189Z"/>', 
 /** [fundo, borda e letras, sombra da borda] */
 const BORRACHA = {
   grafite: ['#26282c', '#b9bec4', '#74797f'], petroleo: ['#1d3a45', '#b7cdd4', '#6d8992'], musgo: ['#3b4027', '#cfcda2', '#84835c'],
-  vinho: ['#4a2030', '#ddbac6', '#96707d'], areia: ['#5f4a2d', '#ecd9b2', '#a08c66'], tijolo: ['#632b22', '#ecc7b8', '#a37a6c'], marinho: ['#1b2c4a', '#bccbe0', '#6f81a0']
+  vinho: ['#4a2030', '#ddbac6', '#96707d'], areia: ['#5f4a2d', '#ecd9b2', '#a08c66'], tijolo: ['#632b22', '#ecc7b8', '#a37a6c'], marinho: ['#1b2c4a', '#bccbe0', '#6f81a0'],
+  cobre: ['#5a3218', '#f0cfae', '#a8805c'], gelo: ['#36434e', '#d3dfe8', '#8494a1'], ameixa: ['#35234a', '#cfc0e2', '#85749b']
 } satisfies Record<string, [string, string, string]>
-/** O desenho sai do tipo do desafio. */
-const BREVES: Record<TipoDesafio, { icone: keyof typeof IC; cor: keyof typeof BORRACHA }> = {
+/** O desenho sai do tipo do desafio; o lendário tem o seu (svgLendario). */
+type TipoSemanal = Exclude<TipoDesafio, 'lendario'>
+const BREVES: Record<TipoSemanal, { icone: keyof typeof IC; cor: keyof typeof BORRACHA }> = {
   questoes: { icone: 'questoes', cor: 'tijolo' },
   atencao: { icone: 'olho', cor: 'petroleo' },
   manha: { icone: 'sol', cor: 'areia' },
   reforcos: { icone: 'reforcos', cor: 'marinho' },
   semana: { icone: 'constancia', cor: 'musgo' },
   arena: { icone: 'arena', cor: 'vinho' },
-  terreno: { icone: 'bandeira', cor: 'grafite' }
+  terreno: { icone: 'bandeira', cor: 'grafite' },
+  retorno: { icone: 'volta', cor: 'cobre' },
+  mira: { icone: 'pontaria', cor: 'grafite' },
+  marcha: { icone: 'marcha', cor: 'musgo' },
+  ordem: { icone: 'ordem', cor: 'musgo' },
+  pontocego: { icone: 'cego', cor: 'vinho' },
+  volume: { icone: 'fogo', cor: 'tijolo' },
+  varredura: { icone: 'bussola', cor: 'petroleo' },
+  ronda: { icone: 'ronda', cor: 'ameixa' },
+  memoria: { icone: 'raio', cor: 'ameixa' },
+  prova: { icone: 'simulados', cor: 'gelo' },
+  leitura: { icone: 'livro', cor: 'areia' },
+  bandeira: { icone: 'fincada', cor: 'marinho' }
 }
 /** dificuldade 0 = ainda não ganhou: apagado e sem estrelas */
-export function svgBreve({ tipo, nome, texto, dificuldade }: { tipo: TipoDesafio; nome: string; texto: string; dificuldade: 0 | 1 | 2 | 3 }): string {
+export function svgBreve({ tipo, nome, texto, dificuldade }: { tipo: TipoSemanal; nome: string; texto: string; dificuldade: 0 | 1 | 2 | 3 }): string {
   const { icone, cor } = BREVES[tipo]
   const [f, l, s] = dificuldade ? BORRACHA[cor] : ['#6d6b68', '#a19f9b', '#7f7d79'], g = uid('b')
   const duro = (p: string, k = 1) => `<g transform="translate(${0.9 * k} ${1.300 * k})" fill="#000" stroke="#000" opacity=".5">${p}</g><g fill="${l}" stroke="${l}">${p}</g><g transform="translate(${-0.35 * k} ${-0.45 * k})" fill="#fff" stroke="#fff" opacity=".22">${p}</g>`
@@ -172,4 +201,33 @@ export function svgGraduacao(i: number, apagada = false): string {
 <pattern id="${g}t" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0L4 4M4 0L0 4" stroke="#fff" stroke-opacity=".045" stroke-width=".8"/></pattern></defs>
 <path d="M7 5H93V151H7Z" fill="#0b1218"/><path d="M5 3H91V149H5Z" fill="${i === 6 ? OURO.meio : '#9aa5ae'}"/><path d="M7.500 5.500H88.500V146.500H7.500Z" fill="url(#${g}p)"/><path d="M7.500 5.500H88.500V146.500H7.500Z" fill="url(#${g}t)"/>
 <g transform="translate(-2 -2)">${p.arte()}</g></svg>`
+}
+
+// ───────── lendários: escudo, asas e ouro, com o ano ─────────
+const LENDARIOS_ARTE: Record<IdLendario, { icone: keyof typeof IC; cor: string; nome: string; ano: number }> = {
+  'alvorada-2027': { icone: 'sol', cor: '#6a3a12', nome: 'Alvorada', ano: 2027 },
+  'folia-2027': { icone: 'mascara', cor: '#4a1f4d', nome: 'Plantão da folia', ano: 2027 },
+  'tiradentes-2027': { icone: 'triangulo', cor: '#6b1d22', nome: 'Tiradentes', ano: 2027 },
+  'inverno-2027': { icone: 'neve', cor: '#23445c', nome: 'Campanha de inverno', ano: 2027 },
+  'setembro-2027': { icone: 'espada', cor: '#2b2f36', nome: 'Sete de setembro', ano: 2027 },
+  'guarda-2027': { icone: 'ampulheta', cor: '#1b2c4a', nome: 'Última guarda', ano: 2027 }
+}
+export function svgLendario({ id, apagado = false }: { id: IdLendario; apagado?: boolean }): string {
+  const { icone, cor, nome, ano } = LENDARIOS_ARTE[id]
+  const O = apagado ? METAIS[0]! : OURO, g = uid('l'), f = apagado ? '#5d5b58' : cor
+  const escudo = 'M120 26 C132 33 146 35 160 34 V82 C160 108 142 124 120 134 C98 124 80 108 80 82 V34 C94 35 108 33 120 26Z'
+  const dentro = 'M120 35 C131 41 142 43 152 42.500 V82 C152 102 138 116 120 125 C102 116 88 102 88 82 V42.500 C98 43 109 41 120 35Z'
+  const larg = Math.max(120, nome.length * 9.200 + 26), a = 120 - larg / 2, b = 120 + larg / 2
+  return `<svg class="lendario${apagado ? ' apagada' : ''}" viewBox="0 0 240 182" role="img" aria-label="Brevê lendário ${nome}, ${ano}">
+<defs><radialGradient id="${g}r" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></radialGradient></defs>
+<g transform="translate(-8 -126) scale(1.600)">${asas(O)}</g>
+${relevo(`<path stroke="none" d="${escudo}"/>`, O, 1.600)}
+<path d="${dentro}" fill="${f}" stroke="${O.escuro}" stroke-width="1.200"/><path d="${dentro}" fill="url(#${g}r)"/>
+${relevo(`<path stroke="none" d="${estrela(120, 16, 11)}"/>`, O, 1)}
+<g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(97.300 53.500) scale(1.950)" stroke="#000" stroke-opacity=".55">${IC[icone]}</g><g transform="translate(96.600 52) scale(1.950)" stroke="${O.brilho}">${IC[icone]}</g></g>
+${relevo(`<path stroke="none" d="M${a} 126 H${b} L${b + 9} 137 L${b} 148 H${a} L${a - 9} 137Z"/>`, O, 1.200)}
+<text x="120" y="141.500" text-anchor="middle" font-family="Saira, sans-serif" font-weight="700" font-size="12.500" letter-spacing="1" fill="${O.escuro}">${nome.toUpperCase()}</text>
+${relevo('<path stroke="none" d="M96 153 H144 L149 162 L144 171 H96 L91 162Z"/>', O, 1)}
+<text x="120" y="166.500" text-anchor="middle" font-family="Saira, sans-serif" font-weight="700" font-size="13" letter-spacing="2" fill="${O.escuro}">${ano}</text>
+</svg>`
 }

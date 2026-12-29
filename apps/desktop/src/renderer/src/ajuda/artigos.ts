@@ -299,8 +299,22 @@ A troca é feita em Configurações e vale a partir do domingo seguinte. Em Modo
 ## Conquistas
 São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua graduação, de Novato a Guardião, com um símbolo para cada uma. As insígnias são medalhas: o metal vai do ferro ao ouro. Contam o estudo de todos os concursos.
 
-## Desafio da semana
-Sai um por semana, sorteado entre os que atacam seus pontos fracos. Você pode aceitar, trocar uma vez ou deixar passar. Recusar ou falhar não tira nada. Cumprido, rende um brevê, com uma a três estrelas pela dificuldade.`,
+## Desafios do Coruja
+No domingo sai um desafio, sorteado entre os que atacam seus pontos fracos. Se o Coruja perceber uma queda (dias parado, acerto, horas ou blocos do plano), oferece um segundo na mesma semana. Você pode aceitar, trocar uma vez ou deixar passar. Recusar ou falhar não tira nada. Cumprido, rende um brevê, com uma a três estrelas pela dificuldade. O mesmo desafio só volta depois de 4 semanas.
+
+Em Modo Atraso não sai desafio, fora a **Rota de volta**, para quem ficou parado.
+
+## Lendários de 2027
+Têm data marcada, a mesma meta em qualquer nível e não voltam. Não precisam ser aceitos: contam desde o primeiro dia da data, e vale o que for registrado até o último.
+
+| Lendário | Datas | Meta |
+|---|---|---|
+| Alvorada | 10 a 23 de janeiro | 10 dias estudados e 20 horas |
+| Plantão da folia | 6 a 10 de fevereiro | 5 dias seguidos e 10 horas |
+| Tiradentes | 1 a 21 de abril | 21 horas e 210 questões |
+| Campanha de inverno | 1 a 31 de julho | 1.000 questões |
+| Sete de setembro | 1 a 7 de setembro | 7 dias seguidos com 1 hora ou mais |
+| Última guarda | 20 a 31 de dezembro | 10 dias estudados e 1 simulado |`,
     veja: ['reforcos']
   },
   {

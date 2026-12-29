@@ -1,5 +1,5 @@
 // SPEC 4.15 — a arte das conquistas: tudo o que existe tem desenho.
-import { BICHOS_AVATAR, PATENTES, TIPOS_DESAFIO, TRILHAS } from '@pf/core-engine'
+import { BICHOS_AVATAR, PATENTES, TIPOS_ANTIGOS, TIPOS_NOVOS, TRILHAS } from '@pf/core-engine'
 import { describe, expect, it } from 'vitest'
 import { AVATARES, svgAvatar } from '../src/renderer/src/arte/avatares'
 import { svgBreve, svgGraduacao, svgMedalha } from '../src/renderer/src/arte/insignias'
@@ -21,7 +21,7 @@ describe('4.15 arte das conquistas', () => {
   })
 
   it('cada tipo de desafio tem brevê; o que falta ganhar não mostra a dificuldade', () => {
-    for (const tipo of TIPOS_DESAFIO) for (const dificuldade of [0, 1, 2, 3] as const) inteiro(svgBreve({ tipo, nome: 'Plantão da manhã', texto: '3 DIAS', dificuldade }))
+    for (const tipo of [...TIPOS_ANTIGOS, ...TIPOS_NOVOS]) for (const dificuldade of [0, 1, 2, 3] as const) inteiro(svgBreve({ tipo, nome: 'Plantão da manhã', texto: '3 DIAS', dificuldade }))
     expect(svgBreve({ tipo: 'manha', nome: 'Plantão da manhã', texto: '3 DIAS', dificuldade: 3 })).toContain('aria-label="Brevê Plantão da manhã, Difícil"')
     expect(svgBreve({ tipo: 'manha', nome: 'Plantão da manhã', texto: '3 DIAS', dificuldade: 0 })).toContain('a conquistar')
   })

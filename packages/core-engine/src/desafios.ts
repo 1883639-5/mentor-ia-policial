@@ -1,9 +1,17 @@
 // SPEC 6.25 — desafios do Coruja: candidatos pelos pontos fracos, sorteio, medida e blocos do mentor.
+import { duracaoEmTexto } from './concurso'
 import type { Formato } from './formato'
 import { porNivel, type NivelMentor } from './mentor'
+import { somarDias } from './tempo'
 
-export const TIPOS_DESAFIO = ['questoes', 'atencao', 'manha', 'reforcos', 'semana', 'arena', 'terreno'] as const
+export const TIPOS_ANTIGOS = ['questoes', 'atencao', 'manha', 'reforcos', 'semana', 'arena', 'terreno'] as const
+export const TIPOS_NOVOS = ['retorno', 'mira', 'marcha', 'ordem', 'pontocego', 'volume', 'varredura', 'ronda', 'memoria', 'prova', 'leitura', 'bandeira'] as const
+export const TIPOS_DESAFIO = [...TIPOS_ANTIGOS, ...TIPOS_NOVOS, 'lendario'] as const
 export type TipoDesafio = (typeof TIPOS_DESAFIO)[number]
+/** os que respondem a uma queda: só eles entram na segunda vaga da semana */
+export const TIPOS_DE_QUEDA: readonly TipoDesafio[] = ['retorno', 'mira', 'marcha', 'ordem']
+export const IDS_LENDARIOS = ['alvorada-2027', 'folia-2027', 'tiradentes-2027', 'inverno-2027', 'setembro-2027', 'guarda-2027'] as const
+export type IdLendario = (typeof IDS_LENDARIOS)[number]
 
 export type Desafio = {
   /** tipo, ou tipo:disciplina — é o que o sorteio evita repetir */
@@ -24,6 +32,23 @@ export type Desafio = {
   prazoDias: number
   extraMin: number
   disciplinaId: string | null
+  /** Ponto cego: o assunto */
+  topicoId?: string | null
+  /** Varredura e Fincar bandeira: as matérias ou os assuntos fixados na oferta */
+  ids?: string[]
+  /** Varredura: minutos pedidos em cada matéria */
+  porItemMin?: number
+  /** Ordem de serviço: a fração dos blocos pedida */
+  pct?: number
+  lendario?: IdLendario
+}
+
+/** O texto da faixa do brevê, em maiúsculas; em `ordem` sai da dificuldade, que a ficha do colega também tem. */
+export function faixaDoBreve(d: Pick<Desafio, 'tipo' | 'alvo' | 'unidade' | 'dificuldade'>): string {
+  const i = (d.dificuldade ?? 2) - 1
+  if (d.tipo === 'ordem') return `${[60, 75, 90][i]}% FEITO`
+  if (d.tipo === 'marcha') return i === 2 ? 'RITMO +15%' : 'RITMO DE ANTES'
+  return `${d.alvo} ${d.unidade}`.toUpperCase()
 }
 
 export type EntradaDesafios = {
@@ -39,12 +64,40 @@ export type EntradaDesafios = {
   diasEstudados14: number
   arenaVencidos: number
   topicosNovos: number
+  /** os números dos 12 desafios novos; sem eles, só os 7 antigos */
+  novos?: EntradaNovos
+}
+
+export type EntradaNovos = {
+  /** diasParado: dias completos sem registro antes de hoje; estudouAntes: dias com 30 min nos 14 que terminam no último registro */
+  retorno: { diasParado: number; estudouAntes: number }
+  /** matérias com 10+ questões nas duas janelas de 28 dias; acertos em fração */
+  quedas: { id: string; nome: string; formato: Formato; antes: number; agora: number }[]
+  /** minutos */
+  ritmo: { semana: number; media: number; diasDeUso: number }
+  /** null no Ciclo */
+  blocos: { atrasados: number; proximos: number } | null
+  errosPorAssunto: { topicoId: string; disciplinaId: string; titulo: string; erros: number; formato: Formato }[]
+  tempo14: { total: number; questoes: number }
+  /** vazia com menos de 14 dias de uso */
+  paradas: { id: string; nome: string }[]
+  revisoes: { atrasadas: number; ateOFim: number }
+  cards14: { respondidos: number; certos: number }
+  /** semNenhum: nunca lançou um simulado, e diasSem conta desde o começo do uso */
+  simulado: { diasSem: number; editalVisto: number; semNenhum?: boolean }
+  paginas: { semana: number; anterior: number }
+  /** assuntos Iniciados há 14 dias ou mais */
+  abertos: string[]
 }
 export type Candidato = { desafio: Desafio; peso: number }
 
 const MIN_QUESTOES = 10
 const MIN_DESCUIDOS = 3
 const pct = (x: number) => `${Math.round(x * 100)}%`
+const centesimos = (x: number) => Math.round(x * 100) / 100
+/** folga para a conta em fração não perder o caso exato (0,71 − 0,61; 0,7 × 30) */
+const EPS = 1e-9
+const emLista = (nomes: string[]) => (nomes.length < 2 ? (nomes[0] ?? '') : `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`)
 
 export function candidatosDesafio(e: EntradaDesafios): Candidato[] {
   const n = <T>(a: T, b: T, c: T): T => porNivel(e.nivel, [a, b, c])
@@ -91,7 +144,112 @@ export function candidatosDesafio(e: EntradaDesafios): Candidato[] {
   const novos = n(3, 4, 6)
   if (e.topicosNovos >= novos)
     r.push({ peso: 1, desafio: { ...base, chave: 'terreno', tipo: 'terreno', nome: 'Terreno novo', texto: `${novos} tópicos novos do edital em 7 dias`, porque: `${e.topicosNovos} tópicos do edital ainda não foram abertos.`, alvo: novos, unidade: 'tópicos' } })
+  if (e.novos) r.push(...candidatosNovos(e.novos, n, base))
   return r
+}
+
+type Base = Pick<Desafio, 'dificuldade' | 'acerto' | 'hora' | 'extraMin' | 'disciplinaId' | 'formato' | 'prazoDias'>
+
+/** Os 12 de SPEC 6.25. Metas em [fácil, médio, difícil]; nenhum soma tempo do mentor. */
+function candidatosNovos(e: EntradaNovos, n: <T>(a: T, b: T, c: T) => T, base: Base): Candidato[] {
+  const r: Candidato[] = []
+  const entra = (d: Pick<Desafio, 'tipo' | 'nome' | 'texto' | 'porque' | 'alvo' | 'unidade'> & Partial<Desafio>, peso = 2) => r.push({ peso, desafio: { ...base, chave: d.tipo, ...d } })
+
+  if (e.retorno.diasParado >= 4 && e.retorno.estudouAntes >= 4) {
+    const alvo = n(2, 3, 4)
+    entra({ tipo: 'retorno', nome: 'Rota de volta', texto: `${alvo} dias seguidos com 30 min, em até 7 dias`, porque: `Você ficou ${e.retorno.diasParado} dias parado. Não precisa compensar nada: só voltar.`, alvo, unidade: 'dias' })
+  }
+
+  const queda = e.quedas.filter((q) => q.antes - q.agora >= 0.1 - EPS).sort((a, b) => b.antes - b.agora - (a.antes - a.agora))[0]
+  if (queda) {
+    const antes = centesimos(queda.antes)
+    const acerto = n(centesimos(antes - 0.05), antes, Math.min(centesimos(antes + 0.05), 0.95))
+    const [alvo, prazoDias] = [n(30, 45, 60), n(7, 7, 6)]
+    const meta = n(`a até 5 pontos de ${pct(antes)}`, `de volta a ${pct(antes)}`, `com ${pct(acerto)}`)
+    entra({ tipo: 'mira', chave: `mira:${queda.id}`, nome: 'Zerar a mira', texto: `${alvo} questões de ${queda.nome} em ${prazoDias} dias, ${meta}`, porque: `${queda.nome} foi de ${pct(queda.antes)} para ${pct(queda.agora)}. Hora de ajustar a pontaria.`, alvo, unidade: 'questões', acerto, formato: queda.formato, prazoDias, disciplinaId: queda.id }, 3)
+  }
+
+  const { semana, media, diasDeUso } = e.ritmo
+  if (diasDeUso >= 35 && media >= 120 && semana <= media * 0.7 + EPS) {
+    const alvo = Math.round((media * n(0.9, 1, 1.15)) / 30) * 30
+    entra({ tipo: 'marcha', nome: 'Marcha forçada', texto: `${duracaoEmTexto(alvo)} de estudo em 7 dias`, porque: `Sua média era ${duracaoEmTexto(Math.round(media))} por semana; a última teve ${duracaoEmTexto(semana)}.`, alvo, unidade: 'min' })
+  }
+
+  if (e.blocos && e.blocos.atrasados >= 3 && e.blocos.proximos >= 3) {
+    const fracao = n(0.6, 0.75, 0.9)
+    entra({ tipo: 'ordem', nome: 'Ordem de serviço', texto: `Cumprir ${pct(fracao)} dos blocos dos próximos 7 dias`, porque: `${e.blocos.atrasados} blocos ficaram para trás na semana. O plano só funciona cumprido.`, alvo: Math.ceil(e.blocos.proximos * fracao - EPS), unidade: 'blocos', pct: fracao })
+  }
+
+  const cego = e.errosPorAssunto.filter((a) => a.erros >= 3).sort((a, b) => b.erros - a.erros)[0]
+  if (cego) {
+    const [alvo, prazoDias] = [n(15, 20, 30), n(7, 6, 5)]
+    const acerto = centesimos(n(0.5, 0.6, 0.7) + (cego.formato === 'me' ? 0.1 : 0))
+    entra({ tipo: 'pontocego', chave: `pontocego:${cego.topicoId}`, nome: 'Ponto cego', texto: `${alvo} questões de ${cego.titulo} em ${prazoDias} dias, com ${pct(acerto)} ${cego.formato === 'me' ? 'de acerto' : 'líquido'}`, porque: `${cego.titulo} já aparece ${cego.erros} vezes no seu caderno. Escolha o assunto ao registrar.`, alvo, unidade: 'questões', acerto, formato: cego.formato, prazoDias, disciplinaId: cego.disciplinaId, topicoId: cego.topicoId })
+  }
+
+  const { total, questoes } = e.tempo14
+  if (total >= 300 && questoes < total * 0.25) {
+    const alvo = n(80, 150, 250)
+    entra({ tipo: 'volume', nome: 'Volume de fogo', texto: `${alvo} questões em 10 dias, de qualquer matéria`, porque: `Só ${Math.floor((questoes / total) * 100)}% do seu tempo foi em questões. A prova cobra o resto.`, alvo, unidade: 'questões', prazoDias: 10 })
+  }
+
+  if (e.paradas.length >= 3) {
+    const alvo = Math.min(n(2, 3, 4), e.paradas.length)
+    const porItemMin = n(30, 30, 45)
+    entra({ tipo: 'varredura', nome: 'Varredura', texto: `Estudar ${alvo} das matérias paradas, ${porItemMin} min cada, em 7 dias`, porque: `${emLista(e.paradas.slice(0, 3).map((p) => p.nome))} estão paradas há 14 dias ou mais.`, alvo, unidade: 'matérias', porItemMin, ids: e.paradas.map((p) => p.id) })
+  }
+
+  if (e.revisoes.atrasadas >= 3) {
+    const alvo = Math.min(n(3, 5, 7), e.revisoes.ateOFim)
+    entra({ tipo: 'ronda', nome: 'Ronda das revisões', texto: `Concluir ${alvo} revisões marcadas em 7 dias`, porque: `${e.revisoes.atrasadas} revisões passaram da data. O que não se revê, se perde.`, alvo, unidade: 'revisões' })
+  }
+
+  const { respondidos, certos } = e.cards14
+  if (respondidos >= 30 && certos < respondidos * 0.7 - EPS) {
+    const alvo = n(50, 100, 150)
+    const acerto = n(0.7, 0.8, 0.85)
+    entra({ tipo: 'memoria', nome: 'Memória de serviço', texto: `${alvo} cards revistos em 7 dias, com ${pct(acerto)} de acerto`, porque: `Você acertou ${Math.floor((certos / respondidos) * 100)}% dos cards nas últimas duas semanas.`, alvo, unidade: 'cards', acerto })
+  }
+
+  const { diasSem, editalVisto, semNenhum } = e.simulado
+  if (diasSem >= 30 && editalVisto >= 0.2 - EPS) {
+    const prazoDias = n(14, 10, 7)
+    entra({ tipo: 'prova', nome: 'Prova de fogo', texto: `1 simulado lançado em até ${prazoDias} dias`, porque: semNenhum ? `Você estuda há ${diasSem} dias e ainda não lançou um simulado.` : `Faz ${diasSem} dias do seu último simulado.`, alvo: 1, unidade: 'simulado', prazoDias })
+  }
+
+  const { semana: lidas, anterior } = e.paginas
+  if (anterior >= 30 && lidas <= anterior * 0.7 + EPS) {
+    const alvo = n(60, 120, 200)
+    entra({ tipo: 'leitura', nome: 'Marcha de leitura', texto: `${alvo} páginas em 7 dias`, porque: `Foram ${lidas} páginas nesta semana, contra ${anterior} na anterior.`, alvo, unidade: 'páginas' })
+  }
+
+  if (e.abertos.length >= 3) {
+    const alvo = Math.min(n(1, 2, 4), e.abertos.length)
+    const unidade = alvo === 1 ? 'assunto' : 'assuntos'
+    entra({ tipo: 'bandeira', nome: 'Fincar bandeira', texto: `Finalizar ${alvo} ${unidade} ${alvo === 1 ? 'iniciado' : 'iniciados'} em 10 dias`, porque: `${e.abertos.length} assuntos estão abertos há mais de duas semanas.`, alvo, unidade, prazoDias: 10, ids: e.abertos })
+  }
+  return r
+}
+
+/** `semana`: oferta do domingo, ou a segunda da semana por uma queda; `lendario` não conta nas duas. */
+export const VAGAS = ['semana', 'queda', 'lendario'] as const
+export type Vaga = (typeof VAGAS)[number]
+
+const DESCANSO_SEMANAS = 3
+
+/** As chaves oferecidas nas 3 semanas anteriores à informada; `semana` é o domingo ISO. */
+export function emDescanso(ofertas: { chave: string; semana: string }[], semana: string): Set<string> {
+  const desde = somarDias(semana, -7 * DESCANSO_SEMANAS)
+  return new Set(ofertas.filter((o) => o.semana >= desde && o.semana < semana).map((o) => o.chave))
+}
+
+const PESO_DA_QUEDA: Partial<Record<TipoDesafio, number>> = { retorno: 4, mira: 3, marcha: 2, ordem: 2 }
+
+/** Quem entra no sorteio de cada vaga: no Modo Atraso, só a Rota de volta, pela vaga da queda. */
+export function candidatosDaVaga(cs: Candidato[], vaga: 'semana' | 'queda', o: { modoAtraso: boolean; fora: Set<string> }): Candidato[] {
+  const livres = cs.filter((c) => !o.fora.has(c.desafio.chave))
+  if (vaga === 'semana') return o.modoAtraso ? [] : livres
+  return livres.filter((c) => (o.modoAtraso ? c.desafio.tipo === 'retorno' : TIPOS_DE_QUEDA.includes(c.desafio.tipo))).map((c) => ({ ...c, peso: PESO_DA_QUEDA[c.desafio.tipo]! }))
 }
 
 /** FNV-1a: um número de 0 a 1 que só depende do texto. */

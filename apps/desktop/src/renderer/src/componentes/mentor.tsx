@@ -1,9 +1,9 @@
 // SPEC 4.14 e 4.15 — o mascote, as falas, as medalhas, os brevês, as graduações e o avatar.
-import { MENTORES, type Expressao, type Desafio, type Fala, type IdTrilha } from '@pf/core-engine'
+import { faixaDoBreve, MENTORES, type Expressao, type Desafio, type Fala, type IdTrilha } from '@pf/core-engine'
 import { useMemo } from 'react'
 import { svgMentor } from '../arte/corujas'
 import { svgAvatar } from '../arte/avatares'
-import { svgBreve, svgGraduacao, svgMedalha } from '../arte/insignias'
+import { svgBreve, svgGraduacao, svgLendario, svgMedalha } from '../arte/insignias'
 import { useEstado } from '../estado'
 import { cx } from './ui'
 
@@ -46,9 +46,12 @@ export function Insignia({ trilha, nivel, nova = false, rotulo, className }: { t
 }
 
 /** O brevê do desafio; antes de cumprir, fica apagado e sem estrelas. O cumprido antes de a dificuldade ser gravada conta como Médio. */
-export function Breve({ desafio, ganho = true, className }: { desafio: Pick<Desafio, 'tipo' | 'nome' | 'alvo' | 'unidade' | 'dificuldade'>; ganho?: boolean; className?: string }) {
-  const { tipo, nome, alvo, unidade, dificuldade } = desafio
-  const svg = useMemo(() => svgBreve({ tipo, nome, texto: `${alvo} ${unidade}`.toUpperCase(), dificuldade: ganho ? (dificuldade ?? 2) : 0 }), [tipo, nome, alvo, unidade, dificuldade, ganho])
+export function Breve({ desafio, ganho = true, className }: { desafio: Pick<Desafio, 'tipo' | 'nome' | 'alvo' | 'unidade' | 'dificuldade' | 'lendario'>; ganho?: boolean; className?: string }) {
+  const { tipo, nome, alvo, unidade, dificuldade, lendario } = desafio
+  const svg = useMemo(
+    () => (tipo === 'lendario' ? svgLendario({ id: lendario!, apagado: !ganho }) : svgBreve({ tipo, nome, texto: faixaDoBreve({ tipo, alvo, unidade, dificuldade }), dificuldade: ganho ? (dificuldade ?? 2) : 0 })),
+    [tipo, nome, alvo, unidade, dificuldade, lendario, ganho]
+  )
   return <Arte svg={svg} className={className} />
 }
 

@@ -556,9 +556,9 @@ try {
     await page.evaluate(conquistasDeTeste, { novas: ['questoes:3'], celebrado: false })
     const nav = page.getByRole('navigation').first()
     await nav.getByRole('button', { name: 'Conquistas', exact: true }).click()
-    // as duas janelas: a medalha nova e o brevê
+    // as três janelas: a medalha nova e os dois brevês cumpridos de uma vez
     const nomes = []
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const premio = page.getByRole('dialog').first()
       await premio.waitFor({ timeout: 15_000 })
       await page.waitForTimeout(1200)
@@ -567,7 +567,7 @@ try {
       await premio.getByRole('button').last().click()
       await page.waitForTimeout(500)
     }
-    afirmar(nomes.join(' ').includes('Questões, nível 3 de 5') && nomes.join(' ').includes('Brevê Acerto de contas, Médio'), `janelas: ${nomes.join(' / ')}`)
+    afirmar(['Questões, nível 3 de 5', 'Brevê Acerto de contas, Médio', 'Brevê Zerar a mira, Médio'].every((t) => nomes.join(' ').includes(t)), `janelas: ${nomes.join(' / ')}`)
 
     const main = page.locator('main')
     const antes = await aparencia()
@@ -587,9 +587,21 @@ try {
     await ver('conquistas-medalhas')
     await main.getByRole('tab', { name: 'Desafios' }).click()
     await main.getByText('Desafios cumpridos').waitFor()
-    afirmar((await main.locator('li svg.breve').count()) === 7, 'deviam ser 7 brevês')
-    afirmar((await main.locator('.breve-do-desafio svg.breve.apagada').count()) === 1, 'o brevê do desafio aceito devia estar apagado')
+    afirmar((await main.locator('li svg.breve').count()) === 8, 'deviam ser 8 brevês')
+    afirmar((await main.locator('.breve-do-desafio svg.breve.apagada').count()) === 2, 'os brevês dos dois desafios aceitos deviam estar apagados')
+    await main.getByRole('heading', { name: 'Lendários de 2027' }).waitFor()
+    const lendarios = main.getByRole('list', { name: 'Lendários de 2027' })
+    afirmar((await lendarios.locator('svg.lendario').count()) === 6, 'deviam ser 6 artes de lendário')
+    afirmar((await lendarios.locator('svg.lendario.apagada').count()) === 4, 'só o ganho e o aberto aparecem com cor')
     await ver('conquistas-breves')
+    // a fileira fica abaixo da dobra, e a tela rola por dentro
+    await lendarios.screenshot({ path: join(capturas, 'conquistas-lendarios.png') })
+    await page.keyboard.press('Control+1')
+    await main.getByRole('region', { name: 'Desafio lendário Plantão da folia' }).waitFor()
+    await main.getByText('Segundo desafio da semana · o Coruja viu uma queda').waitFor()
+    afirmar((await main.getByText('8h30 de 14h').count()) === 1, 'a meta em minutos devia aparecer em horas')
+    await ver('inicio-desafios')
+    await nav.getByRole('button', { name: 'Conquistas', exact: true }).click()
 
     await page.getByRole('button', { name: 'Seu perfil' }).click()
     await main.getByText('Brevês').waitFor()
