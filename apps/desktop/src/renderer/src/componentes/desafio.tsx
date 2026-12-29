@@ -72,9 +72,9 @@ function Acoes({ d, agir }: { d: DesafioVisao; agir: ReturnType<typeof useDesafi
       </div>
     )
   const texto = {
-    cumprido: `O brevê está no seu perfil (${dataBR(d.encerradoEm!.slice(0, 10))}). O próximo desafio sai no domingo.`,
+    cumprido: `O brevê está no seu perfil (${dataBR(d.encerradoEm!.slice(0, 10))}). O próximo desafio sai no domingo, ou antes se o Coruja vir uma queda.`,
     recusado: d.vaga === 'queda' ? 'Sem segundo desafio nesta semana. Recusar não tira pontos nem divisas.' : 'Semana sem desafio. Recusar não tira pontos nem divisas.',
-    falhou: 'Nada muda nas suas conquistas. O próximo desafio sai no domingo.'
+    falhou: 'Nada muda nas suas conquistas. O próximo desafio sai no domingo, ou antes se o Coruja vir uma queda.'
   }[d.status]
   return <p className="m-0 text-sm text-mu">{texto}</p>
 }

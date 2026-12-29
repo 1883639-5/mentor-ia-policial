@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.19.0",
+    "data": "2026-12-29",
+    "itens": [
+      { "tipo": "novidade", "texto": "O Coruja tem 12 desafios novos e, quando percebe uma queda, oferece um segundo na semana." },
+      { "tipo": "novidade", "texto": "Desafios lendários de 2027: data marcada, brevê próprio e sem volta. O primeiro, Alvorada, vai de 10 a 23 de janeiro." },
+      { "tipo": "melhoria", "texto": "O mesmo desafio só volta depois de 4 semanas." }
+    ]
+  },
+  {
     "versao": "1.18.1",
     "data": "2026-12-29",
     "itens": [

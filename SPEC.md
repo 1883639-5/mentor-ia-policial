@@ -261,11 +261,11 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
-Na web, os colegas veem uma cópia pequena do perfil de quem aparece em Colegas (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (o da semana e os brevês ganhos). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
+Na web, os colegas veem uma cópia pequena do perfil de quem aparece em Colegas (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (os em andamento, os lendários do ano e os brevês ganhos; subtítulo "Até dois por semana, e os lendários de data marcada"). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
 
 **A arte** (prévia em `docs/design/previas/medalhas/`; toda desenhada para o app, sem copiar insígnia oficial):
 - **Insígnias são medalhas.** Cada trilha tem a sua fita e o seu ícone; o nível muda o metal (ferro, aço, bronze, prata, ouro), o numeral e os passadores da fita.
-- **Desafios são brevês emborrachados.** O tipo define a cor e o ícone; a faixa traz a meta; as estrelas, a dificuldade (6.25).
+- **Desafios são brevês emborrachados.** O tipo define a cor e o ícone; a faixa traz a meta; as estrelas, a dificuldade (6.25). Os **lendários** têm arte própria: escudo, asas, ouro e o ano, sem estrelas de nível. Prévia em `docs/design/previas/desafios-novos/`.
 - **Graduações têm símbolo na luva de ombro:** uma divisa (Novato), duas (Vigia), três e o arco (Sentinela), losango (Batedor), uma estrela (Rastreador), três estrelas (Veterano), sol com escudo e três estrelas em ouro (Guardião).
 - **O que falta ganhar** aparece apagado, em cinza.
 - **Bichos do avatar:** pastor-alemão, onça-pintada, lobo-guará, harpia, capivara, vira-lata caramelo, mico-leão-dourado, tucano-toco, jacaré-do-pantanal e bicho-preguiça.
@@ -889,9 +889,17 @@ Oito trilhas com cinco níveis; cada nível vale uma **divisa** (40 no total). O
 Na trilha Edital, as matérias extras (6.33) não contam. As outras trilhas contam tudo.
 
 ### 6.25 Desafios do Coruja
-Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se não houver outro em andamento nem Modo Atraso. Pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brevê, com uma estrela no Fácil, duas no Médio e três no Difícil.
+Por concurso, na semana de domingo a sábado. Cada desafio pode ser aceito, trocado uma vez ou recusado, sem punição. Cumprido rende um brevê, com uma estrela no Fácil, duas no Médio e três no Difícil. Nada é oferecido antes de o primeiro acesso ser concluído.
 
-1. **Candidatos**, só os que atacam um ponto fraco dos últimos 28 dias:
+**Vagas.** Há no máximo duas ofertas novas por semana, uma por vaga; um aceito na semana anterior que ainda corre segura só a vaga dele.
+
+| Vaga | Candidatos | Quando |
+|---|---|---|
+| Semana | os 19 (os 7 primeiros e os 12 novos) cuja condição valha | primeira leitura da semana, sem outro da vaga em andamento, fora do Modo Atraso |
+| Queda | Rota de volta, Zerar a mira, Marcha forçada e Ordem de serviço | em qualquer leitura da semana em que a condição valha; no Modo Atraso, só a Rota de volta |
+| Lendário | os seis do ano | pela data; não conta nas duas |
+
+1. **Candidatos**, só os que atacam um ponto fraco ou uma queda. Os sete primeiros olham os últimos 28 dias:
 
 | Desafio | Aparece quando | Fácil / Médio / Difícil | Tempo do mentor |
 |---|---|---|---|
@@ -904,9 +912,47 @@ Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se nã
 | Terreno novo | há tópicos nunca estudados (sempre serve de reserva) | 3 / 4 / 6 tópicos em 7 d | 0 |
 
    Na múltipla escolha a marca de acerto sobe 10 pontos.
-2. **Sorteio** ponderado pelo peso do ponto fraco, com semente da semana; não repete o último desafio se houver outro.
+
+   Na múltipla escolha a marca de acerto sobe 10 pontos.
+2. **Sorteio** ponderado, com semente da semana e da vaga (na queda: Rota de volta 4, Zerar a mira 3, Marcha forçada e Ordem de serviço 2). A da semana é sorteada antes, e a da queda não repete a chave dela. A troca sorteia entre os candidatos da mesma vaga.
+   **Descanso:** a chave que apareceu numa oferta não volta nas 3 semanas seguintes (volta na 4ª), em qualquer vaga. A chave é o desafio; no Acerto de contas, Olho vivo e Zerar a mira, desafio e matéria; no Ponto cego, desafio e assunto. O que saiu numa troca não descansa. Sem candidato livre, a vaga fica vazia.
 3. **Aceite**: o prazo conta o dia do aceite como o primeiro. O tempo do mentor vira blocos de Questões de até 40 min em dias diferentes desta semana, limitado ao que resta do teto (6.23); menos de 15 min não vira bloco.
 4. **Medida**: só vale o que foi feito depois do aceite. Nos de questões, cumpre quando o total e o acerto chegam juntos às marcas. Prazo vencido sem cumprir encerra o desafio sem punição; os blocos pendentes dele saem da semana.
+
+#### Os 12 novos
+Metas em Fácil / Médio / Difícil. Nenhum soma tempo do mentor. "Dia estudado" tem 30 min. Tempo e questões contam todo registro, a Arena inclusive. Só vale o feito depois do aceite, com data a partir do dia dele e até o fim do prazo.
+
+| Desafio | Aparece quando | Meta e prazo | Como se mede |
+|---|---|---|---|
+| Rota de volta | 4 dias completos sem registro antes de hoje, depois de 4+ dias estudados nos 14 que terminam no último registro | 2 / 3 / 4 dias estudados seguidos, em 7 d | maior sequência no prazo |
+| Zerar a mira | matéria com 10+ questões nos últimos 28 dias e nos 28 anteriores, e acerto 10 pontos ou mais abaixo (a maior queda) | 30 q 7 d, até 5 pontos abaixo do acerto de antes / 45 q 7 d, o de antes / 60 q 6 d, 5 acima (teto 95%) | como o Acerto de contas, no formato padrão |
+| Marcha forçada | os 7 dias até ontem somam 70% ou menos da média semanal dos 28 anteriores; pede 35 dias de uso e média de 2h | 90% / 100% / 115% da média, arredondada a 30 min, em 7 d | tempo estudado |
+| Ordem de serviço | 3+ blocos dos 7 dias até ontem não concluídos e 3+ nos próximos 7; não existe no Ciclo | 60% / 75% / 90% dos blocos dos próximos 7 dias | o total é fixado no aceite (com menos de 3 à frente, vale o da oferta); blocos de desafio ficam de fora |
+| Ponto cego | 3+ erros do mesmo assunto no caderno nos últimos 28 dias | 15 q 7 d 50% / 20 q 6 d 60% / 30 q 5 d 70% (múltipla escolha +10) | questões registradas no assunto |
+| Volume de fogo | 5h+ em 14 dias, com menos de 25% em questões | 80 / 150 / 250 q em 10 d, qualquer matéria | certas, erradas e brancos |
+| Varredura | 14 dias de uso e 3+ matérias do planejamento sem registro há 14 dias | 2 / 3 / 4 delas, 30 / 30 / 45 min cada, em 7 d | a lista é fixada na oferta |
+| Ronda das revisões | 3+ revisões marcadas com data passada | 3 / 5 / 7 em 7 d, até as pendentes que vencem no prazo | revisões marcadas concluídas |
+| Memória de serviço | 30+ cards respondidos em 14 dias com acerto abaixo de 70% | 50 / 100 / 150 cards em 7 d, com 70 / 80 / 85% | a primeira resposta de cada card no dia; card fora da conta não entra; em pergunta e resposta, "Errei" é erro |
+| Prova de fogo | 30+ dias sem simulado (sem nenhum: de uso) e 20%+ do edital Iniciado ou Finalizado | 1 simulado em 14 / 10 / 7 d | simulado lançado depois do aceite |
+| Marcha de leitura | páginas dos últimos 7 dias 30% ou mais abaixo dos 7 anteriores, que tinham 30+ | 60 / 120 / 200 páginas em 7 d | páginas anotadas (6.39) |
+| Fincar bandeira | 3+ assuntos Iniciados há 14 dias ou mais | 1 / 2 / 4 deles Finalizados, em 10 d | a lista é fixada na oferta; no aceite sai o que já foi finalizado (6.40) |
+
+#### Lendários de 2027
+Meta única para todo nível, sem aceite, troca, recusa ou punição, também no Modo Atraso, um conjunto por concurso. Passada a data, o brevê não pode mais ser ganho.
+
+| Nome | De / até | Meta (todas as partes) |
+|---|---|---|
+| Alvorada | 10/01 a 23/01 | 10 dias estudados e 20h |
+| Plantão da folia | 06/02 a 10/02 | 5 dias estudados seguidos e 10h |
+| Tiradentes | 01/04 a 21/04 | 21h e 210 questões |
+| Campanha de inverno | 01/07 a 31/07 | 1.000 questões |
+| Sete de setembro | 01/09 a 07/09 | 7 dias seguidos com 1h ou mais |
+| Última guarda | 20/12 a 31/12 | 10 dias estudados e 1 simulado |
+
+Valem os registros com dia de estudo dentro das datas **e gravados até o fim do último dia** (o simulado, pela data e pela gravação). Conta desde a abertura, mesmo que o app só o mostre depois: a linha é criada quando o lendário está aberto ou quando já fechou com a meta cumprida.
+
+#### Telas
+No Início, nesta ordem: o lendário aberto e não ganho (com o progresso de cada parte), o da semana e o da queda ("Segundo desafio da semana · o Coruja viu uma queda"). Cada cumprido ainda não visto abre a janela do brevê, um depois do outro.
 
 - **EX-65** Contabilidade com 18% em 22 questões, nível Médio: "45 questões de Contabilidade em 5 dias, com 60% líquido", 40 min do mentor.
 - **EX-66** Mesma semente e mesmos candidatos dão o mesmo desafio; a troca nunca devolve o que saiu.
@@ -915,6 +961,23 @@ Um por semana (de domingo a sábado) e por concurso, a partir do domingo, se nã
 - **EX-213** O desafio guarda a dificuldade do nível em que nasceu (Fácil 1, Médio 2, Difícil 3). Trocar o nível do mentor depois não muda as estrelas do brevê.
 
 As matérias extras (6.33) geram "Acerto de contas" e "Olho vivo", como as do edital (`mentoria.ts`: as matérias vêm de todas as não excluídas). Só o "Terreno novo" não as conta (`mentoria.ts`: a contagem de tópicos novos deixa de fora os de `TOPICOS_DAS_EXTRAS`). Desafio oferecido ou aceito para uma extra que é excluída é retirado como recusado, sem punição.
+- **EX-323** 5 dias parado, com 6 dias estudados antes: há Rota de volta. Com 3 dias parado, ou só 3 estudados antes, não.
+- **EX-324** Contabilidade de 71% para 58%, Médio: 45 questões em 7 dias, com 71%. De 60% para 51% não aparece.
+- **EX-325** Média de 14h05 e última semana de 8h30: 14h em 7 dias. Com 10h na semana, ou 34 dias de uso, não.
+- **EX-326** 4 blocos atrasados e 11 à frente, Médio: 9 blocos. No Ciclo não existe.
+- **EX-327** Cada dificuldade aparece no limite da tabela e não antes dele.
+- **EX-328** Nunca se pede mais do que existe: 3 matérias paradas no Difícil pedem 3.
+- **EX-329** O oferecido na semana de 03/01 não volta em 24/01; volta em 31/01.
+- **EX-330** A vaga da queda só leva os quatro de queda; no Modo Atraso, só a Rota de volta, e a vaga da semana fica vazia.
+- **EX-331** Alvorada: 10 dias de 2h cumprem; 10 dias de 1h não (faltam as horas).
+- **EX-332** Sete de setembro com 59 min no dia 4: a sequência é de 3.
+- **EX-333** A migração põe os desafios antigos na vaga da semana.
+- **EX-334** Com queda há duas ofertas na semana, diferentes, e não três.
+- **EX-335** Cada desafio novo conta só o feito depois do aceite.
+- **EX-336** Alvorada cumprida entre os dias 10 e 19 é ganha, mesmo vista só no dia 19.
+- **EX-337** Lançar depois do dia 23 dias de dentro do prazo não ganha.
+
+As matérias extras (6.33) entram nos desafios de matéria, como as do edital (`mentoria.ts`: as matérias vêm de todas as não excluídas). Terreno novo, o percentual do edital da Prova de fogo e Fincar bandeira não contam os assuntos delas. Matéria ou assunto excluído (também o que sai ao corrigir o edital): o desafio dele, oferecido ou aceito, sai como recusado, sem punição; numa lista, basta um item.
 
 ### 6.26 Dossiê
 O dossiê diz quais tópicos do edital mais caem. É um arquivo que a pessoa importa, um por concurso: **nenhum vem com o app nem fica no repositório**, e os editais embutidos não têm incidência. Regra pura em `core-engine` (`dossie.ts`); o arquivo guardado fica no banco do concurso (tabela `dossie`). Prévia: `docs/design/previas/dossie/`. Exemplo abreviado:
