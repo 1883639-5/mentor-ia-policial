@@ -24,7 +24,16 @@ import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
 
+// 6.42: o lançamento manual de teoria + questões pode chegar com esta tela já aberta. Um pedido novo recomeça o
+// formulário; gravar (pedido nulo) não, para os avisos da bateria salva continuarem à vista.
 export function Bateria() {
+  const { preBateria } = useEstado()
+  const [pedido, setPedido] = useState({ de: preBateria, n: 0 })
+  if (preBateria && preBateria !== pedido.de) setPedido({ de: preBateria, n: pedido.n + 1 })
+  return <FormularioDaBateria key={pedido.n} />
+}
+
+function FormularioDaBateria() {
   const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config, prefCrono } = useEstado()
   const { avisarEstudo } = useBaixa()
   const { atual } = usePerfis()
