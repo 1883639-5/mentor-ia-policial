@@ -34,6 +34,7 @@ definirPartes(
     extras: ['planejamento'],
     cronograma: ['comeco'],
     livre: ['comeco'],
+    detalhes: ['comeco'],
     registrar: ['comeco'],
     cards: ['cronograma'],
     paineis: ['registrar'],
@@ -1371,6 +1372,33 @@ try {
       for (const i of (await pf(page, 'historicoListar', PERIODO)).itens) if (!antes.has(i.id)) await pf(page, 'sessaoExcluir', i.id)
       await page.evaluate(() => localStorage.removeItem('anotacao.modo'))
     })
+
+  // ---------- detalhes do cronograma (6.41) ----------
+
+  parte('detalhes')
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: Detalhes do cronograma cabe na tela, nos dois modos, com alvos de 44 px (6.41)`, async () => {
+      const { disciplinas } = await pf(page, 'editalLer')
+      const quatro = disciplinas.slice(0, 4).map((d) => d.id)
+      for (const [modo, conteudo] of [['cronograma', 'livre'], ['ciclo', 'mentor']]) {
+        await pf(page, 'planejamentoCriar', { modo, conteudo, disciplinas: quatro, blocoMin: 60, maxMateriasDia: 2, dias: 10 })
+        await irPara(page, 'Hoje')
+        await irPara(page, 'Cronograma')
+        await titulo(page, 'Cronograma de estudo')
+        const botao = page.getByRole('button', { name: 'Detalhes do cronograma' })
+        const alvo = await botao.boundingBox()
+        afirmar(alvo.height >= 43.5, `${nome}: o botão tem ${alvo.height} px`)
+        await botao.tap()
+        const janela = page.getByRole('dialog', { name: 'Detalhes do cronograma atual' })
+        await janela.getByRole('table').waitFor()
+        await medir(page, `detalhes-${modo}-${nome.replaceAll(' ', '-')}`)
+        const sobra = await janela.evaluate((e) => e.scrollWidth - e.clientWidth)
+        afirmar(sobra <= 0, `${nome}: a janela rola ${sobra} px para o lado`)
+        await janela.getByRole('button', { name: 'Fechar' }).tap()
+        await janela.waitFor({ state: 'detached' })
+      }
+    })
+  }
 
   parte('computador')
   await parada('computador (1280 × 800): o formato é computador', async () => {
