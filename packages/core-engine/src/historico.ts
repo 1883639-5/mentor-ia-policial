@@ -61,7 +61,7 @@ export function deslocarPeriodo(p: Periodo, n: number): Periodo {
   return periodoDoHistorico('intervalo', p.de, { de: somarDias(p.de, tam * n), ate: somarDias(p.ate, tam * n) })
 }
 
-export type ItemResumo = { tipo: 'bateria' | 'tempo' | 'simulado'; dia: string; certas: number | null; erradas: number | null; brancos: number | null; duracaoMin: number; formato?: Formato }
+export type ItemResumo = { tipo: 'bateria' | 'tempo' | 'simulado'; dia: string; certas: number | null; erradas: number | null; brancos: number | null; duracaoMin: number; formato?: Formato; paginas?: number | null }
 /** 6.21: desempenho de um formato: acerto líquido no Certo ou Errado, acerto na múltipla escolha. */
 export type DesempenhoDoFormato = { formato: Formato; questoes: number; valor: number }
 export type ResumoHistorico = {
@@ -79,6 +79,8 @@ export type ResumoHistorico = {
   baterias: number
   tempos: number
   simulados: number
+  /** 6.39: páginas lidas anotadas no período */
+  paginas: number
 }
 
 export function resumirHistorico(itens: ItemResumo[]): ResumoHistorico {
@@ -113,6 +115,7 @@ export function resumirHistorico(itens: ItemResumo[]): ResumoHistorico {
     registros: itens.length,
     baterias: itens.filter((i) => i.tipo === 'bateria').length,
     tempos: itens.filter((i) => i.tipo === 'tempo').length,
-    simulados: itens.filter((i) => i.tipo === 'simulado').length
+    simulados: itens.filter((i) => i.tipo === 'simulado').length,
+    paginas: itens.reduce((soma, i) => soma + (i.paginas ?? 0), 0)
   }
 }
