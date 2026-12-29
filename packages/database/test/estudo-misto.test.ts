@@ -43,7 +43,7 @@ const entrada = (mais: Partial<EntradaEstudoMisto> = {}): EntradaEstudoMisto => 
   ...mais
 })
 
-type Sessao = { id: string; tipo: string | null; duration_min: number; started_at: string; dia_estudo: string; correct: number | null; wrong: number | null; blank: number | null; note: string | null; pages: number | null; topic_id: string | null; source: string }
+type Sessao = { id: string; tipo: string | null; duration_min: number; started_at: string; dia_estudo: string; correct: number | null; wrong: number | null; blank: number | null; note: string | null; page_count: number | null; topic_id: string | null; source: string }
 // teoria primeiro
 const sessoes = () => (b.raw.prepare('select * from study_sessions order by tipo desc').all() as Sessao[]).map((s) => ({ ...s }))
 
@@ -90,8 +90,8 @@ describe('6.42 estudo misto no banco', () => {
     )
     expect((b.raw.prepare('select origem_session_id as s from meta_items where revisao_marcada = 1').all() as { s: string }[]).map((x) => x.s)).toEqual([r.id])
     const [teoria, questoes] = sessoes()
-    expect([teoria!.note, teoria!.pages]).toEqual(['aula 3', 10])
-    expect([questoes!.note, questoes!.pages]).toEqual([null, null])
+    expect([teoria!.note, teoria!.page_count]).toEqual(['aula 3', 10])
+    expect([questoes!.note, questoes!.page_count]).toEqual([null, null])
   })
 
   it('recusa teoria ou questões sem tempo, sem gravar nada', async () => {
