@@ -7,6 +7,11 @@ import {
   baixarEstudo,
   criarPlanejamento,
   desfazerBaixaDoEstudo,
+  detalheDoBloco,
+  editarSessao,
+  lancarSimulado,
+  listarHistorico,
+  reforcoDaBateria,
   migrar,
   registrarBateria,
   registrarBloco,
@@ -169,5 +174,88 @@ describe('SPEC 6.39: anotação do estudo no banco', () => {
     expect(() => anotarSessao(b, 'ar', PAGINAS)).toThrow('Esse registro não recebe anotação.')
     expect(() => anotarSessao(b, 'si', PAGINAS)).toThrow('Esse registro não recebe anotação.')
     expect(() => anotarSessao(b, 'nada', PAGINAS)).toThrow('Sessão não encontrada.')
+  })
+})
+
+describe('SPEC 6.39: a anotação no Histórico e no detalhe do bloco', () => {
+  const MES = { de: '2026-12-01', ate: '2026-12-31' }
+  const linha = async (id: string) => (await listarHistorico(b, MES)).itens.find((i) => i.id === id)!
+  const SEM_MUDANCA = { desfez: { reforco: false, falsoDominio: false }, reforco: null, falsoDominio: null }
+  const tabelas = () => ({
+    cards: b.raw.prepare('select * from meta_items order by id').all(),
+    niveis: b.raw.prepare('select * from level_changes order by id').all()
+  })
+  /** 2 certas e 8 erradas: acerto baixo, que gera reforço. */
+  const bateriaRuim = async () => {
+    const e = { disciplinaId: CONT, certas: 2, erradas: 8, brancos: 0, revisouAntes: true, gabarito: 'ao_final' as const, causas: { desconhecimento: 8 }, duracaoMin: 30 }
+    const { id } = await registrarBateria(b, e, AGORA)
+    await reforcoDaBateria(b, id, AGORA)
+    return { id, placar: { certas: 2, erradas: 8, brancos: 0, causas: { desconhecimento: 8 } } }
+  }
+
+  it('o Histórico devolve a anotação e soma as páginas', async () => {
+    const a = await estudar(30, { anotacao: PAGINAS })
+    await registrarTempo(b, { disciplinaId: 'informatica', duracaoMin: 30, iniciadaEm: '2026-12-13T18:00:00.000Z', tipo: 'teoria', anotacao: { paginas: 30 } }, AGORA)
+    const todos = await listarHistorico(b, MES)
+    expect(todos.resumo.paginas).toBe(46)
+    expect(todos.itens.find((i) => i.id === a)).toMatchObject({ estudo: 'teoria', paginaDe: 42, paginaAte: 57, paginas: 16, observacao: 'x' })
+    expect((await listarHistorico(b, { ...MES, disciplinaId: 'informatica' })).resumo.paginas).toBe(30)
+  })
+
+  it('o simulado não tem anotação', async () => {
+    await lancarSimulado(b, { titulo: 'S1', data: HOJE, linhas: [{ disciplinaId: CONT, certas: 8, erradas: 1, brancos: 1 }] }, AGORA)
+    const r = await listarHistorico(b, MES)
+    expect(r.itens[0]).toMatchObject({ tipo: 'simulado', estudo: null, paginaDe: null, paginaAte: null, paginas: null, observacao: null })
+    expect(r.resumo.paginas).toBe(0)
+  })
+
+  it('editar a anotação de um tempo de estudo troca as páginas e apaga a observação', async () => {
+    const id = await estudar(30, { anotacao: PAGINAS })
+    expect(await editarSessao(b, id, { anotacao: { paginas: 3 } }, AGORA)).toEqual(SEM_MUDANCA)
+    expect(colunas(id)).toEqual({ ...VAZIAS, page_count: 3 })
+    await editarSessao(b, id, { anotacao: {} }, AGORA)
+    expect(colunas(id)).toEqual(VAZIAS)
+  })
+
+  it('editar outro campo sem mandar a anotação não a apaga', async () => {
+    const id = await estudar(30, { anotacao: PAGINAS })
+    await editarSessao(b, id, { duracaoMin: 40 }, AGORA)
+    expect(colunas(id)).toEqual(CHEIAS)
+  })
+
+  it('EX-294 mudar só a observação de uma bateria não reavalia nada', async () => {
+    const { id, placar } = await bateriaRuim()
+    const antes = tabelas()
+    expect(antes.cards).toHaveLength(1)
+    // um reforço já em andamento voltaria a pendente se a bateria fosse reavaliada
+    b.raw.prepare("update meta_items set concluido_min = 5 where kind = 'reinforcement'").run()
+    const comAndamento = tabelas()
+    expect(await editarSessao(b, id, { ...placar, anotacao: { observacao: 'y' } }, AGORA)).toEqual(SEM_MUDANCA)
+    expect(tabelas()).toEqual(comAndamento)
+    expect(colunas(id)).toEqual({ ...VAZIAS, note: 'y' })
+  })
+
+  it('mudar o placar e a observação juntos reavalia e grava os dois', async () => {
+    const { id } = await bateriaRuim()
+    const r = await editarSessao(b, id, { certas: 9, erradas: 1, brancos: 0, causas: { desconhecimento: 1 }, anotacao: { observacao: 'z' } }, AGORA)
+    expect(r.desfez.reforco).toBe(true)
+    expect(r.reforco).toBeNull()
+    expect(tabelas().cards).toHaveLength(0)
+    expect(colunas(id)).toEqual({ ...VAZIAS, note: 'z' })
+  })
+
+  it('anotação inválida na edição não muda o registro', async () => {
+    const id = await estudar(30, { anotacao: PAGINAS })
+    await expect(editarSessao(b, id, { duracaoMin: 50, anotacao: { paginaDe: 9 } }, AGORA)).rejects.toThrow('Informe o começo e o fim das páginas.')
+    expect(colunas(id)).toEqual(CHEIAS)
+    expect((await linha(id)).duracaoMin).toBe(30)
+  })
+
+  it('o detalhe do bloco traz a anotação de cada sessão', async () => {
+    bloco('a', 60)
+    await registrarBloco(b, { itemId: 'a', minutos: 60, terminou: true, anotacao: PAGINAS }, AGORA)
+    const d = await detalheDoBloco(b, 'a', AGORA)
+    expect(d.sessoes).toHaveLength(1)
+    expect(d.sessoes[0]).toMatchObject({ minutos: 60, paginaDe: 42, paginaAte: 57, paginas: 16, observacao: 'x' })
   })
 })

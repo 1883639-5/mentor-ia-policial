@@ -38,7 +38,8 @@ import {
   type TipoSessao,
   type PedidoRevisoes,
   normalizarAnotacao,
-  type Anotacao
+  type Anotacao,
+  type AnotacaoGravada
 } from '@pf/core-engine'
 import { colunasDaAnotacao } from './anotacao'
 import type { Banco } from './conexao'
@@ -822,7 +823,7 @@ export type DetalheBloco = {
   motivos: string[]
   incidencia: { nivel: Incidencia; origem: 'dossie' | 'usuario'; fonte: string | null } | null
   registradoMin: number
-  sessoes: { id: string; quando: string; minutos: number }[]
+  sessoes: ({ id: string; quando: string; minutos: number } & AnotacaoGravada)[]
   podeDesfazer: boolean
   /** 6.38: o estudo chegou pela baixa automática, e "Não era esse" o solta */
   comBaixa: boolean
@@ -839,7 +840,7 @@ const VISTO = "status = 'concluido' and parcial = 0 and activity_type in ('teori
 export async function detalheDoBloco(b: Banco, itemId: string, agora: string): Promise<DetalheBloco> {
   const item = exigirLinha(b, itemId)
   const horas = item.scheduled_date ? (await horasDosCards(b, item.scheduled_date, item.scheduled_date, agora))?.cards : undefined
-  const sessoes = b.raw.prepare('select id, started_at as quando, duration_min as minutos, correct from study_sessions where meta_item_id = ? order by started_at').all(itemId) as { id: string; quando: string; minutos: number; correct: number | null }[]
+  const sessoes = b.raw.prepare('select id, started_at as quando, duration_min as minutos, correct, page_from as paginaDe, page_to as paginaAte, page_count as paginas, note as observacao from study_sessions where meta_item_id = ? order by started_at').all(itemId) as ({ id: string; quando: string; minutos: number; correct: number | null } & AnotacaoGravada)[]
   const t = item.topic_id
     ? (b.raw.prepare('select incidencia as d, incidencia_usuario as u, incidencia_fonte as fonte from topics where id = ?').get(item.topic_id) as { d: Incidencia | null; u: Incidencia | null; fonte: string | null } | undefined)
     : undefined
@@ -866,7 +867,7 @@ export async function detalheDoBloco(b: Banco, itemId: string, agora: string): P
     motivos: motivosDoBloco({ kind: item.kind, activityType: item.activity_type, incidencia: nivel, incidenciaOrigem: t?.u ? 'usuario' : 'dossie', visto, infracao: !!item.infracao, abre, continuacao: item.origem_item_id !== null }),
     incidencia: nivel ? { nivel, origem: t?.u ? 'usuario' : 'dossie', fonte: t?.u ? null : (t?.fonte ?? null) } : null,
     registradoMin: item.concluido_min ?? 0,
-    sessoes: sessoes.map((s) => ({ id: s.id, quando: s.quando, minutos: s.minutos })),
+    sessoes: sessoes.map(({ correct: _, ...s }) => ({ ...s })),
     podeDesfazer: sessoes.length > 0 && sessoes.every((s) => s.correct === null) && sobras.every((s) => s.status === 'pendente' && s.data === null && !(s.feito ?? 0)),
     comBaixa:
       item.kind === 'activity' && !item.revisao_marcada && sessoes.length > 0 && (item.status === 'concluido' ? item.antes_da_baixa_json !== null : (item.concluido_min ?? 0) > 0),
