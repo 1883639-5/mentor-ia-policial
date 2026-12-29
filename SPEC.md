@@ -1514,6 +1514,7 @@ No alto do Cronograma, **Detalhes do cronograma** abre uma janela só de consult
 
 - **Tempo estudado:** tudo o que foi registrado desde o começo do cronograma, o mesmo total de Painéis › Cronograma atual, com a média por dia estudado.
 - **Programado já feito** (Por dia): o número do alto da tela. No Ciclo, **Volta N**: tempo e sessões feitos na volta em curso.
+- **Alto da tela no Ciclo:** o texto e a barra mostram a volta em curso ("Volta 2: 3h00 de 8h00 feitas · 38%"), com as sessões que ainda não têm data, e não só o que está no calendário.
 - **Proporção:** no Por dia, os blocos do período inteiro, com os da bandeja; no Ciclo, a volta em curso. Inteira, pelo maior resto, somando 100.
 - **Reforços e revisões marcadas** ficam fora da proporção; uma linha diz quanto somam. O que está na bandeja entra na proporção e não no "Programado já feito", e a mesma linha diz quanto é.
 - **Outros estudos:** matéria em espera, Arena e simulado, para o total bater. **Em espera** lista as matérias sem linha; a que tem um bloco **Seu** ganha linha.
@@ -1526,6 +1527,7 @@ No alto do Cronograma, **Detalhes do cronograma** abre uma janela só de consult
 - EX-319: Matéria em espera com um bloco Seu ganha linha com proporção.
 - EX-320: Dias com estudo contados até hoje, dias que faltam e média; sem estudo, "0 min" e sem média.
 - EX-321: Sem planejamento criado, o padrão do app, com todas as matérias.
+- EX-322: Ciclo com 3h00 das 8h00 da volta feitas → o alto mostra "3h00 de 8h00" e 38%, mesmo com todos os blocos do calendário concluídos.
 
 ---
 

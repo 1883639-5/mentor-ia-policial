@@ -1,5 +1,5 @@
 // SPEC 4.4 (calendário), 6.4 (cronograma), 6.5 (trava ao mover), 6.6 (Modo Atraso) e 6.16 (duração). Prévia da etapa B aprovada em 20/12/2026.
-import { datasEntre, inicioDaSemana, programadoDoCronograma, somarDias, type EntradaCal } from '@pf/core-engine'
+import { andamentoDaVolta, datasEntre, inicioDaSemana, programadoDoCronograma, somarDias, type EntradaCal } from '@pf/core-engine'
 import { FaixaDaAgenda } from '../componentes/agenda-google'
 import { useBrilho } from '../componentes/animacao'
 import { Check, ChevronLeft, ChevronRight, Clock, Info, Lightbulb, MoreHorizontal, Plus, RotateCcw, Star } from 'lucide-react'
@@ -313,7 +313,7 @@ export function Semana() {
 
   if (!s || !refAtual) return null
   const ciclo = s.ciclo
-  const { totalMin: total, feitoMin: feitos } = programadoDoCronograma(s.itens)
+  const { totalMin: total, feitoMin: feitos } = ciclo ? andamentoDaVolta(ciclo.resumo) : programadoDoCronograma(s.itens)
   const pct = total ? Math.round((feitos / total) * 100) : 0
   const nDias = datasEntre(s.semanaInicio, s.fim).length
   const diaAtual = Math.min(nDias, Math.max(1, datasEntre(s.semanaInicio, s.hoje > s.fim ? s.fim : s.hoje).length))
@@ -392,6 +392,7 @@ export function Semana() {
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-mu">
+            {ciclo && `Volta ${ciclo.volta}: `}
             {horas(feitos)} de {horas(total)} feitas · {pct}%
           </span>
           <div className="h-1 rounded-sm bg-bd" aria-hidden>

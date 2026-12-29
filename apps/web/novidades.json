@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.18.1",
+    "data": "2026-12-29",
+    "itens": [
+      { "tipo": "correcao", "texto": "No modo Ciclo, a barra do alto do Cronograma agora mostra o andamento da volta. Antes ela podia marcar 100% com a volta pela metade." }
+    ]
+  },
+  {
     "versao": "1.18.0",
     "data": "2026-12-29",
     "itens": [
