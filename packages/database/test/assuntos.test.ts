@@ -1,7 +1,7 @@
 // SPEC 6.40: situação do assunto e edição dos assuntos da matéria.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
-import { abrirBanco, acrescentarAssuntos, aplicarSeed, definirSituacao, excluirAssunto, migrar, progressoEdital, restaurarAssunto, salvarConfig, salvarDisponibilidade, salvarNiveis, type Banco, type Edital } from '../src/index'
+import { abrirBanco, acrescentarAssuntos, aplicarSeed, criarPlanejamento, definirSituacao, excluirAssunto, lerPlanejamento, migrar, parametrosDe, progressoEdital, restaurarAssunto, salvarConfig, salvarDisponibilidade, salvarNiveis, topicosParaMeta, type Banco, type Edital } from '../src/index'
 
 const EDITAL: Edital = {
   ...(edital as Edital),
@@ -110,5 +110,66 @@ describe('acrescentar, excluir e restaurar', () => {
     expect(bloco(teoria)).toEqual({ t: null })
     expect(bloco(revisao)).toBeUndefined()
     expect(bloco(feito)).toEqual({ t: 'cont-1' })
+  })
+})
+
+const meta = async (id: string) => (await topicosParaMeta(b, await parametrosDe(b))).find((t) => t.id === id)
+const tiposDe = (disciplina: string) =>
+  new Set((b.raw.prepare("select activity_type as t from meta_items where discipline_id = ? and kind = 'activity' and status = 'pendente'").all(disciplina) as { t: string }[]).map((x) => x.t))
+const excluirTudo = async () => {
+  for (const id of ['cont-1', 'cont-2']) await excluirAssunto(b, id, AGORA)
+}
+
+describe('a fila do Mentor', () => {
+  it('EX-310 Finalizado marcado conta como visto no dia da marca', async () => {
+    await definirSituacao(b, 'cont-1', 'finalizado', AGORA)
+    expect(await meta('cont-1')).toMatchObject({ teoriaConcluidaEm: HOJE })
+  })
+  it('EX-311 Não iniciado depois da teoria volta à fila', async () => {
+    concluirTeoria('cont-1', '2026-12-10T13:00:00.000Z')
+    expect(await meta('cont-1')).toMatchObject({ teoriaConcluidaEm: '2026-12-10' })
+    await definirSituacao(b, 'cont-1', 'nao_iniciado', AGORA)
+    expect(await meta('cont-1')).toMatchObject({ teoriaConcluidaEm: null })
+  })
+  it('marcado Não iniciado, a lei seca antiga também não conta', async () => {
+    inserirBloco('cont-1', { tipo: 'lei_seca', status: 'concluido', concluidoEm: '2026-12-10T13:00:00.000Z' })
+    expect(await meta('cont-1')).toMatchObject({ teoriaConcluidaEm: '2026-12-10' })
+    await definirSituacao(b, 'cont-1', 'iniciado', AGORA)
+    // a lei seca não finaliza o assunto: escolher "iniciado" é o automático e não marca
+    await definirSituacao(b, 'cont-1', 'nao_iniciado', AGORA)
+    expect(await meta('cont-1')).toMatchObject({ teoriaConcluidaEm: null })
+  })
+  it('EX-312 excluído sai da fila e não trava o dependente', async () => {
+    b.raw.prepare("insert into topic_prereqs (topic_id, prereq_id) values ('cont-2', 'cont-1')").run()
+    await excluirAssunto(b, 'cont-1', AGORA)
+    expect(await meta('cont-1')).toBeUndefined()
+    expect(await meta('cont-2')).toMatchObject({ prereqs: [] })
+  })
+  it('EX-313 o bloco de teoria já programado fica, sem o assunto', async () => {
+    const doMentor = inserirBloco('cont-1')
+    const daPessoa = inserirBloco('cont-1', { daPessoa: 1 })
+    const questoes = inserirBloco('cont-1', { tipo: 'questoes' })
+    const comEstudo = inserirBloco('cont-1')
+    b.raw.prepare('update meta_items set concluido_min = 20 where id = ?').run(comEstudo)
+    await definirSituacao(b, 'cont-1', 'finalizado', AGORA)
+    expect(bloco(doMentor)).toEqual({ t: null })
+    for (const id of [daPessoa, questoes, comEstudo]) expect(bloco(id)).toEqual({ t: 'cont-1' })
+  })
+  it('EX-314 Ciclo: matéria com todos excluídos alterna teoria e questões', async () => {
+    await excluirTudo()
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: [CONT] }, AGORA)
+    expect([...tiposDe(CONT)].sort()).toEqual(['mapeamento', 'questoes'])
+    expect(b.raw.prepare('select count(*) as n from meta_items where topic_id is not null').get()).toEqual({ n: 0 })
+  })
+  it('Cronograma: matéria com todos excluídos não fica só no estudo, mesmo com um bloco por semana', async () => {
+    await excluirTudo()
+    await salvarDisponibilidade(b, [120, 0, 0, 0, 0, 0, 0]) // um bloco de estudo por semana
+    await salvarConfig(b, { diasCronograma: 14 })
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: [CONT] }, AGORA)
+    expect(tiposDe(CONT)).toContain('questoes')
+  })
+  it('a contagem de assuntos do planejamento ignora os excluídos', async () => {
+    await excluirAssunto(b, 'cont-1', AGORA)
+    expect((await lerPlanejamento(b, AGORA)).disciplinas.find((d) => d.id === CONT)!.assuntos).toBe(1)
   })
 })

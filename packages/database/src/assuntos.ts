@@ -28,4 +28,16 @@ export async function definirSituacao(b: Banco, topicoId: string, situacao: Situ
   if (!b.raw.prepare('select id from topics where id = ?').get(topicoId)) throw new Error('Tópico não encontrado.')
   const marca = marcaAoEscolher(evidenciasDosAssuntos(b).get(topicoId) ?? { teorias: [], registros: [] }, situacao, agora)
   b.raw.prepare('update topics set situacao_usuario = ?, situacao_em = ? where id = ?').run(marca?.situacao ?? null, marca?.em ?? null, topicoId)
+  if (situacao === 'finalizado') soltarTeoria(b, topicoId)
+}
+
+/** O bloco de estudo que o Mentor já tinha posto, sem nada feito, fica no dia como estudo da matéria, sem o assunto. */
+function soltarTeoria(b: Banco, topicoId: string): void {
+  b.raw
+    .prepare(
+      `update meta_items set topic_id = null
+       where topic_id = ? and status in ('pendente', 'adiado') and da_pessoa = 0 and coalesce(concluido_min, 0) = 0 and volta is null and origem_item_id is null and revisao_marcada = 0
+         and activity_type in ('teoria', 'mapeamento', 'lei_seca') and id not in (select meta_item_id from study_sessions where meta_item_id is not null)`
+    )
+    .run(topicoId)
 }

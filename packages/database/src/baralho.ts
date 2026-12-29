@@ -158,7 +158,7 @@ export function reconhecerBaralho(b: Banco, novo: PacoteTexto, pacotes: Pacotes)
 export async function sugerirLigacoes(b: Banco, pacote: PacoteTexto, id: string | null): Promise<(Ligacao & { certeza: Certeza })[]> {
   const feitas = new Map(lerAssuntos(b).flatMap((a) => (a.baralhoId === id && a.disciplinaId ? [[a.caminho, a] as const] : [])))
   const materias = await listarDisciplinas(b)
-  const topicos = b.raw.prepare('select id, titulo, discipline_id as materia from topics order by ordem, id').all() as { id: string; titulo: string; materia: string }[]
+  const topicos = b.raw.prepare('select id, titulo, discipline_id as materia from topics where excluido_em is null order by ordem, id').all() as { id: string; titulo: string; materia: string }[]
   return pacote.assuntos.map(({ caminho, nome, niveis }) => {
     const feita = feitas.get(caminho)
     if (feita) return { caminho, disciplinaId: feita.disciplinaId, topicos: feita.topicos, certeza: 'boa' }
