@@ -12,7 +12,8 @@ export const OPCOES_MANUAIS: OpcaoDeTipo[] = comMisto(TIPOS_MANUAIS)
 export const OPCOES_CRONOMETRO: OpcaoDeTipo[] = comMisto(TIPOS_CRONOMETRO)
 export const nomeDaOpcao = (o: OpcaoDeTipo): string => (o === 'misto' ? 'Teoria + questões' : NOMES_LINHA[o])
 
-export type EscolhaDoCrono = { tipo: TipoSessao; reforcoId: string | null; abrirBateria: boolean }
+/** `misto`: 6.42, teoria + questões (o tipo do relógio é Teoria, e o fim sempre abre o registro). */
+export type EscolhaDoCrono = { tipo: TipoSessao; reforcoId: string | null; abrirBateria: boolean; misto: boolean }
 type Reforcos = { itemId: string; disciplinaId: string }[]
 
 /** Cronômetro salvo antes de existir o tipo: vale o que a caixa de bateria dizia. */
@@ -27,34 +28,39 @@ export function destino(c: EscolhaDoCrono): 'bateria' | 'reforco' | 'tempo' | 'f
   return c.tipo === 'reforco' ? 'reforco' : 'tempo'
 }
 
-export function escolherTipo(tipo: TipoSessao, disciplinaId: string, reforcos: Reforcos): EscolhaDoCrono {
-  const reforcoId = tipo === 'reforco' ? (reforcos.find((r) => r.disciplinaId === disciplinaId)?.itemId ?? null) : null
-  return { tipo, reforcoId, abrirBateria: abreBateria(tipo) }
+export function escolherTipo(o: OpcaoDeTipo, disciplinaId: string, reforcos: Reforcos): EscolhaDoCrono {
+  if (o === 'misto') return { tipo: 'teoria', misto: true, reforcoId: null, abrirBateria: true }
+  const reforcoId = o === 'reforco' ? (reforcos.find((r) => r.disciplinaId === disciplinaId)?.itemId ?? null) : null
+  return { tipo: o, misto: false, reforcoId, abrirBateria: abreBateria(o) }
 }
 
-const PADRAO: EscolhaDoCrono = { tipo: 'questoes', reforcoId: null, abrirBateria: true }
+export const opcaoDoCrono = (c: { tipo: TipoSessao; misto: boolean }): OpcaoDeTipo => (c.misto ? 'misto' : c.tipo)
+
+const PADRAO: EscolhaDoCrono = { tipo: 'questoes', reforcoId: null, abrirBateria: true, misto: false }
 
 /** O reforço é de uma matéria: na troca, vale o primeiro da nova, ou o tipo volta ao padrão. */
 export function trocarMateria(c: EscolhaDoCrono, disciplinaId: string, reforcos: Reforcos): EscolhaDoCrono & { disciplinaId: string; blocoId: null } {
-  if (c.tipo !== 'reforco') return { disciplinaId, blocoId: null, tipo: c.tipo, reforcoId: null, abrirBateria: c.abrirBateria }
+  if (c.tipo !== 'reforco') return { disciplinaId, blocoId: null, tipo: c.tipo, reforcoId: null, abrirBateria: c.abrirBateria, misto: c.misto }
   const novo = escolherTipo('reforco', disciplinaId, reforcos)
   return { disciplinaId, blocoId: null, ...(novo.reforcoId ? { ...novo, abrirBateria: c.abrirBateria } : PADRAO) }
 }
 
 /** Cronômetro aberto a partir de um card: o tipo é o do card. */
 export function doCard(card: { id: string; kind: string; activityType: string | null }): EscolhaDoCrono {
-  if (card.kind === 'reinforcement') return { tipo: 'reforco', reforcoId: card.id, abrirBateria: false }
+  if (card.kind === 'reinforcement') return { tipo: 'reforco', reforcoId: card.id, abrirBateria: false, misto: false }
   const tipo = TIPOS_CRONOMETRO.find((t) => t === card.activityType)
-  return tipo ? { tipo, reforcoId: null, abrirBateria: abreBateria(tipo) } : PADRAO
+  return tipo ? { tipo, reforcoId: null, abrirBateria: abreBateria(tipo), misto: false } : PADRAO
 }
 
-/** Bloco novo: o tempo vai embora; matéria, tipo, reforço e caixa da bateria ficam. */
+/** Bloco novo: o tempo e as baterias anotadas vão embora; matéria, tipo, reforço e caixa da bateria ficam. */
 export function novoBloco(c: Cronometro, p: PreferenciasCronometro): Cronometro {
   return {
     disciplinaId: c.disciplinaId,
     tipo: c.tipo,
     reforcoId: c.reforcoId,
     abrirBateria: c.abrirBateria,
+    misto: c.misto,
+    baterias: [],
     arquivo: null,
     modo: p.modo,
     alvoMin: p.alvoMin,
@@ -79,6 +85,8 @@ export function abrirDoCard(c: Cronometro, card: CardDoCrono, faltaMin: number, 
   const falta = Math.max(1, faltaMin)
   // 6.38: o tempo vai para este bloco; reforço, revisão marcada e aprofundamento têm o próprio caminho
   const blocoId = card.kind === 'activity' && !card.revisaoMarcada ? card.id : null
+  // 6.42: com baterias anotadas o tipo fica; só mudam a matéria e o bloco
+  if (c.baterias?.length) return { ...c, disciplinaId: card.disciplinaId, blocoId }
   const escolha = { disciplinaId: card.disciplinaId, blocoId, ...doCard(card) }
   if (c.iniciadaEm) return { ...c, ...escolha, ...(c.modo === 'livre' ? { alvoMin: falta } : {}) }
   return { ...novoBloco(c, p), ...escolha, alvoMin: falta, tempoMin: falta, blocoMin: falta }

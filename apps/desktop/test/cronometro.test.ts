@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
-import type { Cronometro } from '../src/renderer/src/estado'
+import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
 
 // Desenho 2026-12-19, seção 6: o cronômetro também pede o tipo de estudo
 const reforcos = [
@@ -32,11 +32,11 @@ describe('6 Cronômetro e tipo de estudo', () => {
     expect(['teoria', 'lei_seca', 'reforco', 'livre'].map((t) => abreBateria(t as 'livre'))).toEqual([false, false, false, false])
   })
   it('ao concluir: falta o reforço, bateria, reforço ou só o tempo', () => {
-    expect(destino({ tipo: 'reforco', reforcoId: null, abrirBateria: true })).toBe('falta_reforco')
-    expect(destino({ tipo: 'reforco', reforcoId: 'r1', abrirBateria: true })).toBe('bateria')
-    expect(destino({ tipo: 'reforco', reforcoId: 'r1', abrirBateria: false })).toBe('reforco')
-    expect(destino({ tipo: 'teoria', reforcoId: null, abrirBateria: false })).toBe('tempo')
-    expect(destino({ tipo: 'teoria', reforcoId: null, abrirBateria: true })).toBe('bateria')
+    expect(destino({ tipo: 'reforco', reforcoId: null, abrirBateria: true, misto: false })).toBe('falta_reforco')
+    expect(destino({ tipo: 'reforco', reforcoId: 'r1', abrirBateria: true, misto: false })).toBe('bateria')
+    expect(destino({ tipo: 'reforco', reforcoId: 'r1', abrirBateria: false, misto: false })).toBe('reforco')
+    expect(destino({ tipo: 'teoria', reforcoId: null, abrirBateria: false, misto: false })).toBe('tempo')
+    expect(destino({ tipo: 'teoria', reforcoId: null, abrirBateria: true, misto: false })).toBe('bateria')
   })
   it('trocar de matéria na tela de bateria não liga ao card nem chama de reforço', () => {
     const pre = { disciplinaId: 'a', metaItemId: 'm', tipo: 'reforco' as const }
@@ -49,20 +49,20 @@ describe('6 Cronômetro e tipo de estudo', () => {
     expect(tipoDaTela({ disciplinaId: 'a' }, 'a')).toBeUndefined()
   })
   it('escolher o tipo marca a caixa e, no reforço, já escolhe o primeiro da matéria', () => {
-    expect(escolherTipo('teste', 'a', reforcos)).toEqual({ tipo: 'teste', reforcoId: null, abrirBateria: true })
-    expect(escolherTipo('reforco', 'a', reforcos)).toEqual({ tipo: 'reforco', reforcoId: 'r1', abrirBateria: false })
+    expect(escolherTipo('teste', 'a', reforcos)).toEqual({ tipo: 'teste', reforcoId: null, abrirBateria: true, misto: false })
+    expect(escolherTipo('reforco', 'a', reforcos)).toEqual({ tipo: 'reforco', reforcoId: 'r1', abrirBateria: false, misto: false })
   })
   it('trocar de matéria nunca leva o reforço da outra', () => {
-    const em = { tipo: 'reforco' as const, reforcoId: 'r1', abrirBateria: false }
-    expect(trocarMateria(em, 'b', reforcos)).toEqual({ disciplinaId: 'b', blocoId: null, tipo: 'reforco', reforcoId: 'r3', abrirBateria: false })
-    expect(trocarMateria(em, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'questoes', reforcoId: null, abrirBateria: true })
-    expect(trocarMateria({ tipo: 'lei_seca', reforcoId: null, abrirBateria: true }, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'lei_seca', reforcoId: null, abrirBateria: true })
+    const em = { tipo: 'reforco' as const, reforcoId: 'r1', abrirBateria: false, misto: false }
+    expect(trocarMateria(em, 'b', reforcos)).toEqual({ disciplinaId: 'b', blocoId: null, tipo: 'reforco', reforcoId: 'r3', abrirBateria: false, misto: false })
+    expect(trocarMateria(em, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'questoes', reforcoId: null, abrirBateria: true, misto: false })
+    expect(trocarMateria({ tipo: 'lei_seca', reforcoId: null, abrirBateria: true, misto: false }, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'lei_seca', reforcoId: null, abrirBateria: true, misto: false })
   })
   it('vindo de um card, o tipo é o do card', () => {
-    expect(doCard({ id: 'm1', kind: 'reinforcement', activityType: null })).toEqual({ tipo: 'reforco', reforcoId: 'm1', abrirBateria: false })
-    expect(doCard({ id: 'm2', kind: 'activity', activityType: 'lei_seca' })).toEqual({ tipo: 'lei_seca', reforcoId: null, abrirBateria: false })
-    expect(doCard({ id: 'm3', kind: 'activity', activityType: 'sos' })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true })
-    expect(doCard({ id: 'm4', kind: 'deepening', activityType: null })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true })
+    expect(doCard({ id: 'm1', kind: 'reinforcement', activityType: null })).toEqual({ tipo: 'reforco', reforcoId: 'm1', abrirBateria: false, misto: false })
+    expect(doCard({ id: 'm2', kind: 'activity', activityType: 'lei_seca' })).toEqual({ tipo: 'lei_seca', reforcoId: null, abrirBateria: false, misto: false })
+    expect(doCard({ id: 'm3', kind: 'activity', activityType: 'sos' })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true, misto: false })
+    expect(doCard({ id: 'm4', kind: 'deepening', activityType: null })).toEqual({ tipo: 'questoes', reforcoId: null, abrirBateria: true, misto: false })
   })
 })
 
@@ -188,5 +188,38 @@ describe('6.30 achados da revisão', () => {
   })
   it('concluir no meio do estudo só pausa', () => {
     expect(pararParaRegistrar(pomodoro, 10 * MIN)).toMatchObject({ acumuladoMs: 10 * MIN, etapaMs: 10 * MIN, correndoDesde: null })
+  })
+})
+
+describe('6.42 o cronômetro em "Teoria + questões"', () => {
+  const base = { disciplinaId: 'a', arquivo: null, abrirBateria: true, tipo: 'questoes', reforcoId: null, misto: false, baterias: [] } as unknown as Cronometro
+  const prefs = PREFERENCIAS_PADRAO
+  const baterias = [
+    { certas: 8, erradas: 2, brancos: 0, causas: {} },
+    { certas: 9, erradas: 1, brancos: 0, causas: {} }
+  ]
+  const escolha = { tipo: 'teoria', misto: true, reforcoId: null, abrirBateria: true } as const
+  const emMisto: Cronometro = { ...novoBloco(base, prefs), ...escolha, baterias, iniciadaEm: '2026-12-29T12:00:00.000Z' }
+
+  it('escolher a opção vale como Teoria, abre a bateria no fim e é lembrada como mista', () => {
+    expect(escolherTipo('misto', 'a', reforcos)).toEqual(escolha)
+    expect(destino(escolherTipo('misto', 'a', reforcos))).toBe('bateria')
+    expect(opcaoDoCrono(emMisto)).toBe('misto')
+    expect(opcaoDoCrono({ tipo: 'teoria', misto: false })).toBe('teoria')
+  })
+  it('bloco novo mantém a opção e zera as baterias; trocar de matéria mantém as duas', () => {
+    expect(novoBloco(emMisto, prefs)).toMatchObject({ misto: true, tipo: 'teoria', baterias: [] })
+    expect({ ...emMisto, ...trocarMateria(emMisto, 'c', reforcos) }).toMatchObject({ disciplinaId: 'c', misto: true, tipo: 'teoria', baterias })
+  })
+  it('com baterias anotadas, abrir por um card de outra matéria muda só a matéria e o bloco', () => {
+    const c = abrirDoCard(emMisto, { id: 'm1', kind: 'activity', activityType: 'questoes', disciplinaId: 'b' }, 30, prefs)
+    expect(c).toEqual({ ...emMisto, disciplinaId: 'b', blocoId: 'm1' })
+  })
+  it('EX-347: um cronômetro salvo antes abre sem baterias (o vazio completa o que falta)', () => {
+    expect(CRONOMETRO_VAZIO).toMatchObject({ misto: false, baterias: [] })
+  })
+  it('sem bateria anotada, o card manda no tipo', () => {
+    const c = abrirDoCard({ ...emMisto, baterias: [] }, { id: 'm1', kind: 'activity', activityType: 'questoes', disciplinaId: 'b' }, 30, prefs)
+    expect(c).toMatchObject({ tipo: 'questoes', misto: false })
   })
 })

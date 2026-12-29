@@ -19,6 +19,9 @@ export type Cronometro = RelogioGuardado & {
   arquivo: string | null
   abrirBateria: boolean
   tipo: TipoSessao
+  /** 6.42: teoria + questões, com as baterias anotadas durante o estudo */
+  misto: boolean
+  baterias: BateriaAnotada[]
   /** card de reforço que recebe o tempo, quando o tipo é Reforço */
   reforcoId: string | null
   /** minutos que faltavam do card que abriu o cronômetro; null = avulso */
@@ -92,7 +95,7 @@ const Ctx = createContext<Estado | null>(null)
 /** Vale só até a janela recarregar na troca de perfil: quem acabou de escolher o concurso não o escolhe de novo. */
 export const CHAVE_ESCOLHIDO = 'pf.concurso-escolhido'
 
-const CRONO_VAZIO: Cronometro = novoBloco({ disciplinaId: '', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, PREFERENCIAS_PADRAO)
+const CRONO_VAZIO: Cronometro = novoBloco({ disciplinaId: '', abrirBateria: true, tipo: 'questoes', reforcoId: null, misto: false } as Cronometro, PREFERENCIAS_PADRAO)
 const CHAVE_CRONO = 'pf.cronometro'
 
 /** Um cronômetro por perfil; o do PF continua na chave de antes. */
