@@ -1709,6 +1709,17 @@ try {
     await capturar(page, '10-misto-anotar')
     await janela.getByRole('button', { name: 'Cancelar' }).click()
 
+    // remover pergunta antes: recusado, a bateria fica
+    await noBloco('Ver').click()
+    const lista = page.getByRole('dialog', { name: 'Baterias deste estudo' })
+    let pergunta = ''
+    page.once('dialog', (d) => ((pergunta = d.message()), d.dismiss()))
+    await lista.getByRole('button', { name: 'Remover a 2ª bateria' }).click()
+    if (pergunta !== 'Remover a 2ª bateria (9 certas · 1 errada)?') throw new Error(`pergunta ao remover: "${pergunta}"`)
+    await lista.getByRole('button', { name: 'Remover a 2ª bateria' }).waitFor()
+    await page.keyboard.press('Escape')
+    await lista.waitFor({ state: 'detached' })
+
     await noBloco(/Concluir bloco/).click()
     await page.getByRole('heading', { name: 'Registrar teoria + questões' }).waitFor()
     await adiantar(0)

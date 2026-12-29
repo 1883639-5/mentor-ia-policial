@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
@@ -230,6 +230,9 @@ describe('6.42 o resumo das baterias anotadas', () => {
     expect(resumoDasBaterias([b(8, 2), b(9, 1), b(7, 2, 1)])).toBe('3 baterias · 24 certas · 5 erradas · 1 em branco')
     expect(resumoDasBaterias([b(1, 1)])).toBe('1 bateria · 1 certa · 1 errada · 0 em branco')
     expect(resumoDasBaterias([])).toBe('Nenhuma bateria anotada')
+  })
+  it('antes de remover, pergunta qual bateria sai', () => {
+    expect(perguntaRemoverBateria(1, b(8, 2))).toBe('Remover a 2ª bateria (8 certas · 2 erradas)?')
   })
   it('a linha de uma bateria só cita os brancos quando há', () => {
     expect(resumoDaBateria(b(8, 2))).toBe('8 certas · 2 erradas')
