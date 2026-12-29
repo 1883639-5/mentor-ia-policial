@@ -4,7 +4,7 @@ import { BookOpen, Check, ChevronRight, ClipboardCheck, LifeBuoy, Map as Mapa, P
 import { useCallback, useEffect, useState } from 'react'
 import type { Briefing2, ItemSemana, MudancaNivel, ResumoBriefing, ResumoMentor } from '../../../shared/canais'
 import { pf } from '../api'
-import { CartaDesafio, useDesafios } from '../componentes/desafio'
+import { CartaDesafio, CartaLendario, useDesafios } from '../componentes/desafio'
 import { DiasEstudados } from '../componentes/dias-estudados'
 import { Divisas, FalaDoMentor, Mentor } from '../componentes/mentor'
 import { PainelBloco } from '../componentes/painel-bloco'
@@ -390,18 +390,23 @@ export function Briefing() {
         </button>
       )}
 
-      {desafios.dados?.atual && (desafios.dados.atual.status === 'oferta' || desafios.dados.atual.status === 'aceito') && <CartaDesafio d={desafios.dados.atual} agir={desafios.agir} />}
-      {desafios.dados?.atual?.status === 'cumprido' && (
-        <button
-          type="button"
-          onClick={() => {
-            setAbaConquistas('desafios')
-            navegar('conquistas')
-          }}
-          className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm text-gold-tx underline-offset-2 hover:underline"
-        >
-          Desafio da semana cumprido. Ver o brevê
-        </button>
+      {desafios.dados?.lendarios.filter((l) => l.estado === 'aberto').map((l) => <CartaLendario key={l.id} l={l} />)}
+      {[desafios.dados?.atual, desafios.dados?.queda].map((d) =>
+        d && (d.status === 'oferta' || d.status === 'aceito') ? (
+          <CartaDesafio key={d.id} d={d} agir={desafios.agir} sozinho={!desafios.dados!.atual} />
+        ) : d?.status === 'cumprido' ? (
+          <button
+            key={d.id}
+            type="button"
+            onClick={() => {
+              setAbaConquistas('desafios')
+              navegar('conquistas')
+            }}
+            className="cursor-pointer self-start border-0 bg-transparent p-0 text-sm text-gold-tx underline-offset-2 hover:underline"
+          >
+            {d.vaga === 'queda' ? 'Segundo desafio' : 'Desafio'} da semana cumprido. Ver o brevê
+          </button>
+        ) : null
       )}
 
       <Cartao className="p-5 celular:p-3.5">

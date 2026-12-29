@@ -1,6 +1,6 @@
 // SPEC 4.15 — a janela da conquista: divisa nova ou brevê de desafio.
 import { lerChaveDivisa } from '@pf/core-engine'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ConquistasVisao } from '../../../shared/canais'
 import { pf } from '../api'
 import { useEstado } from '../estado'
@@ -57,16 +57,24 @@ export function Premios() {
     return () => window.removeEventListener(EVENTO, f)
   }, [])
 
-  const novo = dados?.cumpridos.find((d) => !d.celebrado)
+  // cada cumprido entra na fila uma vez: dois de uma vez são duas janelas. O id do lendário se repete entre concursos, por isso a data junto
+  const naFila = useRef(new Set<string>())
+  const chave = (d: { id: string; encerradoEm: string | null }) => `${d.id} ${d.encerradoEm}`
+  const novos = dados?.cumpridos.filter((d) => !d.celebrado) ?? []
   useEffect(() => {
-    if (!novo) return
-    const titulo = 'Desafio cumprido'
-    setFila((q) =>
-      q.some((p) => p.titulo === titulo)
-        ? q
-        : [...q, { titulo, texto: `${novo.desafio.nome}. O brevê já está no seu perfil.`, arte: <Breve desafio={novo.desafio} className="w-56" />, aoFechar: () => void pf('desafioCelebrar', novo.id).catch(() => undefined) }]
-    )
-  }, [novo?.id])
+    const entram = novos.filter((d) => !naFila.current.has(chave(d)))
+    if (!entram.length) return
+    for (const d of entram) naFila.current.add(chave(d))
+    setFila((q) => [
+      ...q,
+      ...entram.map((novo) => ({
+        titulo: novo.desafio.tipo === 'lendario' ? 'Brevê lendário' : 'Desafio cumprido',
+        texto: `${novo.desafio.nome}. O brevê já está no seu perfil.`,
+        arte: <Breve desafio={novo.desafio} className="w-56" />,
+        aoFechar: () => void pf('desafioCelebrar', novo.id).catch(() => undefined)
+      }))
+    ])
+  }, [novos.map(chave).join()])
 
   const fechar = useCallback(() => {
     setFila((q) => {

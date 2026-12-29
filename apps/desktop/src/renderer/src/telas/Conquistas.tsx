@@ -3,12 +3,12 @@ import { DIVISAS_NO_TOTAL, PATENTES, type TrilhaVisao } from '@pf/core-engine'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import type { ConquistasVisao } from '../../../shared/canais'
-import { CartaDesafio, useDesafios } from '../componentes/desafio'
+import { CartaDesafio, CartaLendario, useDesafios } from '../componentes/desafio'
 import { Breve, Graduacao, Insignia } from '../componentes/mentor'
 import { useConquistas } from '../componentes/premio'
 import { Cartao, Titulo, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { dataBR, formatarNumero } from '../formato'
+import { dataBR, hojeISO, formatarNumero } from '../formato'
 
 function Barra({ fracao }: { fracao: number }) {
   return (
@@ -137,16 +137,32 @@ function Insignias({ c }: { c: ConquistasVisao }) {
   )
 }
 
+const ESTADOS = { aberto: 'em andamento', encerrado: 'encerrado', por_abrir: 'ainda não abriu' }
+
 function Desafios() {
   const { dados, agir } = useDesafios()
   if (!dados) return null
+  const abertos = dados.lendarios.filter((l) => l.estado === 'aberto')
   return (
     <>
-      {dados.atual ? (
-        <CartaDesafio d={dados.atual} agir={agir} />
-      ) : (
-        <Cartao className="p-5 text-sm text-mu">Nenhum desafio agora. Ele sai no domingo, quando há um ponto fraco para atacar e o Modo Atraso está desligado.</Cartao>
-      )}
+      {abertos.map((l) => (
+        <CartaLendario key={l.id} l={l} />
+      ))}
+      {dados.atual && <CartaDesafio d={dados.atual} agir={agir} />}
+      {dados.queda && <CartaDesafio d={dados.queda} agir={agir} sozinho={!dados.atual} />}
+      {!dados.atual && !dados.queda && abertos.length === 0 && <Cartao className="p-5 text-sm text-mu">Nenhum desafio agora. Ele sai no domingo, ou quando o Coruja vê uma queda.</Cartao>}
+      <Cartao className="p-5">
+        <h2 className="m-0 font-titulo text-lg">Lendários de 2027</h2>
+        <ul aria-label="Lendários de 2027" className="m-0 mt-4 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 p-0">
+          {dados.lendarios.map((l) => (
+            <li key={l.id} className="flex flex-col items-center gap-1 text-center">
+              <Breve desafio={{ tipo: 'lendario', lendario: l.id, nome: l.nome, alvo: 0, unidade: '', dificuldade: 3 }} ganho={l.estado === 'ganho' || l.estado === 'aberto'} className="w-full max-w-[190px]" />
+              <strong className="text-sm font-semibold">{l.nome}</strong>
+              <span className="num text-xs text-mu">{l.estado === 'ganho' ? `ganho em ${dataBR(hojeISO(new Date(l.ganhoEm!)))}` : ESTADOS[l.estado]}</span>
+            </li>
+          ))}
+        </ul>
+      </Cartao>
       <Cartao className="p-5">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="m-0 font-titulo text-lg">Desafios cumpridos</h2>
@@ -180,7 +196,7 @@ export function Conquistas() {
   const c = useConquistas()
   return (
     <>
-      <Titulo sub={abaConquistas === 'insignias' ? 'Somam o estudo de todos os seus concursos' : 'Um desafio por semana, sorteado entre os que atacam os seus pontos fracos'}>Conquistas</Titulo>
+      <Titulo sub={abaConquistas === 'insignias' ? 'Somam o estudo de todos os seus concursos' : 'Até dois por semana, e os lendários de data marcada'}>Conquistas</Titulo>
       <div role="tablist" aria-label="Conquistas" className="flex gap-1 border-b border-bd">
         {(
           [
