@@ -166,16 +166,18 @@ export function JanelaRevisoes({ sessaoId, disciplina, disciplinaId, topicoId: i
     if (falta) return setErro(falta)
     const anotado = anotacaoDe(anotacao, comPaginas)
     const pedido = pedidoDe(escolha, diaEstudo, hoje, marcadas)
-    if (!pedido && !anotado) return (avisar('ok', 'Nenhuma revisão marcada.'), onFechar())
+    // o assunto que a pessoa escolheu na janela também se salva, mesmo sozinho
+    const soAssunto = !pedido && !anotado && !topicoId && !!escolhido
+    if (!pedido && !anotado && !soAssunto) return (avisar('ok', 'Nenhuma revisão marcada.'), onFechar())
     setSalvando(true)
     setErro(null)
     void (async () => {
-      if (anotado) await pf('sessaoAnotar', sessaoId, anotado)
+      if (anotado || soAssunto) await pf('sessaoAnotar', sessaoId, anotado ?? {}, assunto)
       if (pedido) {
         const r = await pf('revisoesMarcar', { sessaoId, topicoId: assunto, pedido })
         avisar('ok', avisoMarcadas(r.marcadas))
         void recarregar()
-      } else avisar('ok', 'Anotação salva.')
+      } else avisar('ok', soAssunto ? 'Assunto salvo.' : 'Anotação salva.')
       onFechar()
     })().catch((e: Error) => (setErro(e.message), setSalvando(false)))
   }

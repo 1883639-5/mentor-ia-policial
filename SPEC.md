@@ -1445,7 +1445,7 @@ Desenho: `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`. Pr�
 - **Os dois são opcionais.** Observação de até 500 caracteres, aparada. Páginas **De X a Y** (de 1 a 99.999, a quantidade é calculada) ou **Só a quantidade** (de 1 a 9.999).
 - **Onde há páginas:** todo registro de tempo, menos no tipo Questões. A observação vale em todos, inclusive na bateria. Simulado e Arena não recebem anotação.
 - **Onde se preenche:** janela **Estudo gravado** (com **Salvar** e **Agora não**; sair com algo digitado pede confirmação), registro manual, painel do bloco, revisão marcada e bateria. Numa bateria, há páginas só quando ela vem de um estudo de outro tipo.
-- **Da última vez:** no painel do bloco (e no da revisão marcada) e no registro manual, nunca no cronômetro. Vale o registro anotado mais recente do mesmo tópico; sem tópico, o da matéria. **Continuar da N** preenche o começo; o app não preenche sozinho.
+- **Da última vez:** no painel do bloco (e no da revisão marcada) e no registro manual, nunca no cronômetro. Vale o registro anotado mais recente do mesmo tópico; sem tópico, o da matéria. O estudo sem tópico que deu baixa num bloco vale como o tópico dele, e o tópico escolhido na janela Estudo gravado vai para o estudo. **Continuar da N** preenche o começo; o app não preenche sozinho.
 - **Onde se vê e corrige:** Histórico (segunda linha do registro, soma de páginas do período, **Editar** e CSV) e painel do bloco. Mudar só a anotação de uma bateria não reavalia reforço nem Falso Domínio.
 - **Estudo dividido** (6.38): a anotação fica só na primeira parte; **Não era esse**, que junta as partes, a mantém. O estudo que transborda para outra sessão do Ciclo também anota só a primeira.
 - **Uma bateria já gravada** ligada a um card mantém a anotação dela.
@@ -1461,6 +1461,8 @@ Desenho: `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`. Pr�
 - EX-293: Anotações em dois tópicos → cada tópico traz a sua; sem tópico, a mais recente da matéria; tópico sem anotação, nenhuma.
 - EX-294: Mudar só a observação de uma bateria que gerou reforço → nada é reavaliado.
 - EX-295: Só o "De" preenchido ao salvar → o app diz o que falta e não grava o estudo sem as páginas.
+- EX-296: Estudo anotado pelo cronômetro dá baixa num bloco do tópico Crase → o "Da última vez" de Crase o mostra.
+- EX-297: Tópico escolhido ao anotar vai para o estudo sem tópico; o estudo que já tem um fica com ele.
 
 ---
 

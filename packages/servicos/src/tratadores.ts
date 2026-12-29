@@ -479,8 +479,8 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
     return r
   })
-  lidar(CANAIS.sessaoAnotar, async (id, a) => {
-    const r = anotarSessao(b, esquemas.id.parse(id), anotacao.parse(a))
+  lidar(CANAIS.sessaoAnotar, async (id, a, topicoId) => {
+    const r = anotarSessao(b, esquemas.id.parse(id), anotacao.parse(a), esquemas.id.nullish().parse(topicoId))
     await motor.mudou()
     return r
   })

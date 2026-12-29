@@ -767,5 +767,6 @@ Desenho em `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`; p
 - **O Histórico não muda o tipo** de um estudo: um registro do tipo Questões não mostra páginas, e não há o que apagar.
 - **A janela Estudo gravado continua com Agora não;** o botão Marcar revisões virou Salvar. Sair dela com algo digitado pede confirmação: um Esc por engano perderia o texto.
 - **"Da última vez" não aparece no cronômetro** (decisão do usuário): nem a linha na tela, nem o botão na janela Estudo gravado. O painel da revisão marcada é painel do bloco e mostra.
+- **O estudo do cronômetro não grava o assunto sozinho.** Para o "Da última vez", o estudo sem tópico vale o do bloco em que deu baixa; o assunto escolhido na janela Estudo gravado é gravado nele.
 - **No CSV, observação que começa por = + - @ ganha um espaço na frente:** sem ele, a planilha lê "- refazer" como fórmula.
 - **Publicar:** só o site. As regras do Firestore não mudam.

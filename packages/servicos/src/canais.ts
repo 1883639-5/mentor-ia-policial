@@ -745,7 +745,8 @@ export type ApiPf = {
   /** 6.4: marcar depois de gravar (cronômetro) e as datas já marcadas do assunto */
   revisoesMarcar(e: { sessaoId: string; topicoId?: string | null; pedido: PedidoRevisoes }): Promise<Resposta<{ marcadas: number }>>
   /** 6.39: troca as páginas e a observação de um estudo gravado */
-  sessaoAnotar(sessaoId: string, anotacao: Anotacao): Promise<Resposta<AnotacaoGravada>>
+  /** `topicoId`: o assunto escolhido junto; vai para o estudo se ele não tem um. */
+  sessaoAnotar(sessaoId: string, anotacao: Anotacao, topicoId?: string | null): Promise<Resposta<AnotacaoGravada>>
   anotacaoUltima(disciplinaId: string, topicoId: string | null): Promise<Resposta<UltimaAnotacao | null>>
   revisoesDoAssunto(disciplinaId: string, topicoId: string | null): Promise<Resposta<string[]>>
   planejamentoLer(): Promise<Resposta<PlanejamentoLido>>

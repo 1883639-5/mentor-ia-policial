@@ -1860,6 +1860,11 @@ try {
     await j.getByLabel('Até a página').fill('57')
     await j.getByText('= 16 páginas').waitFor()
     await j.getByLabel('Observação (opcional)').fill(SUMULAS)
+    // se o estudo deu baixa num bloco com assunto, a janela já o tem e não pergunta
+    const assunto = (await pf(page, 'editalProgresso')).find((d) => d.id === AN.disciplina.id).topicos[1]
+    const escolha = j.getByLabel('Tópico (opcional)')
+    const perguntou = (await escolha.count()) === 1
+    if (perguntou) await escolha.selectOption(assunto.id)
     await page.waitForTimeout(450)
     await capturar(page, 'anotacao-estudo-gravado')
     // um Esc por engano não leva o que foi digitado
@@ -1870,6 +1875,10 @@ try {
     await j.waitFor({ state: 'detached' })
     await page.keyboard.press('Control+7')
     await linhaDoHistorico('p. 42–57 · 16 páginas').getByText(SUMULAS).waitFor()
+    // o assunto da janela (o do bloco ou o escolhido) vale para o "Da última vez" dele
+    const gravado = (await anotados()).find((i) => i.paginaDe === 42)
+    afirmar(!!gravado.topicoId && (!perguntou || gravado.topicoId === assunto.id), 'o assunto da janela não foi para o estudo')
+    afirmar((await pf(page, 'anotacaoUltima', AN.disciplina.id, gravado.topicoId))?.paginaAte === 57, 'o assunto não traz a anotação do cronômetro')
     await page.getByText(/com registro · 16 páginas/).waitFor()
     await capturar(page, 'anotacao-historico')
   })
@@ -1945,15 +1954,16 @@ try {
 
   await parada('anotacao: no reforço, que continua aberto, o Da última vez é o do registro que acabou de entrar', async () => {
     const materia = AN.disciplina
-    const [topico] = (await pf(page, 'editalProgresso')).find((d) => d.id === materia.id).topicos
+    // o último assunto: nenhuma outra parte registra nele, e o reforço é só desta parada
+    const topico = (await pf(page, 'editalProgresso')).find((d) => d.id === materia.id).topicos.at(-1)
     await pf(page, 'bateriaRegistrar', { disciplinaId: materia.id, topicoId: topico.id, certas: 2, erradas: 8, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 8 }, duracaoMin: 10, iniciadaEm: new Date(Date.now() - 3 * 3_600_000).toISOString() })
     const semana = await pf(page, 'semanaLer')
-    const reforco = semana.itens.find((i) => i.kind === 'reinforcement' && i.status === 'pendente' && i.disciplina === materia.nome)
+    const reforco = semana.itens.find((i) => i.kind === 'reinforcement' && i.status === 'pendente' && i.topicoId === topico.id)
     await page.keyboard.press('Control+3')
     await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Dia' }).click()
     await page.getByRole('button', { name: 'Hoje', exact: true }).click()
     for (let d = semana.hoje; d < reforco.data; d = new Date(Date.parse(d) + 86_400_000).toISOString().slice(0, 10)) await page.getByRole('button', { name: 'Próximo' }).click()
-    await page.locator('.cal-linha').filter({ hasText: materia.nome }).filter({ hasText: 'Reforço' }).first().click()
+    await page.locator('.cal-linha').filter({ hasText: reforco.topico }).filter({ hasText: 'Reforço' }).first().click()
     const p = page.locator('aside[aria-label^="Card:"]')
     await p.getByRole('button', { name: 'Só a quantidade' }).click()
     await p.getByLabel('Quantidade de páginas').fill('6')

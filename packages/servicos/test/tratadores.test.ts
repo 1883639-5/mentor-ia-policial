@@ -398,6 +398,14 @@ describe('SPEC 6.39: a anotação nos canais', () => {
     expect((await historico(t))[0]).toMatchObject({ paginas: 2, observacao: null })
   })
 
+  it('anotar leva o assunto escolhido para o estudo', async () => {
+    await aplicarSeed(b, { ...EDITAL_DE_TESTE, topicos: [{ id: 'p1', disciplina: 'portugues', titulo: 'Crase' }] })
+    const t = criar()
+    const id = idDe(await responder(() => t[CANAIS.tempoRegistrar]!(tempo)))
+    expect((await responder(() => t[CANAIS.sessaoAnotar]!(id, { paginas: 3 }, 'p1'))).ok).toBe(true)
+    expect((await historico(t))[0]).toMatchObject({ topicoId: 'p1', paginas: 3 })
+  })
+
   it('texto longo demais volta com a mensagem da regra; campo desconhecido é recusado', async () => {
     const t = criar()
     expect(await responder(() => t[CANAIS.tempoRegistrar]!({ ...tempo, anotacao: { observacao: 'a'.repeat(501) } }))).toEqual({ ok: false, erro: 'A observação passa de 500 caracteres.' })
