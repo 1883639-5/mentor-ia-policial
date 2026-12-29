@@ -72,6 +72,10 @@ describe('itensNav', () => {
 describe('Ajuda da web', () => {
   const lista = (r: Recursos) => artigosDisponiveis(artigosDaAjuda(pf as Perfil, r), r)
   const texto = (r: Recursos, id: string) => lista(r).find((a) => a.id === id)!.texto
+  it('aponta os detalhes do cronograma só onde o botão existe (SPEC 6.41)', () => {
+    expect(texto({ ...web, detalhesCronograma: true }, 'cronograma-ou-ciclo')).toContain('**Detalhes do cronograma**')
+    expect(texto(web, 'cronograma-ou-ciclo')).not.toContain('Detalhes do cronograma')
+  })
   it('não ensina pastas, backup nem Materiais', () => {
     const tudo = lista(web).map((a) => `${a.titulo}\n${a.texto}`).join('\n')
     expect(tudo).not.toMatch(/pasta de (backup|materiais)|pasta escolhida|a pasta\b|\*\*Pastas\*\*|\bMateriais\b|\.docx|Google Drive/)
