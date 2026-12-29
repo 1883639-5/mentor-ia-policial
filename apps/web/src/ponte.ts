@@ -190,6 +190,7 @@ export function criarPonte(
       nuvem: true,
       agenda: true,
       extras: true,
+      assuntos: true,
       outroConcurso: leitura !== null,
       backupEmArquivo: true,
       baralhoAnki: true,

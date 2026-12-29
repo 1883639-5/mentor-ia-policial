@@ -47,6 +47,7 @@ definirPartes(
     horarios: ['comeco'],
     agenda: ['horarios'],
     edital: ['comeco'],
+    assuntos: ['comeco'],
     computador: [],
     entrada: []
   },
@@ -1243,6 +1244,42 @@ try {
       afirmar(formato === (await page.evaluate(() => document.documentElement.dataset.formato)), 'o formato mudou')
       afirmar((await pf(page, 'perfisLer')).disponiveis.length === 4, 'o concurso excluído continua na lista')
       afirmar((await retrato(page)) === antes, 'a PF mudou depois de criar e excluir outro concurso')
+    })
+  }
+
+  // ---------- situação do assunto e edição dos assuntos (6.40) ----------
+
+  parte('assuntos')
+  for (const { nome, page } of paginas) {
+    await parada(`${nome}: marcar, excluir e restaurar um assunto, com alvos de 44 px e sem rolar para o lado`, async () => {
+      const materia = (await pf(page, 'editalProgresso')).find((d) => !d.extra && d.topicos.filter((t) => t.situacao === 'nao_iniciado').length >= 2)
+      afirmar(materia, 'nenhuma matéria do edital tem dois assuntos não iniciados')
+      const [um, dois] = materia.topicos.filter((t) => t.situacao === 'nao_iniciado')
+      const linha = (t) => page.locator('[data-linha]').filter({ has: page.getByRole('group', { name: `Situação de ${t.titulo}`, exact: true }) })
+      const marcar = (t, valor) => linha(t).getByRole('button', { name: valor, exact: true }).tap()
+      const marcado = (t, valor) => linha(t).getByRole('button', { name: valor, exact: true, pressed: true }).waitFor()
+      await page.reload()
+      await esperarApp(page)
+      await irPara(page, 'Edital')
+      await page.getByRole('button', { name: new RegExp(`^${materia.nome}`) }).first().tap()
+      await marcar(um, 'Finalizado')
+      await marcado(um, 'Finalizado')
+      await medir(page, `assuntos-${nome}`)
+
+      await page.getByRole('button', { name: `Excluir ${dois.titulo}`, exact: true }).tap()
+      await linha(dois).waitFor({ state: 'detached' })
+      await page.getByRole('button', { name: '1 excluído', exact: true }).tap()
+      await medir(page, `assuntos-excluidos-${nome}`)
+      await page.getByRole('button', { name: `Restaurar ${dois.titulo}`, exact: true }).tap()
+      await linha(dois).waitFor()
+
+      await page.getByRole('button', { name: 'Adicionar assuntos', exact: true }).tap()
+      await page.locator('textarea').waitFor()
+      await medir(page, `assuntos-adicionar-${nome}`)
+      await page.getByRole('button', { name: 'Cancelar', exact: true }).tap()
+
+      await marcar(um, 'Não iniciado')
+      await marcado(um, 'Não iniciado')
     })
   }
 

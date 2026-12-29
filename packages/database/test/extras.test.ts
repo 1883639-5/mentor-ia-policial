@@ -186,9 +186,7 @@ describe('assuntos', () => {
     await expect(renomearExtra(b, CONT, 'Outra')).rejects.toThrow(DO_EDITAL)
     await expect(excluirExtra(b, CONT, AGORA)).rejects.toThrow(DO_EDITAL)
     await expect(lerExclusaoExtra(b, CONT)).rejects.toThrow(DO_EDITAL)
-    await expect(acrescentarAssuntos(b, CONT, ['Novo'], AGORA)).rejects.toThrow(DO_EDITAL)
     await expect(renomearAssunto(b, 'cont-1', 'Outro')).rejects.toThrow(DO_EDITAL)
-    await expect(excluirAssunto(b, 'cont-1')).rejects.toThrow(DO_EDITAL)
     expect(titulosDe(CONT)).toEqual(['Escrituração', 'Balanço'])
   })
 
@@ -216,13 +214,13 @@ describe('assuntos', () => {
     await registrarErro(b, { disciplinaId: id, topicoId: erro, motivo: 'chute', enunciado: 'Questão' }, AGORA)
     await criarCard(b, { tipo: 'pergunta_resposta', frente: 'Frente', verso: 'Verso', criadoPor: 'manual', disciplinaId: id, topicoId: flashcard }, AGORA)
     await criarPagina(b, bizu, {}, AGORA)
-    for (const t of [estudo, erro, flashcard, bizu]) await expect(excluirAssunto(b, t)).rejects.toThrow('Este assunto já tem registro. Você pode renomear.')
+    for (const t of [estudo, erro, flashcard, bizu]) await expect(excluirAssunto(b, t, AGORA)).rejects.toThrow('Este assunto já tem registro. Você pode renomear.')
 
     await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'mentor', disciplinas: [INF, id] }, AGORA)
     b.raw.prepare('update meta_items set topic_id = null where topic_id = ?').run(livre)
     const pendente = itens("discipline_id = ? and status = 'pendente'", id)[0]!
     b.raw.prepare('update meta_items set topic_id = ? where id = ?').run(livre, pendente.id)
-    await excluirAssunto(b, livre)
+    await excluirAssunto(b, livre, AGORA)
     expect(titulosDe(id)).toEqual(['Estudo', 'Erro', 'Card', 'Bizu'])
     expect(card(pendente.id)).toMatchObject({ status: 'pendente', topic_id: null })
   })

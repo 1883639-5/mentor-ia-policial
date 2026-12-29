@@ -44,6 +44,8 @@ export const disciplines = sqliteTable(
 )
 
 export const INCIDENCIAS = ['alta', 'media', 'baixa'] as const
+/** SPEC 6.40 (o mesmo de @pf/core-engine, repetido como os formatos) */
+const SITUACOES = ['nao_iniciado', 'iniciado', 'finalizado'] as const
 export const MODOS_PLANO = ['cronograma', 'ciclo'] as const
 export const CONTEUDOS_PLANO = ['mentor', 'livre'] as const
 
@@ -60,7 +62,14 @@ export const topics = sqliteTable('topics', {
   incidencia: text('incidencia', { enum: INCIDENCIAS }),
   incidenciaFonte: text('incidencia_fonte'),
   /** ajuste do usuário; prevalece sobre `incidencia` */
-  incidenciaUsuario: text('incidencia_usuario', { enum: INCIDENCIAS })
+  incidenciaUsuario: text('incidencia_usuario', { enum: INCIDENCIAS }),
+  /** SPEC 6.40: situação marcada pela pessoa, e quando; nulas = vale a automática */
+  situacaoUsuario: text('situacao_usuario', { enum: SITUACOES }),
+  situacaoEm: text('situacao_em'),
+  /** assunto que a pessoa acrescentou a uma matéria do edital */
+  daPessoa: integer('da_pessoa', { mode: 'boolean' }).notNull().default(false),
+  /** excluído pela pessoa: fora da tela, da % e do Mentor, com o histórico guardado */
+  excluidoEm: text('excluido_em')
 })
 
 /** SPEC 6.26: o dossiê importado neste concurso. Uma linha só (id 1); fora de `settings`, que vai inteira para as telas. */

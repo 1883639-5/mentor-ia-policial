@@ -130,12 +130,14 @@ import {
   acrescentarAssuntos,
   renomearAssunto,
   excluirAssunto,
+  restaurarAssunto,
+  definirSituacao,
   type Baixa,
   type Medidas,
   type Banco,
   type Config
 } from '@pf/database/web'
-import { NIVEIS_MENTOR, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
+import { NIVEIS_MENTOR, SITUACOES, TIPOS_SESSAO, diaDeEstudo } from '@pf/core-engine'
 import { CANAIS, type Canal, type Resposta, type Tratador, type Tratadores } from './canais'
 import { assuntosDaFonte, exigirForaDoEdital, lerCatalogo } from './catalogo'
 import { conferirDossie } from './dossie'
@@ -653,7 +655,16 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
   })
   lidar(CANAIS.assuntoExcluir, async (id) => {
-    await excluirAssunto(b, esquemas.id.parse(id))
+    const r = await excluirAssunto(b, esquemas.id.parse(id), agora())
+    await motor.mudou()
+    return r
+  })
+  lidar(CANAIS.situacaoDefinir, async (id, situacao) => {
+    await definirSituacao(b, esquemas.id.parse(id), z.enum(SITUACOES).parse(situacao), agora())
+    await motor.mudou()
+  })
+  lidar(CANAIS.assuntoRestaurar, async (id) => {
+    await restaurarAssunto(b, esquemas.id.parse(id))
     await motor.mudou()
   })
   lidar(CANAIS.dossieConferir, (texto) => conferirDossie(z.string().parse(texto), concurso, lerDossieGuardado(b)?.dossie ?? null))

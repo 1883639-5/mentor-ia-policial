@@ -47,7 +47,7 @@ import { gerarAvaliacaoPendente } from './avaliacao'
 import { cronogramaEm, encerrarCronograma, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { horasDosCards, livresDasDatas, minutosDoTempo, salvarTempo, type Tempo } from './horarios'
 import { uuidv7 } from './ids'
-import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Recusa, type Semana, type StatusItem } from './motor'
+import { avaliarModoAtraso, comAlternancia, comHorario, contextoTrava, disciplinasComPeso, gerarMetaSemanal, lerItemSemana, lerSemana, minutosDoLimite, parametrosDe, proximoSemAssunto, semASessao, semAssuntoAtivo, topicosParaMeta, valeNaTrava, verificarPrazos, type ItemSemana, type Recusa, type Semana, type StatusItem } from './motor'
 import { atualizarOrdemGuardada, planejamentoAtivo, type Planejamento } from './plano'
 import { apagarRevisoesDaSessao, darBaixa, desfazerBaixa, inserirRevisoes, recusarMarcada, revisoesDaSessao } from './revisoes'
 import { lerConfig, lerDisponibilidade, salvarConfig, validarDuracao, validarNaoFuturo } from './repositorios'
@@ -145,7 +145,7 @@ export async function lerPlanejamento(b: Banco, _agora: string): Promise<Planeja
   const ds = await disciplinasComPeso(b)
   const fatiaExtras = ativo?.fatiaExtras ?? FATIA_EXTRAS.padrao
   const pesos = pesosDoPlano(ds, ativo?.disciplinas ?? ds.map((d) => d.id), fatiaExtras, p)
-  const assuntos = new Map((b.raw.prepare('select discipline_id as id, count(*) as n from topics group by 1').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
+  const assuntos = new Map((b.raw.prepare('select discipline_id as id, count(*) as n from topics where excluido_em is null group by 1').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
   const itens = new Map((b.raw.prepare('select id, itens_estimados as n from disciplines').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
   return {
     ativo,
@@ -238,6 +238,7 @@ async function montarVolta(
   const longo = blocoMin > BLOCO_MIN
   const sequencia = guardada.length > 0 ? guardada.map((s) => ({ disciplinaId: s.disciplinaId, previstoMin: s.minutos })) : montarSequenciaVolta(restante, blocoMin)
   const topicos = await topicosParaMeta(b, p)
+  const inteiras = semAssuntoAtivo(b)
   const blocos = new Map<string, ReturnType<typeof blocosDoFluxo>>()
   for (const d of ativas) {
     const n = sequencia.filter((s) => s.disciplinaId === d.id).length
@@ -247,7 +248,7 @@ async function montarVolta(
       e.conteudo,
       longo ? 3 * n : n,
       // no bloco longo cada sessão já tem os dois tipos
-      d.extra ? (longo ? 'estudo' : proximoSemAssunto(b, d.id)) : undefined
+      d.extra || inteiras.has(d.id) ? (longo ? 'estudo' : proximoSemAssunto(b, d.id)) : undefined
     )
     blocos.set(d.id, longo ? blocosDoFluxo(fluxo, n) : fluxo.map((f) => [{ ...f, frac: 1 }]))
   }
@@ -849,7 +850,7 @@ export async function detalheDoBloco(b: Banco, itemId: string, agora: string): P
   const abre = item.topic_id
     ? (
         b.raw
-          .prepare(`select distinct t.titulo from topic_prereqs p join topics t on t.id = p.topic_id where p.prereq_id = ? and not exists (select 1 from meta_items m where m.topic_id = t.id and m.${VISTO.replaceAll(' and ', ' and m.')})`)
+          .prepare(`select distinct t.titulo from topic_prereqs p join topics t on t.id = p.topic_id where p.prereq_id = ? and t.excluido_em is null and not exists (select 1 from meta_items m where m.topic_id = t.id and m.${VISTO.replaceAll(' and ', ' and m.')})`)
           .all(item.topic_id) as { titulo: string }[]
       ).map((x) => x.titulo)
     : []

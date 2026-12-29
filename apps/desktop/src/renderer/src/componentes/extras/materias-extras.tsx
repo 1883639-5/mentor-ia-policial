@@ -1,11 +1,12 @@
 // Matérias extras na tela Edital (desenho de 2026-12-26, seção 5): as que a pessoa acrescentou, com os assuntos dela.
+import { Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { LIMITES_EXTRAS } from '@pf/core-engine'
 import type { DisciplinaEdital, TopicoEdital } from '../../../../shared/canais'
 import { pf } from '../../api'
 import { useEstado } from '../../estado'
 import { SeletorNivel } from '../../telas/Onboarding'
-import { CabecalhoMateria, LinhaAssunto, useMudarIncidencia } from '../linhas-do-edital'
+import { BotaoIcone, CabecalhoColunas, CabecalhoMateria, LinhaAssunto, useMudarIncidencia, useMudarSituacao } from '../linhas-do-edital'
 import { Botao, Cartao, campoBase, cx } from '../ui'
 import { AdicionarMaterias } from './adicionar-materias'
 import { avisoDaExclusao, avisoDeAcrescentadas, avisoDosAssuntos, vizinhoDe } from './contas'
@@ -126,6 +127,7 @@ export function MateriasExtras() {
 function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Promise<unknown>; onAviso(texto: string): void; onExcluir(): void }) {
   const { avisar, recarregar } = useEstado()
   const mudarIncidencia = useMudarIncidencia(ler)
+  const mudarSituacao = useMudarSituacao(ler)
   /** o id do assunto, ou o da própria matéria */
   const [renomeando, setRenomeando] = useState<string | null>(null)
   const [colando, setColando] = useState(false)
@@ -163,7 +165,11 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
     // o foco vai para o assunto vizinho; sem nenhum, para "Adicionar assuntos"
     const vizinho = vizinhoDe(d.topicos.map((x) => x.id), t.id)
     pf('assuntoExcluir', t.id)
-      .then(() => ((voltarA.current = vizinho ?? 'colar'), ler()))
+      .then(() => {
+        voltarA.current = vizinho ? `lixo:${vizinho}` : 'colar'
+        avisar('ok', `“${t.titulo}” foi apagado.`)
+        return ler()
+      })
       .catch((e: Error) => setRecusa({ id: t.id, texto: t.estudo || t.bateria || t.revisao ? `“${t.titulo}” já tem estudo registrado e não pode ser excluído. Você pode renomear.` : e.message }))
   }
 
@@ -181,8 +187,8 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pt-3 pb-4 pl-[42px] celular:pl-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col border-t border-bd">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-4 py-3 celular:px-3.5">
         <div className="flex flex-col gap-1">
           <span className="text-xs font-semibold text-mu">Seu nível</span>
           <SeletorNivel nome={d.nome} valor={d.nivelEfetivo} onChange={mudarNivel} />
@@ -211,15 +217,19 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
       </div>
 
       {d.topicos.length === 0 ? (
-        <p className="m-0 text-[13px] text-mu">Sem assuntos. O Mentor alterna teoria e questões da matéria inteira.</p>
+        <p className="m-0 border-t border-bd px-4 py-4 text-[13px] text-mu">Sem assuntos. O Mentor alterna teoria e questões da matéria inteira.</p>
       ) : (
-        /* lista longa rola na própria caixa, como na prévia; no celular a caixa mostraria dois assuntos e pareceria a lista toda */
-        <div className="max-h-[340px] divide-y divide-bd overflow-auto celular:max-h-none celular:overflow-visible">
+        /* lista longa rola na própria caixa; no celular a caixa mostraria dois assuntos e pareceria a lista toda */
+        <div className="max-h-[420px] overflow-auto border-t border-bd celular:max-h-none celular:overflow-visible">
+          <CabecalhoColunas extra fixo />
+          <div className="divide-y divide-bd">
           {d.topicos.map((t) => (
             <LinhaAssunto
               key={t.id}
               t={t}
+              extra
               onIncidencia={mudarIncidencia}
+              onSituacao={mudarSituacao}
               recusa={recusa?.id === t.id ? recusa.texto : null}
               campo={
                 renomeando === t.id ? (
@@ -235,22 +245,23 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
                 ) : undefined
               }
               acoes={
-                <span className="flex gap-1">
-                  <button type="button" ref={volta(t.id)} className={BOTAO_PEQUENO} aria-label={`Renomear ${t.titulo}`} onClick={() => setRenomeando(t.id)}>
-                    Renomear
-                  </button>
-                  <button type="button" className={BOTAO_PEQUENO} aria-label={`Excluir ${t.titulo}`} onClick={() => excluirAssunto(t)}>
-                    Excluir
-                  </button>
-                </span>
+                <>
+                  <BotaoIcone nome={`Renomear ${t.titulo}`} dica="Renomear" botaoRef={volta(t.id)} onClick={() => setRenomeando(t.id)}>
+                    <Pencil size={15} aria-hidden />
+                  </BotaoIcone>
+                  <BotaoIcone nome={`Excluir ${t.titulo}`} dica="Excluir" botaoRef={volta(`lixo:${t.id}`)} onClick={() => excluirAssunto(t)}>
+                    <Trash2 size={15} aria-hidden />
+                  </BotaoIcone>
+                </>
               }
             />
           ))}
+          </div>
         </div>
       )}
 
       {colando ? (
-        <div className="flex flex-col gap-2.5 border border-bd bg-sf2 p-3.5">
+        <div className="flex flex-col gap-2.5 border-t border-bd bg-sf2 p-4">
           <label className="flex flex-col gap-1 text-xs font-semibold text-mu">
             Um assunto por linha
             <textarea autoFocus rows={6} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && fecharColar()} className="w-full rounded border border-bd2 bg-sf2 px-2.5 py-2 text-sm font-medium text-tx" />
@@ -265,14 +276,14 @@ function Dentro({ d, ler, onAviso, onExcluir }: { d: DisciplinaEdital; ler(): Pr
           </div>
         </div>
       ) : (
-        <div ref={(el) => volta('colar')(el?.querySelector('button') ?? null)}>
+        <div ref={(el) => volta('colar')(el?.querySelector('button') ?? null)} className="border-t border-bd px-4 py-3 celular:px-3.5">
           <Botao tamanho="sm" onClick={() => (setColando(true), setErro(null))}>
             Adicionar assuntos
           </Botao>
         </div>
       )}
       {erro && (
-        <p role="alert" className="m-0 text-[13px] font-medium text-al-tx">
+        <p role="alert" className="m-0 px-4 pb-3 text-[13px] font-medium text-al-tx">
           {erro}
         </p>
       )}

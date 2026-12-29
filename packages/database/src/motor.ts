@@ -13,6 +13,8 @@ import {
   classificarAtraso,
   datasEntre,
   diaDeEstudo,
+  situacaoDoAssunto,
+  type SituacaoTopico,
   diaDoReforco,
   disponibilidadeDasDatas,
   domingoSeguinte,
@@ -40,6 +42,7 @@ import {
   type TipoAtividade,
   type TopicoMeta
 } from '@pf/core-engine'
+import { evidenciasDosAssuntos } from './assuntos'
 import type { Banco } from './conexao'
 import { cronogramaEm, FICA_AO_REFAZER, horariosLigados, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { encaixarNoDia, horasDosCards, ordemDoDia, registrarChegada, livresDasDatas } from './horarios'
@@ -101,9 +104,15 @@ export function proximoSemAssunto(b: Banco, disciplinaId: string): 'estudo' | 'q
   return ultimo && ultimo.tipo !== 'questoes' ? 'questoes' : 'estudo'
 }
 
-/** As matérias para o cronograma, com o ponto de partida da alternância das extras. A prévia e a criação usam a mesma. */
-export const comAlternancia = <T extends { id: string; extra: boolean }>(b: Banco, ds: T[]): (T & { blocosAntes?: number })[] =>
-  ds.map((d) => (d.extra ? { ...d, blocosAntes: proximoSemAssunto(b, d.id) === 'questoes' ? 1 : 0 } : d))
+/** 6.40: matérias em que a pessoa excluiu todos os assuntos; são estudadas inteiras, como a extra sem assunto. */
+export const semAssuntoAtivo = (b: Banco): Set<string> =>
+  new Set((b.raw.prepare('select discipline_id as d from topics group by 1 having sum(excluido_em is null) = 0').all() as { d: string }[]).map((x) => x.d))
+
+/** As matérias para o cronograma, com o ponto de partida da alternância das sem assunto. A prévia e a criação usam a mesma. */
+export const comAlternancia = <T extends { id: string; extra: boolean }>(b: Banco, ds: T[]): (T & { blocosAntes?: number })[] => {
+  const inteiras = semAssuntoAtivo(b)
+  return ds.map((d) => (d.extra || inteiras.has(d.id) ? { ...d, blocosAntes: proximoSemAssunto(b, d.id) === 'questoes' ? 1 : 0 } : d))
+}
 
 /** 6.2: o peso que pode subir o nível do reforço. O da extra é emprestado do edital e não conta como peso alto. */
 export function pesoNoReforco(ds: { id: string; w: number; extra: boolean }[], id: string): number {
@@ -317,9 +326,14 @@ export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, ag
 // ---------- cronograma ----------
 
 export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMeta[]> {
-  const ts = b.raw.prepare('select id, discipline_id as d, ordem, lei_seca as ls, coalesce(incidencia_usuario, incidencia) as inc from topics').all() as { id: string; d: string; ordem: number; ls: number; inc: 'alta' | 'media' | 'baixa' | null }[]
+  const ts = b.raw
+    .prepare('select id, discipline_id as d, ordem, lei_seca as ls, coalesce(incidencia_usuario, incidencia) as inc, situacao_usuario as situacao, situacao_em as situacaoEm from topics where excluido_em is null')
+    .all() as { id: string; d: string; ordem: number; ls: number; inc: 'alta' | 'media' | 'baixa' | null; situacao: SituacaoTopico | null; situacaoEm: string | null }[]
   if (ts.length === 0) return []
-  const prereqs = b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]
+  // o excluído não trava o assunto que dependia dele
+  const ativos = new Set(ts.map((t) => t.id))
+  const prereqs = (b.raw.prepare('select topic_id as t, prereq_id as r from topic_prereqs').all() as { t: string; r: string }[]).filter((x) => ativos.has(x.r))
+  const evidencias = evidenciasDosAssuntos(b)
   const feitos = b.raw.prepare("select topic_id as t, activity_type as tipo, max(completed_at) as em from meta_items where status = 'concluido' and parcial = 0 and topic_id is not null and kind = 'activity' group by topic_id, activity_type").all() as { t: string; tipo: string; em: string }[]
   // 6.15: tópico com continuação pendente não ganha outro bloco de estudo
   const emAndamento = new Set(
@@ -347,13 +361,22 @@ export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMe
     const em = feitos.filter((f) => f.t === t && tipos.includes(f.tipo)).map((f) => f.em).sort().at(-1)
     return em ? diaDeEstudo(em) : null
   }
+  // 6.40: com marca, o que vale é a situação; a lei seca de antes dela não conta
+  const vistoEm = (t: (typeof ts)[number]): string | null => {
+    if (!t.situacao || !t.situacaoEm) return ultimo(t.id, ESTUDO)
+    const em = t.situacaoEm
+    const { vistoEm } = situacaoDoAssunto(evidencias.get(t.id) ?? { teorias: [], registros: [] }, { situacao: t.situacao, em })
+    const leiSeca = feitos.filter((f) => f.t === t.id && f.tipo === 'lei_seca' && f.em > em).map((f) => f.em)
+    const ultima = [...leiSeca, ...(vistoEm ? [vistoEm] : [])].sort().at(-1)
+    return ultima ? diaDeEstudo(ultima) : null
+  }
   return ts.map((t) => ({
     id: t.id,
     disciplinaId: t.d,
     ordem: t.ordem,
     leiSeca: !!t.ls,
     prereqs: prereqs.filter((x) => x.t === t.id).map((x) => x.r),
-    teoriaConcluidaEm: ultimo(t.id, ESTUDO),
+    teoriaConcluidaEm: vistoEm(t),
     revisaoEm: ultimo(t.id, ['revisao']),
     temBateria: comBateria.has(t.id),
     infracao: infracoes.has(t.id),

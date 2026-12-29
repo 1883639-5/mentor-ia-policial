@@ -7,6 +7,7 @@ import {
   acrescentarExtras,
   aplicarSeed,
   criarPagina,
+  definirSituacao,
   editarErro,
   excluirAssunto,
   excluirExtra,
@@ -26,7 +27,7 @@ import {
 
 const AGORA = '2026-12-21T23:30:00.000Z'
 const mais = (min: number) => new Date(Date.parse(AGORA) + min * 60_000).toISOString()
-const NADA = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0 }
+const NADA = { estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0, marcas: 0, assuntosAcrescentados: 0, assuntosExcluidos: 0 }
 
 let a: Banco
 let b: Banco
@@ -113,6 +114,16 @@ describe('o que só existe em cada lado', () => {
     const [aqui, la] = lados()
     expect(aqui!.estudos.map((e) => e.questoes)).toEqual([30])
     expect(la!.estudos.map((e) => e.questoes)).toEqual([20])
+  })
+
+  it('6.40: situação marcada, assunto acrescentado e excluído no edital contam do lado em que foram feitos', async () => {
+    const [um, dois] = (a.raw.prepare('select id from topics order by id').all() as { id: string }[]).map((t) => t.id)
+    const materia = (a.raw.prepare('select discipline_id as d from topics where id = ?').get(um) as { d: string }).d
+    separar()
+    await definirSituacao(a, um!, 'finalizado', AGORA)
+    await acrescentarAssuntos(a, materia, ['Assunto meu'], AGORA)
+    await excluirAssunto(a, dois!, AGORA)
+    expect(lados()).toEqual([{ ...NADA, marcas: 1, assuntosAcrescentados: 1, assuntosExcluidos: 1 }, NADA])
   })
 
   it('o que o app refaz sozinho em uma sessão não conta como diferença', async () => {
@@ -215,7 +226,7 @@ describe('matérias extras na escolha do lado (6.28, 6.33)', () => {
   it('excluída sem registro some: só o outro lado ainda a tem, com os assuntos', async () => {
     const [id] = await acrescentarExtras(a, [extra('Meteorologia', ['Nuvens', 'Ventos'])], AGORA)
     separar()
-    await excluirAssunto(a, assuntoDe('Ventos'))
+    await excluirAssunto(a, assuntoDe('Ventos'), mais(2))
     expect(lados()).toEqual([NADA, { ...NADA, assuntosDeExtras: 1 }])
     await excluirExtra(a, id!, mais(1))
     expect(lados()).toEqual([NADA, { ...NADA, extras: 1, assuntosDeExtras: 2 }])

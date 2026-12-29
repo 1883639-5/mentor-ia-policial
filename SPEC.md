@@ -618,6 +618,8 @@ concl(disciplina) = média simples de concl(tópico)
 
 As matérias extras (6.33) têm o mesmo cálculo de concl, mas o % do edital não as inclui.
 
+Na web (6.40), os 40% do estudo valem quando o assunto está **Finalizado**, pelo registro ou pela marca da pessoa; assunto excluído fica fora da média.
+
 ### 6.11 Briefing Matinal
 
 1. Itens de hoje ordenados: reforços por `expires_at`; depois Indispensáveis por P (6.6); depois o resto por P. Mostra os 3 primeiros que não são aprofundamento.
@@ -1163,6 +1165,7 @@ Desenho em `docs/superpowers/specs/2026-12-26-materias-extras-design.md`; prévi
 - **Assuntos:** até 300 por matéria. O limite de 200 letras vale só para os digitados: o título copiado de um edital entra inteiro. Os assuntos prontos vêm só dos editais que o app traz (`assuntosDe`, `catalogo.ts`), e deles só o título e a lei seca são copiados (`assuntosDaFonte`). Linha vazia ou repetida é ignorada, e a tela diz quantas entraram (EX-183). Os assuntos são copiados ao acrescentar; mudar o edital de origem depois não mexe neles.
 - **Matéria que o edital já tem:** ao acrescentar e ao renomear, o serviço (`tratadores.ts`, `exigirForaDoEdital`) recusa um nome que o catálogo marca como coberto pelo edital aberto, com "… já está no seu edital." (na PF, "Direito Penal"). Na janela, os nomes do catálogo que o edital aberto já cobre aparecem desligados, com "já está no seu edital", e um nome digitado que é matéria do edital aparece com "… já está no seu edital." (`adicionar-materias.tsx`). Por último, o banco (`conferirNome`, `database/extras.ts`) recusa qualquer nome igual ao de uma matéria do edital, com "… já está no edital." (EX-179). Na PF, "Direito Processual Penal" fica, porque o edital da PF traz só parte dela.
 - **Nível:** de 1 a 4, começando em 1 ("Nunca vi"). Entre as extras, quem tem nível mais baixo recebe mais.
+- **Situação (6.40):** o assunto de uma extra também tem Não iniciado, Iniciado e Finalizado. As regras de excluir daqui não mudam.
 - **Sem assuntos:** o Mentor alterna estudo e Questões da matéria: o último bloco concluído decide qual vem a seguir, de um cronograma para o próximo e entre os dois modos.
 - **Nome excluído de volta:** acrescentar um nome já excluído traz a matéria de volta com o nome antigo, aplica o nível escolhido agora e acrescenta os assuntos novos sem repetir os que já estavam (EX-180).
 - **Novo planejamento** sempre abre com as extras marcadas.
@@ -1463,6 +1466,45 @@ Desenho: `docs/superpowers/specs/2026-12-28-observacao-e-paginas-design.md`. Pr�
 - EX-295: Só o "De" preenchido ao salvar → o app diz o que falta e não grava o estudo sem as páginas.
 - EX-296: Estudo anotado pelo cronômetro dá baixa num bloco do tópico Crase → o "Da última vez" de Crase o mostra.
 - EX-297: Tópico escolhido ao anotar vai para o estudo sem tópico; o estudo que já tem um fica com ele.
+
+### 6.40 Situação do assunto e edição dos assuntos (só na web)
+Desenho: `docs/superpowers/specs/2026-12-29-assuntos-do-edital-design.md`. Prévia aprovada em `docs/design/previas/assuntos-do-edital/`. Regra pura em `core-engine` (`situacao.ts`); gravação em `packages/database` (`assuntos.ts` e `extras.ts`); colunas `situacao_usuario`, `situacao_em`, `da_pessoa` e `excluido_em` em `topics`, que o recarregar do edital preserva.
+
+**Situação do assunto**, sobre o estudo do conteúdo (bateria e revisão continuam medidas à parte):
+
+- **Automática:** **Finalizado** com Teoria ou Mapeamento concluído; **Iniciado** com qualquer registro no assunto (tempo, questões, bloco); **Não iniciado** sem nada.
+- **Marcada pela pessoa:** vale a marca, até ela estudar de novo. Só o que vem **depois** da marca passa na frente dela. Escolher o mesmo valor do automático apaga a marca.
+- **Efeito:** Finalizado vale os 40% do estudo (6.10). Para o Mentor, Finalizado marcado vale como teoria concluída no dia da marca: questões já, revisão a partir de 7 dias depois; marcar não cria revisão com data. Iniciado ou Não iniciado marcado num assunto estudado faz a teoria voltar à fila. Uma Lei seca concluída antes da marca não conta.
+- Bloco que o Mentor já tinha posto, sem nada feito, de um assunto que passou a Finalizado fica no dia (no Ciclo, na volta), como estudo da matéria, sem o assunto. Bloco que a pessoa pôs não muda.
+
+**Acrescentar, excluir e restaurar** (matéria do edital):
+
+- **Adicionar assuntos**, um por linha, com os limites das extras. O acrescentado aparece com "Acrescentado por você", conta na % e entra na fila.
+- **Excluir**, sem confirmação: o assunto do edital, ou o seu com registro, sai da tela, da %, do Mentor e das listas de escolha, fica em **Excluídos** no pé da matéria, com **Restaurar**, e mantém Histórico, erros, Bizu e cards. O acrescentado sem registro é apagado de vez. Os blocos pendentes dele ficam sem o assunto; as revisões marcadas dele saem.
+- Excluir aumenta a % do edital, porque o total diminui; a tela avisa junto de Excluídos.
+- Título igual ao de um excluído restaura o antigo. Matéria com todos os assuntos excluídos é estudada inteira, como extra sem assunto, no Cronograma e no Ciclo.
+- Matéria extra mantém as regras da 6.33: assunto com estudo não é excluído.
+- Na tela de conflito da nuvem (6.28), "Só deste lado" conta os assuntos com a situação marcada, os acrescentados e os excluídos.
+
+**Tela Edital:** faixa de quanto está Finalizado, Iniciado e Não iniciado; filtros Todos, Não iniciados, Iniciados, Finalizados e Mais cobrados, só do edital; "N de M finalizados" em cada matéria; colunas Assunto, Situação, Incidência e Feito. No celular, cada assunto vira um bloco, com alvos de 44 px.
+
+- EX-298: Sem registro → Não iniciado.
+- EX-299: Só questões → Iniciado.
+- EX-300: Teoria concluída → Finalizado, vista no dia dela.
+- EX-301: Marcado Finalizado sem registro → 40%, visto no dia da marca.
+- EX-302: Marcado Não iniciado depois da teoria → 0% de Estudo.
+- EX-303: Marcado Iniciado e teoria concluída depois → Finalizado.
+- EX-304: Acrescentado no edital entra no fim, marcado como da pessoa.
+- EX-305: Excluir um assunto do edital o guarda; restaurar o traz de volta.
+- EX-306: Acrescentado sem registro é apagado de vez.
+- EX-307: Acrescentar o título de um excluído restaura o antigo, sem duplicar.
+- EX-308: Reabrir o app não apaga o acrescentado, não devolve o excluído nem perde a marca.
+- EX-309: Ao excluir, os blocos pendentes perdem o assunto e a revisão marcada sai.
+- EX-310: Finalizado marcado conta como visto no dia da marca.
+- EX-311: Não iniciado marcado depois da teoria volta à fila.
+- EX-312: Assunto excluído sai da fila e não trava o que dependia dele.
+- EX-313: Marcar Finalizado deixa o bloco de teoria já programado sem o assunto.
+- EX-314: No Ciclo, matéria com todos os assuntos excluídos alterna teoria e questões.
 
 ---
 

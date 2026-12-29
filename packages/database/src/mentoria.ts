@@ -183,7 +183,7 @@ async function entradaDosDesafios(b: Banco, agora: string): Promise<EntradaDesaf
 
   const dias = b.raw.prepare("select dia_estudo as dia, min(started_at) as primeiro, sum(duration_min) as min from study_sessions where dia_estudo >= ? and source <> 'arena' group by dia_estudo").all(de14) as { dia: string; primeiro: string; min: number }[]
   const reforcosAbertos = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
-  const topicosNovos = (b.raw.prepare(`select count(*) as n from topics where id not in (select topic_id from meta_items where status = 'concluido' and topic_id is not null) and id not in (${TOPICOS_DAS_EXTRAS})`).get() as { n: number }).n
+  const topicosNovos = (b.raw.prepare(`select count(*) as n from topics where excluido_em is null and coalesce(situacao_usuario, '') <> 'finalizado' and id not in (select topic_id from meta_items where status = 'concluido' and topic_id is not null) and id not in (${TOPICOS_DAS_EXTRAS})`).get() as { n: number }).n
 
   return {
     nivel: cfg.nivelMentor,

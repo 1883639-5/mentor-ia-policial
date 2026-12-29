@@ -5,11 +5,14 @@ import {
   conclusaoDisciplina,
   conclusaoTopico,
   lugarDoMapeamento,
+  situacaoDoAssunto,
   diaDaSemana,
   diaDeEstudo,
   somarDias,
-  type DecisaoFD
+  type DecisaoFD,
+  type SituacaoTopico
 } from '@pf/core-engine'
+import { evidenciasDosAssuntos } from './assuntos'
 import type { Banco } from './conexao'
 import { encaixarNoDia } from './horarios'
 import { uuidv7 } from './ids'
@@ -139,6 +142,11 @@ export type TopicoEdital = {
   incidenciaDossie: 'alta' | 'media' | 'baixa' | null
   incidenciaUsuario: 'alta' | 'media' | 'baixa' | null
   incidenciaFonte: string | null
+  /** SPEC 6.40: a que vale, a que o app calcula sozinho e se a marca da pessoa está valendo */
+  situacao: SituacaoTopico
+  situacaoAutomatica: SituacaoTopico
+  situacaoMarcada: boolean
+  daPessoa: boolean
 }
 export type DisciplinaEdital = {
   id: string
@@ -150,6 +158,8 @@ export type DisciplinaEdital = {
   nivelEfetivo: number | null
   pct: number | null
   topicos: TopicoEdital[]
+  /** os que a pessoa tirou da matéria: fora da % e do Mentor */
+  excluidos: { id: string; titulo: string; daPessoa: boolean }[]
 }
 
 /** Calcula a conclusão de cada tópico e disciplina, das extras também (menos as excluídas); grava o cache topics.concl_pct. */
@@ -157,12 +167,16 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
   const p = await parametrosDe(b)
   const ds = b.raw.prepare('select id, nome, block_id as bloco, nivel_declarado as nivelDeclarado, nivel_efetivo as nivelEfetivo from disciplines where excluida = 0 order by ordem').all() as Omit<
     DisciplinaEdital,
-    'extra' | 'pct' | 'topicos'
+    'extra' | 'pct' | 'topicos' | 'excluidos'
   >[]
-  const ts = b.raw.prepare(`select id, discipline_id as d, ordem, titulo, lei_seca as ls, concl_pct as cache, (trim(coalesce(bizu_md, '')) <> '' or id in (select topic_id from bizus)) as bizu, incidencia as inc, incidencia_usuario as incU, incidencia_fonte as fonte from topics order by ordem`).all() as {
+  const ts = b.raw.prepare(`select id, discipline_id as d, ordem, titulo, lei_seca as ls, concl_pct as cache, (trim(coalesce(bizu_md, '')) <> '' or id in (select topic_id from bizus)) as bizu, incidencia as inc, incidencia_usuario as incU, incidencia_fonte as fonte, situacao_usuario as situacao, situacao_em as situacaoEm, da_pessoa as daPessoa, excluido_em as excluidoEm from topics order by ordem`).all() as {
     inc: 'alta' | 'media' | 'baixa' | null
     incU: 'alta' | 'media' | 'baixa' | null
     fonte: string | null
+    situacao: SituacaoTopico | null
+    situacaoEm: string | null
+    daPessoa: number
+    excluidoEm: string | null
     id: string
     d: string
     ordem: number
@@ -175,7 +189,7 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
     t: string
     tipo: string
   }[]
-  const estudo = new Set(feitos.filter((f) => f.tipo === 'teoria' || f.tipo === 'mapeamento').map((f) => f.t))
+  const evidencias = evidenciasDosAssuntos(b)
   const revisao = new Set(feitos.filter((f) => f.tipo === 'revisao').map((f) => f.t))
   const bateria = new Set(
     (b.raw.prepare('select distinct topic_id as t from study_sessions where topic_id is not null and correct is not null and correct + wrong + blank >= ?').all(p.nMinBateria) as { t: string }[]).map(
@@ -186,15 +200,19 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
   const atualizar = b.raw.prepare('update topics set concl_pct = ? where id = ?')
 
   return ds.map((d) => {
-    const topicos = ts
-      .filter((t) => t.d === d.id)
+    const daMateria = ts.filter((t) => t.d === d.id)
+    const topicos = daMateria
+      .filter((t) => !t.excluidoEm)
       .map((t) => {
-        const prog = { estudo: estudo.has(t.id), bateria: bateria.has(t.id), revisao: revisao.has(t.id) }
+        const marca = t.situacao && t.situacaoEm ? { situacao: t.situacao, em: t.situacaoEm } : null
+        const s = situacaoDoAssunto(evidencias.get(t.id) ?? { teorias: [], registros: [] }, marca)
+        const prog = { estudo: s.situacao === 'finalizado', bateria: bateria.has(t.id), revisao: revisao.has(t.id) }
         const pct = conclusaoTopico(prog)
         if (Math.abs(pct - t.cache) > 1e-9) atualizar.run(pct, t.id)
-        return { id: t.id, titulo: t.titulo, ordem: t.ordem, leiSeca: !!t.ls, pct, ...prog, prereqs: prereqs.filter((x) => x.t === t.id).map((x) => x.r), temBizu: !!t.bizu, incidencia: t.incU ?? t.inc, incidenciaDossie: t.inc, incidenciaUsuario: t.incU, incidenciaFonte: t.fonte }
+        return { id: t.id, titulo: t.titulo, ordem: t.ordem, leiSeca: !!t.ls, pct, ...prog, prereqs: prereqs.filter((x) => x.t === t.id).map((x) => x.r), temBizu: !!t.bizu, incidencia: t.incU ?? t.inc, incidenciaDossie: t.inc, incidenciaUsuario: t.incU, incidenciaFonte: t.fonte, situacao: s.situacao, situacaoAutomatica: s.automatica, situacaoMarcada: s.marcada, daPessoa: !!t.daPessoa }
       })
-    return { ...d, extra: d.bloco === BLOCO_EXTRAS, pct: conclusaoDisciplina(topicos.map((t) => t.pct)), topicos }
+    const excluidos = daMateria.filter((t) => t.excluidoEm).map((t) => ({ id: t.id, titulo: t.titulo, daPessoa: !!t.daPessoa }))
+    return { ...d, extra: d.bloco === BLOCO_EXTRAS, pct: conclusaoDisciplina(topicos.map((t) => t.pct)), topicos, excluidos }
   })
 }
 

@@ -1,5 +1,5 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
-import { continuarDe, diaDeEstudo, docVazio, temPaginas, textoPrazo, type TipoAtividade } from '@pf/core-engine'
+import { assuntosParaEscolher, continuarDe, diaDeEstudo, docVazio, temPaginas, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, ChevronDown, ChevronUp, Timer, Trash2, Undo2, Unlink, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
@@ -51,7 +51,7 @@ type Props = {
   emJanela?: boolean
 }
 
-function EditarCard({ d, topicos: doCard, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; onFechar(): void; onSalvo(): void }) {
+function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; excluidos: DisciplinaEdital['excluidos']; onFechar(): void; onSalvo(): void }) {
   const { avisar, disciplinas } = useEstado()
   const i = d.item
   const [duracao, setDuracao] = useState(i.duracaoMin)
@@ -124,7 +124,8 @@ function EditarCard({ d, topicos: doCard, onFechar, onSalvo }: { d: DetalheBloco
               Tópico
               <select value={topicoId} onChange={(e) => setTopicoId(e.target.value)} className={campoBase}>
                 <option value="">Sem tópico (escolho na hora)</option>
-                {topicos.map((t) => (
+                {/* 6.40: o assunto do card, se foi excluído, continua escolhido */}
+                {assuntosParaEscolher(topicos, excluidos, trocou ? null : i.topicoId).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.titulo}
                   </option>
@@ -163,6 +164,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
   const [bizu, setBizu] = useState<{ paginas: Bizu['paginas'] } | { antigo: string } | null>(null)
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
+  const [excluidos, setExcluidos] = useState<DisciplinaEdital['excluidos']>([])
   const [minutos, setMinutos] = useState(60)
   const [fim, setFim] = useState<'terminei' | 'parei'>('parei')
   const [quando, setQuando] = useState<string | null>(null)
@@ -220,7 +222,11 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   useEffect(() => {
     if (!disciplinaId) return setTopicos([])
     void pf('editalProgresso')
-      .then((ds) => setTopicos(ds.find((x) => x.id === disciplinaId)?.topicos ?? []))
+      .then((ds) => {
+        const m = ds.find((x) => x.id === disciplinaId)
+        setTopicos(m?.topicos ?? [])
+        setExcluidos(m?.excluidos ?? [])
+      })
       .catch(() => setTopicos([]))
   }, [disciplinaId])
   useEffect(() => {
@@ -705,6 +711,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
         <EditarCard
           d={d}
           topicos={topicos}
+          excluidos={excluidos}
           onFechar={() => setEditando(false)}
           onSalvo={() => {
             setEditando(false)

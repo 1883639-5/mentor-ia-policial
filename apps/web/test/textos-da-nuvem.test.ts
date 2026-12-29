@@ -8,7 +8,7 @@ const AGORA = '2026-12-22T15:00:00.000Z'
 const ONTEM_20H10 = '2026-12-21T23:10:00.000Z'
 
 const estudo = (o: Partial<EstudoDeUmLado>): EstudoDeUmLado => ({ em: ONTEM_20H10, titulo: 'Português', tipo: 'bateria', questoes: 20, minutos: 30, tipoDeEstudo: null, ...o })
-const lado = (o: Partial<SoDeUmLado> = {}): SoDeUmLado => ({ estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0, ...o })
+const lado = (o: Partial<SoDeUmLado> = {}): SoDeUmLado => ({ estudos: [], flashcards: 0, erros: 0, bizus: [], revisoes: 0, extras: 0, extrasExcluidas: 0, assuntosDeExtras: 0, marcas: 0, assuntosAcrescentados: 0, assuntosExcluidos: 0, ...o })
 const detalhes = (so: SoDeUmLado): string[] => linhasDoLado(so, AGORA).map((l) => l.detalhe)
 
 describe('quandoFoi', () => {
@@ -57,6 +57,8 @@ describe('linhasDoLado', () => {
   it('as matérias extras e os assuntos delas também contam (6.33)', () => {
     expect(detalhes(lado({ extras: 1, assuntosDeExtras: 1 }))).toEqual(['1 matéria extra', '1 assunto de matéria extra'])
     expect(detalhes(lado({ extras: 2, assuntosDeExtras: 40 }))).toEqual(['2 matérias extras', '40 assuntos de matérias extras'])
+    expect(detalhes(lado({ marcas: 1, assuntosAcrescentados: 1, assuntosExcluidos: 1 }))).toEqual(['1 assunto com a situação marcada', '1 assunto acrescentado no edital', '1 assunto excluído do edital'])
+    expect(detalhes(lado({ marcas: 2, assuntosAcrescentados: 3, assuntosExcluidos: 4 }))).toEqual(['2 assuntos com a situação marcada', '3 assuntos acrescentados no edital', '4 assuntos excluídos do edital'])
     expect(detalhes(lado({ extrasExcluidas: 1 }))).toEqual(['1 matéria extra excluída'])
     expect(detalhes(lado({ extrasExcluidas: 3 }))).toEqual(['3 matérias extras excluídas'])
   })

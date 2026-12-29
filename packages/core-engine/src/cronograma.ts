@@ -136,8 +136,8 @@ export function gerarCronograma(e: EntradaCronograma, p: Parametros = PARAMETROS
     const m = gerarMeta(
       {
         ...comum,
-        // só a extra: a do edital sem tópicos recomeça pelo estudo em cada trecho
-        disciplinas: e.disciplinas.map((d) => (d.extra ? { ...d, blocosAntes: (d.blocosAntes ?? 0) + (antes.get(d.id) ?? 0) } : d)),
+        // só a extra e a que veio com o ponto de partida (todos os assuntos excluídos, 6.40): a do edital sem tópicos recomeça pelo estudo em cada trecho
+        disciplinas: e.disciplinas.map((d) => (d.extra || d.blocosAntes !== undefined ? { ...d, blocosAntes: (d.blocosAntes ?? 0) + (antes.get(d.id) ?? 0) } : d)),
         ...(falta ? { pesosBlocos: { ...falta } } : {}),
         topicos,
         reforcos,

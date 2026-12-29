@@ -105,9 +105,9 @@ export async function semear(b: Banco, edital: Edital): Promise<void> {
   }
   // Tópicos que saíram do edital: os blocos pendentes perdem o tópico; o tópico some se nada mais o usa
   // (bateria, bloco feito, card, Bizu ou erro anotado ficam com o tópico antigo, para não perder histórico nem material).
-  // Os das matérias extras são da pessoa: nunca vieram do edital.
+  // Os das matérias extras são da pessoa: nunca vieram do edital; os que ela acrescentou numa matéria dele também não (6.40).
   const ids = JSON.stringify(edital.topicos.map((t) => t.id))
-  const fora = `select id from topics where id not in (select value from json_each(?)) and discipline_id not in (select id from disciplines where block_id = '${BLOCO_EXTRAS}')`
+  const fora = `select id from topics where id not in (select value from json_each(?)) and da_pessoa = 0 and discipline_id not in (select id from disciplines where block_id = '${BLOCO_EXTRAS}')`
   b.raw.prepare(`update meta_items set topic_id = null where status = 'pendente' and topic_id in (${fora})`).run(ids)
   const sobra = `${fora}
     and id not in (select topic_id from study_sessions where topic_id is not null)
