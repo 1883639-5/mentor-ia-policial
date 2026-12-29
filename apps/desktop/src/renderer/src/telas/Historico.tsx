@@ -10,6 +10,7 @@ import {
   type Causa,
   type TipoPeriodo,
   temPaginas,
+  assuntosParaEscolher,
   type Anotacao
 } from '@pf/core-engine'
 import { anotacaoDe, erroDaAnotacao, textoDeCelula, textoPaginas } from '../anotacao-textos'
@@ -347,13 +348,13 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
   // 6.39: a anotação só vai quando muda; {} apaga a que havia
   const [anotacaoGravada] = useState(() => JSON.stringify(anotacaoDe(anotacao, comPaginas) ?? {}))
   const anotada = JSON.stringify(anotacaoDe(anotacao, comPaginas) ?? {})
-  const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
+  const [materia, setMateria] = useState<DisciplinaEdital>()
   const [previa, setPrevia] = useState<PreviaEdicao | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
-    void pf('editalProgresso').then((ds) => setTopicos(ds.find((d) => d.id === disciplinaId)?.topicos ?? []))
+    void pf('editalProgresso').then((ds) => setMateria(ds.find((d) => d.id === disciplinaId)))
   }, [disciplinaId])
 
   const soma = CAUSAS.reduce((a, c) => a + causas[c], 0)
@@ -362,7 +363,7 @@ function EditarSessao({ item, onFechar, onSalvo }: { item: ItemHistorico; onFech
   // a matéria excluída sai das listas, mas continua no registro: sem a opção dela, o select mostraria outra
   const materias = comAOpcaoDoRegistro(disciplinas, item.disciplinaId, item.disciplina)
   const assuntos = comAOpcaoDoRegistro(
-    topicos.map((t) => ({ id: t.id, nome: t.titulo })),
+    assuntosParaEscolher(materia?.topicos ?? [], materia?.excluidos ?? [], mudouDisc ? null : item.topicoId).map((t) => ({ id: t.id, nome: t.titulo })),
     mudouDisc ? null : item.topicoId,
     item.topico
   )

@@ -1,15 +1,15 @@
 /** 6.40: a situação de um assunto, pelo que foi registrado e pelo que a pessoa marcou. */
 export const SITUACOES = ['nao_iniciado', 'iniciado', 'finalizado'] as const
-export type Situacao = (typeof SITUACOES)[number]
-export type MarcaSituacao = { situacao: Situacao; em: string }
+export type SituacaoTopico = (typeof SITUACOES)[number]
+export type MarcaSituacao = { situacao: SituacaoTopico; em: string }
 /** `teorias`: instantes de Teoria ou Mapeamento concluídos; `registros`: de qualquer estudo no assunto */
 export type EvidenciaAssunto = { teorias: string[]; registros: string[] }
-export type SituacaoAssunto = { situacao: Situacao; automatica: Situacao; marcada: boolean; vistoEm: string | null }
+export type SituacaoAssunto = { situacao: SituacaoTopico; automatica: SituacaoTopico; marcada: boolean; vistoEm: string | null }
 
-const automatico = (teorias: string[], registros: string[]): Situacao =>
+const automatico = (teorias: string[], registros: string[]): SituacaoTopico =>
   teorias.length ? 'finalizado' : registros.length ? 'iniciado' : 'nao_iniciado'
 
-const nivel = (s: Situacao): number => SITUACOES.indexOf(s)
+const nivel = (s: SituacaoTopico): number => SITUACOES.indexOf(s)
 
 const ultimo = (instantes: string[]): string | null => instantes.reduce<string | null>((m, i) => (m === null || i > m ? i : m), null)
 
@@ -26,7 +26,7 @@ export function situacaoDoAssunto(ev: EvidenciaAssunto, marca: MarcaSituacao | n
 }
 
 /** O que gravar quando a pessoa escolhe; null limpa a marca (escolheu o que o app já diz). */
-export function marcaAoEscolher(ev: EvidenciaAssunto, escolhida: Situacao, agora: string): MarcaSituacao | null {
+export function marcaAoEscolher(ev: EvidenciaAssunto, escolhida: SituacaoTopico, agora: string): MarcaSituacao | null {
   return situacaoDoAssunto(ev, null).situacao === escolhida ? null : { situacao: escolhida, em: agora }
 }
 

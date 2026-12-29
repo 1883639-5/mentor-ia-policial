@@ -1,5 +1,5 @@
 // SPEC 6.40: a situação de cada assunto, pelo que foi registrado e pelo que a pessoa marcou.
-import { marcaAoEscolher, type EvidenciaAssunto, type Situacao } from '@pf/core-engine'
+import { marcaAoEscolher, type EvidenciaAssunto, type SituacaoTopico } from '@pf/core-engine'
 import type { Banco } from './conexao'
 
 /** Os instantes de estudo de cada assunto: os de teoria concluída e os de qualquer registro. */
@@ -24,7 +24,7 @@ export function evidenciasDosAssuntos(b: Banco): Map<string, EvidenciaAssunto> {
 }
 
 /** Grava a escolha da pessoa; escolher o que o app já diz apaga a marca. */
-export async function definirSituacao(b: Banco, topicoId: string, situacao: Situacao, agora: string): Promise<void> {
+export async function definirSituacao(b: Banco, topicoId: string, situacao: SituacaoTopico, agora: string): Promise<void> {
   if (!b.raw.prepare('select id from topics where id = ?').get(topicoId)) throw new Error('Tópico não encontrado.')
   const marca = marcaAoEscolher(evidenciasDosAssuntos(b).get(topicoId) ?? { teorias: [], registros: [] }, situacao, agora)
   b.raw.prepare('update topics set situacao_usuario = ?, situacao_em = ? where id = ?').run(marca?.situacao ?? null, marca?.em ?? null, topicoId)

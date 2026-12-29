@@ -1,5 +1,5 @@
 // Os canais das matérias extras (desenho de 2026-12-26).
-import { listarDisciplinas, type Banco } from '@pf/database'
+import { aplicarSeed, listarDisciplinas, type Banco } from '@pf/database'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CANAIS, type Canal } from '../src/canais'
 import { EDITAIS } from '../src/perfis'
@@ -153,5 +153,43 @@ describe('planejamento', () => {
 
   it('a faixa da fatia é conferida no banco, com a mensagem para a pessoa', async () => {
     expect(await chamar(CANAIS.planejamentoPrevia, await entrada(7))).toEqual({ ok: false, erro: 'O tempo para as extras vai de 5% a 50%, de 5 em 5.' })
+  })
+})
+
+describe('situação e assuntos do edital (6.40)', () => {
+  beforeEach(async () => {
+    const disciplina = EDITAL_DE_TESTE.disciplinas[0]!.id
+    await aplicarSeed(b, { ...EDITAL_DE_TESTE, topicos: [
+      { id: 't-1', disciplina, numero: '1', titulo: 'Primeiro' },
+      { id: 't-2', disciplina, numero: '2', titulo: 'Segundo' }
+    ] })
+  })
+  const doEdital = async () => {
+    const r = await chamar(CANAIS.editalProgresso)
+    if (!r.ok) throw new Error(r.erro)
+    return (r.valor as { id: string; topicos: { id: string; situacao: string }[] }[]).find((d) => d.topicos.length)!
+  }
+
+  it('marca a situação e o progresso muda', async () => {
+    const [primeiro] = (await doEdital()).topicos
+    expect(await chamar(CANAIS.situacaoDefinir, primeiro!.id, 'finalizado')).toMatchObject({ ok: true })
+    expect((await doEdital()).topicos[0]).toMatchObject({ situacao: 'finalizado' })
+    expect(motor.mudancas).toBe(1)
+  })
+
+  it('situação que não existe é recusada, e nada é gravado', async () => {
+    const [primeiro] = (await doEdital()).topicos
+    expect((await chamar(CANAIS.situacaoDefinir, primeiro!.id, 'x')).ok).toBe(false)
+    expect((await doEdital()).topicos[0]).toMatchObject({ situacao: 'nao_iniciado' })
+    expect(motor.mudancas).toBe(0)
+  })
+
+  it('assunto do edital é guardado, e restaurado', async () => {
+    const [primeiro] = (await doEdital()).topicos
+    expect(await chamar(CANAIS.assuntoExcluir, primeiro!.id)).toEqual({ ok: true, valor: { guardado: true } })
+    expect((await doEdital()).topicos.map((t) => t.id)).not.toContain(primeiro!.id)
+    expect(await chamar(CANAIS.assuntoRestaurar, primeiro!.id)).toMatchObject({ ok: true })
+    expect((await doEdital()).topicos.map((t) => t.id)).toContain(primeiro!.id)
+    expect(motor.mudancas).toBe(2)
   })
 })

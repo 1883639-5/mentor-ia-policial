@@ -92,7 +92,7 @@ import type {
   ExclusaoExtra
 } from '@pf/database/web'
 import type { CatalogoVisao } from './catalogo'
-import type { OpcoesAgenda, SituacaoAgenda, NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, TipoSessao, EstadoAtualizacao, VersaoListada } from '@pf/core-engine'
+import type { OpcoesAgenda, SituacaoAgenda, NivelMentor, Avaliacao, Incidencia, ResumoConcurso, TomAvaliacao, ResultadoBateria, ResultadoSimulado, ResumoHistorico, TipoAtividade, TipoSessao, EstadoAtualizacao, VersaoListada, SituacaoTopico } from '@pf/core-engine'
 
 export const CANAIS = {
   configLer: 'config:ler',
@@ -245,6 +245,9 @@ export const CANAIS = {
   assuntosAcrescentar: 'extras:assuntos',
   assuntoRenomear: 'extras:assunto-renomear',
   assuntoExcluir: 'extras:assunto-excluir',
+  /** SPEC 6.40: assuntos de qualquer matéria */
+  situacaoDefinir: 'edital:situacao',
+  assuntoRestaurar: 'edital:assunto-restaurar',
   // Google Agenda (SPEC 6.32): o que mandar e o que ficou guardado. Quem fala com o Google é a página, na web
   agendaLer: 'agenda:ler',
   agendaGravar: 'agenda:gravar',
@@ -379,6 +382,8 @@ export type Recursos = {
   agenda?: boolean
   /** matérias que o edital não tem; só na web */
   extras?: boolean
+  /** marcar a situação e acrescentar ou excluir assuntos do edital (SPEC 6.40); só na web */
+  assuntos?: boolean
   /** criar um concurso a partir de um edital em PDF; só na web */
   outroConcurso?: boolean
   /** baixar e carregar os registros num arquivo (SPEC 6.35); só na web */
@@ -782,7 +787,9 @@ export type ApiPf = {
   /** um assunto por linha */
   assuntosAcrescentar(disciplinaId: string, texto: string): Promise<Resposta<{ entraram: number; repetidos: number }>>
   assuntoRenomear(topicoId: string, titulo: string): Promise<Resposta<null>>
-  assuntoExcluir(topicoId: string): Promise<Resposta<null>>
+  assuntoExcluir(topicoId: string): Promise<Resposta<{ guardado: boolean }>>
+  situacaoDefinir(topicoId: string, situacao: SituacaoTopico): Promise<Resposta<null>>
+  assuntoRestaurar(topicoId: string): Promise<Resposta<null>>
   mentorResumo(): Promise<Resposta<ResumoMentor>>
   /** A troca vale a partir do domingo seguinte. */
   mentorEscolher(nivel: NivelMentor): Promise<Resposta<Config>>

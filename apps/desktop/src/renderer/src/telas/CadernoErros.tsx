@@ -1,5 +1,6 @@
 // Caderno de erros do app — prévia aprovada em docs/design/previas/caderno-cronometro (c2 lista, c3 novo erro).
 // Os Cadernos de Erros em .docx continuam em Materiais (SPEC 6.14).
+import { assuntosParaEscolher } from '@pf/core-engine'
 import { Download, Pencil, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { ROTULO_MOTIVO } from '../../../shared/motivos'
@@ -198,8 +199,9 @@ function FormErro({ inicial, nomes, novo, edital, onFechar, onSalvar }: { inicia
   const [ocupado, setOcupado] = useState(false)
   // a matéria ou o assunto do erro podem ter sido excluídos: entram como opção, senão o select mostraria outro
   const materias = comAOpcaoDoRegistro(edital, nomes ? inicial.disciplinaId : null, nomes?.materia)
+  const doErro = edital.find((x) => x.id === d.disciplinaId)
   const topicos = comAOpcaoDoRegistro(
-    (edital.find((x) => x.id === d.disciplinaId)?.topicos ?? []).map((t) => ({ id: t.id, nome: t.titulo })),
+    assuntosParaEscolher(doErro?.topicos ?? [], doErro?.excluidos ?? [], d.disciplinaId === inicial.disciplinaId ? (inicial.topicoId ?? null) : null).map((t) => ({ id: t.id, nome: t.titulo })),
     d.disciplinaId === inicial.disciplinaId ? inicial.topicoId : null,
     nomes?.topico
   )

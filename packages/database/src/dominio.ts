@@ -10,7 +10,7 @@ import {
   diaDeEstudo,
   somarDias,
   type DecisaoFD,
-  type Situacao
+  type SituacaoTopico
 } from '@pf/core-engine'
 import { evidenciasDosAssuntos } from './assuntos'
 import type { Banco } from './conexao'
@@ -143,8 +143,8 @@ export type TopicoEdital = {
   incidenciaUsuario: 'alta' | 'media' | 'baixa' | null
   incidenciaFonte: string | null
   /** SPEC 6.40: a que vale, a que o app calcula sozinho e se a marca da pessoa está valendo */
-  situacao: Situacao
-  situacaoAutomatica: Situacao
+  situacao: SituacaoTopico
+  situacaoAutomatica: SituacaoTopico
   situacaoMarcada: boolean
   daPessoa: boolean
 }
@@ -173,7 +173,7 @@ export async function progressoEdital(b: Banco): Promise<DisciplinaEdital[]> {
     inc: 'alta' | 'media' | 'baixa' | null
     incU: 'alta' | 'media' | 'baixa' | null
     fonte: string | null
-    situacao: Situacao | null
+    situacao: SituacaoTopico | null
     situacaoEm: string | null
     daPessoa: number
     excluidoEm: string | null

@@ -14,7 +14,7 @@ import {
   datasEntre,
   diaDeEstudo,
   situacaoDoAssunto,
-  type Situacao,
+  type SituacaoTopico,
   diaDoReforco,
   disponibilidadeDasDatas,
   domingoSeguinte,
@@ -328,7 +328,7 @@ export async function reforcosDoSimuladoGravado(b: Banco, simuladoId: string, ag
 export async function topicosParaMeta(b: Banco, p: Parametros): Promise<TopicoMeta[]> {
   const ts = b.raw
     .prepare('select id, discipline_id as d, ordem, lei_seca as ls, coalesce(incidencia_usuario, incidencia) as inc, situacao_usuario as situacao, situacao_em as situacaoEm from topics where excluido_em is null')
-    .all() as { id: string; d: string; ordem: number; ls: number; inc: 'alta' | 'media' | 'baixa' | null; situacao: Situacao | null; situacaoEm: string | null }[]
+    .all() as { id: string; d: string; ordem: number; ls: number; inc: 'alta' | 'media' | 'baixa' | null; situacao: SituacaoTopico | null; situacaoEm: string | null }[]
   if (ts.length === 0) return []
   // o excluído não trava o assunto que dependia dele
   const ativos = new Set(ts.map((t) => t.id))
