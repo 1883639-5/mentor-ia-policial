@@ -1,8 +1,8 @@
 // SPEC 4.4 (calendário), 6.4 (cronograma), 6.5 (trava ao mover), 6.6 (Modo Atraso) e 6.16 (duração). Prévia da etapa B aprovada em 20/12/2026.
-import { datasEntre, inicioDaSemana, somarDias, type EntradaCal } from '@pf/core-engine'
+import { datasEntre, inicioDaSemana, programadoDoCronograma, somarDias, type EntradaCal } from '@pf/core-engine'
 import { FaixaDaAgenda } from '../componentes/agenda-google'
 import { useBrilho } from '../componentes/animacao'
-import { Check, ChevronLeft, ChevronRight, Clock, Lightbulb, MoreHorizontal, Plus, RotateCcw, Star } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clock, Info, Lightbulb, MoreHorizontal, Plus, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { Calendario, ItemSemana, SemanaCompleta as DadosSemana } from '../../../shared/canais'
 import { pf } from '../api'
@@ -17,6 +17,7 @@ import { FaixaDias } from '../componentes/calendario/faixa-dias'
 import { Mes } from '../componentes/calendario/mes'
 import { GradeSemana } from '../componentes/calendario/semana'
 import { AjustarCiclo, FaixaCiclo } from '../componentes/ciclo-semana'
+import { JanelaDetalhes } from '../componentes/detalhes-cronograma'
 import { DuracaoCronograma } from '../componentes/duracao-cronograma'
 import { MoverPara } from '../componentes/mover-para'
 import { NovoPlanejamento, duracaoCurta } from '../componentes/novo-planejamento'
@@ -213,6 +214,7 @@ export function Semana() {
   const [aberto, setAberto] = useState<string | null>(null)
   const [novo, setNovo] = useState(false)
   const [duracao, setDuracao] = useState(false)
+  const [detalhes, setDetalhes] = useState(false)
   const [ajustando, setAjustando] = useState(false)
   const [editandoVolta, setEditandoVolta] = useState(false)
   const [adicionando, setAdicionando] = useState(false)
@@ -311,9 +313,7 @@ export function Semana() {
 
   if (!s || !refAtual) return null
   const ciclo = s.ciclo
-  const contaveis = s.itens.filter((i) => i.kind !== 'deepening')
-  const total = contaveis.reduce((a, i) => a + i.duracaoMin, 0)
-  const feitos = contaveis.filter((i) => i.status === 'concluido').reduce((a, i) => a + i.duracaoMin, 0)
+  const { totalMin: total, feitoMin: feitos } = programadoDoCronograma(s.itens)
   const pct = total ? Math.round((feitos / total) * 100) : 0
   const nDias = datasEntre(s.semanaInicio, s.fim).length
   const diaAtual = Math.min(nDias, Math.max(1, datasEntre(s.semanaInicio, s.hoje > s.fim ? s.fim : s.hoje).length))
@@ -372,15 +372,23 @@ export function Semana() {
   return (
     <>
       <header className="flex flex-col gap-3.5">
-        <div className="flex flex-col gap-1">
-          <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Cronograma de estudo</h1>
-          <span className="num text-[15px] text-mu">
-            {diaMes(s.semanaInicio)} a {diaMes(s.fim)} · dia {diaAtual} de {nDias}
-            {ciclo && ` · ciclo, volta ${ciclo.volta}`}
-            {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'livre' : 'o Mentor escolhe'}`}
-            {s.planejamento?.blocoMin && ` · blocos de ${duracaoCurta(s.planejamento.blocoMin)}`}
-            {s.planejamento?.maxMateriasDia && ` · até ${s.planejamento.maxMateriasDia} ${s.planejamento.maxMateriasDia === 1 ? 'matéria' : 'matérias'} por dia`}
-          </span>
+        <div className="flex items-start justify-between gap-4 celular:flex-col celular:items-stretch celular:gap-3">
+          <div className="flex flex-col gap-1">
+            <h1 className="m-0 font-titulo text-[28px] font-extrabold tracking-[-0.5px]">Cronograma de estudo</h1>
+            <span className="num text-[15px] text-mu">
+              {diaMes(s.semanaInicio)} a {diaMes(s.fim)} · dia {diaAtual} de {nDias}
+              {ciclo && ` · ciclo, volta ${ciclo.volta}`}
+              {s.planejamento?.modo === 'cronograma' && ' · por dia'}
+              {s.planejamento && ` · ${s.planejamento.conteudo === 'livre' ? 'livre' : 'o Mentor escolhe'}`}
+              {s.planejamento?.blocoMin && ` · blocos de ${duracaoCurta(s.planejamento.blocoMin)}`}
+              {s.planejamento?.maxMateriasDia && ` · até ${s.planejamento.maxMateriasDia} ${s.planejamento.maxMateriasDia === 1 ? 'matéria' : 'matérias'} por dia`}
+            </span>
+          </div>
+          {recursos().detalhesCronograma && (
+            <Botao onClick={() => setDetalhes(true)} className="shrink-0 toque:h-11">
+              <Info size={15} aria-hidden /> Detalhes do cronograma
+            </Botao>
+          )}
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-xs text-mu">
@@ -534,6 +542,7 @@ export function Semana() {
       {celular && <div className="flex flex-col gap-2">{planejamento}</div>}
 
       {novo && <NovoPlanejamento onFechar={() => setNovo(false)} onCriado={() => (setNovo(false), setAberto(null), setRef(null), void ler())} />}
+      {detalhes && <JanelaDetalhes onFechar={() => setDetalhes(false)} />}
       {duracao && <DuracaoCronograma s={s} onFechar={() => setDuracao(false)} onNovo={(n) => (setDuracao(false), setAberto(null), setRef(null), setS(n), setVersao((v) => v + 1))} />}
       {ajustando && ciclo && <AjustarCiclo c={ciclo} onFechar={() => setAjustando(false)} onSalvo={() => (setAjustando(false), void ler())} />}
 
