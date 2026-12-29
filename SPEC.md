@@ -1475,7 +1475,7 @@ Desenho: `docs/superpowers/specs/2026-12-29-assuntos-do-edital-design.md`. Prév
 - **Automática:** **Finalizado** com Teoria ou Mapeamento concluído; **Iniciado** com qualquer registro no assunto (tempo, questões, bloco); **Não iniciado** sem nada.
 - **Marcada pela pessoa:** vale a marca, até ela estudar de novo. Só o que vem **depois** da marca passa na frente dela. Escolher o mesmo valor do automático apaga a marca.
 - **Efeito:** Finalizado vale os 40% do estudo (6.10). Para o Mentor, Finalizado marcado vale como teoria concluída no dia da marca: questões já, revisão a partir de 7 dias depois; marcar não cria revisão com data. Iniciado ou Não iniciado marcado num assunto estudado faz a teoria voltar à fila. Uma Lei seca concluída antes da marca não conta.
-- Bloco que o Mentor já tinha posto, sem nada feito, de um assunto que passou a Finalizado fica no dia, como estudo da matéria, sem o assunto. Bloco que a pessoa pôs não muda.
+- Bloco que o Mentor já tinha posto, sem nada feito, de um assunto que passou a Finalizado fica no dia (no Ciclo, na volta), como estudo da matéria, sem o assunto. Bloco que a pessoa pôs não muda.
 
 **Acrescentar, excluir e restaurar** (matéria do edital):
 
@@ -1484,6 +1484,7 @@ Desenho: `docs/superpowers/specs/2026-12-29-assuntos-do-edital-design.md`. Prév
 - Excluir aumenta a % do edital, porque o total diminui; a tela avisa junto de Excluídos.
 - Título igual ao de um excluído restaura o antigo. Matéria com todos os assuntos excluídos é estudada inteira, como extra sem assunto, no Cronograma e no Ciclo.
 - Matéria extra mantém as regras da 6.33: assunto com estudo não é excluído.
+- Na tela de conflito da nuvem (6.28), "Só deste lado" conta os assuntos com a situação marcada, os acrescentados e os excluídos.
 
 **Tela Edital:** faixa de quanto está Finalizado, Iniciado e Não iniciado; filtros Todos, Não iniciados, Iniciados, Finalizados e Mais cobrados, só do edital; "N de M finalizados" em cada matéria; colunas Assunto, Situação, Incidência e Feito. No celular, cada assunto vira um bloco, com alvos de 44 px.
 

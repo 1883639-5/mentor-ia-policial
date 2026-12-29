@@ -36,7 +36,7 @@ function soltarTeoria(b: Banco, topicoId: string): void {
   b.raw
     .prepare(
       `update meta_items set topic_id = null
-       where topic_id = ? and status in ('pendente', 'adiado') and da_pessoa = 0 and coalesce(concluido_min, 0) = 0 and volta is null and origem_item_id is null and revisao_marcada = 0
+       where topic_id = ? and status in ('pendente', 'adiado') and da_pessoa = 0 and coalesce(concluido_min, 0) = 0 and origem_item_id is null and revisao_marcada = 0
          and activity_type in ('teoria', 'mapeamento', 'lei_seca') and id not in (select meta_item_id from study_sessions where meta_item_id is not null)`
     )
     .run(topicoId)

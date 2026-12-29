@@ -29,6 +29,11 @@ export type SoDeUmLado = {
   extrasExcluidas: number
   /** assuntos das extras em uso neste lado */
   assuntosDeExtras: number
+  /** 6.40: assuntos com a situação marcada pela pessoa */
+  marcas: number
+  /** 6.40: assuntos que a pessoa acrescentou a matérias do edital, em uso neste lado */
+  assuntosAcrescentados: number
+  assuntosExcluidos: number
 }
 
 type Sessao = {
@@ -110,6 +115,9 @@ export function soDesteLado(este: SqliteBruto, outro: SqliteBruto): SoDeUmLado {
     revisoes: contar(este, outro, 'select id, discipline_id, topic_id, scheduled_date, duration_min, status from meta_items where revisao_marcada = 1'),
     extras: contar(este, outro, `select id, nome from disciplines where ${EM_USO}`),
     extrasExcluidas: contar(este, outro, `select id from disciplines where block_id = '${BLOCO_EXTRAS}' and excluida = 1`),
-    assuntosDeExtras: contar(este, outro, `select id, titulo from topics where discipline_id in (select id from disciplines where ${EM_USO})`)
+    assuntosDeExtras: contar(este, outro, `select id, titulo from topics where discipline_id in (select id from disciplines where ${EM_USO})`),
+    marcas: contar(este, outro, 'select id, situacao_usuario, situacao_em from topics where situacao_usuario is not null'),
+    assuntosAcrescentados: contar(este, outro, `select id, titulo from topics where da_pessoa = 1 and excluido_em is null and discipline_id in (select id from disciplines where block_id <> '${BLOCO_EXTRAS}')`),
+    assuntosExcluidos: contar(este, outro, 'select id from topics where excluido_em is not null')
   }
 }

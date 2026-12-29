@@ -155,6 +155,13 @@ describe('a fila do Mentor', () => {
     expect(bloco(doMentor)).toEqual({ t: null })
     for (const id of [daPessoa, questoes, comEstudo]) expect(bloco(id)).toEqual({ t: 'cont-1' })
   })
+  it('EX-313 no Ciclo, o bloco de teoria da volta em curso também perde o assunto', async () => {
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: [CONT] }, AGORA)
+    const comAssunto = () => b.raw.prepare("select count(*) as n from meta_items where volta is not null and topic_id = 'cont-1' and activity_type in ('teoria', 'mapeamento', 'lei_seca') and status in ('pendente', 'adiado')").get() as { n: number }
+    expect(comAssunto().n).toBeGreaterThan(0)
+    await definirSituacao(b, 'cont-1', 'finalizado', AGORA)
+    expect(comAssunto()).toEqual({ n: 0 })
+  })
   it('EX-314 Ciclo: matéria com todos excluídos alterna teoria e questões', async () => {
     await excluirTudo()
     await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: [CONT] }, AGORA)
