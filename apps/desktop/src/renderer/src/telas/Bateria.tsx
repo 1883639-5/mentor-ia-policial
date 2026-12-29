@@ -1,12 +1,14 @@
 // SPEC 4.3 — registro de bateria com as 6 causas e a Calculadora Cebraspe (6.1); 6.21 — formato de questão (prévia perfis/p5).
-import { CAUSAS, NOMES_CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, diaDeEstudo, temPaginas, type Causa, type Fala, type Formato } from '@pf/core-engine'
+import { CAUSAS, NOMES_CLASSIFICACAO, calcularBateria, comentarioDaBateria, diaDeEstudo, erroDoTempoEmQuestoes, sugerirTempoEmQuestoes, temPaginas, type Causa, type Fala, type Formato } from '@pf/core-engine'
 import { useEffect, useRef, useState } from 'react'
 import type { FalsoDominio, ReforcoCriado, TopicoEdital } from '../../../shared/canais'
 import { useBaixa } from '../componentes/baixa'
+import { CausasDoErro } from '../componentes/causas-do-erro'
+import { Contador } from '../componentes/contador'
 import { pf } from '../api'
 import { FalaDoMentor, useNivelMentor } from '../componentes/mentor'
 import { AvisoFalsoDominio, AvisoReforco } from '../componentes/reforco'
-import { Botao, CampoContagem, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
+import { Botao, Cartao, Kbd, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { CRONOMETRO_VAZIO, useEstado } from '../estado'
 import { useFormato } from '../formato-tela'
 import { dataCurta, deCampo, formatarPct, horaSP, paraCampo } from '../formato'
@@ -22,35 +24,16 @@ import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 type Gabarito = 'apos_cada' | 'ao_final' | 'nao_consultou'
 const ZERO_CAUSAS = (): Record<Causa, number> => Object.fromEntries(CAUSAS.map((c) => [c, 0])) as Record<Causa, number>
 
-function Contador({ id, rotulo, cor, valor, onChange }: { id: string; rotulo: string; cor: string; valor: number; onChange(n: number): void }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-bd bg-sf2 p-3 toque:p-1">
-      <label htmlFor={id} className={cx('text-xs font-semibold', cor)}>
-        {rotulo}
-      </label>
-      <div className="flex items-center gap-1.5 toque:flex-wrap toque:gap-0.5">
-        <button type="button" aria-label={`Diminuir ${rotulo.toLowerCase()}`} onClick={() => onChange(Math.max(0, valor - 1))} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf toque:flex-1">
-          −
-        </button>
-        <input
-          id={id}
-          type="number"
-          min={0}
-          inputMode="numeric"
-          value={valor}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onChange(lerInteiro(e.target.value))}
-          className="num h-11 min-w-0 flex-1 rounded-md border border-bd bg-sf text-center text-[22px] font-bold text-tx toque:order-first toque:basis-full"
-        />
-        <button type="button" aria-label={`Aumentar ${rotulo.toLowerCase()}`} onClick={() => onChange(valor + 1)} className="h-11 w-8 cursor-pointer rounded-md border border-bd bg-transparent text-lg font-bold text-tx hover:bg-sf toque:flex-1">
-          +
-        </button>
-      </div>
-    </div>
-  )
+// 6.42: o lançamento manual de teoria + questões pode chegar com esta tela já aberta. Um pedido novo recomeça o
+// formulário; gravar (pedido nulo) não, para os avisos da bateria salva continuarem à vista.
+export function Bateria() {
+  const { preBateria } = useEstado()
+  const [pedido, setPedido] = useState({ de: preBateria, n: 0 })
+  if (preBateria && preBateria !== pedido.de) setPedido({ de: preBateria, n: pedido.n + 1 })
+  return <FormularioDaBateria key={pedido.n} />
 }
 
-export function Bateria() {
+function FormularioDaBateria() {
   const { disciplinas, preBateria, setPreBateria, setCrono, avisar, recarregar, resumo, navegar, config, prefCrono } = useEstado()
   const { avisarEstudo } = useBaixa()
   const { atual } = usePerfis()
@@ -60,12 +43,15 @@ export function Bateria() {
   const [duracao, setDuracao] = useState(preBateria?.duracaoMin ?? 30)
   const [agoraCampo] = useState(() => paraCampo(new Date().toISOString()))
   const [quando, setQuando] = useState<string | null>(null) // null = "agora"; preenchido quando o estudo foi em outro momento
-  const [C, setC] = useState(0)
-  const [E, setE] = useState(0)
-  const [B, setB] = useState(0)
-  const [revisou, setRevisou] = useState<'sim' | 'nao'>('nao')
+  const [C, setC] = useState(preBateria?.placar?.certas ?? 0)
+  const [E, setE] = useState(preBateria?.placar?.erradas ?? 0)
+  const [B, setB] = useState(preBateria?.placar?.brancos ?? 0)
+  // 6.42: teoria no mesmo estudo. A duração passa a ser o tempo total, e a teoria é o que sobra das questões
+  const [teveTeoria, setTeveTeoria] = useState(false)
+  const [questoesDigitado, setQuestoesDigitado] = useState<number | null>(null)
+  const [revisou, setRevisou] = useState<'sim' | 'nao'>(preBateria?.misto ? 'sim' : 'nao')
   const [gabarito, setGabarito] = useState<Gabarito>('ao_final')
-  const [causas, setCausas] = useState(ZERO_CAUSAS)
+  const [causas, setCausas] = useState<Record<Causa, number>>(() => ({ ...ZERO_CAUSAS(), ...preBateria?.placar?.causas }))
   const [salvando, setSalvando] = useState(false)
   const [reforco, setReforco] = useState<ReforcoCriado | null>(null)
   const [comentario, setComentario] = useState<Fala | null>(null)
@@ -86,7 +72,10 @@ export function Bateria() {
   const diaEstudo = diaDeEstudo(preBateria?.iniciadaEm ?? (quando ? deCampo(quando) : new Date()))
   // 6.39: páginas só quando a bateria vem de um estudo que não é do tipo Questões
   const tipoDaBateria = tipoDaTela(preBateria, disciplinaId)
-  const comPaginas = !!tipoDaBateria && temPaginas(tipoDaBateria)
+  const misto = !!preBateria?.misto || teveTeoria
+  const comPaginas = misto || (!!tipoDaBateria && temPaginas(tipoDaBateria))
+  const emQuestoes = questoesDigitado ?? sugerirTempoEmQuestoes(duracao)
+  const erroTempo = misto ? erroDoTempoEmQuestoes(duracao, emQuestoes) : null
 
   // Último assunto pré-selecionado (meta de 15 s por registro).
   useEffect(() => {
@@ -120,12 +109,13 @@ export function Bateria() {
   const soma = Object.values(causas).reduce((a, b) => a + b, 0)
   const causasOk = soma === E
   const textoCausas = E === 0 ? 'nenhuma errada' : causasOk ? `${soma} de ${E} classificadas` : soma < E ? `faltam ${E - soma} de ${E}` : `${soma - E} a mais que as erradas`
-  const pode = N > 0 && causasOk && !!disciplinaId && !salvando
+  const pode = N > 0 && causasOk && !!disciplinaId && !salvando && !erroTempo
 
   const salvar = async () => {
     if (!pode) {
       if (N === 0) avisar('erro', 'Informe certas, erradas ou em branco.')
       else if (!causasOk) avisar('erro', `Classifique as ${E} erradas nas causas (agora: ${soma}).`)
+      else if (erroTempo) avisar('erro', erroTempo)
       return
     }
     const falta = erroDaAnotacao(anotacao, comPaginas) ?? erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
@@ -135,8 +125,9 @@ export function Bateria() {
     }
     setSalvando(true)
     try {
-      const metaItemId = reforcoDaTela(preBateria, disciplinaId)
-      const tipo = tipoDaTela(preBateria, disciplinaId)
+      // no estudo misto o tipo de cada registro é fixo, e nenhum deles se liga a um card
+      const metaItemId = misto ? null : reforcoDaTela(preBateria, disciplinaId)
+      const tipo = misto ? undefined : tipoDaTela(preBateria, disciplinaId)
       const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
       const anotado = anotacaoDe(anotacao, comPaginas)
       const res = await pf('bateriaRegistrar', {
@@ -148,7 +139,7 @@ export function Bateria() {
         revisouAntes: revisou === 'sim',
         gabarito,
         causas,
-        duracaoMin: duracao,
+        ...(misto ? { duracaoMin: emQuestoes, teoriaMin: duracao - emQuestoes } : { duracaoMin: duracao }),
         formato,
         ...(preBateria ? { iniciadaEm: preBateria.iniciadaEm, source: preBateria.source } : { source: 'manual' as const, ...(quando ? { iniciadaEm: deCampo(quando) } : {}) }),
         ...(tipo ? { tipo } : {}),
@@ -159,7 +150,9 @@ export function Bateria() {
         ...(anotado ? { anotacao: anotado } : {})
       })
       const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
-      const salva = res.resultado.formato === 'me' ? `Bateria de ${nome} salva: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `Bateria de ${nome} salva: nota líquida ${res.resultado.L} em ${res.resultado.N}.`
+      const oQue = misto ? 'Teoria e questões' : 'Bateria'
+      const salvos = misto ? 'salvas' : 'salva'
+      const salva = res.resultado.formato === 'me' ? `${oQue} de ${nome} ${salvos}: acerto de ${formatarPct(res.resultado.AL)} (${res.resultado.L} de ${res.resultado.N}).` : `${oQue} de ${nome} ${salvos}: nota líquida ${res.resultado.L} em ${res.resultado.N}.`
       avisarEstudo(pedido ? `${salva} ${avisoMarcadas(pedido.datas.length)}` : salva, res.baixa)
       setEscolha(SEM_REVISOES)
       setAnotacao(camposDe(null, anotacao.modo))
@@ -177,16 +170,8 @@ export function Bateria() {
         })
       )
       if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
-      if (preBateria) {
-        setPreBateria(null)
-        if (preBateria.source === 'cronometro') setCrono(() => novoBloco({ ...CRONOMETRO_VAZIO, disciplinaId }, prefCrono))
-        if (metaItemId && preBateria.source !== 'cronometro' && !res.blocoErro) navegar('semana')
-      }
-      setC(0)
-      setE(0)
-      setB(0)
-      setCausas(ZERO_CAUSAS())
-      await recarregar()
+      if (metaItemId && preBateria && preBateria.source !== 'cronometro' && !res.blocoErro) navegar('semana')
+      await limpar()
       // sem rolar: o aviso no alto continua à vista
       document.getElementById('campo-C')?.focus({ preventScroll: true })
     } catch (e) {
@@ -194,6 +179,65 @@ export function Bateria() {
     } finally {
       setSalvando(false)
     }
+  }
+
+  /** Depois de gravar: o cronômetro de onde veio zera, e o formulário volta ao começo. */
+  const limpar = async () => {
+    if (preBateria) {
+      setPreBateria(null)
+      if (preBateria.source === 'cronometro') setCrono(() => novoBloco({ ...CRONOMETRO_VAZIO, disciplinaId }, prefCrono))
+    }
+    setC(0)
+    setE(0)
+    setB(0)
+    setCausas(ZERO_CAUSAS())
+    setTeveTeoria(false)
+    setQuestoesDigitado(null)
+    if (misto) setRevisou('nao')
+    await recarregar()
+  }
+
+  // 6.42: quem não chegou a fazer questões lança o tempo todo como Teoria
+  const soTeoria = async () => {
+    if (salvando || !disciplinaId) return
+    if (N > 0 && !window.confirm('O placar digitado não será gravado. Lançar só a teoria?')) return
+    const falta = erroDaAnotacao(anotacao, true) ?? erroDaEscolha(escolha, diaDeEstudo(new Date()), marcadas)
+    if (falta) {
+      avisar('erro', falta)
+      return
+    }
+    setSalvando(true)
+    try {
+      const pedido = pedidoDe(escolha, diaEstudo, diaDeEstudo(new Date()), marcadas)
+      const anotado = anotacaoDe(anotacao, true)
+      const res = await pf('tempoRegistrar', {
+        disciplinaId,
+        ...(topicoId ? { topicoId } : {}),
+        duracaoMin: duracao,
+        iniciadaEm: preBateria?.iniciadaEm ?? (quando ? deCampo(quando) : new Date(Date.now() - duracao * 60_000).toISOString()),
+        source: preBateria?.source ?? 'manual',
+        tipo: 'teoria',
+        ...(preBateria?.blocoId && preBateria.disciplinaId === disciplinaId ? { blocoId: preBateria.blocoId } : {}),
+        ...(pedido ? { revisoes: pedido } : {}),
+        ...(anotado ? { anotacao: anotado } : {})
+      })
+      const nome = disciplinas.find((d) => d.id === disciplinaId)?.nome ?? ''
+      const salva = `Teoria de ${nome} salva: ${duracao} min.`
+      avisarEstudo(pedido ? `${salva} ${avisoMarcadas(pedido.datas.length)}` : salva, res.baixa)
+      setEscolha(SEM_REVISOES)
+      setAnotacao(camposDe(null, anotacao.modo))
+      setRegistrada((v) => v + 1)
+      await limpar()
+    } catch (e) {
+      avisar('erro', (e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  const ligarTeoria = (ligada: boolean) => {
+    setTeveTeoria(ligada)
+    setRevisou(ligada ? 'sim' : 'nao')
   }
 
   useEffect(() => {
@@ -213,7 +257,7 @@ export function Bateria() {
 
   return (
     <>
-      <Titulo sub={`${dataCurta(new Date())}${preBateria ? (preBateria.source === 'cronometro' ? ' · do cronômetro' : ' · do calendário') : ''}`}>Registrar bateria</Titulo>
+      <Titulo sub={`${dataCurta(new Date())}${preBateria ? (preBateria.source === 'cronometro' ? ' · do cronômetro' : preBateria.misto && !preBateria.blocoId ? ' · lançamento manual' : ' · do calendário') : ''}`}>{misto ? 'Registrar teoria + questões' : 'Registrar bateria'}</Titulo>
       {(falso || reforco || comentario) && (
         <div ref={avisos} className="flex scroll-mt-4 flex-col gap-4">
           {falso && <AvisoFalsoDominio fd={falso} onFechar={() => setFalso(null)} onNova={() => (setFalso(null), document.getElementById('campo-C')?.focus())} />}
@@ -224,7 +268,7 @@ export function Bateria() {
 
       <div className="grid grid-cols-5 items-start gap-4 celular:grid-cols-1 toque:min-[640px]:max-[999px]:grid-cols-2">
         <Cartao className="col-span-3 flex flex-col gap-[18px] p-5 celular:col-span-1 celular:p-3.5 toque:min-[640px]:max-[999px]:col-span-1 toque:min-[640px]:max-[999px]:p-3.5">
-          <div className="grid grid-cols-3 gap-3 celular:grid-cols-1 toque:min-[640px]:max-[999px]:grid-cols-1">
+          <div className={cx('grid gap-3 celular:grid-cols-1 toque:min-[640px]:max-[999px]:grid-cols-1', misto ? 'grid-cols-2' : 'grid-cols-3')}>
             <label className="flex flex-col gap-1.5 text-xs text-mu">
               Disciplina
               <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)} className={cx(campoBase, 'font-medium')}>
@@ -246,11 +290,45 @@ export function Bateria() {
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1.5 text-xs text-mu">
-              Duração (min)
-              <input type="number" min={0} value={duracao} onFocus={(e) => e.target.select()} onChange={(e) => setDuracao(Math.min(1440, lerInteiro(e.target.value)))} className={cx(campoBase, 'num font-bold')} />
-            </label>
+            {!misto && (
+              <label className="flex flex-col gap-1.5 text-xs text-mu">
+                Duração (min)
+                <input type="number" min={0} value={duracao} onFocus={(e) => e.target.select()} onChange={(e) => setDuracao(Math.min(1440, lerInteiro(e.target.value)))} className={cx(campoBase, 'num font-bold')} />
+              </label>
+            )}
           </div>
+
+          {!preBateria?.misto && !preBateria?.metaItemId && (
+            <label className="flex cursor-pointer items-start gap-2 text-[13px] font-semibold toque:min-h-11 toque:items-center">
+              <input type="checkbox" checked={teveTeoria} onChange={(e) => ligarTeoria(e.target.checked)} className="mt-0.5 h-4 w-4 flex-none accent-(--gold) toque:mt-0" />
+              <span>
+                Teve teoria junto
+                <span className="block text-xs font-normal text-mu">O tempo se divide entre teoria e questões.</span>
+              </span>
+            </label>
+          )}
+
+          {misto && (
+            <div className="flex flex-col gap-1.5">
+              <div className="grid grid-cols-3 gap-3 celular:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs text-mu">
+                  Tempo total (min)
+                  <input type="number" min={0} value={duracao} onFocus={(e) => e.target.select()} onChange={(e) => setDuracao(Math.min(1440, lerInteiro(e.target.value)))} className={cx(campoBase, 'num font-bold')} />
+                </label>
+                <label className="flex flex-col gap-1.5 text-xs text-mu">
+                  Em questões (min)
+                  <input type="number" min={1} value={emQuestoes} aria-invalid={!!erroTempo} onFocus={(e) => e.target.select()} onChange={(e) => setQuestoesDigitado(Math.min(1440, lerInteiro(e.target.value)))} className={cx(campoBase, 'num font-bold')} />
+                </label>
+                <div className="flex flex-col gap-1.5 text-xs text-mu celular:col-span-2 celular:flex-row celular:items-center celular:gap-2">
+                  Vai para Teoria
+                  <output aria-label="Vai para Teoria" className="num text-[22px] leading-[38px] font-bold text-tx celular:leading-none">
+                    {erroTempo ? '—' : `${duracao - emQuestoes} min`}
+                  </output>
+                </div>
+              </div>
+              {erroTempo && <p role="alert" className="m-0 text-xs font-semibold text-al-tx">{erroTempo}</p>}
+            </div>
+          )}
 
           <Segmentado
             rotulo="Formato das questões"
@@ -269,7 +347,7 @@ export function Bateria() {
             </label>
           )}
 
-          <div className="grid grid-cols-3 gap-3 toque:gap-2">
+          <div className="grid grid-cols-3 gap-3 toque:gap-2 celular:grid-cols-1">
             <Contador id="campo-C" rotulo="Certas" cor="text-ok-tx" valor={C} onChange={setC} />
             <Contador id="campo-E" rotulo="Erradas" cor="text-al-tx" valor={E} onChange={setE} />
             <Contador id="campo-B" rotulo="Em branco" cor="text-mu" valor={B} onChange={setB} />
@@ -307,27 +385,7 @@ export function Bateria() {
                 {textoCausas}
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 toque:grid-cols-1">
-              {CAUSAS.map((c) => toque ? (
-                <div key={c} className="flex items-center justify-between gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
-                  <span className="min-w-0 flex-1 text-[13px]">{NOMES_CAUSAS[c]}</span>
-                  <CampoContagem rotulo={NOMES_CAUSAS[c]} valor={causas[c]} onChange={(n) => setCausas((x) => ({ ...x, [c]: n }))} />
-                </div>
-              ) : (
-                <div key={c} className="flex items-center gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
-                  <span className="flex-1 text-[13px]">{NOMES_CAUSAS[c]}</span>
-                  <button type="button" aria-label={`Diminuir ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: Math.max(0, x[c] - 1) }))} className="h-7 w-7 cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv">
-                    −
-                  </button>
-                  <span className="num w-[22px] text-center text-sm font-bold" aria-label={`${NOMES_CAUSAS[c]}: ${causas[c]}`}>
-                    {causas[c]}
-                  </span>
-                  <button type="button" aria-label={`Aumentar ${NOMES_CAUSAS[c]}`} onClick={() => setCausas((x) => ({ ...x, [c]: x[c] + 1 }))} className="h-7 w-7 cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv">
-                    +
-                  </button>
-                </div>
-              ))}
-            </div>
+            <CausasDoErro causas={causas} onChange={setCausas} />
           </div>
 
           <CamposAnotacao valor={anotacao} onChange={setAnotacao} comPaginas={comPaginas} />
@@ -344,6 +402,7 @@ export function Bateria() {
             nMin={config?.nMinBateria ?? 10}
             salvando={salvando}
             onSalvar={() => void salvar()}
+            {...(misto ? { onSoTeoria: () => void soTeoria() } : {})}
           />
         ) : (
           <Cartao aria-label={nomeDaCalculadora(atual)} className="col-span-2 flex flex-col gap-4 p-5 celular:col-span-1 celular:p-3.5 toque:min-[640px]:max-[999px]:col-span-1 toque:min-[640px]:max-[999px]:p-3.5">
@@ -384,8 +443,13 @@ export function Bateria() {
               <div className="rounded-lg border border-dashed border-bd px-3.5 py-3 text-[13px] text-mu">{N === 0 ? 'Lance o placar para ver a análise.' : r?.mensagem}</div>
             )}
             <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={() => void salvar()}>
-              Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
+              {misto ? 'Salvar' : 'Salvar bateria'} <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
             </Botao>
+            {misto && (
+              <Botao disabled={salvando} onClick={() => void soTeoria()}>
+                Lançar só a teoria
+              </Botao>
+            )}
           </Cartao>
         )}
       </div>
@@ -434,7 +498,7 @@ export function Bateria() {
 }
 
 /** 6.21: resultado da múltipla escolha: acerto (certas ÷ total) contra a régua própria, sem calculadora de agressividade. */
-function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar }: { C: number; N: number; acerto: number | null; regua: number; reguaCe: number; nMin: number; salvando: boolean; onSalvar(): void }) {
+function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar, onSoTeoria }: { C: number; N: number; acerto: number | null; regua: number; reguaCe: number; nMin: number; salvando: boolean; onSalvar(): void; onSoTeoria?(): void }) {
   const acima = acerto !== null && acerto >= regua
   const situacao =
     acerto === null ? null : N < nMin ? (
@@ -477,8 +541,13 @@ function ResultadoME({ C, N, acerto, regua, reguaCe, nMin, salvando, onSalvar }:
         Na múltipla escolha o erro não desconta: o acerto é certas ÷ total, e o em branco conta no total. A régua dela fica em Configurações, separada da de Certo ou Errado ({formatarPct(reguaCe).replace(',0%', '%')} líquido).
       </p>
       <Botao variante="primario" tamanho="lg" disabled={salvando} onClick={onSalvar}>
-        Salvar bateria <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
+        {onSoTeoria ? 'Salvar' : 'Salvar bateria'} <Kbd className="border-0 text-sobre-gold opacity-75 toque:hidden">Ctrl Enter</Kbd>
       </Botao>
+      {onSoTeoria && (
+        <Botao disabled={salvando} onClick={onSoTeoria}>
+          Lançar só a teoria
+        </Botao>
+      )}
     </Cartao>
   )
 }

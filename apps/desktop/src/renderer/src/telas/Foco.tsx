@@ -1,8 +1,9 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { diaDeEstudo, NOMES_LINHA, lerCronometro, somarMinutos, TIPOS_CRONOMETRO } from '@pf/core-engine'
+import { diaDeEstudo, lerCronometro, somarBaterias, somarMinutos } from '@pf/core-engine'
 import { tempoRegistrado } from '../baixa-textos'
+import { JanelaDaBateria } from '../componentes/baterias-do-estudo'
 import { useBaixa } from '../componentes/baixa'
 import { pf } from '../api'
 import { recursos } from '../recursos'
@@ -15,10 +16,10 @@ import { EstudoManual } from '../componentes/estudo-manual'
 import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
-import { acionarVisto, comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, novoBloco, pararParaRegistrar, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
+import { acionarVisto, comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, nomeDaOpcao, novoBloco, OPCOES_CRONOMETRO, opcaoDoCrono, pararParaRegistrar, resumoDasBaterias, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
 import { Botao, Cartao, Kbd, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
-import { horaSP, horas } from '../formato'
+import { horaSP, horas, relogio } from '../formato'
 import type { PreferenciasCronometro } from '../preferencias-cronometro'
 import { registrosDoDia } from '../sessoes'
 
@@ -31,6 +32,13 @@ export function Foco() {
   const { reforcos, reler } = useReforcosAbertos()
   const { avisarEstudo } = useBaixa()
   const [cheia, setCheia] = useState(false)
+  // 6.42: a janela das baterias do estudo misto; aberta da tela cheia, volta para ela ao fechar
+  const [janela, setJanela] = useState<'anotar' | 'ver' | null>(null)
+  const voltarACheia = useRef(false)
+  const fecharJanela = () => {
+    setJanela(null)
+    if (voltarACheia.current) (voltarACheia.current = false), setCheia(true)
+  }
   const botaoCheia = useRef<HTMLDivElement>(null)
   const sairDaCheia = () => {
     setCheia(false)
@@ -71,6 +79,10 @@ export function Foco() {
   const disciplina = disciplinas.find((d) => d.id === crono.disciplinaId)
   const daMateria = (reforcos ?? []).filter((r) => r.disciplinaId === crono.disciplinaId)
   const semReforco = reforcos !== null && daMateria.length === 0
+  const anotadas = crono.baterias.length
+  const questoes = somarBaterias(crono.baterias)
+  const nomeDoTipo = nomeDaOpcao(opcaoDoCrono(crono))
+  const tipoNaCheia = anotadas ? `${nomeDoTipo} · ${anotadas} ${anotadas === 1 ? 'bateria' : 'baterias'}, ${questoes.certas + questoes.erradas + questoes.brancos} questões` : nomeDoTipo
 
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
   const zerado = (c: typeof crono) => novoBloco(c, prefCrono)
@@ -96,6 +108,12 @@ export function Foco() {
     if (minutos < 1) return avisar('erro', 'Menos de 1 minuto: nada a registrar. Use "Zerar" para descartar.')
     const para = destino(crono)
     if (para === 'falta_reforco') return avisar('erro', 'Escolha o reforço antes de concluir o bloco.')
+    if (para === 'bateria' && crono.misto) {
+      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', misto: true, placar: somarBaterias(crono.baterias), blocoId: crono.blocoId ?? null })
+      setCrono((c) => pararParaRegistrar(c, Date.now()))
+      navegar('bateria')
+      return
+    }
     if (para === 'bateria') {
       const reforco = crono.tipo === 'reforco' ? daMateria.find((r) => r.itemId === crono.reforcoId) : undefined
       setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, blocoId: crono.blocoId ?? null, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
@@ -186,7 +204,13 @@ export function Foco() {
             </>
           )}
           {disciplina && <span className="text-sm text-mu">{rotuloDoBloco(disciplina)}</span>}
-          <SeletorTipo tipos={TIPOS_CRONOMETRO} valor={crono.tipo} onChange={(t) => setCrono((c) => ({ ...c, ...escolherTipo(t, c.disciplinaId, reforcos ?? []) }))} desligados={semReforco ? ['reforco'] : []} />
+          <SeletorTipo
+            tipos={OPCOES_CRONOMETRO}
+            valor={opcaoDoCrono(crono)}
+            onChange={(o) => setCrono((c) => ({ ...c, ...escolherTipo(o, c.disciplinaId, reforcos ?? []) }))}
+            desligados={anotadas ? OPCOES_CRONOMETRO.filter((o) => o !== 'misto') : semReforco ? ['reforco'] : []}
+            {...(anotadas ? { aviso: 'Remova as baterias anotadas para trocar o tipo.' } : {})}
+          />
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
 
@@ -195,6 +219,16 @@ export function Foco() {
           <b className="text-tx">{legenda.forte}</b>
           {legenda.resto}
         </p>
+        {crono.misto && comecou && (
+          <div className="flex flex-wrap items-center justify-center gap-2.5 text-[13px]">
+            <span className="num font-semibold" aria-live="polite">{resumoDasBaterias(crono.baterias)}</span>
+            {anotadas > 0 && (
+              <Botao tamanho="sm" onClick={() => setJanela('ver')} className="toque:h-11">
+                Ver
+              </Botao>
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2.5 celular:w-full">
           <SeletorMostrador valor={prefCrono.mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
           <div ref={botaoCheia} className="celular:w-full">
@@ -211,8 +245,10 @@ export function Foco() {
               variante="fantasma"
               tamanho="lg"
               onClick={() => {
-                if (window.confirm('Zerar o cronômetro? O tempo não será registrado.')) setCrono(zerado)
+                const tambem = anotadas === 0 ? '' : anotadas === 1 ? ' A bateria anotada também sai.' : ` As ${anotadas} baterias anotadas também saem.`
+                if (window.confirm(`Zerar o cronômetro? O tempo não será registrado.${tambem}`)) setCrono(zerado)
               }}
+              {...(crono.misto ? { className: 'celular:order-last' } : {})}
             >
               <RotateCcw size={14} aria-hidden /> Zerar
             </Botao>
@@ -230,16 +266,23 @@ export function Foco() {
               {ROTULO_DO_BOTAO[situacao]} <Kbd className={cx('toque:hidden', (!comecou || descansa) && 'border-0 text-sobre-gold opacity-75')}>Espaço</Kbd>
             </Botao>
           )}
+          {crono.misto && comecou && (
+            <Botao key="bateria" tamanho="lg" onClick={() => setJanela('anotar')} className="celular:order-first">
+              + Bateria
+            </Botao>
+          )}
           {comecou && (
             <Botao key="concluir" variante={descansa ? 'secundario' : 'primario'} tamanho="lg" onClick={() => void concluir()}>
               <Check size={15} strokeWidth={2.4} aria-hidden /> Concluir bloco
             </Botao>
           )}
         </div>
-        <label className="flex items-center gap-2 text-[13px] text-mu">
-          <input type="checkbox" checked={crono.abrirBateria} onChange={(e) => setCrono((c) => ({ ...c, abrirBateria: e.target.checked }))} className="h-4 w-4 accent-gold" />
-          Ao concluir, abrir o registro de bateria
-        </label>
+        {!crono.misto && (
+          <label className="flex items-center gap-2 text-[13px] text-mu">
+            <input type="checkbox" checked={crono.abrirBateria} onChange={(e) => setCrono((c) => ({ ...c, abrirBateria: e.target.checked }))} className="h-4 w-4 accent-gold" />
+            Ao concluir, abrir o registro de bateria
+          </label>
+        )}
         <label className="flex items-center gap-2 text-[13px] text-mu">
           <input type="checkbox" checked={prefCrono.som} onChange={(e) => setPrefCrono({ som: e.target.checked })} className="h-4 w-4 accent-gold" />
           Som ao terminar
@@ -317,7 +360,16 @@ export function Foco() {
           leitura={leitura}
           mostrador={prefCrono.mostrador}
           materia={excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')}
-          tipo={NOMES_LINHA[crono.tipo]}
+          tipo={tipoNaCheia}
+          {...(crono.misto && comecou
+            ? {
+                onBateria: () => {
+                  voltarACheia.current = true
+                  setCheia(false)
+                  setJanela('anotar')
+                }
+              }
+            : {})}
           onAcionar={iniciarOuPausar}
           onConcluir={() => {
             // fecha antes de concluir, para a janela de revisões ou a bateria aparecer
@@ -325,6 +377,16 @@ export function Foco() {
             void concluir()
           }}
           onSair={sairDaCheia}
+        />
+      )}
+      {janela && (
+        <JanelaDaBateria
+          materia={disciplina?.nome ?? ''}
+          tempo={relogio(Math.floor(leitura.estudadoMs / 1000))}
+          baterias={crono.baterias}
+          inicio={janela}
+          onChange={(baterias) => setCrono((c) => ({ ...c, baterias }))}
+          onFechar={fecharJanela}
         />
       )}
       {revisar && <JanelaRevisoes {...revisar} onFechar={() => setRevisar(null)} />}

@@ -171,6 +171,13 @@ async function inserirCausas(b: Banco, sessionId: string, causas: Partial<Record
 }
 
 export async function registrarBateria(b: Banco, e: EntradaBateria, agora: string): Promise<{ id: string; resultado: ResultadoBateria }> {
+  const { id, resultado, gravar } = await prepararBateria(b, e, agora)
+  await b.transacao(gravar)
+  return { id, resultado }
+}
+
+/** Valida e devolve a parte que grava, para rodar dentro da transação do chamador (`b.transacao` não aninha). */
+export async function prepararBateria(b: Banco, e: EntradaBateria, agora: string): Promise<{ id: string; resultado: ResultadoBateria; gravar(): Promise<void> }> {
   const formato = e.formato ?? (await lerConfig(b)).formatoPadrao
   const resultado = calcularBateria({ certas: e.certas, erradas: e.erradas, brancos: e.brancos }, undefined, formato)
   const v = validarCausas(e.erradas, e.causas)
@@ -180,7 +187,7 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
   validarNaoFuturo(iniciadaEm, agora)
   const anotacao = colunasDaAnotacao(normalizarAnotacao(e.anotacao, e.tipo ?? 'questoes'))
   const id = uuidv7(Date.parse(agora))
-  await b.transacao(async () => {
+  const gravar = async () => {
     await b.orm.insert(studySessions).values({
       ...anotacao,
       id,
@@ -201,8 +208,8 @@ export async function registrarBateria(b: Banco, e: EntradaBateria, agora: strin
     })
     await inserirCausas(b, id, e.causas)
     if (e.revisoes) await inserirRevisoes(b, { disciplinaId: e.disciplinaId, topicoId: e.topicoId ?? null, sessaoId: id, pedido: e.revisoes }, agora)
-  })
-  return { id, resultado }
+  }
+  return { id, resultado, gravar }
 }
 
 /** Tempo de estudo sem placar (ex.: bloco de Teoria no cronômetro). */
@@ -211,12 +218,19 @@ export async function registrarTempo(
   e: { disciplinaId: string; topicoId?: string | null; duracaoMin: number; iniciadaEm: string; source?: 'cronometro' | 'manual'; tipo?: TipoSessao; revisoes?: PedidoRevisoes; anotacao?: Anotacao },
   agora: string
 ): Promise<{ id: string }> {
+  const { id, gravar } = prepararTempo(b, e, agora)
+  await b.transacao(gravar)
+  return { id }
+}
+
+/** Como prepararBateria, para o estudo sem placar. */
+export function prepararTempo(b: Banco, e: Parameters<typeof registrarTempo>[1], agora: string): { id: string; gravar(): Promise<void> } {
   validarDuracao(e.duracaoMin)
   if (e.duracaoMin === 0) throw new Error('Sessão sem tempo: nada a registrar.')
   validarNaoFuturo(e.iniciadaEm, agora)
   const anotacao = colunasDaAnotacao(normalizarAnotacao(e.anotacao, e.tipo ?? null))
   const id = uuidv7(Date.parse(agora))
-  await b.transacao(async () => {
+  const gravar = async () => {
     await b.orm.insert(studySessions).values({
       ...anotacao,
       id,
@@ -230,8 +244,8 @@ export async function registrarTempo(
       createdAt: agora
     })
     if (e.revisoes) await inserirRevisoes(b, { disciplinaId: e.disciplinaId, topicoId: e.topicoId ?? null, sessaoId: id, pedido: e.revisoes }, agora)
-  })
-  return { id }
+  }
+  return { id, gravar }
 }
 
 /**

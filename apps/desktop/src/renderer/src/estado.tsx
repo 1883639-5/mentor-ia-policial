@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AlvoJanela } from './componentes/bizu/janela'
-import { pausarEstudo, type EditalDaPessoa, type RelogioGuardado } from '@pf/core-engine'
+import { pausarEstudo, type BateriaAnotada, type EditalDaPessoa, type RelogioGuardado } from '@pf/core-engine'
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
 import { chaveLocal } from './recursos'
@@ -12,13 +12,16 @@ export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'mater
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao }
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao; /** 6.42: teoria + questões; `duracaoMin` é o tempo total */ misto?: boolean; /** o que já foi anotado no cronômetro */ placar?: BateriaAnotada }
 
 export type Cronometro = RelogioGuardado & {
   disciplinaId: string
   arquivo: string | null
   abrirBateria: boolean
   tipo: TipoSessao
+  /** 6.42: teoria + questões, com as baterias anotadas durante o estudo */
+  misto: boolean
+  baterias: BateriaAnotada[]
   /** card de reforço que recebe o tempo, quando o tipo é Reforço */
   reforcoId: string | null
   /** minutos que faltavam do card que abriu o cronômetro; null = avulso */
@@ -92,7 +95,7 @@ const Ctx = createContext<Estado | null>(null)
 /** Vale só até a janela recarregar na troca de perfil: quem acabou de escolher o concurso não o escolhe de novo. */
 export const CHAVE_ESCOLHIDO = 'pf.concurso-escolhido'
 
-const CRONO_VAZIO: Cronometro = novoBloco({ disciplinaId: '', abrirBateria: true, tipo: 'questoes', reforcoId: null } as Cronometro, PREFERENCIAS_PADRAO)
+const CRONO_VAZIO: Cronometro = novoBloco({ disciplinaId: '', abrirBateria: true, tipo: 'questoes', reforcoId: null, misto: false } as Cronometro, PREFERENCIAS_PADRAO)
 const CHAVE_CRONO = 'pf.cronometro'
 
 /** Um cronômetro por perfil; o do PF continua na chave de antes. */

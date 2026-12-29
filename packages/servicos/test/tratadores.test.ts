@@ -423,3 +423,28 @@ describe('SPEC 6.39: a anotação nos canais', () => {
     expect(await historico(t)).toHaveLength(1)
   })
 })
+
+describe('SPEC 6.42: o estudo misto no canal da bateria', () => {
+  const misto = { disciplinaId: 'portugues', teoriaMin: 60, duracaoMin: 30, certas: 8, erradas: 0, brancos: 0, revisouAntes: true, gabarito: 'ao_final', causas: {} }
+  const sessoes = () => (b.raw.prepare('select tipo, duration_min as min from study_sessions order by tipo desc, duration_min desc').all() as { tipo: string; min: number }[]).map((s) => [s.tipo, s.min])
+
+  it('grava teoria e questões e devolve uma baixa só', async () => {
+    await salvarNiveis(b, Object.fromEntries(EDITAL_DE_TESTE.disciplinas.map((d) => [d.id, 3])))
+    await salvarDisponibilidade(b, [240, 240, 240, 240, 240, 240, 240])
+    await salvarConfig(b, { inicioUso: '2026-12-14' })
+    await criarPlanejamento(b, { modo: 'cronograma', conteudo: 'livre', disciplinas: ['portugues'] }, AGORA)
+    const r = await responder(() => criar()[CANAIS.bateriaRegistrar]!(misto))
+    if (!r.ok) throw new Error(r.erro)
+    const { id, baixa } = r.valor as { id: string; baixa: { sessaoIds: string[]; blocos: unknown[] } | null }
+    expect(baixa!.sessaoIds).toContain(id)
+    expect(sessoes().reduce((a, [, min]) => a + Number(min), 0)).toBe(90)
+    expect(new Set(sessoes().map(([tipo]) => tipo))).toEqual(new Set(['teoria', 'questoes']))
+  })
+
+  it('não se liga a um card, e as questões precisam de tempo', async () => {
+    const t = criar()
+    expect(await responder(() => t[CANAIS.bateriaRegistrar]!({ ...misto, metaItemId: 'x' }))).toEqual({ ok: false, erro: 'Teoria + questões não se liga a um card.' })
+    expect((await responder(() => t[CANAIS.bateriaRegistrar]!({ ...misto, duracaoMin: 0 }))).ok).toBe(false)
+    expect(sessoes()).toEqual([])
+  })
+})

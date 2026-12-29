@@ -12,7 +12,7 @@ import { Botao, cx } from './ui'
 
 const ESPERA_DO_X_MS = 3000
 
-export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar, onConcluir, onSair }: {
+export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar, onConcluir, onSair, onBateria }: {
   crono: Cronometro
   leitura: LeituraCronometro
   mostrador: Mostrador
@@ -21,6 +21,8 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
   onAcionar(): void
   onConcluir(): void
   onSair(): void
+  /** 6.42: só no estudo misto */
+  onBateria?(): void
 }) {
   const { situacao } = leitura
   const contando = situacao === 'estudando' || situacao === 'descansando'
@@ -134,15 +136,22 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
         <b className="text-tx">{legenda.forte}</b>
         {legenda.resto}
       </p>
-      <Botao
-        key={situacao === 'encerrado' ? 'concluir' : 'acionar'}
-        tamanho="lg"
-        variante={situacao === 'estudando' ? 'secundario' : 'primario'}
-        onClick={situacao === 'encerrado' ? onConcluir : onAcionar}
-        className="h-auto min-w-[220px] px-[22px] py-3.5 text-base"
-      >
-        {ROTULO_DO_BOTAO[situacao]}
-      </Botao>
+      <div className="flex flex-wrap items-center justify-center gap-2.5">
+        <Botao
+          key={situacao === 'encerrado' ? 'concluir' : 'acionar'}
+          tamanho="lg"
+          variante={situacao === 'estudando' ? 'secundario' : 'primario'}
+          onClick={situacao === 'encerrado' ? onConcluir : onAcionar}
+          className="h-auto min-w-[220px] px-[22px] py-3.5 text-base"
+        >
+          {ROTULO_DO_BOTAO[situacao]}
+        </Botao>
+        {onBateria && (
+          <Botao key="bateria" tamanho="lg" onClick={onBateria} className="h-auto min-w-[140px] px-[22px] py-3.5 text-base">
+            + Bateria
+          </Botao>
+        )}
+      </div>
       <button
         type="button"
         aria-label="Sair da tela cheia"

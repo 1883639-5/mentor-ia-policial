@@ -34,6 +34,34 @@ async function candidatos(b: Banco, s: typeof studySessions.$inferSelect, blocoI
 
 /** Null = não há bloco para ele, e o estudo fica avulso. `blocoId`: o bloco pelo qual o cronômetro foi aberto. */
 export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, blocoId: string | null = null): Promise<Baixa | null> {
+  const r = await abater(b, sessaoId, agora, blocoId)
+  if (!r) return null
+  await fecharBaixa(b, agora, r.noCiclo)
+  return { sessaoIds: r.sessaoIds, blocos: r.blocos }
+}
+
+/**
+ * 6.42: a baixa das duas partes do estudo misto. Primeiro as questões, porque o placar não se divide e elas abatem um bloco só;
+ * o bloco escolhido vai para a parte do mesmo tipo. A volta do ciclo só avança depois das duas.
+ */
+export async function baixarEstudoMisto(b: Banco, ids: { questoesId: string; teoriaId: string }, agora: string, blocoId: string | null = null): Promise<Baixa | null> {
+  const eDeQuestoes = !!blocoId && !!b.raw.prepare("select 1 from meta_items where id = ? and activity_type = 'questoes'").get(blocoId)
+  const questoes = await abater(b, ids.questoesId, agora, eDeQuestoes ? blocoId : null)
+  const teoria = await abater(b, ids.teoriaId, agora, eDeQuestoes ? null : blocoId)
+  const partes = [questoes, teoria].filter((p) => p !== null)
+  if (partes.length === 0) return null
+  await fecharBaixa(b, agora, partes.some((p) => p.noCiclo))
+  // o bloco que recebeu as duas partes aparece uma vez, com o estado final
+  const blocos = new Map(partes.flatMap((p) => p.blocos).map((x) => [x.itemId, x]))
+  return { sessaoIds: partes.flatMap((p) => p.sessaoIds), blocos: [...blocos.values()] }
+}
+
+async function fecharBaixa(b: Banco, agora: string, noCiclo: boolean): Promise<void> {
+  if (noCiclo) await avancarSeFechada(b, agora)
+  await avaliarModoAtraso(b, agora)
+}
+
+async function abater(b: Banco, sessaoId: string, agora: string, blocoId: string | null): Promise<(Baixa & { noCiclo: boolean }) | null> {
   const [s] = await b.orm.select().from(studySessions).where(eq(studySessions.id, sessaoId))
   if (!s || s.metaItemId || s.durationMin <= 0 || s.source === 'simulado' || s.source === 'arena' || s.tipo === 'reforco') return null
   const cards = await candidatos(b, s, blocoId)
@@ -74,9 +102,7 @@ export async function baixarEstudo(b: Banco, sessaoId: string, agora: string, bl
       blocos.push({ itemId: card.id, ...nomes, data: card.volta === null ? (card.scheduled_date ?? diaFim) : null, concluido: parte.conclui, feitoMin: feito, previstoMin: card.duration_min })
     }
   })
-  if (noCiclo) await avancarSeFechada(b, agora)
-  await avaliarModoAtraso(b, agora)
-  return { sessaoIds, blocos }
+  return { sessaoIds, blocos, noCiclo }
 }
 
 /** Uma vez só, depois da atualização: os estudos do cronograma em curso que ficaram sem baixa. No Ciclo não, porque as sessões não têm data. */
@@ -96,7 +122,7 @@ export async function baixarEstudosAnteriores(b: Banco, agora: string): Promise<
 export async function desfazerBaixaDoEstudo(b: Banco, sessaoIds: string[], agora: string): Promise<void> {
   const marcas = sessaoIds.map(() => '?').join(', ')
   const sessoes = b.raw
-    .prepare(`select id, meta_item_id as item, duration_min as min, started_at || '|' || created_at || '|' || discipline_id as estudo from study_sessions where id in (${marcas}) and meta_item_id is not null order by id`)
+    .prepare(`select id, meta_item_id as item, duration_min as min, started_at || '|' || created_at || '|' || discipline_id || '|' || coalesce(tipo, '') as estudo from study_sessions where id in (${marcas}) and meta_item_id is not null order by id`)
     .all(...sessaoIds) as { id: string; item: string; min: number; estudo: string }[]
   await b.transacao(async () => {
     for (const s of sessoes) {

@@ -330,6 +330,13 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     navegar('bateria')
   }
 
+  // 6.42: o bloco vai como destino da baixa, e não como card ligado à bateria
+  const lancarMisto = () => {
+    const total = Math.max(2, falta)
+    setPreBateria({ misto: true, disciplinaId: disciplinaId, duracaoMin: total, iniciadaEm: new Date(Date.now() - total * 60_000).toISOString(), source: 'manual', topicoId: item.topicoId, blocoId: item.id })
+    navegar('bateria')
+  }
+
   const abrirNoCronometro = () => {
     setCrono((c) => abrirDoCard(c, { ...item, disciplinaId }, falta, prefCrono))
     navegar('foco')
@@ -566,6 +573,11 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                 )}
               </div>
             </>
+          )}
+          {item.kind === 'activity' && !item.revisaoMarcada && (item.activityType === 'teoria' || item.activityType === 'questoes') && (
+            <Botao onClick={lancarMisto} className="w-full">
+              Fiz teoria e questões
+            </Botao>
           )}
         </section>
       )}

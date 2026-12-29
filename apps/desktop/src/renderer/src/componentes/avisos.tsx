@@ -28,7 +28,7 @@ export function Avisos({ recado }: { recado?: ReactNode }) {
             {a.acao && (
               <Botao
                 tamanho="sm"
-                className="pointer-events-auto mt-2 flex"
+                className="pointer-events-auto mt-2 flex toque:h-11"
                 onClick={() => {
                   tirarAviso(a.id)
                   a.acao?.fazer()
