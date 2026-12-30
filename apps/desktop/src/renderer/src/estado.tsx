@@ -12,7 +12,7 @@ export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'mater
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao; /** 6.42: teoria + questões; `duracaoMin` é o tempo total */ misto?: boolean; /** o que já foi anotado no cronômetro */ placar?: BateriaAnotada }
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao; /** 6.42: teoria + questões; `duracaoMin` é o tempo total */ misto?: boolean; /** o que já foi anotado no cronômetro */ placar?: BateriaAnotada; /** 6.43: depois de salvar, volta ao Mural */ voltarAoMural?: boolean }
 
 export type Cronometro = RelogioGuardado & {
   disciplinaId: string
@@ -28,6 +28,8 @@ export type Cronometro = RelogioGuardado & {
   blocoMin: number | null
   /** 6.38: bloco do cronograma que abriu o cronômetro e recebe o tempo */
   blocoId: string | null
+  /** 6.43: revisão marcada que abriu o cronômetro, concluída junto com o bloco */
+  revisaoId: string | null
 }
 
 /** `sem-resposta`: foi enviado e não se sabe se valeu (versão web). */
