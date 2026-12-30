@@ -18,9 +18,9 @@ export type CardAComecar = CardDoCrono & { disciplina: string | null; faltaMin: 
 type Modo = 'comecar' | 'abrir'
 type Pergunta = { card: CardAComecar; modo: Modo; minutos: number; questoes: number }
 
-export function useComecarCard(aoComecar: (id: string) => void): { comecar(card: CardAComecar): void; abrirNoCronometro(card: CardAComecar): void; janelas: ReactNode } {
+export function useComecarCard(aoComecar: (id: string) => void, aoGravar?: () => void): { comecar(card: CardAComecar): void; abrirNoCronometro(card: CardAComecar): void; janelas: ReactNode } {
   const { crono, setCrono, prefCrono, disciplinas, navegar, setPreBateria, avisar } = useEstado()
-  const { concluir, janelas } = useConcluirBloco()
+  const { concluir, janelas } = useConcluirBloco(aoGravar)
   const [trava, setTrava] = useState<CardAComecar | null>(null)
   const [pergunta, setPergunta] = useState<Pergunta | null>(null)
 

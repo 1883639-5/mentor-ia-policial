@@ -3,12 +3,12 @@ import { CAUSAS, NOMES_CAUSAS, type Causa } from '@pf/core-engine'
 import { useFormato } from '../formato-tela'
 import { CampoContagem } from './ui'
 
-export function CausasDoErro({ causas, onChange }: { causas: Record<Causa, number>; onChange(c: Record<Causa, number>): void }) {
+export function CausasDoErro({ causas, onChange, umaColuna = false }: { causas: Record<Causa, number>; onChange(c: Record<Causa, number>): void; umaColuna?: boolean }) {
   const toque = useFormato() !== 'computador'
   const mudar = (c: Causa, n: number) => onChange({ ...causas, [c]: n })
   const botao = 'h-7 w-7 flex-none cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv'
   return (
-    <div className="grid grid-cols-2 gap-2 toque:grid-cols-1">
+    <div className={umaColuna ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2 toque:grid-cols-1'}>
       {CAUSAS.map((c) =>
         toque ? (
           <div key={c} className="flex items-center justify-between gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">

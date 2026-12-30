@@ -15,6 +15,7 @@ import { useMover } from '../componentes/trava-aviso'
 import { Dia } from '../componentes/calendario/dia'
 import { FaixaDias } from '../componentes/calendario/faixa-dias'
 import { Mes } from '../componentes/calendario/mes'
+import { Mural } from '../componentes/mural/mural'
 import { GradeSemana } from '../componentes/calendario/semana'
 import { AjustarCiclo, FaixaCiclo } from '../componentes/ciclo-semana'
 import { JanelaDetalhes } from '../componentes/detalhes-cronograma'
@@ -190,23 +191,27 @@ const VISOES: { v: VisaoCal; r: string }[] = [
 
 /** A última visão fica guardada, por concurso. A primeira vez depende do aparelho (SPEC 4.18). */
 const chaveVisao = (perfil: string) => chaveLocal(`pf.cronograma-visao.${perfil}`)
-function visaoSalva(perfil: string): VisaoCal {
-  let salva: string | null = null
+type Area = 'calendario' | 'mural' | 'prioridades'
+function lerVisaoGuardada(perfil: string): string | null {
   try {
-    salva = localStorage.getItem(chaveVisao(perfil))
+    return localStorage.getItem(chaveVisao(perfil))
   } catch {
     // sem armazenamento, vale a do aparelho
+    return null
   }
-  return visaoInicial(salva, lerFormato(), lerLarga())
 }
+const visaoSalva = (perfil: string): VisaoCal => visaoInicial(lerVisaoGuardada(perfil), lerFormato(), lerLarga())
 
 export function Semana() {
+  const mural = !!recursos().mural
   const { config, versaoMotor, avisar, recarregar, planejamentoAberto, setPlanejamentoAberto } = useEstado()
   const { atual } = usePerfis()
   const [s, setS] = useState<DadosSemana | null>(null)
   const [cal, setCal] = useState<Calendario | null>(null)
   const [visao, setVisao] = useState<VisaoCal>(() => visaoSalva(atual.id))
-  const [prioridades, setPrioridades] = useState(false)
+  // o que ocupa a tela: o calendário, o Mural (6.43, só na web) ou as prioridades
+  const [area, setArea] = useState<Area>(() => (mural && lerVisaoGuardada(atual.id) === 'mural' ? 'mural' : 'calendario'))
+  const [paraRegistro, setParaRegistro] = useState(false)
   const [ref, setRef] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
   const [arrastando, setArrastando] = useState<string | null>(null)
@@ -236,11 +241,11 @@ export function Semana() {
   useEffect(() => void ler(), [ler, versaoMotor])
   useEffect(() => {
     try {
-      localStorage.setItem(chaveVisao(atual.id), visao)
+      localStorage.setItem(chaveVisao(atual.id), area === 'mural' ? 'mural' : visao)
     } catch {
       /* sem armazenamento: só não lembra */
     }
-  }, [visao, atual.id])
+  }, [visao, area, atual.id])
   useEffect(() => {
     if (!planejamentoAberto) return
     setPlanejamentoAberto(false)
@@ -254,7 +259,7 @@ export function Semana() {
 
   const refAtual = ref ?? s?.hoje ?? null
   useEffect(() => {
-    if (!refAtual || prioridades) return
+    if (!refAtual || area !== 'calendario') return
     let vivo = true
     const { de, ate } = intervaloDaVisao(visao, refAtual)
     pf('calendarioLer', de, ate)
@@ -263,10 +268,10 @@ export function Semana() {
     return () => {
       vivo = false
     }
-  }, [visao, refAtual, prioridades, versao, avisar])
+  }, [visao, refAtual, area, versao, avisar])
 
   // a faixa de dias (toque, visão Dia) lê a semana à parte da leitura do dia
-  const inicioFaixa = toque && !prioridades && visao === 'dia' && refAtual ? inicioDaSemana(refAtual) : null
+  const inicioFaixa = toque && area === 'calendario' && visao === 'dia' && refAtual ? inicioDaSemana(refAtual) : null
   useEffect(() => {
     if (!inicioFaixa) return
     let vivo = true
@@ -328,7 +333,7 @@ export function Semana() {
   const irParaDia = (data: string) => {
     setRef(data)
     setVisao('dia')
-    setPrioridades(false)
+    setArea('calendario')
   }
   const abrirEntrada = (e: EntradaCal, data: string) => {
     if (e.origem === 'card' && e.itemId) return acoes.abrir(e.itemId)
@@ -438,7 +443,7 @@ export function Semana() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {!prioridades && (
+          {area === 'calendario' && (
             <>
               <button type="button" aria-label="Anterior" disabled={!podeAndar(visao, refAtual, -1, limite)} onClick={() => setRef(andar(visao, refAtual, -1))} className="flex h-[38px] w-[38px] cursor-pointer items-center justify-center rounded border border-bd2 bg-sf text-tx hover:bg-hv disabled:cursor-default disabled:opacity-40 toque:h-11 toque:w-11">
                 <ChevronLeft size={18} aria-hidden />
@@ -450,19 +455,24 @@ export function Semana() {
             </>
           )}
           <h2 aria-live="polite" className="m-0 ml-1.5 font-titulo text-base font-semibold uppercase">
-            {prioridades ? 'Prioridades' : rotuloDaVisao(visao, refAtual)}
+            {area === 'prioridades' ? 'Prioridades' : area === 'mural' ? 'Mural' : rotuloDaVisao(visao, refAtual)}
           </h2>
         </div>
         <div role="group" aria-label="Visão" className="flex gap-0.5 rounded-lg border border-bd bg-sf p-[3px] celular:w-full">
-          {[...VISOES, { v: 'prioridades' as const, r: 'Prioridades' }].map((o) => {
-            const on = o.v === 'prioridades' ? prioridades : !prioridades && visao === o.v
+          {[...VISOES, ...(mural ? [{ v: 'mural' as const, r: 'Mural' }] : []), { v: 'prioridades' as const, r: 'Prioridades' }].map((o) => {
+            const on = o.v === 'mural' || o.v === 'prioridades' ? area === o.v : area === 'calendario' && visao === o.v
             return (
               <button
                 key={o.v}
                 type="button"
                 aria-pressed={on}
-                onClick={() => (o.v === 'prioridades' ? setPrioridades(true) : (setPrioridades(false), setVisao(o.v)))}
-                className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-1 celular:px-1', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
+                onClick={() => {
+                  setAberto(null)
+                  if (o.v === 'mural' || o.v === 'prioridades') return setArea(o.v)
+                  setArea('calendario')
+                  setVisao(o.v)
+                }}
+                className={cx('h-[30px] cursor-pointer rounded-md border-0 px-3.5 text-[13px] font-semibold toque:h-11 celular:flex-auto celular:px-1', on ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu hover:text-tx')}
               >
                 {o.r}
               </button>
@@ -471,8 +481,20 @@ export function Semana() {
         </div>
       </div>
 
-      {prioridades ? (
+      {area === 'prioridades' ? (
         <Prioridades s={s} agora={agora} />
+      ) : area === 'mural' ? (
+        <>
+          <Mural
+            versao={versao}
+            onAbrir={(id, registrar) => {
+              setParaRegistro(!!registrar)
+              setAberto(id)
+            }}
+            onMudou={() => void ler()}
+          />
+          {aberto && <PainelBloco itemId={aberto} fim={s.fim} hoje={s.hoje} agora={agora} onFechar={() => setAberto(null)} onMudou={() => void ler()} mover={acoes.mover} emJanela irParaRegistro={paraRegistro} />}
+        </>
       ) : (
         <div className="flex items-start gap-4">
           <div className="flex min-w-0 flex-1 flex-col gap-4">

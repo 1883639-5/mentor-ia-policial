@@ -1,7 +1,7 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
 import { assuntosParaEscolher, continuarDe, diaDeEstudo, docVazio, temPaginas, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, ChevronDown, ChevronUp, Timer, Trash2, Undo2, Unlink, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
@@ -49,6 +49,8 @@ type Props = {
   mover(id: string, data: string | null, ordem: number): void
   /** sempre como janela: para telas sem coluna onde encostar o painel */
   emJanela?: boolean
+  /** 6.43: aberto pelo Mural para registrar: vai direto aos minutos */
+  irParaRegistro?: boolean
 }
 
 function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; excluidos: DisciplinaEdital['excluidos']; onFechar(): void; onSalvo(): void }) {
@@ -158,7 +160,7 @@ export function useCardEmJanela(): boolean {
   return formato === 'celular' || (formato === 'tablet' && !larga)
 }
 
-export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela }: Props) {
+export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela, irParaRegistro }: Props) {
   const { disciplinas, avisar, recarregar, navegar, setPreBateria, abrirBizu, versaoBizu } = useEstado()
   const comecarCard = useComecarCard(() => undefined)
   const [d, setD] = useState<DetalheBloco | null>(null)
@@ -167,6 +169,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
   const [excluidos, setExcluidos] = useState<DisciplinaEdital['excluidos']>([])
   const [minutos, setMinutos] = useState(60)
+  const campoMinutos = useRef<HTMLInputElement>(null)
   const [fim, setFim] = useState<'terminei' | 'parei'>('parei')
   const [quando, setQuando] = useState<string | null>(null)
   const [soTempo, setSoTempo] = useState(false)
@@ -252,6 +255,17 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [onFechar, editando])
+
+  // o painel carrega antes de ter os campos; a janela põe o foco nela primeiro, daí o quadro de espera
+  const pronto = !!d
+  useEffect(() => {
+    if (!irParaRegistro || !pronto) return
+    const q = requestAnimationFrame(() => {
+      campoMinutos.current?.scrollIntoView({ block: 'center' })
+      campoMinutos.current?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(q)
+  }, [irParaRegistro, pronto, itemId])
 
   if (!d || !item)
     return janela ? (
@@ -499,6 +513,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   type="number"
                   min={1}
                   max={1440}
+                  ref={campoMinutos}
                   aria-label="Minutos estudados"
                   value={minutos || ''}
                   onChange={(e) => setMinutos(lerInteiro(e.target.value))}
