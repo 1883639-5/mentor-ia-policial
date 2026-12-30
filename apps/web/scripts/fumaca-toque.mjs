@@ -1137,6 +1137,9 @@ try {
       await irPara(page, 'Cronograma')
       await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Mural' }).tap()
       await page.locator('[data-coluna]').first().waitFor()
+    }
+    /** No celular o filtro só aparece na aba A fazer, e o Mural pode abrir em Fazendo. */
+    const mostrarTudo = async () => {
       const filtro = page.getByRole('combobox', { name: 'Mostrar em A fazer' })
       if (await filtro.count()) await filtro.selectOption('tudo')
     }
@@ -1151,6 +1154,7 @@ try {
         const abas = page.getByRole('tablist', { name: 'Colunas do Mural' })
         await abas.waitFor()
         await abas.getByRole('tab', { name: /^A fazer/ }).tap()
+        await mostrarTudo()
         const q = await aberto()
         await cartao('a_fazer', q.id).getByRole('button', { name: 'Começar', exact: true }).tap()
         await passarDaTrava(q.id)
@@ -1172,6 +1176,7 @@ try {
     } else {
       await parada(`${nome}: toque longo arrasta, deslizar rola a coluna e o toque curto abre o card`, async () => {
         await abrir()
+        await mostrarTudo()
         afirmar((await page.getByRole('tablist', { name: 'Colunas do Mural' }).count()) === 0, 'o tablet mostrou abas')
         await medir(page, `mural ${nome}`)
         await foto(page, `mural ${nome}`)
