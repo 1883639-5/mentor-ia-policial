@@ -242,8 +242,9 @@ export function Foco() {
         </div>
         {!crono.misto && (
           <label className="flex items-center gap-2 text-[13px] text-mu">
-            <input type="checkbox" checked={crono.abrirBateria} onChange={(e) => setCrono((c) => ({ ...c, abrirBateria: e.target.checked }))} className="h-4 w-4 accent-gold" />
+            <input type="checkbox" checked={crono.abrirBateria} disabled={anotadas > 0 && crono.abrirBateria} onChange={(e) => setCrono((c) => ({ ...c, abrirBateria: e.target.checked }))} className="h-4 w-4 accent-gold" />
             Ao concluir, abrir o registro de bateria
+            {anotadas > 0 && crono.abrirBateria && <span className="text-xs text-mu">Zere o placar para desligar.</span>}
           </label>
         )}
         <label className="flex items-center gap-2 text-[13px] text-mu">

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
+import { materiaDoCardTrocada, travaDeMateria } from '../cronometro'
 import { useEstado } from '../estado'
 import { useFormato, useLarga } from '../formato-tela'
 import { useVoltar } from '../voltar'
@@ -54,8 +55,9 @@ type Props = {
 }
 
 function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; excluidos: DisciplinaEdital['excluidos']; onFechar(): void; onSalvo(): void }) {
-  const { avisar, disciplinas } = useEstado()
+  const { avisar, disciplinas, crono, setCrono } = useEstado()
   const i = d.item
+  const noRelogio = travaDeMateria(crono, i.id)
   const [duracao, setDuracao] = useState(i.duracaoMin)
   const [tipo, setTipo] = useState<TipoAtividade>(i.activityType ?? 'teoria')
   const [topicoId, setTopicoId] = useState(i.topicoId ?? '')
@@ -84,7 +86,12 @@ function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: D
       ...(trocou ? { disciplinaId } : {}),
       ...(confirmado ? { confirmado } : {})
     })
-      .then((r) => (r.ok ? (avisar('ok', 'Card atualizado.'), onSalvo()) : r.trava ? setTrava(r.mensagem) : setErro(r.mensagem)))
+      .then((r) => {
+        if (!r.ok) return r.trava ? setTrava(r.mensagem) : setErro(r.mensagem)
+        if (trocou) setCrono((c) => materiaDoCardTrocada(c, i.id, disciplinaId))
+        avisar('ok', 'Card atualizado.')
+        onSalvo()
+      })
       .catch((e: Error) => setErro(e.message))
   }
   const rotulo = 'flex flex-col gap-1.5 text-[13px] text-mu'
@@ -94,7 +101,7 @@ function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: D
         {atividade && !i.revisaoMarcada && (
           <label className={rotulo}>
             Matéria
-            <select value={disciplinaId} disabled={comEstudo} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'disabled:opacity-60')}>
+            <select value={disciplinaId} disabled={comEstudo || !!noRelogio} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'disabled:opacity-60')}>
               {!disciplinas.some((x) => x.id === i.disciplinaId) && <option value={i.disciplinaId ?? ''}>{i.disciplina}</option>}
               {disciplinas.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -102,7 +109,7 @@ function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: D
                 </option>
               ))}
             </select>
-            <small className="text-xs">{comEstudo ? 'Este card tem estudo registrado: desfaça o registro para trocar a matéria.' : 'Ao trocar a matéria, o tópico recomeça em “Sem tópico”.'}</small>
+            <small className="text-xs">{comEstudo ? 'Este card tem estudo registrado: desfaça o registro para trocar a matéria.' : noRelogio ? noRelogio : 'Ao trocar a matéria, o tópico recomeça em “Sem tópico”.'}</small>
           </label>
         )}
         <label className={rotulo}>

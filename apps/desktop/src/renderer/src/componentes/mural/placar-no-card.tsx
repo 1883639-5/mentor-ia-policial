@@ -1,7 +1,7 @@
 // SPEC 6.43 — o placar anotado no card do cronômetro, quando o bloco termina em bateria.
 import { CAUSAS, mudarPlacar, somarBaterias, type BateriaAnotada, type Causa } from '@pf/core-engine'
 import { useId, useState } from 'react'
-import { comPlacar, destino, resumoDasBaterias } from '../../cronometro'
+import { apararPlacar, comPlacar, destino, resumoDasBaterias } from '../../cronometro'
 import { useEstado } from '../../estado'
 import { useFormato } from '../../formato-tela'
 import { relogio } from '../../formato'
@@ -62,7 +62,7 @@ export function PlacarNoCard() {
     <div className="flex flex-col gap-1.5" data-placar>
       <div className={computador ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-1 gap-1.5'}>
         {CAMPOS.map((x) => (
-          <Contador key={x.campo} id={`${id}-${x.campo}`} rotulo={x.rotulo} cor={x.cor} valor={placar[x.campo]} onChange={(n) => gravar((b) => mudarPlacar(b, x.campo, n))} desenho={computador ? 'empilhado' : 'linha'} />
+          <Contador key={x.campo} id={`${id}-${x.campo}`} rotulo={x.rotulo} cor={x.cor} valor={placar[x.campo]} onChange={(n) => gravar((b) => mudarPlacar(b, x.campo, n))} onFim={() => setCrono(apararPlacar)} desenho={computador ? 'empilhado' : 'linha'} />
         ))}
       </div>
       <div className="flex items-center justify-between gap-2 text-xs text-mu">

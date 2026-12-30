@@ -1,5 +1,5 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { acionar, cobreOBloco, lerCronometro, NOMES_LINHA, pausarEstudo, somarBaterias, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type BateriaAnotada, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { acionar, apararCausas, cobreOBloco, lerCronometro, NOMES_LINHA, pausarEstudo, somarBaterias, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type BateriaAnotada, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
 import { horas, relogio } from './formato'
 import type { Cronometro, PreBateria } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
@@ -242,8 +242,26 @@ export function estudoEmAndamento(c: Cronometro, cardId: string | null, agora: n
   return minutos || questoes ? { minutos, questoes } : null
 }
 
-/** O placar anotado no card do Mural; tudo zero apaga. */
-export const comPlacar = (c: Cronometro, b: BateriaAnotada): Cronometro => ({ ...c, baterias: b.certas + b.erradas + b.brancos === 0 ? [] : [b] })
+/** O placar anotado no card do Mural; tudo zero apaga. Com motivo marcado, espera o número final. */
+export const comPlacar = (c: Cronometro, b: BateriaAnotada): Cronometro => ({ ...c, baterias: b.certas + b.erradas + b.brancos === 0 && !Object.values(b.causas).some(Boolean) ? [] : [b] })
+
+/** Ao sair do campo: os motivos que passam das erradas saem. */
+export const apararPlacar = (c: Cronometro): Cronometro => (c.misto || !c.baterias.length ? c : comPlacar(c, apararCausas(somarBaterias(c.baterias))))
+
+/** 6.43: o que, mudando no relógio, deixa velho o pedido de bateria que saiu dele. */
+export const marcaDoRelogio = (c: Cronometro): string =>
+  JSON.stringify([c.iniciadaEm, c.acumuladoMs, c.correndoDesde, c.descansoDesde, c.disciplinaId, c.tipo, c.misto, c.reforcoId, c.abrirBateria, c.blocoId, c.revisaoId, c.baterias])
+
+/** Depois de salvar a bateria: só zera o relógio de onde o pedido veio. */
+export const zeraORelogio = (c: Cronometro, pre: { source: PreBateria['source']; iniciadaEm: string }): boolean => pre.source === 'cronometro' && c.iniciadaEm === pre.iniciadaEm
+
+/** 6.43: a matéria do card que está no relógio não troca. */
+export const travaDeMateria = (c: Cronometro, itemId: string): string | null =>
+  cardDoCrono(c) === itemId ? 'Este card está no cronômetro: o tempo não passa para outra matéria. Conclua ou zere para trocar.' : null
+
+/** Card aberto no cronômetro e ainda não iniciado: o relógio acompanha a matéria nova. */
+export const materiaDoCardTrocada = (c: Cronometro, itemId: string, disciplinaId: string): Cronometro =>
+  !c.iniciadaEm && (c.blocoId === itemId || c.revisaoId === itemId) ? { ...c, disciplinaId } : c
 
 export type CardParaConcluir = { id: string; previstoMin: number; feitoMin: number; topicoId: string | null }
 export type Conclusao =
@@ -260,17 +278,19 @@ export function planoDeConclusao(c: Cronometro, minutos: number, porta: 'foco' |
   if (para === 'falta_reforco') return { tipo: 'erro', texto: 'Escolha o reforço antes de concluir o bloco.' }
   if (para === 'bateria') {
     const base = { disciplinaId: c.disciplinaId, duracaoMin: minutos, iniciadaEm: c.iniciadaEm!, source: 'cronometro' as const, ...(porta === 'mural' ? { voltarAoMural: true } : {}) }
-    const placar = c.baterias.length ? somarBaterias(c.baterias) : undefined
-    if (c.misto) return { tipo: 'bateria', pre: { ...base, misto: true, placar: somarBaterias(c.baterias), blocoId: c.blocoId ?? null } }
-    // no Mural a bateria fica ligada ao card e o conclui; pelo Cronômetro segue pela baixa do bloco
-    const ligado = porta === 'mural' && card && card.id === cardDoCrono(c) ? card.id : c.tipo === 'reforco' ? c.reforcoId : null
+    const placar = c.baterias.length ? apararCausas(somarBaterias(c.baterias)) : undefined
+    // a revisão marcada conclui com o estudo, por qualquer porta (6.4); trocado o tipo para Reforço, ela fica
+    const revisao = c.tipo !== 'reforco' && card ? c.revisaoId : null
+    if (c.misto) return { tipo: 'bateria', pre: { ...base, misto: true, placar: placar ?? somarBaterias([]), blocoId: c.blocoId ?? null, ...(revisao ? { revisaoId: revisao } : {}) } }
+    // no Mural a bateria fica ligada ao card e o conclui; pelo Cronômetro o bloco segue pela baixa
+    const ligado = c.tipo === 'reforco' ? c.reforcoId : (revisao ?? (porta === 'mural' && card && card.id === cardDoCrono(c) ? card.id : null))
     return {
       tipo: 'bateria',
       pre: { ...base, tipo: c.tipo, ...(placar ? { placar } : {}), ...(ligado ? { metaItemId: ligado, topicoId: card?.id === ligado ? card.topicoId : null } : {}), ...(porta === 'mural' && ligado ? {} : { blocoId: c.blocoId ?? null }) }
     }
   }
-  if (c.revisaoId && card) return { tipo: 'bloco', itemId: c.revisaoId, terminou: true }
   if (para === 'reforco') return { tipo: 'bloco', itemId: c.reforcoId!, terminou: false }
+  if (c.revisaoId && card) return { tipo: 'bloco', itemId: c.revisaoId, terminou: true }
   if (porta === 'mural' && c.blocoId && card && !cobreOBloco(card.previstoMin, card.feitoMin + minutos)) return { tipo: 'perguntar', minutos, totalMin: card.feitoMin + minutos, previstoMin: card.previstoMin }
   return { tipo: 'tempo' }
 }

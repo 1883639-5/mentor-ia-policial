@@ -29,20 +29,24 @@ const DESENHOS = {
   }
 } as const
 
-export function Contador({ id, rotulo, cor, valor, onChange, desenho = 'padrao' }: { id: string; rotulo: string; cor: string; valor: number; onChange(n: number): void; desenho?: keyof typeof DESENHOS }) {
+export function Contador({ id, rotulo, cor, valor, onChange, onFim, desenho = 'padrao' }: { id: string; rotulo: string; cor: string; valor: number; onChange(n: number): void; /** o número ficou pronto: ao sair do campo ou no − e + */ onFim?(): void; desenho?: keyof typeof DESENHOS }) {
   const d = DESENHOS[desenho]
   const botao = cx(BOTAO, d.botao)
+  const passo = (n: number) => {
+    onChange(n)
+    onFim?.()
+  }
   return (
     <div className={d.caixa}>
       <label htmlFor={id} className={cx('text-xs font-semibold', cor)}>
         {rotulo}
       </label>
       <div className={d.linha}>
-        <button type="button" aria-label={`Diminuir ${rotulo.toLowerCase()}`} onClick={() => onChange(Math.max(0, valor - 1))} className={botao}>
+        <button type="button" aria-label={`Diminuir ${rotulo.toLowerCase()}`} onClick={() => passo(Math.max(0, valor - 1))} className={botao}>
           −
         </button>
-        <input id={id} type="number" min={0} inputMode="numeric" value={valor} onFocus={(e) => e.target.select()} onChange={(e) => onChange(lerInteiro(e.target.value))} className={cx(NUMERO, d.numero)} />
-        <button type="button" aria-label={`Aumentar ${rotulo.toLowerCase()}`} onClick={() => onChange(valor + 1)} className={botao}>
+        <input id={id} type="number" min={0} inputMode="numeric" value={valor} onFocus={(e) => e.target.select()} onChange={(e) => onChange(lerInteiro(e.target.value))} onBlur={onFim} className={cx(NUMERO, d.numero)} />
+        <button type="button" aria-label={`Aumentar ${rotulo.toLowerCase()}`} onClick={() => passo(valor + 1)} className={botao}>
           +
         </button>
       </div>

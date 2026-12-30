@@ -4,7 +4,7 @@ import { pausarEstudo, type BateriaAnotada, type EditalDaPessoa, type RelogioGua
 import type { AtualizacaoVisao, Config, Disciplina, ResumoBriefing, TipoSessao } from '../../shared/canais'
 import { pf } from './api'
 import { chaveLocal } from './recursos'
-import { novoBloco, tipoInicial } from './cronometro'
+import { marcaDoRelogio, novoBloco, tipoInicial } from './cronometro'
 import { lerPreferencias, PREFERENCIAS_PADRAO, type PreferenciasCronometro } from './preferencias-cronometro'
 
 export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'materiais' | 'historico' | 'bateria' | 'caderno' | 'simulados' | 'concurso' | 'edital' | 'config' | 'avaliacao' | 'ajuda' | 'atualizacoes' | 'conquistas' | 'colegas' | 'perfil' | 'administracao' | 'mais'
@@ -12,7 +12,7 @@ export type Tela = 'briefing' | 'semana' | 'foco' | 'arena' | 'paineis' | 'mater
 export type AbaPaineis = 'benchmark' | 'desempenho' | 'erros' | 'jornada' | 'favoritas' | 'avaliacoes'
 
 /** Dados que chegam preenchidos ao registro de bateria: do cronômetro ou de um card do calendário (metaItemId). */
-export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; tipo?: TipoSessao; /** 6.42: teoria + questões; `duracaoMin` é o tempo total */ misto?: boolean; /** o que já foi anotado no cronômetro */ placar?: BateriaAnotada; /** 6.43: depois de salvar, volta ao Mural */ voltarAoMural?: boolean }
+export type PreBateria = { disciplinaId: string; duracaoMin: number; iniciadaEm: string; source: 'cronometro' | 'manual'; topicoId?: string | null; metaItemId?: string | null; blocoId?: string | null; /** 6.43: revisão a concluir depois de salvar o estudo misto */ revisaoId?: string; tipo?: TipoSessao; /** 6.42: teoria + questões; `duracaoMin` é o tempo total */ misto?: boolean; /** o que já foi anotado no cronômetro */ placar?: BateriaAnotada; /** 6.43: depois de salvar, volta ao Mural */ voltarAoMural?: boolean }
 
 export type Cronometro = RelogioGuardado & {
   disciplinaId: string
@@ -136,6 +136,14 @@ export function ProvedorEstado({ perfilId, children }: { perfilId: string; child
       return n
     })
   }, [])
+  // 6.43: o pedido de bateria do cronômetro não sobrevive a mudança no relógio de que saiu (retomar, zerar, placar, tipo, matéria, gravar)
+  const relogioDoPedido = useRef<{ pre: PreBateria; marca: string } | null>(null)
+  useEffect(() => {
+    if (preBateria?.source !== 'cronometro') return
+    const marca = marcaDoRelogio(crono)
+    if (relogioDoPedido.current?.pre !== preBateria) relogioDoPedido.current = { pre: preBateria, marca }
+    else if (relogioDoPedido.current.marca !== marca) setPreBateria(null)
+  }, [preBateria, crono])
   const [paletaAberta, setPaletaAberta] = useState(false)
   const [planejamentoAberto, setPlanejamentoAberto] = useState(false)
   const [versaoMotor, setVersaoMotor] = useState(0)

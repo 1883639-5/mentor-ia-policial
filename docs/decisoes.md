@@ -796,4 +796,5 @@ Desenho em `docs/superpowers/specs/2026-12-29-bizu-tela-cheia-e-mural-design.md`
 
 - **"Fazendo" é derivado** (cronômetro + tempo registrado), não uma coluna no banco: sem migração, e o Mural nunca desencontra do calendário.
 - **Arrastar próprio, por ponteiro** (`componentes/mural/arrastar.ts`): o arrastar do navegador não funciona no toque, e três destinos não pedem dependência. O `touchmove` não passivo é registrado quando o Mural abre, porque registrado depois do toque o navegador já não deixa segurar a rolagem.
+- **O pedido de bateria do cronômetro é conferido num lugar só** (`estado.tsx`, `marcaDoRelogio`): ele cai quando o relógio de que saiu muda, em vez de cada botão lembrar de limpá-lo.
 - **Tela cheia do Bizu é a mesma janela, que cresce:** outra tela recriaria o editor e perderia cursor e "desfazer".
