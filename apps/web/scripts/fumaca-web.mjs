@@ -1613,6 +1613,20 @@ try {
   }
   const idsDeAgora = async () => new Set((await registros(page)).map((i) => i.id))
 
+  await parada('a palavra do Coruja é a mesma ao reabrir a tela e ao recarregar', async () => {
+    const palavra = () => page.locator('blockquote').innerText()
+    await irAoCronometro()
+    const antes = await palavra()
+    await capturar(page, 'palavra-do-dia')
+    for (const tecla of ['Control+1', 'Control+2', 'Control+1', 'Control+2']) await page.keyboard.press(tecla)
+    await regiao().waitFor()
+    afirmar((await palavra()) === antes, 'a palavra mudou ao reabrir o cronômetro')
+    await page.reload()
+    await esperarApp(page)
+    await irAoCronometro()
+    afirmar((await palavra()) === antes, 'a palavra mudou ao recarregar a página')
+  })
+
   await parada('regressivo de 60 para no zero, soma 10 min e grava 70', async () => {
     // o adiantamento fica na aba, para valer também depois de recarregar; o som é contado, não tocado
     await page.addInitScript(() => {

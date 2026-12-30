@@ -315,7 +315,7 @@ export function Foco() {
           ))}
         </Cartao>
 
-        <PalavraDoCoruja registros={resumo?.sessoesHoje.length} />
+        <PalavraDoCoruja />
       </aside>
       {manual && <EstudoManual onFechar={() => setManual(false)} onSalvo={() => setManual(false)} />}
       {cheia && (

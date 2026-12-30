@@ -71,8 +71,15 @@ export const VERSICULOS: Palavra[] = [
   { ref: 'Tiago 1:12', texto: 'Bendito é o homem que suporta a provação; pois, quando for aprovado, receberá a coroa da vida, que o Senhor prometeu aos que o amam.' }
 ]
 
-/** `sorteio` em [0, 1); o texto `anterior` fica de fora, para não repetir a última palavra. */
-export function escolherPalavra(o: { versiculos: boolean; anterior: string | null; sorteio: number }): Palavra {
-  const conjunto = (o.versiculos ? [...FRASES, ...VERSICULOS] : FRASES).filter((p) => p.texto !== o.anterior)
-  return conjunto[Math.min(conjunto.length - 1, Math.floor(o.sorteio * conjunto.length))]!
+const mdc = (a: number, b: number): number => (b === 0 ? a : mdc(b, a % b))
+
+/**
+ * A palavra é uma só o dia inteiro: sai da data ('AAAA-MM-DD'), sem sorteio. O passo, sem divisor comum com o total,
+ * percorre o conjunto todo antes de repetir e mistura frases e versículos.
+ */
+export function palavraDoDia(o: { versiculos: boolean; dia: string }): Palavra {
+  const conjunto = o.versiculos ? [...FRASES, ...VERSICULOS] : FRASES
+  let passo = 23
+  while (mdc(passo, conjunto.length) !== 1) passo++
+  return conjunto[((Date.parse(o.dia) / 86_400_000) * passo) % conjunto.length]!
 }

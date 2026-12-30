@@ -1,26 +1,14 @@
 // Desenho 2026-12-19, seção 9: uma frase ou um versículo do Coruja ao lado do cronômetro.
-import { useEffect, useState } from 'react'
-import { escolherPalavra, type Palavra } from '@pf/core-engine'
+import { diaDeEstudo, palavraDoDia } from '@pf/core-engine'
 import { useEstado } from '../estado'
 import { Mentor } from './mentor'
 import { Cartao } from './ui'
 
-/** A última palavra mostrada: não se repete quando a tela abre de novo. */
-let anterior: string | null = null
-
-/** Sorteia quando a tela abre e quando entra um registro no dia; nunca com o relógio correndo. */
-export function PalavraDoCoruja({ registros }: { registros: number | undefined }) {
+/** Uma palavra por dia: reabrir a tela ou registrar estudo não troca. */
+export function PalavraDoCoruja() {
   const versiculos = useEstado().config?.versiculos
-  const [palavra, setPalavra] = useState<Palavra | null>(null)
-
-  useEffect(() => {
-    if (versiculos === undefined || registros === undefined) return
-    const nova = escolherPalavra({ versiculos, anterior, sorteio: Math.random() })
-    anterior = nova.texto
-    setPalavra(nova)
-  }, [versiculos, registros])
-
-  if (!palavra) return null
+  if (versiculos === undefined) return null
+  const palavra = palavraDoDia({ versiculos, dia: diaDeEstudo(new Date()) })
   return (
     <Cartao aria-labelledby="h-palavra" className="flex items-start gap-3.5 p-[18px]">
       <span aria-hidden className="w-[76px] flex-none overflow-hidden rounded bg-(--ninho) p-1">
