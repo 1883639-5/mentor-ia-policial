@@ -171,7 +171,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 ### 4.3 Cronômetro e registro de bateria
 - Cronômetro de foco (inicia a partir de um bloco da meta ou avulso).
 - **Modos (só na web; regras no 6.30):** **Livre** (padrão: conta para cima, com alvo de 5 a 240 min, que pode ficar vazio), **Regressivo** (5 a 240 min, para no zero) e **Pomodoro** (estudo de 5 a 120 e descanso de 1 a 60; padrões 25 e 5). O modo se escolhe antes de iniciar e só muda ao zerar ou concluir. Aberto por um card, o tempo do Livre e do Regressivo é o que falta dele; no Pomodoro a legenda mostra quanto do bloco já foi.
-- **Mostradores:** Círculo (padrão), Ponteiros, Digital e Placas. São desenhos do mesmo número: trocar não pausa nem zera. Modo, mostrador, tempos e som ficam neste aparelho, iguais para todos os concursos.
+- **Mostradores:** Círculo (padrão), Ponteiros, Digital, Placas e **Animação** (6.44). São desenhos do mesmo número: trocar não pausa nem zera. Modo, mostrador, tempos e som ficam neste aparelho, iguais para todos os concursos.
 - **Tela cheia** (botão ou **F**): o relógio, a matéria, o tipo e um botão. Sai com Esc, com o × (some depois de 3 s com o tempo correndo) ou com o voltar do aparelho. O Espaço faz o do botão, menos concluir. O app pede para a tela não apagar enquanto o tempo corre.
 - **Sinal de fim:** som curto (caixa **Som ao terminar**, ligada) e aviso quando acaba o regressivo, o estudo ou o descanso. Aba escondida pode atrasar o som em até um minuto; com o celular bloqueado ele pode não tocar. Quem reabre depois não ouve som atrasado.
 - **Cartão flutuante:** fora da tela do cronômetro, mostra o modo, o mesmo número do mostrador e a barra, no estudo, no descanso e nos fins. O tempo no alto da tela segue a mesma conta.
@@ -1604,7 +1604,7 @@ No alto do Cronograma, **Detalhes do cronograma** abre uma janela só de consult
 Desenho: `docs/superpowers/specs/2026-12-28-estudo-misto-design.md` (a seção 10 vale sobre a 8). Prévia aprovada em `docs/design/previas/estudo-misto/`. Regra pura em `core-engine` (`estudo-misto.ts`); gravação em `packages/database/src/estudo-misto.ts`; baixa em `baixa.ts`. Sem coluna nem migração: **Teoria + questões** é escolha de tela, não um tipo de sessão novo.
 
 - **Onde:** no cronômetro, no lançamento manual, na caixa **Teve teoria junto** da tela de bateria e no botão **Fiz teoria e questões** do painel de um bloco de Teoria ou de Questões. Não se liga a um card.
-- **Cronômetro:** **+ Bateria** anota certas, erradas e em branco sem parar o relógio; "Por que errei" é opcional ali, e os motivos não passam das erradas. Dá para ver, editar e remover; remover pergunta antes. As baterias ficam neste aparelho junto com o cronômetro. Com alguma anotada, o tipo fica travado; **Zerar** avisa que elas também saem. A caixa "Ao concluir, abrir o registro de bateria" não aparece: o registro abre sempre. Na tela cheia também há **+ Bateria**. O cronômetro aberto depois por um card mantém as baterias e o tipo e muda só a matéria e o bloco.
+- **Cronômetro:** **+ Bateria** anota certas, erradas e em branco sem parar o relógio; "Por que errei" é opcional ali, e os motivos não passam das erradas. Dá para ver, editar e remover; remover pergunta antes. As baterias ficam neste aparelho junto com o cronômetro. Com alguma anotada, o tipo fica travado; **Zerar** avisa que elas também saem. A caixa "Ao concluir, abrir o registro de bateria" não aparece: o registro abre sempre. Na tela cheia também há **+ Bateria**: a janela abre por cima e a tela cheia continua atrás. O cronômetro aberto depois por um card mantém as baterias e o tipo e muda só a matéria e o bloco.
 - **Registro:** tempo total, **em questões** e o que vai para Teoria. A sugestão é um terço do total, de 5 em 5 (nunca mais que o total menos 1); o valor vai de 1 a total menos 1, e o total precisa ser de 2 min ou mais. O placar e os motivos chegam com a soma das baterias; falta classificar as erradas sem motivo. "Revisei o conteúdo antes?" vem em **Sim**. Páginas e observação ficam no registro de Teoria; as revisões marcadas, no de Questões, criadas uma vez.
 - **O que se grava:** um registro de **Teoria** (total menos questões) e um de **Questões** (com o placar somado), com a mesma matéria, tópico, início e dia de estudo. Ou os dois, ou nenhum. As baterias do estudo viram **uma só**. No Histórico são duas linhas, editadas e excluídas cada uma por si.
 - **Lançar só a teoria:** todo o tempo vai para um registro de Teoria, sem bateria; se já há placar digitado, pede confirmação.
@@ -1675,6 +1675,24 @@ Exemplos:
 - **EX-364** Questões de 45 min, de A fazer para Feito → bateria com 45 min e placar vazio. Cancelar → continua em A fazer.
 - **EX-365** Questões com placar; começar outro bloco → a pergunta diz "21 min e 20 questões". Descartar zera os dois.
 - **EX-366** Bizu em tela cheia com 22:17 no relógio: pausar → fica em 22:17, a folha segue aberta com o texto e o cursor no lugar. Retomar → conta a partir de 22:17.
+
+---
+
+### 6.44 Animações do cronômetro (só na web)
+Cenas em pixel art aprovadas em `docs/design/previas/cenas-pixel/`. No app, `apps/desktop/src/renderer/src/cenas/`: os arquivos `cena-*.js`, `pixel.js` e as miniaturas são gerados por `node scripts/cenas.mjs` (em `apps/web`); não se editam à mão. A lista por força está em `catalogo.ts`.
+
+- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR. PRF: Bloqueio da PRF, Motos da PRF. PC-PR: Delegado da PCPR, PCPR no plantão. O concurso criado pela pessoa não tem animação: a opção não aparece e o mostrador fica em Círculo.
+- **Escolha:** cartões com miniatura abaixo dos mostradores. Fica neste aparelho, uma para cada concurso.
+- **Dia e noite:** Sol e Lua no canto superior direito. Sem escolha, segue o tema do app.
+- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e o tipo desenhados nela. Com o tempo correndo, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
+- **Peso:** cada cena só é baixada quando escolhida. Se não baixar, aparece o Digital. Ciclo de 1 minuto ou mais, a 30 quadros por segundo.
+
+Exemplos:
+- **EX-367** No concurso da PRF, o seletor mostra só Bloqueio da PRF e Motos da PRF.
+- **EX-368** COT em CQB escolhido na PF; na PRF aparece o Bloqueio; de volta à PF, o CQB.
+- **EX-369** Animação ligada e concurso criado pela pessoa → Círculo, sem a opção Animação.
+- **EX-370** App no escuro → cena de noite; toca no Sol → de dia, e o app continua no escuro.
+- **EX-371** Animação em tela cheia, teoria + questões correndo → **+ Bateria** abre a janela sobre a cena; ao salvar, a tela cheia continua aberta e o relógio não parou.
 
 ---
 

@@ -1,6 +1,6 @@
 // O cronômetro na tela toda (SPEC 4.3 e 4.18): só o relógio e um botão.
 import type { LeituraCronometro } from '@pf/core-engine'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia } from '../cronometro'
 import type { Cronometro } from '../estado'
@@ -13,10 +13,12 @@ import { Botao, cx } from './ui'
 
 const ESPERA_DO_X_MS = 3000
 
-export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar, onConcluir, onSair, onBateria }: {
+export function TelaCheia({ crono, leitura, mostrador, animacao, materia, tipo, onAcionar, onConcluir, onSair, onBateria }: {
   crono: Cronometro
   leitura: LeituraCronometro
   mostrador: Mostrador
+  /** 6.44: no mostrador Animação, a cena e o Sol e a Lua; ela já traz a matéria e o tipo */
+  animacao?: { cena: ReactNode; luz: ReactNode }
   materia: string
   tipo: string
   onAcionar(): void
@@ -30,7 +32,7 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
   const camada = useRef<HTMLDivElement>(null)
   useEffect(entrouEmTelaCheia, [])
   const [parado, setParado] = useState(false)
-  // o toque que só mostra o × não sai da tela cheia
+  // o toque que só mostra o × não sai da tela cheia; na animação, também não aciona os outros botões
   const tocouEscondido = useRef(false)
   const escondido = contando && parado
   const legenda = legendaDoCronometro(crono, leitura)
@@ -57,10 +59,12 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
     mexeu()
     window.addEventListener('pointermove', mexeu)
     window.addEventListener('pointerdown', mexeu)
+    window.addEventListener('keydown', mexeu)
     return () => {
       window.clearTimeout(espera)
       window.removeEventListener('pointermove', mexeu)
       window.removeEventListener('pointerdown', mexeu)
+      window.removeEventListener('keydown', mexeu)
     }
   }, [])
 
@@ -86,23 +90,26 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
     }
   }, [contando])
 
+  // por ref: a tecla que traz os botões de volta redesenha a tela no meio do evento, e um ouvinte refeito ali perderia a tecla
+  const tecla = useRef((_: KeyboardEvent): void => undefined)
+  tecla.current = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    // com a paleta (ou outra janela) por cima, ou num campo, a tecla não é do cronômetro
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName) || document.querySelectorAll('[role="dialog"]').length > 1) return
+    // num botão focado, o Espaço é dele
+    if (e.code === 'Space' && (e.target as HTMLElement).tagName === 'BUTTON') return
+    const o = teclaDaTelaCheia(e.code, situacao)
+    if (e.code === 'Space') e.preventDefault()
+    // tecla segurada não abre e fecha, nem pausa e continua
+    if (e.repeat) return
+    if (o === 'sair') sair.current()
+    else if (o === 'acionar') onAcionar()
+  }
   useEffect(() => {
-    const tecla = (e: KeyboardEvent): void => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return
-      // com a paleta (ou outra janela) por cima, ou num campo, a tecla não é do cronômetro
-      if (['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement).tagName) || document.querySelectorAll('[role="dialog"]').length > 1) return
-      // num botão focado, o Espaço é dele
-      if (e.code === 'Space' && (e.target as HTMLElement).tagName === 'BUTTON') return
-      const o = teclaDaTelaCheia(e.code, situacao)
-      if (e.code === 'Space') e.preventDefault()
-      // tecla segurada não abre e fecha, nem pausa e continua
-      if (e.repeat) return
-      if (o === 'sair') sair.current()
-      else if (o === 'acionar') onAcionar()
-    }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
-  })
+    const ouvir = (e: KeyboardEvent): void => tecla.current(e)
+    window.addEventListener('keydown', ouvir)
+    return () => window.removeEventListener('keydown', ouvir)
+  }, [])
 
   /** Tab fica entre o botão e o ×. */
   const prender = (e: React.KeyboardEvent): void => {
@@ -113,12 +120,26 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
     botoes[i < 0 ? 0 : (i + 1) % botoes.length]?.focus()
   }
 
+  const soMostrar = (e: React.MouseEvent): void => {
+    // `detail` 0 é o Enter ou o Espaço num botão focado
+    if (!animacao || !tocouEscondido.current || e.detail === 0) return
+    tocouEscondido.current = false
+    e.stopPropagation()
+  }
+
   return createPortal(
-    <div ref={camada} role="dialog" aria-modal="true" aria-label="Cronômetro em tela cheia" tabIndex={-1} onKeyDown={prender} className="cheia fixed inset-0 z-[45] flex flex-col items-center justify-between bg-bg px-[18px] pt-[max(18px,env(safe-area-inset-top))] pb-[max(22px,env(safe-area-inset-bottom))] text-tx outline-none">
-      <div className="min-h-[22px] px-12 text-center text-sm text-mu">
-        <b className="text-tx">{materia}</b> · {tipo}
-      </div>
-      <MostradorDoCronometro mostrador={mostrador} leitura={leitura} modo={crono.modo} grande />
+    <div ref={camada} role="dialog" aria-modal="true" aria-label="Cronômetro em tela cheia" tabIndex={-1} onKeyDown={prender} onPointerDownCapture={() => (tocouEscondido.current = escondido)} onClickCapture={soMostrar} className={cx('cheia fixed inset-0 z-[45] flex flex-col items-center bg-bg px-[18px] pt-[max(18px,env(safe-area-inset-top))] pb-[max(22px,env(safe-area-inset-bottom))] text-tx outline-none', animacao ? 'justify-end' : 'justify-between')}>
+      {animacao ? (
+        <div className="absolute inset-0 flex items-center justify-center">{animacao.cena}</div>
+      ) : (
+        <>
+          <div className="min-h-[22px] px-12 text-center text-sm text-mu">
+            <b className="text-tx">{materia}</b> · {tipo}
+          </div>
+          {mostrador !== 'animacao' && <MostradorDoCronometro mostrador={mostrador} leitura={leitura} modo={crono.modo} grande />}
+        </>
+      )}
+      <div className={cx('flex flex-col items-center', animacao && 'relative border border-bd2 bg-sf px-4 pb-3.5 transition-opacity', animacao && escondido && 'pointer-events-none opacity-0')}>
       <p className="num mt-1.5 mb-3.5 text-center text-[15px] text-mu">
         <b className="text-tx">{legenda.forte}</b>
         {legenda.resto}
@@ -139,10 +160,11 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
           </Botao>
         )}
       </div>
+      </div>
+      {animacao && <div className={cx('absolute top-[max(12px,env(safe-area-inset-top))] right-[68px] transition-opacity', escondido && 'pointer-events-none opacity-0')}>{animacao.luz}</div>}
       <button
         type="button"
         aria-label="Sair da tela cheia"
-        onPointerDown={() => (tocouEscondido.current = escondido)}
         onClick={() => {
           const soMostrou = tocouEscondido.current
           tocouEscondido.current = false

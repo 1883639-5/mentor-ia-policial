@@ -3,7 +3,7 @@ import { lerPreferencias, minutosDoCampo, PREFERENCIAS_PADRAO } from '../src/ren
 
 describe('preferências do cronômetro neste aparelho (6.30)', () => {
   it('padrões: Livre, Círculo, 60, 60, 25, 5 e som ligado', () => {
-    expect(PREFERENCIAS_PADRAO).toEqual({ modo: 'livre', mostrador: 'circulo', alvoMin: 60, tempoMin: 60, estudoMin: 25, descansoMin: 5, som: true })
+    expect(PREFERENCIAS_PADRAO).toEqual({ modo: 'livre', mostrador: 'circulo', alvoMin: 60, tempoMin: 60, estudoMin: 25, descansoMin: 5, som: true, cenas: {}, cenaTema: 'app' })
   })
   it('nada salvo ou texto quebrado: tudo no padrão', () => {
     expect(lerPreferencias(null)).toEqual(PREFERENCIAS_PADRAO)
@@ -12,6 +12,10 @@ describe('preferências do cronômetro neste aparelho (6.30)', () => {
   })
   it('campo fora do limite volta ao padrão, e os outros ficam', () => {
     expect(lerPreferencias('{"estudoMin":999,"descansoMin":10,"mostrador":"placas","modo":"x"}')).toEqual({ ...PREFERENCIAS_PADRAO, descansoMin: 10, mostrador: 'placas' })
+  })
+  it('a animação de cada concurso e a luz são guardadas; o que não serve volta ao padrão (6.44)', () => {
+    expect(lerPreferencias('{"mostrador":"animacao","cenas":{"prf":"motos","pf-agente":3},"cenaTema":"dia"}')).toMatchObject({ mostrador: 'animacao', cenas: { prf: 'motos' }, cenaTema: 'dia' })
+    expect(lerPreferencias('{"cenas":["cot"],"cenaTema":"tarde"}')).toEqual(PREFERENCIAS_PADRAO)
   })
   it('o alvo vazio é guardado', () => {
     expect(lerPreferencias('{"alvoMin":null,"som":false}')).toMatchObject({ alvoMin: null, som: false })
