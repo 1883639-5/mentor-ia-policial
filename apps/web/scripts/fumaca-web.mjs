@@ -370,6 +370,82 @@ try {
     afirmar(impressos[0].includes('@page{size:A4'), 'falta o @page')
   })
 
+  await parada('Bizu em tela cheia: mesma folha, um passo por vez no Esc, pausar sem sair do texto e a escolha lembrada (4.8)', async () => {
+    const janela = page.getByRole('dialog', { name: 'Bizu' })
+    const folha = page.getByRole('textbox', { name: 'Texto da página' })
+    const cobrindo = () => page.evaluate(() => {
+      const r = document.querySelector('[role="dialog"][aria-label="Bizu"]').getBoundingClientRect()
+      return Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight
+    })
+    const mesmaFolha = () => page.evaluate(() => window.__folha === document.querySelector('.bizu-doc[role="textbox"]'))
+    // um bloco iniciado, para o tempo aparecer no Bizu
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Cronômetro/ }).click()
+    await page.getByRole('region', { name: 'Bloco em andamento' }).getByRole('button', { name: /^Iniciar/ }).click()
+    await abrirBizuNoEdital()
+    await janela.getByRole('timer').waitFor()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' Antes de cobrir.')
+    await page.evaluate(() => (window.__folha = document.querySelector('.bizu-doc[role="textbox"]')))
+    await page.screenshot({ path: join(capturas, '4-bizu-janela.png') })
+
+    await janela.getByRole('button', { name: 'Tela cheia', exact: true }).click()
+    await janela.getByRole('button', { name: 'Sair da tela cheia' }).waitFor()
+    afirmar(await cobrindo(), 'a folha não cobre o app')
+    afirmar(await mesmaFolha(), 'o editor foi recriado ao entrar em tela cheia')
+    await page.getByRole('region', { name: 'Cronômetro ativo' }).waitFor({ state: 'detached' }) // o cartão some: o tempo está no alto
+    await page.waitForTimeout(700) // o que se digita agora é outro passo do desfazer
+    await folha.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' Depois de cobrir.')
+    await page.keyboard.press('Control+z')
+    afirmar(!(await folha.innerText()).includes('Depois de cobrir') && (await folha.innerText()).includes('Antes de cobrir'), 'o desfazer não desfez só o último trecho')
+    // o Bizu desliga o atalho do tema: a captura no outro tema troca direto na página, como em `medir` do toque
+    for (const tema of ['escuro', 'claro']) {
+      const antes = await page.evaluate((t) => {
+        const eram = document.documentElement.dataset.tema
+        document.documentElement.dataset.tema = t
+        return eram
+      }, tema)
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: join(capturas, `4-bizu-tela-cheia-${tema}.png`) })
+      await page.evaluate((t) => (document.documentElement.dataset.tema = t), antes)
+    }
+
+    await janela.getByRole('button', { name: /^Página 1 de/ }).click()
+    await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor()
+    await page.keyboard.press('Escape')
+    await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor({ state: 'hidden' })
+    afirmar(await cobrindo(), 'o Esc com a lista aberta saiu da tela cheia')
+
+    await folha.click()
+    await janela.getByRole('button', { name: 'Pausar', exact: true }).click()
+    await janela.getByText('pausado').waitFor()
+    afirmar(await page.evaluate(() => document.activeElement === window.__folha), 'pausar tirou o foco do texto')
+    afirmar(await cobrindo(), 'pausar saiu da tela cheia')
+    await janela.getByRole('button', { name: 'Continuar', exact: true }).click()
+    await janela.getByRole('button', { name: 'Pausar', exact: true }).waitFor()
+
+    await page.keyboard.press('Escape')
+    await janela.getByRole('button', { name: 'Tela cheia', exact: true }).waitFor()
+    afirmar(!(await cobrindo()), 'o Esc não voltou à janela')
+    afirmar(await mesmaFolha(), 'o editor foi recriado ao sair da tela cheia')
+
+    // a escolha é lembrada neste aparelho: fecha em tela cheia, reabre em tela cheia
+    await janela.getByRole('button', { name: 'Tela cheia', exact: true }).click()
+    await janela.getByRole('button', { name: 'Fechar', exact: true }).click()
+    await janela.waitFor({ state: 'detached' })
+    await abrirBizuNoEdital()
+    await janela.getByRole('button', { name: 'Sair da tela cheia' }).click()
+    afirmar(!(await cobrindo()), 'o botão não voltou à janela')
+    await janela.getByRole('button', { name: 'Fechar', exact: true }).click()
+    await janela.waitFor({ state: 'detached' })
+
+    // o relógio desta parada não passa para as próximas
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Cronômetro/ }).click()
+    page.once('dialog', (d) => d.accept())
+    await page.getByRole('region', { name: 'Bloco em andamento' }).getByRole('button', { name: 'Zerar' }).click()
+  })
+
   parte('pacote')
   await parada('pacote de produção sem marca do emulador e sem incidência (6.26, 6.27)', async () => {
     const problemas = problemasDoPacote(join(raiz, 'dist-conferencia'))

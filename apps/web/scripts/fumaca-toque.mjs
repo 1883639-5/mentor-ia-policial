@@ -1085,6 +1085,40 @@ try {
     await titulo(page, 'Ordem do dia')
   })
 
+  for (const { nome, formato: f, page } of paginas)
+    await parada(`${nome}: o Bizu em tela cheia usa a tela toda, sem rolar para o lado, e o voltar sai dela primeiro (4.8)`, async () => {
+      const { disciplinas } = await pf(page, 'editalLer')
+      const topico = (await pf(page, 'editalProgresso')).find((d) => d.id === disciplinas[0].id).topicos[1]
+      await pf(page, 'bizuPaginaCriar', topico.id, { titulo: 'Folha cheia' })
+      await irPara(page, 'Hoje')
+      await irPara(page, 'Bizus')
+      await page.getByRole('button', { name: `Abrir o Bizu de ${topico.titulo}`, exact: true }).tap()
+      const janela = page.getByRole('dialog', { name: 'Bizu' })
+      const texto = page.getByRole('textbox', { name: 'Texto da página' })
+      await texto.waitFor()
+      await janela.getByRole('button', { name: 'Tela cheia', exact: true }).tap()
+      await janela.getByRole('button', { name: 'Sair da tela cheia' }).waitFor()
+      const [largura, altura, folha] = await janela.evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height, e.querySelector('article').getBoundingClientRect().width])
+      const tela = page.viewportSize()
+      afirmar(Math.round(largura) === tela.width && Math.round(altura) === tela.height, `a folha não cobre a tela: ${largura} × ${altura}`)
+      afirmar(tela.width - folha <= 20, `a folha tem ${Math.round(folha)} px numa tela de ${tela.width}`)
+      const lado = await page.evaluate(() => document.querySelector('[role="dialog"][aria-label="Bizu"]').scrollWidth - innerWidth)
+      afirmar(lado <= 0, `a tela cheia rola ${lado} px para o lado`)
+      // os alvos cobrados são os do cabeçalho: a barra de formatação é a mesma de antes
+      if (f === 'tablet') await alvos(page, '[role="dialog"][aria-label="Bizu"] header')
+      await foto(page, `bizu cheia ${nome}`)
+      await janela.getByRole('button', { name: /^Página 1 de/ }).tap()
+      await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor()
+      // o voltar fecha a lista, depois a tela cheia e só então o Bizu
+      await page.goBack()
+      await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor({ state: 'hidden' })
+      afirmar((await janela.getByRole('button', { name: 'Sair da tela cheia' }).count()) === 1, 'o voltar com a lista aberta saiu da tela cheia')
+      await page.goBack()
+      await janela.getByRole('button', { name: 'Tela cheia', exact: true }).waitFor()
+      await page.goBack()
+      await janela.waitFor({ state: 'detached' })
+    })
+
   parte('cronograma')
   await parada('celular: no Mês, tocar num dia o abre', async () => {
     const { page } = paginas[0]

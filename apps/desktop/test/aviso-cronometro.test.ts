@@ -14,4 +14,5 @@ describe('aviso do cronômetro', () => {
     expect(avisoDoCronometroVisivel('encerrado', 'bateria', true)).toBe(false)
     expect(avisoDoCronometroVisivel('estudando', 'bateria', false)).toBe(true)
   })
+  it('escondido por quem já mostra o tempo', () => expect(avisoDoCronometroVisivel('estudando', 'semana', false, true)).toBe(false))
 })

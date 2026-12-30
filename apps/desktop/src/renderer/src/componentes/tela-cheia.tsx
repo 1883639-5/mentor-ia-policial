@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia } from '../cronometro'
 import type { Cronometro } from '../estado'
 import type { Mostrador } from '../preferencias-cronometro'
+import { usePedirTelaCheia } from '../pedir-tela-cheia'
 import { entrouEmTelaCheia } from '../tela-cheia-aberta'
 import { useVoltar } from '../voltar'
 import { MostradorDoCronometro } from './mostrador'
@@ -44,21 +45,7 @@ export function TelaCheia({ crono, leitura, mostrador, materia, tipo, onAcionar,
     if (situacao === 'encerrado') camada.current?.focus()
   }, [situacao])
 
-  // a tela cheia do navegador é pedida à página inteira, para os avisos continuarem à vista
-  useEffect(() => {
-    let entrou = document.fullscreenElement !== null
-    const mudou = (): void => {
-      if (document.fullscreenElement) entrou = true
-      else if (entrou) sair.current()
-    }
-    document.addEventListener('fullscreenchange', mudou)
-    // sem suporte (Safari do iPhone), a camada já cobre o app
-    void document.documentElement.requestFullscreen?.()?.catch(() => undefined)
-    return () => {
-      document.removeEventListener('fullscreenchange', mudou)
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    }
-  }, [])
+  usePedirTelaCheia(true, onSair)
 
   useEffect(() => {
     let espera = 0

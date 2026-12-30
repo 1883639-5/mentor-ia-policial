@@ -397,6 +397,8 @@ export type Recursos = {
   baralhoAnki?: boolean
   /** ver o perfil de quem escolheu aparecer e trocar recados (SPEC 6.37); só na web */
   colegas?: boolean
+  /** o botão Tela cheia do Bizu (SPEC 4.8); só na web */
+  bizuCheia?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */

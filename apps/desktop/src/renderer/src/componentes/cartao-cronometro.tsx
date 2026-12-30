@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Pause, Play } from 'lucide-react'
 import { avisoDoCronometroVisivel } from '../aviso-cronometro'
+import { useCartaoEscondido } from '../cartao-escondido'
 import { acionarVisto, legendaDoCronometro, ROTULO_DO_BOTAO } from '../cronometro'
 import { useEstado, type Cronometro } from '../estado'
 import { relogio } from '../formato'
@@ -21,8 +22,9 @@ export function CartaoCronometro() {
   const { crono, setCrono, preBateria, tela, navegar, disciplinas } = useEstado()
   const { leitura } = useLeituraDoCrono(crono)
   const { situacao } = leitura
+  const escondido = useCartaoEscondido()
   // no celular o cartão cobriria a tela, e o tempo já está no alto
-  const visivel = useFormato() !== 'celular' && avisoDoCronometroVisivel(situacao, tela, preBateria?.source === 'cronometro')
+  const visivel = useFormato() !== 'celular' && avisoDoCronometroVisivel(situacao, tela, preBateria?.source === 'cronometro', escondido)
   const nome = disciplinas.find((d) => d.id === crono.disciplinaId)?.nome ?? 'Estudo'
   const descansa = situacao === 'descansando' || situacao === 'esperando'
   const legenda = legendaDoCronometro(crono, leitura)
