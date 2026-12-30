@@ -170,7 +170,8 @@ function FormularioDaBateria() {
         })
       )
       if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
-      if (metaItemId && preBateria && preBateria.source !== 'cronometro' && !res.blocoErro) navegar('semana')
+      // 6.43: concluído pelo Mural, volta para o Mural
+      if (!res.blocoErro && (preBateria?.voltarAoMural || (metaItemId && preBateria && preBateria.source !== 'cronometro'))) navegar('semana')
       await limpar()
       // sem rolar: o aviso no alto continua à vista
       document.getElementById('campo-C')?.focus({ preventScroll: true })
@@ -227,6 +228,7 @@ function FormularioDaBateria() {
       setEscolha(SEM_REVISOES)
       setAnotacao(camposDe(null, anotacao.modo))
       setRegistrada((v) => v + 1)
+      if (preBateria?.voltarAoMural) navegar('semana')
       await limpar()
     } catch (e) {
       avisar('erro', (e as Error).message)

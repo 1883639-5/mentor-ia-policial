@@ -1644,6 +1644,21 @@ try {
     await concluirERegistrar(70, antes)
   })
 
+  await parada('dois toques seguidos em "Concluir bloco" gravam um registro só', async () => {
+    await comecarDoZero('Regressivo')
+    const antes = await idsDeAgora()
+    await noBloco(/^Iniciar/).click()
+    await adiantar(5 * 60_000 + 1000)
+    await noBloco(/Concluir bloco/).evaluate((b) => (b.click(), b.click()))
+    const gravado = page.getByRole('dialog', { name: 'Estudo gravado' })
+    await gravado.getByRole('button', { name: 'Agora não' }).click()
+    await gravado.waitFor({ state: 'detached' })
+    await adiantar(0)
+    const novos = (await registros(page)).filter((i) => !antes.has(i.id))
+    afirmar(novos.length === 1, `esperado um registro, vieram ${novos.length}`)
+    await pf(page, 'sessaoExcluir', novos[0].id)
+  })
+
   await parada('Pomodoro: descanso que sobrevive a recarregar, e um registro só', async () => {
     const antes = await idsDeAgora()
     await comecarDoZero('Pomodoro')

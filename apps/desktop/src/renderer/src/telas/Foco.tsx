@@ -1,10 +1,9 @@
 // SPEC 4.3 — cronômetro de foco (avulso na Fase 1; a meta da Fase 2 passa a abrir o bloco do dia).
 import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { diaDeEstudo, lerCronometro, somarBaterias, somarMinutos } from '@pf/core-engine'
-import { tempoRegistrado } from '../baixa-textos'
+import { lerCronometro, somarBaterias, somarMinutos } from '@pf/core-engine'
 import { JanelaDaBateria } from '../componentes/baterias-do-estudo'
-import { useBaixa } from '../componentes/baixa'
+import { useConcluirBloco } from '../componentes/concluir-bloco'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { MostradorDoCronometro, SeletorMostrador } from '../componentes/mostrador'
@@ -13,10 +12,9 @@ import { TelaCheia } from '../componentes/tela-cheia'
 import { CamposDoCronometro, NOME_DO_MODO, SeletorModo } from '../componentes/escolha-do-cronometro'
 import { materiaExcluida, rotuloDoBloco } from '../componentes/extras/contas'
 import { EstudoManual } from '../componentes/estudo-manual'
-import { JanelaRevisoes } from '../componentes/marcar-revisoes'
 import { PalavraDoCoruja } from '../componentes/palavra-do-coruja'
 import { CampoReforco, SeletorTipo, useReforcosAbertos } from '../componentes/seletor-tipo'
-import { acionarVisto, comEscolhas, destino, escolherTipo, espacoLigaRelogio, legendaDoCronometro, nomeDaOpcao, novoBloco, OPCOES_CRONOMETRO, opcaoDoCrono, pararParaRegistrar, resumoDasBaterias, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
+import { acionarVisto, comEscolhas, escolherTipo, espacoLigaRelogio, legendaDoCronometro, nomeDaOpcao, novoBloco, OPCOES_CRONOMETRO, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, ROTULO_DO_BOTAO, trocarMateria } from '../cronometro'
 import { Botao, Cartao, Kbd, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
@@ -24,13 +22,11 @@ import type { PreferenciasCronometro } from '../preferencias-cronometro'
 import { registrosDoDia } from '../sessoes'
 
 export function Foco() {
-  const { crono, setCrono, prefCrono, setPrefCrono, disciplinas, resumo, navegar, setPreBateria, avisar, recarregar } = useEstado()
+  const { crono, setCrono, prefCrono, setPrefCrono, disciplinas, resumo, avisar } = useEstado()
   const [agora, setAgora] = useState(Date.now())
   const [manual, setManual] = useState(false)
-  // 6.4: o que acabou de ser gravado, para marcar as revisões
-  const [revisar, setRevisar] = useState<Omit<Parameters<typeof JanelaRevisoes>[0], 'onFechar'> | null>(null)
   const { reforcos, reler } = useReforcosAbertos()
-  const { avisarEstudo } = useBaixa()
+  const { concluir: concluirBloco, janelas } = useConcluirBloco(reler)
   const [cheia, setCheia] = useState(false)
   // 6.42: a janela das baterias do estudo misto; aberta da tela cheia, volta para ela ao fechar
   const [janela, setJanela] = useState<'anotar' | 'ver' | null>(null)
@@ -101,48 +97,7 @@ export function Foco() {
     setCrono((c) => comEscolhas(c, prefCrono, mudanca))
   }
 
-  const concluir = async () => {
-    const minutos = Math.round(lerCronometro(crono, Date.now()).estudadoMs / 60_000)
-    if (!crono.iniciadaEm) return
-    if (excluida) return avisar('erro', 'Escolha outra matéria antes de concluir o bloco.')
-    if (minutos < 1) return avisar('erro', 'Menos de 1 minuto: nada a registrar. Use "Zerar" para descartar.')
-    const para = destino(crono)
-    if (para === 'falta_reforco') return avisar('erro', 'Escolha o reforço antes de concluir o bloco.')
-    if (para === 'bateria' && crono.misto) {
-      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', misto: true, placar: somarBaterias(crono.baterias), blocoId: crono.blocoId ?? null })
-      setCrono((c) => pararParaRegistrar(c, Date.now()))
-      navegar('bateria')
-      return
-    }
-    if (para === 'bateria') {
-      const reforco = crono.tipo === 'reforco' ? daMateria.find((r) => r.itemId === crono.reforcoId) : undefined
-      setPreBateria({ disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, source: 'cronometro', tipo: crono.tipo, blocoId: crono.blocoId ?? null, ...(crono.tipo === 'reforco' ? { metaItemId: crono.reforcoId, topicoId: reforco?.topicoId ?? null } : {}) })
-      setCrono((c) => pararParaRegistrar(c, Date.now()))
-      navegar('bateria')
-      return
-    }
-    const gravado = { disciplina: disciplina?.nome ?? '', disciplinaId: crono.disciplinaId, tipo: crono.tipo, minutos, diaEstudo: diaDeEstudo(crono.iniciadaEm) }
-    try {
-      if (para === 'reforco') {
-        const r = await pf('blocoRegistrar', { itemId: crono.reforcoId!, minutos, terminou: false, iniciadaEm: crono.iniciadaEm, source: 'cronometro' })
-        avisar('ok', `${horas(minutos)} no reforço de ${disciplina?.nome ?? ''}.${r.concluido ? ' Reforço concluído.' : ` Faltam ${r.pendenteMin} min.`}`)
-        setRevisar({ ...gravado, sessaoId: r.sessaoId, topicoId: daMateria.find((x) => x.itemId === crono.reforcoId)?.topicoId ?? null })
-        // o próximo bloco não herda o reforço: volta ao padrão
-        setCrono((c) => novoBloco({ ...c, tipo: 'questoes', reforcoId: null, abrirBateria: true }, prefCrono))
-        reler()
-      } else {
-        const s = await pf('tempoRegistrar', { disciplinaId: crono.disciplinaId, duracaoMin: minutos, iniciadaEm: crono.iniciadaEm, tipo: crono.tipo, blocoId: crono.blocoId ?? null })
-        avisarEstudo(tempoRegistrado(disciplina?.nome ?? '', minutos), s.baixa)
-        setRevisar({ ...gravado, sessaoId: s.id, topicoId: null, baixa: s.baixa })
-        setCrono(zerado)
-      }
-      await recarregar()
-    } catch (e) {
-      // o tempo continua no cronômetro: a pessoa escolhe outro reforço ou outro tipo
-      avisar('erro', (e as Error).message)
-      reler()
-    }
-  }
+  const concluir = () => void concluirBloco('foco')
 
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
@@ -208,8 +163,8 @@ export function Foco() {
             tipos={OPCOES_CRONOMETRO}
             valor={opcaoDoCrono(crono)}
             onChange={(o) => setCrono((c) => ({ ...c, ...escolherTipo(o, c.disciplinaId, reforcos ?? []) }))}
-            desligados={anotadas ? OPCOES_CRONOMETRO.filter((o) => o !== 'misto') : semReforco ? ['reforco'] : []}
-            {...(anotadas ? { aviso: 'Remova as baterias anotadas para trocar o tipo.' } : {})}
+            desligados={anotadas ? OPCOES_CRONOMETRO.filter((o) => o !== opcaoDoCrono(crono)) : semReforco ? ['reforco'] : []}
+            {...(anotadas ? { aviso: crono.misto ? 'Remova as baterias anotadas para trocar o tipo.' : 'Zere o placar para trocar o tipo.' } : {})}
           />
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
@@ -219,6 +174,14 @@ export function Foco() {
           <b className="text-tx">{legenda.forte}</b>
           {legenda.resto}
         </p>
+        {!crono.misto && anotadas > 0 && (
+          <div className="flex flex-wrap items-center justify-center gap-2.5 text-[13px]">
+            <span className="num font-semibold">{resumoDaBateria(questoes)}</span>
+            <Botao tamanho="sm" onClick={() => setCrono((c) => ({ ...c, baterias: [] }))} className="toque:h-11">
+              Zerar placar
+            </Botao>
+          </div>
+        )}
         {crono.misto && comecou && (
           <div className="flex flex-wrap items-center justify-center gap-2.5 text-[13px]">
             <span className="num font-semibold" aria-live="polite">{resumoDasBaterias(crono.baterias)}</span>
@@ -389,7 +352,7 @@ export function Foco() {
           onFechar={fecharJanela}
         />
       )}
-      {revisar && <JanelaRevisoes {...revisar} onFechar={() => setRevisar(null)} />}
+      {janelas}
     </div>
   )
 }
