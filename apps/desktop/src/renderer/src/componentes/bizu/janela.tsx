@@ -17,6 +17,7 @@ import { Botao, campoBase, campoCompacto, cx } from '../ui'
 import { BarraBizu, type MenuAberto } from './barra'
 import { ExportarBizu } from './exportar'
 import { extensoesBizu } from './extensoes'
+import { TempoNoBizu } from './tempo'
 
 /** De onde a lâmpada foi clicada: um assunto, ou um bloco sem assunto (que pede um antes). */
 export type AlvoJanela = { topicoId: string } | { metaItemId: string; disciplinaId: string; disciplina: string }
@@ -279,11 +280,15 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
             </span>
           ) : null}
         </div>
-        {/* o PDF sai do que está no banco: grava antes de abrir */}
-        <Botao onClick={() => void operar(async () => setExportando(true))}>
-          <Download size={15} aria-hidden /> Exportar PDF
-        </Botao>
-        <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
+        {/* no celular o tempo e os botões vão para a 2ª linha; o × fica com o título */}
+        <div className="contents celular:order-2 celular:flex celular:basis-full celular:items-center celular:justify-end celular:gap-2">
+          <TempoNoBizu />
+          {/* o PDF sai do que está no banco: grava antes de abrir */}
+          <Botao onClick={() => void operar(async () => setExportando(true))}>
+            <Download size={15} aria-hidden /> Exportar PDF
+          </Botao>
+        </div>
+        <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx celular:order-1">
           <X size={18} aria-hidden />
         </button>
       </header>

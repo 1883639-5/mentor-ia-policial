@@ -153,6 +153,14 @@ export const ROTULO_DO_BOTAO: Record<SituacaoCronometro, string> = {
   esperando: 'Voltar ao estudo'
 }
 
+/** 4.8: o tempo no cabeçalho do Bizu. null = sem bloco iniciado; `botao` null = tempo encerrado; `nome` null = contando. */
+export function tempoNoBizu(c: Cronometro, l: LeituraCronometro): { tempo: string; nome: 'pausado' | 'descanso' | 'tempo encerrado' | null; botao: string | null } | null {
+  if (!c.iniciadaEm) return null
+  const s = l.situacao
+  const nome = s === 'estudando' ? null : s === 'encerrado' ? 'tempo encerrado' : s === 'descansando' || s === 'esperando' ? 'descanso' : 'pausado'
+  return { tempo: relogio(l.mostradorSeg), nome, botao: s === 'encerrado' ? null : ROTULO_DO_BOTAO[s] }
+}
+
 /** A linha embaixo do mostrador: `forte` vai em negrito. */
 export function legendaDoCronometro(c: Cronometro, l: LeituraCronometro): { forte: string; resto: string } {
   const so = (resto: string) => ({ forte: '', resto })

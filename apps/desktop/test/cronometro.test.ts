@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria, tempoNoBizu } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
@@ -237,5 +237,23 @@ describe('6.42 o resumo das baterias anotadas', () => {
   it('a linha de uma bateria só cita os brancos quando há', () => {
     expect(resumoDaBateria(b(8, 2))).toBe('8 certas · 2 erradas')
     expect(resumoDaBateria(b(7, 1, 1))).toBe('7 certas · 1 errada · 1 em branco')
+  })
+})
+
+describe('EX-366: o tempo no Bizu', () => {
+  const T = 1_800_000_000_000
+  const min22 = { ...CRONOMETRO_VAZIO, disciplinaId: 'a', iniciadaEm: new Date(T).toISOString(), correndoDesde: T }
+  const em = T + 1_337_000 // 22:17
+  const ver = (c: Cronometro, t: number) => tempoNoBizu(c, lerCronometro(c, t))
+  it('pausa em 22:17 e retoma dali', () => {
+    expect(ver(min22, em)).toEqual({ tempo: '22:17', nome: null, botao: 'Pausar' })
+    const pausado = acionarVisto(min22, 'estudando', em)
+    expect(ver(pausado, em + 600_000)).toEqual({ tempo: '22:17', nome: 'pausado', botao: 'Continuar' })
+    const segue = acionarVisto(pausado, 'pausado', em + 600_000)
+    expect(ver(segue, em + 603_000)?.tempo).toBe('22:20')
+  })
+  it('sem bloco iniciado não aparece; encerrado não tem botão', () => {
+    expect(ver(CRONOMETRO_VAZIO, T)).toBeNull()
+    expect(ver({ ...min22, modo: 'regressivo', tempoMin: 20 }, em)).toMatchObject({ nome: 'tempo encerrado', botao: null })
   })
 })
