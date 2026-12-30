@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { erroDaBateriaAnotada, erroDoTempoEmQuestoes, somarBaterias, sugerirTempoEmQuestoes } from '../src/index'
+import { erroDaBateriaAnotada, erroDoTempoEmQuestoes, mudarPlacar, somarBaterias, sugerirTempoEmQuestoes } from '../src/index'
 
 describe('6.42 estudo misto', () => {
   describe('EX-339 várias baterias viram uma', () => {
@@ -36,5 +36,12 @@ describe('6.42 estudo misto', () => {
     expect(erroDaBateriaAnotada({ certas: 0, erradas: 0, brancos: 0, causas: {} })).not.toBeNull()
     expect(erroDaBateriaAnotada({ certas: 5, erradas: 1, brancos: 0, causas: { desconhecimento: 2 } })).not.toBeNull()
     expect(erroDaBateriaAnotada({ certas: 5, erradas: 2, brancos: 0, causas: { desconhecimento: 1 } })).toBeNull()
+  })
+})
+
+describe('6.43 o placar no card', () => {
+  it('menos erradas que motivos: os que sobram saem', () => {
+    expect(mudarPlacar({ certas: 0, erradas: 3, brancos: 0, causas: { desconhecimento: 2, falta_atencao: 1 } }, 'erradas', 2).causas).toEqual({ desconhecimento: 2 })
+    expect(mudarPlacar({ certas: 0, erradas: 0, brancos: 0, causas: {} }, 'certas', -1).certas).toBe(0)
   })
 })

@@ -37,3 +37,18 @@ export function erroDaBateriaAnotada(b: BateriaAnotada): string | null {
   if (marcadas > b.erradas) return `Há ${marcadas} motivos marcados para ${b.erradas} ${b.erradas === 1 ? 'errada' : 'erradas'}.`
   return null
 }
+
+/** O placar no card do Mural: nunca negativo; com menos erradas, os motivos que sobram saem, do último de CAUSAS para o primeiro. */
+export function mudarPlacar(b: BateriaAnotada, campo: 'certas' | 'erradas' | 'brancos', valor: number): BateriaAnotada {
+  const novo = { ...b, [campo]: Math.max(0, Math.trunc(valor) || 0), causas: { ...b.causas } }
+  let sobra = CAUSAS.reduce((t, c) => t + (novo.causas[c] ?? 0), 0) - novo.erradas
+  for (const c of [...CAUSAS].reverse()) {
+    const n = novo.causas[c] ?? 0
+    if (sobra <= 0 || !n) continue
+    const tira = Math.min(n, sobra)
+    sobra -= tira
+    if (n === tira) delete novo.causas[c]
+    else novo.causas[c] = n - tira
+  }
+  return novo
+}
