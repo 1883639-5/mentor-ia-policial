@@ -274,3 +274,9 @@ export function planoDeConclusao(c: Cronometro, minutos: number, porta: 'foco' |
   if (porta === 'mural' && c.blocoId && card && !cobreOBloco(card.previstoMin, card.feitoMin + minutos)) return { tipo: 'perguntar', minutos, totalMin: card.feitoMin + minutos, previstoMin: card.previstoMin }
   return { tipo: 'tempo' }
 }
+
+/** 6.43: a pergunta antes de começar outro card. */
+export function textoDoAndamento(atual: string, e: { minutos: number; questoes: number }, novo: string): string {
+  const questoes = e.questoes ? ` e ${contar(e.questoes, 'questão', 'questões')}` : ''
+  return `${atual} está com ${horas(e.minutos)}${questoes}. Esse tempo não passa para ${atual === novo ? 'o outro bloco' : novo}.`
+}

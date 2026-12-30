@@ -22,7 +22,7 @@ import { MoverPara } from './mover-para'
 import { AVISO_SEM_MATERIA, MATERIA_DO_CARD_EXCLUIDA, RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { HorarioDoBloco } from './horario-do-bloco'
-import { abrirDoCard } from '../cronometro'
+import { useComecarCard } from './comecar-card'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { anotacaoDe, camposDe, erroDaAnotacao } from '../anotacao-textos'
@@ -159,7 +159,8 @@ export function useCardEmJanela(): boolean {
 }
 
 export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela }: Props) {
-  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, prefCrono, abrirBizu, versaoBizu } = useEstado()
+  const { disciplinas, avisar, recarregar, navegar, setPreBateria, abrirBizu, versaoBizu } = useEstado()
+  const comecarCard = useComecarCard(() => undefined)
   const [d, setD] = useState<DetalheBloco | null>(null)
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
   const [bizu, setBizu] = useState<{ paginas: Bizu['paginas'] } | { antigo: string } | null>(null)
@@ -337,10 +338,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     navegar('bateria')
   }
 
-  const abrirNoCronometro = () => {
-    setCrono((c) => abrirDoCard(c, { ...item, disciplinaId }, falta, prefCrono))
-    navegar('foco')
-  }
+  const abrirNoCronometro = () => comecarCard.abrirNoCronometro({ ...item, disciplinaId, disciplina: disciplinas.find((x) => x.id === disciplinaId)?.nome ?? item.disciplina, faltaMin: falta })
 
   const desfazer = () => {
     // as revisões que este registro marcou saem junto: avisa antes
@@ -719,6 +717,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
           {conteudo}
         </aside>
       )}
+      {comecarCard.janelas}
       {editando && (
         <EditarCard
           d={d}

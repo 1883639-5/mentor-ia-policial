@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria, tempoNoBizu, cardDoCrono, comecarDoCard, comPlacar, estudoEmAndamento, planoDeConclusao } from '../src/renderer/src/cronometro'
+import { abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria, tempoNoBizu, cardDoCrono, comecarDoCard, comPlacar, estudoEmAndamento, planoDeConclusao, textoDoAndamento } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
@@ -317,4 +317,9 @@ it('revisão marcada conclui por qualquer porta', () => {
 it('reforço pelo Cronômetro mantém o bloco e o card de reforço, como antes', () => {
   const c = { ...comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0), tipo: 'reforco' as const, reforcoId: 'r1', abrirBateria: true }
   expect(planoDeConclusao(c, 21, 'foco', { ...cardDe('r1', 60), topicoId: 't9' })).toMatchObject({ pre: { metaItemId: 'r1', topicoId: 't9', blocoId: 'q' } })
+})
+it('EX-365: a pergunta diz o que há no relógio', () => {
+  expect(textoDoAndamento('Contabilidade', { minutos: 32, questoes: 0 }, 'Português')).toBe('Contabilidade está com 32 min. Esse tempo não passa para Português.')
+  expect(textoDoAndamento('Contabilidade', { minutos: 21, questoes: 20 }, 'Português')).toBe('Contabilidade está com 21 min e 20 questões. Esse tempo não passa para Português.')
+  expect(textoDoAndamento('Português', { minutos: 32, questoes: 0 }, 'Português')).toBe('Português está com 32 min. Esse tempo não passa para o outro bloco.')
 })
