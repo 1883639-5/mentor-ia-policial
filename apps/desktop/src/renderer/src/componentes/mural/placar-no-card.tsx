@@ -3,6 +3,7 @@ import { CAUSAS, mudarPlacar, somarBaterias, type BateriaAnotada, type Causa } f
 import { useId, useState } from 'react'
 import { comPlacar, destino, resumoDasBaterias } from '../../cronometro'
 import { useEstado } from '../../estado'
+import { useFormato } from '../../formato-tela'
 import { relogio } from '../../formato'
 import { JanelaDaBateria } from '../baterias-do-estudo'
 import { CausasDoErro } from '../causas-do-erro'
@@ -45,6 +46,7 @@ function Misto() {
 export function PlacarNoCard() {
   const { crono, setCrono } = useEstado()
   const [porQue, setPorQue] = useState(false)
+  const computador = useFormato() === 'computador'
   const id = useId()
   if (destino(crono) !== 'bateria') return null
   if (crono.misto) return <Misto />
@@ -58,9 +60,9 @@ export function PlacarNoCard() {
 
   return (
     <div className="flex flex-col gap-1.5" data-placar>
-      <div className="grid grid-cols-3 gap-1.5 celular:grid-cols-1">
+      <div className={computador ? 'grid grid-cols-3 gap-1.5' : 'grid grid-cols-1 gap-1.5'}>
         {CAMPOS.map((x) => (
-          <Contador key={x.campo} id={`${id}-${x.campo}`} rotulo={x.rotulo} cor={x.cor} valor={placar[x.campo]} onChange={(n) => gravar((b) => mudarPlacar(b, x.campo, n))} empilhado />
+          <Contador key={x.campo} id={`${id}-${x.campo}`} rotulo={x.rotulo} cor={x.cor} valor={placar[x.campo]} onChange={(n) => gravar((b) => mudarPlacar(b, x.campo, n))} desenho={computador ? 'empilhado' : 'linha'} />
         ))}
       </div>
       <div className="flex items-center justify-between gap-2 text-xs text-mu">

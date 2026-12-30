@@ -1,12 +1,13 @@
 // SPEC 6.43 — o Mural do Cronograma: A fazer, Fazendo e Feito, saídos dos blocos e do cronômetro.
-import { diaDaSemana, lerCronometro, montarMural, type AcaoMural, type CardMural, type ColunaMural, type FiltroMural, type GrupoMural } from '@pf/core-engine'
+import { acaoAoSoltar, diaDaSemana, lerCronometro, montarMural, type AcaoMural, type CardMural, type ColunaMural, type FiltroMural, type GrupoMural } from '@pf/core-engine'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { pf } from '../../api'
 import type { DadosDoMural } from '../../../../shared/canais'
 import { diaMes } from '../../calendario'
 import { escondeuOCartao } from '../../cartao-escondido'
-import { acionarVisto, cardDoCrono, novoBloco, ROTULO_DO_BOTAO } from '../../cronometro'
+import { acionarVisto, cardDoCrono, estudoEmAndamento, novoBloco, ROTULO_DO_BOTAO } from '../../cronometro'
 import { useEstado } from '../../estado'
+import { useFormato } from '../../formato-tela'
 import { horas, relogio } from '../../formato'
 import { DIAS_LONGOS } from '../../itens'
 import { chaveLocal } from '../../recursos'
@@ -16,11 +17,26 @@ import { useConcluirBloco } from '../concluir-bloco'
 import { useLeituraDoCrono } from '../leitura-do-crono'
 import { prepararSom } from '../sinal-de-fim'
 import { Botao, campoBase, cx } from '../ui'
+import { useArrastar } from './arrastar'
 import { CardDoMural, tituloDoCard, type Agir } from './card-mural'
 import { PerguntaLargar } from './perguntas'
 
 const NOMES: Record<ColunaMural, string> = { a_fazer: 'A fazer', fazendo: 'Fazendo', feito: 'Feito' }
 const VAZIO: Record<ColunaMural, string> = { a_fazer: 'Nada a fazer neste filtro.', fazendo: 'Comece um bloco de A fazer.', feito: 'Nada concluído ainda.' }
+/** o que a coluna diz quando um card está por cima dela */
+const AO_SOLTAR: Record<AcaoMural, string> = {
+  comecar: 'Solte para começar',
+  escolher: 'Solte para começar',
+  concluir: 'Solte para concluir',
+  bateria: 'Solte para concluir',
+  registrar: 'Solte para concluir',
+  largar: 'Solte para voltar para A fazer',
+  desfazer: 'Solte para voltar para A fazer',
+  reabrir: 'Solte para voltar para A fazer',
+  tem_bateria: 'Solte para voltar para A fazer',
+  ja_feito: 'Já foi feito'
+}
+
 const FILTROS: { v: FiltroMural; r: string }[] = [{ v: 'hoje', r: 'Hoje' }, { v: '7dias', r: '7 dias' }, { v: 'tudo', r: 'Tudo' }]
 
 /** a volta que a pessoa já viu, para avisar quando ela vira (vale até a janela recarregar) */
@@ -79,16 +95,21 @@ function Avulso({ concluir }: { concluir(): void }) {
   )
 }
 
-function Coluna({ coluna, total, extra, children }: { coluna: ColunaMural; total: number; extra?: ReactNode; children: ReactNode }) {
+function Coluna({ coluna, total, extra, destino, semCabeca, children }: { coluna: ColunaMural; total: number; extra?: ReactNode; destino: string | null; semCabeca: boolean; children: ReactNode }) {
   return (
-    <section aria-label={NOMES[coluna]} data-coluna={coluna} className="flex min-h-0 min-w-0 flex-col rounded border border-bd bg-sf2">
-      <header className="flex min-h-11 items-center gap-2 border-b border-bd px-3 py-1.5">
-        <h3 className="m-0 font-titulo text-[14px] font-bold">
-          {NOMES[coluna]} <span className="num font-normal text-mu">{total}</span>
-        </h3>
-        <span className="ml-auto">{extra}</span>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">{children}</div>
+    <section aria-label={NOMES[coluna]} data-coluna={coluna} className={cx('flex min-h-0 min-w-0 flex-col rounded border bg-sf2', destino ? 'border-gold outline-2 outline-gold' : 'border-bd')}>
+      {!semCabeca && (
+        <header className="flex min-h-11 items-center gap-2 border-b border-bd px-3 py-1.5">
+          <h3 className="m-0 font-titulo text-[14px] font-bold">
+            {NOMES[coluna]} <span className="num font-normal text-mu">{total}</span>
+          </h3>
+          <span className="ml-auto">{extra}</span>
+        </header>
+      )}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+        {destino && <p className="m-0 flex-none rounded border border-dashed border-gold bg-gold-bg px-2 py-2 text-center text-xs font-semibold">{destino}</p>}
+        {children}
+      </div>
     </section>
   )
 }
@@ -100,7 +121,12 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
   const [largar, setLargar] = useState<{ materia: string; minutos: number } | null>(null)
   const [dito, setDito] = useState('')
   const { concluir, registrarSemPerguntar, janelas } = useConcluirBloco(onMudou)
-  const comecarCard = useComecarCard(() => undefined, onMudou)
+  const celular = useFormato() === 'celular'
+  // no celular, uma coluna por vez; null = ainda não escolhida
+  const [aba, setAba] = useState<ColunaMural | null>(null)
+  const comecarCard = useComecarCard(() => setAba('fazendo'), onMudou)
+  const soltarRef = useRef<(id: string, para: ColunaMural) => void>(() => undefined)
+  const { pego, aoPegar, cancelar } = useArrastar({ ativo: !celular, aoSoltar: (id, para) => soltarRef.current(id, para) })
 
   const ler = useCallback(
     () =>
@@ -137,12 +163,28 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
     antes.current = agora
   }, [mural])
 
+  // o card sumiu numa leitura nova: o arrasto acaba
+  useEffect(() => {
+    if (pego && dados && !dados.cards.some((c) => c.id === pego.id)) cancelar()
+  })
+
+  // abre em Fazendo se houver algo lá
+  const temFazendo = !!mural && (mural.fazendo.length > 0 || crono.iniciadaEm !== null)
+  useEffect(() => {
+    if (mural && aba === null) setAba(temFazendo ? 'fazendo' : 'a_fazer')
+  }, [mural, aba, temFazendo])
+
   if (!dados || !mural) return <div aria-busy="true" className="h-64" />
 
   const falhou = (e: unknown) => avisar('erro', (e as Error).message)
   const depois = async () => {
     await recarregar()
     onMudou()
+  }
+
+  const descartar = () => {
+    setPreBateria(null)
+    setCrono((c) => novoBloco(c, prefCrono))
   }
 
   const agir: Agir = (acao: AcaoMural, card: CardMural) => {
@@ -161,6 +203,8 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
         return navegar('bateria')
       }
       case 'largar':
+        // sem minuto nem questão não há o que guardar
+        if (!estudoEmAndamento(crono, null, Date.now())) return descartar()
         return setLargar({ materia: tituloDoCard(card), minutos: Math.round(lerCronometro(crono, Date.now()).estudadoMs / 60_000) })
       case 'desfazer':
         return void (async () => {
@@ -179,8 +223,25 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
     }
   }
 
+  const colunaDe = (id: string): ColunaMural => (mural.fazendo.some((c) => c.id === id) ? 'fazendo' : mural.feito.some((g) => g.cards.some((c) => c.id === id)) ? 'feito' : 'a_fazer')
+  const acaoPara = (id: string, para: ColunaMural): [AcaoMural, CardMural] | null => {
+    const c = dados.cards.find((x) => x.id === id)
+    const acao = c && acaoAoSoltar(c, colunaDe(id), para, id === doCronometro)
+    return acao ? [acao, c] : null
+  }
+  soltarRef.current = (id, para) => {
+    const r = acaoPara(id, para)
+    if (r) agir(...r)
+  }
+  const destino = (coluna: ColunaMural): string | null => {
+    const r = pego?.sobre === coluna ? acaoPara(pego.id, coluna) : null
+    return r ? AO_SOLTAR[r[0]] : null
+  }
+
   const agora = new Date().toISOString()
-  const card = (c: CardMural, coluna: ColunaMural) => <CardDoMural key={c.id} card={c} coluna={coluna} noRelogio={c.id === doCronometro && coluna === 'fazendo'} agora={agora} agir={agir} onAbrir={onAbrir} />
+  const card = (c: CardMural, coluna: ColunaMural) => (
+    <CardDoMural key={c.id} card={c} coluna={coluna} noRelogio={c.id === doCronometro && coluna === 'fazendo'} agora={agora} agir={agir} onAbrir={onAbrir} aoPegar={celular ? null : aoPegar(c.id)} pego={pego?.id === c.id} />
+  )
   const emGrupos = (grupos: GrupoMural[], coluna: ColunaMural) =>
     grupos.length === 0 ? (
       <p className="m-0 px-1 py-3 text-center text-xs text-mu">{VAZIO[coluna]}</p>
@@ -197,48 +258,65 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
     )
   const contar = (grupos: GrupoMural[]) => grupos.reduce((t, g) => t + g.cards.length, 0)
   const avulso = crono.iniciadaEm !== null && !mural.fazendo.some((c) => c.id === doCronometro)
+  const totais: Record<ColunaMural, number> = { a_fazer: contar(mural.aFazer), fazendo: mural.fazendo.length, feito: contar(mural.feito) }
+  const atual = aba ?? 'a_fazer'
+  const mostra = (coluna: ColunaMural) => !celular || atual === coluna
+
+  const escolherFiltro = !dados.ciclo && (
+    <select
+      aria-label="Mostrar em A fazer"
+      value={filtro}
+      onChange={(e) => {
+        const v = e.target.value as FiltroMural
+        setFiltro(v)
+        try {
+          localStorage.setItem(chaveFiltro(), v)
+        } catch {
+          /* sem armazenamento: só não lembra */
+        }
+      }}
+      className={cx(campoBase, 'h-8 py-0 text-[13px] toque:h-11')}
+    >
+      {FILTROS.map((f) => (
+        <option key={f.v} value={f.v}>
+          {f.r}
+        </option>
+      ))}
+    </select>
+  )
 
   return (
     <>
-      <div className={cx('grid h-[calc(100dvh-270px)] min-h-[440px] grid-cols-3 grid-rows-1 gap-3', 'celular:h-auto celular:grid-cols-1 celular:grid-rows-none')}>
-        <Coluna
-          coluna="a_fazer"
-          total={contar(mural.aFazer)}
-          extra={
-            !dados.ciclo && (
-              <select
-                aria-label="Mostrar em A fazer"
-                value={filtro}
-                onChange={(e) => {
-                  const v = e.target.value as FiltroMural
-                  setFiltro(v)
-                  try {
-                    localStorage.setItem(chaveFiltro(), v)
-                  } catch {
-                    /* sem armazenamento: só não lembra */
-                  }
-                }}
-                className={cx(campoBase, 'h-8 py-0 text-[13px] toque:h-11')}
-              >
-                {FILTROS.map((f) => (
-                  <option key={f.v} value={f.v}>
-                    {f.r}
-                  </option>
-                ))}
-              </select>
-            )
-          }
-        >
-          {emGrupos(mural.aFazer, 'a_fazer')}
-        </Coluna>
-        <Coluna coluna="fazendo" total={mural.fazendo.length}>
-          {avulso && <Avulso concluir={() => void concluir('mural')} />}
-          {mural.fazendo.map((c) => card(c, 'fazendo'))}
-          {!avulso && mural.fazendo.length === 0 && <p className="m-0 px-1 py-3 text-center text-xs text-mu">{VAZIO.fazendo}</p>}
-        </Coluna>
-        <Coluna coluna="feito" total={contar(mural.feito)}>
-          {emGrupos(mural.feito, 'feito')}
-        </Coluna>
+      {celular && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="tablist" aria-label="Colunas do Mural" className="flex flex-1 gap-0.5 rounded-lg border border-bd bg-sf p-[3px]">
+            {(['a_fazer', 'fazendo', 'feito'] as const).map((c) => (
+              <button key={c} type="button" role="tab" aria-selected={atual === c} onClick={() => setAba(c)} className={cx('h-11 flex-auto cursor-pointer rounded-md border-0 px-1 text-[13px] font-semibold', atual === c ? 'bg-gold text-sobre-gold' : 'bg-transparent text-mu')}>
+                {NOMES[c]} <span className="num">{totais[c]}</span>
+              </button>
+            ))}
+          </div>
+          {atual === 'a_fazer' && escolherFiltro}
+        </div>
+      )}
+      <div className={cx('grid h-[calc(100dvh-270px)] min-h-[440px] grid-cols-3 grid-rows-1 gap-3', 'celular:h-auto celular:min-h-0 celular:grid-cols-1 celular:grid-rows-none')}>
+        {mostra('a_fazer') && (
+          <Coluna coluna="a_fazer" total={totais.a_fazer} extra={escolherFiltro} destino={destino('a_fazer')} semCabeca={celular}>
+            {emGrupos(mural.aFazer, 'a_fazer')}
+          </Coluna>
+        )}
+        {mostra('fazendo') && (
+          <Coluna coluna="fazendo" total={totais.fazendo} destino={destino('fazendo')} semCabeca={celular}>
+            {avulso && <Avulso concluir={() => void concluir('mural')} />}
+            {mural.fazendo.map((c) => card(c, 'fazendo'))}
+            {!avulso && mural.fazendo.length === 0 && <p className="m-0 px-1 py-3 text-center text-xs text-mu">{VAZIO.fazendo}</p>}
+          </Coluna>
+        )}
+        {mostra('feito') && (
+          <Coluna coluna="feito" total={totais.feito} destino={destino('feito')} semCabeca={celular}>
+            {emGrupos(mural.feito, 'feito')}
+          </Coluna>
+        )}
       </div>
       <p role="status" className="sr-only">
         {dito}
@@ -254,8 +332,7 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
           }}
           onDescartar={() => {
             setLargar(null)
-            setPreBateria(null)
-            setCrono((c) => novoBloco(c, prefCrono))
+            descartar()
           }}
         />
       )}

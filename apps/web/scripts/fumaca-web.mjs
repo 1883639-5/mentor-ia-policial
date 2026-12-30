@@ -2699,6 +2699,54 @@ try {
       await capturar(page, '6-mural-feito')
     })
 
+    await parada('arrastar com o mouse: para Fazendo começa; para Feito abre a bateria, e cancelar não muda (EX-364)', async () => {
+      const abertos = (await lerMural()).cards.filter((c) => !c.concluidoEm && c.feitoMin === 0 && c.kind === 'activity' && !c.revisaoMarcada && c.disciplinaId)
+      const q = abertos.find((c) => c.activityType === 'questoes')
+      const t = abertos.find((c) => c.activityType !== 'questoes' && c.activityType !== 'teste')
+      /** Pega o card pelo corpo e leva o mouse até o ponto, sem soltar. */
+      const pegar = async (origem, id, x, y) => {
+        const corpo = cartao(origem, id).locator('[data-corpo]')
+        await corpo.scrollIntoViewIfNeeded()
+        const a = await corpo.boundingBox()
+        await page.mouse.move(a.x + 20, a.y + 8)
+        await page.mouse.down()
+        await page.mouse.move(x, y, { steps: 8 })
+      }
+      const meio = async (nome) => {
+        await coluna('fazendo').scrollIntoViewIfNeeded()
+        const b = await coluna(nome).boundingBox()
+        return [b.x + b.width / 2, Math.max(b.y + 70, 90)]
+      }
+      await pegar('a_fazer', t.id, 640, 20)
+      await page.mouse.up()
+      await cartao('a_fazer', t.id).waitFor()
+      afirmar((await page.getByRole('dialog').count()) === 0, 'soltar fora das colunas abriu uma janela')
+
+      await pegar('a_fazer', t.id, ...(await meio('fazendo')))
+      await coluna('fazendo').getByText('Solte para começar').waitFor()
+      await capturar(page, '6-mural-arrastando')
+      await page.mouse.up()
+      const trava = page.getByRole('button', { name: 'Começar mesmo assim' })
+      const relogio = cartao('fazendo', t.id).getByRole('button', { name: 'Concluir' })
+      await trava.or(relogio).first().waitFor()
+      if (await trava.count()) await trava.click()
+      await relogio.waitFor()
+
+      await adiantarMural(4 * 60_000 + 1000)
+      await pegar('fazendo', t.id, ...(await meio('a_fazer')))
+      await page.mouse.up()
+      await page.getByRole('dialog', { name: 'Há tempo no cronômetro' }).getByRole('button', { name: 'Descartar' }).click()
+      await adiantarMural(0)
+      await cartao('a_fazer', t.id).waitFor()
+
+      await pegar('a_fazer', q.id, ...(await meio('feito')))
+      await coluna('feito').getByText('Solte para concluir').waitFor()
+      await page.mouse.up()
+      await titulo(page, 'Registrar bateria')
+      await page.keyboard.press('Control+3')
+      await cartao('a_fazer', q.id).waitFor()
+    })
+
     await parada('voltar para A fazer desfaz o registro; com bateria, manda ao Histórico', async () => {
       await voltarParaAFazer('feito', M.q.id)
       await page.getByText('Este bloco tem bateria').waitFor()

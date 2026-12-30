@@ -1,7 +1,7 @@
 // SPEC 6.43 — o card do Mural: o que ele é e, conforme a coluna, o que dá para fazer com ele.
 import { lerCronometro, textoPrazo, type AcaoMural, type CardMural, type ColunaMural, acaoAoSoltar } from '@pf/core-engine'
 import { Check, MoreHorizontal, Pause, Play } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { acionarVisto, legendaDoCronometro, ROTULO_DO_BOTAO } from '../../cronometro'
 import { useEstado } from '../../estado'
 import { horas, relogio } from '../../formato'
@@ -16,7 +16,7 @@ export type Agir = (acao: AcaoMural, card: CardMural) => void
 
 export const tituloDoCard = (c: CardMural): string => (c.kind === 'deepening' ? 'Você escolhe' : (c.disciplina ?? ''))
 
-const BOTAO = 'w-full toque:min-h-11'
+const BOTAO = 'flex-auto whitespace-nowrap toque:min-h-11 [&>svg]:flex-none'
 
 /** O tempo correndo, a barra e Pausar/Concluir do card que está no cronômetro. */
 function NoRelogio({ card, concluir }: { card: CardMural; concluir(): void }) {
@@ -38,7 +38,7 @@ function NoRelogio({ card, concluir }: { card: CardMural; concluir(): void }) {
       </div>
       <BarraDoBloco feito={card.feitoMin + estudado} previsto={card.previstoMin} />
       <PlacarNoCard />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {situacao !== 'encerrado' && (
           <Botao tamanho="sm" onClick={alternar} className={BOTAO}>
             {situacao === 'estudando' ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />} {ROTULO_DO_BOTAO[situacao]}
@@ -52,7 +52,7 @@ function NoRelogio({ card, concluir }: { card: CardMural; concluir(): void }) {
   )
 }
 
-export function CardDoMural({ card, coluna, noRelogio, agora, agir, onAbrir }: { card: CardMural; coluna: ColunaMural; noRelogio: boolean; agora: string; agir: Agir; onAbrir(id: string): void }) {
+export function CardDoMural({ card, coluna, noRelogio, agora, agir, onAbrir, aoPegar, pego }: { card: CardMural; coluna: ColunaMural; noRelogio: boolean; agora: string; agir: Agir; onAbrir(id: string): void; /** null = sem arrastar (celular) */ aoPegar: ((e: PointerEvent) => void) | null; pego: boolean }) {
   const [menu, setMenu] = useState(false)
   const caixa = useRef<HTMLElement>(null)
   const titulo = tituloDoCard(card)
@@ -80,10 +80,11 @@ export function CardDoMural({ card, coluna, noRelogio, agora, agir, onAbrir }: {
       ref={caixa}
       aria-label={`${titulo}, ${rotuloItem(card)}`}
       data-card={card.id}
-      className={cx('relative flex min-w-0 flex-none flex-col gap-2 rounded-lg border bg-sf p-2.5', noRelogio ? 'border-gold' : reforco && coluna !== 'feito' ? 'border-al' : 'border-bd')}
+      {...(aoPegar ? { onPointerDown: aoPegar } : {})}
+      className={cx('relative flex min-w-0 flex-none flex-col gap-2 rounded-lg border bg-sf p-2.5', noRelogio ? 'border-gold' : reforco && coluna !== 'feito' ? 'border-al' : 'border-bd', aoPegar && 'cursor-grab select-none [-webkit-touch-callout:none]', pego && 'opacity-40')}
     >
       <div className="flex items-start gap-1">
-        <button type="button" onClick={() => onAbrir(card.id)} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left text-tx">
+        <button type="button" data-corpo onClick={() => onAbrir(card.id)} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 border-0 bg-transparent p-0 text-left text-tx">
           <span className="flex w-full flex-wrap items-center gap-1.5">
             <span className={cx('rounded px-1.5 py-px text-[11px] font-semibold whitespace-nowrap', chipItem(card))}>{rotuloItem(card, true)}</span>
             {card.daPessoa && <SeloSeu />}
@@ -138,7 +139,7 @@ export function CardDoMural({ card, coluna, noRelogio, agora, agir, onAbrir }: {
               {card.feitoMin} de {card.previstoMin} min
             </span>
             <BarraDoBloco feito={card.feitoMin} previsto={card.previstoMin} />
-            <Botao tamanho="sm" onClick={() => agir('comecar', card)} className={BOTAO}>
+            <Botao tamanho="sm" onClick={() => agir('comecar', card)} className="w-full toque:min-h-11">
               <Play size={14} aria-hidden /> Continuar
             </Botao>
           </>
