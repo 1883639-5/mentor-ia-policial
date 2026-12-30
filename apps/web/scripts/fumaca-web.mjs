@@ -2817,19 +2817,17 @@ try {
     })
 
     await parada('Mural: revisão marcada em Teoria + questões grava o estudo e fica feita', async () => {
-      // uma revisão para amanhã, marcada por uma bateria
-      const { hoje } = await lerMural()
-      const amanha = new Date(Date.parse(`${hoje}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
-      await pf(page, 'bateriaRegistrar', { disciplinaId: M.q.disciplinaId, certas: 8, erradas: 0, brancos: 0, revisouAntes: true, gabarito: 'ao_final', causas: {}, duracaoMin: 5, revisoes: { datas: [amanha], minutos: 20 } })
-      await page.reload()
-      await esperarApp(page)
-      await abrirMural()
-      // o que a parada anterior deixar no relógio sai antes
-      if (await cartao('fazendo', M.q2.id).count()) {
-        await voltarParaAFazer('fazendo', M.q2.id)
-        await page.getByRole('dialog', { name: 'Há tempo no cronômetro' }).getByRole('button', { name: 'Descartar' }).click()
+      // a revisão pendente que já houver; sem nenhuma, uma bateria marca para amanhã
+      const pendente = async () => (await lerMural()).cards.find((c) => !c.concluidoEm && c.revisaoMarcada && c.disciplinaId)
+      if (!(await pendente())) {
+        const { hoje } = await lerMural()
+        const amanha = new Date(Date.parse(`${hoje}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+        await pf(page, 'bateriaRegistrar', { disciplinaId: M.q.disciplinaId, certas: 8, erradas: 0, brancos: 0, revisouAntes: true, gabarito: 'ao_final', causas: {}, duracaoMin: 5, revisoes: { datas: [amanha], minutos: 20 } })
+        await page.reload()
+        await esperarApp(page)
+        await abrirMural()
       }
-      const revisao = (await lerMural()).cards.find((c) => !c.concluidoEm && c.revisaoMarcada && c.disciplinaId)
+      const revisao = await pendente()
       afirmar(revisao, 'o cronograma de teste precisa de uma revisão marcada em aberto')
       await comecar(revisao.id)
       await page.keyboard.press('Control+2')
