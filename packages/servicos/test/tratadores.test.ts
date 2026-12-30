@@ -405,6 +405,13 @@ describe('SPEC 6.39: a anotação nos canais', () => {
     expect(motor.mudancas).toBe(0)
   })
 
+  it('o Mural só lê: os cards de hoje, sem avisar o motor (SPEC 6.43)', async () => {
+    const motor = motorParado()
+    const t = criar({ motor })
+    expect(await responder(() => t[CANAIS.muralLer]!())).toMatchObject({ ok: true, valor: { ciclo: false, volta: null, cards: [] } })
+    expect(motor.mudancas).toBe(0)
+  })
+
   it('anotar leva o assunto escolhido para o estudo', async () => {
     await aplicarSeed(b, { ...EDITAL_DE_TESTE, topicos: [{ id: 'p1', disciplina: 'portugues', titulo: 'Crase' }] })
     const t = criar()

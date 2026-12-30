@@ -197,6 +197,7 @@ export function criarPonte(
       baralhoAnki: true,
       colegas: true,
       bizuCheia: true,
+      mural: true,
       conta: { nome: conta.nome, email: conta.email },
       administracao: conta.administrador,
       prefixoLocal: `${conta.uid}/`
