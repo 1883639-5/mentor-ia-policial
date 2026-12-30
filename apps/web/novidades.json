@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.21.1",
+    "data": "2026-12-30",
+    "itens": [
+      { "tipo": "correcao", "texto": "A Palavra do Coruja agora é a mesma o dia inteiro e troca no dia seguinte." }
+    ]
+  },
+  {
     "versao": "1.21.0",
     "data": "2026-12-30",
     "itens": [

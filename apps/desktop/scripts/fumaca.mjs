@@ -1666,8 +1666,7 @@ try {
   await page.getByRole('dialog', { name: 'Estudo gravado' }).getByRole('button', { name: 'Agora não' }).click()
   await acertar()
   verificar((await abertos()).find((r) => r.itemId === reforco.itemId)?.faltaMin === reforco.faltaMin - 1, 'cronômetro: o reforço abate o tempo e continua aberto')
-  await page.waitForFunction((t) => document.querySelector('blockquote')?.textContent !== t, palavraAntes, { timeout: 5000 }).catch(() => undefined)
-  verificar((await palavra.innerText()) !== palavraAntes, 'a palavra do Coruja muda ao concluir um bloco')
+  verificar((await palavra.innerText()) === palavraAntes, 'a palavra do Coruja é a mesma depois de concluir um bloco')
   verificar(await tipo('Questões').isChecked(), 'depois do reforço, o tipo volta a Questões')
 
   await escolher('Revisão')

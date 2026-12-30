@@ -426,7 +426,7 @@ Ao concluir, o registro já vem com o tempo e o placar somado. Confira quanto fo
 Também dá para lançar assim pelo **lançamento manual**, pela tela de bateria (caixa **Teve teoria junto**) e pelo painel de um bloco (**Fiz teoria e questões**).
 
 ## Palavra do Coruja
-Abaixo da sessão de hoje, o Coruja deixa uma frase de ânimo ou um versículo. Muda quando a tela abre e ao concluir um bloco. Para ficar só com as frases, desligue os versículos em **Configurações › Aparência**.
+Abaixo da sessão de hoje, o Coruja deixa uma frase de ânimo ou um versículo. É uma só o dia inteiro e muda no dia seguinte. Para ficar só com as frases, desligue os versículos em **Configurações › Aparência**.
 
 Versículos: Bíblia Livre, © Diego Santos, Mario Sérgio e Marco Teles, 2018. Licença Creative Commons Atribuição 3.0 Brasil. http://sites.google.com/site/biblialivre/
 

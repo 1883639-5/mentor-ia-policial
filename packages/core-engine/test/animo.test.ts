@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FRASES, VERSICULOS, escolherPalavra } from '../src/index'
+import { FRASES, VERSICULOS, palavraDoDia, somarDias } from '../src/index'
 
 // Desenho 2026-12-19, seção 9: a palavra do Coruja no cronômetro
 describe('9 Palavra do Coruja', () => {
@@ -24,16 +24,21 @@ describe('9 Palavra do Coruja', () => {
       expect(f.texto).not.toMatch(/aprova|vai passar|vaga (é|está) sua/i)
     }
   })
-  it('desligados, nunca sai versículo; nunca repete o anterior', () => {
-    for (let k = 0; k < 100; k++) {
-      const p = escolherPalavra({ versiculos: false, anterior: FRASES[0]!.texto, sorteio: k / 100 })
-      expect(p.ref).toBeUndefined()
-      expect(p.texto).not.toBe(FRASES[0]!.texto)
+  const dias = (n: number) => Array.from({ length: n }, (_, k) => somarDias('2026-12-30', k))
+  it('o mesmo dia dá sempre a mesma palavra', () => {
+    for (const dia of dias(60)) expect(palavraDoDia({ versiculos: true, dia })).toEqual(palavraDoDia({ versiculos: true, dia }))
+  })
+  it('o dia seguinte traz outra, também na virada do mês e do ano', () => {
+    for (const versiculos of [true, false]) {
+      for (const dia of dias(400)) expect(palavraDoDia({ versiculos, dia: somarDias(dia, 1) }), dia).not.toEqual(palavraDoDia({ versiculos, dia }))
     }
   })
-  it('ligados, o sorteio alcança frases e versículos, do primeiro ao último', () => {
-    const sai = (sorteio: number) => escolherPalavra({ versiculos: true, anterior: null, sorteio })
-    expect(sai(0)).toEqual(FRASES[0])
-    expect(sai(0.9999999)).toEqual(VERSICULOS.at(-1))
+  it('todas aparecem uma vez antes de qualquer uma voltar', () => {
+    for (const [versiculos, total] of [[true, FRASES.length + VERSICULOS.length], [false, FRASES.length]] as const) {
+      expect(new Set(dias(total).map((dia) => palavraDoDia({ versiculos, dia }).texto)).size).toBe(total)
+    }
+  })
+  it('desligados, nunca sai versículo', () => {
+    for (const dia of dias(100)) expect(palavraDoDia({ versiculos: false, dia }).ref).toBeUndefined()
   })
 })
