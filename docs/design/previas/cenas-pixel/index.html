@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prévia: cronômetro com cenas em pixel art</title>
+<style>
+@font-face { font-family: Saira; font-weight: 500; src: url(fontes/saira-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: Saira; font-weight: 600; src: url(fontes/saira-latin-600-normal.woff2) format('woff2'); }
+:root { --bg: #050608; --painel: rgb(20 19 18 / 0.94); --linha: #3a3733; --texto: #e4e1da; --suave: #a8a39a; --gold: #c68d35; --sobre-gold: #1a1509; }
+body.dia { --bg: #c9d3d6; --painel: rgb(246 244 239 / 0.94); --linha: #b5b0a5; --texto: #23211d; --suave: #5e5a52; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--texto); font: 500 15px/1.4 Saira, sans-serif; overflow: hidden; }
+#palco { position: fixed; inset: 0; display: grid; place-items: center; }
+#tela { display: block; }
+body.quieto, body.quieto button { cursor: none; }
+#barra {
+  position: fixed; inset: auto 0 20px; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px;
+  background: var(--painel); border: 1px solid var(--linha); border-radius: 2px; transition: opacity 0.25s;
+}
+body.quieto #barra { opacity: 0; pointer-events: none; }
+body.quieto #barra:focus-within { opacity: 1; pointer-events: auto; }
+button {
+  min-height: 40px; padding: 0 14px; border: 1px solid var(--linha); border-radius: 2px;
+  background: transparent; color: var(--texto); font: inherit; cursor: pointer; white-space: nowrap;
+}
+button:hover { border-color: var(--suave); }
+button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--sobre-gold); font-weight: 600; }
+#tema {
+  position: fixed; top: 10px; right: 10px; display: flex; gap: 2px; padding: 3px;
+  background: var(--painel); border: 1px solid var(--linha); border-radius: 2px; transition: opacity 0.25s;
+}
+/* parado, o seletor só apaga um pouco: continua à vista no canto */
+body.quieto #tema:not(:focus-within) { opacity: 0.5; }
+#tema button { display: grid; place-items: center; width: 40px; padding: 0; border-color: transparent; }
+#tema button:hover { border-color: var(--suave); }
+#tema button[aria-pressed='true'] { border-color: var(--gold); }
+#tema svg { width: 22px; height: 22px; fill: currentColor; shape-rendering: crispEdges; }
+.sep { width: 1px; background: var(--linha); margin: 0 4px; }
+@media (max-width: 640px) { .sep { display: none; } }
+</style>
+</head>
+<body>
+<main id="palco"><canvas id="tela" role="img"></canvas></main>
+<div id="tema" role="group" aria-label="Tema da animação">
+  <button id="dia" type="button" aria-label="Dia" title="Dia (tecla T)">
+    <svg viewBox="0 0 11 11" aria-hidden="true"><path d="M4 3h3v1h1v3H7v1H4V7H3V4h1zM5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM2 2h1v1H2zM9 1h1v1H9zM8 2h1v1H8zM1 9h1v1H1zM2 8h1v1H2zM9 9h1v1H9zM8 8h1v1H8z"/></svg>
+  </button>
+  <button id="noite" type="button" aria-label="Noite" title="Noite (tecla T)">
+    <svg viewBox="0 0 11 11" aria-hidden="true"><path d="M4 1h2v1H5v1H4v3h1v1h1v1h3V7h1v1H9v1H8v1H4V9H3V8H2V7H1V4h1V3h1V2h1z"/></svg>
+  </button>
+</div>
+<div id="barra" role="toolbar" aria-label="Controles da prévia">
+  <div id="cenas" style="display:contents"></div>
+  <span class="sep" aria-hidden="true"></span>
+  <button id="evento" type="button"></button>
+  <button id="pausa" type="button">Pausar</button>
+  <button id="cheia" type="button">Tela cheia</button>
+</div>
+<script src="pixel.js"></script>
+<script src="cena-cot.js"></script>
+<script src="cena-pmpr.js"></script>
+<script src="cena-guatupe.js"></script>
+<script src="cena-prf.js"></script>
+<script src="cena-pcpr.js"></script>
+<script src="cena-motos.js"></script>
+<script src="cena-pf.js"></script>
+<script src="cena-cqb.js"></script>
+<script src="cena-aeroporto.js"></script>
+<script src="cena-bo.js"></script>
+<script src="cena-pontobase.js"></script>
+<script src="cena-quarto.js"></script>
+<script src="previa.js"></script>
+</body>
+</html>

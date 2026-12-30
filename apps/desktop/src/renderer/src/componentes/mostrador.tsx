@@ -7,6 +7,8 @@ import { partesDoRelogio, rotuloDoMostrador } from '../cronometro'
 import type { Mostrador } from '../preferencias-cronometro'
 import { cx } from './ui'
 
+/** A animação tem componente próprio (`cena-do-cronometro.tsx`). */
+type Desenhado = Exclude<Mostrador, 'animacao'>
 type Desenho = { leitura: LeituraCronometro; modo: ModoCronometro; partes: string[]; texto: string; descanso: boolean; tinta: string }
 
 const RAIO = 136
@@ -160,7 +162,7 @@ function Placas({ partes, descanso }: Desenho) {
 
 const DESENHOS = { circulo: Circulo, ponteiros: Ponteiros, digital: Digital, placas: Placas }
 
-export function MostradorDoCronometro({ mostrador, leitura, modo, grande }: { mostrador: Mostrador; leitura: LeituraCronometro; modo: ModoCronometro; grande?: boolean }) {
+export function MostradorDoCronometro({ mostrador, leitura, modo, grande }: { mostrador: Desenhado; leitura: LeituraCronometro; modo: ModoCronometro; grande?: boolean }) {
   const Desenhar = DESENHOS[mostrador]
   const partes = partesDoRelogio(leitura.mostradorSeg)
   const descanso = leitura.situacao === 'descansando' || leitura.situacao === 'esperando'
@@ -175,9 +177,10 @@ const ICONES: Record<Mostrador, string> = {
   circulo: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z',
   ponteiros: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 6v6l4 3',
   digital: 'M2 6h20v12H2zM7 9v6M11 9h3v3h-3v3h3M17 9v6',
-  placas: 'M3 4h8v16H3zM13 4h8v16h-8zM3 12h8M13 12h8'
+  placas: 'M3 4h8v16H3zM13 4h8v16h-8zM3 12h8M13 12h8',
+  animacao: 'M2 5h20v14H2zM6 15h3v-3h3V9h3v3h3v3h2'
 }
-const NOMES: Record<Mostrador, string> = { circulo: 'Círculo', ponteiros: 'Ponteiros', digital: 'Digital', placas: 'Placas' }
+const NOMES: Record<Mostrador, string> = { circulo: 'Círculo', ponteiros: 'Ponteiros', digital: 'Digital', placas: 'Placas', animacao: 'Animação' }
 
 export function SeletorMostrador({ valor, onChange }: { valor: Mostrador; onChange(m: Mostrador): void }) {
   return (

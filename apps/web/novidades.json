@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.22.0",
+    "data": "2026-12-30",
+    "itens": [
+      { "tipo": "novidade", "texto": "Cronômetro com animações em pixel art da força do seu concurso: PF, PRF, PC-PR e PM-PR. Escolha a cena e a luz, de dia ou de noite." },
+      { "tipo": "novidade", "texto": "Concurso criado por você também tem animação: um quarto de estudos, com o abajur aceso à noite." },
+      { "tipo": "novidade", "texto": "Na pausa e no descanso do Pomodoro, a cena para com você: é hora do café." },
+      { "tipo": "melhoria", "texto": "Em tela cheia, anotar uma bateria abre a janela por cima, sem sair do cronômetro." }
+    ]
+  },
+  {
     "versao": "1.21.1",
     "data": "2026-12-30",
     "itens": [

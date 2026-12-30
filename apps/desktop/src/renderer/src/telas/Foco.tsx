@@ -2,6 +2,8 @@
 import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { lerCronometro, somarBaterias, somarMinutos } from '@pf/core-engine'
+import { cenaDeDia, cenaEscolhida, cenasDoConcurso } from '../cenas/catalogo'
+import { CenaDoCronometro, DiaOuNoite, SeletorCena } from '../componentes/cena-do-cronometro'
 import { JanelaDaBateria } from '../componentes/baterias-do-estudo'
 import { useConcluirBloco } from '../componentes/concluir-bloco'
 import { pf } from '../api'
@@ -18,23 +20,20 @@ import { acionarVisto, comEscolhas, escolherTipo, espacoLigaRelogio, legendaDoCr
 import { Botao, Cartao, Kbd, campoBase, cx } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { horaSP, horas, relogio } from '../formato'
+import { usePerfis } from '../perfil'
 import type { PreferenciasCronometro } from '../preferencias-cronometro'
 import { registrosDoDia } from '../sessoes'
 
 export function Foco() {
-  const { crono, setCrono, prefCrono, setPrefCrono, disciplinas, resumo, avisar } = useEstado()
+  const { crono, setCrono, prefCrono, setPrefCrono, config, disciplinas, resumo, avisar } = useEstado()
+  const concurso = usePerfis().ativo
   const [agora, setAgora] = useState(Date.now())
   const [manual, setManual] = useState(false)
   const { reforcos, reler } = useReforcosAbertos()
   const { concluir: concluirBloco, janelas } = useConcluirBloco(reler)
   const [cheia, setCheia] = useState(false)
-  // 6.42: a janela das baterias do estudo misto; aberta da tela cheia, volta para ela ao fechar
+  // 6.42: a janela das baterias do estudo misto; na tela cheia, abre por cima dela
   const [janela, setJanela] = useState<'anotar' | 'ver' | null>(null)
-  const voltarACheia = useRef(false)
-  const fecharJanela = () => {
-    setJanela(null)
-    if (voltarACheia.current) (voltarACheia.current = false), setCheia(true)
-  }
   const botaoCheia = useRef<HTMLDivElement>(null)
   const sairDaCheia = () => {
     setCheia(false)
@@ -79,6 +78,14 @@ export function Foco() {
   const questoes = somarBaterias(crono.baterias)
   const nomeDoTipo = nomeDaOpcao(opcaoDoCrono(crono))
   const tipoNaCheia = anotadas ? `${nomeDoTipo} · ${anotadas} ${anotadas === 1 ? 'bateria' : 'baterias'}, ${questoes.certas + questoes.erradas + questoes.brancos} questões` : nomeDoTipo
+
+  // 6.44: a animação é a da força do concurso ativo, ou a neutra
+  const { mostrador } = prefCrono
+  const cena = mostrador === 'animacao' ? cenaEscolhida(concurso, prefCrono.cenas) : undefined
+  const dia = cenaDeDia(prefCrono.cenaTema, config?.tema ?? 'escuro')
+  const materiaNaCheia = excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')
+  const animada = cena && <CenaDoCronometro cena={cena} cheia={cheia} dia={dia} leitura={leitura} modo={crono.modo} materia={materiaNaCheia} tipo={tipoNaCheia} />
+  const luz = <DiaOuNoite dia={dia} onChange={(cenaTema) => setPrefCrono({ cenaTema })} />
 
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
   const zerado = (c: typeof crono) => novoBloco(c, prefCrono)
@@ -169,7 +176,15 @@ export function Foco() {
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
 
-        <MostradorDoCronometro mostrador={prefCrono.mostrador} leitura={leitura} modo={crono.modo} />
+        {mostrador !== 'animacao' ? (
+          <MostradorDoCronometro mostrador={mostrador} leitura={leitura} modo={crono.modo} />
+        ) : (
+          // com a tela cheia aberta, só ela desenha
+          <div className="relative w-full max-w-[640px] celular:flex celular:flex-col celular:items-end celular:gap-2">
+            <div className="absolute top-2 right-2 celular:static">{luz}</div>
+            {cheia ? <div className="aspect-video w-full" /> : animada}
+          </div>
+        )}
         <p className="num m-0 text-center text-[13.5px] text-mu">
           <b className="text-tx">{legenda.forte}</b>
           {legenda.resto}
@@ -193,13 +208,14 @@ export function Foco() {
           </div>
         )}
         <div className="flex flex-wrap items-center justify-center gap-2.5 celular:w-full">
-          <SeletorMostrador valor={prefCrono.mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
+          <SeletorMostrador valor={mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
           <div ref={botaoCheia} className="celular:w-full">
             <Botao tamanho="sm" onClick={() => setCheia(true)} className="toque:h-11 celular:w-full">
               <Maximize size={14} aria-hidden /> Tela cheia <Kbd className="toque:hidden">F</Kbd>
             </Botao>
           </div>
         </div>
+        {cena && cenasDoConcurso(concurso).length > 1 && <SeletorCena concurso={concurso} valor={cena.id} dia={dia} onChange={(id) => setPrefCrono({ cenas: { ...prefCrono.cenas, [concurso]: id } })} />}
 
         <div className="flex flex-wrap justify-center gap-2.5 celular:w-full celular:flex-col">
           {comecou && (
@@ -322,18 +338,11 @@ export function Foco() {
         <TelaCheia
           crono={crono}
           leitura={leitura}
-          mostrador={prefCrono.mostrador}
-          materia={excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')}
+          mostrador={mostrador}
+          {...(animada ? { animacao: { cena: animada, luz } } : {})}
+          materia={materiaNaCheia}
           tipo={tipoNaCheia}
-          {...(crono.misto && comecou
-            ? {
-                onBateria: () => {
-                  voltarACheia.current = true
-                  setCheia(false)
-                  setJanela('anotar')
-                }
-              }
-            : {})}
+          {...(crono.misto && comecou ? { onBateria: () => setJanela('anotar') } : {})}
           onAcionar={iniciarOuPausar}
           onConcluir={() => {
             // fecha antes de concluir, para a janela de revisões ou a bateria aparecer
@@ -349,8 +358,9 @@ export function Foco() {
           tempo={relogio(Math.floor(leitura.estudadoMs / 1000))}
           baterias={crono.baterias}
           inicio={janela}
+          sobreACheia={cheia}
           onChange={(baterias) => setCrono((c) => ({ ...c, baterias }))}
-          onFechar={fecharJanela}
+          onFechar={() => setJanela(null)}
         />
       )}
       {janelas}

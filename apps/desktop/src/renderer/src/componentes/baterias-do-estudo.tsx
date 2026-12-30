@@ -16,12 +16,14 @@ const formulario = (b?: BateriaAnotada): Formulario => ({
   causas: Object.fromEntries(CAUSAS.map((c) => [c, b?.causas[c] ?? 0])) as Record<Causa, number>
 })
 
-export function JanelaDaBateria({ materia, tempo, baterias, inicio = 'anotar', onChange, onFechar }: {
+export function JanelaDaBateria({ materia, tempo, baterias, inicio = 'anotar', sobreACheia, onChange, onFechar }: {
   materia: string
   /** o tempo de estudo, que continua correndo */
   tempo: string
   baterias: BateriaAnotada[]
   inicio?: 'anotar' | 'ver'
+  /** aberta por cima da tela cheia, que continua atrás */
+  sobreACheia?: boolean
   onChange(l: BateriaAnotada[]): void
   onFechar(): void
 }) {
@@ -46,7 +48,7 @@ export function JanelaDaBateria({ materia, tempo, baterias, inicio = 'anotar', o
   const titulo = tela === 'ver' ? 'Baterias deste estudo' : editando === null ? 'Anotar bateria' : `Editar a ${editando + 1}ª bateria`
 
   return (
-    <Modal titulo={titulo} onFechar={onFechar} largura={480} focoNaCaixa={celular}>
+    <Modal titulo={titulo} onFechar={onFechar} largura={480} focoNaCaixa={celular} sobreACheia={!!sobreACheia}>
       <div className="hidden items-center justify-between gap-3 rounded-lg border border-bd bg-sf2 px-3 py-2 celular:flex">
         <span className="min-w-0 truncate text-[13px] font-semibold">{materia}</span>
         <b className="num text-lg" aria-label="Tempo de estudo">{tempo}</b>

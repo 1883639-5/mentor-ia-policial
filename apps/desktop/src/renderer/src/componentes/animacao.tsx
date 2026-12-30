@@ -1,7 +1,7 @@
 // Pequenos auxiliares de animação (prévia "Histórico e animações"). Todos respeitam "reduzir movimento".
 import { useEffect, useRef, useState } from 'react'
 
-const reduzido = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+export const reduzido = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Conta de 0 até o valor em ~600 ms (ease-out) na primeira vez que a tela mostra o número; depois acompanha o valor direto. */
 export function useContador(valor: number | null, ms = 600): number | null {
