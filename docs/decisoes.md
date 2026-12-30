@@ -789,3 +789,12 @@ Desenho em `docs/superpowers/specs/2026-12-29-detalhes-do-cronograma-design.md`;
 - **Arena e simulado em "Outros estudos"**, mesmo quando são de uma matéria do cronograma: não são tempo estudado daquele plano, e assim o total continua igual ao de Painéis.
 - **Uma leitura própria** (`cronogramaDetalhes`) em vez de juntar canais na tela: a conta fica testável sem tela.
 - **`@pf/database` tem duas entradas** (`index.ts` e `web.ts`): a leitura nova precisa estar nas duas.
+
+## Mural e Bizu em tela cheia (2026-12-30, SPEC 6.43 e 4.8)
+
+Desenho em `docs/superpowers/specs/2026-12-29-bizu-tela-cheia-e-mural-design.md`; plano em `docs/superpowers/plans/2026-12-29-bizu-cheia-e-mural.md`.
+
+- **"Fazendo" é derivado** (cronômetro + tempo registrado), não uma coluna no banco: sem migração, e o Mural nunca desencontra do calendário.
+- **Arrastar próprio, por ponteiro** (`componentes/mural/arrastar.ts`): o arrastar do navegador não funciona no toque, e três destinos não pedem dependência. O `touchmove` não passivo é registrado quando o Mural abre, porque registrado depois do toque o navegador já não deixa segurar a rolagem.
+- **O pedido de bateria do cronômetro é conferido num lugar só** (`estado.tsx`, `marcaDoRelogio`): ele cai quando o relógio de que saiu muda, em vez de cada botão lembrar de limpá-lo.
+- **Tela cheia do Bizu é a mesma janela, que cresce:** outra tela recriaria o editor e perderia cursor e "desfazer".

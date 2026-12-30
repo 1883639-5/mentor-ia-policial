@@ -103,6 +103,8 @@ describe('chamadas', () => {
       extras: true,
       assuntos: true,
       detalhesCronograma: true,
+      mural: true,
+      bizuCheia: true,
       outroConcurso: false,
       backupEmArquivo: true,
       baralhoAnki: true,

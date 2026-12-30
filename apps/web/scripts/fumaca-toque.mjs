@@ -43,6 +43,7 @@ definirPartes(
     backup: ['comeco'],
     colegas: ['comeco'],
     bizu: ['comeco'],
+    mural: ['comeco'],
     baralho: ['comeco'],
     anotacao: ['comeco'],
     horarios: ['comeco'],
@@ -1084,6 +1085,143 @@ try {
     await page.goBack()
     await titulo(page, 'Ordem do dia')
   })
+
+  for (const { nome, formato: f, page } of paginas)
+    await parada(`${nome}: o Bizu em tela cheia usa a tela toda, sem rolar para o lado, e o voltar sai dela primeiro (4.8)`, async () => {
+      const { disciplinas } = await pf(page, 'editalLer')
+      const topico = (await pf(page, 'editalProgresso')).find((d) => d.id === disciplinas[0].id).topicos[1]
+      await pf(page, 'bizuPaginaCriar', topico.id, { titulo: 'Folha cheia' })
+      await irPara(page, 'Hoje')
+      await irPara(page, 'Bizus')
+      await page.getByRole('button', { name: `Abrir o Bizu de ${topico.titulo}`, exact: true }).tap()
+      const janela = page.getByRole('dialog', { name: 'Bizu' })
+      const texto = page.getByRole('textbox', { name: 'Texto da página' })
+      await texto.waitFor()
+      await janela.getByRole('button', { name: 'Tela cheia', exact: true }).tap()
+      await janela.getByRole('button', { name: 'Sair da tela cheia' }).waitFor()
+      const [largura, altura, folha] = await janela.evaluate((e) => [e.getBoundingClientRect().width, e.getBoundingClientRect().height, e.querySelector('article').getBoundingClientRect().width])
+      const tela = page.viewportSize()
+      afirmar(Math.round(largura) === tela.width && Math.round(altura) === tela.height, `a folha não cobre a tela: ${largura} × ${altura}`)
+      afirmar(tela.width - folha <= 20, `a folha tem ${Math.round(folha)} px numa tela de ${tela.width}`)
+      const lado = await page.evaluate(() => document.querySelector('[role="dialog"][aria-label="Bizu"]').scrollWidth - innerWidth)
+      afirmar(lado <= 0, `a tela cheia rola ${lado} px para o lado`)
+      // os alvos cobrados são os do cabeçalho: a barra de formatação é a mesma de antes
+      if (f === 'tablet') await alvos(page, '[role="dialog"][aria-label="Bizu"] header')
+      await foto(page, `bizu cheia ${nome}`)
+      await janela.getByRole('button', { name: /^Página 1 de/ }).tap()
+      await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor()
+      // o voltar fecha a lista, depois a tela cheia e só então o Bizu
+      await page.goBack()
+      await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor({ state: 'hidden' })
+      afirmar((await janela.getByRole('button', { name: 'Sair da tela cheia' }).count()) === 1, 'o voltar com a lista aberta saiu da tela cheia')
+      await page.goBack()
+      await janela.getByRole('button', { name: 'Tela cheia', exact: true }).waitFor()
+      await page.goBack()
+      await janela.waitFor({ state: 'detached' })
+    })
+
+  parte('mural')
+  for (const { nome, formato: f, page } of paginas) {
+    const coluna = (c) => page.locator(`[data-coluna="${c}"]`)
+    const cartao = (c, id) => coluna(c).locator(`article[data-card="${id}"]`)
+    const aberto = async () => (await pf(page, 'muralLer')).cards.find((c) => !c.concluidoEm && c.feitoMin === 0 && c.kind === 'activity' && !c.revisaoMarcada && c.disciplinaId && c.activityType === 'questoes')
+    /** O cronograma recém-feito avisa a trava nos blocos de questões: segue mesmo assim. */
+    const passarDaTrava = async (id) => {
+      const trava = page.getByRole('button', { name: 'Começar mesmo assim' })
+      const relogio = cartao('fazendo', id).getByRole('button', { name: 'Concluir' })
+      await trava.or(relogio).first().waitFor()
+      if (await trava.count()) await trava.tap()
+      await relogio.waitFor()
+    }
+    const abrir = async () => {
+      await irPara(page, 'Cronograma')
+      await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Mural' }).tap()
+      await page.locator('[data-coluna]').first().waitFor()
+    }
+    /** No celular o filtro só aparece na aba A fazer, e o Mural pode abrir em Fazendo. */
+    const mostrarTudo = async () => {
+      const filtro = page.getByRole('combobox', { name: 'Mostrar em A fazer' })
+      if (await filtro.count()) await filtro.selectOption('tudo')
+    }
+    const soltarORelogio = async (id) => {
+      await cartao('fazendo', id).getByRole('button', { name: /^Mais ações de/ }).tap()
+      await cartao('fazendo', id).getByRole('menuitem', { name: 'Voltar para A fazer' }).tap()
+    }
+
+    if (f === 'celular') {
+      await parada(`${nome}: Mural em abas, começar e voltar, sem rolagem lateral em 360 px`, async () => {
+        await abrir()
+        const abas = page.getByRole('tablist', { name: 'Colunas do Mural' })
+        await abas.waitFor()
+        await abas.getByRole('tab', { name: /^A fazer/ }).tap()
+        await mostrarTudo()
+        const q = await aberto()
+        await cartao('a_fazer', q.id).getByRole('button', { name: 'Começar', exact: true }).tap()
+        await passarDaTrava(q.id)
+        afirmar((await abas.getByRole('tab', { name: /^Fazendo/ }).getAttribute('aria-selected')) === 'true', 'começar não levou à aba Fazendo')
+        await cartao('fazendo', q.id).getByRole('button', { name: 'Aumentar erradas' }).tap()
+        await medir(page, `mural ${nome}`)
+        await foto(page, `mural ${nome}`)
+        const antes = page.viewportSize()
+        await page.setViewportSize({ width: 360, height: antes.height })
+        await page.waitForTimeout(300)
+        const sobra = await page.evaluate(() => document.querySelector('main').scrollWidth - document.querySelector('main').clientWidth)
+        await page.setViewportSize(antes)
+        afirmar(sobra <= 0, `rolagem lateral de ${sobra} px em 360 px`)
+        await soltarORelogio(q.id)
+        await page.getByRole('dialog', { name: 'Há tempo no cronômetro' }).getByRole('button', { name: 'Descartar' }).tap()
+        await abas.getByRole('tab', { name: /^A fazer/ }).tap()
+        await cartao('a_fazer', q.id).waitFor()
+      })
+    } else {
+      await parada(`${nome}: toque longo arrasta, deslizar rola a coluna e o toque curto abre o card`, async () => {
+        await abrir()
+        await mostrarTudo()
+        afirmar((await page.getByRole('tablist', { name: 'Colunas do Mural' }).count()) === 0, 'o tablet mostrou abas')
+        await medir(page, `mural ${nome}`)
+        await foto(page, `mural ${nome}`)
+        const q = await aberto()
+        const cdp = await page.context().newCDPSession(page)
+        const tocar = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+        const centro = async (l) => {
+          const b = await l.boundingBox()
+          return [b.x + b.width / 2, b.y + Math.min(b.height / 2, 100)]
+        }
+        const lista = coluna('a_fazer').locator('> div').last()
+        const [lx, ly] = await centro(lista)
+        await tocar('touchStart', lx, ly + 150)
+        for (let i = 1; i <= 8; i++) await tocar('touchMove', lx, ly + 150 - i * 30)
+        await tocar('touchEnd')
+        await page.waitForTimeout(500)
+        const rolou = await lista.evaluate((e) => e.scrollTop)
+        afirmar(rolou > 0, 'deslizar não rolou a coluna')
+        await lista.evaluate((e) => (e.scrollTop = 0))
+
+        const corpo = cartao('a_fazer', q.id).locator('[data-corpo]')
+        await corpo.scrollIntoViewIfNeeded()
+        const [x0, y0] = await centro(corpo)
+        const [x1, y1] = await centro(coluna('fazendo'))
+        await tocar('touchStart', x0, y0)
+        await page.waitForTimeout(500)
+        for (let i = 1; i <= 8; i++) await tocar('touchMove', x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8)
+        await coluna('fazendo').getByText('Solte para começar').waitFor()
+        await tocar('touchEnd')
+        await passarDaTrava(q.id)
+        await cartao('fazendo', q.id).getByRole('button', { name: 'Aumentar erradas' }).tap()
+        await medir(page, `mural fazendo ${nome}`)
+        await foto(page, `mural fazendo ${nome}`)
+        await soltarORelogio(q.id)
+        await page.getByRole('dialog', { name: 'Há tempo no cronômetro' }).getByRole('button', { name: 'Descartar' }).tap()
+
+        await cartao('a_fazer', q.id).locator('[data-corpo]').tap()
+        const painel = page.getByRole('dialog', { name: /^Card:/ })
+        await painel.waitFor()
+        await page.keyboard.press('Escape')
+        await painel.waitFor({ state: 'detached' })
+        await cdp.detach()
+      })
+    }
+  }
 
   parte('cronograma')
   await parada('celular: no Mês, tocar num dia o abre', async () => {

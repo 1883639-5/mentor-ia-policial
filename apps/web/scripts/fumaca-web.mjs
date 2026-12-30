@@ -41,7 +41,8 @@ definirPartes({
   rede: ['comeco'],
   pessoas: ['nuvem'],
   privacidade: ['contas'],
-  baralho: ['comeco']
+  baralho: ['comeco'],
+  mural: ['comeco']
 })
 
 const capturas = join(raiz, '..', '..', 'docs', 'design', 'capturas', 'web')
@@ -368,6 +369,82 @@ try {
     afirmar(impressos[0].includes('Texto escondido antes da pausa'), 'o HTML do Bizu não tem o texto')
     afirmar(impressos[1].includes('Enunciado do erro da fumaça'), 'o HTML do caderno não tem o erro')
     afirmar(impressos[0].includes('@page{size:A4'), 'falta o @page')
+  })
+
+  await parada('Bizu em tela cheia: mesma folha, um passo por vez no Esc, pausar sem sair do texto e a escolha lembrada (4.8)', async () => {
+    const janela = page.getByRole('dialog', { name: 'Bizu' })
+    const folha = page.getByRole('textbox', { name: 'Texto da página' })
+    const cobrindo = () => page.evaluate(() => {
+      const r = document.querySelector('[role="dialog"][aria-label="Bizu"]').getBoundingClientRect()
+      return Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight
+    })
+    const mesmaFolha = () => page.evaluate(() => window.__folha === document.querySelector('.bizu-doc[role="textbox"]'))
+    // um bloco iniciado, para o tempo aparecer no Bizu
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Cronômetro/ }).click()
+    await page.getByRole('region', { name: 'Bloco em andamento' }).getByRole('button', { name: /^Iniciar/ }).click()
+    await abrirBizuNoEdital()
+    await janela.getByRole('timer').waitFor()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' Antes de cobrir.')
+    await page.evaluate(() => (window.__folha = document.querySelector('.bizu-doc[role="textbox"]')))
+    await page.screenshot({ path: join(capturas, '4-bizu-janela.png') })
+
+    await janela.getByRole('button', { name: 'Tela cheia', exact: true }).click()
+    await janela.getByRole('button', { name: 'Sair da tela cheia' }).waitFor()
+    afirmar(await cobrindo(), 'a folha não cobre o app')
+    afirmar(await mesmaFolha(), 'o editor foi recriado ao entrar em tela cheia')
+    await page.getByRole('region', { name: 'Cronômetro ativo' }).waitFor({ state: 'detached' }) // o cartão some: o tempo está no alto
+    await page.waitForTimeout(700) // o que se digita agora é outro passo do desfazer
+    await folha.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' Depois de cobrir.')
+    await page.keyboard.press('Control+z')
+    afirmar(!(await folha.innerText()).includes('Depois de cobrir') && (await folha.innerText()).includes('Antes de cobrir'), 'o desfazer não desfez só o último trecho')
+    // o Bizu desliga o atalho do tema: a captura no outro tema troca direto na página, como em `medir` do toque
+    for (const tema of ['escuro', 'claro']) {
+      const antes = await page.evaluate((t) => {
+        const eram = document.documentElement.dataset.tema
+        document.documentElement.dataset.tema = t
+        return eram
+      }, tema)
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: join(capturas, `4-bizu-tela-cheia-${tema}.png`) })
+      await page.evaluate((t) => (document.documentElement.dataset.tema = t), antes)
+    }
+
+    await janela.getByRole('button', { name: /^Página 1 de/ }).click()
+    await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor()
+    await page.keyboard.press('Escape')
+    await janela.getByRole('navigation', { name: 'Páginas do Bizu' }).waitFor({ state: 'hidden' })
+    afirmar(await cobrindo(), 'o Esc com a lista aberta saiu da tela cheia')
+
+    await folha.click()
+    await janela.getByRole('button', { name: 'Pausar', exact: true }).click()
+    await janela.getByText('pausado').waitFor()
+    afirmar(await page.evaluate(() => document.activeElement === window.__folha), 'pausar tirou o foco do texto')
+    afirmar(await cobrindo(), 'pausar saiu da tela cheia')
+    await janela.getByRole('button', { name: 'Continuar', exact: true }).click()
+    await janela.getByRole('button', { name: 'Pausar', exact: true }).waitFor()
+
+    await page.keyboard.press('Escape')
+    await janela.getByRole('button', { name: 'Tela cheia', exact: true }).waitFor()
+    afirmar(!(await cobrindo()), 'o Esc não voltou à janela')
+    afirmar(await mesmaFolha(), 'o editor foi recriado ao sair da tela cheia')
+
+    // a escolha é lembrada neste aparelho: fecha em tela cheia, reabre em tela cheia
+    await janela.getByRole('button', { name: 'Tela cheia', exact: true }).click()
+    await janela.getByRole('button', { name: 'Fechar', exact: true }).click()
+    await janela.waitFor({ state: 'detached' })
+    await abrirBizuNoEdital()
+    await janela.getByRole('button', { name: 'Sair da tela cheia' }).click()
+    afirmar(!(await cobrindo()), 'o botão não voltou à janela')
+    await janela.getByRole('button', { name: 'Fechar', exact: true }).click()
+    await janela.waitFor({ state: 'detached' })
+
+    // o relógio desta parada não passa para as próximas
+    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('button', { name: /^Cronômetro/ }).click()
+    page.once('dialog', (d) => d.accept())
+    await page.getByRole('region', { name: 'Bloco em andamento' }).getByRole('button', { name: 'Zerar' }).click()
   })
 
   parte('pacote')
@@ -1568,6 +1645,21 @@ try {
     await concluirERegistrar(70, antes)
   })
 
+  await parada('dois toques seguidos em "Concluir bloco" gravam um registro só', async () => {
+    await comecarDoZero('Regressivo')
+    const antes = await idsDeAgora()
+    await noBloco(/^Iniciar/).click()
+    await adiantar(5 * 60_000 + 1000)
+    await noBloco(/Concluir bloco/).evaluate((b) => (b.click(), b.click()))
+    const gravado = page.getByRole('dialog', { name: 'Estudo gravado' })
+    await gravado.getByRole('button', { name: 'Agora não' }).click()
+    await gravado.waitFor({ state: 'detached' })
+    await adiantar(0)
+    const novos = (await registros(page)).filter((i) => !antes.has(i.id))
+    afirmar(novos.length === 1, `esperado um registro, vieram ${novos.length}`)
+    await pf(page, 'sessaoExcluir', novos[0].id)
+  })
+
   await parada('Pomodoro: descanso que sobrevive a recarregar, e um registro só', async () => {
     const antes = await idsDeAgora()
     await comecarDoZero('Pomodoro')
@@ -2473,6 +2565,295 @@ try {
     )
     await page.reload()
     await page.getByText('Não consegui abrir os dados deste concurso').waitFor({ timeout: 20_000 })
+  }
+
+  parte('mural')
+  {
+    const M = {}
+    const coluna = (nome) => page.locator(`[data-coluna="${nome}"]`)
+    const cartao = (nome, id) => coluna(nome).locator(`article[data-card="${id}"]`)
+    const adiantarMural = (ms) => page.evaluate((v) => sessionStorage.setItem('fumaca.mural', String(v)), ms)
+    const lerMural = () => pf(page, 'muralLer')
+    const abrirMural = async () => {
+      await page.keyboard.press('Control+3')
+      await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Mural' }).click()
+      await coluna('a_fazer').waitFor()
+      const filtro = page.getByRole('combobox', { name: 'Mostrar em A fazer' })
+      if (await filtro.count()) await filtro.selectOption('tudo')
+    }
+    const agoraNao = async () => {
+      const j = page.getByRole('dialog', { name: 'Estudo gravado' })
+      await j.getByRole('button', { name: 'Agora não' }).click()
+      await j.waitFor({ state: 'detached' })
+    }
+    const comecar = async (id) => {
+      await cartao('a_fazer', id).getByRole('button', { name: 'Começar', exact: true }).click()
+      const trava = page.getByRole('button', { name: 'Começar mesmo assim' })
+      const relogio = cartao('fazendo', id).getByRole('button', { name: 'Concluir' })
+      await trava.or(relogio).first().waitFor()
+      if (await trava.count()) await trava.click()
+    }
+    const voltarParaAFazer = async (nome, id) => {
+      await cartao(nome, id).getByRole('button', { name: /^Mais ações de/ }).click()
+      await cartao(nome, id).getByRole('menuitem', { name: 'Voltar para A fazer' }).click()
+    }
+
+    await parada('Mural: a visão abre no Cronograma e é lembrada', async () => {
+      M.antes = new Set((await registros(page)).map((i) => i.id))
+      await page.addInitScript(() => {
+        const agora = Date.now.bind(Date)
+        Date.now = () => agora() + Number(sessionStorage.getItem('fumaca.mural') ?? 0)
+      })
+      await page.reload()
+      await esperarApp(page)
+      await abrirMural()
+      await page.reload()
+      await esperarApp(page)
+      await page.keyboard.press('Control+3')
+      await coluna('a_fazer').waitFor()
+      await abrirMural()
+      const abertos = (await lerMural()).cards.filter((c) => !c.concluidoEm && c.feitoMin === 0 && c.kind === 'activity' && !c.revisaoMarcada && c.disciplinaId)
+      M.q = abertos.find((c) => c.activityType === 'questoes')
+      M.t = abertos.find((c) => c.activityType === 'teoria') ?? abertos.find((c) => !['questoes', 'teste'].includes(c.activityType))
+      afirmar(M.q && M.t, `o cronograma de teste precisa de um bloco de questões e um de teoria: ${abertos.map((c) => c.activityType)}`)
+      await capturar(page, '6-mural')
+    })
+
+    await parada('Mural: começar mostra o relógio no card, e o placar sobrevive a recarregar', async () => {
+      await comecar(M.q.id)
+      const c = cartao('fazendo', M.q.id)
+      afirmar((await page.getByRole('complementary', { name: 'Cronômetro ativo' }).count()) === 0, 'o cartão flutuante apareceu por cima do Mural')
+      await c.getByLabel('Certas', { exact: true }).fill('14')
+      await c.getByLabel('Erradas', { exact: true }).fill('5')
+      await c.getByRole('button', { name: 'Aumentar branco' }).click()
+      await c.getByText('20 questões').waitFor()
+      await c.getByRole('button', { name: 'Por que errei' }).click()
+      await capturar(page, '6-mural-placar')
+      await page.reload()
+      await esperarApp(page)
+      await page.keyboard.press('Control+3')
+      await c.getByText('20 questões').waitFor()
+    })
+
+    await parada('EX-363: Concluir leva a bateria preenchida; sair sem salvar deixa o bloco em Fazendo', async () => {
+      await adiantarMural(21 * 60_000 + 1000)
+      await cartao('fazendo', M.q.id).getByRole('button', { name: 'Concluir' }).click()
+      await titulo(page, 'Registrar bateria')
+      afirmar((await page.locator('#campo-C').inputValue()) === '14' && (await page.locator('#campo-E').inputValue()) === '5' && (await page.locator('#campo-B').inputValue()) === '1', 'a bateria não veio com o placar do card')
+      await page.keyboard.press('Control+3')
+      await cartao('fazendo', M.q.id).getByText('20 questões').waitFor()
+      await cartao('fazendo', M.q.id).getByRole('button', { name: 'Continuar' }).waitFor()
+    })
+
+    await parada('EX-365: começar outro bloco pergunta, e descartar não leva o placar', async () => {
+      await cartao('a_fazer', M.t.id).getByRole('button', { name: 'Começar', exact: true }).click()
+      const trava = page.getByRole('button', { name: 'Começar mesmo assim' })
+      const pergunta = page.getByRole('dialog', { name: 'Já há um estudo em andamento' })
+      await trava.or(pergunta).first().waitFor()
+      if (await trava.count()) await trava.click()
+      await pergunta.getByText(/está com 21 min e 20 questões/).waitFor()
+      await capturar(page, '6-mural-pergunta')
+      // o relógio volta à hora certa antes de começar o outro, que senão começaria no futuro
+      await adiantarMural(0)
+      await pergunta.getByRole('button', { name: /^Descartar/ }).click()
+      await cartao('fazendo', M.t.id).getByRole('button', { name: 'Concluir' }).waitFor()
+      await page.keyboard.press('Control+b')
+      await titulo(page, 'Registrar bateria')
+      afirmar((await page.locator('#campo-C').inputValue()) === '0', 'o placar descartado voltou na tela de bateria')
+      await page.keyboard.press('Control+3')
+    })
+
+    await parada('faltou tempo: Continuar depois fica em Fazendo; Terminei o conteúdo vai para Feito', async () => {
+      const c = cartao('fazendo', M.t.id)
+      await adiantarMural(5 * 60_000 + 1000)
+      await c.getByRole('button', { name: 'Concluir' }).click()
+      const falta = page.getByRole('dialog', { name: 'Faltou tempo' })
+      await falta.getByText(`Você estudou 5 de ${M.t.previstoMin} min.`).waitFor()
+      await capturar(page, '6-mural-faltou-tempo')
+      await falta.getByRole('button', { name: 'Continuar depois' }).click()
+      await agoraNao()
+      await adiantarMural(0)
+      await c.getByText(`5 de ${M.t.previstoMin} min`).waitFor()
+      await c.getByRole('button', { name: 'Continuar' }).click()
+      await c.getByRole('button', { name: 'Concluir' }).waitFor()
+      await adiantarMural(3 * 60_000 + 1000)
+      await c.getByRole('button', { name: 'Concluir' }).click()
+      await falta.getByText(/contando o que já estava registrado/).waitFor()
+      await falta.getByRole('button', { name: 'Terminei o conteúdo' }).click()
+      await agoraNao()
+      await adiantarMural(0)
+      await cartao('feito', M.t.id).waitFor()
+    })
+
+    await parada('salvar a bateria volta ao Mural, com o bloco em Feito', async () => {
+      await comecar(M.q.id)
+      const c = cartao('fazendo', M.q.id)
+      await c.getByLabel('Certas', { exact: true }).fill('18')
+      await c.getByLabel('Branco', { exact: true }).fill('2')
+      await adiantarMural(10 * 60_000 + 1000)
+      await c.getByRole('button', { name: 'Concluir' }).click()
+      await titulo(page, 'Registrar bateria')
+      await page.getByRole('button', { name: 'Salvar bateria' }).click()
+      await cartao('feito', M.q.id).getByText('18 C · 0 E').waitFor()
+      await adiantarMural(0)
+      await capturar(page, '6-mural-feito')
+    })
+
+    await parada('arrastar com o mouse: para Fazendo começa; para Feito abre a bateria, e cancelar não muda (EX-364)', async () => {
+      const abertos = (await lerMural()).cards.filter((c) => !c.concluidoEm && c.feitoMin === 0 && c.kind === 'activity' && !c.revisaoMarcada && c.disciplinaId)
+      const q = abertos.find((c) => c.activityType === 'questoes')
+      const t = abertos.find((c) => c.activityType !== 'questoes' && c.activityType !== 'teste')
+      /** Pega o card pelo corpo e leva o mouse até o ponto, sem soltar. */
+      const pegar = async (origem, id, x, y) => {
+        const corpo = cartao(origem, id).locator('[data-corpo]')
+        await corpo.scrollIntoViewIfNeeded()
+        const a = await corpo.boundingBox()
+        await page.mouse.move(a.x + 20, a.y + 8)
+        await page.mouse.down()
+        await page.mouse.move(x, y, { steps: 8 })
+      }
+      const meio = async (nome) => {
+        await coluna('fazendo').scrollIntoViewIfNeeded()
+        const b = await coluna(nome).boundingBox()
+        return [b.x + b.width / 2, Math.max(b.y + 70, 90)]
+      }
+      await pegar('a_fazer', t.id, 640, 20)
+      await page.mouse.up()
+      await cartao('a_fazer', t.id).waitFor()
+      afirmar((await page.getByRole('dialog').count()) === 0, 'soltar fora das colunas abriu uma janela')
+
+      await pegar('a_fazer', t.id, ...(await meio('fazendo')))
+      await coluna('fazendo').getByText('Solte para começar').waitFor()
+      await capturar(page, '6-mural-arrastando')
+      await page.mouse.up()
+      const trava = page.getByRole('button', { name: 'Começar mesmo assim' })
+      const relogio = cartao('fazendo', t.id).getByRole('button', { name: 'Concluir' })
+      await trava.or(relogio).first().waitFor()
+      if (await trava.count()) await trava.click()
+      await relogio.waitFor()
+
+      await adiantarMural(4 * 60_000 + 1000)
+      await pegar('fazendo', t.id, ...(await meio('a_fazer')))
+      await page.mouse.up()
+      await page.getByRole('dialog', { name: 'Há tempo no cronômetro' }).getByRole('button', { name: 'Descartar' }).click()
+      await adiantarMural(0)
+      await cartao('a_fazer', t.id).waitFor()
+
+      await pegar('a_fazer', q.id, ...(await meio('feito')))
+      await coluna('feito').getByText('Solte para concluir').waitFor()
+      await page.mouse.up()
+      await titulo(page, 'Registrar bateria')
+      await page.keyboard.press('Control+3')
+      await cartao('a_fazer', q.id).waitFor()
+    })
+
+    await parada('Mural: bateria abandonada vale enquanto o relógio não muda; depois de Continuar, sai', async () => {
+      const abertos = (await lerMural()).cards.filter((c) => !c.concluidoEm && c.feitoMin === 0 && c.kind === 'activity' && !c.revisaoMarcada && c.disciplinaId && c.activityType === 'questoes')
+      M.q2 = abertos[0]
+      await abrirMural()
+      await comecar(M.q2.id)
+      const c = cartao('fazendo', M.q2.id)
+      await c.getByLabel('Certas', { exact: true }).fill('3')
+      await adiantarMural(3 * 60_000 + 1000)
+      await c.getByRole('button', { name: 'Concluir' }).click()
+      await titulo(page, 'Registrar bateria')
+      await adiantarMural(0)
+      await page.keyboard.press('Control+3')
+      await c.waitFor()
+      await page.keyboard.press('Control+b')
+      await titulo(page, 'Registrar bateria')
+      afirmar((await page.locator('#campo-C').inputValue()) === '3', 'sair sem mexer em nada perdeu o pedido')
+      await page.keyboard.press('Control+3')
+      await c.getByRole('button', { name: 'Continuar' }).click()
+      await c.getByRole('button', { name: 'Pausar' }).click()
+      await page.keyboard.press('Control+b')
+      await titulo(page, 'Registrar bateria')
+      afirmar((await page.locator('#campo-C').inputValue()) === '0', 'o placar antigo voltou depois de continuar o relógio')
+    })
+
+    await parada('Mural: com placar, a caixa da bateria não desliga; a matéria do card no relógio não troca', async () => {
+      await page.keyboard.press('Control+2')
+      const caixa = page.getByRole('checkbox', { name: /abrir o registro de bateria/ })
+      await caixa.waitFor()
+      afirmar(await caixa.isDisabled(), 'a caixa da bateria desliga com placar anotado')
+      await page.getByText('Zere o placar para desligar.').waitFor()
+      await page.keyboard.press('Control+3')
+      await cartao('fazendo', M.q2.id).locator('[data-corpo]').click()
+      const painel = page.getByRole('dialog', { name: /^Card:/ })
+      await painel.getByRole('button', { name: 'Editar', exact: true }).click()
+      const materia = page.getByRole('combobox', { name: 'Matéria' })
+      await materia.waitFor()
+      afirmar(await materia.isDisabled(), 'a matéria do card no relógio pode ser trocada')
+      await page.getByText('Este card está no cronômetro').waitFor()
+      await page.reload()
+      await esperarApp(page)
+      await abrirMural()
+    })
+
+    await parada('Mural: os motivos só são cortados no número final de erradas', async () => {
+      await abrirMural()
+      const c = cartao('fazendo', M.q2.id)
+      const erradas = c.getByLabel('Erradas', { exact: true })
+      await erradas.fill('5')
+      await erradas.blur()
+      await c.getByRole('button', { name: 'Por que errei' }).click()
+      const mais = c.locator('[data-placar]').getByRole('button', { name: /^Aumentar (?!certas|erradas|branco)/ }).first()
+      for (let i = 0; i < 4; i++) await mais.click()
+      const nome = (await mais.getAttribute('aria-label')).replace('Aumentar ', '')
+      const motivo = () => c.locator(`[data-placar] span[aria-label^="${nome}: "]`).innerText()
+      const antes = await motivo()
+      await erradas.focus()
+      await erradas.press('Control+a')
+      await erradas.pressSequentially('12')
+      await erradas.blur()
+      afirmar((await motivo()) === antes && antes === '4', `os motivos mudaram ao redigitar as erradas: de ${antes} para ${await motivo()}`)
+      await erradas.fill('1')
+      await erradas.blur()
+      afirmar((await motivo()) === '1', `menos erradas que motivos não cortou: ${await motivo()}`)
+      await voltarParaAFazer('fazendo', M.q2.id)
+      const descartar = page.getByRole('dialog', { name: 'Há tempo no cronômetro' })
+      await descartar.getByRole('button', { name: 'Descartar' }).click()
+      await cartao('a_fazer', M.q2.id).waitFor()
+    })
+
+    await parada('Mural: revisão marcada em Teoria + questões grava o estudo e fica feita', async () => {
+      // a revisão pendente que já houver; sem nenhuma, uma bateria marca para amanhã
+      const pendente = async () => (await lerMural()).cards.find((c) => !c.concluidoEm && c.revisaoMarcada && c.disciplinaId)
+      if (!(await pendente())) {
+        const { hoje } = await lerMural()
+        const amanha = new Date(Date.parse(`${hoje}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+        await pf(page, 'bateriaRegistrar', { disciplinaId: M.q.disciplinaId, certas: 8, erradas: 0, brancos: 0, revisouAntes: true, gabarito: 'ao_final', causas: {}, duracaoMin: 5, revisoes: { datas: [amanha], minutos: 20 } })
+        await page.reload()
+        await esperarApp(page)
+        await abrirMural()
+      }
+      const revisao = await pendente()
+      afirmar(revisao, 'o cronograma de teste precisa de uma revisão marcada em aberto')
+      await comecar(revisao.id)
+      await page.keyboard.press('Control+2')
+      const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
+      await bloco.getByText('Teoria + questões', { exact: true }).click()
+      await adiantarMural(10 * 60_000 + 1000)
+      await bloco.getByRole('button', { name: 'Concluir bloco' }).click()
+      await titulo(page, 'Registrar teoria + questões')
+      await adiantarMural(0)
+      await page.locator('#campo-C').fill('5')
+      await page.getByRole('button', { name: /^Salvar/ }).click()
+      await page.getByText(/salvas/).first().waitFor()
+      await abrirMural()
+      await cartao('feito', revisao.id).waitFor({ timeout: 10_000 }).catch(() => afirmar(false, 'a revisão continuou pendente'))
+    })
+
+    await parada('voltar para A fazer desfaz o registro; com bateria, manda ao Histórico', async () => {
+      await voltarParaAFazer('feito', M.q.id)
+      await page.getByText('Este bloco tem bateria').waitFor()
+      await page.getByRole('button', { name: 'Abrir Histórico' }).waitFor()
+      page.once('dialog', (d) => d.accept())
+      await voltarParaAFazer('feito', M.t.id)
+      await cartao('a_fazer', M.t.id).waitFor()
+      // as outras partes contam os registros: os daqui saem
+      for (const i of await registros(page)) if (!M.antes.has(i.id)) await pf(page, 'sessaoExcluir', i.id)
+    })
   }
 
   parte('contas')

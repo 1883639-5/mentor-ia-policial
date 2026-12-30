@@ -188,15 +188,17 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 - **Baixa automática** (6.38): o estudo concluído aqui, no lançamento manual ou numa bateria dá baixa no bloco previsto da matéria. O cronômetro aberto por um bloco guarda qual foi (`blocoId`) enquanto a matéria for a mesma.
 - **Estudo misto** (6.42): uma baixa para cada parte (questões antes), um aviso só; o painel dos blocos de Teoria e de Questões tem **Fiz teoria e questões**.
 
+- **Concluir** é o mesmo no Cronômetro, na tela cheia e no Mural. Numa revisão marcada, conclui a revisão. Bloco que termina em bateria leva o placar anotado no card (6.43).
+
 ### 4.4 Cronograma de estudo e calendário
 **Editar o cronograma** (6.16 e 6.17): **Adicionar estudo** no alto; no Ciclo, **Editar volta** ao lado de Ajustar ciclo; no painel do bloco, Editar (com a matéria), Excluir e a estrela de favorito em linha e, no Ciclo, Antes e Depois. O bloco da pessoa leva o selo **Seu**. O que já tem estudo e ainda falta mostra "30 de 60 min" e uma barra.
 
 Prévia aprovada em `docs/design/previas/cronograma`. O que era a "meta da semana" é o **Cronograma de estudo** (menu, título e textos), com duração de **7 a 30 dias** (padrão 7), definida no passo **Período** do assistente de planejamento e mudada depois pelo botão **Duração** (6.16). Os dias depois do fim aparecem vazios, com "o próximo é montado em DD/MM".
-- **Três visões:** **Mês**, **Semana** e **Dia**, com Anterior, Próximo e Hoje, mais a lista por **Prioridades**. A visão escolhida é lembrada por concurso (`localStorage`). A semana vai de domingo a sábado. O Mês mostra os dias com as entradas coloridas por tipo, a matéria abreviada e, no que não couber, "+N"; os dias do cronograma atual têm uma barra que marca o período, e hoje tem borda. A Semana é a grade de 7 colunas; o Dia é a lista na ordem, com matéria, assunto, tipo, previsto, feito e placar.
+- **Três visões:** **Mês**, **Semana** e **Dia**, com Anterior, Próximo e Hoje, mais o **Mural** (6.43, só na web) e a lista por **Prioridades**. A visão escolhida é lembrada por concurso (`localStorage`). A semana vai de domingo a sábado. O Mês mostra os dias com as entradas coloridas por tipo, a matéria abreviada e, no que não couber, "+N"; os dias do cronograma atual têm uma barra que marca o período, e hoje tem borda. A Semana é a grade de 7 colunas; o Dia é a lista na ordem, com matéria, assunto, tipo, previsto, feito e placar.
 - **Com horários fixos** (6.31): a Semana mostra a hora em cada bloco, em lista; o Dia vira linha do tempo, com as horas à esquerda, os intervalos livres e a marca de agora; o Mês não mostra hora, por falta de espaço, mas ela aparece na dica do bloco. O painel do bloco tem a hora e **Trocar de horário**.
 - **Google Agenda** (6.32), só na web: uma faixa no alto avisa quando a agenda está atrasada, incompleta ou perto do fim do que foi enviado, com o botão que resolve. Em dia ou desligada, não aparece nada.
 - **Histórico:** o passado nunca some; vai até o primeiro dia estudado (o mês anterior aparece no Mês). Fica levemente esmaecido, com ✓ no que foi feito, e o clique abre o que foi estudado, inclusive lançamento manual, cronômetro avulso, bateria e simulado fora do programado. Programado e não feito aparece como **não cumprido** (borda tracejada âmbar e texto, nunca vermelho). O esmaecido é feito por cor, com contraste mínimo de 4,5:1.
-- **Arrastar** (`@dnd-kit/core`) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
+- **Arrastar** (o do próprio navegador, com mouse; no Mural, o código de 6.43) só de hoje até o fim do cronograma, entre dias e a bandeja lateral, com a trava didática (6.5) valendo no período inteiro. O painel do bloco também move por um campo de data ("Mover para"). Matéria no mesmo dia fica em sequência (6.4).
 - **Cores por tipo** (Seção 8): Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre, Aprofundamento, Simulado, Arena e **Reforço, o único vermelho**; o nome do tipo vem sempre junto e há legenda. A cor não muda com o destaque escolhido.
 - **Páginas e observação** (6.39, só na web): o painel do bloco mostra "Da última vez", aceita a anotação ao registrar e mostra a de cada sessão já registrada.
 - **Detalhes do cronograma** (6.41, só na web): o botão no alto abre uma janela só de consulta com o modelo, o tempo estudado, a proporção de cada matéria e como foi montado. A linha sob o título diz também **por dia**.
@@ -227,6 +229,8 @@ Num concurso da pessoa cujo edital não informa o total da prova (6.34), o lanç
 - **Bloco sem assunto:** a lâmpada pede o assunto da matéria. O texto antigo daquele bloco, se houver, vira uma página do assunto escolhido.
 - Com a janela aberta, os atalhos globais ficam desligados (Ctrl+B é negrito).
 - **Materiais › Bizus:** lista com matéria, assunto, títulos das páginas, número de páginas e última edição ("hoje, 14:32", "ontem, 21:10" ou a data), do mais recente ao mais antigo. Filtros por matéria e assunto (o assunto libera depois da matéria), busca no texto, sem acento nem maiúscula, e "Novo Bizu".
+- **Tela cheia** (só na web): a folha cobre o app, com cabeçalho fino, páginas recolhidas em "Página 2 de 5" e, no toque, a largura toda. Entrar e sair não recria o editor. Esc ou o voltar do aparelho sai da tela cheia, e só o seguinte fecha o Bizu. A escolha é lembrada no aparelho.
+- **Tempo do cronômetro** no cabeçalho do Bizu, com pausar e retomar, na janela e na tela cheia, sem mexer no texto (EX-366, em 6.43).
 - **PDF do Bizu:** botão na janela do editor e em cada linha de Materiais › Bizus. Escolhem-se as páginas e se cada uma começa em folha nova. A4, sempre claro, com logo, concurso, matéria, assunto e última edição no alto e "N de M" no rodapé. O título padrão "Página N" não sai no papel.
 - **Na web** o PDF sai pela impressão do navegador ("Salvar como PDF"), sem pasta de destino. **Destino:** `<pasta dos PDFs>/<sigla - cargo>/Bizus/<matéria>/<assunto>.pdf`. A pasta é escolhida pelo usuário (`settings.pastaExportacao`, por perfil) e não é criada pelo app: se estiver indisponível, ele avisa. Exportar de novo escreve por cima.
 - Árvore do edital com % concluído por tópico e disciplina (6.10). As matérias extras (6.33) aparecem numa seção própria, abaixo das do edital, com assuntos, progresso e exclusão; não entram no % do edital.
@@ -338,6 +342,8 @@ O mesmo site, no celular e no tablet, com a mesma conta e os mesmos registros. D
 **Provado num Android de verdade** (2026-12-22, no site publicado): entrar com Google, instalar e entrar no app instalado, registrar até aparecer **Salvo** e bloquear a tela com o cronômetro correndo. **Falta provar** o mesmo num iPhone ou iPad. Os testes automáticos só simulam o toque no Chrome e no Edge do computador.
 
 ---
+- **Mural e Bizu** (6.43 e 4.8): no tablet o card se arrasta com toque longo; no celular o Mural é em abas e sem arrastar. A tela cheia do Bizu esconde as barras do aparelho quando o navegador deixa; no iPhone, a folha cobre o app do mesmo jeito.
+
 
 ## 5. Edital (`data/perfis/<id>/edital.json`)
 
@@ -543,7 +549,7 @@ E, simetricamente, mover um item de Teoria/Mapeamento de r para depois de um ite
 
 Ao bloquear: o card volta à posição de origem com animação de "rejeição" e a mensagem: "Trava didática: *DRE* exige *Escrituração* antes. Escrituração está na quarta."
 
-**Quando quem muda é a pessoa** (mover, adicionar, trocar o tópico), a trava **avisa** e ela decide: a mensagem vem com **Colocar mesmo assim** e **Escolher outro** (`trava: true` na resposta; `confirmado` no pedido). O que o Mentor monta continua respeitando a trava. Trocar dois blocos de horário (6.31) continua recusado, porque a conta das horas a respeita; **Mover para** serve no lugar.
+**Quando quem muda é a pessoa** (mover, adicionar, trocar o tópico, começar um bloco pelo Mural ou pelo painel), a trava **avisa** e ela decide: a mensagem vem com **Colocar mesmo assim** e **Escolher outro** (`trava: true` na resposta; `confirmado` no pedido). O que o Mentor monta continua respeitando a trava. Trocar dois blocos de horário (6.31) continua recusado, porque a conta das horas a respeita; **Mover para** serve no lugar.
 
 - **EX-13** Escrituração (Teoria) na quarta; DRE depende de Escrituração. Arrastar DRE (Teoria) para a terça → **bloqueado**. Para a quinta → permitido. Arrastar Escrituração para a sexta, com DRE na quinta → **bloqueado**. Escrituração já concluída na semana anterior → DRE pode ir para qualquer dia.
 
@@ -1619,6 +1625,56 @@ Exemplos:
 - **EX-348** Lançar só a teoria com 50 min → um registro de Teoria com 50, sem bateria.
 - **EX-349** Falha ao gravar as questões → a teoria também não fica gravada.
 - **EX-350** Nível 3, duas baterias mistas seguidas abaixo da régua, com "Revisei antes" em Sim → não rebaixa.
+
+---
+
+### 6.43 Mural (só na web)
+Desenho: `docs/superpowers/specs/2026-12-29-bizu-tela-cheia-e-mural-design.md` (Parte B). Prévia aprovada em `docs/design/previas/bizu-cheia-e-mural/`. Regra pura em `core-engine` (`mural.ts`); leitura em `packages/database/src/mural.ts`. Sem coluna nem migração: **Fazendo** não é guardado, sai do cronômetro e do tempo já registrado.
+
+- **Onde:** visão do Cronograma, entre Dia e Prioridades, lembrada por concurso como as outras. São os mesmos blocos do calendário.
+- **Colunas:** **A fazer** (pendentes sem tempo, com reforços e revisões marcadas: Atrasados, Hoje, cada dia e Bandeja, com o total de cada grupo), **Fazendo** (o bloco do cronômetro primeiro, e os que já têm parte do tempo) e **Feito** (concluídos do cronograma em curso, por dia de estudo, o mais recente primeiro). As três têm a altura da tela e rolam por dentro.
+- **Filtro de A fazer:** Hoje, 7 dias (padrão) ou Tudo, lembrado no aparelho. Atrasados aparecem sempre; a bandeja, em 7 dias e Tudo.
+- **No Ciclo:** A fazer são as sessões que faltam na volta, na ordem dela, e Feito as já feitas na volta; o filtro some, e uma volta nova é avisada. O reforço aparece também quando já tem dia no cronograma.
+- **Fora:** estudo avulso, simulado e Arena. Se o cronômetro conta um estudo avulso, ele aparece no alto de Fazendo, sem arrastar. O cartão flutuante do cronômetro não aparece no Mural.
+- **Card:** tipo, matéria, assunto, minutos, selo **Seu** e, no reforço, o prazo; o toque abre o painel do bloco. Botões: **Começar**; com o relógio, **Pausar** ou **Continuar** e **Concluir**; em parte feito, **Continuar**; o menu ⋯ tem **Voltar para A fazer**.
+- **Placar no card:** em bloco que termina em bateria (Questões, Teste e reforço com bateria), **Certas**, **Erradas**, **Branco**, o total e **Por que errei**. Fica no aparelho com o cronômetro e vai preenchido para a tela de bateria, também quando se conclui pelo Cronômetro. Em Teoria + questões (6.42), o resumo das baterias e **+ Bateria**. No computador os três ficam lado a lado; no celular e no tablet, um por linha. Os motivos que passam das erradas só saem no número final (ao sair do campo, no − e + ou ao concluir), nunca a cada tecla. Com placar anotado, a caixa **Ao concluir, abrir o registro de bateria** não desliga.
+- **Bateria não salva:** sair da tela sem salvar guarda o pedido enquanto o relógio não mudar. Continuar, zerar, mudar o placar, o tipo ou a matéria, ou gravar o estudo, descarta o pedido. Salvar só zera o relógio de onde o pedido veio.
+- **Revisão marcada com o tipo trocado no Cronômetro:** em **Reforço**, o tempo vai para o reforço e a revisão continua pendente; em **Questões**, **Teste** ou **Teoria + questões**, o estudo é gravado e a revisão conclui.
+- **Matéria do card no relógio:** com o bloco iniciado, o painel não deixa trocar a matéria, e diz por quê; o tempo não passa para outra matéria.
+- **Mover:**
+
+| De → para | O que acontece |
+|---|---|
+| A fazer → Fazendo | O cronômetro começa no bloco; a tela continua no Mural |
+| Fazendo → Feito | Grava e abre **Estudo gravado**; com pouco tempo, pergunta antes; em Questões e Teste, abre a bateria preenchida |
+| A fazer → Feito | Questões e Teste: bateria com os minutos previstos; outros tipos: painel em **Registrar estudo**. O card só muda depois de gravar |
+| Fazendo → A fazer, só com o cronômetro | Pergunta **Registrar o tempo** ou **Descartar**; sem tempo nem questão, só zera |
+| Fazendo ou Feito → A fazer, com registro | Desfaz o registro, com confirmação e os minutos; com bateria, recusa e oferece **Abrir Histórico** |
+| Feito → Fazendo | Não muda, com aviso |
+
+- **Soltar em Feito nunca conclui sem horas.**
+- **Faltou tempo:** abaixo do que falta no bloco, além da folga de 6.38, pergunta **Terminei o conteúdo** (conclui com o tempo feito) ou **Continuar depois** (fica em Fazendo). Reforço não pergunta: vale 6.15.
+- **Já há um estudo em andamento:** começar outro bloco com tempo no cronômetro pergunta **Concluir antes** ou **Descartar e começar**; fechar não muda nada. A mesma pergunta vale no botão **Cronômetro** do painel do bloco. O tempo de um bloco nunca passa para outro.
+- **Trava didática** (6.5): ao começar, avisa e a pessoa decide. Aprofundamento sem matéria abre o painel.
+- **Arrastar:** no computador, com o mouse; no tablet, toque longo (330 ms) e arrastar, sendo que deslizar rola a coluna e o toque curto abre o card. A coluna de destino diz o que vai acontecer. **No celular,** uma coluna por vez, em abas com a contagem, só com os botões.
+
+Exemplos:
+- **EX-351** Bloco de Português de 60 min, daqui a dois dias. Começar, 60 min, Concluir → Feito, com 60 min em hoje.
+- **EX-352** O mesmo com 32 min e "Continuar depois" → Fazendo, "32 de 60 min"; na Semana, o bloco segue aberto.
+- **EX-353** O mesmo com 32 min e "Terminei o conteúdo" → Feito com 32 min.
+- **EX-354** 56 de 60 min → conclui sem perguntar. 54 de 60 → pergunta.
+- **EX-355** "Marcar como feito" na tela Hoje → o card aparece em Feito no Mural.
+- **EX-356** Contabilidade com 32 min no relógio; começar Português → pergunta. Descartar → Português começa do zero.
+- **EX-357** Bloco de Questões: Concluir → bateria preenchida. Salvar → Feito, mesmo com menos tempo que o previsto.
+- **EX-358** Feito com registro de 60 min → A fazer: confirma, apaga os 60 min e o bloco volta ao dia dele.
+- **EX-359** Feito com bateria → A fazer: recusado, com Abrir Histórico.
+- **EX-360** Filtro Hoje: atrasados e hoje. 7 dias: até hoje + 6, e a bandeja. Tudo: até o fim do cronograma.
+- **EX-361** Ciclo: começar a terceira sessão da volta, fora da ordem → Fazendo; concluir → Feito, e a próxima da volta não muda.
+- **EX-362** Reforço concluído com menos tempo → continua em Fazendo com o que falta, no mesmo prazo.
+- **EX-363** Questões com 14 certas, 5 erradas e 1 em branco no card, 21 min: Concluir → bateria com 20 questões, 21 min e o placar. Sair sem salvar → o card segue em Fazendo com 14, 5 e 1.
+- **EX-364** Questões de 45 min, de A fazer para Feito → bateria com 45 min e placar vazio. Cancelar → continua em A fazer.
+- **EX-365** Questões com placar; começar outro bloco → a pergunta diz "21 min e 20 questões". Descartar zera os dois.
+- **EX-366** Bizu em tela cheia com 22:17 no relógio: pausar → fica em 22:17, a folha segue aberta com o texto e o cursor no lugar. Retomar → conta a partir de 22:17.
 
 ---
 

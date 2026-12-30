@@ -6,9 +6,9 @@ import { pf } from '../api'
 import { useEstado } from '../estado'
 import { Botao, cx } from './ui'
 
-type Props = { mensagem: string; onConfirmar(): void; onEscolher(): void; className?: string }
+type Props = { mensagem: string; onConfirmar(): void; onEscolher(): void; className?: string; rotulos?: { confirmar: string; escolher: string } }
 
-export function TravaAviso({ mensagem, onConfirmar, onEscolher, className }: Props) {
+export function TravaAviso({ mensagem, onConfirmar, onEscolher, className, rotulos = { confirmar: 'Colocar mesmo assim', escolher: 'Escolher outro' } }: Props) {
   return (
     <div role="alert" className={cx('flex flex-col gap-2.5 rounded border border-gold bg-gold-bg px-3.5 py-3', className)}>
       <p className="m-0 flex items-start gap-2 text-[13px] leading-snug">
@@ -19,10 +19,10 @@ export function TravaAviso({ mensagem, onConfirmar, onEscolher, className }: Pro
       </p>
       <div className="flex flex-wrap gap-2 celular:[&>button]:flex-1">
         <Botao tamanho="sm" onClick={onConfirmar}>
-          Colocar mesmo assim
+          {rotulos.confirmar}
         </Botao>
         <Botao tamanho="sm" variante="fantasma" onClick={onEscolher}>
-          Escolher outro
+          {rotulos.escolher}
         </Botao>
       </div>
     </div>

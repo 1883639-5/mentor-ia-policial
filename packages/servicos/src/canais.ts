@@ -76,6 +76,7 @@ import type {
   Planejamento,
   PlanejamentoLido,
   DetalhesCronograma,
+  DadosDoMural,
   PreviaPlanejamento,
   ResultadoBloco,
   SemanaCompleta,
@@ -203,6 +204,7 @@ export const CANAIS = {
   cronogramaEncerrar: 'cronograma:encerrar',
   cicloAjustar: 'ciclo:ajustar',
   cronogramaDetalhes: 'cronograma:detalhes',
+  muralLer: 'mural:ler',
   blocoRegistrar: 'bloco:registrar',
   blocoDesfazer: 'bloco:desfazer',
   blocoDetalhe: 'bloco:detalhe',
@@ -397,6 +399,10 @@ export type Recursos = {
   baralhoAnki?: boolean
   /** ver o perfil de quem escolheu aparecer e trocar recados (SPEC 6.37); só na web */
   colegas?: boolean
+  /** o botão Tela cheia do Bizu (SPEC 4.8); só na web */
+  bizuCheia?: boolean
+  /** a visão Mural do Cronograma (SPEC 6.43); só na web */
+  mural?: boolean
   /** quem entrou com Google; null onde não há login */
   conta: { nome: string; email: string } | null
   /** Pessoas e Dossiês: só para o administrador, na web */
@@ -768,6 +774,8 @@ export type ApiPf = {
   cronogramaEncerrar(dias: number): Promise<Resposta<SemanaCompleta>>
   /** 6.41: o cronograma atual, para consulta; só lê. */
   cronogramaDetalhes(): Promise<Resposta<DetalhesCronograma>>
+  /** os cards do Mural (SPEC 6.43) */
+  muralLer(): Promise<Resposta<DadosDoMural>>
   /** Minutos por matéria na volta do ciclo; refaz as sessões pendentes. */
   cicloAjustar(voltaMin: Record<string, number>): Promise<Resposta<null>>
   blocoRegistrar(e: EntradaBloco): Promise<Resposta<ResultadoBloco>>
@@ -909,6 +917,7 @@ export type {
   Planejamento,
   PlanejamentoLido,
   DetalhesCronograma,
+  DadosDoMural,
   PreviaPlanejamento,
   ResultadoBloco,
   SemanaCompleta,

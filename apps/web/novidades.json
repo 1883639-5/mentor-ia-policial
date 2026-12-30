@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.21.0",
+    "data": "2026-12-30",
+    "itens": [
+      { "tipo": "novidade", "texto": "Mural no Cronograma: os blocos em A fazer, Fazendo e Feito. Comece qualquer matéria na hora, arrastando ou pelo botão." },
+      { "tipo": "novidade", "texto": "Placar no próprio card: anote certas, erradas e em branco enquanto o tempo corre." },
+      { "tipo": "novidade", "texto": "Bizu em tela cheia, com o cronômetro para pausar e retomar sem sair do texto." },
+      { "tipo": "melhoria", "texto": "Começar outro bloco com tempo no cronômetro agora pergunta o que fazer com ele." }
+    ]
+  },
+  {
     "versao": "1.20.1",
     "data": "2026-12-29",
     "itens": [

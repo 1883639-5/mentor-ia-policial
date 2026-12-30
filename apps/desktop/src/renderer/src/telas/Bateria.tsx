@@ -16,7 +16,7 @@ import { nomeDoFormato, usePerfis } from '../perfil'
 import { nomeDaCalculadora } from '../textos'
 import { anotacaoDe, camposDe, erroDaAnotacao } from '../anotacao-textos'
 import { CamposAnotacao, useAnotacao } from '../componentes/anotacao'
-import { reforcoDaTela, tipoDaTela, novoBloco } from '../cronometro'
+import { reforcoDaTela, tipoDaTela, novoBloco, zeraORelogio } from '../cronometro'
 import { materiaExcluida, oAssuntoOuNenhum } from '../componentes/extras/contas'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from '../componentes/marcar-revisoes'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
@@ -170,7 +170,9 @@ function FormularioDaBateria() {
         })
       )
       if (res.blocoErro) avisar('erro', `A bateria foi salva, mas o card não foi concluído: ${res.blocoErro}`)
-      if (metaItemId && preBateria && preBateria.source !== 'cronometro' && !res.blocoErro) navegar('semana')
+      await concluirRevisao()
+      // 6.43: concluído pelo Mural, volta para o Mural
+      if (!res.blocoErro && (preBateria?.voltarAoMural || (metaItemId && preBateria && preBateria.source !== 'cronometro'))) navegar('semana')
       await limpar()
       // sem rolar: o aviso no alto continua à vista
       document.getElementById('campo-C')?.focus({ preventScroll: true })
@@ -181,11 +183,18 @@ function FormularioDaBateria() {
     }
   }
 
+  /** 6.43: no estudo misto nada se liga a um card; a revisão marcada que estava no relógio conclui aqui. */
+  const concluirRevisao = async () => {
+    if (!preBateria?.revisaoId || preBateria.disciplinaId !== disciplinaId) return
+    await pf('itemConcluir', preBateria.revisaoId, true).catch((e: Error) => avisar('erro', `O estudo foi salvo, mas a revisão não foi concluída: ${e.message}`))
+  }
+
   /** Depois de gravar: o cronômetro de onde veio zera, e o formulário volta ao começo. */
   const limpar = async () => {
     if (preBateria) {
       setPreBateria(null)
-      if (preBateria.source === 'cronometro') setCrono(() => novoBloco({ ...CRONOMETRO_VAZIO, disciplinaId }, prefCrono))
+      // só o relógio de onde o pedido veio: outro, de outra matéria, segue
+      setCrono((c) => (zeraORelogio(c, preBateria) ? novoBloco({ ...CRONOMETRO_VAZIO, disciplinaId }, prefCrono) : c))
     }
     setC(0)
     setE(0)
@@ -227,6 +236,8 @@ function FormularioDaBateria() {
       setEscolha(SEM_REVISOES)
       setAnotacao(camposDe(null, anotacao.modo))
       setRegistrada((v) => v + 1)
+      await concluirRevisao()
+      if (preBateria?.voltarAoMural) navegar('semana')
       await limpar()
     } catch (e) {
       avisar('erro', (e as Error).message)

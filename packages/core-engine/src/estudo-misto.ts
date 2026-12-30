@@ -37,3 +37,23 @@ export function erroDaBateriaAnotada(b: BateriaAnotada): string | null {
   if (marcadas > b.erradas) return `Há ${marcadas} motivos marcados para ${b.erradas} ${b.erradas === 1 ? 'errada' : 'erradas'}.`
   return null
 }
+
+/** 6.43: muda um número do placar. Os motivos só são aparados no número final (`apararCausas`): "12" passa por "1". */
+export function mudarPlacar(b: BateriaAnotada, campo: 'certas' | 'erradas' | 'brancos', valor: number): BateriaAnotada {
+  return { ...b, [campo]: Math.max(0, Math.trunc(valor) || 0) }
+}
+
+/** Os motivos não passam das erradas: os que sobram saem, dos últimos para os primeiros. */
+export function apararCausas(b: BateriaAnotada): BateriaAnotada {
+  const causas = { ...b.causas }
+  let sobra = CAUSAS.reduce((t, c) => t + (causas[c] ?? 0), 0) - b.erradas
+  for (const c of [...CAUSAS].reverse()) {
+    const n = causas[c] ?? 0
+    if (sobra <= 0 || !n) continue
+    const tira = Math.min(n, sobra)
+    sobra -= tira
+    if (n === tira) delete causas[c]
+    else causas[c] = n - tira
+  }
+  return { ...b, causas }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria } from '../src/renderer/src/cronometro'
-import { acionar, lerCronometro } from '@pf/core-engine'
+import { apararPlacar, marcaDoRelogio, materiaDoCardTrocada, travaDeMateria, zeraORelogio, abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria, tempoNoBizu, cardDoCrono, comecarDoCard, comPlacar, estudoEmAndamento, planoDeConclusao, textoDoAndamento } from '../src/renderer/src/cronometro'
+import { acionar, lerCronometro, mudarPlacar, somarBaterias } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
 
@@ -54,9 +54,9 @@ describe('6 Cronômetro e tipo de estudo', () => {
   })
   it('trocar de matéria nunca leva o reforço da outra', () => {
     const em = { tipo: 'reforco' as const, reforcoId: 'r1', abrirBateria: false, misto: false }
-    expect(trocarMateria(em, 'b', reforcos)).toEqual({ disciplinaId: 'b', blocoId: null, tipo: 'reforco', reforcoId: 'r3', abrirBateria: false, misto: false })
-    expect(trocarMateria(em, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'questoes', reforcoId: null, abrirBateria: true, misto: false })
-    expect(trocarMateria({ tipo: 'lei_seca', reforcoId: null, abrirBateria: true, misto: false }, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, tipo: 'lei_seca', reforcoId: null, abrirBateria: true, misto: false })
+    expect(trocarMateria(em, 'b', reforcos)).toEqual({ disciplinaId: 'b', blocoId: null, revisaoId: null, tipo: 'reforco', reforcoId: 'r3', abrirBateria: false, misto: false })
+    expect(trocarMateria(em, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, revisaoId: null, tipo: 'questoes', reforcoId: null, abrirBateria: true, misto: false })
+    expect(trocarMateria({ tipo: 'lei_seca', reforcoId: null, abrirBateria: true, misto: false }, 'c', reforcos)).toEqual({ disciplinaId: 'c', blocoId: null, revisaoId: null, tipo: 'lei_seca', reforcoId: null, abrirBateria: true, misto: false })
   })
   it('vindo de um card, o tipo é o do card', () => {
     expect(doCard({ id: 'm1', kind: 'reinforcement', activityType: null })).toEqual({ tipo: 'reforco', reforcoId: 'm1', abrirBateria: false, misto: false })
@@ -237,5 +237,168 @@ describe('6.42 o resumo das baterias anotadas', () => {
   it('a linha de uma bateria só cita os brancos quando há', () => {
     expect(resumoDaBateria(b(8, 2))).toBe('8 certas · 2 erradas')
     expect(resumoDaBateria(b(7, 1, 1))).toBe('7 certas · 1 errada · 1 em branco')
+  })
+})
+
+describe('EX-366: o tempo no Bizu', () => {
+  const T = 1_800_000_000_000
+  const min22 = { ...CRONOMETRO_VAZIO, disciplinaId: 'a', iniciadaEm: new Date(T).toISOString(), correndoDesde: T }
+  const em = T + 1_337_000 // 22:17
+  const ver = (c: Cronometro, t: number) => tempoNoBizu(c, lerCronometro(c, t))
+  it('pausa em 22:17 e retoma dali', () => {
+    expect(ver(min22, em)).toEqual({ tempo: '22:17', nome: null, botao: 'Pausar' })
+    const pausado = acionarVisto(min22, 'estudando', em)
+    expect(ver(pausado, em + 600_000)).toEqual({ tempo: '22:17', nome: 'pausado', botao: 'Continuar' })
+    const segue = acionarVisto(pausado, 'pausado', em + 600_000)
+    expect(ver(segue, em + 603_000)?.tempo).toBe('22:20')
+  })
+  it('sem bloco iniciado não aparece; encerrado não tem botão', () => {
+    expect(ver(CRONOMETRO_VAZIO, T)).toBeNull()
+    expect(ver({ ...min22, modo: 'regressivo', tempoMin: 20 }, em)).toMatchObject({ nome: 'tempo encerrado', botao: null })
+  })
+})
+
+const T0 = 1_800_000_000_000
+const P = PREFERENCIAS_PADRAO
+const pt = { id: 'pt', kind: 'activity', activityType: 'teoria', disciplinaId: 'pt' }
+const q = { id: 'q', kind: 'activity', activityType: 'questoes', disciplinaId: 'pt' }
+const ref = { id: 'r1', kind: 'reinforcement', activityType: null, disciplinaId: 'pt' }
+const cardDe = (id: string, previstoMin: number, feitoMin = 0) => ({ id, previstoMin, feitoMin, topicoId: null as string | null })
+const teoria = comecarDoCard(CRONOMETRO_VAZIO, pt, 60, P, T0)
+
+describe('EX-354 e B5: faltou tempo', () => {
+  const plano = (min: number) => planoDeConclusao(teoria, min, 'mural', cardDe('pt', 60))
+  it('56 de 60 grava; 54 pergunta', () => {
+    expect(plano(56)).toEqual({ tipo: 'tempo' })
+    expect(plano(54)).toEqual({ tipo: 'perguntar', minutos: 54, totalMin: 54, previstoMin: 60 })
+  })
+  it('soma o que já estava registrado', () => expect(planoDeConclusao(teoria, 20, 'mural', cardDe('pt', 60, 30))).toMatchObject({ tipo: 'perguntar', totalMin: 50 }))
+  it('pelo Cronômetro não pergunta', () => expect(planoDeConclusao(teoria, 32, 'foco', cardDe('pt', 60))).toEqual({ tipo: 'tempo' }))
+  it('card que sumiu grava como tempo', () => expect(planoDeConclusao(teoria, 32, 'mural', null)).toEqual({ tipo: 'tempo' }))
+  it('menos de 1 minuto', () => expect(planoDeConclusao(teoria, 0, 'mural', null)).toMatchObject({ tipo: 'erro' }))
+})
+describe('EX-356 e EX-365: já há um estudo em andamento', () => {
+  const placar = { certas: 14, erradas: 5, brancos: 1, causas: {} }
+  const c = comPlacar(comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0), placar)
+  const em = T0 + 21 * 60_000
+  it('conta minutos e questões; o próprio card não pergunta', () => {
+    expect(estudoEmAndamento(c, 'pt', em)).toEqual({ minutos: 21, questoes: 20 })
+    expect(estudoEmAndamento(c, 'q', em)).toBeNull()
+    expect(estudoEmAndamento(teoria, 'x', T0 + 20_000)).toBeNull()
+  })
+  it('descartar e começar: nada passa para o novo', () => {
+    const novo = comecarDoCard(c, pt, 60, P, em)
+    expect(novo).toMatchObject({ disciplinaId: 'pt', blocoId: 'pt', baterias: [], acumuladoMs: 0, correndoDesde: em, blocoMin: 60 })
+  })
+  it('placar zerado não guarda bateria', () => expect(comPlacar(c, { certas: 0, erradas: 0, brancos: 0, causas: {} }).baterias).toEqual([]))
+})
+describe('EX-357 e EX-363: questões', () => {
+  const placar = { certas: 14, erradas: 5, brancos: 1, causas: { desconhecimento: 2 } }
+  const c = comPlacar(comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0), placar)
+  it('do Mural vai com o card ligado e volta', () => {
+    const r = planoDeConclusao(c, 21, 'mural', { ...cardDe('q', 45), topicoId: 't1' })
+    expect(r).toMatchObject({ tipo: 'bateria', pre: { duracaoMin: 21, source: 'cronometro', tipo: 'questoes', metaItemId: 'q', topicoId: 't1', placar, voltarAoMural: true } })
+    expect(r).not.toHaveProperty('pre.blocoId', 'q')
+  })
+  it('do Cronômetro leva o placar e segue pela baixa', () => {
+    const r = planoDeConclusao(c, 21, 'foco', cardDe('q', 45))
+    expect(r).toMatchObject({ tipo: 'bateria', pre: { blocoId: 'q', placar } })
+    expect(r).not.toHaveProperty('pre.metaItemId')
+  })
+  it('parar para registrar guarda o placar', () => expect(pararParaRegistrar(c, T0 + 60_000).baterias).toEqual([placar]))
+})
+it('EX-362: reforço não pergunta nem termina', () =>
+  expect(planoDeConclusao(comecarDoCard(CRONOMETRO_VAZIO, ref, 60, P, T0), 20, 'mural', cardDe('r1', 60))).toEqual({ tipo: 'bloco', itemId: 'r1', terminou: false }))
+it('revisão marcada conclui por qualquer porta', () => {
+  const c = comecarDoCard(CRONOMETRO_VAZIO, { ...pt, id: 'rev', activityType: 'revisao', revisaoMarcada: true }, 30, P, T0)
+  expect(cardDoCrono(c)).toBe('rev')
+  expect(planoDeConclusao(c, 10, 'foco', cardDe('rev', 30))).toEqual({ tipo: 'bloco', itemId: 'rev', terminou: true })
+})
+it('reforço pelo Cronômetro mantém o bloco e o card de reforço, como antes', () => {
+  const c = { ...comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0), tipo: 'reforco' as const, reforcoId: 'r1', abrirBateria: true }
+  expect(planoDeConclusao(c, 21, 'foco', { ...cardDe('r1', 60), topicoId: 't9' })).toMatchObject({ pre: { metaItemId: 'r1', topicoId: 't9', blocoId: 'q' } })
+})
+it('EX-365: a pergunta diz o que há no relógio', () => {
+  expect(textoDoAndamento('Contabilidade', { minutos: 32, questoes: 0 }, 'Português')).toBe('Contabilidade está com 32 min. Esse tempo não passa para Português.')
+  expect(textoDoAndamento('Contabilidade', { minutos: 21, questoes: 20 }, 'Português')).toBe('Contabilidade está com 21 min e 20 questões. Esse tempo não passa para Português.')
+  expect(textoDoAndamento('Português', { minutos: 32, questoes: 0 }, 'Português')).toBe('Português está com 32 min. Esse tempo não passa para o outro bloco.')
+})
+
+describe('6.43: o pedido de bateria só vale com o relógio como ficou', () => {
+  const t1 = T0 + 180_000
+  const parado = pararParaRegistrar(comPlacar(comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0), { certas: 3, erradas: 0, brancos: 0, causas: {} }), t1)
+  const marca = marcaDoRelogio(parado)
+  it('sem mexer, a marca é a mesma; modo e arquivo não contam', () => {
+    expect(marcaDoRelogio({ ...parado })).toBe(marca)
+    expect(marcaDoRelogio({ ...parado, arquivo: null, alvoMin: 99 })).toBe(marca)
+  })
+  it.each<[string, Cronometro]>([
+    ['continuar', acionar(parado, t1 + 1000)],
+    ['continuar e pausar de novo', pararParaRegistrar(acionar(parado, t1 + 1000), t1 + 61_000)],
+    ['zerar', novoBloco(parado, P)],
+    ['mudar o placar', comPlacar(parado, { certas: 4, erradas: 0, brancos: 0, causas: {} })],
+    ['trocar o tipo', { ...parado, ...escolherTipo('teoria', 'pt', []) }],
+    ['trocar a matéria', { ...parado, ...trocarMateria(parado, 'outra', []) }],
+    ['desligar a caixa', { ...parado, abrirBateria: false }]
+  ])('%s muda a marca', (_, c) => expect(marcaDoRelogio(c)).not.toBe(marca))
+  it('salvar só zera o relógio de onde o pedido veio', () => {
+    const pre = { source: 'cronometro' as const, iniciadaEm: parado.iniciadaEm! }
+    expect(zeraORelogio(parado, pre)).toBe(true)
+    expect(zeraORelogio(comecarDoCard(CRONOMETRO_VAZIO, pt, 60, P, t1), pre)).toBe(false)
+    expect(zeraORelogio(parado, { ...pre, source: 'manual' })).toBe(false)
+  })
+})
+
+describe('6.43: revisão marcada com o tipo trocado no Cronômetro', () => {
+  const rv = { id: 'rv', kind: 'activity', activityType: 'revisao', disciplinaId: 'a', revisaoMarcada: true }
+  const c = comecarDoCard(CRONOMETRO_VAZIO, rv, 20, P, T0)
+  const com = (o: Parameters<typeof escolherTipo>[0]) => ({ ...c, ...escolherTipo(o, 'a', reforcos) })
+  const cardRv = { id: 'rv', previstoMin: 20, feitoMin: 0, topicoId: 't1' }
+  it('trocou para Reforço: o tempo vai para o reforço, e a revisão fica pendente', () => {
+    expect(planoDeConclusao(com('reforco'), 15, 'foco', { ...cardRv, id: 'r1' })).toEqual({ tipo: 'bloco', itemId: 'r1', terminou: false })
+  })
+  it.each(['questoes', 'teste'] as const)('%s: a bateria fica ligada à revisão e a conclui', (tipo) => {
+    expect(planoDeConclusao(com(tipo), 15, 'foco', cardRv)).toMatchObject({ tipo: 'bateria', pre: { metaItemId: 'rv', topicoId: 't1' } })
+  })
+  it('Teoria + questões: leva a revisão para concluir depois de salvar', () => {
+    expect(planoDeConclusao(com('misto'), 15, 'foco', cardRv)).toMatchObject({ tipo: 'bateria', pre: { misto: true, revisaoId: 'rv' } })
+  })
+  it('revisão que não existe mais não é ligada', () => {
+    expect(planoDeConclusao(com('questoes'), 15, 'foco', null)).not.toHaveProperty('pre.metaItemId')
+    expect(planoDeConclusao(com('misto'), 15, 'foco', null)).not.toHaveProperty('pre.revisaoId')
+  })
+})
+
+describe('6.43: a matéria do card que está no relógio', () => {
+  const c = comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0)
+  it('com o bloco iniciado, não troca, e diz por quê', () => {
+    expect(travaDeMateria(c, 'q')).toBe('Este card está no cronômetro: o tempo não passa para outra matéria. Conclua ou zere para trocar.')
+    expect(travaDeMateria(c, 'outro')).toBeNull()
+    expect(travaDeMateria(CRONOMETRO_VAZIO, 'q')).toBeNull()
+  })
+  it('sem ter iniciado, o relógio acompanha a matéria nova do card', () => {
+    const aberto = abrirDoCard(CRONOMETRO_VAZIO, q, 45, P)
+    expect(materiaDoCardTrocada(aberto, 'q', 'nova').disciplinaId).toBe('nova')
+    expect(materiaDoCardTrocada(aberto, 'outro', 'nova')).toBe(aberto)
+    expect(materiaDoCardTrocada(c, 'q', 'nova')).toBe(c)
+  })
+})
+
+describe('6.43: os motivos só são aparados no número final', () => {
+  const cinco = { certas: 0, erradas: 5, brancos: 0, causas: { desconhecimento: 4 } }
+  const c = comPlacar(comecarDoCard(CRONOMETRO_VAZIO, q, 45, P, T0), cinco)
+  it('digitar não perde motivo; ao sair do campo, apara', () => {
+    const um = comPlacar(c, mudarPlacar(somarBaterias(c.baterias), 'erradas', 1))
+    expect(um.baterias[0]!.causas).toEqual({ desconhecimento: 4 })
+    expect(apararPlacar(um).baterias[0]!.causas).toEqual({ desconhecimento: 1 })
+  })
+  it('campo vazio no meio da digitação não apaga os motivos', () => {
+    const vazio = comPlacar(c, mudarPlacar(somarBaterias(c.baterias), 'erradas', 0))
+    expect(vazio.baterias).toHaveLength(1)
+    expect(apararPlacar(vazio).baterias).toEqual([])
+  })
+  it('concluir leva o placar aparado', () => {
+    const um = comPlacar(c, mudarPlacar(somarBaterias(c.baterias), 'erradas', 1))
+    expect(planoDeConclusao(um, 10, 'foco', cardDe('q', 45))).toMatchObject({ pre: { placar: { erradas: 1, causas: { desconhecimento: 1 } } } })
   })
 })

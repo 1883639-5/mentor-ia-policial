@@ -1,13 +1,16 @@
 // SPEC 4.8 — janela do Bizu: um por assunto, com páginas e salvamento automático (docs/plano-bizu.md).
 import type { Editor } from '@tiptap/core'
 import { EditorContent, useEditor } from '@tiptap/react'
-import { ArrowDown, ArrowUp, Check, Copy, Download, GripVertical, Lightbulb, MoreHorizontal, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Copy, Download, GripVertical, Lightbulb, Maximize, Minimize, MoreHorizontal, PanelLeft, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { DOC_VAZIO, docVazio, normalizarDoc, textoDoDoc, type DocBizu } from '@pf/core-engine'
 import type { TopicoEdital } from '../../../../shared/canais'
 import { pf } from '../../api'
+import { escondeuOCartao } from '../../cartao-escondido'
 import { useEstado } from '../../estado'
+import { usePedirTelaCheia } from '../../pedir-tela-cheia'
+import { entrouEmTelaCheia } from '../../tela-cheia-aberta'
 import { useVoltar } from '../../voltar'
 import { registrarPendencia } from '../../pendencias'
 import { recursos } from '../../recursos'
@@ -15,8 +18,10 @@ import { criarSalvador, type EstadoSalvamento } from '../../salvamento'
 import { Markdown } from '../markdown'
 import { Botao, campoBase, campoCompacto, cx } from '../ui'
 import { BarraBizu, type MenuAberto } from './barra'
+import { guardarCheia, lerCheia, passoDeSaida } from './cheia'
 import { ExportarBizu } from './exportar'
 import { extensoesBizu } from './extensoes'
+import { TempoNoBizu } from './tempo'
 
 /** De onde a lâmpada foi clicada: um assunto, ou um bloco sem assunto (que pede um antes). */
 export type AlvoJanela = { topicoId: string } | { metaItemId: string; disciplinaId: string; disciplina: string }
@@ -52,7 +57,7 @@ function Caixa({ rotulo, children }: { rotulo: string; children: React.ReactNode
   )
 }
 
-function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void }) {
+function Escrita({ topicoId, aoFechar, cheia, aoMudarCheia }: { topicoId: string; aoFechar(): void; cheia: boolean; aoMudarCheia(v: boolean): void }) {
   const { avisar } = useEstado()
   const [assunto, setAssunto] = useState<{ topico: string; disciplina: string } | null>(null)
   const [paginas, setPaginas] = useState<Pagina[]>([])
@@ -68,6 +73,8 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
   const [semSalvar, setSemSalvar] = useState(false)
   const [arrastada, setArrastada] = useState<string | null>(null)
   const [exportando, setExportando] = useState(false)
+  /** em tela cheia as páginas ficam recolhidas; esta é a lista aberta por cima da folha */
+  const [lista, setLista] = useState(false)
   const ids = useRef(new Map<string, string>())
   const ocupado = useRef(false)
 
@@ -149,9 +156,13 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
   }
   const indice = (chave: string) => paginasRef.current.findIndex((p) => p.chave === chave)
 
-  const trocar = (chave: string) => chave !== ativa && void operar(async () => setAtiva(chave))
+  const trocar = (chave: string) => {
+    setLista(false)
+    if (chave !== ativa) void operar(async () => setAtiva(chave))
+  }
   const nova = () =>
     void operar(async () => {
+      setLista(false)
       for (const p of paginasRef.current) await garantirId(p.chave)
       const { id } = await pf('bizuPaginaCriar', topicoId, {})
       await carregar(id)
@@ -197,26 +208,54 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
     if (await salvador.gravarJa()) aoFechar()
     else setSemSalvar(true)
   }, [salvador, aoFechar])
-  // o voltar do aparelho faz o mesmo que o botão Fechar: grava antes
-  useVoltar(true, () => void fechar())
+  /** `doTeclado`: o botão de entrar ou sair some ao ser acionado, e o foco volta ao texto */
+  const mudarCheia = (v: boolean, doTeclado = false) => {
+    setLista(false)
+    setMenu(null)
+    aoMudarCheia(v)
+    if (doTeclado) requestAnimationFrame(() => editor?.commands.focus())
+  }
 
-  // Esc e Ctrl+S valem para a janela, antes dos atalhos das telas que estão atrás dela
-  const esc = useRef(() => {})
-  esc.current = () => {
+  // Esc e o voltar do aparelho dão um passo de cada vez; fechar grava antes, como o botão
+  const algoAberto = !!(menu || exportando || excluir || semSalvar || renomeando || lista)
+  const fecharAberto = () => {
     if (menu) setMenu(null)
     else if (exportando) setExportando(false)
     else if (excluir) setExcluir(null)
     else if (semSalvar) setSemSalvar(false)
     else if (renomeando) setRenomeando(null)
+    else setLista(false)
+  }
+  const esc = useRef(() => {})
+  esc.current = () => {
+    const passo = passoDeSaida({ algoAberto, cheia })
+    if (passo === 'fechar_aberto') fecharAberto()
+    else if (passo === 'sair_da_cheia') mudarCheia(false)
     else void fechar()
   }
+  // com texto por gravar, o voltar não dispensa o aviso: tenta gravar de novo, e ele continua à vista
+  const voltar = () => (semSalvar ? void fechar() : esc.current())
+  useVoltar(true, voltar)
+  useVoltar(cheia, voltar)
+  useVoltar(lista, voltar)
+  // o Esc do navegador em tela cheia não chega como tecla: com algo aberto, fecha isso e a folha segue cobrindo o app
+  usePedirTelaCheia(cheia, () => (algoAberto ? fecharAberto() : mudarCheia(false)))
+  // o recado novo espera (6.37) e o cartão do cronômetro some: o tempo está no alto
+  useEffect(() => {
+    if (!cheia) return
+    const saiu = entrouEmTelaCheia()
+    const voltou = escondeuOCartao()
+    return () => (saiu(), voltou())
+  }, [cheia])
+
+  // Esc e Ctrl+S valem para a janela, antes dos atalhos das telas que estão atrás dela
   useEffect(() => {
     const antes = document.activeElement as HTMLElement | null
     const tecla = (e: KeyboardEvent) => {
       if (e.key === 'Escape') (e.stopPropagation(), esc.current())
       else if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 's') (e.preventDefault(), e.stopPropagation(), void salvador.gravarJa())
     }
-    const fora = (e: MouseEvent) => !(e.target as Element).closest?.('[data-menu]') && setMenu(null)
+    const fora = (e: MouseEvent) => !(e.target as Element).closest?.('[data-menu]') && (setMenu(null), setLista(false))
     // fechar o app com texto por gravar: segura o fechamento, grava e fecha.
     // No navegador, quem decide se sai é a pessoa, no aviso dele: aqui só se grava
     const saindo = (e: BeforeUnloadEvent) => {
@@ -259,12 +298,27 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-bd py-3 pr-4 pl-[18px] celular:flex-wrap celular:gap-2 celular:pt-[calc(8px+env(safe-area-inset-top))] celular:pr-2 celular:pb-2">
-        <Lightbulb size={20} className="flex-none text-gold-tx" aria-hidden />
-        <div className="min-w-0 flex-1">
-          <span className="block text-xs text-mu">Bizu · {assunto?.disciplina}</span>
-          <h2 className="m-0 truncate font-titulo text-base font-bold" title={assunto?.topico}>{assunto?.topico}</h2>
-        </div>
+      <header className={cx('flex items-center gap-3 border-b border-bd celular:flex-wrap celular:gap-2 celular:pr-2 celular:pb-2', cheia ? 'py-1.5 pt-[calc(6px+env(safe-area-inset-top))] pr-2 pl-3' : 'py-3 pr-4 pl-[18px] celular:pt-[calc(8px+env(safe-area-inset-top))]')}>
+        {cheia ? (
+          <>
+            <div data-menu className="flex-none">
+              <button type="button" aria-expanded={lista} onClick={() => setLista(!lista)} className="flex h-8 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-2 text-[13px] font-bold whitespace-nowrap text-tx hover:bg-hv toque:h-11">
+                <PanelLeft size={16} aria-hidden /> Página {paginas.findIndex((p) => p.chave === ativa) + 1} de {paginas.length}
+              </button>
+            </div>
+            <h2 className="m-0 min-w-0 flex-1 truncate text-[13.5px] font-normal text-mu" title={assunto?.topico}>
+              {assunto?.disciplina} · <b className="font-semibold text-tx">{assunto?.topico}</b>
+            </h2>
+          </>
+        ) : (
+          <>
+            <Lightbulb size={20} className="flex-none text-gold-tx" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs text-mu">Bizu · {assunto?.disciplina}</span>
+              <h2 className="m-0 truncate font-titulo text-base font-bold" title={assunto?.topico}>{assunto?.topico}</h2>
+            </div>
+          </>
+        )}
         <div role="status" className="flex items-center gap-2 text-[12.5px] whitespace-nowrap">
           {estado === 'erro' ? (
             <>
@@ -279,20 +333,46 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
             </span>
           ) : null}
         </div>
-        {/* o PDF sai do que está no banco: grava antes de abrir */}
-        <Botao onClick={() => void operar(async () => setExportando(true))}>
-          <Download size={15} aria-hidden /> Exportar PDF
-        </Botao>
-        <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx">
+        {/* no celular o tempo e os botões vão para a 2ª linha; o × fica com o título */}
+        <div className="contents celular:order-2 celular:flex celular:basis-full celular:items-center celular:justify-end celular:gap-2">
+          <TempoNoBizu />
+          {/* onde só o ícone aparece, o nome fica no aria-label: texto escondido por `sr-only` dentro do botão conta como cortado */}
+          {!cheia && recursos().bizuCheia && (
+            <Botao aria-label="Tela cheia" title="Tela cheia" onMouseDown={(e) => e.preventDefault()} onClick={(e) => mudarCheia(true, e.detail === 0)}>
+              <Maximize size={15} aria-hidden /> <span className="celular:hidden">Tela cheia</span>
+            </Botao>
+          )}
+          {/* o PDF sai do que está no banco: grava antes de abrir */}
+          <Botao aria-label="Exportar PDF" title="Exportar PDF" onClick={() => void operar(async () => setExportando(true))}>
+            <Download size={15} aria-hidden />
+            {cheia ? <span className="max-[1100px]:hidden">PDF</span> : <span className="celular:hidden">Exportar PDF</span>}
+            {!cheia && <span className="hidden celular:inline">PDF</span>}
+          </Botao>
+          {cheia && (
+            <Botao aria-label="Sair da tela cheia" title="Sair da tela cheia" onMouseDown={(e) => e.preventDefault()} onClick={(e) => mudarCheia(false, e.detail === 0)}>
+              <Minimize size={15} aria-hidden /> <span className="max-[1100px]:hidden">Sair da tela cheia</span>
+            </Botao>
+          )}
+        </div>
+        <button type="button" aria-label="Fechar" onClick={() => void fechar()} className="flex h-8 w-8 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-mu hover:bg-hv hover:text-tx celular:order-1">
           <X size={18} aria-hidden />
         </button>
       </header>
 
-      {editor && !editor.isDestroyed && <BarraBizu key={ativa} editor={editor} menu={menu} setMenu={setMenu} />}
+      {editor && !editor.isDestroyed && <BarraBizu key={ativa} editor={editor} menu={menu} setMenu={setMenu} semNomes={cheia} />}
 
-      {/* no celular o editor não é ajustado (SPEC 4.18): as páginas vão para cima do texto, para ele ter a largura toda e dar para ler */}
-      <div className="grid min-h-0 flex-1 grid-cols-[232px_minmax(0,1fr)] celular:grid-cols-1 celular:grid-rows-[auto_minmax(0,1fr)]">
-        <nav aria-label="Páginas do Bizu" className="flex min-h-0 flex-col gap-[3px] overflow-y-auto border-r border-bd px-2.5 py-3 celular:max-h-28 celular:border-r-0 celular:border-b">
+      {/* no celular o editor não é ajustado (SPEC 4.18): as páginas vão para cima do texto, para ele ter a largura toda e dar para ler.
+          Em tela cheia a árvore é a mesma, para o editor não ser recriado: só as classes mudam */}
+      <div className={cx('grid min-h-0 flex-1', cheia ? 'relative grid-cols-1 grid-rows-[minmax(0,1fr)]' : 'grid-cols-[232px_minmax(0,1fr)] celular:grid-cols-1 celular:grid-rows-[auto_minmax(0,1fr)]')}>
+        <nav
+          aria-label="Páginas do Bizu"
+          data-menu={cheia ? true : undefined}
+          className={cx(
+            'min-h-0 flex-col gap-[3px] overflow-y-auto border-r border-bd px-2.5 py-3',
+            !cheia && 'flex celular:max-h-28 celular:border-r-0 celular:border-b',
+            cheia && (lista ? 'absolute inset-y-0 left-0 z-10 flex w-[232px] bg-sf shadow-sombra' : 'hidden')
+          )}
+        >
           <div className="flex justify-between px-2 pb-1.5 text-xs text-mu">
             <span>Páginas</span>
             <span className="num">{paginas.length}</span>
@@ -366,8 +446,8 @@ function Escrita({ topicoId, aoFechar }: { topicoId: string; aoFechar(): void })
           </button>
         </nav>
 
-        <div className="flex min-h-0 justify-center overflow-y-auto bg-sf2 px-5 pt-5 celular:p-0">
-          <article className="min-h-full w-full max-w-[730px] flex-none self-start rounded-t-md border border-b-0 border-bd bg-sf px-[50px] py-[34px] celular:border-0 celular:px-4 celular:py-4">
+        <div className={cx('flex min-h-0 justify-center overflow-y-auto bg-sf2 pt-5 celular:p-0', cheia ? 'px-6 toque:px-2 toque:pt-2' : 'px-5')}>
+          <article className={cx('min-h-full w-full flex-none self-start rounded-t-md border border-b-0 border-bd bg-sf px-[50px] py-[34px] celular:border-0 celular:px-4 celular:py-4', cheia ? 'max-w-[1100px] toque:max-w-none' : 'max-w-[730px]')}>
             {paginaAtiva && <Folha key={paginaAtiva.chave} conteudo={paginaAtiva.conteudo} aoEditar={aoEditar} aoMontar={setEditor} />}
           </article>
         </div>
@@ -461,6 +541,10 @@ function EscolherAssunto({ alvo, aoEscolher, aoFechar }: { alvo: Extract<AlvoJan
 export function JanelaBizu({ alvo, onFechar }: { alvo: AlvoJanela; onFechar(): void }) {
   const [topicoId, setTopicoId] = useState('topicoId' in alvo ? alvo.topicoId : null)
   const caixa = useRef<HTMLDivElement>(null)
+  const [cheia, setCheia] = useState(() => !!recursos().bizuCheia && lerCheia())
+  const mudarCheia = useCallback((v: boolean) => (guardarCheia(v), setCheia(v)), [])
+  // sem assunto escolhido ainda não há folha para cobrir a tela
+  const coberto = cheia && !!topicoId
 
   /** Tab não sai da janela. Dentro de uma lista o editor usa o Tab antes. */
   const prenderFoco = (e: React.KeyboardEvent) => {
@@ -473,17 +557,17 @@ export function JanelaBizu({ alvo, onFechar }: { alvo: AlvoJanela; onFechar(): v
 
   return createPortal(
     // data-bizu-aberto desliga os atalhos globais (Ctrl+B é negrito aqui, não "Registrar bateria")
-    <div data-bizu-aberto className="an-veu fixed inset-0 z-40 flex items-center justify-center bg-veu p-6 celular:p-0">
+    <div data-bizu-aberto className={cx('an-veu fixed inset-0 z-40 flex items-center justify-center bg-veu', !coberto && 'p-6 celular:p-0')}>
       <div
         ref={caixa}
         role="dialog"
         aria-modal="true"
         aria-label="Bizu"
         onKeyDown={prenderFoco}
-        className={cx('an-caixa relative flex max-h-full flex-col overflow-hidden rounded border border-bd bg-sf shadow-sombra', topicoId ? 'h-full max-h-[900px] w-[1176px] max-w-full' : 'w-[520px] max-w-full')}
+        className={cx('an-caixa relative flex flex-col overflow-hidden bg-sf', coberto ? 'h-full w-full' : cx('max-h-full rounded border border-bd shadow-sombra', topicoId ? 'h-full max-h-[900px] w-[1176px] max-w-full' : 'w-[520px] max-w-full'))}
       >
         {topicoId ? (
-          <Escrita key={topicoId} topicoId={topicoId} aoFechar={onFechar} />
+          <Escrita key={topicoId} topicoId={topicoId} aoFechar={onFechar} cheia={cheia} aoMudarCheia={mudarCheia} />
         ) : (
           <EscolherAssunto alvo={alvo as Extract<AlvoJanela, { metaItemId: string }>} aoEscolher={setTopicoId} aoFechar={onFechar} />
         )}

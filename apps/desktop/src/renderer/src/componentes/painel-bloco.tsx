@@ -1,10 +1,11 @@
 // SPEC 6.15 — card aberto: detalhes, motivo, Bizu, material e registro do estudo (com tempo real e "parei no meio").
 import { assuntosParaEscolher, continuarDe, diaDeEstudo, docVazio, temPaginas, textoPrazo, type TipoAtividade } from '@pf/core-engine'
 import { Check, ExternalLink, Lightbulb, Pencil, Star, ChevronDown, ChevronUp, Timer, Trash2, Undo2, Unlink, X } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Bizu, CicloVisao, DetalheBloco, DisciplinaEdital, UltimaAnotacao } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
+import { materiaDoCardTrocada, travaDeMateria } from '../cronometro'
 import { useEstado } from '../estado'
 import { useFormato, useLarga } from '../formato-tela'
 import { useVoltar } from '../voltar'
@@ -22,7 +23,7 @@ import { MoverPara } from './mover-para'
 import { AVISO_SEM_MATERIA, MATERIA_DO_CARD_EXCLUIDA, RevisaoMarcada } from './revisao-marcada'
 import { Botao, campoBase, cx, lerInteiro } from './ui'
 import { HorarioDoBloco } from './horario-do-bloco'
-import { abrirDoCard } from '../cronometro'
+import { useComecarCard } from './comecar-card'
 import { avisoMarcadas, avisoSaem } from '../revisoes-textos'
 import { erroDaEscolha, MarcarRevisoes, pedidoDe, SEM_REVISOES, useMarcadas } from './marcar-revisoes'
 import { anotacaoDe, camposDe, erroDaAnotacao } from '../anotacao-textos'
@@ -49,11 +50,14 @@ type Props = {
   mover(id: string, data: string | null, ordem: number): void
   /** sempre como janela: para telas sem coluna onde encostar o painel */
   emJanela?: boolean
+  /** 6.43: aberto pelo Mural para registrar: vai direto aos minutos */
+  irParaRegistro?: boolean
 }
 
 function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: DetalheBloco; topicos: DisciplinaEdital['topicos']; excluidos: DisciplinaEdital['excluidos']; onFechar(): void; onSalvo(): void }) {
-  const { avisar, disciplinas } = useEstado()
+  const { avisar, disciplinas, crono, setCrono } = useEstado()
   const i = d.item
+  const noRelogio = travaDeMateria(crono, i.id)
   const [duracao, setDuracao] = useState(i.duracaoMin)
   const [tipo, setTipo] = useState<TipoAtividade>(i.activityType ?? 'teoria')
   const [topicoId, setTopicoId] = useState(i.topicoId ?? '')
@@ -82,7 +86,12 @@ function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: D
       ...(trocou ? { disciplinaId } : {}),
       ...(confirmado ? { confirmado } : {})
     })
-      .then((r) => (r.ok ? (avisar('ok', 'Card atualizado.'), onSalvo()) : r.trava ? setTrava(r.mensagem) : setErro(r.mensagem)))
+      .then((r) => {
+        if (!r.ok) return r.trava ? setTrava(r.mensagem) : setErro(r.mensagem)
+        if (trocou) setCrono((c) => materiaDoCardTrocada(c, i.id, disciplinaId))
+        avisar('ok', 'Card atualizado.')
+        onSalvo()
+      })
       .catch((e: Error) => setErro(e.message))
   }
   const rotulo = 'flex flex-col gap-1.5 text-[13px] text-mu'
@@ -92,7 +101,7 @@ function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: D
         {atividade && !i.revisaoMarcada && (
           <label className={rotulo}>
             Matéria
-            <select value={disciplinaId} disabled={comEstudo} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'disabled:opacity-60')}>
+            <select value={disciplinaId} disabled={comEstudo || !!noRelogio} onChange={(e) => (setDisciplinaId(e.target.value), setTopicoId(''))} className={cx(campoBase, 'disabled:opacity-60')}>
               {!disciplinas.some((x) => x.id === i.disciplinaId) && <option value={i.disciplinaId ?? ''}>{i.disciplina}</option>}
               {disciplinas.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -100,7 +109,7 @@ function EditarCard({ d, topicos: doCard, excluidos, onFechar, onSalvo }: { d: D
                 </option>
               ))}
             </select>
-            <small className="text-xs">{comEstudo ? 'Este card tem estudo registrado: desfaça o registro para trocar a matéria.' : 'Ao trocar a matéria, o tópico recomeça em “Sem tópico”.'}</small>
+            <small className="text-xs">{comEstudo ? 'Este card tem estudo registrado: desfaça o registro para trocar a matéria.' : noRelogio ? noRelogio : 'Ao trocar a matéria, o tópico recomeça em “Sem tópico”.'}</small>
           </label>
         )}
         <label className={rotulo}>
@@ -158,14 +167,16 @@ export function useCardEmJanela(): boolean {
   return formato === 'celular' || (formato === 'tablet' && !larga)
 }
 
-export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela }: Props) {
-  const { disciplinas, avisar, recarregar, navegar, setPreBateria, setCrono, prefCrono, abrirBizu, versaoBizu } = useEstado()
+export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onMudou, mover, emJanela, irParaRegistro }: Props) {
+  const { disciplinas, avisar, recarregar, navegar, setPreBateria, abrirBizu, versaoBizu } = useEstado()
+  const comecarCard = useComecarCard(() => undefined)
   const [d, setD] = useState<DetalheBloco | null>(null)
   // o do assunto (páginas) ou, em bloco sem assunto, o texto antigo em Markdown
   const [bizu, setBizu] = useState<{ paginas: Bizu['paginas'] } | { antigo: string } | null>(null)
   const [topicos, setTopicos] = useState<DisciplinaEdital['topicos']>([])
   const [excluidos, setExcluidos] = useState<DisciplinaEdital['excluidos']>([])
   const [minutos, setMinutos] = useState(60)
+  const campoMinutos = useRef<HTMLInputElement>(null)
   const [fim, setFim] = useState<'terminei' | 'parei'>('parei')
   const [quando, setQuando] = useState<string | null>(null)
   const [soTempo, setSoTempo] = useState(false)
@@ -252,6 +263,17 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     return () => window.removeEventListener('keydown', esc)
   }, [onFechar, editando])
 
+  // o painel carrega antes de ter os campos; a janela põe o foco nela primeiro, daí o quadro de espera
+  const pronto = !!d
+  useEffect(() => {
+    if (!irParaRegistro || !pronto) return
+    const q = requestAnimationFrame(() => {
+      campoMinutos.current?.scrollIntoView({ block: 'center' })
+      campoMinutos.current?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(q)
+  }, [irParaRegistro, pronto, itemId])
+
   if (!d || !item)
     return janela ? (
       <>
@@ -337,10 +359,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
     navegar('bateria')
   }
 
-  const abrirNoCronometro = () => {
-    setCrono((c) => abrirDoCard(c, { ...item, disciplinaId }, falta, prefCrono))
-    navegar('foco')
-  }
+  const abrirNoCronometro = () => comecarCard.abrirNoCronometro({ ...item, disciplinaId, disciplina: disciplinas.find((x) => x.id === disciplinaId)?.nome ?? item.disciplina, faltaMin: falta })
 
   const desfazer = () => {
     // as revisões que este registro marcou saem junto: avisa antes
@@ -501,6 +520,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
                   type="number"
                   min={1}
                   max={1440}
+                  ref={campoMinutos}
                   aria-label="Minutos estudados"
                   value={minutos || ''}
                   onChange={(e) => setMinutos(lerInteiro(e.target.value))}
@@ -719,6 +739,7 @@ export function PainelBloco({ itemId, fim: ultimoDia, hoje, agora, onFechar, onM
           {conteudo}
         </aside>
       )}
+      {comecarCard.janelas}
       {editando && (
         <EditarCard
           d={d}

@@ -55,7 +55,7 @@ function Opcao({ marcada, onClick, children }: { marcada: boolean; onClick(): vo
 
 const Separador = () => <span aria-hidden className="mx-1.5 h-[22px] w-px bg-bd" />
 
-export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: MenuAberto; setMenu(m: MenuAberto): void }) {
+export function BarraBizu({ editor, menu, setMenu, semNomes }: { editor: Editor; menu: MenuAberto; setMenu(m: MenuAberto): void; /** em tela cheia, para caber numa linha: os nomes ficam para o leitor de tela */ semNomes?: boolean }) {
   const e = useEditorState({
     editor,
     selector: ({ editor: ed }) => {
@@ -90,8 +90,9 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
       {conteudo}
     </button>
   )
+  // as amostras de cor são menores que os botões de propósito (prévia b1): fora da conferência de alinhamento
   const amostra = (nome: string, ativo: boolean, cor: string, fazer: () => void, quadrada = false) => (
-    <button key={nome} type="button" aria-label={nome} title={nome} aria-pressed={ativo} onMouseDown={manterSelecao} onClick={fazer} style={{ background: cor }} className={cx('mx-0.5 h-[22px] w-[22px] cursor-pointer border border-bd p-0', quadrada ? 'rounded-md' : 'rounded-full', ativo && 'outline-2 outline-offset-2 outline-gold')} />
+    <button key={nome} type="button" data-altura-livre aria-label={nome} title={nome} aria-pressed={ativo} onMouseDown={manterSelecao} onClick={fazer} style={{ background: cor }} className={cx('mx-0.5 h-[22px] w-[22px] cursor-pointer border border-bd p-0', quadrada ? 'rounded-md' : 'rounded-full', ativo && 'outline-2 outline-offset-2 outline-gold')} />
   )
 
   return (
@@ -123,11 +124,11 @@ export function BarraBizu({ editor, menu, setMenu }: { editor: Editor; menu: Men
       {simples('Itálico (Ctrl+I)', e.italico, () => void c().toggleItalic().run(), <i>I</i>)}
       {simples('Sublinhado (Ctrl+U)', e.sublinhado, () => void c().toggleUnderline().run(), <u>S</u>)}
       <Separador />
-      <span className="mr-1 text-[11.5px] text-mu">Cor</span>
+      <span className={semNomes ? 'sr-only' : 'mr-1 text-[11.5px] text-mu'}>Cor</span>
       {amostra('Cor padrão', !e.cor, 'var(--tx)', () => void c().setMark('estilo', { cor: null }).run())}
       {CORES_BIZU.map((cor) => amostra(`Cor ${cor}`, e.cor === cor, `var(--bizu-${cor})`, () => void c().setMark('estilo', { cor }).run()))}
       <Separador />
-      <span className="mr-1 text-[11.5px] text-mu">Marca-texto</span>
+      <span className={semNomes ? 'sr-only' : 'mr-1 text-[11.5px] text-mu'}>Marca-texto</span>
       {MARCAS_BIZU.map((cor) =>
         amostra(`Marca-texto ${cor}`, e.marca === cor, `var(--marca-${cor})`, () => void (e.marca === cor ? c().unsetMark('marca').run() : c().setMark('marca', { cor }).run()), true)
       )}
