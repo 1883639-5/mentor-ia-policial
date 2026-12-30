@@ -1681,11 +1681,11 @@ Exemplos:
 ### 6.44 Animações do cronômetro (só na web)
 Cenas em pixel art aprovadas em `docs/design/previas/cenas-pixel/`. No app, `apps/desktop/src/renderer/src/cenas/`: os arquivos `cena-*.js`, `pixel.js` e as miniaturas são gerados por `node scripts/cenas.mjs` (em `apps/web`); não se editam à mão. A lista por força está em `catalogo.ts`.
 
-- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto, NEPOM no Rio Paraná. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR. PRF: Bloqueio da PRF, Motos da PRF, PRF fiscaliza ônibus. PC-PR: Delegado da PCPR, PCPR no plantão, PCPR no estande. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
+- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto, NEPOM no Rio Paraná. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR, PMPR no estande, Adaptação dos cadetes. PRF: Bloqueio da PRF, Motos da PRF, PRF fiscaliza ônibus. PC-PR: Delegado da PCPR, PCPR no plantão, PCPR no estande. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
 - **Escolha:** cartões com miniatura abaixo dos mostradores. Fica neste aparelho, uma para cada concurso.
 - **Dia e noite:** Sol e Lua no canto superior direito. Sem escolha, segue o tema do app.
 - **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e o tipo desenhados nela. Com o tempo correndo ou na pausa, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
-- **Pausa e descanso:** na pausa de qualquer modo e no descanso do Pomodoro (até a pessoa voltar), quem está na cena para o que fazia e toma um café. Ao continuar, a cena segue do ponto em que estava. No Guatupê não há café: a tropa fica parada em forma.
+- **Pausa e descanso:** na pausa de qualquer modo e no descanso do Pomodoro (até a pessoa voltar), quem está na cena para o que fazia e toma um café. Ao continuar, a cena segue do ponto em que estava. No Guatupê não há café: a tropa fica parada em forma. Na adaptação, os cadetes ficam sentados e só os instrutores tomam café.
 - **Celular e tablet em pé:** em tela cheia, a cena enche a altura, com o relógio acima das pessoas, e a vista passeia devagar de um lado ao outro. No descanso, ela para no café.
 - **Peso:** cada cena só é baixada quando escolhida. Se não baixar, aparece o Digital. Ciclo de 1 minuto ou mais, a 30 quadros por segundo.
 
