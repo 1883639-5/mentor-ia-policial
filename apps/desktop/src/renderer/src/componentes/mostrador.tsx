@@ -182,10 +182,10 @@ const ICONES: Record<Mostrador, string> = {
 }
 const NOMES: Record<Mostrador, string> = { circulo: 'Círculo', ponteiros: 'Ponteiros', digital: 'Digital', placas: 'Placas', animacao: 'Animação' }
 
-export function SeletorMostrador({ valor, comAnimacao, onChange }: { valor: Mostrador; comAnimacao: boolean; onChange(m: Mostrador): void }) {
+export function SeletorMostrador({ valor, onChange }: { valor: Mostrador; onChange(m: Mostrador): void }) {
   return (
     <div role="group" aria-label="Mostrador" className="inline-flex border border-bd2 celular:w-full">
-      {(Object.keys(NOMES) as Mostrador[]).filter((m) => comAnimacao || m !== 'animacao').map((m) => (
+      {(Object.keys(NOMES) as Mostrador[]).map((m) => (
         <button
           key={m}
           type="button"

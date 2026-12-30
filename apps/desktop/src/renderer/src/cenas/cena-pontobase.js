@@ -2,7 +2,7 @@
 import PX from './pixel.js'
 
 export default (function () {
-  const { W, H, Tela, bayer, sorteio, ruido, peca, mancha, noite, F3, F5, tema } = PX;
+  const { W, H, Tela, bayer, sorteio, ruido, peca, mancha, noite, F3, F5, tema, copo, vapor, mesinha, gole, falando, respira } = PX;
   const NOITE = noite(0.5, 0.33, 0.34, 0.41);
   const CONT = '#050608';
   const JUNTA = '#14110c';
@@ -911,6 +911,9 @@ export default (function () {
         let e = [0, 1].map((n) => misto(solto.e[n], alvo.e[n], k));
         let m = [0, 1].map((n) => misto(solto.m[n], alvo.m[n], k));
         if (l < 0 && o.radio) (e = [misto(e[0], -21.4, o.radio), misto(e[1], 78, o.radio)]), (m = [misto(m[0], -10, o.radio), misto(m[1], 95, o.radio)]);
+        /* no café a mão de fora sobe ao lado do ombro, do lado para onde a cabeça vira */
+        if (l === o.cafe) (e = [misto(23, 23.5, o.gole) * l * F, misto(76, 84, o.gole)]), (m = [misto(25, 13.4, o.gole) * l, misto(92, 105, o.gole)]);
+        if (l === o.cafe) peca(b, CONT, (g) => copo(g, X(m[0] + po), Y(m[1]) - 4));
         peca(b, JUNTA, (g) => {
           const [ex, ey, mx, my] = [X(e[0] + po), Y(e[1] + r * 0.5), X(m[0] + po), Y(m[1])];
           if (parte === 'cima') {
@@ -938,7 +941,7 @@ export default (function () {
           else g.ret(qx, qy, 4, 5, '#3b4f6b'), g.ret(qx, qy, 4, 1, '#a8822c'), g.px(qx + 1, qy + 3, '#8a3a30');
       };
       const atras = o.braco < 0;
-      for (const l of [-1, 1]) lado(l, atras ? 'cima' : '');
+      for (const l of [-1, 1]) if (l !== o.cafe) lado(l, atras ? 'cima' : '');
 
       /* gandola: aparece nos ombros, sob o colete e na barra */
       const cint = o.mulher ? 10.6 : 12.4;
@@ -1012,6 +1015,7 @@ export default (function () {
           k.ret(X(po - 0.6) - 1, cy + 20.6 * S, 2, 2, o.cabelo[1]);
         });
       }
+      if (o.cafe) lado(o.cafe, '');
       if (atras) {
         lado(-1, 'baixo'), lado(1, 'baixo');
         /* uma mão segura a outra */
@@ -1039,6 +1043,7 @@ export default (function () {
     nome: 'Ponto Base da PMPR',
     detalhe: 'Polícia Militar do Paraná · ponto base no centro de Curitiba',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [180, 340, 275], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a travessia', em: 21, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
@@ -1053,7 +1058,9 @@ export default (function () {
       lataria = montarViatura();
       tema.clarear = false;
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const l = vira(Math.floor(tempo * 12 + 0.001) / 12);
       t.d.set(fundo.d);
       t.x0 = 0;
@@ -1101,6 +1108,23 @@ export default (function () {
 
       viatura(t, l, noVidro);
       pombos(t, l);
+
+      if (cafe) {
+        const q = Math.floor(s * 12) / 12;
+        mesinha(t, 275, 254, q, 40);
+        [[222, 262, 1, false], [328, 261, -1, true]].forEach(([x, y, lado, mulher], i) => {
+          const g = gole(q, i);
+          const c = (q + i * 9) % 64;
+          const rua = g < 0.05 && !falando(q, i) ? suave(24, 25, c) - suave(29, 30, c) + suave(52, 53, c) - suave(57, 58, c) : 0;
+          militar(t, x, y, {
+            l: q, mulher, giro: misto(0.85, 0.1, rua) * lado, resp: respira(q, i), peso: lado * 0.6, braco: 0, radio: 0, baixa: 0, cafe: lado, gole: g,
+            fala: falando(q, i), pele: PELES[i],
+            cabelo: mulher ? ['#0a0807', '#15100d', '#231a15', '#372a22'] : ['#0b0908', '#14100e', '#1f1916', '#2e2622'],
+          });
+          if (g < 0.2) vapor(t, x + 27 * lado, y - 110, q);
+        });
+        return;
+      }
 
       const radio = pulso(RADIO[0], RADIO[1], l, 0.9);
       const acena = pulso(47.6, 48.6, l, 0.4) + pulso(56.4, 57.3, l, 0.4) + pulso(83.4, 84.4, l, 0.4);

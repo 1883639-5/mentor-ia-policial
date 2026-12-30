@@ -1,6 +1,6 @@
 /* Cena 4: bloqueio da Polícia Rodoviária Federal na rodovia, à noite. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = window.PX;
 
   /* A estrada foge para (PX, HOR); na escala 1 (linha PE) uma pessoa tem 92 pontos. */
   const FUGA = 190;
@@ -552,8 +552,19 @@
     return { x: misto(-m, m, s * s * (3 - 2 * s)), h: 4.6 + 3 * (1 - s) ** 2 + 5 * Math.sin(Math.PI * s) };
   }
   const lateral = new Tela(110, 112);
+  /** Leva a mão até (mx, my), com o cotovelo para baixo, e desenha o copo nela. */
+  function segurar(b, sx, sy, mx, my, br) {
+    const A = 15.5;
+    const B = 17.5;
+    const d = Math.min(A + B - 0.1, Math.hypot(mx - sx, my - sy));
+    const th = Math.atan2(my - sy, mx - sx) + Math.acos((A * A + d * d - B * B) / (2 * A * d));
+    const ex = sx + A * Math.cos(th);
+    const ey = sy + A * Math.sin(th);
+    peca(b, JUNTA, (k) => copo(k, mx + 1, my - 2));
+    return br(sx, [Math.atan2(ex - sx, ey - sy), Math.atan2(mx - ex, my - ey)], false);
+  }
   /** `f` é a fase do passo (nulo, parado); `perto` e `longe` são os ângulos dos braços; `lado` 1 olha para a direita. */
-  function perfil(t, x0, y0, lado, f, perto, longe, doc, baixa, radio) {
+  function perfil(t, x0, y0, lado, f, perto, longe, doc, baixa, radio, cafe) {
     const x = 50;
     const y = 106;
     lateral.limpar();
@@ -621,7 +632,8 @@
         k.poli([[h + 3, j - 4], [h + 11, j - 2.4], [h + 10, j - 1.4], [h + 3, j - 2.4]], AZUL[1]);
         k.ret(h + 2, j - 6, 3, 2, LETRA);
       });
-      const mao = br(x - 1, perto, false);
+      if (cafe && cafe.fala) b.ret(h + 3, j + 4, 2, 2, PELE[0]);
+      const mao = cafe ? segurar(b, x - 1, Y(74), x + misto(12, 9.6, cafe.gole), Y(misto(63, 79, cafe.gole)), br) : br(x - 1, perto, false);
       if (doc) {
         const [dx, dy] = doc === 3 ? longeMao : doc === 2 ? [(mao[0] + longeMao[0]) / 2 + 1, Math.min(mao[1], longeMao[1])] : mao;
         b.ret(dx - 1, dy - 4, 6, 4, '#c9c8be');
@@ -749,11 +761,14 @@
     nome: 'Bloqueio da PRF',
     detalhe: 'Polícia Rodoviária Federal · bloqueio de trânsito na rodovia',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [160, 340, 232], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a abordagem', em: ENTRA[ALVO] + 8.4, periodo: PERIODO },
     iniciar() {
       fundo = cenario();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       t.d.set(fundo.d);
       t.x0 = 0;
@@ -766,7 +781,7 @@
       let perto = 0;
       FROTA.forEach((v, i) => {
         const l = (((tempo - ENTRA[i]) % PERIODO) + PERIODO) % PERIODO;
-        const z = distancia(l, SAI[i]);
+        const z = distancia(l, cafe ? 0 : SAI[i]); /* no café a pista fica livre */
         if (z < (v.tipo === 'caminhao' ? 0.2 : 0.31)) return;
         if (z < 2.4 && z > 0.7) perto = 1;
         const U = FAIXA + (v.tipo === 'caminhao' ? 4 : 0);
@@ -783,6 +798,19 @@
       lista.sort((a, b) => b[0] - a[0]).forEach((o) => o[1]());
 
       viatura(t);
+
+      if (cafe) {
+        const S = Math.floor(s * 12) / 12;
+        mesinha(t, 232, 243, S, 32);
+        [[196, 244, 1], [268, 247, -1]].forEach(([x, y, lado], i) => {
+          const g = gole(S, i);
+          sombraNoChao(t, x, y - 1, 17);
+          perfil(t, x, y - respira(S, i) * 0, lado, null, null, [0.12, 0.3], 0, false, false, { gole: g, fala: falando(S, i) && Math.floor(S * 6) % 2 === 0 });
+          if (g < 0.2) vapor(t, x + 13 * lado, y - 71, S);
+        });
+        giroflex(t, tempo);
+        return;
+      }
 
       /* o tempo da abordagem, contado de quando o veículo escolhido aponta */
       const desde = (i) => (((passo - ENTRA[i]) % PERIODO) + PERIODO) % PERIODO;

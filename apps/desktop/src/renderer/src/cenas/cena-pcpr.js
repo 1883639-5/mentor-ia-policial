@@ -2,7 +2,7 @@
 import PX from './pixel.js'
 
 export default (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia } = PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia, gole, sombraNoChao } = PX;
 
   const NOITE = noite(0.55, 0.36, 0.38, 0.45);
   const CONT = '#06070a';
@@ -673,19 +673,22 @@ export default (function () {
     nome: 'Delegado da PCPR',
     detalhe: 'Polícia Civil do Paraná · delegado analisando um caso',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a39f8d' },
+    foco: [110, 370, 385], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o mural', em: 21, periodo: PERIODO },
     iniciar() {
       tingir();
       sala = montarSala();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       t.d.set(sala.d);
       t.x0 = 0;
       t.y0 = 0;
       t.x1 = W - 1;
       t.y1 = H - 1;
-      const l = ((passo % PERIODO) + PERIODO) % PERIODO;
+      let l = ((passo % PERIODO) + PERIODO) % PERIODO;
       /* garoa na janela, só de noite */
       if (!tema.dia) for (let i = 0; i < 16; i++) {
         const p = (tempo * (0.9 + ruido(i, 4) * 0.5) + ruido(i, 5)) % 1;
@@ -695,6 +698,21 @@ export default (function () {
       }
       monitor(t, passo);
 
+      if (cafe) {
+        /* serve o café, toma de frente para a sala e, no meio do descanso, serve mais um */
+        const c = (Math.floor(s * 12) / 12) % 64;
+        l = c < 4.8 ? 42.2 + c : c > 34 && c < 38.8 ? 8.2 + c : 48;
+        if (l === 48) {
+          cadeira(t, 56, CHAOP);
+          sombraNoChao(t, 388, CHAOP - 4, 19);
+          const g = c > 5.6 && !(c > 32.4 && c < 40) ? Math.min(1, gole(c, 1)) : 0;
+          const olha = (c > 12 && c < 15.6) || (c > 27 && c < 30.6) || (c > 50 && c < 53) ? -1 : c > 19 && c < 22 ? 1 : 0;
+          const bolso = suave(18.4, 19.4, c) - suave(31, 32, c) + suave(42, 43, c) - suave(60, 61, c);
+          frontal(t, 388, CHAOP - 4, false, [misto(-20, -21, g), misto(78, 86, g), misto(-9, -3, g), misto(82, 108, g)], [misto(19.5, 21, bolso), misto(77, 76, bolso), misto(16, 12, bolso), misto(58, 60, bolso)], { resp: Math.sin(passo * 1.5) > 0 ? 1 : 0, caneca: true, vira: g < 0.1 ? olha : 0, pisca: passo % 3.7 < 0.16 });
+          if (g < 0.3) vapor(t, 380, CHAOP - 94, passo);
+          return;
+        }
+      }
       if (l < 22.6 || l >= 63.9) {
         sentado(t, l, passo);
         t.acender(104, 166, 44, 34, 0.35, [0.5, 0.9, 1.2]);

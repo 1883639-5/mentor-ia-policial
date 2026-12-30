@@ -1,6 +1,6 @@
 /* Cena 2: Duster da Polícia Militar do Paraná em patrulha por um bairro popular, à noite. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, mesinha, sombraNoChao, emPe, gole, falando, respira } = window.PX;
 
   const L = 2400; /* comprimento da rua antes de repetir */
   const BASE = 186; /* pé das casas */
@@ -888,7 +888,7 @@
     });
   }
 
-  function viatura(t, tempo, rolagem) {
+  function viatura(t, tempo, rolagem, vazia) {
     const bal = Math.sin(tempo * 2.1) > 0.75 || Math.sin(tempo * 3.3 + 1) > 0.93 ? 1 : 0;
     const x0 = CX;
     const y0 = CY - bal;
@@ -900,7 +900,8 @@
       }
     const ang = (rolagem / 16) % (Math.PI * 2);
     const aceno = agir(rolagem);
-    carona(t, x0, y0, tempo, aceno);
+    if (vazia) t.poli([[x0 + 86, y0 - 48], [x0 + 86, y0 - 74], [x0 + 106, y0 - 73], [x0 + 130, y0 - 50]], '#0a0d10');
+    else carona(t, x0, y0, tempo, aceno);
     t.colar(lataria, x0 - OX, y0 - OY);
     roda(t, x0 + 38, CY - 16, ang);
     roda(t, x0 + 162, CY - 16, ang);
@@ -913,7 +914,7 @@
     /* retrovisor */
     t.poli([[x0 + 126, y0 - 57], [x0 + 134, y0 - 58], [x0 + 135, y0 - 51], [x0 + 127, y0 - 50]], PRETO[2]);
     t.linha(x0 + 127, y0 - 57, x0 + 133, y0 - 58, PRETO[4]);
-    braco(t, x0, y0, tempo, aceno);
+    if (!vazia) braco(t, x0, y0, tempo, aceno);
 
     /* giroflex vermelho em ronda: alterna devagar, sem piscar forte */
     const f = Math.floor(tempo * 1.6) % 4;
@@ -951,10 +952,24 @@
     t.halo(x0 + 3, y0 - 44, 11, 9, '#8f2219', 0.5);
   }
 
+  /* a farda da dupla fora do carro: gandola e calça bege, colete preto e boina */
+  const FARDA = {
+    calca: BEGE, bota: PRETO, camisa: BEGE, colete: PRETO, cabelo: ['#0c0908', '#17110d', '#241a14'], cano: 0.34,
+    manga: (k, x, y) => (k.ret(x - 2, y - 2, 4, 4, '#9da29c'), k.ret(x - 2, y - 2, 2, 2, '#2f6a45'), k.ret(x, y, 2, 2, '#2f6a45')),
+    peito: (k, sx, sy, e) => k.ret(sx + 5 * e, sy + 12 * e, 4, 2, '#8f7430'),
+    chapeu: (k, g, h, j, e) => {
+      k.poli(g([[-7.6, -3], [-9.4, -6], [-6.4, -10.4], [1, -11], [6.6, -8], [7, -4.4]]), (i, v) => PRETO[v < j - 8 * e ? 4 : 2]);
+      k.linha(h - 7 * e, j - 3.4 * e, h + 6.6 * e, j - 4.6 * e, PRETO[1]);
+      k.ret(h + 3 * e, j - 7.6 * e, 2, 2, '#b8923a');
+    },
+  };
+  const NO_BAR = 212; /* ponto da rua em que a viatura encosta para o café */
+
   const cena = {
     nome: 'Patrulha da PMPR',
     detalhe: 'Polícia Militar do Paraná · ronda no bairro',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [170, 300, 100], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o rádio e o aceno', em: 1.4, periodo: L / VEL },
     iniciar() {
       luzes.length = 0;
@@ -966,9 +981,10 @@
       lataria = montarViatura();
       tema.clarear = false;
     },
-    desenhar(t, tempo) {
-      const rol = Math.floor(tempo * VEL);
-      const passo = Math.floor(tempo * 12) / 12;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const rol = cafe ? NO_BAR : Math.floor(tempo * VEL);
+      const passo = Math.floor((cafe ? s : tempo) * 12) / 12;
       t.d.set(fundo.d);
       t.x0 = 0;
       t.y0 = 0;
@@ -984,7 +1000,15 @@
       }
       const cao = naTela(610 + passo * 6);
       if (cao > -30 && cao < W + 30) caramelo(t, Math.round(cao), 193, passo);
-      viatura(t, passo, rol);
+      viatura(t, passo, rol, cafe);
+      if (cafe) {
+        const dupla = (i) => ({ ...FARDA, pele: PELES[i], s: passo, resp: respira(passo, i), gole: gole(passo, i), fala: falando(passo, i) && Math.floor(passo * 6) % 2 === 0 });
+        mesinha(t, 62, 240, passo, 30);
+        sombraNoChao(t, 26, 243, 15);
+        emPe(t, 26, 243, 1, 0.74, dupla(0));
+        sombraNoChao(t, 98, 246, 15);
+        emPe(t, 98, 246, -1, 0.75, dupla(1));
+      }
       /* ao passar sob o poste, a lataria clareia */
       for (const x of postes) {
         const px = naTela(x + 22);

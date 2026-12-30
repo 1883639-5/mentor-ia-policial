@@ -1681,18 +1681,22 @@ Exemplos:
 ### 6.44 Animações do cronômetro (só na web)
 Cenas em pixel art aprovadas em `docs/design/previas/cenas-pixel/`. No app, `apps/desktop/src/renderer/src/cenas/`: os arquivos `cena-*.js`, `pixel.js` e as miniaturas são gerados por `node scripts/cenas.mjs` (em `apps/web`); não se editam à mão. A lista por força está em `catalogo.ts`.
 
-- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR. PRF: Bloqueio da PRF, Motos da PRF. PC-PR: Delegado da PCPR, PCPR no plantão. O concurso criado pela pessoa não tem animação: a opção não aparece e o mostrador fica em Círculo.
+- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR. PRF: Bloqueio da PRF, Motos da PRF. PC-PR: Delegado da PCPR, PCPR no plantão. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
 - **Escolha:** cartões com miniatura abaixo dos mostradores. Fica neste aparelho, uma para cada concurso.
 - **Dia e noite:** Sol e Lua no canto superior direito. Sem escolha, segue o tema do app.
-- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e o tipo desenhados nela. Com o tempo correndo, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
+- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e o tipo desenhados nela. Com o tempo correndo ou na pausa, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
+- **Pausa e descanso:** na pausa de qualquer modo e no descanso do Pomodoro (até a pessoa voltar), quem está na cena para o que fazia e toma um café. Ao continuar, a cena segue do ponto em que estava. No Guatupê não há café: a tropa fica parada em forma.
+- **Celular e tablet em pé:** em tela cheia, a cena enche a altura, com o relógio acima das pessoas, e a vista passeia devagar de um lado ao outro. No descanso, ela para no café.
 - **Peso:** cada cena só é baixada quando escolhida. Se não baixar, aparece o Digital. Ciclo de 1 minuto ou mais, a 30 quadros por segundo.
 
 Exemplos:
 - **EX-367** No concurso da PRF, o seletor mostra só Bloqueio da PRF e Motos da PRF.
 - **EX-368** COT em CQB escolhido na PF; na PRF aparece o Bloqueio; de volta à PF, o CQB.
-- **EX-369** Animação ligada e concurso criado pela pessoa → Círculo, sem a opção Animação.
+- **EX-369** Animação ligada e concurso criado pela pessoa → Quarto do concurseiro.
 - **EX-370** App no escuro → cena de noite; toca no Sol → de dia, e o app continua no escuro.
 - **EX-371** Animação em tela cheia, teoria + questões correndo → **+ Bateria** abre a janela sobre a cena; ao salvar, a tela cheia continua aberta e o relógio não parou.
+- **EX-372** Cena há 10 s, pausa de 30 s → café durante a pausa; ao continuar, a cena segue dos 10 s.
+- **EX-373** Celular em pé (390 × 844), tela cheia → a cena ocupa a altura toda; deitado, volta a aparecer inteira.
 
 ---
 

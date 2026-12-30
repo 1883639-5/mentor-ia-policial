@@ -2,7 +2,7 @@
 import PX from './pixel.js'
 
 export default (function () {
-  const { W, H, Tela, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = PX;
+  const { W, H, Tela, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, gole } = PX;
 
   const NOITE = noite(0.42, 0.29, 0.3, 0.345);
   const CONT = '#050608';
@@ -249,8 +249,8 @@ export default (function () {
     });
   }
 
-  function declarante(t, l, fala) {
-    const g = gesto(l);
+  function declarante(t, l, fala, toma) {
+    const g = toma === undefined ? gesto(l) : { v: [0, 1, 3, 4].map((n) => misto(POSES.vidro[n], POSES.bebe[n], toma)), tE: 'punho', tD: 'punho', nome: 'bebe', k: toma };
     const mexe = g.nome === 'mesa' || g.nome === 'vidro' || g.nome === 'bebe' || l > 70 ? 0 : 1;
     const inc = fala ? Math.round(Math.sin(l * 1.3) * 1.6) : 0;
     const resp = Math.sin(l * 1.6) > 0 ? 1 : 0;
@@ -316,7 +316,7 @@ export default (function () {
         folha(t, fx, fy, l > 80 ? limita((l - 80) / 4, 0, 1) : 0);
       }
       lado(1, VX + bx, MX + by, g.tD);
-      if (g.nome === 'bebe' || (g.nome === 'vidro' && l > 49)) copo(t, VX + ax - 2, MX + ay - 3);
+      if (g.nome === 'bebe' || (g.nome === 'vidro' && l > 49)) copo(t, VX + ax - 2 - (toma === undefined ? 0 : 5 * (1 - toma)), MX + ay - 3 - (toma === undefined ? 0 : 3 * (1 - toma)));
       lado(-1, VX + ax, MX + ay, g.tE);
       if (assina) t.linha(VX + bx - 2, MX + by + 3, VX + bx + 5, MX + by - 9, '#1a2740', 2);
     };
@@ -632,38 +632,45 @@ export default (function () {
     nome: 'PCPR no plantão',
     detalhe: 'Polícia Civil do Paraná · registro de boletim de ocorrência',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [120, 350], /* em pé: de onde a onde a vista passeia */
     evento: { nome: 'Ver o café', em: 38, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
       mesa = montarMesa();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
       const passo = Math.floor(tempo * 12) / 12;
-      const l = ((passo % PERIODO) + PERIODO) % PERIODO;
+      /* no descanso a tela fica como estava; os dois só tomam o café e conversam */
+      const c = cafe ? (Math.floor(s * 12) / 12) % 64 : 0;
+      const g0 = cafe ? Math.min(1, gole(c, 0)) : 0;
+      const g1 = cafe ? Math.min(1, gole(c, 1)) : 0;
+      const fixo = ((passo % PERIODO) + PERIODO) % PERIODO;
+      const l = cafe ? c * 0.999 : fixo;
       t.d.set(fundo.d);
       t.x0 = 0;
       t.y0 = 0;
       t.x1 = W - 1;
       t.y1 = H - 1;
       const f = Math.floor(l * 12 + 0.01);
-      const digita = entre(l, DIGITA);
-      const fala = entre(l, [[0.8, 9.3], [19.6, 29.6], [38.6, 46.4], [55.8, 63.6]]);
+      const digita = !cafe && entre(l, DIGITA);
+      const fala = cafe ? g1 < 0.1 && entre(l, [[14, 16.2], [19.8, 24.4], [39.8, 43.4], [48.8, 50.3]]) : entre(l, [[0.8, 9.3], [19.6, 29.6], [38.6, 46.4], [55.8, 63.6]]);
       /* ela faz perguntas curtas antes de ele falar */
-      const pergunta = entre(l, [[18.9, 19.7], [55.2, 56], [73, 73.4], [79, 80.2], [87.2, 88.6]]);
-      const olhaTela = DIGITA.reduce((a, [i, e]) => a + pulso(i - 0.4, e + 0.3, l), 0) + pulso(73.2, 77.2, l);
+      const pergunta = cafe ? g0 < 0.1 && entre(l, [[5.8, 10.6], [28.4, 29.6], [33, 36], [53.4, 55.6]]) : entre(l, [[18.9, 19.7], [55.2, 56], [73, 73.4], [79, 80.2], [87.2, 88.6]]);
+      const olhaTela = cafe ? 0 : DIGITA.reduce((a, [i, e]) => a + pulso(i - 0.4, e + 0.3, l), 0) + pulso(73.2, 77.2, l);
 
       corredor(t, l);
-      const bracos = declarante(t, l, fala);
+      const bracos = declarante(t, l, fala, cafe ? g1 : undefined);
       t.colar(mesa, 0, 0);
-      objetos(t, l);
+      objetos(t, cafe ? 50 : l);
       bracos();
-      monitor(t, l);
+      monitor(t, fixo > 73.4 && cafe ? 73 : fixo);
       teclado(t);
 
-      const caf = quadro(CAFE, l);
+      const caf = cafe ? CAFE[2].slice(1).map((v, n) => misto(v, CAFE[4][n + 1], g0)) : quadro(CAFE, l);
       const pausa = digita && l % 4.1 < 0.5; /* respira entre uma frase e outra */
       const bate = digita && !pausa ? [Math.round(ruido(f, 3) * 2.4), Math.round(ruido(f, 8) * 2.4), Math.round(ruido(f >> 2, 5) * 6 - 3), Math.round(ruido(f >> 2, 6) * 6 - 3)] : [0, 0, 0, 0];
-      const comMug = l >= 40.4 && l < 45.4;
+      const comMug = cafe || (l >= 40.4 && l < 45.4);
       policial(t, l, {
         resp: Math.sin(l * 1.5) > 0 ? 1 : 0,
         inc: limita(0.15 + olhaTela * 0.6 + (!olhaTela && l % 6.1 < 0.8 ? Math.sin((l % 6.1) * 7.8) * 0.3 : 0) - caf[4] * 0.3, -0.3, 1),

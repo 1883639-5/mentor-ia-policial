@@ -1,6 +1,6 @@
 /* Duas motos da PRF em patrulha pela rodovia, vistas de lado, com a estrada correndo ao fundo. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia, mancha, mesinha, sombraNoChao, emPe, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.4, 0.41, 0.47);
   const LONGE = noite(0.35, 0.22, 0.24, 0.3);
@@ -13,6 +13,8 @@
   const CAQUI = ['#3d3527', '#5a4f3a', '#786b50', '#948668', '#aea080'];
   const COIOTE = ['#37291b', '#523f2a', '#6f573b', '#8c7150', '#a68a66'];
   const AMARELO = '#d9b233';
+  const PELES = [['#3a281f', '#5a3f30', '#7c5a43', '#9a7557'], ['#2c1d16', '#452f23', '#614433', '#7d5a45']];
+  const CABELOS = [['#0c0908', '#17110d', '#241a14'], ['#0a0908', '#120f0d', '#1d1815']];
 
   const VEL = 150;
   const LP = 3600; /* volta da pista */
@@ -492,11 +494,11 @@
       if (d < 1) t.brilho(x0 + i, y0 + j, '#040506', d < 0.8 ? 0.85 : 0.45);
     }
 
-    /* perna e braço de lá */
+    /* perna e braço de lá; estacionada, a moto fica no cavalete, sem ninguém */
     const quadril = [X(21), Y(56)];
     const om = [X(31 + (o.inclina || 0)), Y(88)];
     const punho = [X(60), Y(73.5)];
-    peca(t, CONT, (b) => {
+    if (!o.vazia) peca(t, CONT, (b) => {
       const [cx, cy] = dobra(om[0] + 3 * e, om[1], punho[0] + 5 * e, punho[1] - e, 19 * e, 20 * e, 1);
       b.membro(om[0] + 3 * e, om[1], 4.6 * e, cx, cy, 3.8 * e, PRETO);
       b.membro(cx, cy, 3.8 * e, punho[0] + 5 * e, punho[1] - e, 2.8 * e, PRETO);
@@ -584,7 +586,23 @@
     t.elipse(X(70), Y(88), 3.4 * e, 2.6 * e, PRETO[1]);
     t.elipse(X(69.4), Y(88), 1.8 * e, 1.6 * e, tema.dia ? '#9fb0b8' : '#46535c');
 
-    peca(t, CONT, (b) => {
+    if (o.vazia) {
+      peca(t, CONT, (b) => {
+        b.linha(X(36), Y(14), X(28), y0, ACO[1], g);
+        b.membro(X(60), Y(74), 1.8 * e, X(69), Y(73), 1.8 * e, PRETO);
+      });
+      /* capacete pousado no banco */
+      const hx = X(22);
+      const hy = Y(66);
+      peca(t, CONT, (b) => {
+        b.poli([[-9.4, 1], [-9, -4], [-5.4, -8.6], [0, -10.2], [5.4, -8.6], [9, -4], [9.8, 1], [10.6, 5], [8, 9], [2, 9.8], [-5, 8], [-8.6, 5]].map(([a, c]) => [hx + a * e, hy + c * e]), (x, y) => {
+          const v = (y - hy) / e;
+          return v > 5.4 ? '#b8962c' : v > 3.2 ? AZUL[2] : v < -5 ? '#dcdcd5' : x < hx - 5 * e ? '#9d9e9a' : '#c4c5c0';
+        });
+        b.poli([[4.2, -4.6], [8.4, -4.6], [9.8, -0.6], [9.6, 3], [4.8, 3.4], [3.6, -0.4]].map(([a, c]) => [hx + a * e, hy + c * e]), '#0e1216');
+        b.texto('PRF', hx - 8.4, hy - 3, '#1d2d49');
+      });
+    } else peca(t, CONT, (b) => {
       peca(b, JUNTA, (k) => {
         k.membro(pedal[0] - 2 * e, pedal[1] + 2 * e, 2.6 * e, pedal[0] + 8 * e, pedal[1] + 2.6 * e, 2.1 * e, COIOTE);
         k.membro(misto(jx, pedal[0], 0.34), misto(jy, pedal[1], 0.34), 4.7 * e, pedal[0], pedal[1], 3.5 * e, COIOTE);
@@ -661,7 +679,7 @@
       b.poli(P([[60, 78], [66, 76], [68, 70], [64, 69]]), PRETO[1]);
     });
 
-    if (!tema.dia) {
+    if (!tema.dia && !o.vazia) {
       t.halo(X(90), Y(61), 17 * e, 12 * e, '#efe6c2', 0.85);
       t.halo(X(-18), Y(52), 10 * e, 8 * e, '#a02c24', 0.7);
     }
@@ -679,10 +697,36 @@
     t.acender(x + 90, y - 4, 90, 9 * e, 0.7, [1, 0.94, 0.74]);
   }
 
+  /** Pátio do posto de combustível, onde as motos param para o café. */
+  let patio;
+  function montarPatio() {
+    const t = new Tela(W, H);
+    const topo = 206;
+    const g = noite(0.5, 0.42, 0.43, 0.48).hex;
+    /* canteiro entre a estrada e o pátio */
+    for (let y = 187; y < topo; y++) for (let x = 0; x < W; x++) {
+      const n = mancha(x / 9, y / 4) + (ruido(x, y) - 0.5) * 0.7;
+      t.px(x, y, g(y < 190 ? '#7c7b73' : n > 0.66 ? '#8b8a5e' : n < 0.3 ? '#5d6442' : '#717650'));
+    }
+    for (let y = topo; y < H; y++) for (let x = 0; x < W; x++) {
+      const junta = (y - topo) % 26 === 12 || Math.abs((x - 240) / (1 + (y - topo) / 60)) % 74 < 0.8;
+      const n = mancha(x / 26, y / 9) + (ruido(x, y) - 0.5) * 0.4;
+      t.px(x, y, g(y < topo + 2 ? '#c9c7bd' : y < topo + 4 ? '#5f605d' : junta ? '#64645f' : n > 0.72 ? '#8f8e87' : n < 0.28 ? '#74746e' : '#82817a'));
+    }
+    return t;
+  }
+  /* a farda dos motociclistas sem o capacete */
+  const FARDA = {
+    calca: CAQUI, bota: COIOTE, camisa: AZUL, colete: PRETO, cano: 0.44, joelheira: PRETO,
+    manga: (k, x, y, e) => k.ret(x - 3 * e, y - 1, Math.round(6 * e), 2, AMARELO),
+  };
+  const NO_POSTO = (BOMBAS - 118) / FM; /* ponto da estrada em frente às bombas */
+
   const cena = {
     nome: 'Motos da PRF',
     detalhe: 'Polícia Rodoviária Federal · patrulha de moto na rodovia',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [130, 340, 238], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o posto', em: (POSTO - 400) / FM / VEL, periodo: CICLO },
     iniciar() {
       ceu = montarCeu();
@@ -691,9 +735,12 @@
       margem = montarMargem();
       pista = montarPista();
       sinais = montarSinais();
+      patio = montarPatio();
     },
-    desenhar(t, tempo) {
-      const rol = tempo * VEL;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const rol = cafe ? NO_POSTO : tempo * VEL;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       const c = tempo % CICLO;
       t.d.set(ceu.d);
@@ -708,6 +755,20 @@
       for (const v of TRANSITO) {
         const x = VOLTA - 300 - ((((tempo * VEL * 0.98 + v.em) % VOLTA) + VOLTA) % VOLTA);
         if (x > -200 && x < W + 80) outro(t, Math.round(x), 187, v);
+      }
+      if (cafe) {
+        t.colar(patio, 0, 0);
+        const S = Math.floor(s * 12) / 12;
+        const luz = { salto: 0, vazia: true, tempo: 0.8, olha: 0 };
+        moto(t, 42, 250, 1, 0.3, { ...luz, bau: true });
+        moto(t, 336, 246, 0.95, 0.9, { ...luz, bau: false });
+        mesinha(t, 236, 247, S, 34);
+        [[196, 250, 1], [280, 252, -1]].forEach(([x, y, lado], i) => {
+          sombraNoChao(t, x, y, 19);
+          emPe(t, x, y, lado, 0.86, { ...FARDA, pele: PELES[i], cabelo: CABELOS[i], s: S, resp: respira(S, i), gole: gole(S, i), fala: falando(S, i) && Math.floor(S * 6) % 2 === 0 });
+        });
+        if (!tema.dia) t.acender(236, 214, 190, 70, 0.25, [1, 0.9, 0.7]);
+        return;
       }
       for (const [em, s] of sinais) {
         const x = ((((em - Math.floor(rol) + 200) % LG) + LG) % LG) - 200;

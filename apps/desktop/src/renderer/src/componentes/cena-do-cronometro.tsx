@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { LeituraCronometro, ModoCronometro } from '@pf/core-engine'
 import { Moon, Sun } from 'lucide-react'
-import { cenasDoConcurso, rotuloDaCena, type CenaDoCatalogo } from '../cenas/catalogo'
-import PX, { type Cena } from '../cenas/pixel.js'
+import { cenasDoConcurso, noDescanso, rotuloDaCena, type CenaDoCatalogo } from '../cenas/catalogo'
+import PX, { type Cena, type Ponto } from '../cenas/pixel.js'
 import { rotuloDoMostrador } from '../cronometro'
+import { useFormato } from '../formato-tela'
 import { reduzido } from './animacao'
 import { MostradorDoCronometro } from './mostrador'
 import { cx } from './ui'
@@ -12,15 +13,17 @@ import { cx } from './ui'
 const arquivos = import.meta.glob<{ default: Cena }>('../cenas/cena-*.js')
 const miniaturas = import.meta.glob<string>('../cenas/miniaturas/*.webp', { eager: true, query: '?url', import: 'default' })
 const QUADROS_POR_SEGUNDO = 30
-/** Quando cada cena começou: ir para a tela cheia e voltar continua do mesmo ponto. */
-const comecos = new Map<string, number>()
+/** Onde cada cena está: ir para a tela cheia e voltar continua do mesmo ponto. */
+const pontos = new Map<string, Ponto>()
 
-export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo }: { cena: CenaDoCatalogo; dia: boolean; leitura: LeituraCronometro; modo: ModoCronometro; materia: string; tipo: string }) {
+export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, cheia = false }: { cena: CenaDoCatalogo; dia: boolean; cheia?: boolean; leitura: LeituraCronometro; modo: ModoCronometro; materia: string; tipo: string }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const [desenho, setDesenho] = useState<Cena | null>(null)
   const [falhou, setFalhou] = useState(false)
-  const relogio = useRef({ segundos: 0, rotulo: '', pausado: false })
-  relogio.current = { segundos: leitura.mostradorSeg, rotulo: rotuloDaCena(leitura.situacao, materia, tipo), pausado: leitura.situacao === 'pausado' }
+  // no celular e no tablet em pé, a cena enche a altura da tela
+  const encher = useFormato() !== 'computador' && cheia
+  const agora = useRef({ leitura, materia, tipo })
+  agora.current = { leitura, materia, tipo }
 
   useEffect(() => {
     let vivo = true
@@ -40,34 +43,51 @@ export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo }: { 
     if (!el || !desenho) return
     PX.preparar(desenho, dia)
     const g = el.getContext('2d')!
-    const base = Object.assign(document.createElement('canvas'), { width: PX.W, height: PX.H })
+    const base = document.createElement('canvas')
     const gb = base.getContext('2d')!
     const buf = new PX.Tela(PX.W, PX.H)
-    const imagem = new ImageData(new Uint8ClampedArray(buf.d.buffer as ArrayBuffer), PX.W, PX.H)
+    let alvo = buf
+    let imagem: ImageData
     let ultimo = -1
     // amplia em múltiplo inteiro e o navegador só reduz: todo ponto fica do mesmo tamanho
     const medir = (): void => {
-      const n = Math.max(1, Math.min(8, Math.ceil((el.clientWidth / PX.W) * devicePixelRatio)))
-      if (el.width !== PX.W * n) (el.width = PX.W * n), (el.height = PX.H * n)
+      const retrato = encher ? PX.emRetrato(el.clientWidth, el.clientHeight) : null
+      const { w, h } = retrato ?? { w: PX.W, h: PX.H }
+      if (!imagem || alvo.w !== w || alvo.h !== h) {
+        alvo = retrato ? new PX.Tela(w, h) : buf
+        imagem = new ImageData(new Uint8ClampedArray(alvo.d.buffer as ArrayBuffer), w, h)
+        base.width = w
+        base.height = h
+      }
+      const n = Math.max(1, Math.min(8, Math.ceil((el.clientWidth / w) * devicePixelRatio)))
+      if (el.width !== w * n || el.height !== h * n) (el.width = w * n), (el.height = h * n)
       g.imageSmoothingEnabled = false
       ultimo = -1
     }
     medir()
     const tamanho = new ResizeObserver(medir)
     tamanho.observe(el)
-    if (!comecos.has(cena.id)) comecos.set(cena.id, performance.now())
-    const comeco = comecos.get(cena.id)!
-    // quem pede menos movimento vê a cena parada, com o relógio andando
+    const seg = (): number => performance.now() / 1000
+    const descansa = (): boolean => noDescanso(agora.current.leitura.situacao)
+    if (!pontos.has(cena.id)) pontos.set(cena.id, PX.ponto(seg(), descansa()))
+    const ponto = pontos.get(cena.id)!
+    // quem pede menos movimento vê a cena parada (e o café parado, na pausa), com o relógio andando
     const parada = reduzido()
     let pedido = 0
     const quadro = (): void => {
-      const n = Math.floor(((performance.now() - comeco) / 1000) * QUADROS_POR_SEGUNDO)
+      const n = Math.floor(seg() * QUADROS_POR_SEGUNDO)
       if (n !== ultimo) {
         ultimo = n
-        const t = parada ? 0 : n / QUADROS_POR_SEGUNDO
-        const { segundos, rotulo, pausado } = relogio.current
-        PX.pintar(buf, desenho, t)
-        PX.relogio(buf, segundos, rotulo, { ...desenho.relogio, pausado, t })
+        const { leitura, materia, tipo } = agora.current
+        PX.andar(ponto, seg(), descansa())
+        const p = parada ? { t: 0, s: 1, k: descansa() ? 1 : 0, em: 0 } : ponto
+        const op = { ...desenho.relogio, pausado: leitura.situacao === 'pausado', t: parada ? 0 : p.t + p.s }
+        PX.pintar(buf, desenho, p.t, p)
+        if (alvo !== buf) {
+          PX.enquadrar(alvo, buf, PX.janela(desenho, p, alvo.w))
+          Object.assign(op, { x: Math.round(alvo.w / 2), y: PX.alturaDoRelogio(alvo) })
+        }
+        PX.relogio(alvo, leitura.mostradorSeg, rotuloDaCena(leitura.situacao, materia, tipo, alvo !== buf), op)
         gb.putImageData(imagem, 0, 0)
         g.drawImage(base, 0, 0, el.width, el.height)
       }
@@ -78,13 +98,13 @@ export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo }: { 
       cancelAnimationFrame(pedido)
       tamanho.disconnect()
     }
-  }, [desenho, dia, cena.id])
+  }, [desenho, dia, cena.id, encher])
 
   // sem rede na primeira vez, o cronômetro não some
   if (falhou) return <MostradorDoCronometro mostrador="digital" leitura={leitura} modo={modo} />
   return (
-    <div role="timer" aria-live="off" aria-label={rotuloDoMostrador(leitura, modo)} className="cena">
-      <canvas ref={tela} aria-hidden="true" className="block aspect-video w-full" />
+    <div role="timer" aria-live="off" aria-label={rotuloDoMostrador(leitura, modo)} className={encher ? 'h-full w-full' : 'cena'}>
+      <canvas ref={tela} aria-hidden="true" className={encher ? 'block h-full w-full object-contain' : 'block aspect-video w-full'} />
     </div>
   )
 }

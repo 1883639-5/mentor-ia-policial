@@ -1,6 +1,6 @@
 /* Dupla da Polícia Federal: cruza a cidade de Mustang, leva os materiais apreendidos para a delegacia, volta e vai embora. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.4, 0.41, 0.47);
   const CONT = '#050608';
@@ -590,6 +590,9 @@
   /* ---------- materiais apreendidos ---------- */
   const letra = new Tela(9, 6);
   const OBJ = {
+    copo(b, x, y) {
+      copo(b, x + 1, y - 3);
+    },
     malote(b, x, y, lado = 1) {
       b.linha(x - 5, y + 9, x - 2, y, '#4a3d2c');
       b.linha(x + 5, y + 9, x + 2, y, '#4a3d2c');
@@ -724,6 +727,7 @@
         k.poli(g([[-6.6, 1], [-7.6, -3], [-5.8, -7.2], [-1, -9.2], [4, -8.6], [6.4, -5.4], [5, -4], [0.6, -4.4], [-1, -1], [-1.4, 1.6], [-4, 4]]), (i, v) => a.cabelo[v < j - 6 * e ? 2 : 1]);
         k.ret(h - 2 * e, j, 2, 2, a.pele[1]);
         k.ret(h + 3 * e, j - 1.4 * e, 2, 1, '#0d0b0a');
+        if (o.fala) k.ret(h + 3 * e, j + 4.6 * e, 2, 2, a.pele[0]);
         if (a.barba) k.poli(g([[-1, 3], [2, 5], [5.6, 4.6], [5, 7.2], [2.6, 8.4], [-1.4, 6.8]]), a.cabelo[1]);
       });
       braco(-3, o.perto, true, o.cargaPerto);
@@ -955,6 +959,7 @@
     nome: 'Dupla da PF',
     detalhe: 'Polícia Federal · dupla entrega materiais apreendidos na delegacia',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [110, 340, 104], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a entrega', em: S + 10.8, periodo: PERIODO },
     iniciar() {
       tingir();
@@ -966,15 +971,17 @@
       lataria = montarCarro();
       tema.clarear = false;
     },
-    desenhar(t, tempo) {
-      const passo = Math.floor(tempo * 12) / 12;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const passo = Math.floor((tempo + (s || 0)) * 12) / 12;
       t.d.set(ceu.d);
       t.x0 = 0;
       t.y0 = 0;
       t.x1 = W - 1;
       t.y1 = H - 1;
-      const T = ((tempo % PERIODO) + PERIODO) % PERIODO;
-      const Tp = ((passo % PERIODO) + PERIODO) % PERIODO;
+      /* no descanso o carro está na vaga, fechado, e os dois do lado de fora */
+      const T = cafe ? S + 10 : ((tempo % PERIODO) + PERIODO) % PERIODO;
+      const Tp = cafe ? S + 10 : ((passo % PERIODO) + PERIODO) % PERIODO;
       const l = roteiro(T);
       const lp = roteiro(Tp);
       const cam = camera(T);
@@ -994,7 +1001,7 @@
       recorte.y0 = PY0;
       recorte.y1 = BASE - 1;
       const pos = AG.map((_, n) => onde(ROTA[n], lp));
-      const fora = AG.map((_, n) => lp > ROTA[n][0][0] && lp < ROTA[n][ROTA[n].length - 1][0]);
+      const fora = AG.map((_, n) => !cafe && lp > ROTA[n][0][0] && lp < ROTA[n][ROTA[n].length - 1][0]);
       const dentro = AG.map((_, n) => fora[n] && pos[n].y < BASE);
       for (const n of [0, 1]) if (dentro[n] && pos[n].x > 31) agente(recorte, n, lp, passo);
       if (perto) {
@@ -1019,7 +1026,7 @@
       for (const n of [0, 1]) if (fora[n] && !dentro[n]) fila.push([pos[n].y, () => agente(t, n, lp, passo)]);
       /* o motorista desce e entra pelo lado de lá: some atrás do teto */
       const some = 1 - suave(7.4, 8.5, lp) + suave(34.9, 36.1, lp);
-      if (!fora[1] && ((lp > 7.4 && lp < 9) || (lp > 34 && lp < 36.1))) fila.push([234, () => perfil(t, 306, 234, 1, AG[1], { quadril: misto(55.4, 26, some), inclina: 10 * some, pes: [[8 * some, 4.6], [14 * some, 4.6]], perto: [4, 57 - 20 * some], longe: [8, 57 - 20 * some] })]);
+      if (!cafe && !fora[1] && ((lp > 7.4 && lp < 9) || (lp > 34 && lp < 36.1))) fila.push([234, () => perfil(t, 306, 234, 1, AG[1], { quadril: misto(55.4, 26, some), inclina: 10 * some, pes: [[8 * some, 4.6], [14 * some, 4.6]], perto: [4, 57 - 20 * some], longe: [8, 57 - 20 * some] })]);
       {
         /* na avenida o carro vai mais à esquerda; ao frear, avança até a vaga */
         const x = 96 + (PARADO - 96) * (suave(TC - 1, TC + FREIA, T) - suave(TP, TP + 6.5, T));
@@ -1042,13 +1049,27 @@
             const ate = pes > 0.3 ? 380 : 323;
             for (let yy = y0; yy < H; yy++) for (let xx = 270; xx < ate; xx++) t.d[yy * W + xx] = antes[(yy - y0) * W + xx];
           };
-          const ve = !fora[0] && porta > 0.2;
+          const ve = !cafe && !fora[0] && porta > 0.2;
           mustang(t, Math.round(x), CY, rodou / 20, porta, mala, freio, farois, ve && q > 0.35 ? sentado : null);
           if (ve && q <= 0.35) corpo();
         }]);
       }
       fila.sort((a, b) => a[0] - b[0]);
       for (const [, f] of fila) f();
+      if (cafe) {
+        const q = Math.floor(s * 12) / 12;
+        mesinha(t, 104, 246, q, 32);
+        [[62, 250, 1], [146, 254, -1]].forEach(([x, y, lado], n) => {
+          const g = gole(q, n);
+          const r = respira(q, n) * 0.5;
+          sombra(t, x, y);
+          perfil(t, x, y, lado, AG[n], {
+            quadril: 55.4, inclina: 1, pes: [[-3, 4.6], [6, 4.6]], cabeca: 0, fala: falando(q, n) && Math.floor(q * 6) % 2 === 0,
+            perto: [misto(17, 14, g), misto(82, 104, g) + r], longe: [8, 60], cargaPerto: 'copo', cargaLonge: null,
+          });
+          if (g < 0.2) vapor(t, x + 18 * escala(y) * lado, y - 91 * escala(y), q);
+        });
+      }
       if (!tema.dia) for (const p of POSTES) {
         const x = ((((p - ci) % M) + M + 60) % M) - 60;
         if (x < W + 20) t.halo(x + 34, 63, 18, 11, '#b0935e', 0.6);

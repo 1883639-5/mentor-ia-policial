@@ -1,6 +1,6 @@
 /* Dupla da Polícia Federal junto à pista do aeroporto, um deles com o cão K-9, vendo os aviões. */
 (function () {
-  const { W, H, Tela, ruido, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, ruido, peca, F5, mancha, noite, tema, ceuDia, copo, vapor, mesinha, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.36, 0.38, 0.44);
   const CONT = '#050608';
@@ -567,12 +567,14 @@
       });
       m(b, -1, 101 + R, 5, 1.6, 107 + R, 4.6, PELE);
       b.ret(X(-6), Math.round(Y(103 + R)), 12, 2, PRETO[3]);
-      cabeca(b, Math.round(X(2)), Math.round(Y(113.6 + R)), 1, true, ['#4a3528', '#17130f', '#251e18']);
+      cabeca(b, Math.round(X(2)), Math.round(Y(113.6 + R)), 1, !o.k9, o.k9 ? ['#6b4d3a', '#2c2119', '#3d2f25'] : ['#4a3528', '#17130f', '#251e18']);
+      if (o.cafe && o.fala) b.ret(X(2) + 6, Math.round(Y(113.6 + R)) + 4, 2, 2, PELE[0]);
       /* braço: o cotovelo sai para a frente e para baixo, como num braço de verdade */
       const om = [X(-1.5), Y(93 + R)];
-      const mao = [X(misto(3, 13.5, o.sobe) + 5 * Math.sin(o.sobe * Math.PI)), Y(misto(55, 105 + R, o.sobe))];
+      const mao = o.cafe ? [X(misto(17, 14.5, o.sobe)), Y(misto(80, 101, o.sobe) + R)] : [X(misto(3, 13.5, o.sobe) + 5 * Math.sin(o.sobe * Math.PI)), Y(misto(55, 105 + R, o.sobe))];
       const [ex, ey] = dobra(om[0], om[1], mao[0], mao[1], 20 * S, 19 * S, o.sobe < 0.02 ? 1 : 1);
-      if (o.sobe > 0.3) peca(b, CONT, (k) => {
+      if (o.cafe) peca(b, CONT, (k) => copo(k, mao[0] + 1, mao[1] - 3));
+      else if (o.sobe > 0.3) peca(b, CONT, (k) => {
         const gx = Math.round(mao[0]);
         const gy = Math.round(mao[1]);
         k.ret(gx - 2, gy - 8, 5, 12, PRETO[3]);
@@ -750,12 +752,15 @@
     nome: 'PF no aeroporto',
     detalhe: 'Polícia Federal · dupla e cão K-9 na beira da pista',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [140, 340, 214], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o pouso', em: 19.5, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
       viatura = montarViatura();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       const l = ((passo % PERIODO) + PERIODO) % PERIODO;
       t.d.set(fundo.d);
@@ -777,6 +782,23 @@
       for (const a of trafego(l)) if (a.y === TAXI) a.f(t, a.x, a.y, a.ang, a.e, a.lado, l, a);
       trator(t, l);
       carro(t, l);
+
+      if (cafe) {
+        /* frente a frente, com o cão sentado entre os dois */
+        const q = Math.floor(s * 12) / 12;
+        const quem = (i) => ({ cafe: true, resp: respira(q, i) * 0.9, sobe: gole(q, i), fala: falando(q, i) && Math.floor(q * 6) % 2 === 0 });
+        const c = q % 64;
+        const vira = Math.sin(c * 0.29) > 0 ? 1 : -1;
+        const dog = { pe: 0, fareja: 0, cheira: 0, rabo: c % 16 < 7 ? Math.sin(c * 8) : 0.1, orelha: c % 7.3 > 7 ? 0.5 : 0, lingua: c % 26 < 15 ? 0.5 + 0.5 * Math.sin(c * 7) : 0, giro: vira };
+        cao(t, 182, Y0 + 2, dog);
+        guia(t, [128 + 9, Y0 - 64], dog.coleira, 11);
+        mesinha(t, 246, Y0 - 4, q);
+        [[128, 1, true], [300, -1, false]].forEach(([x, lado, k9], i) => {
+          deLado(t, x, Y0, lado, { ...quem(i), k9 });
+          if (gole(q, i) < 0.2) vapor(t, x + 20 * lado, Y0 - 96, q);
+        });
+        return;
+      }
 
       const resp = (k) => (Math.sin(l * Math.PI * 0.5 + k) > 0 ? 0.9 : 0);
       const conversa = pulso(39.4, 45, l, 0.7) + pulso(76, 79.4, l, 0.7);

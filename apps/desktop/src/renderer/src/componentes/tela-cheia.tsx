@@ -34,7 +34,8 @@ export function TelaCheia({ crono, leitura, mostrador, animacao, materia, tipo, 
   const [parado, setParado] = useState(false)
   // o toque que só mostra o × não sai da tela cheia; na animação, também não aciona os outros botões
   const tocouEscondido = useRef(false)
-  const escondido = contando && parado
+  // na animação, também na pausa: os botões tapariam o café
+  const escondido = parado && (contando || (!!animacao && situacao === 'pausado'))
   const legenda = legendaDoCronometro(crono, leitura)
   const sair = useRef(onSair)
   sair.current = onSair
@@ -144,7 +145,7 @@ export function TelaCheia({ crono, leitura, mostrador, animacao, materia, tipo, 
         <b className="text-tx">{legenda.forte}</b>
         {legenda.resto}
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-2.5">
+      <div className="flex flex-wrap items-stretch justify-center gap-2.5">
         <Botao
           key={situacao === 'encerrado' ? 'concluir' : 'acionar'}
           tamanho="lg"

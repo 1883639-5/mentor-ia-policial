@@ -326,6 +326,17 @@
     }
     texto(s, x, y, c, fonte = F3, esp = 1) {
       x = Math.round(x);
+      if (espelhando && !virada) {
+        /* a figura vai ser espelhada: escreve ao contrário para sair legível */
+        const fim = 2 * x + this.largura(s, fonte, esp) - 1;
+        const px = this.px;
+        virada = true;
+        this.px = (i, j, k) => px.call(this, fim - i, j, k);
+        this.texto(s, x, y, c, fonte, esp);
+        delete this.px;
+        virada = false;
+        return;
+      }
       for (const ch0 of s) {
         if (ch0 === ' ') {
           x += fonte.w === 3 ? 2 + esp : 3 + esp;
@@ -358,6 +369,8 @@
     }
   }
 
+  let espelhando = false;
+  let virada = false;
   /* Pilha de telas auxiliares para desenhar uma peça e contorná-la antes de colar. */
   const pilha = [];
   let nivel = 0;
@@ -369,6 +382,21 @@
     if (filete) t.filete(filete, prob);
     if (contorno) t.contorno(contorno);
     alvo.colar(t, 0, 0);
+    nivel--;
+  }
+
+  /** Desenha uma figura espelhada em volta de `eixo`; os letreiros continuam legíveis. */
+  function espelhar(alvo, eixo, desenhar) {
+    const t = pilha[nivel] || (pilha[nivel] = new Tela(W, H));
+    nivel++;
+    t.limpar();
+    espelhando = !espelhando;
+    desenhar(t);
+    espelhando = !espelhando;
+    for (let y = Math.max(0, t.y0); y <= t.y1; y++) for (let x = Math.max(0, t.x0); x <= t.x1; x++) {
+      const v = t.d[y * W + x];
+      if (v) alvo.px(2 * eixo - x, y, v);
+    }
     nivel--;
   }
 
@@ -450,9 +478,8 @@
         }
       });
     }
-    const r = op.pausado ? 'PAUSADO' : rotulo;
-    const lr = t.largura(r, F5);
-    peca(t, op.sombra, (b) => b.texto(r, op.x - lr / 2, y + 33, op.rotulo, F5));
+    const linhas = (op.pausado ? 'PAUSADO' : rotulo).split('\n');
+    peca(t, op.sombra, (b) => linhas.forEach((r, i) => b.texto(r, op.x - t.largura(r, F5) / 2, y + 33 + i * 11, op.rotulo, F5)));
   }
 
   /** Ruído suave, para manchas de camuflado e de parede. */
@@ -506,14 +533,234 @@
     tema.clarear = false;
     cena.iniciar();
   }
-  /** Desenha um quadro: o primeiro plano clareia de dia, o cronômetro tem cor própria. */
-  function pintar(t, cena, tempo) {
+  /* ---------- a pausa: café (ou a tropa parada em forma) ---------- */
+  const misto = (a, b, k) => a + (b - a) * k;
+  const suave = (a, b, v) => {
+    const k = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
+  /** O descanso dura 64 segundos até repetir, com goles e conversa fora de compasso entre as pessoas. */
+  const CAFE = 64;
+  const GOLES = [[3, 11.5, 21, 30, 41, 50.5, 59], [7, 16.5, 25, 36.5, 46, 56], [1.6, 13.6, 27.4, 33, 44, 53.4], [9, 18.6, 31.6, 39, 48.6, 60.4]];
+  /** 0 com o copo na altura do peito, 1 na boca. */
+  const gole = (s, quem) => {
+    const l = s % CAFE;
+    return GOLES[quem % 4].reduce((a, g) => a + suave(g, g + 0.8, l) - suave(g + 1.9, g + 2.8, l), 0);
+  };
+  /** Vez de falar: o copo desce e a boca mexe. */
+  const FALAS = [[5.8, 10.6, 0], [14, 16.4, 1], [19.6, 24.6, 1], [28.4, 29.8, 0], [32.8, 36, 0], [39.8, 43.6, 1], [49, 50.3, 1], [53.3, 55.6, 0], [58, 58.9, 0]];
+  const falando = (s, quem) => FALAS.some(([a, b, n]) => n === quem % 2 && s % CAFE > a && s % CAFE < b) && gole(s, quem) < 0.1;
+  const respira = (s, quem) => (Math.sin(s * 1.5 + quem * 1.9) > 0 ? 1 : 0);
+
+  /** Copo de papel com luva parda; (x, y) é o meio do copo, na mão. */
+  function copo(b, x, y) {
+    x = Math.round(x);
+    y = Math.round(y);
+    b.poli([[x - 3, y - 5], [x + 3, y - 5], [x + 2.4, y + 4], [x - 2.4, y + 4]], (i) => (i > x ? '#d8d5ca' : '#aba89e'));
+    b.ret(x - 2, y - 2, 5, 4, '#7d5a3a');
+    b.ret(x - 3, y - 6, 7, 1, '#e6e3d8');
+  }
+  function vapor(t, x, y, s) {
+    for (let k = 0; k < 9; k++) {
+      const p = (s * 0.42 + k / 9) % 1;
+      t.brilho(Math.round(x + Math.sin(p * 7 + k) * 1.8), Math.round(y - 3 - p * 13), tema.dia ? '#ffffff' : '#9aa4aa', 0.62 * (1 - p));
+    }
+  }
+  function sombraNoChao(t, x, y, l) {
+    for (let i = -l; i <= l; i++) for (let j = -3; j <= 3; j++) t.brilho(Math.round(x) + i, y + j, '#050506', 0.85 * (1 - Math.hypot(i / (l + 1), j / 4)));
+  }
+  /** Mesinha dobrável com a garrafa térmica, copos e pão de queijo; `h` é a altura do tampo. */
+  function mesinha(t, x, y, s, h = 38) {
+    sombraNoChao(t, x, y, 24);
+    peca(t, '#07080a', (b) => {
+      const c = ['#23272b', '#3b4146', '#596066'];
+      b.linha(x - 15, y - h + 2, x + 12, y - 1, c[0], 2);
+      b.linha(x + 15, y - h + 2, x - 12, y - 1, c[1], 2);
+      b.ret(x - 21, y - h, 43, 3, c[2]);
+      b.ret(x - 21, y - h, 43, 1, '#7d858a');
+    });
+    peca(t, '#07080a', (b) => {
+      /* garrafa térmica */
+      b.ret(x - 14, y - h - 19, 9, 19, '#6d3029');
+      b.ret(x - 14, y - h - 19, 2, 19, '#4a1f1b');
+      b.ret(x - 7, y - h - 19, 1, 19, '#955045');
+      b.ret(x - 14, y - h - 22, 9, 3, '#24282c');
+      b.ret(x - 12, y - h - 25, 5, 3, '#363c41');
+      b.ret(x - 5, y - h - 21, 3, 2, '#24282c');
+      b.linha(x - 15, y - h - 16, x - 17, y - h - 12, '#24282c', 2);
+      b.linha(x - 17, y - h - 12, x - 15, y - h - 6, '#24282c', 2);
+      /* prato de pão de queijo */
+      b.ret(x + 1, y - h - 2, 18, 2, '#a9a79d');
+      for (const [i, j] of [[3, 2], [8, 2], [13, 2], [6, 5], [11, 5]]) b.bola(x + i + 2, y - h - 2 - j, 2.9, 2.5, ['#7d5426', '#a87a3c', '#cda25c', '#e2c287']);
+    });
+    peca(t, '#07080a', (b) => copo(b, x - 2, y - h - 5));
+    vapor(t, x - 2, y - h - 10, s);
+  }
+
+  function dobra(x0, y0, x1, y1, a, b, s) {
+    const d = Math.max(Math.abs(a - b) + 0.1, Math.min(a + b - 0.05, Math.hypot(x1 - x0, y1 - y0)));
+    const th = Math.atan2(y1 - y0, x1 - x0) + s * Math.acos((a * a + d * d - b * b) / (2 * a * d));
+    return [x0 + a * Math.cos(th), y0 + a * Math.sin(th)];
+  }
+  /** Policial de pé, de perfil, com o copo na mão. `e` é a escala (124 pontos de altura em 1); `o` traz a farda. */
+  const lateral = new Tela(150, 150);
+  function emPe(t, X, Y, lado, e, o) {
+    const x = 70;
+    const y = 144;
+    const J = '#090b0d';
+    lateral.limpar();
+    if (lado < 0) espelhando = !espelhando;
+    peca(lateral, '#060708', (b) => {
+      const hy = y - 55.4 * e;
+      const sx = x + e;
+      const sy = hy - 45 * e - o.resp * 0.6;
+      const perna = (dx, r, br) => {
+        const ax = x + dx * e;
+        const ay = y - 4.6 * e;
+        const [jx, jy] = dobra(x, hy, ax, ay, 27 * e, 25 * e, -1);
+        const alto = o.cano || 0.2;
+        peca(b, J, (k) => {
+          k.membro(ax - 2 * e, ay + 2.2 * e, 2.7 * e, ax + 7 * e, ay + 2.8 * e, 2.2 * e, br);
+          k.membro(misto(ax, jx, alto), misto(ay, jy, alto), 4 * e, ax, ay, 3.5 * e, br);
+        });
+        peca(b, J, (k) => {
+          k.membro(x, hy, 7.8 * e, jx, jy, 5.9 * e, r, 0.5);
+          k.membro(jx, jy, 5.9 * e, misto(ax, jx, alto), misto(ay, jy, alto), 4.6 * e, r, 0.6);
+          if (o.joelheira) k.bola(jx + 2 * e, jy, 4.4 * e, 5.2 * e, o.joelheira);
+        });
+      };
+      const braco = (ox, mx, my, r, pele, perto) => {
+        const px = sx + ox * e;
+        const py = sy + 2 * e;
+        const [ex, ey] = dobra(px, py, mx, my, 21 * e, 22 * e, 1);
+        peca(b, J, (k) => k.bola(mx, my, 3.1 * e, 2.9 * e, pele));
+        peca(b, J, (k) => {
+          k.membro(ex, ey, 4.4 * e, misto(ex, mx, 0.86), misto(ey, my, 0.86), 3 * e, r, 0.4);
+          k.membro(px, py, 5.7 * e, ex, ey, 4.6 * e, r, 0.4);
+          if (perto && o.manga) o.manga(k, misto(px, ex, 0.5), misto(py, ey, 0.5), e);
+        });
+      };
+      const escuro = (r) => r.map((_, i) => r[Math.max(0, i - 1)]);
+      braco(3, x + 7 * e, y - 60 * e, escuro(o.camisa), escuro(o.pele), false);
+      perna(6, escuro(o.calca), o.bota);
+      perna(-3, o.calca, o.bota);
+      peca(b, J, (k) => {
+        k.poli([[sx - 5 * e, sy - 5 * e], [sx + 4 * e, sy - 4 * e], [sx + 8.5 * e, sy + 6 * e], [sx + 9 * e, sy + 18 * e], [x + 8 * e, hy + e], [x - 8 * e, hy + e], [x - 7.6 * e, hy - 12 * e], [sx - 9 * e, sy + 6 * e]], (i) => o.camisa[i > sx + 5 * e ? 3 : i < sx - 4 * e ? 1 : 2]);
+        k.ret(x - 8 * e, hy - 3 * e, 16 * e, 3, o.cinto || '#17191c');
+        k.poli([[x - 5 * e, hy - 2 * e], [x + e, hy - 2 * e], [x, hy + 11 * e], [x - 4 * e, hy + 11 * e]], '#17191c');
+        k.ret(x - 6 * e, hy - 7 * e, 4, 5, '#30353a');
+      });
+      peca(b, J, (k) => {
+        const m = (sx + x) / 2;
+        k.poli([[sx - 6 * e, sy - 3 * e], [sx + 4 * e, sy - 2 * e], [sx + 10 * e, sy + 7 * e], [sx + 10.6 * e, sy + 20 * e], [m + 9.4 * e, hy - 9 * e], [m - 9 * e, hy - 9 * e], [sx - 11 * e, sy + 16 * e], [sx - 10 * e, sy + 4 * e]], (i) => o.colete[i > sx + 6 * e ? 3 : i > sx - 5 * e ? 2 : 1]);
+        k.ret(m + 3 * e, sy + 20 * e, 7 * e, 9 * e, o.colete[1]);
+        k.ret(m + 3 * e, sy + 20 * e, 7 * e, 1, o.colete[4]);
+        if (o.peito) o.peito(k, sx, sy, e);
+      });
+      const h = sx + 3 * e;
+      const j = sy - 17 * e;
+      peca(b, J, (k) => {
+        const g = (l) => l.map(([u, v]) => [h + u * e, j + v * e]);
+        k.membro(h - 1.5 * e, j + 6 * e, 4 * e, sx - 0.5, sy - 3 * e, 4.6 * e, o.pele);
+        k.poli(g([[-6, -5], [5, -5], [5.8, -2], [8, 1.8], [6.2, 2.8], [5.8, 4.6], [5, 7], [2.6, 8.2], [-1.6, 6.6], [-5, 2.6]]), (i) => o.pele[i > h + 3 * e ? 3 : i > h - 2 * e ? 2 : 1]);
+        k.poli(g([[-6.6, 1], [-7.6, -3], [-5.8, -7.2], [-1, -9.2], [4, -8.6], [6.4, -5.4], [5, -4], [0.6, -4.4], [-1, -1], [-1.4, 1.6], [-4, 4]]), (i, v) => o.cabelo[v < j - 6 * e ? 2 : 1]);
+        k.ret(h - 2 * e, j, 2, 2, o.pele[1]);
+        k.ret(h + 3 * e, j - 1.4 * e, 2, 1, '#0d0b0a');
+        k.ret(h + 4 * e, j + 4.6 * e, 2, o.fala ? 2 : 1, o.pele[0]);
+        if (o.chapeu) o.chapeu(k, g, h, j, e);
+      });
+      const mx = sx + misto(15, 12.4, o.gole) * e;
+      const my = sy + misto(16, -5.5, o.gole) * e;
+      peca(b, J, (k) => copo(k, mx + 1, my - 3));
+      braco(-3, mx, my, o.camisa, o.pele, true);
+    });
+    if (lado < 0) espelhando = !espelhando;
+    for (let j = Math.max(0, lateral.y0); j <= lateral.y1; j++) for (let i = Math.max(0, lateral.x0); i <= lateral.x1; i++) {
+      const c = lateral.ler(i, j);
+      if (c) t.px(Math.round(X) + (i - x) * lado, Math.round(Y) + j - y, c);
+    }
+    if (o.gole < 0.2) vapor(t, X + 17 * e * lado, Y - 91 * e, o.s);
+  }
+
+  /** Desenha um quadro: o primeiro plano clareia de dia, o cronômetro tem cor própria.
+      `pausa` leva os segundos de descanso (s) e o quanto ele já tomou a cena (k, de 0 a 1). */
+  let outra;
+  function pintar(t, cena, tempo, pausa) {
     tema.clarear = true;
-    cena.desenhar(t, tempo);
+    const k = pausa ? Math.max(0, Math.min(1, pausa.k)) : 0;
+    if (k >= 1) cena.desenhar(t, tempo, pausa.s);
+    else {
+      cena.desenhar(t, tempo);
+      if (k > 0) {
+        if (!outra) outra = new Tela(W, H);
+        tema.clarear = true;
+        cena.desenhar(outra, tempo, pausa.s);
+        for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (ruido(x >> 1, y >> 1) < k) t.d[i] = outra.d[i];
+      }
+    }
     tema.clarear = false;
   }
 
+  /** Onde a cena está: `t` segundos de cena, `s` de descanso e `k` de 0 (cena) a 1 (descanso). */
+  const PASSAGEM = 0.9;
+  const ponto = (agora, descansando) => ({ t: 0, s: 0, k: descansando ? 1 : 0, em: agora });
+  /** Leva o ponto até `agora` (segundos). No descanso a cena espera; ao voltar, segue de onde estava. */
+  function andar(p, agora, descansando) {
+    const d = Math.max(0, agora - p.em);
+    p.em = agora;
+    if (descansando) {
+      p.s += d;
+      p.k = Math.min(1, p.k + d / PASSAGEM);
+    } else {
+      p.t += d;
+      p.k = Math.max(0, p.k - d / PASSAGEM);
+      p.s = p.k > 0 ? p.s + d : 0;
+    }
+    return p;
+  }
+
+  /** Medidas da cena numa tela em pé, em pontos: recorta os lados para as pessoas ficarem grandes. */
+  function emRetrato(largura, altura) {
+    const r = altura / largura;
+    if (!(r > 1)) return null;
+    const w = Math.max(200, Math.round(340 / r));
+    return { w, h: Math.round(w * r) };
+  }
+  /** Borda esquerda do recorte: passeia devagar entre os lados da cena; no descanso, para em quem toma o café. */
+  function janela(cena, p, w) {
+    const [de, ate, cafe] = cena.foco;
+    const vai = Math.max(-1, Math.min(1, 1.3 * Math.sin(((p.t + p.s) * 2 * Math.PI) / 56 - Math.PI / 2)));
+    const passeio = (de + ate) / 2 + ((ate - de) / 2) * vai;
+    const x = cafe === undefined ? passeio : passeio + (cafe - passeio) * p.k * p.k * (3 - 2 * p.k);
+    return Math.max(0, Math.min(W - w, Math.round(x - w / 2)));
+  }
+  /** Copia o recorte para a tela em pé, com o céu (ou a parede) subindo até o alto. */
+  function enquadrar(alvo, t, x0) {
+    const alto = alvo.h - H;
+    const s = [0, 0, 0];
+    for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) s[c] += (t.d[x] >> (8 * c)) & 255;
+    const [r, g, b] = s.map((v) => Math.round(v / W));
+    const fundo = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    for (let y = 0; y < alvo.h; y++) {
+      const o = y * alvo.w;
+      if (y >= alto) alvo.d.set(t.d.subarray((y - alto) * W + x0, (y - alto) * W + x0 + alvo.w), o);
+      else {
+        const some = (alto - y) / 26;
+        /* estrela ou fio de um ponto só não vira risco: vale o que se repete no vizinho */
+        for (let x = 0; x < alvo.w; x++) {
+          const i = x0 + x;
+          const so = i > 0 && i < W - 1 && t.d[i - 1] === t.d[i + 1];
+          alvo.d[o + x] = bayer(x, y) >= some ? t.d[so ? i - 1 : i] : fundo;
+        }
+      }
+    }
+  }
+  /** Altura do relógio na tela em pé: no meio do céu, sem encostar nos botões do alto. */
+  const alturaDoRelogio = (alvo) => Math.max(14, Math.round((alvo.h - H - 34) / 2));
+
   window.PX = {
+    ponto, andar, emRetrato, janela, enquadrar, alturaDoRelogio,
     tema, ceuDia, preparar, pintar, mancha,
-    noite, W, H, Tela, cor, rgb, bayer, sorteio, ruido, peca, F3, F5, relogio };
+    noite, W, H, Tela, cor, rgb, bayer, sorteio, ruido, peca, F3, F5, relogio,
+    espelhar, copo, vapor, mesinha, sombraNoChao, emPe, gole, falando, respira, CAFE };
 })();

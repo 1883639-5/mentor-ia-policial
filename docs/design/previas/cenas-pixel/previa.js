@@ -1,22 +1,21 @@
 /* Liga as cenas à página: cronômetro, troca de cena e tela cheia. */
 (function () {
-  const { W, H, Tela, relogio, preparar, pintar } = window.PX;
+  const { W, H, Tela, relogio, preparar, pintar, ponto, andar, emRetrato, janela, enquadrar, alturaDoRelogio } = window.PX;
   const cenas = window.CENAS;
   const el = (id) => document.getElementById(id);
   const tela = el('tela');
   const g = tela.getContext('2d');
   const buf = new Tela(W, H);
   const base = document.createElement('canvas');
-  base.width = W;
-  base.height = H;
   const gb = base.getContext('2d');
-  const img = new ImageData(new Uint8ClampedArray(buf.d.buffer), W, H);
+  let alvo = buf;
+  let img;
 
   let atual = 0;
   let pausado = false;
   let acumulado = 2537; /* 00:42:17, só de exemplo */
   let desde = performance.now();
-  let salto = 0;
+  let p;
   let ultimo = -1;
   const prontas = new Set();
   let dia = false;
@@ -29,12 +28,17 @@
 
   /* Amplia em múltiplo inteiro e só então reduz: todo ponto fica do mesmo tamanho. */
   function medir() {
-    const escala = Math.min(innerWidth / W, innerHeight / H);
+    const { w, h } = emRetrato(innerWidth, innerHeight) || { w: W, h: H };
+    alvo = w === W && h === H ? buf : new Tela(w, h);
+    img = new ImageData(new Uint8ClampedArray(alvo.d.buffer), w, h);
+    base.width = w;
+    base.height = h;
+    const escala = Math.min(innerWidth / w, innerHeight / h);
     const n = Math.max(1, Math.min(10, Math.ceil(escala * devicePixelRatio)));
-    tela.width = W * n;
-    tela.height = H * n;
-    tela.style.width = W * escala + 'px';
-    tela.style.height = H * escala + 'px';
+    tela.width = w * n;
+    tela.height = h * n;
+    tela.style.width = w * escala + 'px';
+    tela.style.height = h * escala + 'px';
     g.imageSmoothingEnabled = false;
     ultimo = -1;
   }
@@ -63,7 +67,7 @@
   function trocar(i) {
     atual = (i + cenas.length) % cenas.length;
     montar();
-    salto = -agora();
+    p = ponto(agora(), pausado);
     ultimo = -1;
     [...el('cenas').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === atual)));
     el('evento').textContent = cenas[atual].evento.nome;
@@ -82,8 +86,8 @@
 
   function verEvento() {
     const { em, periodo } = cenas[atual].evento;
-    const t = agora() + salto;
-    salto += ((em - (t % periodo)) + periodo) % periodo;
+    if (pausado) pausar();
+    p.t += ((em - (p.t % periodo)) + periodo) % periodo;
   }
 
   function cheia() {
@@ -92,13 +96,19 @@
   }
 
   function quadro() {
-    const t = agora() + salto;
-    const q = Math.floor(t * 30);
+    const q = Math.floor(agora() * 30);
     if (q !== ultimo) {
       ultimo = q;
       const c = cenas[atual];
-      pintar(buf, c, q / 30);
-      relogio(buf, estudado(), 'DIREITO PENAL · TEORIA', { ...c.relogio, pausado, t });
+      andar(p, agora(), pausado);
+      pintar(buf, c, p.t, p);
+      const op = { ...c.relogio, pausado, t: p.t + p.s };
+      if (alvo !== buf) {
+        enquadrar(alvo, buf, janela(c, p, alvo.w));
+        op.x = Math.round(alvo.w / 2);
+        op.y = alturaDoRelogio(alvo);
+      }
+      relogio(alvo, estudado(), alvo === buf ? 'DIREITO PENAL · TEORIA' : 'DIREITO PENAL\nTEORIA', op);
       gb.putImageData(img, 0, 0);
       g.drawImage(base, 0, 0, tela.width, tela.height);
     }

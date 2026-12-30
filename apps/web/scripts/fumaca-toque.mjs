@@ -650,6 +650,10 @@ try {
       const some = (v) => page.waitForFunction(([b, o]) => getComputedStyle(b.parentElement.parentElement).opacity === o, [mais, v])
       await some('0')
       await foto(page, `animacao cheia ${nome}`)
+      // EX-373: em pé, a cena enche a altura; deitado, aparece inteira
+      const desenho = await cheia.locator('canvas').evaluate((c) => ({ razao: c.height / c.width, alto: c.clientHeight }))
+      const emPe = viewport.height > viewport.width
+      afirmar(emPe ? Math.abs(desenho.razao - viewport.height / viewport.width) < 0.02 && desenho.alto === viewport.height : Math.abs(desenho.razao - 9 / 16) < 0.001, `cena em tela cheia: ${JSON.stringify(desenho)}`)
       const alvo = await cheia.getByRole('button', { name: 'Pausar' }).boundingBox()
       await page.touchscreen.tap(alvo.x + alvo.width / 2, alvo.y + alvo.height / 2)
       await some('1')
@@ -663,6 +667,12 @@ try {
       await janela.getByRole('button', { name: 'Cancelar' }).tap()
       await janela.waitFor({ state: 'detached' })
       afirmar(await cheia.isVisible(), 'a bateria fechou a tela cheia')
+      await cheia.getByRole('button', { name: 'Pausar' }).tap()
+      await some('0')
+      await foto(page, `animacao pausa ${nome}`)
+      await page.touchscreen.tap(viewport.width / 2, viewport.height / 2)
+      await some('1')
+      await cheia.getByRole('button', { name: 'Continuar' }).tap()
       await page.goBack()
       await cheia.waitFor({ state: 'detached' })
       await bloco.getByRole('button', { name: 'Círculo' }).tap()

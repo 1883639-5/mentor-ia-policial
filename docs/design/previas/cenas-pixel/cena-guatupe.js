@@ -196,7 +196,7 @@
   }
 
   /** Cadete em perfil, marchando para a direita; (x, y) é o chão sob o quadril. */
-  function cadete(alvo, x, y, f, k, v, m = 0, d = 0) {
+  function cadete(alvo, x, y, f, k, v, m = 0, d = 0, vento = 0) {
     peca(
       alvo,
       CONT,
@@ -240,7 +240,7 @@
           t.linha(x - 4, Y(82), x + 3, Y(82), OURO[2]);
           t.ret(x + 1, Y(81), 2, 2, OURO[3]);
         });
-        cabeca(b, x + 1, Y(87), PELES[v.pele], v.coque, k, giro * -0.8);
+        cabeca(b, x + 1, Y(87), PELES[v.pele], v.coque, k, giro * -0.8 - vento);
         braco(b, x - 1, Y(74), ang(f), k, false, d);
         /* dragona */
         b.linha(x - 5, Y(78), x + 3, Y(78), PRETO[1], 2);
@@ -262,12 +262,12 @@
     { pele: 2, coque: false },
     { pele: 0, coque: true },
   ];
-  function pose(q, k, v, m, d) {
-    const id = (((q * 5 + k) * 5 + m) * 5 + d) * 8 + v;
+  function pose(q, k, v, m, d, vento = 0) {
+    const id = (((q * 5 + k) * 5 + m) * 5 + d) * 8 + v + vento * 1e6;
     let s = poses.get(id);
     if (!s) {
       s = new Tela(84, 140);
-      cadete(s, 40, 136, q / QUADROS, k / 4, VARIANTES[v], m / 4, d / 4);
+      cadete(s, 40, 136, q / QUADROS, k / 4, VARIANTES[v], m / 4, d / 4, vento);
       poses.set(id, s);
     }
     return s;
@@ -620,6 +620,7 @@
     nome: 'Cadetes no Guatupê',
     detalhe: 'Polícia Militar do Paraná · cadetes marchando no pátio da Academia do Guatupê',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [140, 340], /* em pé: de onde a onde a vista passeia */
     evento: { nome: 'Ver a continência', em: T0 - 1.5, periodo: PERIODO },
     iniciar() {
       poses.clear();
@@ -627,7 +628,7 @@
       mata = montarMata();
       patio = montarPatio();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
       const c = tempo % PERIODO;
       /* o alto cai sempre com um pé firme no chão, qualquer que seja a passada da volta */
       const cam0 = Math.floor(tempo / PERIODO) * LAPSO * VEL;
@@ -636,7 +637,8 @@
       const h = c - Ts; /* tempo desde o alto */
       const cam = h < 0 ? cam0 + c * VEL : h < PARADA ? alvo : alvo + (h - PARADA) * VEL;
       const rol = Math.floor(cam * FF);
-      const passo = Math.floor(tempo * 12) / 12;
+      const passo = Math.floor((tempo + (s || 0)) * 12) / 12;
+      const emForma = s !== undefined; /* na pausa a tropa só fica parada, em descansar */
       t.d.set(ceu.d);
       t.x0 = 0;
       t.y0 = 0;
@@ -693,7 +695,7 @@
           b.ret(fx - 9, fy - 35, 7, 5, '#0c0d0f');
           b.ret(fx - 11, fy - 34, 3, 3, '#24282c');
         });
-        if (FLASH.some((q) => c > q && c < q + 0.09)) t.halo(fx - 9, fy - 35, 22, 16, '#dfe6ea', 0.9), t.ret(fx - 10, fy - 37, 3, 2, '#f3f6f7');
+        if (!emForma && FLASH.some((q) => c > q && c < q + 0.09)) t.halo(fx - 9, fy - 35, 22, 16, '#dfe6ea', 0.9), t.ret(fx - 10, fy - 37, 3, 2, '#f3f6f7');
       }
 
       /* sombras da tropa no asfalto */
@@ -706,6 +708,12 @@
           }
       /* a tropa: todos no mesmo passo; a continência começa com o comandante */
       for (const s of TROPA) {
+        if (emForma) {
+          /* só o vento mexe nos penachos, em rajadas que atravessam a tropa */
+          const onda = Math.sin(passo * 1.9 - s.x * 0.022) * (0.55 + 0.45 * Math.sin(passo * 0.31));
+          t.colar(pose(0, 0, s.v, 4, 4, Math.round((onda + 1) * 1.5)), s.x - 40, s.y - 136);
+          continue;
+        }
         const a = s.atraso;
         const vai = (i, f) => suave(i + a * 0.6, i + a * 0.6 + 0.5, h) - suave(f + a * 0.6, f + a * 0.6 + 0.5, h);
         const k = suave(T0 + a, T0 + a + 0.5, c) - suave(T1 + a, T1 + a + 0.5, c) + vai(CONT_A, CONT_B);

@@ -2,7 +2,7 @@
 import PX from './pixel.js'
 
 export default (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, espelhar, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = PX;
 
   const NOITE = noite(0.42, 0.4, 0.42, 0.46);
   const REFLETOR = noite(0.5, 0.62, 0.62, 0.6);
@@ -346,8 +346,13 @@ export default (function () {
 
   /* ---------- pessoas ---------- */
   /** Capacete em perfil: casco camuflado, trilho e abafador pretos; `nvg` põe a visão noturna erguida. */
-  function capacete(p, cx, cy, nvg) {
+  function capacete(p, cx, cy, nvg, rosto, fala) {
     p.poli([[cx - 6, cy + 8], [cx - 6.5, cy - 2], [cx + 6.4, cy - 2], [cx + 7.4, cy + 2], [cx + 6, cy + 7.4], [cx, cy + 8.6]], (i) => PRETO[i > cx + 4 ? 3 : i > cx - 1 ? 2 : 1]);
+    /* no descanso a balaclava desce e o rosto aparece */
+    if (rosto) {
+      p.poli([[cx - 1, cy - 2], [cx + 6.4, cy - 2], [cx + 8.4, cy + 2.2], [cx + 6.6, cy + 3.4], [cx + 6.2, cy + 7], [cx + 1, cy + 8]], (i) => PELE[i > cx + 4 ? 3 : 2]);
+      p.ret(cx + 5, cy + 5, 2, fala ? 2 : 1, PELE[0]);
+    }
     /* faixa dos olhos com os óculos */
     p.ret(cx + 1, cy - 2, 6, 4, PELE[2]);
     p.ret(cx + 1, cy + 1, 6, 1, PELE[1]);
@@ -390,7 +395,7 @@ export default (function () {
   }
 
   /** Observador de pé, em perfil, sem fuzil; `bin` leva o binóculo do peito (0) aos olhos (1). */
-  function dePe(t, x, y, resp, cab, bin) {
+  function dePe(t, x, y, resp, cab, bin, cafe) {
     const mx = (a, b) => a + (b - a) * bin;
     peca(t, CONT, (b) => {
       const Y = (v) => y - v;
@@ -403,9 +408,14 @@ export default (function () {
       });
       perna(x + 2, x + 8, x + 8);
       /* braço de lá: aparece à frente do peito */
-      const hx = mx(x + 16, x + 21);
-      const hy = Y(mx(77, 103) + resp);
-      peca(b, JUNTA, (k) => {
+      const hx = cafe ? x + 14 : mx(x + 16, x + 21);
+      const hy = cafe ? Y(79 + resp) : Y(mx(77, 103) + resp);
+      if (cafe) peca(b, JUNTA, (k) => {
+        k.membro(x + 4, Y(92 + resp), 4.4, x + 6, Y(74), 3.8, CAMO, 0.6);
+        k.membro(x + 6, Y(74), 3.8, x + 11, Y(60), 3, CAMO, 0.6);
+        k.bola(x + 12, Y(57), 3, 3, COIOTE);
+      });
+      else peca(b, JUNTA, (k) => {
         const ex = mx(x + 8, x + 15);
         const ey = Y(mx(74, 83) + resp);
         k.membro(x + 4, Y(92 + resp), 4.4, ex, ey, 3.8, CAMO, 0.6);
@@ -445,10 +455,26 @@ export default (function () {
       const cx = x + 5 + bin;
       const cy = Y(107 + resp) + cab;
       b.membro(x, Y(97 + resp), 4.7, cx - 2, cy + 6, 4.1, PRETO);
-      peca(b, CONT, (p) => capacete(p, cx, cy, false));
+      peca(b, CONT, (p) => capacete(p, cx, cy, false, cafe, cafe && cafe.fala));
       /* binóculo, preso ao pescoço por uma fita */
       const gx = Math.round(hx - 1);
       const gy = Math.round(hy - 5 - bin);
+      if (cafe) {
+        /* cotovelo dobrado, copo do peito à boca */
+        const g = cafe.gole;
+        const cxo = x + 17 - 1.5 * g;
+        const cyo = Y(82 + resp + 15 * g);
+        peca(b, CONT, (p) => copo(p, cxo + 1, cyo - 3));
+        peca(b, JUNTA, (p) => {
+          const ex = x + 1 + 6 * g;
+          const ey = Y(74 + resp + 5 * g);
+          p.membro(x - 2, Y(91 + resp), 5.4, ex, ey, 4.5, CAMO, 0.6);
+          p.membro(ex, ey, 4.5, cxo - 2, cyo + 1, 3.2, CAMO, 0.6);
+          p.bola(cxo - 1, cyo, 3.3, 3, COIOTE);
+          insignia(p, x - 2, Y(86 + resp));
+        });
+        return;
+      }
       if (bin < 0.5) b.linha(x + 5, Y(96 + resp), gx + 2, gy, PRETO[1]);
       peca(b, CONT, (p) => {
         const c = Math.round(bin * 6); /* erguido, encosta nos óculos */
@@ -735,12 +761,14 @@ export default (function () {
     nome: 'COT no estande',
     detalhe: 'Polícia Federal · treinamento de tiro de precisão',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [110, 350, 134], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a recarga', em: TIROS[4] - 2, periodo: PERIODO },
     iniciar() {
       fundo = cenario();
     },
-    desenhar(t, tempo) {
-      const passo = Math.floor(tempo * 12) / 12;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const passo = Math.floor((tempo + (s || 0)) * 12) / 12;
       const c = passo % PERIODO;
       const n = Math.floor(passo / PERIODO);
       let vez = 0; /* qual dos cinco disparos está em curso */
@@ -762,6 +790,30 @@ export default (function () {
         const x = (ruido(i, 2) * W + passo * vx) % W;
         const y = 140 + ruido(i, 3) * 58 + Math.sin(passo + i) * 2;
         if (ruido(i, Math.floor(passo * 2)) > 0.3) t.brilho(x, y, '#a39d86', 0.6);
+      }
+      if (cafe) {
+        /* armas em segurança sobre o tapete; os três se juntam em volta da garrafa */
+        peca(t, CONT, (b) => {
+          b.linha(289 + 51, 226, 289 + 56, 243, ARMA[3]);
+          b.linha(289 + 50, 226, 289 + 47, 243, ARMA[2]);
+          b.membro(292, 240, 5, 306, 240, 5, COIOTE);
+          ferrolho(b, 289, 226, 1, 1, false);
+        });
+        peca(t, CONT, (b) => ar15(b, 214, 243, 0));
+        const S = Math.floor(s * 12) / 12;
+        const quem = (i) => ({ gole: gole(S, i), fala: falando(S, i) && Math.floor(S * 6) % 2 === 0 });
+        const copoQuente = (x, y, lado, i) => gole(S, i) < 0.2 && vapor(t, x + 18 * lado, y - 89, S);
+        sombraNoChao(t, 206, 230, 19);
+        espelhar(t, 206, (b) => dePe(b, 206, 229, respira(S, 2), 0, 0, quem(2)));
+        copoQuente(206, 229, -1, 2);
+        mesinha(t, 112, 236, S);
+        sombraNoChao(t, 62, 239, 20);
+        dePe(t, 62, 238, respira(S, 0), 0, 0, quem(0));
+        copoQuente(62, 238, 1, 0);
+        sombraNoChao(t, 150, 244, 20);
+        espelhar(t, 150, (b) => dePe(b, 150, 243, respira(S, 1), S % 17 > 14 ? 1 : 0, 0, quem(1)));
+        copoQuente(150, 243, -1, 1);
+        return;
       }
       /* impacto no barranco, lá longe */
       if (dt > 0.55 && dt < 2) {

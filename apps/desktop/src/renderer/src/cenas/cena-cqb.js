@@ -2,7 +2,7 @@
 import PX from './pixel.js'
 
 export default (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema } = PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = PX;
 
   const NOITE = noite(0.5, 0.42, 0.42, 0.45);
   const CONT = '#050608';
@@ -402,6 +402,11 @@ export default (function () {
       peca(b, CONT, (k) => {
         const g = (l) => l.map(([u, v]) => [cx + u * e, cy + v * e]);
         k.poli(g([[-6, 8], [-6.5, -2], [6.4, -2], [7.4, 2], [6, 7.4], [0, 8.6]]), (i) => PRETO[i > cx + 3 ? 3 : i > cx - 1 ? 2 : 1]);
+        if (o.cafe) {
+          /* balaclava abaixada no descanso */
+          k.poli(g([[-1, -2], [6.4, -2], [9, 2.2], [6.8, 3.4], [6.4, 7], [1, 8]]), (i) => PELE[i > cx + 3 ? 3 : 2]);
+          k.ret(cx + 4, cy + 4, 2, o.cafe.fala ? 2 : 1, PELE[0]);
+        }
         k.ret(cx + 1, cy - 2, 5, 3, PELE[2]);
         k.ret(cx + 2, cy - 1, 5, 2, '#8f8a55');
         k.px(cx + 4, cy - 1, '#c5c08a');
@@ -425,6 +430,7 @@ export default (function () {
         const m = P(63, 0.4);
         boca = [X0 + (m[0] - x) * lado, Y0 + m[1] - y, ang];
       }
+      if (o.cafe) peca(b, CONT, (k) => copo(k, perto[0] + 1, perto[1] - 3));
       braco(perto, true);
       if (o.granada) granada(b, Math.round(perto[0] + 1), Math.round(perto[1] - 3));
     });
@@ -667,14 +673,17 @@ export default (function () {
     nome: 'COT em CQB',
     detalhe: 'Polícia Federal · COT treina entrada em ambiente confinado',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [110, 370, 378], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a entrada', em: 3.4, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
       paredes = [montarDivisoria(X1), montarDivisoria(X2)];
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
       const passo = Math.floor(tempo * 12) / 12;
-      const l = ((passo % PERIODO) + PERIODO) % PERIODO;
+      /* no descanso a casa está limpa e com a porta aberta */
+      const l = cafe ? 51 : ((passo % PERIODO) + PERIODO) % PERIODO;
       t.d.set(fundo.d);
       t.x0 = 0;
       t.y0 = 0;
@@ -692,10 +701,27 @@ export default (function () {
       });
       fila.push([200 + (1 - aberta) * 12, () => porta(t, Math.max(0, aberta), treme)]);
       fila.push([232, () => alvo(t, l > 47 ? 0 : furos, tapados, ult < 0.6 ? Math.sin(ult * 30) * 1.5 * (1 - ult / 0.6) : 0)]);
-      if (l >= 9.1 && l <= 48.7) fila.push([251, () => peca(t, CONT, (b) => ariete(b, 106, 249, 0))]);
-      for (const n of [0, 1, 2, 3]) fila.push([onde(ROTA[n], l).y + n * 0.01, () => agente(t, n, l, passo)]);
+      if (cafe || (l >= 9.1 && l <= 48.7)) fila.push([251, () => peca(t, CONT, (b) => ariete(b, cafe ? 64 : 106, cafe ? 254 : 249, 0))]);
+      if (cafe) {
+        const q = Math.floor(s * 12) / 12;
+        const alto = (h) => OY - h * E;
+        [[338, 238, 1], [418, 242, -1], [26, 240, 1], [84, 238, -1]].forEach(([x, y, lado], n) => {
+          const g = gole(q, n);
+          fila.push([y, () => {
+            sombraNoChao(t, x, y, 17);
+            operador(t, x, y, lado, {
+              modo: 'mao', mira: 0, ang: 0, quadril: 53 - 0.6 * respira(q, n), inclina: 1, pes: [[-5, 4.6], [6, 4.6]], toque: 0, baixa: 0,
+              maos: [[OX + misto(17, 13.5, g) * E, alto(misto(80, 100, g))], [OX + 9 * E, alto(60)]],
+              cafe: { fala: falando(q, n) && Math.floor(q * 6) % 2 === 0 },
+            });
+            if (g < 0.2) vapor(t, x + 18 * E * lado, y - 88 * E, q);
+          }]);
+        });
+        fila.push([236, () => mesinha(t, 378, 236, q, 32)]);
+      } else for (const n of [0, 1, 2, 3]) fila.push([onde(ROTA[n], l).y + n * 0.01, () => agente(t, n, l, passo)]);
       fila.sort((a, b) => a[0] - b[0]);
       for (const [, f] of fila) f();
+      if (cafe) return;
       capsulas(t, l);
       poeira(t, l);
       estouro(t, l);

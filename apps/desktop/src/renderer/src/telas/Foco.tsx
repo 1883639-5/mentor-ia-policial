@@ -2,7 +2,7 @@
 import { Check, FileText, FolderOpen, Maximize, Pause, Play, RotateCcw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { lerCronometro, somarBaterias, somarMinutos } from '@pf/core-engine'
-import { cenaDeDia, cenaEscolhida, cenasDoConcurso, mostradorDoConcurso } from '../cenas/catalogo'
+import { cenaDeDia, cenaEscolhida, cenasDoConcurso } from '../cenas/catalogo'
 import { CenaDoCronometro, DiaOuNoite, SeletorCena } from '../componentes/cena-do-cronometro'
 import { JanelaDaBateria } from '../componentes/baterias-do-estudo'
 import { useConcluirBloco } from '../componentes/concluir-bloco'
@@ -79,12 +79,12 @@ export function Foco() {
   const nomeDoTipo = nomeDaOpcao(opcaoDoCrono(crono))
   const tipoNaCheia = anotadas ? `${nomeDoTipo} · ${anotadas} ${anotadas === 1 ? 'bateria' : 'baterias'}, ${questoes.certas + questoes.erradas + questoes.brancos} questões` : nomeDoTipo
 
-  // 6.44: a animação é a da força do concurso ativo
-  const mostrador = mostradorDoConcurso(prefCrono.mostrador, concurso)
+  // 6.44: a animação é a da força do concurso ativo, ou a neutra
+  const { mostrador } = prefCrono
   const cena = mostrador === 'animacao' ? cenaEscolhida(concurso, prefCrono.cenas) : undefined
   const dia = cenaDeDia(prefCrono.cenaTema, config?.tema ?? 'escuro')
   const materiaNaCheia = excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')
-  const animada = cena && <CenaDoCronometro cena={cena} dia={dia} leitura={leitura} modo={crono.modo} materia={materiaNaCheia} tipo={tipoNaCheia} />
+  const animada = cena && <CenaDoCronometro cena={cena} cheia={cheia} dia={dia} leitura={leitura} modo={crono.modo} materia={materiaNaCheia} tipo={tipoNaCheia} />
   const luz = <DiaOuNoite dia={dia} onChange={(cenaTema) => setPrefCrono({ cenaTema })} />
 
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
@@ -208,14 +208,14 @@ export function Foco() {
           </div>
         )}
         <div className="flex flex-wrap items-center justify-center gap-2.5 celular:w-full">
-          <SeletorMostrador valor={mostrador} comAnimacao={cenasDoConcurso(concurso).length > 0} onChange={(mostrador) => setPrefCrono({ mostrador })} />
+          <SeletorMostrador valor={mostrador} onChange={(mostrador) => setPrefCrono({ mostrador })} />
           <div ref={botaoCheia} className="celular:w-full">
             <Botao tamanho="sm" onClick={() => setCheia(true)} className="toque:h-11 celular:w-full">
               <Maximize size={14} aria-hidden /> Tela cheia <Kbd className="toque:hidden">F</Kbd>
             </Botao>
           </div>
         </div>
-        {cena && <SeletorCena concurso={concurso} valor={cena.id} dia={dia} onChange={(id) => setPrefCrono({ cenas: { ...prefCrono.cenas, [concurso]: id } })} />}
+        {cena && cenasDoConcurso(concurso).length > 1 && <SeletorCena concurso={concurso} valor={cena.id} dia={dia} onChange={(id) => setPrefCrono({ cenas: { ...prefCrono.cenas, [concurso]: id } })} />}
 
         <div className="flex flex-wrap justify-center gap-2.5 celular:w-full celular:flex-col">
           {comecou && (

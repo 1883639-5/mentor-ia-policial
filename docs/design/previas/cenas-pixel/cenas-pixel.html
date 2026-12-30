@@ -388,6 +388,17 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     }
     texto(s, x, y, c, fonte = F3, esp = 1) {
       x = Math.round(x);
+      if (espelhando && !virada) {
+        /* a figura vai ser espelhada: escreve ao contrário para sair legível */
+        const fim = 2 * x + this.largura(s, fonte, esp) - 1;
+        const px = this.px;
+        virada = true;
+        this.px = (i, j, k) => px.call(this, fim - i, j, k);
+        this.texto(s, x, y, c, fonte, esp);
+        delete this.px;
+        virada = false;
+        return;
+      }
       for (const ch0 of s) {
         if (ch0 === ' ') {
           x += fonte.w === 3 ? 2 + esp : 3 + esp;
@@ -420,6 +431,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     }
   }
 
+  let espelhando = false;
+  let virada = false;
   /* Pilha de telas auxiliares para desenhar uma peça e contorná-la antes de colar. */
   const pilha = [];
   let nivel = 0;
@@ -431,6 +444,21 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     if (filete) t.filete(filete, prob);
     if (contorno) t.contorno(contorno);
     alvo.colar(t, 0, 0);
+    nivel--;
+  }
+
+  /** Desenha uma figura espelhada em volta de `eixo`; os letreiros continuam legíveis. */
+  function espelhar(alvo, eixo, desenhar) {
+    const t = pilha[nivel] || (pilha[nivel] = new Tela(W, H));
+    nivel++;
+    t.limpar();
+    espelhando = !espelhando;
+    desenhar(t);
+    espelhando = !espelhando;
+    for (let y = Math.max(0, t.y0); y <= t.y1; y++) for (let x = Math.max(0, t.x0); x <= t.x1; x++) {
+      const v = t.d[y * W + x];
+      if (v) alvo.px(2 * eixo - x, y, v);
+    }
     nivel--;
   }
 
@@ -459,6 +487,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   F5.g.I = { w: 3, l: [7, 2, 2, 2, 2, 2, 7] };
   F5.g['·'] = { w: 2, l: [0, 0, 0, 3, 3, 0, 0] };
   F5.g[':'] = { w: 2, l: [0, 3, 3, 0, 3, 3, 0] };
+  F5.g['+'] = { w: 5, l: [0, 4, 4, 31, 4, 4, 0] };
+  F5.g[','] = { w: 2, l: [0, 0, 0, 0, 1, 1, 2] };
 
   /* Algarismos do cronômetro: 15 x 26, traço de 4, cantos chanfrados. */
   const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
@@ -510,9 +540,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         }
       });
     }
-    const r = op.pausado ? 'PAUSADO' : rotulo;
-    const lr = t.largura(r, F5);
-    peca(t, op.sombra, (b) => b.texto(r, op.x - lr / 2, y + 33, op.rotulo, F5));
+    const linhas = (op.pausado ? 'PAUSADO' : rotulo).split('\n');
+    peca(t, op.sombra, (b) => linhas.forEach((r, i) => b.texto(r, op.x - t.largura(r, F5) / 2, y + 33 + i * 11, op.rotulo, F5)));
   }
 
   /** Ruído suave, para manchas de camuflado e de parede. */
@@ -566,22 +595,242 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     tema.clarear = false;
     cena.iniciar();
   }
-  /** Desenha um quadro: o primeiro plano clareia de dia, o cronômetro tem cor própria. */
-  function pintar(t, cena, tempo) {
+  /* ---------- a pausa: café (ou a tropa parada em forma) ---------- */
+  const misto = (a, b, k) => a + (b - a) * k;
+  const suave = (a, b, v) => {
+    const k = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return k * k * (3 - 2 * k);
+  };
+  /** O descanso dura 64 segundos até repetir, com goles e conversa fora de compasso entre as pessoas. */
+  const CAFE = 64;
+  const GOLES = [[3, 11.5, 21, 30, 41, 50.5, 59], [7, 16.5, 25, 36.5, 46, 56], [1.6, 13.6, 27.4, 33, 44, 53.4], [9, 18.6, 31.6, 39, 48.6, 60.4]];
+  /** 0 com o copo na altura do peito, 1 na boca. */
+  const gole = (s, quem) => {
+    const l = s % CAFE;
+    return GOLES[quem % 4].reduce((a, g) => a + suave(g, g + 0.8, l) - suave(g + 1.9, g + 2.8, l), 0);
+  };
+  /** Vez de falar: o copo desce e a boca mexe. */
+  const FALAS = [[5.8, 10.6, 0], [14, 16.4, 1], [19.6, 24.6, 1], [28.4, 29.8, 0], [32.8, 36, 0], [39.8, 43.6, 1], [49, 50.3, 1], [53.3, 55.6, 0], [58, 58.9, 0]];
+  const falando = (s, quem) => FALAS.some(([a, b, n]) => n === quem % 2 && s % CAFE > a && s % CAFE < b) && gole(s, quem) < 0.1;
+  const respira = (s, quem) => (Math.sin(s * 1.5 + quem * 1.9) > 0 ? 1 : 0);
+
+  /** Copo de papel com luva parda; (x, y) é o meio do copo, na mão. */
+  function copo(b, x, y) {
+    x = Math.round(x);
+    y = Math.round(y);
+    b.poli([[x - 3, y - 5], [x + 3, y - 5], [x + 2.4, y + 4], [x - 2.4, y + 4]], (i) => (i > x ? '#d8d5ca' : '#aba89e'));
+    b.ret(x - 2, y - 2, 5, 4, '#7d5a3a');
+    b.ret(x - 3, y - 6, 7, 1, '#e6e3d8');
+  }
+  function vapor(t, x, y, s) {
+    for (let k = 0; k < 9; k++) {
+      const p = (s * 0.42 + k / 9) % 1;
+      t.brilho(Math.round(x + Math.sin(p * 7 + k) * 1.8), Math.round(y - 3 - p * 13), tema.dia ? '#ffffff' : '#9aa4aa', 0.62 * (1 - p));
+    }
+  }
+  function sombraNoChao(t, x, y, l) {
+    for (let i = -l; i <= l; i++) for (let j = -3; j <= 3; j++) t.brilho(Math.round(x) + i, y + j, '#050506', 0.85 * (1 - Math.hypot(i / (l + 1), j / 4)));
+  }
+  /** Mesinha dobrável com a garrafa térmica, copos e pão de queijo; `h` é a altura do tampo. */
+  function mesinha(t, x, y, s, h = 38) {
+    sombraNoChao(t, x, y, 24);
+    peca(t, '#07080a', (b) => {
+      const c = ['#23272b', '#3b4146', '#596066'];
+      b.linha(x - 15, y - h + 2, x + 12, y - 1, c[0], 2);
+      b.linha(x + 15, y - h + 2, x - 12, y - 1, c[1], 2);
+      b.ret(x - 21, y - h, 43, 3, c[2]);
+      b.ret(x - 21, y - h, 43, 1, '#7d858a');
+    });
+    peca(t, '#07080a', (b) => {
+      /* garrafa térmica */
+      b.ret(x - 14, y - h - 19, 9, 19, '#6d3029');
+      b.ret(x - 14, y - h - 19, 2, 19, '#4a1f1b');
+      b.ret(x - 7, y - h - 19, 1, 19, '#955045');
+      b.ret(x - 14, y - h - 22, 9, 3, '#24282c');
+      b.ret(x - 12, y - h - 25, 5, 3, '#363c41');
+      b.ret(x - 5, y - h - 21, 3, 2, '#24282c');
+      b.linha(x - 15, y - h - 16, x - 17, y - h - 12, '#24282c', 2);
+      b.linha(x - 17, y - h - 12, x - 15, y - h - 6, '#24282c', 2);
+      /* prato de pão de queijo */
+      b.ret(x + 1, y - h - 2, 18, 2, '#a9a79d');
+      for (const [i, j] of [[3, 2], [8, 2], [13, 2], [6, 5], [11, 5]]) b.bola(x + i + 2, y - h - 2 - j, 2.9, 2.5, ['#7d5426', '#a87a3c', '#cda25c', '#e2c287']);
+    });
+    peca(t, '#07080a', (b) => copo(b, x - 2, y - h - 5));
+    vapor(t, x - 2, y - h - 10, s);
+  }
+
+  function dobra(x0, y0, x1, y1, a, b, s) {
+    const d = Math.max(Math.abs(a - b) + 0.1, Math.min(a + b - 0.05, Math.hypot(x1 - x0, y1 - y0)));
+    const th = Math.atan2(y1 - y0, x1 - x0) + s * Math.acos((a * a + d * d - b * b) / (2 * a * d));
+    return [x0 + a * Math.cos(th), y0 + a * Math.sin(th)];
+  }
+  /** Policial de pé, de perfil, com o copo na mão. `e` é a escala (124 pontos de altura em 1); `o` traz a farda. */
+  const lateral = new Tela(150, 150);
+  function emPe(t, X, Y, lado, e, o) {
+    const x = 70;
+    const y = 144;
+    const J = '#090b0d';
+    lateral.limpar();
+    if (lado < 0) espelhando = !espelhando;
+    peca(lateral, '#060708', (b) => {
+      const hy = y - 55.4 * e;
+      const sx = x + e;
+      const sy = hy - 45 * e - o.resp * 0.6;
+      const perna = (dx, r, br) => {
+        const ax = x + dx * e;
+        const ay = y - 4.6 * e;
+        const [jx, jy] = dobra(x, hy, ax, ay, 27 * e, 25 * e, -1);
+        const alto = o.cano || 0.2;
+        peca(b, J, (k) => {
+          k.membro(ax - 2 * e, ay + 2.2 * e, 2.7 * e, ax + 7 * e, ay + 2.8 * e, 2.2 * e, br);
+          k.membro(misto(ax, jx, alto), misto(ay, jy, alto), 4 * e, ax, ay, 3.5 * e, br);
+        });
+        peca(b, J, (k) => {
+          k.membro(x, hy, 7.8 * e, jx, jy, 5.9 * e, r, 0.5);
+          k.membro(jx, jy, 5.9 * e, misto(ax, jx, alto), misto(ay, jy, alto), 4.6 * e, r, 0.6);
+          if (o.joelheira) k.bola(jx + 2 * e, jy, 4.4 * e, 5.2 * e, o.joelheira);
+        });
+      };
+      const braco = (ox, mx, my, r, pele, perto) => {
+        const px = sx + ox * e;
+        const py = sy + 2 * e;
+        const [ex, ey] = dobra(px, py, mx, my, 21 * e, 22 * e, 1);
+        peca(b, J, (k) => k.bola(mx, my, 3.1 * e, 2.9 * e, pele));
+        peca(b, J, (k) => {
+          k.membro(ex, ey, 4.4 * e, misto(ex, mx, 0.86), misto(ey, my, 0.86), 3 * e, r, 0.4);
+          k.membro(px, py, 5.7 * e, ex, ey, 4.6 * e, r, 0.4);
+          if (perto && o.manga) o.manga(k, misto(px, ex, 0.5), misto(py, ey, 0.5), e);
+        });
+      };
+      const escuro = (r) => r.map((_, i) => r[Math.max(0, i - 1)]);
+      braco(3, x + 7 * e, y - 60 * e, escuro(o.camisa), escuro(o.pele), false);
+      perna(6, escuro(o.calca), o.bota);
+      perna(-3, o.calca, o.bota);
+      peca(b, J, (k) => {
+        k.poli([[sx - 5 * e, sy - 5 * e], [sx + 4 * e, sy - 4 * e], [sx + 8.5 * e, sy + 6 * e], [sx + 9 * e, sy + 18 * e], [x + 8 * e, hy + e], [x - 8 * e, hy + e], [x - 7.6 * e, hy - 12 * e], [sx - 9 * e, sy + 6 * e]], (i) => o.camisa[i > sx + 5 * e ? 3 : i < sx - 4 * e ? 1 : 2]);
+        k.ret(x - 8 * e, hy - 3 * e, 16 * e, 3, o.cinto || '#17191c');
+        k.poli([[x - 5 * e, hy - 2 * e], [x + e, hy - 2 * e], [x, hy + 11 * e], [x - 4 * e, hy + 11 * e]], '#17191c');
+        k.ret(x - 6 * e, hy - 7 * e, 4, 5, '#30353a');
+      });
+      peca(b, J, (k) => {
+        const m = (sx + x) / 2;
+        k.poli([[sx - 6 * e, sy - 3 * e], [sx + 4 * e, sy - 2 * e], [sx + 10 * e, sy + 7 * e], [sx + 10.6 * e, sy + 20 * e], [m + 9.4 * e, hy - 9 * e], [m - 9 * e, hy - 9 * e], [sx - 11 * e, sy + 16 * e], [sx - 10 * e, sy + 4 * e]], (i) => o.colete[i > sx + 6 * e ? 3 : i > sx - 5 * e ? 2 : 1]);
+        k.ret(m + 3 * e, sy + 20 * e, 7 * e, 9 * e, o.colete[1]);
+        k.ret(m + 3 * e, sy + 20 * e, 7 * e, 1, o.colete[4]);
+        if (o.peito) o.peito(k, sx, sy, e);
+      });
+      const h = sx + 3 * e;
+      const j = sy - 17 * e;
+      peca(b, J, (k) => {
+        const g = (l) => l.map(([u, v]) => [h + u * e, j + v * e]);
+        k.membro(h - 1.5 * e, j + 6 * e, 4 * e, sx - 0.5, sy - 3 * e, 4.6 * e, o.pele);
+        k.poli(g([[-6, -5], [5, -5], [5.8, -2], [8, 1.8], [6.2, 2.8], [5.8, 4.6], [5, 7], [2.6, 8.2], [-1.6, 6.6], [-5, 2.6]]), (i) => o.pele[i > h + 3 * e ? 3 : i > h - 2 * e ? 2 : 1]);
+        k.poli(g([[-6.6, 1], [-7.6, -3], [-5.8, -7.2], [-1, -9.2], [4, -8.6], [6.4, -5.4], [5, -4], [0.6, -4.4], [-1, -1], [-1.4, 1.6], [-4, 4]]), (i, v) => o.cabelo[v < j - 6 * e ? 2 : 1]);
+        k.ret(h - 2 * e, j, 2, 2, o.pele[1]);
+        k.ret(h + 3 * e, j - 1.4 * e, 2, 1, '#0d0b0a');
+        k.ret(h + 4 * e, j + 4.6 * e, 2, o.fala ? 2 : 1, o.pele[0]);
+        if (o.chapeu) o.chapeu(k, g, h, j, e);
+      });
+      const mx = sx + misto(15, 12.4, o.gole) * e;
+      const my = sy + misto(16, -5.5, o.gole) * e;
+      peca(b, J, (k) => copo(k, mx + 1, my - 3));
+      braco(-3, mx, my, o.camisa, o.pele, true);
+    });
+    if (lado < 0) espelhando = !espelhando;
+    for (let j = Math.max(0, lateral.y0); j <= lateral.y1; j++) for (let i = Math.max(0, lateral.x0); i <= lateral.x1; i++) {
+      const c = lateral.ler(i, j);
+      if (c) t.px(Math.round(X) + (i - x) * lado, Math.round(Y) + j - y, c);
+    }
+    if (o.gole < 0.2) vapor(t, X + 17 * e * lado, Y - 91 * e, o.s);
+  }
+
+  /** Desenha um quadro: o primeiro plano clareia de dia, o cronômetro tem cor própria.
+      `pausa` leva os segundos de descanso (s) e o quanto ele já tomou a cena (k, de 0 a 1). */
+  let outra;
+  function pintar(t, cena, tempo, pausa) {
     tema.clarear = true;
-    cena.desenhar(t, tempo);
+    const k = pausa ? Math.max(0, Math.min(1, pausa.k)) : 0;
+    if (k >= 1) cena.desenhar(t, tempo, pausa.s);
+    else {
+      cena.desenhar(t, tempo);
+      if (k > 0) {
+        if (!outra) outra = new Tela(W, H);
+        tema.clarear = true;
+        cena.desenhar(outra, tempo, pausa.s);
+        for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (ruido(x >> 1, y >> 1) < k) t.d[i] = outra.d[i];
+      }
+    }
     tema.clarear = false;
   }
 
+  /** Onde a cena está: `t` segundos de cena, `s` de descanso e `k` de 0 (cena) a 1 (descanso). */
+  const PASSAGEM = 0.9;
+  const ponto = (agora, descansando) => ({ t: 0, s: 0, k: descansando ? 1 : 0, em: agora });
+  /** Leva o ponto até `agora` (segundos). No descanso a cena espera; ao voltar, segue de onde estava. */
+  function andar(p, agora, descansando) {
+    const d = Math.max(0, agora - p.em);
+    p.em = agora;
+    if (descansando) {
+      p.s += d;
+      p.k = Math.min(1, p.k + d / PASSAGEM);
+    } else {
+      p.t += d;
+      p.k = Math.max(0, p.k - d / PASSAGEM);
+      p.s = p.k > 0 ? p.s + d : 0;
+    }
+    return p;
+  }
+
+  /** Medidas da cena numa tela em pé, em pontos: recorta os lados para as pessoas ficarem grandes. */
+  function emRetrato(largura, altura) {
+    const r = altura / largura;
+    if (!(r > 1)) return null;
+    const w = Math.max(200, Math.round(340 / r));
+    return { w, h: Math.round(w * r) };
+  }
+  /** Borda esquerda do recorte: passeia devagar entre os lados da cena; no descanso, para em quem toma o café. */
+  function janela(cena, p, w) {
+    const [de, ate, cafe] = cena.foco;
+    const vai = Math.max(-1, Math.min(1, 1.3 * Math.sin(((p.t + p.s) * 2 * Math.PI) / 56 - Math.PI / 2)));
+    const passeio = (de + ate) / 2 + ((ate - de) / 2) * vai;
+    const x = cafe === undefined ? passeio : passeio + (cafe - passeio) * p.k * p.k * (3 - 2 * p.k);
+    return Math.max(0, Math.min(W - w, Math.round(x - w / 2)));
+  }
+  /** Copia o recorte para a tela em pé, com o céu (ou a parede) subindo até o alto. */
+  function enquadrar(alvo, t, x0) {
+    const alto = alvo.h - H;
+    const s = [0, 0, 0];
+    for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) s[c] += (t.d[x] >> (8 * c)) & 255;
+    const [r, g, b] = s.map((v) => Math.round(v / W));
+    const fundo = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+    for (let y = 0; y < alvo.h; y++) {
+      const o = y * alvo.w;
+      if (y >= alto) alvo.d.set(t.d.subarray((y - alto) * W + x0, (y - alto) * W + x0 + alvo.w), o);
+      else {
+        const some = (alto - y) / 26;
+        /* estrela ou fio de um ponto só não vira risco: vale o que se repete no vizinho */
+        for (let x = 0; x < alvo.w; x++) {
+          const i = x0 + x;
+          const so = i > 0 && i < W - 1 && t.d[i - 1] === t.d[i + 1];
+          alvo.d[o + x] = bayer(x, y) >= some ? t.d[so ? i - 1 : i] : fundo;
+        }
+      }
+    }
+  }
+  /** Altura do relógio na tela em pé: no meio do céu, sem encostar nos botões do alto. */
+  const alturaDoRelogio = (alvo) => Math.max(14, Math.round((alvo.h - H - 34) / 2));
+
   window.PX = {
+    ponto, andar, emRetrato, janela, enquadrar, alturaDoRelogio,
     tema, ceuDia, preparar, pintar, mancha,
-    noite, W, H, Tela, cor, rgb, bayer, sorteio, ruido, peca, F3, F5, relogio };
+    noite, W, H, Tela, cor, rgb, bayer, sorteio, ruido, peca, F3, F5, relogio,
+    espelhar, copo, vapor, mesinha, sombraNoChao, emPe, gole, falando, respira, CAFE };
 })();
 </script>
 <script>
 /* Cena 1: COT da Polícia Federal no estande de tiro, no cerrado, à noite. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, espelhar, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.42, 0.4, 0.42, 0.46);
   const REFLETOR = noite(0.5, 0.62, 0.62, 0.6);
@@ -925,8 +1174,13 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 
   /* ---------- pessoas ---------- */
   /** Capacete em perfil: casco camuflado, trilho e abafador pretos; `nvg` põe a visão noturna erguida. */
-  function capacete(p, cx, cy, nvg) {
+  function capacete(p, cx, cy, nvg, rosto, fala) {
     p.poli([[cx - 6, cy + 8], [cx - 6.5, cy - 2], [cx + 6.4, cy - 2], [cx + 7.4, cy + 2], [cx + 6, cy + 7.4], [cx, cy + 8.6]], (i) => PRETO[i > cx + 4 ? 3 : i > cx - 1 ? 2 : 1]);
+    /* no descanso a balaclava desce e o rosto aparece */
+    if (rosto) {
+      p.poli([[cx - 1, cy - 2], [cx + 6.4, cy - 2], [cx + 8.4, cy + 2.2], [cx + 6.6, cy + 3.4], [cx + 6.2, cy + 7], [cx + 1, cy + 8]], (i) => PELE[i > cx + 4 ? 3 : 2]);
+      p.ret(cx + 5, cy + 5, 2, fala ? 2 : 1, PELE[0]);
+    }
     /* faixa dos olhos com os óculos */
     p.ret(cx + 1, cy - 2, 6, 4, PELE[2]);
     p.ret(cx + 1, cy + 1, 6, 1, PELE[1]);
@@ -969,7 +1223,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   }
 
   /** Observador de pé, em perfil, sem fuzil; `bin` leva o binóculo do peito (0) aos olhos (1). */
-  function dePe(t, x, y, resp, cab, bin) {
+  function dePe(t, x, y, resp, cab, bin, cafe) {
     const mx = (a, b) => a + (b - a) * bin;
     peca(t, CONT, (b) => {
       const Y = (v) => y - v;
@@ -982,9 +1236,14 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       });
       perna(x + 2, x + 8, x + 8);
       /* braço de lá: aparece à frente do peito */
-      const hx = mx(x + 16, x + 21);
-      const hy = Y(mx(77, 103) + resp);
-      peca(b, JUNTA, (k) => {
+      const hx = cafe ? x + 14 : mx(x + 16, x + 21);
+      const hy = cafe ? Y(79 + resp) : Y(mx(77, 103) + resp);
+      if (cafe) peca(b, JUNTA, (k) => {
+        k.membro(x + 4, Y(92 + resp), 4.4, x + 6, Y(74), 3.8, CAMO, 0.6);
+        k.membro(x + 6, Y(74), 3.8, x + 11, Y(60), 3, CAMO, 0.6);
+        k.bola(x + 12, Y(57), 3, 3, COIOTE);
+      });
+      else peca(b, JUNTA, (k) => {
         const ex = mx(x + 8, x + 15);
         const ey = Y(mx(74, 83) + resp);
         k.membro(x + 4, Y(92 + resp), 4.4, ex, ey, 3.8, CAMO, 0.6);
@@ -1024,10 +1283,26 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       const cx = x + 5 + bin;
       const cy = Y(107 + resp) + cab;
       b.membro(x, Y(97 + resp), 4.7, cx - 2, cy + 6, 4.1, PRETO);
-      peca(b, CONT, (p) => capacete(p, cx, cy, false));
+      peca(b, CONT, (p) => capacete(p, cx, cy, false, cafe, cafe && cafe.fala));
       /* binóculo, preso ao pescoço por uma fita */
       const gx = Math.round(hx - 1);
       const gy = Math.round(hy - 5 - bin);
+      if (cafe) {
+        /* cotovelo dobrado, copo do peito à boca */
+        const g = cafe.gole;
+        const cxo = x + 17 - 1.5 * g;
+        const cyo = Y(82 + resp + 15 * g);
+        peca(b, CONT, (p) => copo(p, cxo + 1, cyo - 3));
+        peca(b, JUNTA, (p) => {
+          const ex = x + 1 + 6 * g;
+          const ey = Y(74 + resp + 5 * g);
+          p.membro(x - 2, Y(91 + resp), 5.4, ex, ey, 4.5, CAMO, 0.6);
+          p.membro(ex, ey, 4.5, cxo - 2, cyo + 1, 3.2, CAMO, 0.6);
+          p.bola(cxo - 1, cyo, 3.3, 3, COIOTE);
+          insignia(p, x - 2, Y(86 + resp));
+        });
+        return;
+      }
       if (bin < 0.5) b.linha(x + 5, Y(96 + resp), gx + 2, gy, PRETO[1]);
       peca(b, CONT, (p) => {
         const c = Math.round(bin * 6); /* erguido, encosta nos óculos */
@@ -1314,12 +1589,14 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'COT no estande',
     detalhe: 'Polícia Federal · treinamento de tiro de precisão',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [110, 350, 134], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a recarga', em: TIROS[4] - 2, periodo: PERIODO },
     iniciar() {
       fundo = cenario();
     },
-    desenhar(t, tempo) {
-      const passo = Math.floor(tempo * 12) / 12;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const passo = Math.floor((tempo + (s || 0)) * 12) / 12;
       const c = passo % PERIODO;
       const n = Math.floor(passo / PERIODO);
       let vez = 0; /* qual dos cinco disparos está em curso */
@@ -1341,6 +1618,30 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         const x = (ruido(i, 2) * W + passo * vx) % W;
         const y = 140 + ruido(i, 3) * 58 + Math.sin(passo + i) * 2;
         if (ruido(i, Math.floor(passo * 2)) > 0.3) t.brilho(x, y, '#a39d86', 0.6);
+      }
+      if (cafe) {
+        /* armas em segurança sobre o tapete; os três se juntam em volta da garrafa */
+        peca(t, CONT, (b) => {
+          b.linha(289 + 51, 226, 289 + 56, 243, ARMA[3]);
+          b.linha(289 + 50, 226, 289 + 47, 243, ARMA[2]);
+          b.membro(292, 240, 5, 306, 240, 5, COIOTE);
+          ferrolho(b, 289, 226, 1, 1, false);
+        });
+        peca(t, CONT, (b) => ar15(b, 214, 243, 0));
+        const S = Math.floor(s * 12) / 12;
+        const quem = (i) => ({ gole: gole(S, i), fala: falando(S, i) && Math.floor(S * 6) % 2 === 0 });
+        const copoQuente = (x, y, lado, i) => gole(S, i) < 0.2 && vapor(t, x + 18 * lado, y - 89, S);
+        sombraNoChao(t, 206, 230, 19);
+        espelhar(t, 206, (b) => dePe(b, 206, 229, respira(S, 2), 0, 0, quem(2)));
+        copoQuente(206, 229, -1, 2);
+        mesinha(t, 112, 236, S);
+        sombraNoChao(t, 62, 239, 20);
+        dePe(t, 62, 238, respira(S, 0), 0, 0, quem(0));
+        copoQuente(62, 238, 1, 0);
+        sombraNoChao(t, 150, 244, 20);
+        espelhar(t, 150, (b) => dePe(b, 150, 243, respira(S, 1), S % 17 > 14 ? 1 : 0, 0, quem(1)));
+        copoQuente(150, 243, -1, 1);
+        return;
       }
       /* impacto no barranco, lá longe */
       if (dt > 0.55 && dt < 2) {
@@ -1463,7 +1764,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Cena 2: Duster da Polícia Militar do Paraná em patrulha por um bairro popular, à noite. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, mesinha, sombraNoChao, emPe, gole, falando, respira } = window.PX;
 
   const L = 2400; /* comprimento da rua antes de repetir */
   const BASE = 186; /* pé das casas */
@@ -2351,7 +2652,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     });
   }
 
-  function viatura(t, tempo, rolagem) {
+  function viatura(t, tempo, rolagem, vazia) {
     const bal = Math.sin(tempo * 2.1) > 0.75 || Math.sin(tempo * 3.3 + 1) > 0.93 ? 1 : 0;
     const x0 = CX;
     const y0 = CY - bal;
@@ -2363,7 +2664,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       }
     const ang = (rolagem / 16) % (Math.PI * 2);
     const aceno = agir(rolagem);
-    carona(t, x0, y0, tempo, aceno);
+    if (vazia) t.poli([[x0 + 86, y0 - 48], [x0 + 86, y0 - 74], [x0 + 106, y0 - 73], [x0 + 130, y0 - 50]], '#0a0d10');
+    else carona(t, x0, y0, tempo, aceno);
     t.colar(lataria, x0 - OX, y0 - OY);
     roda(t, x0 + 38, CY - 16, ang);
     roda(t, x0 + 162, CY - 16, ang);
@@ -2376,7 +2678,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     /* retrovisor */
     t.poli([[x0 + 126, y0 - 57], [x0 + 134, y0 - 58], [x0 + 135, y0 - 51], [x0 + 127, y0 - 50]], PRETO[2]);
     t.linha(x0 + 127, y0 - 57, x0 + 133, y0 - 58, PRETO[4]);
-    braco(t, x0, y0, tempo, aceno);
+    if (!vazia) braco(t, x0, y0, tempo, aceno);
 
     /* giroflex vermelho em ronda: alterna devagar, sem piscar forte */
     const f = Math.floor(tempo * 1.6) % 4;
@@ -2414,10 +2716,24 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     t.halo(x0 + 3, y0 - 44, 11, 9, '#8f2219', 0.5);
   }
 
+  /* a farda da dupla fora do carro: gandola e calça bege, colete preto e boina */
+  const FARDA = {
+    calca: BEGE, bota: PRETO, camisa: BEGE, colete: PRETO, cabelo: ['#0c0908', '#17110d', '#241a14'], cano: 0.34,
+    manga: (k, x, y) => (k.ret(x - 2, y - 2, 4, 4, '#9da29c'), k.ret(x - 2, y - 2, 2, 2, '#2f6a45'), k.ret(x, y, 2, 2, '#2f6a45')),
+    peito: (k, sx, sy, e) => k.ret(sx + 5 * e, sy + 12 * e, 4, 2, '#8f7430'),
+    chapeu: (k, g, h, j, e) => {
+      k.poli(g([[-7.6, -3], [-9.4, -6], [-6.4, -10.4], [1, -11], [6.6, -8], [7, -4.4]]), (i, v) => PRETO[v < j - 8 * e ? 4 : 2]);
+      k.linha(h - 7 * e, j - 3.4 * e, h + 6.6 * e, j - 4.6 * e, PRETO[1]);
+      k.ret(h + 3 * e, j - 7.6 * e, 2, 2, '#b8923a');
+    },
+  };
+  const NO_BAR = 212; /* ponto da rua em que a viatura encosta para o café */
+
   const cena = {
     nome: 'Patrulha da PMPR',
     detalhe: 'Polícia Militar do Paraná · ronda no bairro',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [170, 300, 100], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o rádio e o aceno', em: 1.4, periodo: L / VEL },
     iniciar() {
       luzes.length = 0;
@@ -2429,9 +2745,10 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       lataria = montarViatura();
       tema.clarear = false;
     },
-    desenhar(t, tempo) {
-      const rol = Math.floor(tempo * VEL);
-      const passo = Math.floor(tempo * 12) / 12;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const rol = cafe ? NO_BAR : Math.floor(tempo * VEL);
+      const passo = Math.floor((cafe ? s : tempo) * 12) / 12;
       t.d.set(fundo.d);
       t.x0 = 0;
       t.y0 = 0;
@@ -2447,7 +2764,15 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       }
       const cao = naTela(610 + passo * 6);
       if (cao > -30 && cao < W + 30) caramelo(t, Math.round(cao), 193, passo);
-      viatura(t, passo, rol);
+      viatura(t, passo, rol, cafe);
+      if (cafe) {
+        const dupla = (i) => ({ ...FARDA, pele: PELES[i], s: passo, resp: respira(passo, i), gole: gole(passo, i), fala: falando(passo, i) && Math.floor(passo * 6) % 2 === 0 });
+        mesinha(t, 62, 240, passo, 30);
+        sombraNoChao(t, 26, 243, 15);
+        emPe(t, 26, 243, 1, 0.74, dupla(0));
+        sombraNoChao(t, 98, 246, 15);
+        emPe(t, 98, 246, -1, 0.75, dupla(1));
+      }
       /* ao passar sob o poste, a lataria clareia */
       for (const x of postes) {
         const px = naTela(x + 22);
@@ -2658,7 +2983,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   }
 
   /** Cadete em perfil, marchando para a direita; (x, y) é o chão sob o quadril. */
-  function cadete(alvo, x, y, f, k, v, m = 0, d = 0) {
+  function cadete(alvo, x, y, f, k, v, m = 0, d = 0, vento = 0) {
     peca(
       alvo,
       CONT,
@@ -2702,7 +3027,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
           t.linha(x - 4, Y(82), x + 3, Y(82), OURO[2]);
           t.ret(x + 1, Y(81), 2, 2, OURO[3]);
         });
-        cabeca(b, x + 1, Y(87), PELES[v.pele], v.coque, k, giro * -0.8);
+        cabeca(b, x + 1, Y(87), PELES[v.pele], v.coque, k, giro * -0.8 - vento);
         braco(b, x - 1, Y(74), ang(f), k, false, d);
         /* dragona */
         b.linha(x - 5, Y(78), x + 3, Y(78), PRETO[1], 2);
@@ -2724,12 +3049,12 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     { pele: 2, coque: false },
     { pele: 0, coque: true },
   ];
-  function pose(q, k, v, m, d) {
-    const id = (((q * 5 + k) * 5 + m) * 5 + d) * 8 + v;
+  function pose(q, k, v, m, d, vento = 0) {
+    const id = (((q * 5 + k) * 5 + m) * 5 + d) * 8 + v + vento * 1e6;
     let s = poses.get(id);
     if (!s) {
       s = new Tela(84, 140);
-      cadete(s, 40, 136, q / QUADROS, k / 4, VARIANTES[v], m / 4, d / 4);
+      cadete(s, 40, 136, q / QUADROS, k / 4, VARIANTES[v], m / 4, d / 4, vento);
       poses.set(id, s);
     }
     return s;
@@ -3082,6 +3407,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'Cadetes no Guatupê',
     detalhe: 'Polícia Militar do Paraná · cadetes marchando no pátio da Academia do Guatupê',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [140, 340], /* em pé: de onde a onde a vista passeia */
     evento: { nome: 'Ver a continência', em: T0 - 1.5, periodo: PERIODO },
     iniciar() {
       poses.clear();
@@ -3089,7 +3415,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       mata = montarMata();
       patio = montarPatio();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
       const c = tempo % PERIODO;
       /* o alto cai sempre com um pé firme no chão, qualquer que seja a passada da volta */
       const cam0 = Math.floor(tempo / PERIODO) * LAPSO * VEL;
@@ -3098,7 +3424,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       const h = c - Ts; /* tempo desde o alto */
       const cam = h < 0 ? cam0 + c * VEL : h < PARADA ? alvo : alvo + (h - PARADA) * VEL;
       const rol = Math.floor(cam * FF);
-      const passo = Math.floor(tempo * 12) / 12;
+      const passo = Math.floor((tempo + (s || 0)) * 12) / 12;
+      const emForma = s !== undefined; /* na pausa a tropa só fica parada, em descansar */
       t.d.set(ceu.d);
       t.x0 = 0;
       t.y0 = 0;
@@ -3155,7 +3482,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
           b.ret(fx - 9, fy - 35, 7, 5, '#0c0d0f');
           b.ret(fx - 11, fy - 34, 3, 3, '#24282c');
         });
-        if (FLASH.some((q) => c > q && c < q + 0.09)) t.halo(fx - 9, fy - 35, 22, 16, '#dfe6ea', 0.9), t.ret(fx - 10, fy - 37, 3, 2, '#f3f6f7');
+        if (!emForma && FLASH.some((q) => c > q && c < q + 0.09)) t.halo(fx - 9, fy - 35, 22, 16, '#dfe6ea', 0.9), t.ret(fx - 10, fy - 37, 3, 2, '#f3f6f7');
       }
 
       /* sombras da tropa no asfalto */
@@ -3168,6 +3495,12 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
           }
       /* a tropa: todos no mesmo passo; a continência começa com o comandante */
       for (const s of TROPA) {
+        if (emForma) {
+          /* só o vento mexe nos penachos, em rajadas que atravessam a tropa */
+          const onda = Math.sin(passo * 1.9 - s.x * 0.022) * (0.55 + 0.45 * Math.sin(passo * 0.31));
+          t.colar(pose(0, 0, s.v, 4, 4, Math.round((onda + 1) * 1.5)), s.x - 40, s.y - 136);
+          continue;
+        }
         const a = s.atraso;
         const vai = (i, f) => suave(i + a * 0.6, i + a * 0.6 + 0.5, h) - suave(f + a * 0.6, f + a * 0.6 + 0.5, h);
         const k = suave(T0 + a, T0 + a + 0.5, c) - suave(T1 + a, T1 + a + 0.5, c) + vai(CONT_A, CONT_B);
@@ -3183,7 +3516,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Cena 4: bloqueio da Polícia Rodoviária Federal na rodovia, à noite. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = window.PX;
 
   /* A estrada foge para (PX, HOR); na escala 1 (linha PE) uma pessoa tem 92 pontos. */
   const FUGA = 190;
@@ -3735,8 +4068,19 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     return { x: misto(-m, m, s * s * (3 - 2 * s)), h: 4.6 + 3 * (1 - s) ** 2 + 5 * Math.sin(Math.PI * s) };
   }
   const lateral = new Tela(110, 112);
+  /** Leva a mão até (mx, my), com o cotovelo para baixo, e desenha o copo nela. */
+  function segurar(b, sx, sy, mx, my, br) {
+    const A = 15.5;
+    const B = 17.5;
+    const d = Math.min(A + B - 0.1, Math.hypot(mx - sx, my - sy));
+    const th = Math.atan2(my - sy, mx - sx) + Math.acos((A * A + d * d - B * B) / (2 * A * d));
+    const ex = sx + A * Math.cos(th);
+    const ey = sy + A * Math.sin(th);
+    peca(b, JUNTA, (k) => copo(k, mx + 1, my - 2));
+    return br(sx, [Math.atan2(ex - sx, ey - sy), Math.atan2(mx - ex, my - ey)], false);
+  }
   /** `f` é a fase do passo (nulo, parado); `perto` e `longe` são os ângulos dos braços; `lado` 1 olha para a direita. */
-  function perfil(t, x0, y0, lado, f, perto, longe, doc, baixa, radio) {
+  function perfil(t, x0, y0, lado, f, perto, longe, doc, baixa, radio, cafe) {
     const x = 50;
     const y = 106;
     lateral.limpar();
@@ -3804,7 +4148,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         k.poli([[h + 3, j - 4], [h + 11, j - 2.4], [h + 10, j - 1.4], [h + 3, j - 2.4]], AZUL[1]);
         k.ret(h + 2, j - 6, 3, 2, LETRA);
       });
-      const mao = br(x - 1, perto, false);
+      if (cafe && cafe.fala) b.ret(h + 3, j + 4, 2, 2, PELE[0]);
+      const mao = cafe ? segurar(b, x - 1, Y(74), x + misto(12, 9.6, cafe.gole), Y(misto(63, 79, cafe.gole)), br) : br(x - 1, perto, false);
       if (doc) {
         const [dx, dy] = doc === 3 ? longeMao : doc === 2 ? [(mao[0] + longeMao[0]) / 2 + 1, Math.min(mao[1], longeMao[1])] : mao;
         b.ret(dx - 1, dy - 4, 6, 4, '#c9c8be');
@@ -3932,11 +4277,14 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'Bloqueio da PRF',
     detalhe: 'Polícia Rodoviária Federal · bloqueio de trânsito na rodovia',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [160, 340, 232], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a abordagem', em: ENTRA[ALVO] + 8.4, periodo: PERIODO },
     iniciar() {
       fundo = cenario();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       t.d.set(fundo.d);
       t.x0 = 0;
@@ -3949,7 +4297,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       let perto = 0;
       FROTA.forEach((v, i) => {
         const l = (((tempo - ENTRA[i]) % PERIODO) + PERIODO) % PERIODO;
-        const z = distancia(l, SAI[i]);
+        const z = distancia(l, cafe ? 0 : SAI[i]); /* no café a pista fica livre */
         if (z < (v.tipo === 'caminhao' ? 0.2 : 0.31)) return;
         if (z < 2.4 && z > 0.7) perto = 1;
         const U = FAIXA + (v.tipo === 'caminhao' ? 4 : 0);
@@ -3966,6 +4314,19 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       lista.sort((a, b) => b[0] - a[0]).forEach((o) => o[1]());
 
       viatura(t);
+
+      if (cafe) {
+        const S = Math.floor(s * 12) / 12;
+        mesinha(t, 232, 243, S, 32);
+        [[196, 244, 1], [268, 247, -1]].forEach(([x, y, lado], i) => {
+          const g = gole(S, i);
+          sombraNoChao(t, x, y - 1, 17);
+          perfil(t, x, y - respira(S, i) * 0, lado, null, null, [0.12, 0.3], 0, false, false, { gole: g, fala: falando(S, i) && Math.floor(S * 6) % 2 === 0 });
+          if (g < 0.2) vapor(t, x + 13 * lado, y - 71, S);
+        });
+        giroflex(t, tempo);
+        return;
+      }
 
       /* o tempo da abordagem, contado de quando o veículo escolhido aponta */
       const desde = (i) => (((passo - ENTRA[i]) % PERIODO) + PERIODO) % PERIODO;
@@ -4023,7 +4384,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Delegado da Polícia Civil do Paraná: trabalha no computador, analisa o mural do caso, toma um café e volta. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia, gole, sombraNoChao } = window.PX;
 
   const NOITE = noite(0.55, 0.36, 0.38, 0.45);
   const CONT = '#06070a';
@@ -4694,19 +5055,22 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'Delegado da PCPR',
     detalhe: 'Polícia Civil do Paraná · delegado analisando um caso',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a39f8d' },
+    foco: [110, 370, 385], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o mural', em: 21, periodo: PERIODO },
     iniciar() {
       tingir();
       sala = montarSala();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       t.d.set(sala.d);
       t.x0 = 0;
       t.y0 = 0;
       t.x1 = W - 1;
       t.y1 = H - 1;
-      const l = ((passo % PERIODO) + PERIODO) % PERIODO;
+      let l = ((passo % PERIODO) + PERIODO) % PERIODO;
       /* garoa na janela, só de noite */
       if (!tema.dia) for (let i = 0; i < 16; i++) {
         const p = (tempo * (0.9 + ruido(i, 4) * 0.5) + ruido(i, 5)) % 1;
@@ -4716,6 +5080,21 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       }
       monitor(t, passo);
 
+      if (cafe) {
+        /* serve o café, toma de frente para a sala e, no meio do descanso, serve mais um */
+        const c = (Math.floor(s * 12) / 12) % 64;
+        l = c < 4.8 ? 42.2 + c : c > 34 && c < 38.8 ? 8.2 + c : 48;
+        if (l === 48) {
+          cadeira(t, 56, CHAOP);
+          sombraNoChao(t, 388, CHAOP - 4, 19);
+          const g = c > 5.6 && !(c > 32.4 && c < 40) ? Math.min(1, gole(c, 1)) : 0;
+          const olha = (c > 12 && c < 15.6) || (c > 27 && c < 30.6) || (c > 50 && c < 53) ? -1 : c > 19 && c < 22 ? 1 : 0;
+          const bolso = suave(18.4, 19.4, c) - suave(31, 32, c) + suave(42, 43, c) - suave(60, 61, c);
+          frontal(t, 388, CHAOP - 4, false, [misto(-20, -21, g), misto(78, 86, g), misto(-9, -3, g), misto(82, 108, g)], [misto(19.5, 21, bolso), misto(77, 76, bolso), misto(16, 12, bolso), misto(58, 60, bolso)], { resp: Math.sin(passo * 1.5) > 0 ? 1 : 0, caneca: true, vira: g < 0.1 ? olha : 0, pisca: passo % 3.7 < 0.16 });
+          if (g < 0.3) vapor(t, 380, CHAOP - 94, passo);
+          return;
+        }
+      }
       if (l < 22.6 || l >= 63.9) {
         sentado(t, l, passo);
         t.acender(104, 166, 44, 34, 0.35, [0.5, 0.9, 1.2]);
@@ -4765,7 +5144,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Duas motos da PRF em patrulha pela rodovia, vistas de lado, com a estrada correndo ao fundo. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia, mancha, mesinha, sombraNoChao, emPe, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.4, 0.41, 0.47);
   const LONGE = noite(0.35, 0.22, 0.24, 0.3);
@@ -4778,6 +5157,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   const CAQUI = ['#3d3527', '#5a4f3a', '#786b50', '#948668', '#aea080'];
   const COIOTE = ['#37291b', '#523f2a', '#6f573b', '#8c7150', '#a68a66'];
   const AMARELO = '#d9b233';
+  const PELES = [['#3a281f', '#5a3f30', '#7c5a43', '#9a7557'], ['#2c1d16', '#452f23', '#614433', '#7d5a45']];
+  const CABELOS = [['#0c0908', '#17110d', '#241a14'], ['#0a0908', '#120f0d', '#1d1815']];
 
   const VEL = 150;
   const LP = 3600; /* volta da pista */
@@ -5257,11 +5638,11 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       if (d < 1) t.brilho(x0 + i, y0 + j, '#040506', d < 0.8 ? 0.85 : 0.45);
     }
 
-    /* perna e braço de lá */
+    /* perna e braço de lá; estacionada, a moto fica no cavalete, sem ninguém */
     const quadril = [X(21), Y(56)];
     const om = [X(31 + (o.inclina || 0)), Y(88)];
     const punho = [X(60), Y(73.5)];
-    peca(t, CONT, (b) => {
+    if (!o.vazia) peca(t, CONT, (b) => {
       const [cx, cy] = dobra(om[0] + 3 * e, om[1], punho[0] + 5 * e, punho[1] - e, 19 * e, 20 * e, 1);
       b.membro(om[0] + 3 * e, om[1], 4.6 * e, cx, cy, 3.8 * e, PRETO);
       b.membro(cx, cy, 3.8 * e, punho[0] + 5 * e, punho[1] - e, 2.8 * e, PRETO);
@@ -5349,7 +5730,23 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     t.elipse(X(70), Y(88), 3.4 * e, 2.6 * e, PRETO[1]);
     t.elipse(X(69.4), Y(88), 1.8 * e, 1.6 * e, tema.dia ? '#9fb0b8' : '#46535c');
 
-    peca(t, CONT, (b) => {
+    if (o.vazia) {
+      peca(t, CONT, (b) => {
+        b.linha(X(36), Y(14), X(28), y0, ACO[1], g);
+        b.membro(X(60), Y(74), 1.8 * e, X(69), Y(73), 1.8 * e, PRETO);
+      });
+      /* capacete pousado no banco */
+      const hx = X(22);
+      const hy = Y(66);
+      peca(t, CONT, (b) => {
+        b.poli([[-9.4, 1], [-9, -4], [-5.4, -8.6], [0, -10.2], [5.4, -8.6], [9, -4], [9.8, 1], [10.6, 5], [8, 9], [2, 9.8], [-5, 8], [-8.6, 5]].map(([a, c]) => [hx + a * e, hy + c * e]), (x, y) => {
+          const v = (y - hy) / e;
+          return v > 5.4 ? '#b8962c' : v > 3.2 ? AZUL[2] : v < -5 ? '#dcdcd5' : x < hx - 5 * e ? '#9d9e9a' : '#c4c5c0';
+        });
+        b.poli([[4.2, -4.6], [8.4, -4.6], [9.8, -0.6], [9.6, 3], [4.8, 3.4], [3.6, -0.4]].map(([a, c]) => [hx + a * e, hy + c * e]), '#0e1216');
+        b.texto('PRF', hx - 8.4, hy - 3, '#1d2d49');
+      });
+    } else peca(t, CONT, (b) => {
       peca(b, JUNTA, (k) => {
         k.membro(pedal[0] - 2 * e, pedal[1] + 2 * e, 2.6 * e, pedal[0] + 8 * e, pedal[1] + 2.6 * e, 2.1 * e, COIOTE);
         k.membro(misto(jx, pedal[0], 0.34), misto(jy, pedal[1], 0.34), 4.7 * e, pedal[0], pedal[1], 3.5 * e, COIOTE);
@@ -5426,7 +5823,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       b.poli(P([[60, 78], [66, 76], [68, 70], [64, 69]]), PRETO[1]);
     });
 
-    if (!tema.dia) {
+    if (!tema.dia && !o.vazia) {
       t.halo(X(90), Y(61), 17 * e, 12 * e, '#efe6c2', 0.85);
       t.halo(X(-18), Y(52), 10 * e, 8 * e, '#a02c24', 0.7);
     }
@@ -5444,10 +5841,36 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     t.acender(x + 90, y - 4, 90, 9 * e, 0.7, [1, 0.94, 0.74]);
   }
 
+  /** Pátio do posto de combustível, onde as motos param para o café. */
+  let patio;
+  function montarPatio() {
+    const t = new Tela(W, H);
+    const topo = 206;
+    const g = noite(0.5, 0.42, 0.43, 0.48).hex;
+    /* canteiro entre a estrada e o pátio */
+    for (let y = 187; y < topo; y++) for (let x = 0; x < W; x++) {
+      const n = mancha(x / 9, y / 4) + (ruido(x, y) - 0.5) * 0.7;
+      t.px(x, y, g(y < 190 ? '#7c7b73' : n > 0.66 ? '#8b8a5e' : n < 0.3 ? '#5d6442' : '#717650'));
+    }
+    for (let y = topo; y < H; y++) for (let x = 0; x < W; x++) {
+      const junta = (y - topo) % 26 === 12 || Math.abs((x - 240) / (1 + (y - topo) / 60)) % 74 < 0.8;
+      const n = mancha(x / 26, y / 9) + (ruido(x, y) - 0.5) * 0.4;
+      t.px(x, y, g(y < topo + 2 ? '#c9c7bd' : y < topo + 4 ? '#5f605d' : junta ? '#64645f' : n > 0.72 ? '#8f8e87' : n < 0.28 ? '#74746e' : '#82817a'));
+    }
+    return t;
+  }
+  /* a farda dos motociclistas sem o capacete */
+  const FARDA = {
+    calca: CAQUI, bota: COIOTE, camisa: AZUL, colete: PRETO, cano: 0.44, joelheira: PRETO,
+    manga: (k, x, y, e) => k.ret(x - 3 * e, y - 1, Math.round(6 * e), 2, AMARELO),
+  };
+  const NO_POSTO = (BOMBAS - 118) / FM; /* ponto da estrada em frente às bombas */
+
   const cena = {
     nome: 'Motos da PRF',
     detalhe: 'Polícia Rodoviária Federal · patrulha de moto na rodovia',
     relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [130, 340, 238], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o posto', em: (POSTO - 400) / FM / VEL, periodo: CICLO },
     iniciar() {
       ceu = montarCeu();
@@ -5456,9 +5879,12 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       margem = montarMargem();
       pista = montarPista();
       sinais = montarSinais();
+      patio = montarPatio();
     },
-    desenhar(t, tempo) {
-      const rol = tempo * VEL;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const rol = cafe ? NO_POSTO : tempo * VEL;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       const c = tempo % CICLO;
       t.d.set(ceu.d);
@@ -5473,6 +5899,20 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       for (const v of TRANSITO) {
         const x = VOLTA - 300 - ((((tempo * VEL * 0.98 + v.em) % VOLTA) + VOLTA) % VOLTA);
         if (x > -200 && x < W + 80) outro(t, Math.round(x), 187, v);
+      }
+      if (cafe) {
+        t.colar(patio, 0, 0);
+        const S = Math.floor(s * 12) / 12;
+        const luz = { salto: 0, vazia: true, tempo: 0.8, olha: 0 };
+        moto(t, 42, 250, 1, 0.3, { ...luz, bau: true });
+        moto(t, 336, 246, 0.95, 0.9, { ...luz, bau: false });
+        mesinha(t, 236, 247, S, 34);
+        [[196, 250, 1], [280, 252, -1]].forEach(([x, y, lado], i) => {
+          sombraNoChao(t, x, y, 19);
+          emPe(t, x, y, lado, 0.86, { ...FARDA, pele: PELES[i], cabelo: CABELOS[i], s: S, resp: respira(S, i), gole: gole(S, i), fala: falando(S, i) && Math.floor(S * 6) % 2 === 0 });
+        });
+        if (!tema.dia) t.acender(236, 214, 190, 70, 0.25, [1, 0.9, 0.7]);
+        return;
       }
       for (const [em, s] of sinais) {
         const x = ((((em - Math.floor(rol) + 200) % LG) + LG) % LG) - 200;
@@ -5516,7 +5956,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Dupla da Polícia Federal: cruza a cidade de Mustang, leva os materiais apreendidos para a delegacia, volta e vai embora. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, noite, tema, ceuDia, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.4, 0.41, 0.47);
   const CONT = '#050608';
@@ -6106,6 +6546,9 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   /* ---------- materiais apreendidos ---------- */
   const letra = new Tela(9, 6);
   const OBJ = {
+    copo(b, x, y) {
+      copo(b, x + 1, y - 3);
+    },
     malote(b, x, y, lado = 1) {
       b.linha(x - 5, y + 9, x - 2, y, '#4a3d2c');
       b.linha(x + 5, y + 9, x + 2, y, '#4a3d2c');
@@ -6240,6 +6683,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         k.poli(g([[-6.6, 1], [-7.6, -3], [-5.8, -7.2], [-1, -9.2], [4, -8.6], [6.4, -5.4], [5, -4], [0.6, -4.4], [-1, -1], [-1.4, 1.6], [-4, 4]]), (i, v) => a.cabelo[v < j - 6 * e ? 2 : 1]);
         k.ret(h - 2 * e, j, 2, 2, a.pele[1]);
         k.ret(h + 3 * e, j - 1.4 * e, 2, 1, '#0d0b0a');
+        if (o.fala) k.ret(h + 3 * e, j + 4.6 * e, 2, 2, a.pele[0]);
         if (a.barba) k.poli(g([[-1, 3], [2, 5], [5.6, 4.6], [5, 7.2], [2.6, 8.4], [-1.4, 6.8]]), a.cabelo[1]);
       });
       braco(-3, o.perto, true, o.cargaPerto);
@@ -6471,6 +6915,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'Dupla da PF',
     detalhe: 'Polícia Federal · dupla entrega materiais apreendidos na delegacia',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [110, 340, 104], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a entrega', em: S + 10.8, periodo: PERIODO },
     iniciar() {
       tingir();
@@ -6482,15 +6927,17 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       lataria = montarCarro();
       tema.clarear = false;
     },
-    desenhar(t, tempo) {
-      const passo = Math.floor(tempo * 12) / 12;
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      const passo = Math.floor((tempo + (s || 0)) * 12) / 12;
       t.d.set(ceu.d);
       t.x0 = 0;
       t.y0 = 0;
       t.x1 = W - 1;
       t.y1 = H - 1;
-      const T = ((tempo % PERIODO) + PERIODO) % PERIODO;
-      const Tp = ((passo % PERIODO) + PERIODO) % PERIODO;
+      /* no descanso o carro está na vaga, fechado, e os dois do lado de fora */
+      const T = cafe ? S + 10 : ((tempo % PERIODO) + PERIODO) % PERIODO;
+      const Tp = cafe ? S + 10 : ((passo % PERIODO) + PERIODO) % PERIODO;
       const l = roteiro(T);
       const lp = roteiro(Tp);
       const cam = camera(T);
@@ -6510,7 +6957,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       recorte.y0 = PY0;
       recorte.y1 = BASE - 1;
       const pos = AG.map((_, n) => onde(ROTA[n], lp));
-      const fora = AG.map((_, n) => lp > ROTA[n][0][0] && lp < ROTA[n][ROTA[n].length - 1][0]);
+      const fora = AG.map((_, n) => !cafe && lp > ROTA[n][0][0] && lp < ROTA[n][ROTA[n].length - 1][0]);
       const dentro = AG.map((_, n) => fora[n] && pos[n].y < BASE);
       for (const n of [0, 1]) if (dentro[n] && pos[n].x > 31) agente(recorte, n, lp, passo);
       if (perto) {
@@ -6535,7 +6982,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       for (const n of [0, 1]) if (fora[n] && !dentro[n]) fila.push([pos[n].y, () => agente(t, n, lp, passo)]);
       /* o motorista desce e entra pelo lado de lá: some atrás do teto */
       const some = 1 - suave(7.4, 8.5, lp) + suave(34.9, 36.1, lp);
-      if (!fora[1] && ((lp > 7.4 && lp < 9) || (lp > 34 && lp < 36.1))) fila.push([234, () => perfil(t, 306, 234, 1, AG[1], { quadril: misto(55.4, 26, some), inclina: 10 * some, pes: [[8 * some, 4.6], [14 * some, 4.6]], perto: [4, 57 - 20 * some], longe: [8, 57 - 20 * some] })]);
+      if (!cafe && !fora[1] && ((lp > 7.4 && lp < 9) || (lp > 34 && lp < 36.1))) fila.push([234, () => perfil(t, 306, 234, 1, AG[1], { quadril: misto(55.4, 26, some), inclina: 10 * some, pes: [[8 * some, 4.6], [14 * some, 4.6]], perto: [4, 57 - 20 * some], longe: [8, 57 - 20 * some] })]);
       {
         /* na avenida o carro vai mais à esquerda; ao frear, avança até a vaga */
         const x = 96 + (PARADO - 96) * (suave(TC - 1, TC + FREIA, T) - suave(TP, TP + 6.5, T));
@@ -6558,13 +7005,27 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
             const ate = pes > 0.3 ? 380 : 323;
             for (let yy = y0; yy < H; yy++) for (let xx = 270; xx < ate; xx++) t.d[yy * W + xx] = antes[(yy - y0) * W + xx];
           };
-          const ve = !fora[0] && porta > 0.2;
+          const ve = !cafe && !fora[0] && porta > 0.2;
           mustang(t, Math.round(x), CY, rodou / 20, porta, mala, freio, farois, ve && q > 0.35 ? sentado : null);
           if (ve && q <= 0.35) corpo();
         }]);
       }
       fila.sort((a, b) => a[0] - b[0]);
       for (const [, f] of fila) f();
+      if (cafe) {
+        const q = Math.floor(s * 12) / 12;
+        mesinha(t, 104, 246, q, 32);
+        [[62, 250, 1], [146, 254, -1]].forEach(([x, y, lado], n) => {
+          const g = gole(q, n);
+          const r = respira(q, n) * 0.5;
+          sombra(t, x, y);
+          perfil(t, x, y, lado, AG[n], {
+            quadril: 55.4, inclina: 1, pes: [[-3, 4.6], [6, 4.6]], cabeca: 0, fala: falando(q, n) && Math.floor(q * 6) % 2 === 0,
+            perto: [misto(17, 14, g), misto(82, 104, g) + r], longe: [8, 60], cargaPerto: 'copo', cargaLonge: null,
+          });
+          if (g < 0.2) vapor(t, x + 18 * escala(y) * lado, y - 91 * escala(y), q);
+        });
+      }
       if (!tema.dia) for (const p of POSTES) {
         const x = ((((p - ci) % M) + M + 60) % M) - 60;
         if (x < W + 20) t.halo(x + 34, 63, 18, 11, '#b0935e', 0.6);
@@ -6577,7 +7038,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* COT treinando CQB na casa de tiro: aríete, granada de efeito moral, entrada, varredura, alvo e nova formação. */
 (function () {
-  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema } = window.PX;
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, copo, vapor, mesinha, sombraNoChao, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.42, 0.42, 0.45);
   const CONT = '#050608';
@@ -6977,6 +7438,11 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       peca(b, CONT, (k) => {
         const g = (l) => l.map(([u, v]) => [cx + u * e, cy + v * e]);
         k.poli(g([[-6, 8], [-6.5, -2], [6.4, -2], [7.4, 2], [6, 7.4], [0, 8.6]]), (i) => PRETO[i > cx + 3 ? 3 : i > cx - 1 ? 2 : 1]);
+        if (o.cafe) {
+          /* balaclava abaixada no descanso */
+          k.poli(g([[-1, -2], [6.4, -2], [9, 2.2], [6.8, 3.4], [6.4, 7], [1, 8]]), (i) => PELE[i > cx + 3 ? 3 : 2]);
+          k.ret(cx + 4, cy + 4, 2, o.cafe.fala ? 2 : 1, PELE[0]);
+        }
         k.ret(cx + 1, cy - 2, 5, 3, PELE[2]);
         k.ret(cx + 2, cy - 1, 5, 2, '#8f8a55');
         k.px(cx + 4, cy - 1, '#c5c08a');
@@ -7000,6 +7466,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         const m = P(63, 0.4);
         boca = [X0 + (m[0] - x) * lado, Y0 + m[1] - y, ang];
       }
+      if (o.cafe) peca(b, CONT, (k) => copo(k, perto[0] + 1, perto[1] - 3));
       braco(perto, true);
       if (o.granada) granada(b, Math.round(perto[0] + 1), Math.round(perto[1] - 3));
     });
@@ -7242,14 +7709,17 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'COT em CQB',
     detalhe: 'Polícia Federal · COT treina entrada em ambiente confinado',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [110, 370, 378], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a entrada', em: 3.4, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
       paredes = [montarDivisoria(X1), montarDivisoria(X2)];
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
       const passo = Math.floor(tempo * 12) / 12;
-      const l = ((passo % PERIODO) + PERIODO) % PERIODO;
+      /* no descanso a casa está limpa e com a porta aberta */
+      const l = cafe ? 51 : ((passo % PERIODO) + PERIODO) % PERIODO;
       t.d.set(fundo.d);
       t.x0 = 0;
       t.y0 = 0;
@@ -7267,10 +7737,27 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       });
       fila.push([200 + (1 - aberta) * 12, () => porta(t, Math.max(0, aberta), treme)]);
       fila.push([232, () => alvo(t, l > 47 ? 0 : furos, tapados, ult < 0.6 ? Math.sin(ult * 30) * 1.5 * (1 - ult / 0.6) : 0)]);
-      if (l >= 9.1 && l <= 48.7) fila.push([251, () => peca(t, CONT, (b) => ariete(b, 106, 249, 0))]);
-      for (const n of [0, 1, 2, 3]) fila.push([onde(ROTA[n], l).y + n * 0.01, () => agente(t, n, l, passo)]);
+      if (cafe || (l >= 9.1 && l <= 48.7)) fila.push([251, () => peca(t, CONT, (b) => ariete(b, cafe ? 64 : 106, cafe ? 254 : 249, 0))]);
+      if (cafe) {
+        const q = Math.floor(s * 12) / 12;
+        const alto = (h) => OY - h * E;
+        [[338, 238, 1], [418, 242, -1], [26, 240, 1], [84, 238, -1]].forEach(([x, y, lado], n) => {
+          const g = gole(q, n);
+          fila.push([y, () => {
+            sombraNoChao(t, x, y, 17);
+            operador(t, x, y, lado, {
+              modo: 'mao', mira: 0, ang: 0, quadril: 53 - 0.6 * respira(q, n), inclina: 1, pes: [[-5, 4.6], [6, 4.6]], toque: 0, baixa: 0,
+              maos: [[OX + misto(17, 13.5, g) * E, alto(misto(80, 100, g))], [OX + 9 * E, alto(60)]],
+              cafe: { fala: falando(q, n) && Math.floor(q * 6) % 2 === 0 },
+            });
+            if (g < 0.2) vapor(t, x + 18 * E * lado, y - 88 * E, q);
+          }]);
+        });
+        fila.push([236, () => mesinha(t, 378, 236, q, 32)]);
+      } else for (const n of [0, 1, 2, 3]) fila.push([onde(ROTA[n], l).y + n * 0.01, () => agente(t, n, l, passo)]);
       fila.sort((a, b) => a[0] - b[0]);
       for (const [, f] of fila) f();
+      if (cafe) return;
       capsulas(t, l);
       poeira(t, l);
       estouro(t, l);
@@ -7282,7 +7769,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Dupla da Polícia Federal junto à pista do aeroporto, um deles com o cão K-9, vendo os aviões. */
 (function () {
-  const { W, H, Tela, ruido, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, ruido, peca, F5, mancha, noite, tema, ceuDia, copo, vapor, mesinha, gole, falando, respira } = window.PX;
 
   const NOITE = noite(0.5, 0.36, 0.38, 0.44);
   const CONT = '#050608';
@@ -7849,12 +8336,14 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       });
       m(b, -1, 101 + R, 5, 1.6, 107 + R, 4.6, PELE);
       b.ret(X(-6), Math.round(Y(103 + R)), 12, 2, PRETO[3]);
-      cabeca(b, Math.round(X(2)), Math.round(Y(113.6 + R)), 1, true, ['#4a3528', '#17130f', '#251e18']);
+      cabeca(b, Math.round(X(2)), Math.round(Y(113.6 + R)), 1, !o.k9, o.k9 ? ['#6b4d3a', '#2c2119', '#3d2f25'] : ['#4a3528', '#17130f', '#251e18']);
+      if (o.cafe && o.fala) b.ret(X(2) + 6, Math.round(Y(113.6 + R)) + 4, 2, 2, PELE[0]);
       /* braço: o cotovelo sai para a frente e para baixo, como num braço de verdade */
       const om = [X(-1.5), Y(93 + R)];
-      const mao = [X(misto(3, 13.5, o.sobe) + 5 * Math.sin(o.sobe * Math.PI)), Y(misto(55, 105 + R, o.sobe))];
+      const mao = o.cafe ? [X(misto(17, 14.5, o.sobe)), Y(misto(80, 101, o.sobe) + R)] : [X(misto(3, 13.5, o.sobe) + 5 * Math.sin(o.sobe * Math.PI)), Y(misto(55, 105 + R, o.sobe))];
       const [ex, ey] = dobra(om[0], om[1], mao[0], mao[1], 20 * S, 19 * S, o.sobe < 0.02 ? 1 : 1);
-      if (o.sobe > 0.3) peca(b, CONT, (k) => {
+      if (o.cafe) peca(b, CONT, (k) => copo(k, mao[0] + 1, mao[1] - 3));
+      else if (o.sobe > 0.3) peca(b, CONT, (k) => {
         const gx = Math.round(mao[0]);
         const gy = Math.round(mao[1]);
         k.ret(gx - 2, gy - 8, 5, 12, PRETO[3]);
@@ -8032,12 +8521,15 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'PF no aeroporto',
     detalhe: 'Polícia Federal · dupla e cão K-9 na beira da pista',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [140, 340, 214], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o pouso', em: 19.5, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
       viatura = montarViatura();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const passo = Math.floor(tempo * 12) / 12;
       const l = ((passo % PERIODO) + PERIODO) % PERIODO;
       t.d.set(fundo.d);
@@ -8059,6 +8551,23 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       for (const a of trafego(l)) if (a.y === TAXI) a.f(t, a.x, a.y, a.ang, a.e, a.lado, l, a);
       trator(t, l);
       carro(t, l);
+
+      if (cafe) {
+        /* frente a frente, com o cão sentado entre os dois */
+        const q = Math.floor(s * 12) / 12;
+        const quem = (i) => ({ cafe: true, resp: respira(q, i) * 0.9, sobe: gole(q, i), fala: falando(q, i) && Math.floor(q * 6) % 2 === 0 });
+        const c = q % 64;
+        const vira = Math.sin(c * 0.29) > 0 ? 1 : -1;
+        const dog = { pe: 0, fareja: 0, cheira: 0, rabo: c % 16 < 7 ? Math.sin(c * 8) : 0.1, orelha: c % 7.3 > 7 ? 0.5 : 0, lingua: c % 26 < 15 ? 0.5 + 0.5 * Math.sin(c * 7) : 0, giro: vira };
+        cao(t, 182, Y0 + 2, dog);
+        guia(t, [128 + 9, Y0 - 64], dog.coleira, 11);
+        mesinha(t, 246, Y0 - 4, q);
+        [[128, 1, true], [300, -1, false]].forEach(([x, lado, k9], i) => {
+          deLado(t, x, Y0, lado, { ...quem(i), k9 });
+          if (gole(q, i) < 0.2) vapor(t, x + 20 * lado, Y0 - 96, q);
+        });
+        return;
+      }
 
       const resp = (k) => (Math.sin(l * Math.PI * 0.5 + k) > 0 ? 0.9 : 0);
       const conversa = pulso(39.4, 45, l, 0.7) + pulso(76, 79.4, l, 0.7);
@@ -8126,7 +8635,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Policial da Polícia Civil do Paraná ouve um declarante e digita o boletim de ocorrência. */
 (function () {
-  const { W, H, Tela, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia } = window.PX;
+  const { W, H, Tela, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, gole } = window.PX;
 
   const NOITE = noite(0.42, 0.29, 0.3, 0.345);
   const CONT = '#050608';
@@ -8373,8 +8882,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     });
   }
 
-  function declarante(t, l, fala) {
-    const g = gesto(l);
+  function declarante(t, l, fala, toma) {
+    const g = toma === undefined ? gesto(l) : { v: [0, 1, 3, 4].map((n) => misto(POSES.vidro[n], POSES.bebe[n], toma)), tE: 'punho', tD: 'punho', nome: 'bebe', k: toma };
     const mexe = g.nome === 'mesa' || g.nome === 'vidro' || g.nome === 'bebe' || l > 70 ? 0 : 1;
     const inc = fala ? Math.round(Math.sin(l * 1.3) * 1.6) : 0;
     const resp = Math.sin(l * 1.6) > 0 ? 1 : 0;
@@ -8440,7 +8949,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         folha(t, fx, fy, l > 80 ? limita((l - 80) / 4, 0, 1) : 0);
       }
       lado(1, VX + bx, MX + by, g.tD);
-      if (g.nome === 'bebe' || (g.nome === 'vidro' && l > 49)) copo(t, VX + ax - 2, MX + ay - 3);
+      if (g.nome === 'bebe' || (g.nome === 'vidro' && l > 49)) copo(t, VX + ax - 2 - (toma === undefined ? 0 : 5 * (1 - toma)), MX + ay - 3 - (toma === undefined ? 0 : 3 * (1 - toma)));
       lado(-1, VX + ax, MX + ay, g.tE);
       if (assina) t.linha(VX + bx - 2, MX + by + 3, VX + bx + 5, MX + by - 9, '#1a2740', 2);
     };
@@ -8756,38 +9265,45 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'PCPR no plantão',
     detalhe: 'Polícia Civil do Paraná · registro de boletim de ocorrência',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [120, 350], /* em pé: de onde a onde a vista passeia */
     evento: { nome: 'Ver o café', em: 38, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
       mesa = montarMesa();
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
       const passo = Math.floor(tempo * 12) / 12;
-      const l = ((passo % PERIODO) + PERIODO) % PERIODO;
+      /* no descanso a tela fica como estava; os dois só tomam o café e conversam */
+      const c = cafe ? (Math.floor(s * 12) / 12) % 64 : 0;
+      const g0 = cafe ? Math.min(1, gole(c, 0)) : 0;
+      const g1 = cafe ? Math.min(1, gole(c, 1)) : 0;
+      const fixo = ((passo % PERIODO) + PERIODO) % PERIODO;
+      const l = cafe ? c * 0.999 : fixo;
       t.d.set(fundo.d);
       t.x0 = 0;
       t.y0 = 0;
       t.x1 = W - 1;
       t.y1 = H - 1;
       const f = Math.floor(l * 12 + 0.01);
-      const digita = entre(l, DIGITA);
-      const fala = entre(l, [[0.8, 9.3], [19.6, 29.6], [38.6, 46.4], [55.8, 63.6]]);
+      const digita = !cafe && entre(l, DIGITA);
+      const fala = cafe ? g1 < 0.1 && entre(l, [[14, 16.2], [19.8, 24.4], [39.8, 43.4], [48.8, 50.3]]) : entre(l, [[0.8, 9.3], [19.6, 29.6], [38.6, 46.4], [55.8, 63.6]]);
       /* ela faz perguntas curtas antes de ele falar */
-      const pergunta = entre(l, [[18.9, 19.7], [55.2, 56], [73, 73.4], [79, 80.2], [87.2, 88.6]]);
-      const olhaTela = DIGITA.reduce((a, [i, e]) => a + pulso(i - 0.4, e + 0.3, l), 0) + pulso(73.2, 77.2, l);
+      const pergunta = cafe ? g0 < 0.1 && entre(l, [[5.8, 10.6], [28.4, 29.6], [33, 36], [53.4, 55.6]]) : entre(l, [[18.9, 19.7], [55.2, 56], [73, 73.4], [79, 80.2], [87.2, 88.6]]);
+      const olhaTela = cafe ? 0 : DIGITA.reduce((a, [i, e]) => a + pulso(i - 0.4, e + 0.3, l), 0) + pulso(73.2, 77.2, l);
 
       corredor(t, l);
-      const bracos = declarante(t, l, fala);
+      const bracos = declarante(t, l, fala, cafe ? g1 : undefined);
       t.colar(mesa, 0, 0);
-      objetos(t, l);
+      objetos(t, cafe ? 50 : l);
       bracos();
-      monitor(t, l);
+      monitor(t, fixo > 73.4 && cafe ? 73 : fixo);
       teclado(t);
 
-      const caf = quadro(CAFE, l);
+      const caf = cafe ? CAFE[2].slice(1).map((v, n) => misto(v, CAFE[4][n + 1], g0)) : quadro(CAFE, l);
       const pausa = digita && l % 4.1 < 0.5; /* respira entre uma frase e outra */
       const bate = digita && !pausa ? [Math.round(ruido(f, 3) * 2.4), Math.round(ruido(f, 8) * 2.4), Math.round(ruido(f >> 2, 5) * 6 - 3), Math.round(ruido(f >> 2, 6) * 6 - 3)] : [0, 0, 0, 0];
-      const comMug = l >= 40.4 && l < 45.4;
+      const comMug = cafe || (l >= 40.4 && l < 45.4);
       policial(t, l, {
         resp: Math.sin(l * 1.5) > 0 ? 1 : 0,
         inc: limita(0.15 + olhaTela * 0.6 + (!olhaTela && l % 6.1 < 0.8 ? Math.sin((l % 6.1) * 7.8) * 0.3 : 0) - caf[4] * 0.3, -0.3, 1),
@@ -8812,7 +9328,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 <script>
 /* Cena 11: Ponto Base da PMPR no centro de Curitiba. Um policial e uma policial, fora da viatura, observam a rua. */
 (() => {
-  const { W, H, Tela, bayer, sorteio, ruido, peca, mancha, noite, F3, F5, tema } = window.PX;
+  const { W, H, Tela, bayer, sorteio, ruido, peca, mancha, noite, F3, F5, tema, copo, vapor, mesinha, gole, falando, respira } = window.PX;
   const NOITE = noite(0.5, 0.33, 0.34, 0.41);
   const CONT = '#050608';
   const JUNTA = '#14110c';
@@ -9721,6 +10237,9 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
         let e = [0, 1].map((n) => misto(solto.e[n], alvo.e[n], k));
         let m = [0, 1].map((n) => misto(solto.m[n], alvo.m[n], k));
         if (l < 0 && o.radio) (e = [misto(e[0], -21.4, o.radio), misto(e[1], 78, o.radio)]), (m = [misto(m[0], -10, o.radio), misto(m[1], 95, o.radio)]);
+        /* no café a mão de fora sobe ao lado do ombro, do lado para onde a cabeça vira */
+        if (l === o.cafe) (e = [misto(23, 23.5, o.gole) * l * F, misto(76, 84, o.gole)]), (m = [misto(25, 13.4, o.gole) * l, misto(92, 105, o.gole)]);
+        if (l === o.cafe) peca(b, CONT, (g) => copo(g, X(m[0] + po), Y(m[1]) - 4));
         peca(b, JUNTA, (g) => {
           const [ex, ey, mx, my] = [X(e[0] + po), Y(e[1] + r * 0.5), X(m[0] + po), Y(m[1])];
           if (parte === 'cima') {
@@ -9748,7 +10267,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
           else g.ret(qx, qy, 4, 5, '#3b4f6b'), g.ret(qx, qy, 4, 1, '#a8822c'), g.px(qx + 1, qy + 3, '#8a3a30');
       };
       const atras = o.braco < 0;
-      for (const l of [-1, 1]) lado(l, atras ? 'cima' : '');
+      for (const l of [-1, 1]) if (l !== o.cafe) lado(l, atras ? 'cima' : '');
 
       /* gandola: aparece nos ombros, sob o colete e na barra */
       const cint = o.mulher ? 10.6 : 12.4;
@@ -9822,6 +10341,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
           k.ret(X(po - 0.6) - 1, cy + 20.6 * S, 2, 2, o.cabelo[1]);
         });
       }
+      if (o.cafe) lado(o.cafe, '');
       if (atras) {
         lado(-1, 'baixo'), lado(1, 'baixo');
         /* uma mão segura a outra */
@@ -9849,6 +10369,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
     nome: 'Ponto Base da PMPR',
     detalhe: 'Polícia Militar do Paraná · ponto base no centro de Curitiba',
     relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    foco: [180, 340, 275], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a travessia', em: 21, periodo: PERIODO },
     iniciar() {
       fundo = montarFundo();
@@ -9863,7 +10384,9 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       lataria = montarViatura();
       tema.clarear = false;
     },
-    desenhar(t, tempo) {
+    desenhar(t, tempo, s) {
+      const cafe = s !== undefined;
+      if (cafe) tempo += s;
       const l = vira(Math.floor(tempo * 12 + 0.001) / 12);
       t.d.set(fundo.d);
       t.x0 = 0;
@@ -9912,6 +10435,23 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
       viatura(t, l, noVidro);
       pombos(t, l);
 
+      if (cafe) {
+        const q = Math.floor(s * 12) / 12;
+        mesinha(t, 275, 254, q, 40);
+        [[222, 262, 1, false], [328, 261, -1, true]].forEach(([x, y, lado, mulher], i) => {
+          const g = gole(q, i);
+          const c = (q + i * 9) % 64;
+          const rua = g < 0.05 && !falando(q, i) ? suave(24, 25, c) - suave(29, 30, c) + suave(52, 53, c) - suave(57, 58, c) : 0;
+          militar(t, x, y, {
+            l: q, mulher, giro: misto(0.85, 0.1, rua) * lado, resp: respira(q, i), peso: lado * 0.6, braco: 0, radio: 0, baixa: 0, cafe: lado, gole: g,
+            fala: falando(q, i), pele: PELES[i],
+            cabelo: mulher ? ['#0a0807', '#15100d', '#231a15', '#372a22'] : ['#0b0908', '#14100e', '#1f1916', '#2e2622'],
+          });
+          if (g < 0.2) vapor(t, x + 27 * lado, y - 110, q);
+        });
+        return;
+      }
+
       const radio = pulso(RADIO[0], RADIO[1], l, 0.9);
       const acena = pulso(47.6, 48.6, l, 0.4) + pulso(56.4, 57.3, l, 0.4) + pulso(83.4, 84.4, l, 0.4);
       militar(t, 232, 262, {
@@ -9945,25 +10485,639 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 })();
 </script>
 <script>
+/* Cena neutra: o quarto de um concurseiro, visto de costas para nós, estudando no computador. */
+(function () {
+  const { W, H, Tela, sorteio, ruido, bayer, peca, F5, mancha, noite, tema, ceuDia, vapor, gole } = window.PX;
+
+  const NOITE = noite(0.62, 0.5, 0.5, 0.58);
+  const CONT = '#06070a';
+  const JUNTA = '#0a0c10';
+  const PELE = ['#4a3226', '#6b4a38', '#8c654c', '#ab8062', '#c39a7a'];
+  const CABELO = ['#0b0908', '#15110f', '#211b18', '#322a25', '#463b34'];
+  const BLUSA = ['#141d22', '#1d2a30', '#283a41', '#344b53', '#456069'];
+  const CALCA = ['#15181f', '#1f242e', '#2b323f', '#394253'];
+  const PRETO = ['#0a0b0d', '#131518', '#1d2024', '#2a2e33', '#3d4349'];
+  const CARAMELO = ['#4d3018', '#704823', '#966434', '#b57f48', '#cb9a62'];
+
+  const PERIODO = 80;
+  const X = 226; /* centro de quem estuda */
+  const TAMPO = 178;
+  const PISO = 226;
+  const TX0 = 188;
+  const TX1 = 312;
+  const TY0 = 106;
+  const TY1 = 166;
+
+  const misto = (a, b, k) => a + (b - a) * k;
+  const limita = (v, a, b) => Math.max(a, Math.min(b, v));
+  const suave = (a, b, v) => {
+    const k = limita((v - a) / (b - a), 0, 1);
+    return k * k * (3 - 2 * k);
+  };
+  const pulso = (a, b, v, r = 0.7) => suave(a, a + r, v) - suave(b - r, b, v);
+  const tom = (r, v, i, j) => r[limita(Math.floor(v * (r.length - 1) + 0.25 + bayer(i, j) * 0.5), 0, r.length - 1)];
+  function curva(p, n = 6) {
+    const r = [];
+    const L = p.length;
+    for (let i = 0; i < L; i++) {
+      const [a, b, c, d] = [p[(i + L - 1) % L], p[i], p[(i + 1) % L], p[(i + 2) % L]];
+      for (let k = 0; k < n; k++) {
+        const t = k / n;
+        r.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * t + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * t * t + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * t * t * t)));
+      }
+    }
+    return r;
+  }
+
+  /* ---------- parede: anotações, calendário e quadro ---------- */
+  const PAPEIS = ['#d8c65e', '#d99a57', '#8fb06a', '#7fa3bd', '#cf8791'];
+  function postit(t, x, y, c, sem, texto) {
+    const w = 17;
+    const h = 16;
+    const s = sorteio(sem * 97 + 5);
+    const tor = Math.round((s() - 0.5) * 2);
+    for (let j = 0; j < h; j++) {
+      const d = Math.round((tor * j) / h);
+      for (let i = 0; i < w; i++) t.px(x + i + d, y + j, c);
+      if (j > 0) t.px(x + w + d, y + j, '#3a3833');
+    }
+    t.ret(x + 1 + tor, y + h, w, 1, '#3a3833');
+    if (texto) t.texto(texto, x + 2, y + 2, '#2c2a26');
+    for (let j = texto ? 9 : 3; j < h - 2; j += 3) t.ret(x + 2 + Math.round((tor * j) / h), y + j, 6 + Math.floor(s() * 8), 1, '#5b564a');
+    /* ponta levantada */
+    t.px(x + w - 1 + tor, y + h - 1, '#efe7c4');
+  }
+  const NOTAS = [
+    [132, 62, 0, 'CF88'], [153, 60, 3, ''], [174, 64, 1, 'CP'], [195, 60, 0, ''], [216, 63, 2, 'ADM'], [238, 60, 4, ''], [260, 64, 0, 'CPP'], [282, 60, 3, 'RLM'], [304, 63, 1, ''],
+    [136, 83, 2, ''], [157, 81, 0, 'LEI'], [178, 85, 4, ''], [199, 82, 3, 'INFO'], [221, 85, 0, ''], [243, 82, 1, 'PORT'], [265, 85, 2, ''], [287, 82, 0, ''], [309, 85, 4, 'REV'],
+    [136, 105, 1, 'ART5'], [158, 103, 0, ''], [140, 127, 3, ''],
+  ];
+  const NOVO = [322, 107]; /* onde ele prende a anotação nova */
+
+  function livros(t, x0, x1, y, sem, alto) {
+    const s = sorteio(sem);
+    const cs = ['#7a2f2a', '#2f4a68', '#3c5b43', '#8a6a34', '#50425f', '#8d8877', '#2a2f36', '#9a5a36'];
+    let x = x0;
+    while (x < x1 - 4) {
+      const w = 4 + Math.floor(s() * 5);
+      const h = alto - Math.floor(s() * 7);
+      const c = cs[Math.floor(s() * cs.length)];
+      const L = Math.min(w, x1 - x);
+      if (s() > 0.9) {
+        x += L;
+        continue;
+      }
+      t.ret(x, y - h, L, h, c);
+      t.ret(x, y - h, 1, h, '#1a1b1e');
+      t.ret(x + 1, y - h + 3, L - 1, 1, '#c9b67a');
+      t.ret(x + 1, y - 5, L - 1, 1, '#c9b67a');
+      x += L;
+    }
+  }
+
+  function janela(t) {
+    /* vista: céu da hora, prédios e uma araucária */
+    const [x0, y0, x1, y1] = [24, 66, 112, 164];
+    const v = new Tela(W, H);
+    if (tema.dia) ceuDia(v, 170, 31);
+    else {
+      v.degrade(0, 170, ['#0a0f1c', '#0d1424', '#121b2e', '#1a2438', '#263043', '#343a48']);
+      for (let i = 0; i < 40; i++) v.px(x0 + ruido(i, 1) * 88, y0 + ruido(i, 2) * 60, ruido(i, 3) > 0.7 ? '#b8c0c8' : '#56616e');
+      v.elipse(88, 84, 7, 7, '#d9d8c8');
+      v.elipse(91, 82, 6, 6, '#16203a');
+    }
+    const s = sorteio(77);
+    for (let x = x0 - 4; x < x1; ) {
+      const w = 11 + Math.floor(s() * 9);
+      const topo = 118 + Math.floor(s() * 26);
+      v.ret(x, topo, w, 60, tema.dia ? '#8d9aa3' : '#141a24');
+      v.ret(x, topo, 1, 60, tema.dia ? '#a9b4ba' : '#1d2531');
+      for (let j = topo + 4; j < 166; j += 5) for (let i = x + 2; i < x + w - 2; i += 4) {
+        const luz = s();
+        v.ret(i, j, 2, 3, tema.dia ? '#6b7a85' : luz > 0.62 ? '#c79a4c' : '#0d121a');
+      }
+      x += w + 1;
+    }
+    const tronco = tema.dia ? '#4b4438' : '#07090d';
+    const copa = tema.dia ? '#3f5840' : '#0a0e12';
+    v.ret(43, 110, 2, 60, tronco);
+    for (const [y, l] of [[108, 14], [113, 17], [119, 13]]) for (let i = -l; i <= l; i++) {
+      const alt = y - Math.round((Math.abs(i) / l) ** 2 * 5);
+      v.ret(43 + i, alt, 2, Math.abs(i) > l - 5 ? 4 : 2, copa);
+    }
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) t.d[y * W + x] = v.d[y * W + x];
+    const m = noite(0.6, 0.55, 0.56, 0.62).hex;
+    const b = m('#c4bda9');
+    const e = m('#8f8977');
+    for (const [x, y, w, h] of [[x0 - 5, y0 - 5, 98, 5], [x0 - 5, y1, 98, 5], [x0 - 5, y0, 5, 98], [x1, y0, 5, 98], [66, y0, 4, 98]]) t.ret(x, y, w, h, b);
+    t.ret(x0 - 8, y1 + 5, 104, 3, b);
+    t.ret(x0 - 8, y1 + 8, 104, 1, e);
+    t.ret(69, y0, 1, 98, e);
+    t.ret(x0, y0, 88, 1, e);
+    if (tema.dia) for (let k = 0; k < 34; k++) for (const w of [0, 1, 2, 8]) t.brilho(30 + k + w, 150 - k * 2, '#ffffff', 0.28);
+    /* cortina aberta, presa dos lados */
+    const pano = ['#3d4a5a', '#4b5a6c', '#5a6b7e', '#6c7e91'].map(m);
+    t.ret(6, 56, 128, 3, m('#54422f'));
+    for (const [a, w] of [[8, 20], [108, 18]]) for (let i = 0; i < w; i++) {
+      const c = pano[limita(Math.floor(2 + Math.sin(i * 1.1) * 1.8), 0, 3)];
+      t.ret(a + i, 59, 1, 122 + (i % 3 === 0 ? 1 : 0), c);
+    }
+  }
+
+  let fundo;
+  let frente; /* tampo da escrivaninha, para as mãos apoiarem por cima */
+  function montar() {
+    const t = new Tela(W, H);
+    for (let y = 0; y < PISO; y++) for (let x = 0; x < W; x++) {
+      const n = mancha(x / 40, y / 34) * 0.7 + bayer(x, y) * 0.3;
+      t.px(x, y, n > 0.62 ? '#8f988f' : n > 0.36 ? '#878f87' : '#7f877f');
+    }
+    t.ret(0, PISO - 7, W, 7, '#a7a593');
+    t.ret(0, PISO - 7, W, 1, '#bdbba8');
+    /* assoalho de tacos */
+    for (let y = PISO; y < H; y++) {
+      const z = 1 + (y - PISO) / 34;
+      const fila = Math.floor(Math.sqrt(y - PISO) * 1.6);
+      for (let x = 0; x < W; x++) {
+        const u = (x - W / 2) / z + fila * 37;
+        const taco = Math.floor(u / 46);
+        const n = ruido(taco, fila + 60);
+        const borda = ((u % 46) + 46) % 46 < 0.9 || Math.floor(Math.sqrt(y + 1 - PISO) * 1.6) !== fila;
+        t.px(x, y, borda ? '#4a3524' : ruido(Math.floor(u / 5), y) > 0.86 ? '#6d4e34' : n > 0.6 ? '#86633f' : n > 0.3 ? '#7b5a3a' : '#725336');
+      }
+    }
+    /* tapete */
+    for (let y = 240; y < H; y++) for (let x = 96; x < 366; x++) {
+      const d = Math.hypot((x - 231) / 134, (y - 262) / 21);
+      if (d < 1) t.px(x, y, d > 0.95 ? '#4a3f3c' : d > 0.86 ? '#a08e74' : (x + y) % 5 === 0 ? '#5c4a49' : '#665352');
+    }
+
+    /* anotações, em fileiras tortas */
+    for (const [x, y, c, s] of NOTAS) postit(t, x, y, PAPEIS[c], x + y, s);
+    /* calendário com os dias riscados até a prova */
+    t.ret(348, 58, 36, 40, '#d6d2c4');
+    t.ret(348, 58, 36, 9, '#8e3b33');
+    t.texto('PROVA', 356, 60, '#eee6d2');
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 6; i++) {
+      const x = 351 + i * 5;
+      const y = 70 + j * 5;
+      const k = j * 6 + i;
+      if (k < 17) t.px(x, y, '#a3463c'), t.px(x + 2, y, '#a3463c'), t.px(x + 1, y + 1, '#a3463c'), t.px(x, y + 2, '#a3463c'), t.px(x + 2, y + 2, '#a3463c');
+      else t.ret(x, y, 3, 3, k === 26 ? '#d0a63a' : '#a9a698');
+    }
+
+    /* estante alta, à direita */
+    const mad = ['#4a3626', '#5e4631', '#73573d', '#8a6a4b'];
+    t.ret(396, 56, 80, 176, mad[1]);
+    t.ret(400, 60, 72, 168, '#3a2a1e');
+    for (const y of [92, 128, 164, 200]) t.ret(398, y, 76, 4, mad[2]), t.ret(398, y, 76, 1, mad[3]);
+    t.ret(396, 56, 80, 4, mad[3]);
+    t.ret(396, 56, 3, 176, mad[2]);
+    t.ret(473, 56, 3, 176, mad[0]);
+    livros(t, 402, 452, 92, 11, 27);
+    livros(t, 402, 434, 128, 12, 28);
+    livros(t, 418, 471, 164, 13, 28);
+    livros(t, 402, 470, 200, 14, 29);
+    /* rádio, troféu e caixas de resumos */
+    t.ret(439, 110, 30, 18, '#5b3b2a');
+    t.ret(439, 110, 30, 1, '#87644a');
+    t.elipse(446, 120, 5, 5, '#2a2f33');
+    t.elipse(446, 120, 2, 2, '#6d7478');
+    t.ret(454, 113, 13, 4, '#c0ad78');
+    t.ret(456, 120, 3, 3, '#1f2326'), t.ret(462, 120, 3, 3, '#1f2326');
+    t.linha(464, 110, 470, 98, '#8d9295');
+    t.ret(403, 146, 12, 18, '#8a7a4a');
+    t.ret(405, 150, 8, 4, '#d6d2c4');
+    for (const [x, c] of [[403, '#6d747a'], [426, '#7a6a55'], [449, '#6d747a']]) t.ret(x, 211, 20, 17, c), t.ret(x, 211, 20, 2, '#a19f94'), t.ret(x + 6, 217, 8, 4, '#d6d2c4');
+    /* jiboia que desce do alto da estante */
+    t.ret(455, 80, 14, 12, '#9a5f3f');
+    t.ret(454, 79, 16, 3, '#b0724e');
+    const fs = sorteio(5);
+    for (let i = 0; i < 46; i++) {
+      const x = 462 + (fs() - 0.5) * 24;
+      const y = 77 - fs() * 12;
+      t.elipse(x, y, 3, 2, fs() > 0.5 ? '#4f7a4c' : '#3b6140');
+    }
+    for (let i = 0; i < 15; i++) t.elipse(471 + Math.sin(i * 0.9) * 2, 82 + i * 4, 2.6, 2, i % 2 ? '#4f7a4c' : '#3b6140');
+
+    /* escrivaninha: gaveteiro à direita, pé à esquerda */
+    t.ret(134, TAMPO + 7, 8, 56, mad[1]);
+    t.ret(134, TAMPO + 7, 2, 56, mad[3]);
+    t.ret(140, TAMPO + 7, 180, 34, '#4b4a42');
+    t.ret(140, TAMPO + 7, 180, 3, '#33322d');
+    t.ret(318, TAMPO + 7, 64, 56, mad[1]);
+    for (let k = 0; k < 3; k++) {
+      t.ret(322, TAMPO + 11 + k * 17, 56, 15, mad[2]);
+      t.ret(322, TAMPO + 11 + k * 17, 56, 1, mad[3]);
+      t.ret(345, TAMPO + 17 + k * 17, 10, 2, '#2a2f33');
+    }
+    for (let i = 128; i < 392; i++) for (let j = 0; j < 6; j++) if (bayer(i, j) < 0.6 - j * 0.08) t.px(i, 234 + j, '#30241a');
+    t.graduar(NOITE);
+    janela(t);
+
+    /* tampo e o que fica sobre ele */
+    const m = new Tela(W, H);
+    m.poli([[132, TAMPO - 8], [386, TAMPO - 8], [392, TAMPO + 2], [126, TAMPO + 2]], (x, y) => (ruido(x >> 3, y) > 0.8 ? '#8f6f4e' : '#99784f'));
+    m.ret(126, TAMPO + 2, 266, 5, mad[1]);
+    m.ret(126, TAMPO + 2, 266, 1, '#b08d63');
+    m.graduar(NOITE);
+    frente = m;
+    if (tema.dia) {
+      /* sol da janela no assoalho */
+      for (let y = 230; y < H; y++) for (let x = 20; x < 170; x++) {
+        const u = x - (y - 230) * 0.9;
+        if (u > 24 && u < 112 && !(u > 64 && u < 70)) t.brilho(x, y, '#f0dcae', 0.42);
+      }
+    } else {
+      /* luz do abajur na parede */
+      for (const a of [t, m]) a.acender(160, 150, 150, 104, 0.75, [1.15, 0.86, 0.46]);
+      t.acender(160, 176, 70, 60, 0.4, [1, 0.8, 0.45]);
+    }
+    fundo = t;
+  }
+
+  /* ---------- sobre a mesa ---------- */
+  function abajur(t) {
+    const aceso = !tema.dia;
+    peca(t, CONT, (b) => {
+      b.elipse(152, TAMPO - 3, 10, 3, PRETO[2]);
+      b.linha(152, TAMPO - 5, 144, 152, PRETO[3], 2);
+      b.linha(144, 152, 158, 138, PRETO[3], 2);
+      b.elipse(144, 152, 2.4, 2.4, PRETO[4]);
+      b.poli([[154, 132], [162, 134], [172, 148], [154, 152], [150, 140]], (x, y) => (y < 138 ? '#a8573a' : x > 163 ? '#c26d49' : '#8e452e'));
+    });
+    if (!aceso) return;
+    t.poli([[155, 151], [171, 147], [169, 151], [158, 154]], '#fff0bf');
+    /* cone de luz sobre a mesa */
+    for (let y = 152; y < TAMPO + 2; y++) {
+      const k = (y - 152) / (TAMPO - 150);
+      for (let x = Math.floor(154 - k * 16); x < 172 + k * 26; x++) t.brilho(x, y, '#e9c37a', 0.3 * (1 - k * 0.45));
+    }
+    t.halo(163, 150, 26, 18, '#f0cf88', 0.7);
+    t.halo(168, TAMPO - 1, 46, 8, '#e0b468', 0.55);
+  }
+
+  /** Questões na tela: ele lê, marca a alternativa e passa para a próxima. */
+  const RESPONDE = [[0, 9.5, 2], [11, 19.5, 0], [21, 29, 4], [43, 50, 1], [52, 60, 3], [76, 200, 2]];
+  function monitor(t, l, pausa) {
+    peca(t, CONT, (b) => {
+      b.ret(230, TY1, 40, 6, PRETO[1]);
+      b.elipse(250, TAMPO - 5, 25, 3.4, PRETO[2]);
+      b.ret(TX0, TY0, TX1 - TX0, TY1 - TY0 + 3, PRETO[2]);
+      b.ret(TX0, TY0, TX1 - TX0, 1, PRETO[4]);
+    });
+    const [x0, y0, w, h] = [TX0 + 3, TY0 + 3, TX1 - TX0 - 6, TY1 - TY0 - 4];
+    if (pausa) {
+      /* protetor de tela: as horas passam devagar */
+      t.ret(x0, y0, w, h, '#0f1a24');
+      for (let i = 0; i < 34; i++) t.px(x0 + ruido(i, 51) * w, y0 + ((ruido(i, 52) * h + l * (1 + ruido(i, 53) * 2)) % h), i % 3 ? '#2a3f50' : '#5d7a8c');
+      t.texto('PAUSA', x0 + w - 42, y0 + 10, '#7f9cab', F5);
+    } else {
+      let q = 0;
+      while (q < RESPONDE.length - 1 && l >= RESPONDE[q + 1][0]) q++;
+      const [ini, marca, certa] = RESPONDE[q];
+      t.ret(x0, y0, w, h, '#a9b6b8');
+      t.ret(x0, y0, w, 7, '#2c4358');
+      t.texto('QUESTÃO ' + (41 + q), x0 + 3, y0 + 1, '#d5dde0');
+      t.ret(x0 + w - 26, y0 + 2, Math.round(22 * limita((l - ini) / 9, 0, 1)), 3, '#c0a14c');
+      const s = sorteio(q * 31 + 7);
+      for (let j = 0; j < 4; j++) t.ret(x0 + 5, y0 + 11 + j * 4, 62 + s() * 46 - (j === 3 ? 40 : 0), 1, '#3b474f');
+      for (let k = 0; k < 5; k++) {
+        const y = y0 + 29 + k * 5;
+        const sel = l > marca && k === certa;
+        if (sel) t.ret(x0 + 3, y - 1, w - 6, 5, '#7fae86');
+        t.ret(x0 + 5, y, 3, 3, sel ? '#22563a' : '#56656d');
+        t.ret(x0 + 11, y + 1, 34 + s() * 56, 1, '#46535b');
+      }
+      /* seta do mouse a caminho da resposta */
+      const vai = suave(marca - 2, marca - 0.3, l);
+      const mx = Math.round(misto(x0 + 96, x0 + 8, vai) + Math.sin(l * 1.3) * 2 * (1 - vai));
+      const my = Math.round(misto(y0 + 20, y0 + 30 + certa * 5, vai));
+      if (l > marca - 4 && l < marca + 1.4) t.poli([[mx, my], [mx, my + 7], [mx + 5, my + 5]], '#101418');
+    }
+    t.halo(250, 140, 92, 52, '#3f6274', 0.32);
+  }
+
+  function objetos(t, l, caneca) {
+    /* pilha de livros com post-its marcando as páginas */
+    peca(t, CONT, (b) => {
+      [['#6d2d28', 44, 0], ['#2f4a68', 40, 3], ['#8a6a34', 42, 1], ['#3c5b43', 36, 4]].forEach(([c, w, dx], k) => {
+        const y = TAMPO - 6 - k * 6;
+        b.ret(336 + dx, y - 5, w, 6, c);
+        b.ret(336 + dx, y - 5, w, 1, '#8f8d80');
+        b.ret(336 + dx + w - 2, y - 4, 2, 4, '#c9c3ae');
+        b.ret(332 + dx + k * 2, y - 3, 5, 2, PAPEIS[(k + 1) % 5]);
+      });
+    });
+    /* porta-lápis */
+    peca(t, CONT, (b) => {
+      b.ret(322, TAMPO - 15, 10, 12, '#3f5560');
+      b.ret(322, TAMPO - 15, 10, 1, '#6e8792');
+      for (const [i, c, a] of [[2, '#c49a3c', -1], [4, '#a5463c', 0], [6, '#5d86a5', 1], [8, '#d2cdbb', 2]]) b.linha(322 + i, TAMPO - 16, 322 + i + a, TAMPO - 25 + (i % 3), c);
+    });
+    /* caderno aberto, à direita do teclado */
+    peca(t, CONT, (b) => {
+      b.poli([[270, TAMPO - 6], [292, TAMPO - 6], [294, TAMPO + 1], [268, TAMPO + 1]], '#cfcab9');
+      b.poli([[292, TAMPO - 6], [312, TAMPO - 6], [318, TAMPO + 1], [294, TAMPO + 1]], '#dad5c4');
+      for (let j = 0; j < 3; j++) b.ret(272, TAMPO - 4 + j * 2, 17 - j * 3, 1, '#5b6a86'), b.ret(296, TAMPO - 4 + j * 2, 6 + ((j * 5) % 9), 1, '#5b6a86');
+    });
+    /* teclado, some atrás do corpo */
+    peca(t, CONT, (b) => b.poli([[184, TAMPO - 5], [264, TAMPO - 5], [267, TAMPO + 1], [181, TAMPO + 1]], (x, y) => ((x + y) % 3 === 0 ? PRETO[1] : PRETO[3])));
+    if (caneca) {
+      peca(t, CONT, (b) => xicara(b, 176, TAMPO - 6, 0));
+      if (l % 80 < 34) vapor(t, 176, TAMPO - 11, l);
+    }
+  }
+  function xicara(b, x, y, inc) {
+    x = Math.round(x);
+    y = Math.round(y);
+    b.ret(x - 4, y - 5, 9, 10, '#b7b1a0');
+    b.ret(x - 4, y - 5, 2, 10, '#8b8678');
+    b.ret(x - 4, y - 5, 9, 1, inc ? '#d8d2c0' : '#3a2417');
+    b.ret(x - 1, y - 2, 4, 3, '#a5483c');
+    b.linha(x - 6, y - 2, x - 6, y + 2, '#b7b1a0');
+    b.px(x - 5, y - 3, '#b7b1a0');
+    b.px(x - 5, y + 3, '#b7b1a0');
+  }
+
+  /* ---------- o estudante, de costas ---------- */
+  /** `giro` de -1 (perfil para a janela) a 1; `sobe` 1 em pé; `e` e `d` são [cotovelo, mão] a partir do centro dos ombros. */
+  function cabeca(b, cx, cy, giro, boca) {
+    const s = giro < 0 ? -1 : 1;
+    const a = Math.abs(giro);
+    const q = (k, l, c) => k.poli(curva(l.map(([u, v]) => [cx + u * s, cy + v]), 5), c);
+    peca(b, CONT, (k) => {
+      const perfil = a > 0.6;
+      const meio = a > 0.2;
+      k.elipse(cx, cy, perfil ? 11 : 10.4, 13, (i, j) => tom(PELE, 0.45 + (i - cx) / 40 - (j - cy) / 60, i, j));
+      if (perfil) {
+        q(k, [[0, -8], [9.6, -7.4], [11, -2.4], [14.2, 2], [11.8, 3.8], [12.4, 6.6], [10, 11.4], [4, 13], [-2, 10]], (i, j) => tom(PELE, 0.62 - (j - cy) / 50, i, j));
+        k.ret(cx + (s > 0 ? 7 : -9), cy - 1, 3, 2, '#17110e');
+        k.ret(cx + (s > 0 ? 6 : -10), cy - 4, 5, 1, CABELO[1]);
+        k.ret(cx + (s > 0 ? 9 : -11), cy + 6, 3, boca ? 2 : 1, PELE[0]);
+      } else if (meio) q(k, [[6, -5], [10.6, -3], [11.8, 2], [10, 8], [5, 10.6]], PELE[2]);
+      const cab = (i, j) => tom(CABELO, 0.45 + (ruido(i, j >> 1) - 0.5) * 0.45 - (j - cy) / 60 + (i - cx) / 60, i, j);
+      if (perfil) q(k, [[-11.6, -3], [-9, -11], [0, -15.4], [9, -12.4], [12, -7], [8, -6.6], [4, -5], [1.4, 1], [-2, 4], [-5, 9], [-10, 5]], cab);
+      else k.poli(curva([[-11.2, 1], [-11, -7], [-6, -14], [1, -15.8], [7, -13.6], [11, -7], [11.2, 1], [8, 8.6], [0, 10], [-8, 8.6]].map(([u, v]) => [cx + u, cy + v])), cab);
+      if (!perfil) {
+        if (!meio || s > 0) k.ret(cx - (meio ? 9 : 12), cy - 1, 2, 5, PELE[1]);
+        if (!meio || s < 0) k.ret(cx + (meio ? 8 : 11), cy - 1, 2, 5, PELE[3]);
+      } else k.elipse(cx - s, cy + 1, 2.2, 3.4, PELE[3]), k.px(cx - s, cy + 1, PELE[1]);
+    });
+  }
+
+  function estudante(t, l, o) {
+    const x = X + (o.x || 0);
+    const r = o.resp;
+    const S = Math.round(misto(196, 160, o.sobe)) - r; /* altura dos ombros */
+    peca(t, CONT, (b) => {
+      if (o.sobe > 0.02) {
+        /* em pé: quadril e pernas atrás da cadeira */
+        for (const s of [-1, 1]) peca(b, JUNTA, (k) => {
+          k.membro(x + 9 * s, S + 62, 11, x + 10 * s, S + 88, 8.6, CALCA, 0.4);
+          k.membro(x + 10 * s, S + 88, 8.6, x + 11 * s, 252, 6.4, CALCA, 0.4);
+          k.membro(x + 11 * s, 254, 5, x + 12 * s, 257, 4.6, ['#6b6a64', '#8c8a82', '#aaa89e', '#c5c3b8']);
+        });
+      }
+      const braco = (s, [ex, ey], [mx, my], caneta) => {
+        const px = x + 25 * s;
+        const py = S + 5;
+        const [EX, EY, MX, MY] = [x + ex, S + ey, x + mx, S + my];
+        peca(b, JUNTA, (k) => {
+          k.membro(misto(EX, MX, 0.88), misto(EY, MY, 0.88), 4, MX, MY, 4.6, PELE);
+          if (caneta) k.linha(MX - 1, MY + 3, MX + 4, MY - 8, '#b98b34', 2);
+        });
+        peca(b, JUNTA, (k) => {
+          k.membro(EX, EY, 7, misto(EX, MX, 0.84), misto(EY, MY, 0.84), 5.4, BLUSA, 0.4);
+          k.membro(px, py, 9.4, EX, EY, 7.4, BLUSA, 0.4);
+        });
+      };
+      const depois = [];
+      for (const [s, p] of [[-1, o.e], [1, o.d]]) {
+        const f = () => {
+          if (p.item === 'xicara') peca(b, CONT, (k) => xicara(k, x + p[1][0] + 5 * s, S + p[1][1] - 4, p.inc));
+          if (p.item === 'nota') b.ret(x + p[1][0] - 2, S + p[1][1] - 15, 16, 14, PAPEIS[0]), b.ret(x + p[1][0], S + p[1][1] - 11, 10, 1, '#5b564a');
+          braco(s, p[0], p[1], p.item === 'caneta');
+        };
+        if (p.cima) depois.push(f);
+        else f();
+      }
+      /* pescoço e tronco de moletom, com o capuz caído nas costas */
+      const inc = o.vai || 0;
+      const cx = x + inc * 3 + o.giro * 1.4;
+      const cy = S - 25 + (o.baixa || 0) * 4;
+      b.membro(x + inc, S - 1, 7, cx, cy + 9, 6.4, PELE);
+      peca(b, JUNTA, (k) => {
+        k.poli(curva([[x - 9, S - 10], [x - 20, S - 5], [x - 31, S + 3], [x - 33, S + 16], [x - 29, S + 34], [x - 27, S + 62], [x + 27, S + 62], [x + 29, S + 34], [x + 33, S + 16], [x + 31, S + 3], [x + 20, S - 5], [x + 9, S - 10]]), (i, j) => {
+          const u = (i - x) / 30;
+          const v = j - S;
+          let c = 0.5 + u * 0.24 - u * u * 0.16 + (v < 4 ? 0.14 : 0);
+          c += Math.sin(v * 0.4 + u * 5) * 0.07 * suave(26, 44, v);
+          c -= Math.exp(-(((u - 0.02) / 0.06) ** 2)) * 0.08;
+          return tom(BLUSA, c, i, j);
+        });
+        /* capuz */
+        k.poli(curva([[x - 14, S - 7], [x, S - 10], [x + 14, S - 7], [x + 17, S + 4], [x + 9, S + 17], [x, S + 21], [x - 9, S + 17], [x - 17, S + 4]]), (i, j) => tom(BLUSA, 0.62 + (i - x) / 60 - (j - S) / 46, i, j));
+        k.linha(x - 15, S + 5, x - 8, S + 16, BLUSA[0]);
+        k.linha(x - 8, S + 16, x, S + 20, BLUSA[0]);
+        k.linha(x, S + 20, x + 8, S + 16, BLUSA[0]);
+        k.linha(x + 8, S + 16, x + 15, S + 5, BLUSA[0]);
+      });
+      if (o.atras) for (const f of depois.splice(0)) f();
+      cabeca(b, Math.round(cx), Math.round(cy), o.giro, o.boca);
+      for (const f of depois) f();
+    }, tema.dia ? '#c9c4b2' : '#a07c4e', 0.22);
+  }
+
+  function cadeira(t, dx) {
+    const x = X + Math.round(dx);
+    peca(t, CONT, (b) => {
+      b.ret(x - 2, 244, 5, 14, PRETO[3]);
+      for (const [a, y] of [[-24, 262], [24, 262], [-10, 266], [12, 266]]) b.linha(x, 256, x + a, y, PRETO[3], 3), b.elipse(x + a, y + 2, 3, 2.6, PRETO[1]);
+      b.poli(curva([[x - 27, 214], [x - 20, 209], [x, 207], [x + 20, 209], [x + 27, 214], [x + 25, 236], [x + 18, 244], [x - 18, 244], [x - 25, 236]]), (i, j) => tom(PRETO, 0.5 + (i - x) / 90 - (j - 209) / 90 + (j < 212 ? 0.3 : 0), i, j));
+      b.linha(x - 20, 226, x + 20, 226, PRETO[1]);
+      b.linha(x - 20, 227, x + 20, 227, PRETO[3]);
+      b.ret(x - 27, 244, 54, 5, PRETO[2]);
+      b.ret(x - 27, 244, 54, 1, PRETO[4]);
+    });
+  }
+
+  function mochila(t) {
+    peca(t, CONT, (b) => {
+      const c = ['#2c2632', '#3d3444', '#51465a', '#665a70'];
+      b.poli(curva([[334, 262], [331, 240], [338, 226], [352, 222], [366, 226], [373, 240], [370, 262]]), (x, y) => tom(c, 0.55 + (x - 352) / 70 - (y - 240) / 90, x, y));
+      b.poli([[338, 244], [366, 244], [365, 261], [339, 261]], c[1]);
+      b.linha(338, 244, 366, 244, c[3]);
+      b.ret(350, 246, 4, 3, '#b09a5a');
+      b.linha(346, 223, 349, 217, c[2], 2), b.linha(349, 217, 355, 217, c[2], 2), b.linha(355, 217, 358, 223, c[2], 2);
+    });
+  }
+
+  /** O caramelo: enroscado no tapete; ergue a cabeça e balança o rabo de vez em quando. No descanso, senta ao lado. */
+  function cachorro(t, l, sentado) {
+    const x = 126;
+    const y = 262;
+    for (let i = -30; i <= 30; i++) for (let j = -3; j <= 4; j++) t.brilho(x + i, y + j, '#050506', 0.7 * (1 - Math.hypot(i / 31, j / 4.6)));
+    const resp = Math.sin(l * 1.7) > 0 ? 1 : 0;
+    const cabecaDe = (b, cx, cy, olhos, orelha) => {
+      peca(b, CONT, (k) => {
+        k.poli([[cx - 6, cy - 4], [cx - 9, cy + 1 - orelha * 7], [cx - 5, cy + 5 - orelha * 5], [cx - 1, cy - 4]], CARAMELO[1]);
+        k.elipse(cx, cy, 7, 6, (i, j) => tom(CARAMELO, 0.65 + (i - cx) / 40 - (j - cy) / 24, i, j));
+        k.poli(curva([[cx + 3, cy - 2], [cx + 10, cy], [cx + 13, cy + 2.4], [cx + 10, cy + 5], [cx + 3, cy + 5]]), (i, j) => (j > cy + 3 ? CARAMELO[4] : CARAMELO[3]));
+        k.ret(cx + 12, cy, 2, 2, '#0c0a09');
+        if (olhos) k.ret(cx + 4, cy - 2, 2, 2, '#0c0a09');
+        else k.ret(cx + 3, cy - 1, 3, 1, CARAMELO[0]);
+      });
+    };
+    peca(t, CONT, (b) => {
+      if (sentado) {
+        const r = Math.round(Math.sin(l * 9) * 3 * (l % 12 < 7 ? 1 : 0.2));
+        b.membro(x - 14, y - 4, 3, x - 26, y - 9 - r, 2, CARAMELO);
+        peca(b, JUNTA, (k) => k.membro(x - 7, y - 10, 10, x + 6, y - 27 - resp, 8, CARAMELO));
+        peca(b, JUNTA, (k) => {
+          k.membro(x - 8, y - 6, 7, x + 2, y - 2, 3.4, CARAMELO);
+          k.membro(x + 8, y - 24, 4.6, x + 9, y - 2, 2.6, CARAMELO);
+          k.membro(x + 9, y - 1, 2.6, x + 13, y - 1, 2.2, CARAMELO);
+        });
+        b.poli([[x + 4, y - 30], [x + 13, y - 32], [x + 13, y - 28], [x + 5, y - 26]], '#8e3b33');
+        cabecaDe(b, x + 11, y - 38 - resp, l % 4.7 > 0.2, l % 9 > 7.6 ? 0.8 : 0);
+        return;
+      }
+      const ergue = pulso(27, 41, l, 1.2) + pulso(63, 74, l, 1.2); /* ouve a cadeira e olha */
+      const rabo = Math.round(Math.sin(l * 8) * 2 * ergue);
+      b.poli(curva([[x - 25, y - 3], [x - 23, y - 13], [x - 12, y - 19 - resp], [x + 4, y - 18 - resp], [x + 16, y - 12], [x + 20, y - 2], [x + 8, y + 2], [x - 16, y + 2]]), (i, j) => tom(CARAMELO, 0.62 + (i - x) / 90 - (j - y + 10) / 26, i, j));
+      b.membro(x - 24, y - 2, 3, x - 4, y + 1 - rabo, 2.2, CARAMELO);
+      b.linha(x - 10, y - 14, x - 4, y - 4, CARAMELO[1]);
+      peca(b, JUNTA, (k) => k.membro(x + 8, y - 1, 2.8, x + 26, y + 1, 2.4, CARAMELO));
+      if (ergue > 0.1) b.membro(x + 12, y - 9, 6, x + 16, y - 9 - 9 * ergue, 5, CARAMELO);
+      cabecaDe(b, x + 17, y - 5 - 13 * ergue, ergue > 0.6 && l % 3.6 > 0.2, ergue > 0.6 && l % 5 > 4 ? 0.8 : 0);
+    });
+  }
+
+  /* ---------- roteiro ---------- */
+  const lerp = (a, b, k) => a.map((p, i) => p.map((v, j) => misto(v, b[i][j], k)));
+  const DIGITA = [[-39, 20], [-22, -19]];
+  const DIGITAD = [[39, 20], [22, -19]];
+  const MOUSE = [[42, 18], [38, -19]];
+  const ESCREVE = [[45, 14], [58, -18]];
+  const ESPREGUICA = [[42, -22], [11, -34]];
+  const COLA = [[46, -14], [88, -36]];
+  const XICARA = [[-43, 22], [-38, -4]];
+  const GOLE = [[-42, 14], [-15, -14]];
+
+  function desenhar(t, tempo, s) {
+    const pausa = s !== undefined;
+    const l = Math.floor((((pausa ? s : tempo) % PERIODO) + PERIODO) % PERIODO * 12) / 12;
+    t.d.set(fundo.d);
+    t.x0 = 0;
+    t.y0 = 0;
+    t.x1 = W - 1;
+    t.y1 = H - 1;
+    /* na janela: avião de noite, passarinhos de dia */
+    if (tema.dia) {
+      const p = (l * 5) % 130;
+      if (p < 86) for (const [dx, dy] of [[0, 0], [7, 4], [12, -1]]) {
+        const bx = Math.round(26 + p + dx);
+        if (bx > 25 && bx < 108 && (bx < 65 || bx > 70)) t.px(bx, 84 + dy, '#2f3a42'), t.px(bx - 1, 83 + dy - (Math.floor(l * 5 + dx) % 2), '#2f3a42'), t.px(bx + 1, 83 + dy - (Math.floor(l * 5 + dx) % 2), '#2f3a42');
+      }
+    } else {
+      const p = 110 - ((l * 3) % 120);
+      if (p > 25 && (p < 65 || p > 70)) t.px(p, 78, l % 1.6 < 0.3 ? '#e0563f' : '#9aa3a8');
+      if (Math.floor(l / 7) % 2) t.ret(33, 141, 2, 3, '#c79a4c');
+    }
+    monitor(t, l, pausa);
+    t.colar(frente, 0, 0);
+    abajur(t);
+    objetos(t, l, !pausa);
+    mochila(t);
+
+    const resp = Math.sin(l * 1.5) > 0 ? 1 : 0;
+    const colado = !pausa && l > 35.6 && l < 69;
+    if (colado) postit(t, NOVO[0], NOVO[1], PAPEIS[0], 9, 'OK');
+    cachorro(t, l, pausa);
+
+    if (pausa) {
+      /* recosta na cadeira com a caneca, olhando a janela */
+      const g = Math.min(1, gole(l % 64, 0));
+      const c = l % 64;
+      const olha = c > 14 && c < 19 ? -0.4 : c > 34 && c < 38 ? 0 : -0.85;
+      const e = lerp(XICARA, GOLE, g);
+      e.item = 'xicara';
+      e.inc = g > 0.6;
+      e.cima = true;
+      e.atras = true;
+      const nuca = pulso(24, 29.4, c) + pulso(53.5, 58.4, c);
+      const d = lerp(DIGITAD, ESPREGUICA, nuca);
+      if (nuca < 0.05) d[1] = [30, 28], d[0] = [38, 26];
+      d.cima = nuca > 0.3;
+      estudante(t, l, { resp, sobe: 0, e, d, giro: g > 0.15 ? -0.85 : olha, baixa: -0.3 * g, atras: false });
+      if (g < 0.2) vapor(t, X - 43, 184 - resp, l);
+      cadeira(t, 0);
+      return;
+    }
+
+    /* estuda, marca, espreguiça, prende uma anotação, escreve no caderno e, com o tema vencido, tira a anotação */
+    const pe1 = suave(31.6, 33, l) - suave(37, 38.6, l);
+    const pe2 = suave(66, 67.4, l) - suave(70.6, 72.2, l);
+    const pe = pe1 + pe2;
+    const cola = pulso(33, 37.2, l, 0.9) + pulso(67.4, 70.6, l, 0.8);
+    const mouse = RESPONDE.reduce((a, [, m]) => a + pulso(m - 2.6, m + 1.2, l, 0.5), 0);
+    const escreve = pulso(38.8, 43.6, l) + pulso(60.8, 65.4, l);
+    const alonga = pulso(22, 27, l, 0.9);
+    const toca = [Math.round(ruido(Math.floor(l * 8), 3) * 2), Math.round(ruido(Math.floor(l * 8), 4) * 2)];
+    const livre = mouse + escreve + alonga + pe < 0.1;
+    let e = lerp(DIGITA, ESPREGUICA.map(([a, b]) => [-a, b]), alonga);
+    let d = lerp(lerp(lerp(DIGITAD, MOUSE, mouse), ESCREVE, escreve), ESPREGUICA, alonga);
+    if (livre && l % 6 < 4.6) (e[1][1] -= toca[0]), (d[1][1] -= toca[1]);
+    if (mouse > 0.9) d[1][0] += Math.sin(l * 3) * 2;
+    if (escreve > 0.9) (d[1][0] += (l * 6) % 7), (d[1][1] += Math.floor(l * 6) % 2);
+    if (pe > 0) {
+      e = lerp(e, [[-33, 28], [-24, 50]], pe);
+      d = lerp(lerp(d, [[33, 28], [26, 46]], pe), COLA, cola);
+      if ((l > 32 && l < 35.6) || (l > 69 && l < 70.6)) d.item = 'nota';
+    }
+    if (escreve > 0.4) d.item = 'caneta';
+    e.cima = alonga > 0.3;
+    d.cima = alonga > 0.3;
+    const olhaJanela = pulso(12.6, 15.8, l) + pulso(54, 56.6, l);
+    const giro = misto(misto(0, -0.8, olhaJanela), 0.5, Math.max(escreve, cola));
+    estudante(t, l, { resp, sobe: pe, x: 14 * pe, vai: escreve, e, d, giro, baixa: escreve - 0.5 * alonga });
+    cadeira(t, 0);
+  }
+
+  const cena = {
+    nome: 'Quarto do concurseiro',
+    detalhe: 'Cena neutra · estudando no quarto, com as anotações na parede',
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a8a596' },
+    foco: [120, 330, 206], /* em pé: de onde a onde a vista passeia e onde para no café */
+    evento: { nome: 'Ver a anotação', em: 30.5, periodo: PERIODO },
+    iniciar() {
+      montar();
+    },
+    desenhar,
+  };
+  (window.CENAS = window.CENAS || []).push(cena);
+})();
+</script>
+<script>
 /* Liga as cenas à página: cronômetro, troca de cena e tela cheia. */
 (function () {
-  const { W, H, Tela, relogio, preparar, pintar } = window.PX;
+  const { W, H, Tela, relogio, preparar, pintar, ponto, andar, emRetrato, janela, enquadrar, alturaDoRelogio } = window.PX;
   const cenas = window.CENAS;
   const el = (id) => document.getElementById(id);
   const tela = el('tela');
   const g = tela.getContext('2d');
   const buf = new Tela(W, H);
   const base = document.createElement('canvas');
-  base.width = W;
-  base.height = H;
   const gb = base.getContext('2d');
-  const img = new ImageData(new Uint8ClampedArray(buf.d.buffer), W, H);
+  let alvo = buf;
+  let img;
 
   let atual = 0;
   let pausado = false;
   let acumulado = 2537; /* 00:42:17, só de exemplo */
   let desde = performance.now();
-  let salto = 0;
+  let p;
   let ultimo = -1;
   const prontas = new Set();
   let dia = false;
@@ -9976,12 +11130,17 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 
   /* Amplia em múltiplo inteiro e só então reduz: todo ponto fica do mesmo tamanho. */
   function medir() {
-    const escala = Math.min(innerWidth / W, innerHeight / H);
+    const { w, h } = emRetrato(innerWidth, innerHeight) || { w: W, h: H };
+    alvo = w === W && h === H ? buf : new Tela(w, h);
+    img = new ImageData(new Uint8ClampedArray(alvo.d.buffer), w, h);
+    base.width = w;
+    base.height = h;
+    const escala = Math.min(innerWidth / w, innerHeight / h);
     const n = Math.max(1, Math.min(10, Math.ceil(escala * devicePixelRatio)));
-    tela.width = W * n;
-    tela.height = H * n;
-    tela.style.width = W * escala + 'px';
-    tela.style.height = H * escala + 'px';
+    tela.width = w * n;
+    tela.height = h * n;
+    tela.style.width = w * escala + 'px';
+    tela.style.height = h * escala + 'px';
     g.imageSmoothingEnabled = false;
     ultimo = -1;
   }
@@ -10010,7 +11169,7 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   function trocar(i) {
     atual = (i + cenas.length) % cenas.length;
     montar();
-    salto = -agora();
+    p = ponto(agora(), pausado);
     ultimo = -1;
     [...el('cenas').children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === atual)));
     el('evento').textContent = cenas[atual].evento.nome;
@@ -10029,8 +11188,8 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
 
   function verEvento() {
     const { em, periodo } = cenas[atual].evento;
-    const t = agora() + salto;
-    salto += ((em - (t % periodo)) + periodo) % periodo;
+    if (pausado) pausar();
+    p.t += ((em - (p.t % periodo)) + periodo) % periodo;
   }
 
   function cheia() {
@@ -10039,13 +11198,19 @@ body.quieto #tema:not(:focus-within) { opacity: 0.5; }
   }
 
   function quadro() {
-    const t = agora() + salto;
-    const q = Math.floor(t * 30);
+    const q = Math.floor(agora() * 30);
     if (q !== ultimo) {
       ultimo = q;
       const c = cenas[atual];
-      pintar(buf, c, q / 30);
-      relogio(buf, estudado(), 'DIREITO PENAL · TEORIA', { ...c.relogio, pausado, t });
+      andar(p, agora(), pausado);
+      pintar(buf, c, p.t, p);
+      const op = { ...c.relogio, pausado, t: p.t + p.s };
+      if (alvo !== buf) {
+        enquadrar(alvo, buf, janela(c, p, alvo.w));
+        op.x = Math.round(alvo.w / 2);
+        op.y = alturaDoRelogio(alvo);
+      }
+      relogio(alvo, estudado(), alvo === buf ? 'DIREITO PENAL · TEORIA' : 'DIREITO PENAL\nTEORIA', op);
       gb.putImageData(img, 0, 0);
       g.drawImage(base, 0, 0, tela.width, tela.height);
     }
