@@ -13,8 +13,8 @@ export type ArtigoAjuda = { id: string; grupo: GrupoAjuda; titulo: string; texto
 export const GRUPOS_AJUDA: GrupoAjuda[] = ['Começando', 'Planejar', 'Estudar e registrar', 'Acompanhar', 'Sistema']
 
 /** Alguns textos mudam sem pastas ou sem Materiais (web); quem some por inteiro usa `requer`. */
-export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie' | 'assuntos' | 'detalhesCronograma'>): ArtigoAjuda[] {
-  const { pastas, materiais, importarDossie, assuntos, detalhesCronograma } = recursos
+export function artigosDaAjuda(perfil: Perfil, recursos: Pick<Recursos, 'pastas' | 'materiais' | 'importarDossie' | 'assuntos' | 'detalhesCronograma' | 'mural' | 'bizuCheia'>): ArtigoAjuda[] {
+  const { pastas, materiais, importarDossie, assuntos, detalhesCronograma, mural, bizuCheia } = recursos
   const concurso = `**${perfil.instituicao} · ${perfil.cargo}**${perfil.banca ? ` (banca ${perfil.banca})` : ''}`
   const calculadora = nomeDaCalculadora(perfil).replace('Calculadora', 'calculadora')
   const bancaCE = bancaDoCertoOuErrado(perfil)
@@ -137,7 +137,16 @@ No modo Por dia, uma matéria vai até 2 blocos por dia, e o ajuste continua val
     grupo: 'Planejar',
     titulo: 'O calendário do cronograma',
     texto: `Em **Cronograma** você vê tudo o que está programado em três visões: **Mês**, **Semana** (de domingo a sábado) e **Dia**. Os botões **Anterior**, **Hoje** e **Próximo** andam pelo calendário, e **Prioridades** mostra a mesma lista por urgência. O app lembra a visão que você usou por último.
+${mural ? `
+## Mural
+A visão **Mural** mostra os mesmos blocos em três colunas: **A fazer**, **Fazendo** e **Feito**. O que muda nele muda no calendário, e o contrário.
 
+- **Começar** liga o cronômetro naquele bloco, de qualquer dia, sem sair do Mural. No computador, arraste o card; no tablet, segure o dedo nele e arraste.
+- Em bloco de **questões**, anote **Certas**, **Erradas** e **Branco** no próprio card enquanto o tempo corre.
+- **Concluir** grava o tempo. Se faltar tempo, o app pergunta se você terminou o conteúdo ou quer continuar depois.
+- Em **A fazer**, escolha mostrar **Hoje**, **7 dias** ou **Tudo**. No celular, as colunas viram abas, e os botões fazem tudo.
+- Levar um card de volta para **A fazer** apaga o registro, depois de confirmar. Com bateria, exclua antes no Histórico.
+` : ''}
 ## Cores
 Cada tipo de estudo tem a sua cor, sempre com o nome ao lado: Teoria, Questões, Mapeamento, Lei Seca, Revisão, Teste, Estudo livre e Aprofundamento. O **vermelho é só do Reforço**. A legenda fica acima do calendário.
 
@@ -573,7 +582,12 @@ Título e subtítulo, 4 fontes, tamanho de 12 a 32, negrito (Ctrl B), itálico (
 ## Salvar
 Não há botão: o texto **salva sozinho** enquanto você escreve, e o aviso **Salvo** aparece no alto. Se não der para salvar, o app mostra o motivo e mantém o texto na tela.
 
-## Todos os Bizus num lugar
+${bizuCheia ? `## Tela cheia e cronômetro
+O botão **Tela cheia**, no alto da janela do Bizu, faz a folha cobrir o app; as páginas ficam recolhidas no botão **Página 1 de …**. **Sair da tela cheia**, Esc ou o voltar do aparelho volta à janela. A escolha é lembrada neste aparelho.
+
+Com um bloco iniciado, o tempo do cronômetro aparece no alto do Bizu, com o botão de **pausar** e **retomar**, sem sair do texto.
+
+` : ''}## Todos os Bizus num lugar
 ${materiais ? 'Em **Materiais › Bizus**' : 'No menu **Bizus** (Ctrl 6)'} ficam todos, do editado há menos tempo ao mais antigo, com filtro por matéria e assunto, busca no texto e o botão **Novo Bizu**.
 
 ## PDF para estudar fora do computador
