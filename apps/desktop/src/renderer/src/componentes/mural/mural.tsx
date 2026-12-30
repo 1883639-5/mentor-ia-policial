@@ -8,6 +8,7 @@ import { escondeuOCartao } from '../../cartao-escondido'
 import { acionarVisto, cardDoCrono, estudoEmAndamento, novoBloco, ROTULO_DO_BOTAO } from '../../cronometro'
 import { useEstado } from '../../estado'
 import { useFormato } from '../../formato-tela'
+import { usePerfis } from '../../perfil'
 import { horas, relogio } from '../../formato'
 import { DIAS_LONGOS } from '../../itens'
 import { chaveLocal } from '../../recursos'
@@ -18,6 +19,7 @@ import { useLeituraDoCrono } from '../leitura-do-crono'
 import { prepararSom } from '../sinal-de-fim'
 import { Botao, campoBase, cx } from '../ui'
 import { useArrastar } from './arrastar'
+import { voltaConcluida } from './volta'
 import { CardDoMural, tituloDoCard, type Agir } from './card-mural'
 import { PerguntaLargar } from './perguntas'
 
@@ -40,7 +42,7 @@ const AO_SOLTAR: Record<AcaoMural, string> = {
 const FILTROS: { v: FiltroMural; r: string }[] = [{ v: 'hoje', r: 'Hoje' }, { v: '7dias', r: '7 dias' }, { v: 'tudo', r: 'Tudo' }]
 
 /** a volta que a pessoa já viu, para avisar quando ela vira (vale até a janela recarregar) */
-let voltaVista: number | null = null
+const voltasVistas = new Map<string, number>()
 
 const chaveFiltro = () => chaveLocal('pf.mural-filtro')
 function filtroSalvo(): FiltroMural {
@@ -116,6 +118,7 @@ function Coluna({ coluna, total, extra, destino, semCabeca, children }: { coluna
 
 export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id: string, registrar?: boolean): void; onMudou(): void }) {
   const { crono, setCrono, prefCrono, versaoMotor, avisar, recarregar, setPreBateria, navegar } = useEstado()
+  const { atual: concurso } = usePerfis()
   const [dados, setDados] = useState<DadosDoMural | null>(null)
   const [filtro, setFiltro] = useState<FiltroMural>(filtroSalvo)
   const [largar, setLargar] = useState<{ materia: string; minutos: number } | null>(null)
@@ -141,8 +144,9 @@ export function Mural({ versao, onAbrir, onMudou }: { versao: number; onAbrir(id
 
   useEffect(() => {
     if (!dados) return
-    if (voltaVista !== null && dados.volta !== null && dados.volta > voltaVista) avisar('ok', `Volta ${voltaVista} concluída. Estas são as sessões da volta ${dados.volta}.`)
-    voltaVista = dados.volta
+    const fechada = voltaConcluida(voltasVistas, concurso.id, dados.volta)
+    if (fechada !== null) avisar('ok', `Volta ${fechada} concluída. Estas são as sessões da volta ${dados.volta}.`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só uma leitura nova pode trazer volta nova
   }, [dados, avisar])
 
   const doCronometro = cardDoCrono(crono)
