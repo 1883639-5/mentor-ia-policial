@@ -11,7 +11,8 @@ const POR_CONCURSO: Record<string, CenaDoCatalogo[]> = {
     { id: 'cot', nome: 'COT no estande' },
     { id: 'pf', nome: 'Dupla da PF' },
     { id: 'cqb', nome: 'COT em CQB' },
-    { id: 'aeroporto', nome: 'PF no aeroporto' }
+    { id: 'aeroporto', nome: 'PF no aeroporto' },
+    { id: 'nepom', nome: 'NEPOM no Rio Paraná' }
   ],
   'pmpr-cadete': [
     { id: 'pmpr', nome: 'Patrulha da PMPR' },
@@ -20,11 +21,13 @@ const POR_CONCURSO: Record<string, CenaDoCatalogo[]> = {
   ],
   prf: [
     { id: 'prf', nome: 'Bloqueio da PRF' },
-    { id: 'motos', nome: 'Motos da PRF' }
+    { id: 'motos', nome: 'Motos da PRF' },
+    { id: 'onibus', nome: 'PRF fiscaliza ônibus' }
   ],
   'pcpr-delegado': [
     { id: 'pcpr', nome: 'Delegado da PCPR' },
-    { id: 'bo', nome: 'PCPR no plantão' }
+    { id: 'bo', nome: 'PCPR no plantão' },
+    { id: 'tiro', nome: 'PCPR no estande' }
   ]
 }
 

@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.23.0",
+    "data": "2026-12-30",
+    "itens": [
+      { "tipo": "novidade", "texto": "Três animações novas no cronômetro: PF no Rio Paraná com o NEPOM, PRF fiscalizando ônibus com o cão farejador e PC-PR no estande de tiro." }
+    ]
+  },
+  {
     "versao": "1.22.0",
     "data": "2026-12-30",
     "itens": [
