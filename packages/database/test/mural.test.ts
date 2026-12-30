@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import edital from './edital-teste.json'
 import {
   abrirBanco, aplicarSeed, baixarEstudo, concluirItem, criarPlanejamento, desfazerRegistroBloco, gerarMetaSemanal, lerMural, lerSemana, ligarBateria, migrar,
-  registrarBateria, registrarBloco, registrarTempo, salvarConfig, salvarDisponibilidade, salvarNiveis, type Banco, type Edital
+  reforcoDaBateria, registrarBateria, registrarBloco, registrarTempo, salvarConfig, salvarDisponibilidade, salvarNiveis, type Banco, type Edital
 } from '../src/index'
 
 let b: Banco
@@ -98,6 +98,14 @@ describe('6.43 lerMural', () => {
     reforco('r1')
     await registrarBloco(b, { itemId: 'r1', minutos: 20, terminou: false, iniciadaEm: em(DOM, 12) }, em(DOM))
     expect(await card('r1')).toMatchObject({ kind: 'reinforcement', concluidoEm: null, feitoMin: 20, expiresAt: em('2026-12-27') })
+  })
+  it('no Ciclo, o reforço criado pela bateria ruim aparece, com o dia marcado', async () => {
+    await criarPlanejamento(b, { modo: 'ciclo', conteudo: 'mentor', disciplinas: ['contabilidade', 'portugues', 'informatica'] }, em(DOM))
+    const s = await registrarBateria(b, { disciplinaId: 'portugues', certas: 2, erradas: 8, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 8 }, duracaoMin: 30, iniciadaEm: em(DOM, 10) }, em(DOM))
+    const r = (await reforcoDaBateria(b, s.id, em(DOM)))!
+    const marcado = b.raw.prepare('select meta_id as meta, scheduled_date as data from meta_items where id = ?').get(r.id) as { meta: string | null; data: string | null }
+    expect(marcado.meta).not.toBeNull()
+    expect((await lerMural(b, em(DOM))).cards.find((c) => c.id === r.id)).toMatchObject({ kind: 'reinforcement', data: marcado.data, daVolta: false, concluidoEm: null })
   })
   it('revisão marcada e reforço sem cronograma aparecem; o não cumprido antigo e a revisão baixada, não', async () => {
     reforco('r1')

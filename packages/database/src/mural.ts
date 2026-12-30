@@ -36,6 +36,8 @@ export async function lerMural(b: Banco, agora: string): Promise<DadosDoMural> {
   const volta = ciclo ? plano.voltaAtual : null
   const meta = ciclo ? null : await cronogramaEm(b, hoje)
   const desde = inicioDoDiaUTC(meta?.inicio ?? inicioDaSemana(hoje))
+  // o Ciclo também tem cronograma, e é nele que o reforço com dia fica
+  const comReforcos = ciclo ? await cronogramaEm(b, hoje) : null
 
   // abertos: os do cronograma em curso, os da volta atual, os reforços sem meta e as revisões marcadas.
   // concluídos: desde o começo do cronograma; no Ciclo, das sessões, só as da volta atual
@@ -47,12 +49,12 @@ export async function lerMural(b: Banco, agora: string): Promise<DadosDoMural> {
          from meta_items m left join disciplines d on d.id = m.discipline_id left join topics t on t.id = m.topic_id
         where m.baixa_por is null and (
               (m.status in ('pendente', 'adiado') and (
-                    m.meta_id = ?1 or m.volta = ?2 or (m.meta_id is null and m.kind = 'reinforcement')
+                    m.meta_id = ?1 or m.volta = ?2 or (m.kind = 'reinforcement' and (m.meta_id is null or m.meta_id = ?5))
                     or (m.revisao_marcada = 1 and m.scheduled_date <= ?3)))
            or (m.status = 'concluido' and ((m.volta is not null and m.volta = ?2) or (m.volta is null and m.completed_at >= ?4))))
         order by m.scheduled_date, m.day_order, m.id`
     )
-    .all(meta?.id ?? null, volta, meta?.fim ?? '9999-12-31', desde) as Linha[]
+    .all(meta?.id ?? null, volta, meta?.fim ?? '9999-12-31', desde, comReforcos?.id ?? null) as Linha[]
 
   const registros = new Map(
     (
