@@ -621,7 +621,7 @@ export default (function () {
   const cena = {
     nome: 'Adaptação dos cadetes',
     detalhe: 'Polícia Militar do Paraná · cadetes na mata, no período de adaptação',
-    relogio: { x: 240, y: 9, cor: '#dcd9cd', sombra: '#05070a', rotulo: '#a8a594' },
+    relogio: { x: 240, y: 9, cor: '#dcd9cd', sombra: '#05070a' },
     foco: [150, 340, 268],
     evento: { nome: 'Ver as letras em chamas', em: 124 + MAIS, periodo: PERIODO },
     iniciar() {

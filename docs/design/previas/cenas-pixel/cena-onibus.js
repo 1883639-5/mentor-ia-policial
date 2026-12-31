@@ -607,7 +607,7 @@
   const cena = {
     nome: 'PRF fiscaliza ônibus',
     detalhe: 'Polícia Rodoviária Federal · abordagem com cão farejador',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a19d8c' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [140, 346, 307],
     evento: { nome: 'Ver o cão indicar a mala', em: FARO[2], periodo: PERIODO },
     iniciar() {

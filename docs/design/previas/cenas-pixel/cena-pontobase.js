@@ -1040,7 +1040,7 @@
   const cena = {
     nome: 'Ponto Base da PMPR',
     detalhe: 'Polícia Militar do Paraná · ponto base no centro de Curitiba',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [180, 340, 275], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a travessia', em: 21, periodo: PERIODO },
     iniciar() {

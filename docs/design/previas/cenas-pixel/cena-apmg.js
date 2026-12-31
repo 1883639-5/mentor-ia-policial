@@ -330,7 +330,7 @@
   const cena = {
     nome: 'PMPR no estande',
     detalhe: 'Polícia Militar do Paraná · treino de tiro na Academia do Guatupê',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a19d8c' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [118, 366, 150], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver as obreias', em: 58, periodo: PERIODO },
     iniciar() {

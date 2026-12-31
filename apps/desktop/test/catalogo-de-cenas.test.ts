@@ -2,7 +2,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import PX, { type Cena } from '../src/renderer/src/cenas/pixel.js'
-import { cenaDeDia, cenaEscolhida, cenasDoConcurso, noDescanso, rotuloDaCena } from '../src/renderer/src/cenas/catalogo'
+import { cenaDeDia, cenaEscolhida, cenasDoConcurso, estudoDaCena, noDescanso } from '../src/renderer/src/cenas/catalogo'
 
 const arquivos = import.meta.glob<{ default: Cena }>('../src/renderer/src/cenas/cena-*.js')
 const pasta = fileURLToPath(new URL('../src/renderer/src/cenas/', import.meta.url))
@@ -29,7 +29,7 @@ describe('animações do cronômetro (6.44)', () => {
         return [0, 7.4].map((t) => {
           const buf = new PX.Tela(PX.W, PX.H)
           PX.pintar(buf, cena, t)
-          PX.relogio(buf, 5025, rotuloDaCena('estudando', 'Direito Penal', 'Teoria'), { ...cena.relogio, pausado: false, t })
+          PX.relogio(buf, 5025, estudoDaCena('estudando', 'Direito Penal', 'Teoria', []), { ...cena.relogio, pausado: false, t })
           return Buffer.from(buf.d.buffer).toString('base64')
         })
       })
@@ -109,13 +109,15 @@ describe('animações do cronômetro (6.44)', () => {
   it('EX-370: a luz segue o tema do app até a pessoa escolher o Sol ou a Lua', () => {
     expect([cenaDeDia('app', 'claro'), cenaDeDia('app', 'escuro'), cenaDeDia('dia', 'escuro'), cenaDeDia('noite', 'claro')]).toEqual([true, false, true, false])
   })
-  it('a linha sob o relógio diz a matéria e o tipo, ou o que está acontecendo', () => {
-    expect(rotuloDaCena('estudando', 'Direito Penal', 'Teoria + questões · 2 baterias, 20 questões')).toBe('DIREITO PENAL · TEORIA + QUESTÕES · 2 BATERIAS, 20 QUESTÕES')
-    expect(rotuloDaCena('estudando', 'Direito Administrativo', 'Teoria + questões · 1 bateria, 5 questões')).toBe('DIREITO ADMINISTRATIVO · TEORIA + QUESTÕES')
-    expect(rotuloDaCena('parado', 'Informática (TI) / Dados', 'Teoria')).toBe('INFORMÁTICA TI DADOS · TEORIA')
-    expect(rotuloDaCena('estudando', 'Legislação '.repeat(12), 'Lei Seca').length).toBeLessThanOrEqual(60)
-    expect(rotuloDaCena('estudando', 'Direito Penal', 'Teoria + questões · 2 baterias, 20 questões', true)).toBe('DIREITO PENAL\nTEORIA + QUESTÕES')
-    expect(rotuloDaCena('descansando', 'Direito Penal', 'Teoria')).toBe('DESCANSO')
-    expect(rotuloDaCena('encerrado', 'Direito Penal', 'Teoria')).toBe('TEMPO ENCERRADO')
+  it('sob o relógio vêm a matéria e, embaixo, as baterias, o tipo ou o que está acontecendo', () => {
+    const b = (certas: number, erradas: number, brancos = 0) => ({ certas, erradas, brancos, causas: {} })
+    const misto = 'Teoria + questões'
+    expect(estudoDaCena('estudando', 'Direito Penal', misto, [b(9, 1), b(7, 3)])).toEqual({ materia: 'DIREITO PENAL', baterias: '2 BATERIAS · 16 CERTAS · 4 ERRADAS' })
+    expect(estudoDaCena('estudando', 'Direito Penal', misto, [b(1, 1, 3)]).baterias).toBe('1 BATERIA · 1 CERTA · 1 ERRADA · 3 EM BRANCO')
+    // sem bateria anotada, a linha mostra o tipo do estudo
+    expect(estudoDaCena('parado', 'Informática (TI) / Dados', misto, [])).toEqual({ materia: 'INFORMÁTICA TI DADOS', baterias: 'TEORIA + QUESTÕES' })
+    expect(estudoDaCena('descansando', 'Direito Penal', 'Teoria', [])).toEqual({ materia: 'DIREITO PENAL', baterias: 'DESCANSO' })
+    expect(estudoDaCena('esperando', 'Direito Penal', misto, [b(9, 1)]).baterias).toBe('FIM DO DESCANSO · 1 BATERIA · 9 CERTAS · 1 ERRADA')
+    expect(estudoDaCena('encerrado', 'Direito Penal', 'Teoria', []).baterias).toBe('TEMPO ENCERRADO')
   })
 })

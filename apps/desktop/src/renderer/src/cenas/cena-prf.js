@@ -762,7 +762,7 @@ export default (function () {
   const cena = {
     nome: 'Bloqueio da PRF',
     detalhe: 'Polícia Rodoviária Federal · bloqueio de trânsito na rodovia',
-    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [160, 340, 232], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a abordagem', em: ENTRA[ALVO] + 8.4, periodo: PERIODO },
     iniciar() {

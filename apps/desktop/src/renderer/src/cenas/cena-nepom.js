@@ -494,7 +494,7 @@ export default (function () {
   const cena = {
     nome: 'NEPOM no Rio Paraná',
     detalhe: 'Polícia Federal · patrulha em Foz do Iguaçu, na fronteira',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a19d8c' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [170, 300, 184],
     evento: { nome: 'Ver a Ponte da Integração', em: 88, periodo: PERIODO },
     iniciar() {

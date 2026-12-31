@@ -601,7 +601,7 @@
   const cena = {
     nome: 'Quarto do concurseiro',
     detalhe: 'Cena neutra · estudando no quarto, com as anotações na parede',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a8a596' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [120, 330, 206], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a anotação', em: 30.5, periodo: PERIODO },
     iniciar() {

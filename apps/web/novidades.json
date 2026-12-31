@@ -3,7 +3,8 @@
     "versao": "1.23.0",
     "data": "2026-12-30",
     "itens": [
-      { "tipo": "novidade", "texto": "Seis animações novas no cronômetro: PF no Rio Paraná com o NEPOM, PRF fiscalizando ônibus com o cão farejador, PC-PR e PM-PR no estande de tiro, a adaptação dos cadetes e o Choque da PM-PR." }
+      { "tipo": "novidade", "texto": "Seis animações novas no cronômetro: PF no Rio Paraná com o NEPOM, PRF fiscalizando ônibus com o cão farejador, PC-PR e PM-PR no estande de tiro, a adaptação dos cadetes e o Choque da PM-PR." },
+      { "tipo": "melhoria", "texto": "Nas animações, o cronômetro ficou maior e mostra a matéria e, embaixo dela, as baterias com certas e erradas." }
     ]
   },
   {

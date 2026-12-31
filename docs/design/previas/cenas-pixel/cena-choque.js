@@ -795,7 +795,7 @@
   const cena = {
     nome: 'Choque da PMPR',
     detalhe: 'Polícia Militar do Paraná · Batalhão de Choque dispersa vândalos no centro',
-    relogio: { x: 240, y: 9, cor: '#dcd9cd', sombra: '#05070a', rotulo: '#a8a594' },
+    relogio: { x: 240, y: 9, cor: '#dcd9cd', sombra: '#05070a' },
     foco: [190, 350, 262],
     evento: { nome: 'Ver a dispersão', em: 65, periodo: PERIODO },
     iniciar() {

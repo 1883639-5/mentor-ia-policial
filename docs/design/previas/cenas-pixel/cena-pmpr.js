@@ -968,7 +968,7 @@
   const cena = {
     nome: 'Patrulha da PMPR',
     detalhe: 'Polícia Militar do Paraná · ronda no bairro',
-    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [170, 300, 100], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o rádio e o aceno', em: 1.4, periodo: L / VEL },
     iniciar() {

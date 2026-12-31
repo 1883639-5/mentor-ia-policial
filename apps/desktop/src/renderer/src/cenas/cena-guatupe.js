@@ -621,7 +621,7 @@ export default (function () {
   const cena = {
     nome: 'Cadetes no Guatupê',
     detalhe: 'Polícia Militar do Paraná · cadetes marchando no pátio da Academia do Guatupê',
-    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [140, 340], /* em pé: de onde a onde a vista passeia */
     evento: { nome: 'Ver a continência', em: T0 - 1.5, periodo: PERIODO },
     iniciar() {

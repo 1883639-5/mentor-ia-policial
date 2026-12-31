@@ -349,7 +349,8 @@ export default (function () {
         for (let j = 0; j < l.length; j++) for (let i = 0; i < w; i++) if ((l[j] >> (w - 1 - i)) & 1) this.px(x + i, y + j, c);
         const m = w >> 1;
         if (nf[1] === '\u0301') this.px(x + m + (w > 3 ? 1 : 0), y - 2, c), w > 3 && this.px(x + m, y - 2, c);
-        if (nf[1] === '\u0303') this.px(x + m - 1, y - 2, c), this.px(x + m, y - 3 + (w === 3 ? 1 : 0), c), this.px(x + m + 1, y - 2, c);
+        if (nf[1] === '\u0303' && w > 5) for (const [i, j] of [[0, 2], [1, 3], [2, 3], [3, 2], [4, 3]]) this.px(x + i + (w > 6 ? 1 : 0), y - j, c);
+        else if (nf[1] === '\u0303') this.px(x + m - 1, y - 2, c), this.px(x + m, y - 3 + (w === 3 ? 1 : 0), c), this.px(x + m + 1, y - 2, c);
         if (nf[1] === '\u0302') this.px(x + m - 1, y - 2, c), this.px(x + m, y - 3, c), this.px(x + m + 1, y - 2, c);
         if (nf[1] === '\u0327') this.px(x + m, y + l.length, c), w > 3 && this.px(x + m - 1, y + l.length + 1, c);
         x += w + esp;
@@ -428,58 +429,117 @@ export default (function () {
   F5.g['+'] = { w: 5, l: [0, 4, 4, 31, 4, 4, 0] };
   F5.g[','] = { w: 2, l: [0, 0, 0, 0, 1, 1, 2] };
 
-  /* Algarismos do cronômetro: 15 x 26, traço de 4, cantos chanfrados. */
+  F5.g['.'] = { w: 2, l: [0, 0, 0, 0, 0, 3, 3] };
+
+  /* As letras do cronômetro saem das de 5 x 7, esticadas: F7 (6 x 9) e FM, a da matéria (7 x 11, traço dobrado). */
+  const esticar = (linhas, grossa) => {
+    const g = {};
+    for (const [k, { w, l }] of Object.entries(F5.g)) {
+      const cols = w === 5 ? [0, 1, 2, 2, 3, 4] : [...Array(w).keys()];
+      const n = cols.length;
+      g[k] = {
+        w: grossa ? n + 1 : n,
+        l: linhas.map((y) => {
+          const v = cols.reduce((s, x) => (s << 1) | ((l[y] >> (w - 1 - x)) & 1), 0);
+          return grossa ? (v << 1) | v : v;
+        }),
+      };
+    }
+    return { w: grossa ? 7 : 6, g };
+  };
+  const F7 = esticar([0, 1, 1, 2, 3, 4, 5, 5, 6]);
+  const FM = esticar([0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6], true);
+
+  /* Algarismos do cronômetro: 20 x 34, traço de 5, cantos chanfrados. */
   const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
   function algarismo(t, n, x, y, c) {
     const s = SEG[n];
-    const tem = (k) => s.includes(k);
     if (n === '1') {
-      t.ret(x + 6, y, 4, 26, c);
-      t.ret(x + 3, y + 2, 3, 4, c);
+      t.ret(x + 8, y, 5, 34, c);
+      t.ret(x + 4, y + 2, 4, 5, c);
       return;
     }
-    if (tem('a')) t.ret(x, y, 15, 4, c);
-    if (tem('g')) t.ret(x, y + 11, 15, 4, c);
-    if (tem('d')) t.ret(x, y + 22, 15, 4, c);
-    if (tem('f')) t.ret(x, y, 4, 15, c);
-    if (tem('b')) t.ret(x + 11, y, 4, 15, c);
-    if (tem('e')) t.ret(x, y + 11, 4, 15, c);
-    if (tem('c')) t.ret(x + 11, y + 11, 4, 15, c);
-    const furo = (i, j) => {
-      const k = (y + j) * t.w + x + i;
-      t.d[k] = 0;
-    };
-    if (tem('a')) furo(tem('f') || n === '7' || n === '2' || n === '3' ? 0 : 0, 0), furo(14, 0);
-    if (tem('d')) furo(0, 25), furo(14, 25);
+    const partes = { a: [0, 0, 20, 5], g: [0, 14, 20, 5], d: [0, 29, 20, 5], f: [0, 0, 5, 19], b: [15, 0, 5, 19], e: [0, 14, 5, 20], c: [15, 14, 5, 20] };
+    for (const k of s) t.ret(x + partes[k][0], y + partes[k][1], partes[k][2], partes[k][3], c);
+    const furo = (i, j) => (t.d[(y + j) * t.w + x + i] = 0);
+    if (s.includes('a')) furo(0, 0), furo(19, 0);
+    if (s.includes('d')) furo(0, 33), furo(19, 33);
   }
 
-  /** Cronômetro no céu da cena, com contorno para ler sobre qualquer fundo. */
-  function relogio(t, seg, rotulo, op) {
-    if (tema.dia) op = { ...op, cor: '#1d2630', sombra: '#e6ebec', rotulo: '#35414c' };
-    const h = String(Math.floor(seg / 3600)).padStart(2, '0');
-    const m = String(Math.floor(seg / 60) % 60).padStart(2, '0');
-    const s = String(Math.floor(seg) % 60).padStart(2, '0');
-    const larg = 6 * 15 + 3 * 3 + 2 * 12;
-    let x = Math.round(op.x - larg / 2);
-    const y = op.y;
-    if (op.pausado && Math.floor(op.t * 1.5) % 2) {
+  /** Quebra o texto em até `max` linhas de `larg` pontos; o que sobra vira reticências. */
+  function quebrar(t, texto, larg, max, fonte, sep = ' ') {
+    const linhas = [''];
+    for (const p of texto.split(sep)) {
+      const junto = linhas.at(-1) ? linhas.at(-1) + sep + p : p;
+      if (linhas.at(-1) === '' || t.largura(junto, fonte) <= larg) linhas[linhas.length - 1] = junto;
+      else linhas.push(p);
+    }
+    const corta = (l, fim) => {
+      if (t.largura(l + fim, fonte) <= larg) return l + fim;
+      while (l && t.largura(l + '...', fonte) > larg) l = l.slice(0, -1).trimEnd();
+      return l + '...';
+    };
+    return linhas.slice(0, max).map((l, i) => corta(l, i === max - 1 && linhas.length > max ? '...' : ''));
+  }
+
+  /** Acalma o fundo atrás do cronômetro, com as bordas se desfazendo, para o texto se ler sobre qualquer cena. */
+  function veu(t, cx, meia, fim, tom, forca) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(tom.slice(i, i + 2), 16));
+    const y1 = Math.min(t.h, fim + 18);
+    const x1 = Math.min(t.w, cx + meia + 46);
+    for (let y = 0; y < y1; y++) {
+      const ky = y <= fim ? 1 : 1 - (y - fim) / 18;
+      for (let x = Math.max(0, cx - meia - 46); x < x1; x++) {
+        const kx = Math.min(1, 1 - (Math.abs(x - cx) - meia) / 46);
+        const k = Math.round(kx * ky * 8 + bayer(x, y) - 0.5) / 8 * forca;
+        if (k <= 0) continue;
+        const i = y * t.w + x;
+        const v = t.d[i];
+        const m = (s, a) => Math.round(((v >> s) & 255) * (1 - k) + a * k);
+        t.d[i] = ((255 << 24) | (m(16, b) << 16) | (m(8, g) << 8) | m(0, r)) >>> 0;
+      }
+    }
+  }
+
+  /** Cronômetro no céu da cena: o tempo, a matéria e as baterias, nessa ordem. */
+  function relogio(t, seg, estudo, op) {
+    const cores = tema.dia
+      ? { cor: '#1d2630', sombra: '#e6ebec', baterias: '#6b3f08' }
+      : { cor: op.cor, sombra: op.sombra, baterias: '#e0b45a' };
+    const emPe = t.w < 400;
+    const larg = emPe ? t.w - 14 : 456;
+    const y = emPe ? op.y : 7;
+    let base = y + 43;
+    const blocos = [
+      [estudo.materia, cores.cor, FM, emPe ? 2 : 1, 14, ' '],
+      [op.pausado ? ['PAUSADO', estudo.baterias].filter(Boolean).join(' · ') : estudo.baterias, cores.baterias, F7, emPe ? 2 : 1, 13, ' · '],
+    ];
+    const linhas = [];
+    for (const [texto, cor, fonte, max, passo, sep] of blocos) {
+      if (!texto) continue;
+      for (const l of quebrar(t, texto, larg, max, fonte, sep)) linhas.push({ l, cor, fonte, y: base, w: t.largura(l, fonte) }), (base += passo);
+      base += 3;
+    }
+    veu(t, op.x, Math.max(82, ...linhas.map((l) => l.w / 2 + 14)) | 0, base - 4, tema.dia ? '#dfe6e8' : '#07090d', tema.dia ? 0.78 : 0.66);
+    const dois = (n) => String(Math.floor(n)).padStart(2, '0');
+    let x = Math.round(op.x - 82);
+    if (!(op.pausado && Math.floor(op.t * 1.5) % 2)) {
       /* pisca devagar enquanto está pausado */
-    } else {
-      peca(t, op.sombra, (b) => {
-        for (const [i, par] of [h, m, s].entries()) {
-          algarismo(b, par[0], x, y, op.cor);
-          algarismo(b, par[1], x + 18, y, op.cor);
-          x += 33;
+      peca(t, cores.sombra, (b) => {
+        for (const [i, par] of [dois(seg / 3600), dois((seg / 60) % 60), dois(seg % 60)].entries()) {
+          algarismo(b, par[0], x, y, cores.cor);
+          algarismo(b, par[1], x + 24, y, cores.cor);
+          x += 44;
           if (i < 2) {
-            b.ret(x + 4, y + 6, 4, 4, op.cor);
-            b.ret(x + 4, y + 16, 4, 4, op.cor);
-            x += 12;
+            b.ret(x + 5, y + 8, 5, 5, cores.cor);
+            b.ret(x + 5, y + 21, 5, 5, cores.cor);
+            x += 16;
           }
         }
       });
     }
-    const linhas = (op.pausado ? 'PAUSADO' : rotulo).split('\n');
-    peca(t, op.sombra, (b) => linhas.forEach((r, i) => b.texto(r, op.x - t.largura(r, F5) / 2, y + 33 + i * 11, op.rotulo, F5)));
+    /* sobre o véu, o contorno só empastaria a letra */
+    for (const { l, cor, fonte, y: ly, w } of linhas) t.texto(l, op.x - w / 2, ly, cor, fonte);
   }
 
   /** Ruído suave, para manchas de camuflado e de parede. */
@@ -940,7 +1000,7 @@ export default (function () {
     }
   }
   /** Altura do relógio na tela em pé: no meio do céu, sem encostar nos botões do alto. */
-  const alturaDoRelogio = (alvo) => Math.max(14, Math.round((alvo.h - H - 34) / 2));
+  const alturaDoRelogio = (alvo) => Math.max(14, Math.round((alvo.h - H - 96) / 2));
 
   return {
     ponto, andar, emRetrato, janela, enquadrar, alturaDoRelogio,

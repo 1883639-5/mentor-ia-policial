@@ -958,7 +958,7 @@
   const cena = {
     nome: 'Dupla da PF',
     detalhe: 'Polícia Federal · dupla entrega materiais apreendidos na delegacia',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [110, 340, 104], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a entrega', em: S + 10.8, periodo: PERIODO },
     iniciar() {

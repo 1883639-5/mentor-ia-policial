@@ -1,8 +1,8 @@
 // SPEC 6.44: o cronômetro sobre uma cena em pixel art, no cartão e na tela cheia.
 import { useEffect, useRef, useState } from 'react'
-import type { LeituraCronometro, ModoCronometro } from '@pf/core-engine'
+import type { BateriaAnotada, LeituraCronometro, ModoCronometro } from '@pf/core-engine'
 import { Moon, Sun } from 'lucide-react'
-import { cenasDoConcurso, noDescanso, rotuloDaCena, type CenaDoCatalogo } from '../cenas/catalogo'
+import { cenasDoConcurso, estudoDaCena, noDescanso, type CenaDoCatalogo } from '../cenas/catalogo'
 import PX, { type Cena, type Ponto } from '../cenas/pixel.js'
 import { rotuloDoMostrador } from '../cronometro'
 import { useFormato } from '../formato-tela'
@@ -16,14 +16,14 @@ const QUADROS_POR_SEGUNDO = 30
 /** Onde cada cena está: ir para a tela cheia e voltar continua do mesmo ponto. */
 const pontos = new Map<string, Ponto>()
 
-export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, cheia = false }: { cena: CenaDoCatalogo; dia: boolean; cheia?: boolean; leitura: LeituraCronometro; modo: ModoCronometro; materia: string; tipo: string }) {
+export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, baterias, cheia = false }: { cena: CenaDoCatalogo; dia: boolean; cheia?: boolean; leitura: LeituraCronometro; modo: ModoCronometro; materia: string; tipo: string; baterias: BateriaAnotada[] }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const [desenho, setDesenho] = useState<Cena | null>(null)
   const [falhou, setFalhou] = useState(false)
   // no celular e no tablet em pé, a cena enche a altura da tela
   const encher = useFormato() !== 'computador' && cheia
-  const agora = useRef({ leitura, materia, tipo })
-  agora.current = { leitura, materia, tipo }
+  const agora = useRef({ leitura, materia, tipo, baterias })
+  agora.current = { leitura, materia, tipo, baterias }
 
   useEffect(() => {
     let vivo = true
@@ -78,7 +78,7 @@ export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, chei
       const n = Math.floor(seg() * QUADROS_POR_SEGUNDO)
       if (n !== ultimo) {
         ultimo = n
-        const { leitura, materia, tipo } = agora.current
+        const { leitura, materia, tipo, baterias } = agora.current
         PX.andar(ponto, seg(), descansa())
         const p = parada ? { t: 0, s: 1, k: descansa() ? 1 : 0, em: 0 } : ponto
         const op = { ...desenho.relogio, pausado: leitura.situacao === 'pausado', t: parada ? 0 : p.t + p.s }
@@ -87,7 +87,7 @@ export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, chei
           PX.enquadrar(alvo, buf, PX.janela(desenho, p, alvo.w))
           Object.assign(op, { x: Math.round(alvo.w / 2), y: PX.alturaDoRelogio(alvo) })
         }
-        PX.relogio(alvo, leitura.mostradorSeg, rotuloDaCena(leitura.situacao, materia, tipo, alvo !== buf), op)
+        PX.relogio(alvo, leitura.mostradorSeg, estudoDaCena(leitura.situacao, materia, tipo, baterias), op)
         gb.putImageData(imagem, 0, 0)
         g.drawImage(base, 0, 0, el.width, el.height)
       }
