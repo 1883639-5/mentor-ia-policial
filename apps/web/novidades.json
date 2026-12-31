@@ -1,5 +1,18 @@
 [
   {
+    "versao": "1.24.0",
+    "data": "2026-12-31",
+    "itens": [
+      { "tipo": "novidade", "texto": "Baterias no estudo de Questões: lance quantas quiser durante o cronômetro, sem parar o tempo." },
+      { "tipo": "novidade", "texto": "Meta de questões no cronômetro, como 30 questões em 30 minutos. O tempo e as questões são opcionais." },
+      { "tipo": "novidade", "texto": "Trocar de mentor agora ou no fim do planejamento atual. Se for agora, a janela mostra antes o que muda nos seus reforços." },
+      { "tipo": "novidade", "texto": "No novo planejamento, você diz quanto tempo tem e se reserva parte dele para a Arena. Sem reserva, 4 horas são 4 horas de matérias." },
+      { "tipo": "novidade", "texto": "No Ciclo, veja a volta em pizza: uma fatia por sessão, com a cor da matéria e o que já foi feito." },
+      { "tipo": "novidade", "texto": "Animação nova da PF no cronômetro: patrulha de barco no Rio Amazonas." },
+      { "tipo": "correcao", "texto": "O nome Desconhecimento não fica mais por baixo do botão ao lançar os erros." }
+    ]
+  },
+  {
     "versao": "1.23.0",
     "data": "2026-12-31",
     "itens": [

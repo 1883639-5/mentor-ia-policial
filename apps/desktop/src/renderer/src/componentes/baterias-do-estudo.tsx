@@ -48,7 +48,7 @@ export function JanelaDaBateria({ materia, tempo, baterias, inicio = 'anotar', s
   const titulo = tela === 'ver' ? 'Baterias deste estudo' : editando === null ? 'Anotar bateria' : `Editar a ${editando + 1}ª bateria`
 
   return (
-    <Modal titulo={titulo} onFechar={onFechar} largura={480} focoNaCaixa={celular} sobreACheia={!!sobreACheia}>
+    <Modal titulo={titulo} onFechar={onFechar} largura={520} focoNaCaixa={celular} sobreACheia={!!sobreACheia}>
       <div className="hidden items-center justify-between gap-3 rounded-lg border border-bd bg-sf2 px-3 py-2 celular:flex">
         <span className="min-w-0 truncate text-[13px] font-semibold">{materia}</span>
         <b className="num text-lg" aria-label="Tempo de estudo">{tempo}</b>

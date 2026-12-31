@@ -177,7 +177,7 @@ function Prioridades({ s, agora }: { s: DadosSemana; agora: string }) {
         })}
       </div>
       <p className="m-0 max-w-[860px] text-xs leading-normal text-mu">
-        Capacidade = a disponibilidade de hoje até {ate}, menos 15 min de Arena por dia e o que você já estudou hoje. A ordem segue a prioridade: peso da disciplina na prova × o seu nível × o tipo de bloco. Quando o que falta volta a caber, o Modo Atraso desliga sozinho.
+        Capacidade = a disponibilidade de hoje até {ate}, menos o tempo reservado para a Arena e o que você já estudou hoje. A ordem segue a prioridade: peso da disciplina na prova × o seu nível × o tipo de bloco. Quando o que falta volta a caber, o Modo Atraso desliga sozinho.
       </p>
     </>
   )

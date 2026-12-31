@@ -648,3 +648,11 @@ describe('6.31 a troca é com quem foi escolhido', () => {
     expect(await mapa()).toEqual(antes)
   })
 })
+
+it('EX-382 horários fixos sem reserva da Arena: a última faixa vai até o fim com matéria', async () => {
+  await criar(CEDO, { arena: { reserva: false, minutos: 15 } })
+  const h = (await horasDosCards(b, SEG, SEG, CEDO))!
+  expect(h.arena.size).toBe(0)
+  expect(Math.max(...[...h.cards.values()].map((x) => x?.fim ?? 0))).toBe(1260)
+  expect((await livresDasDatas(b, [TER], CEDO, undefined, 15))![TER]!.at(-1)![1]).toBeLessThanOrEqual(1245)
+})

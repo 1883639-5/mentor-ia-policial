@@ -264,7 +264,7 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 **PDF:** botão "Exportar PDF" na página. Escolhe-se uma matéria (separada por assunto, na ordem do edital, com os erros sem assunto no fim) ou um assunto dela; o filtro de motivo não vale para o PDF. Cada erro traz motivo, dia, enunciado, resposta certa e anotação, o mais recente primeiro, e não é cortado entre duas folhas quando cabe numa. Cabeçalho e destino como no PDF do Bizu (4.8), em `<pasta dos PDFs>/<sigla - cargo>/Caderno de erros/<matéria>.pdf` ou `<matéria> - <assunto>.pdf`.
 
 ### 4.14 Mentor Coruja: três níveis
-Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
+Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio, e quem troca diz quando: agora ou quando o planejamento atual terminar (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
 Na web, os colegas veem uma cópia pequena do perfil de quem aparece em Colegas (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (os em andamento, os lendários do ano e os brevês ganhos; subtítulo "Até dois por semana, e os lendários de data marcada"). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
@@ -720,7 +720,8 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Matérias**: o usuário marca as que entram. "Começar com N" sugere as N de maior `s(d) = w(d) · fatorNivel(ℓ(d))`, desempate pelo peso e depois pelo id. As demais ficam em espera: saem da meta e do ciclo e mantêm histórico, nível e reforços.
 - **Duração**: de 7 a 30 dias corridos (`diasCronograma`, padrão 7), escolhida no passo **Período** do assistente (atalhos 7, 15, 20 e 30, ou outro valor). O cronograma começa no dia em que é criado (`weekly_metas.week_start`) e termina em `fim`. Ao terminar, na primeira abertura do app, gera-se a avaliação do que fechou (6.19) e depois o próximo, com a mesma duração, a partir de hoje; se a pessoa ficou dias sem abrir, o intervalo fica sem programação. **Mudar a duração** vale a partir do próximo; **Encerrar e começar outro** vale na hora, e o encerrado só é avaliado se durou 7 dias ou mais. O que era a meta semanal em curso na atualização continua até o seu domingo (`legado`).
 - **Criar** um planejamento tira os cards pendentes do Mentor do cronograma e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
-- **Tempo disponível** (6.31, só na web): **Quantidade por dia** (padrão) ou **Horários fixos**. O assistente pergunta no passo **Horários**, entre Período e Blocos, só no modo Por dia; Configurações mostra a mesma escolha.
+- **Tempo disponível** (6.31, só na web): **Quantidade por dia** (padrão) ou **Horários fixos**. O assistente pergunta no passo **Tempo**, entre Período e Blocos, nos dois modos, já com o tempo atual; só grava ao criar o planejamento. Configurações mostra a mesma escolha, para mudar no meio do caminho.
+- **Tempo para a Arena** (só na web): no passo Tempo e em Configurações, **Não reservar** ou **Reservar por dia**, de 5 a 120 min. Sem reserva, 4h são 4h de matérias, nenhuma hora é marcada para a Arena, e os minutos guardados continuam como a meta diária dela (`arenaReserva` em `settings`, à parte de `arenaMinDia`; o padrão é reservar). Mudar em Configurações vale na conta a partir de amanhã; os blocos já marcados só mudam em **Refazer**, que o aviso oferece. Onde este documento diz "menos a Arena", vale a reserva escolhida.
 - EX-71: um cronograma de 20 dias (de 20/12/2026 a 08/01/2027) vira três trechos, de 7, 7 e 6 dias; o trecho de uma data fora do período não existe.
 - EX-23: com 4 de N matérias, são as 4 de maior s(d), e os blocos do 6.4 se distribuem só entre elas.
 - **Quanto cada matéria ocupa** (passo **Resumo**, nos dois modos, e **Ajustar a volta**): a porcentagem é inteira, pelo maior resto, e soma sempre 100; no empate de resto vale a de maior tempo e, persistindo, a que vem antes. Por isso duas matérias com o mesmo tempo podem aparecer com 1 ponto de diferença. O tempo se edita em **%**, **Sessões** ou **Horas** no Ciclo e em **%** ou **Blocos** no Cronograma; o padrão é %, e a escolha é lembrada no aparelho. O digitado vale ao sair do campo ou com Enter; − e + andam sempre um passo real. Valor que não cai num passo real é arredondado, e a tela diz o que aconteceu. **Recalcular** desfaz os ajustes.
@@ -855,7 +856,12 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 - **EX-58** Tópico alto sem fonte do dossiê: tema = título do tópico, sem fonte.
 
 ### 6.23 Níveis de mentoria
-`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. A troca grava `nivelMentorProximo` e vale no domingo seguinte.
+`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. **Trocar** (prévia aprovada em `docs/design/previas/oito-pedidos/`) pergunta quando:
+- **Agora:** vale na hora, e as baterias do planejamento em andamento passam pela regra do nível novo. Conta a última bateria de cada assunto, se nenhum reforço nasceu dela nem foi feito depois: se ela pede reforço, ele nasce. O reforço aberto e não começado é reavaliado: fica com as questões, a duração e o prazo do nível novo, contado de hoje, ou sai, se a regra nova não o abriria. Reforço começado, estudo feito, volta do ciclo e matérias não mudam. A avaliação que alcança esses dias é refeita. Antes de confirmar, a janela mostra essas mudanças, calculadas pela mesma regra.
+- **Quando o planejamento atual terminar:** vale no primeiro dia sem ele, no prazo ou encerrado antes, e o próximo já nasce com o nível novo. O cartão mostra a troca marcada, com **Desfazer**.
+- Sem planejamento em andamento, vale na hora, sem perguntar. Troca marcada para um domingo por versão anterior vale na data dela.
+
+A troca marcada fica em `nivelMentorProximo`, e `nivelMentorDesde` guarda `fim` (ou a data, nas antigas).
 
 | | Fácil | Médio | Difícil |
 |---|---|---|---|
@@ -871,6 +877,15 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 4. O nível muda a cobrança e o tom das falas; a avaliação da quinzena (6.19) continua medida só pelos números.
 
 - **EX-59** Régua 60%, N = 20, peso baixo. AL 55%: Fácil não abre; Médio e Difícil abrem Leve. AL 48%: Fácil abre Leve. AL 62%: só o Difícil abre, Leve, mesmo em matéria de peso alto.
+- **EX-385** Fácil para Médio, agora, com uma bateria de 55% sem reforço → abre um Leve, com 96 h contadas da troca.
+- **EX-386** Médio para Difícil, agora: reforço Leve aberto passa a 25 min e 72 h contadas da troca; o já começado não muda.
+- **EX-387** Médio para Fácil, agora: o reforço nascido de 55% sai; o de 40% fica, com as regras do Fácil e sem tempo somado.
+- **EX-388** Bateria de 55% e, depois, outra de 90% no mesmo assunto → nenhum reforço; a de antes do planejamento atual também não conta.
+- **EX-389** A prévia da troca não grava nada, e trocar em seguida faz o que ela mostrou.
+- **EX-390** Troca no fim, planejamento até 20/12: em 20/12 vale o antigo; em 21/12, o novo. Escolher o nível atual desfaz.
+- **EX-391** Encerrar antes, criando outro planejamento → ele já começa com o nível escolhido.
+- **EX-392** Sem planejamento em andamento → vale na hora.
+- **EX-393** Troca marcada para o domingo 20/12 por versão anterior → no sábado vale o antigo; no domingo, o novo.
 - **EX-60** Intenso: Fácil 15 questões, 30 min, 72 h; Médio 20, 30 min, 48 h; Difícil 30, 40 min, 36 h.
 - **EX-61** Reforços de 30, 30 e 20 min (nessa ordem de prazo), um bloco de 60 min por dia. Médio: os dois primeiros somam 60 min à semana e o terceiro usa o tempo da semana. Fácil: os três usam o tempo da semana. Difícil: os três somam (80 min).
 - **EX-62** Capacidade 300 min, 300 min pendentes e mais 60 do mentor: Modo Atraso desligado.
@@ -1637,7 +1652,7 @@ Desenho: `docs/superpowers/specs/2026-12-29-bizu-tela-cheia-e-mural-design.md` (
 - **No Ciclo:** A fazer são as sessões que faltam na volta, na ordem dela, e Feito as já feitas na volta; o filtro some, e uma volta nova é avisada. O reforço aparece também quando já tem dia no cronograma.
 - **Fora:** estudo avulso, simulado e Arena. Se o cronômetro conta um estudo avulso, ele aparece no alto de Fazendo, sem arrastar. O cartão flutuante do cronômetro não aparece no Mural.
 - **Card:** tipo, matéria, assunto, minutos, selo **Seu** e, no reforço, o prazo; o toque abre o painel do bloco. Botões: **Começar**; com o relógio, **Pausar** ou **Continuar** e **Concluir**; em parte feito, **Continuar**; o menu ⋯ tem **Voltar para A fazer**.
-- **Placar no card:** em bloco que termina em bateria (Questões, Teste e reforço com bateria), **Certas**, **Erradas**, **Branco**, o total e **Por que errei**. Fica no aparelho com o cronômetro e vai preenchido para a tela de bateria, também quando se conclui pelo Cronômetro. Em Teoria + questões (6.42), o resumo das baterias e **+ Bateria**. No computador os três ficam lado a lado; no celular e no tablet, um por linha. Os motivos que passam das erradas só saem no número final (ao sair do campo, no − e + ou ao concluir), nunca a cada tecla. Com placar anotado, a caixa **Ao concluir, abrir o registro de bateria** não desliga.
+- **Placar no card:** em bloco que termina em bateria (Questões, Teste e reforço com bateria), **Certas**, **Erradas**, **Branco**, o total e **Por que errei**. Fica no aparelho com o cronômetro e vai preenchido para a tela de bateria, também quando se conclui pelo Cronômetro. Em Teoria + questões (6.42), e em Questões com mais de uma bateria anotada (6.45), o resumo das baterias e **+ Bateria**. No computador os três ficam lado a lado; no celular e no tablet, um por linha. Os motivos que passam das erradas só saem no número final (ao sair do campo, no − e + ou ao concluir), nunca a cada tecla. Com placar anotado, a caixa **Ao concluir, abrir o registro de bateria** não desliga.
 - **Bateria não salva:** sair da tela sem salvar guarda o pedido enquanto o relógio não mudar. Continuar, zerar, mudar o placar, o tipo ou a matéria, ou gravar o estudo, descarta o pedido. Salvar só zera o relógio de onde o pedido veio.
 - **Revisão marcada com o tipo trocado no Cronômetro:** em **Reforço**, o tempo vai para o reforço e a revisão continua pendente; em **Questões**, **Teste** ou **Teoria + questões**, o estudo é gravado e a revisão conclui.
 - **Matéria do card no relógio:** com o bloco iniciado, o painel não deixa trocar a matéria, e diz por quê; o tempo não passa para outra matéria.
@@ -1681,10 +1696,10 @@ Exemplos:
 ### 6.44 Animações do cronômetro (só na web)
 Cenas em pixel art aprovadas em `docs/design/previas/cenas-pixel/`. No app, `apps/desktop/src/renderer/src/cenas/`: os arquivos `cena-*.js`, `pixel.js` e as miniaturas são gerados por `node scripts/cenas.mjs` (em `apps/web`); não se editam à mão. A lista por força está em `catalogo.ts`.
 
-- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto, NEPOM no Rio Paraná. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR, PMPR no estande, Adaptação dos cadetes, Choque da PMPR. PRF: Bloqueio da PRF, Motos da PRF, PRF fiscaliza ônibus. PC-PR: Delegado da PCPR, PCPR no plantão, PCPR no estande. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
+- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto, NEPOM no Rio Paraná, PF no Rio Amazonas. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR, PMPR no estande, Adaptação dos cadetes, Choque da PMPR. PRF: Bloqueio da PRF, Motos da PRF, PRF fiscaliza ônibus. PC-PR: Delegado da PCPR, PCPR no plantão, PCPR no estande. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
 - **Escolha:** cartões com miniatura abaixo dos mostradores. Fica neste aparelho, uma para cada concurso.
 - **Dia e noite:** Sol e Lua no canto superior direito. Sem escolha, segue o tema do app.
-- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e, embaixo dela, as baterias anotadas (quantas, certas, erradas e em branco) desenhados nela, sobre um fundo que clareia de dia e escurece à noite para dar leitura. Sem bateria, a linha mostra o tipo do estudo. Com o tempo correndo ou na pausa, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
+- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e, embaixo dela, as baterias anotadas (quantas, certas, erradas e em branco) desenhados nela, sobre um fundo que clareia de dia e escurece à noite para dar leitura. Com meta de questões (6.45), a linha começa por ela ("18 de 30 questões"). Sem bateria nem meta, mostra o tipo do estudo. Com o tempo correndo ou na pausa, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto e em Questões, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
 - **Pausa e descanso:** na pausa de qualquer modo e no descanso do Pomodoro (até a pessoa voltar), quem está na cena para o que fazia e toma um café. Ao continuar, a cena segue do ponto em que estava. No Guatupê não há café: a tropa fica parada em forma. Na adaptação, os cadetes ficam sentados e só os instrutores tomam café.
 - **Celular e tablet em pé:** em tela cheia, a cena enche a altura, com o relógio acima das pessoas, e a vista passeia devagar de um lado ao outro. No descanso, ela para no café.
 - **Peso:** cada cena só é baixada quando escolhida. Se não baixar, aparece o Digital. Ciclo de 1 minuto ou mais, a 30 quadros por segundo.
@@ -1697,6 +1712,44 @@ Exemplos:
 - **EX-371** Animação em tela cheia, teoria + questões correndo → **+ Bateria** abre a janela sobre a cena; ao salvar, a tela cheia continua aberta e o relógio não parou.
 - **EX-372** Cena há 10 s, pausa de 30 s → café durante a pausa; ao continuar, a cena segue dos 10 s.
 - **EX-373** Celular em pé (390 × 844), tela cheia → a cena ocupa a altura toda; deitado, volta a aparecer inteira.
+
+---
+
+### 6.45 Baterias e meta no tipo Questões (só na web)
+Desenho: `docs/superpowers/specs/2026-12-31-oito-pedidos-design.md` (itens 1 e 2). Prévia aprovada em `docs/design/previas/oito-pedidos/`. Regra pura em `core-engine` (`estudo-misto.ts`).
+
+- **Baterias em Questões:** depois de iniciar, **+ Bateria** anota, mostra, edita e remove como em 6.42, também na tela cheia e sem parar o relógio. Ao concluir, vão somadas para **um registro só**, do tipo Questões. Sem nenhuma anotada, é como antes. Teste não anota.
+- **Meta (questões):** campo ao lado do tempo, em Questões e em Teoria + questões, de 1 a 500; vazio é sem meta. Vale com ou sem tempo, em qualquer modo; no Pomodoro, para o estudo inteiro. A última escolha fica no aparelho e não vai para o Histórico.
+- **Andamento:** contam certas, erradas e em branco das baterias anotadas: "18 de 30 questões", quanto falta, a barra e o ritmo por questão. Com alvo ou tempo, mostra também o ritmo que a meta pede. A tela cheia e a animação mostram a contagem.
+- **Meta cumprida:** avisa uma vez, na bateria que chega nela; o relógio não para, e o que passar aparece como "+N".
+
+Exemplos:
+- **EX-374** Meta de 30, baterias de 10 e 8 → "18 de 30 questões", faltam 12.
+- **EX-375** Meta de 30 e 35 feitas → "Meta cumprida · +5".
+- **EX-376** 18 questões em 18 min 36 s, meta de 30 em 30 min → ritmo de 1 min 02 s; a meta pede 1 min.
+- **EX-377** Questões com 8/2/0, 9/1/0 e 7/2/1 → um registro de Questões com 24/5/1.
+
+Tempo da Arena (6.16 e 6.31):
+- **EX-378** 4h por dia: com 15 min de Arena, 26h15 por semana de matérias; sem reserva, 28h, na prévia, no Ciclo e no Por dia.
+- **EX-379** Sem reserva, com 25 min guardados → a meta diária da Arena continua em 25 min.
+- **EX-380** Criar com reserva de 40 min → grava a escolha; o próximo planejamento abre com ela.
+- **EX-381** Tirar a reserva em Configurações → amanhã tem 15 min a mais para o plano, e os blocos marcados não mudam.
+- **EX-382** Horários fixos até 21:00, sem reserva → o último bloco vai até as 21:00 e não há hora da Arena.
+
+---
+
+### 6.46 Ciclo em pizza (só na web)
+Desenho: item 6 de `docs/superpowers/specs/2026-12-31-oito-pedidos-design.md`. Prévia aprovada em `docs/design/previas/oito-pedidos/`. Regra pura em `core-engine` (`pizza.ts`). Só no modo Ciclo; no Por dia não aparece.
+
+- **Cartões ou Pizza:** troca no alto do quadro da volta, lembrada no aparelho.
+- **Fatia:** uma por sessão, na ordem da volta e no sentido do relógio, do tamanho do tempo dela. O anel de fora marca as feitas, com ✓; a próxima tem contorno.
+- **Centro:** quanto da volta já foi feito, em % e em horas. Com o mouse, o toque ou o Tab, mostra a sessão: número, situação, matéria e tempo.
+- **Legenda:** cada matéria com a cor, quantas sessões tem e o feito de previsto.
+- **Cor:** a da matéria, pela ordem do edital, em oito cores fixas (`--materia-1` a `8`, uma lista por tema). Da nona em diante, cinza com a sigla na fatia.
+
+Exemplos:
+- **EX-383** Sessões de 1h, 1h e 2h → fatias de um quarto, um quarto e metade.
+- **EX-384** Ciclo com dez matérias → as oito primeiras do edital têm cor; as outras duas, cinza com a sigla.
 
 ---
 

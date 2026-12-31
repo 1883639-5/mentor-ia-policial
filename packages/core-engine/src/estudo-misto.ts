@@ -57,3 +57,16 @@ export function apararCausas(b: BateriaAnotada): BateriaAnotada {
   }
   return { ...b, causas }
 }
+
+export type AndamentoDaMeta = { feitas: number; meta: number; faltam: number; passou: number; cumprida: boolean }
+
+/** 6.45: quanto da meta de questões as baterias anotadas já cobrem; null = sem meta. */
+export function andamentoDaMeta(baterias: BateriaAnotada[], meta: number | null): AndamentoDaMeta | null {
+  if (!meta) return null
+  const { certas, erradas, brancos } = somarBaterias(baterias)
+  const feitas = certas + erradas + brancos
+  return { feitas, meta, faltam: Math.max(0, meta - feitas), passou: Math.max(0, feitas - meta), cumprida: feitas >= meta }
+}
+
+/** 6.45: segundos por questão; null sem tempo ou sem questão. */
+export const ritmoPorQuestao = (seg: number, questoes: number): number | null => (seg > 0 && questoes > 0 ? Math.round(seg / questoes) || null : null)

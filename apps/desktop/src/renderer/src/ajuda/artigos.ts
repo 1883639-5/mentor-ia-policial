@@ -60,7 +60,7 @@ De 1 a 4:
 O nível muda o peso da matéria no plano: quanto mais baixo, mais tempo ela recebe. Ele também decide o tipo de estudo: nível 1 e 2 começam pela **Teoria**; nível 3 e 4 vão direto ao **Mapeamento** (revisar o conteúdo já visto).
 
 ## 2. Tempo disponível por dia
-Minutos de domingo a sábado. A soma é o seu tempo semanal. Desse tempo, 15 minutos por dia ficam reservados para a Arena de flashcards.
+Minutos de domingo a sábado. A soma é o seu tempo semanal. Desse tempo, 15 minutos por dia ficam reservados para a Arena de flashcards. Você pode mudar ou tirar essa reserva no passo **Tempo** do novo planejamento ou em Configurações.
 
 ${pastas ? `## 3. Pastas
 A pasta dos seus materiais (PDFs e documentos), para a busca, e a pasta de backup.
@@ -116,8 +116,9 @@ No Ciclo, cada matéria recebe na volta um tempo proporcional à prioridade dela
 2. **Matérias**: quais entram agora. O Mentor sugere as de maior prioridade; as outras ficam em espera, sem perder histórico.
 3. **Conteúdo**: o Mentor escolhe o assunto ou você estuda livre.
 4. **Período**: quantos dias dura o cronograma, de 7 a 30 (atalhos de 7, 15, 20 e 30), e quando ele termina.
-5. **Blocos**: a duração de cada bloco e o máximo de matérias por dia.
-6. **Resumo**: quanto cada matéria recebe, em % e em tempo (ou blocos), antes de criar. Você pode mudar.
+5. **Tempo**: quanto você tem em cada dia, ou em que horas estuda, e se um tempo fica reservado para a Arena. Sem reserva, 4 horas são 4 horas de matérias. Só muda quando você cria o planejamento.
+6. **Blocos**: a duração de cada bloco e o máximo de matérias por dia.
+7. **Resumo**: quanto cada matéria recebe, em % e em tempo (ou blocos), antes de criar. Você pode mudar.
 
 ## Mudar quanto cada matéria recebe
 Escolha em **Editar em** como prefere ajustar: **%**, **Sessões** ou **Horas** no Ciclo; **%** ou **Blocos** no modo Por dia. Digite o valor ou use **−** e **+**.
@@ -178,6 +179,9 @@ Abra o bloco e use **Editar**: a matéria, o tipo, o tópico e a duração mudam
 ## Adicionar um estudo
 **Adicionar estudo**, no alto do Cronograma, põe um bloco no dia que você escolher ou na bandeja. No Ciclo, você escolhe a posição na volta. Todas as matérias aparecem, também as que estão em espera.
 
+## Ver a volta em pizza, no Ciclo
+No alto do Cronograma, troque **Cartões** por **Pizza**. Cada fatia é uma sessão da volta, na ordem, com o tamanho do tempo dela e a cor da matéria. O anel de fora marca as feitas, e a fatia com contorno é a próxima. Passe o mouse, toque ou use o Tab para ver cada sessão.
+
 ## Editar a volta, no Ciclo
 **Editar volta** mostra as sessões que faltam, na ordem. Arraste ou use as setas, troque a matéria e os minutos, exclua e adicione. Nada muda antes de **Salvar**.
 
@@ -197,7 +201,7 @@ O bloco que você adicionou, ou em que trocou a matéria, leva o selo **Seu**. *
     texto: `Quando um cronograma começa (ou quando você pede **Refazer cronograma**), o Mentor calcula os dias sozinho, sem IA, seguindo sempre a mesma ordem. Ele trabalha em **trechos de 7 dias**: cada trecho já enxerga o que os anteriores programaram. Só muda o que é de hoje em diante; o que ficou para trás em dia passado continua no calendário como **não cumprido**.
 
 ## 1. Tempo de cada dia
-A disponibilidade do dia, menos os 15 minutos da Arena.
+A disponibilidade do dia, menos o tempo reservado para a Arena, se você reserva.
 
 ## 2. Reforços primeiro
 Reforços com prazo entram antes de vencer, do mais urgente ao mais folgado.
@@ -236,7 +240,7 @@ Escolha um dos atalhos (de 1h a 3h) ou digite **outra duração**, de 30 min a 2
 Se o tempo do dia não fecha em blocos inteiros, a sobra de 30 min ou mais vira um último bloco menor. Exemplo: 3h30 livres com blocos de 2h viram um bloco de 2h e outro de 1h30.
 
 ## Com horários fixos
-No passo **Horários** do novo planejamento, ou em Configurações, você pode dizer **em que horas** estuda em cada dia, em até 4 faixas. O tempo do dia passa a ser a soma das faixas, e cada bloco cabe inteiro numa delas: a conta da sobra vale para cada faixa. A hora sai das faixas e da ordem dos blocos, então mover um bloco ou mudar uma faixa acerta as horas sozinho. O bloco que não couber fica no dia, marcado como **sem horário**. No **Ciclo** não há hora marcada.
+No passo **Tempo** do novo planejamento, ou em Configurações, você pode dizer **em que horas** estuda em cada dia, em até 4 faixas. O tempo do dia passa a ser a soma das faixas, e cada bloco cabe inteiro numa delas: a conta da sobra vale para cada faixa. A hora sai das faixas e da ordem dos blocos, então mover um bloco ou mudar uma faixa acerta as horas sozinho. O bloco que não couber fica no dia, marcado como **sem horário**. No **Ciclo** não há hora marcada.
 
 ## Máximo de matérias por dia
 De 1 a 5, ou sem limite. O padrão é 3. Estudar muitas matérias no mesmo dia espalha a atenção; com o limite, cada dia fica mais focado. Reforços não contam no limite.
@@ -303,7 +307,11 @@ O Mentor nunca põe um tópico antes do pré-requisito dele. Se você arrastar a
 - **Coruja-gavião (Médio):** abre reforço sempre que o acerto fica abaixo da régua e soma até 1 hora por semana.
 - **Corujão-orelhudo (Difícil):** exige mais, com prazos curtos, e soma até 2 horas por semana.
 
-A troca é feita em Configurações e vale a partir do domingo seguinte. Em Modo Atraso o mentor não soma nada.
+A troca é feita em Configurações, e você escolhe quando ela vale:
+- **Agora:** o mentor novo assume na hora e reavalia as baterias do planejamento em andamento. Podem surgir reforços, e os que você não começou mudam de tamanho e de prazo. A janela mostra o que vai mudar antes de você confirmar.
+- **Quando o planejamento atual terminar:** o próximo já começa com o mentor novo. Até lá, dá para desfazer.
+
+O que você já estudou, a volta do ciclo e as matérias não mudam. Em Modo Atraso o mentor não soma nada.
 
 ## Conquistas
 São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua graduação, de Novato a Guardião, com um símbolo para cada uma. As insígnias são medalhas: o metal vai do ferro ao ouro. Contam o estudo de todos os concursos.
@@ -643,7 +651,7 @@ Quando você registra estudo num assunto, os cards dele entram na fila: até 20 
 **Corrigir** muda o texto e o gabarito, e a correção vale mesmo importando de novo. O card tirado como **Errado** ou **Desatualizado** só volta depois de corrigido, e volta como novo.
 
 ## Estatística
-A aba **Estatística** mostra o seu acerto nos cards. Ela é separada do desempenho em questões, e uma não altera a outra. Em **Configurações**, no cartão **Arena**, você ajusta os **Cards novos por dia** e os **Minutos por dia**.
+A aba **Estatística** mostra o seu acerto nos cards. Ela é separada do desempenho em questões, e uma não altera a outra. Em **Configurações**, no cartão **Arena**, você ajusta os **Cards novos por dia** e os **Minutos por dia**, e escolhe se esse tempo é reservado no plano. Sem reserva, os minutos continuam como a sua meta diária na Arena.
 
 ## Remover
 **Remover** apaga os cards e as respostas deles, na conta e no aparelho. O tempo estudado fica.`,

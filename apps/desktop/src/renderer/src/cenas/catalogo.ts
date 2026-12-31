@@ -12,7 +12,8 @@ const POR_CONCURSO: Record<string, CenaDoCatalogo[]> = {
     { id: 'pf', nome: 'Dupla da PF' },
     { id: 'cqb', nome: 'COT em CQB' },
     { id: 'aeroporto', nome: 'PF no aeroporto' },
-    { id: 'nepom', nome: 'NEPOM no Rio Paraná' }
+    { id: 'nepom', nome: 'NEPOM no Rio Paraná' },
+    { id: 'amazonas', nome: 'PF no Rio Amazonas' }
   ],
   'pmpr-cadete': [
     { id: 'pmpr', nome: 'Patrulha da PMPR' },
@@ -51,8 +52,8 @@ export const noDescanso = (s: SituacaoCronometro): boolean => s === 'pausado' ||
 export const cenaDeDia = (tema: PreferenciasCronometro['cenaTema'], temaDoApp: 'claro' | 'escuro'): boolean => (tema === 'app' ? temaDoApp === 'claro' : tema === 'dia')
 
 const AVISOS: Partial<Record<SituacaoCronometro, string>> = { descansando: 'Descanso', esperando: 'Fim do descanso', encerrado: 'Tempo encerrado' }
-/** As linhas sob o relógio da cena, só com o que a fonte de pixels sabe desenhar. Sem bateria anotada, a segunda mostra o tipo do estudo. */
-export function estudoDaCena(situacao: SituacaoCronometro, materia: string, tipo: string, baterias: BateriaAnotada[]): { materia: string; baterias: string } {
+/** As linhas sob o relógio da cena, só com o que a fonte de pixels sabe desenhar. Sem bateria nem meta, a segunda mostra o tipo do estudo. */
+export function estudoDaCena(situacao: SituacaoCronometro, materia: string, tipo: string, baterias: BateriaAnotada[], meta?: string): { materia: string; baterias: string } {
   const texto = (s: string): string => s.toLocaleUpperCase('pt-BR').replace(/[^\p{L}0-9 ·,+-]/gu, ' ').replace(/\s+/g, ' ').trim()
   const contar = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`
   const s = somarBaterias(baterias)
@@ -60,6 +61,6 @@ export function estudoDaCena(situacao: SituacaoCronometro, materia: string, tipo
     ? [contar(baterias.length, 'bateria', 'baterias'), contar(s.certas, 'certa', 'certas'), contar(s.erradas, 'errada', 'erradas'), ...(s.brancos ? [`${s.brancos} em branco`] : [])]
     : []
   const aviso = AVISOS[situacao]
-  const linha = [...(aviso ? [aviso] : []), ...placar]
+  const linha = [...(aviso ? [aviso] : []), ...(meta ? [meta] : []), ...placar]
   return { materia: texto(materia), baterias: texto(linha.length ? linha.join(' · ') : tipo) }
 }

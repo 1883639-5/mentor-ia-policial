@@ -504,6 +504,20 @@ try {
   const aparencia = () => page.evaluate(() => ({ tema: document.documentElement.dataset.tema, cor: document.documentElement.dataset.cor ?? 'amarelo' }))
   const vestir = (a) => page.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
   const QUATRO = ['escuro', 'claro'].flatMap((tema) => ['amarelo', 'azul'].map((cor) => ({ tema, cor })))
+  /** Contraste e captura de `onde` nos dois temas e nas duas cores. */
+  const quatroVisuaisDa = async (page, nome, onde) => {
+    const antes = await aparencia()
+    const fracos = []
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.screenshot({ path: join(capturas, `${nome}-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(antes)
+    await page.waitForTimeout(350)
+    afirmar(fracos.length === 0, `${nome}: contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+  }
   /** O cartão e, quando houver, o item do menu, nas quatro combinações de tema e cor. */
   async function medirInstalacao() {
     const antes = await aparencia()
@@ -563,6 +577,101 @@ try {
     const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
     const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
     afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  await parada('Tempo e Arena no ciclo novo, sem gravar ao cancelar; e a volta em pizza (6.31 e 6.46)', async () => {
+    const antes = { tempo: await pf(page, 'tempoLer'), plano: await pf(page, 'planejamentoLer') }
+    const abrir = async () => {
+      await page.keyboard.press('Control+3')
+      await page.getByRole('button', { name: 'Novo planejamento' }).click()
+      const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+      await janela.getByRole('radio', { name: /^Ciclo/ }).click()
+      for (let i = 0; i < 4; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+      await janela.getByRole('radio', { name: /^Quantidade por dia/ }).click()
+      for (const campo of await janela.getByRole('spinbutton', { name: / \(min\)$/ }).all()) await campo.fill('240')
+      return janela
+    }
+    let janela = await abrir()
+    const conta = janela.locator('[data-conta-da-arena]')
+    await janela.getByRole('radio', { name: /^Reservar por dia/ }).click()
+    await janela.getByRole('spinbutton', { name: 'Minutos por dia' }).fill('3')
+    await janela.getByText('O tempo da Arena vai de 5 a 120 min.').waitFor()
+    afirmar(await janela.getByRole('button', { name: 'Continuar' }).isDisabled(), 'com 3 min de Arena o Continuar devia travar')
+    await janela.getByRole('spinbutton', { name: 'Minutos por dia' }).fill('15')
+    afirmar((await conta.innerText()).includes('26h15'), `com reserva a conta diz: ${await conta.innerText()}`)
+    await janela.getByRole('radio', { name: /^Não reservar/ }).click()
+    afirmar((await conta.innerText()).includes('28h'), `sem reserva a conta diz: ${await conta.innerText()}`)
+    await quatroVisuaisDa(page, 'planejamento-tempo', '[role=dialog] *')
+    await janela.getByRole('button', { name: 'Fechar' }).click()
+    await janela.waitFor({ state: 'detached' })
+    afirmar(JSON.stringify(await pf(page, 'tempoLer')) === JSON.stringify(antes.tempo), 'fechar o assistente gravou o tempo')
+    afirmar((await pf(page, 'configLer')).arenaReserva === true, 'fechar o assistente gravou a reserva')
+
+    janela = await abrir()
+    await janela.getByRole('radio', { name: /^Não reservar/ }).click()
+    for (let i = 0; i < 2; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    await janela.getByText(/Uma volta ≈ uma semana da sua disponibilidade \(28h/).waitFor()
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+    afirmar((await pf(page, 'configLer')).arenaReserva === false, 'criar o ciclo não gravou a escolha da Arena')
+
+    const volta = page.getByRole('region', { name: 'Volta do ciclo' })
+    await volta.getByRole('button', { name: 'Pizza' }).click()
+    const { ciclo } = await pf(page, 'semanaLer')
+    const fatias = volta.locator('[data-pizza] svg g')
+    afirmar((await fatias.count()) === ciclo.sequencia.length, `${await fatias.count()} fatias para ${ciclo.sequencia.length} sessões`)
+    await volta.getByText('de 28h').first().waitFor()
+    await fatias.nth(1).focus()
+    await volta.getByText('Sessão 2 · a fazer').waitFor()
+    await page.mouse.move(5, 5)
+    await fatias.nth(1).blur()
+    await quatroVisuaisDa(page, 'ciclo-pizza', '[data-pizza] *')
+    await page.reload()
+    await esperarApp(page)
+    await page.keyboard.press('Control+3')
+    await volta.locator('[data-pizza]').waitFor() // a escolha fica no aparelho
+    await volta.getByRole('button', { name: 'Cartões' }).click()
+
+    // volta ao que era: as partes seguintes contam com isso
+    const { modo, conteudo, disciplinas, blocoMin, maxMateriasDia } = antes.plano.ativo
+    await pf(page, 'planejamentoCriar', { modo, conteudo, disciplinas, blocoMin, maxMateriasDia, tempo: antes.tempo, arena: { reserva: true, minutos: antes.plano.arenaMinDia } })
+    await page.reload()
+    await esperarApp(page)
+  })
+
+  await parada('trocar de mentor: no fim fica marcada e desfaz; agora mostra o que muda e faz o que mostrou (6.23)', async () => {
+    const mentor = async () => (await pf(page, 'configLer')).nivelMentor
+    await pf(page, 'mentorEscolher', 'facil', 'agora')
+    const { disciplinas } = (await pf(page, 'planejamentoLer')).ativo
+    // 55% líquidos: abaixo da régua, e o Fácil deixa passar
+    const { id: sessao } = await pf(page, 'bateriaRegistrar', { disciplinaId: disciplinas.at(-1), certas: 31, erradas: 9, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 9 }, duracaoMin: 30, iniciadaEm: new Date(Date.now() - 40 * 60_000).toISOString() })
+    const reforcos = async () => (await pf(page, 'semanaLer')).itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
+    const antes = await reforcos()
+    await page.reload()
+    await esperarApp(page)
+    await page.getByRole('button', { name: 'Configurações', exact: true }).first().click()
+    const cartao = page.getByRole('region', { name: 'Nível de mentoria' })
+    await cartao.getByRole('radio', { name: /Médio/ }).click()
+    const janela = page.getByRole('dialog', { name: 'Trocar o mentor: Fácil para Médio' })
+    await janela.getByRole('radio', { name: /^Quando o planejamento atual terminar/ }).click()
+    await janela.getByRole('button', { name: 'Trocar no fim' }).click()
+    await cartao.getByText(/Médio começa quando o planejamento atual terminar, em /).waitFor()
+    afirmar((await mentor()) === 'facil', 'a troca no fim mudou o mentor na hora')
+    await cartao.getByRole('button', { name: 'Desfazer' }).click()
+    await cartao.getByText('Ao escolher outro, você diz quando ele começa.').waitFor()
+
+    await cartao.getByRole('radio', { name: /Médio/ }).click()
+    await janela.locator('[data-previa-da-troca]').getByText('1 reforço novo').waitFor()
+    await quatroVisuaisDa(page, 'trocar-mentor', '[role=dialog] *')
+    afirmar((await mentor()) === 'facil' && (await reforcos()) === antes, 'a prévia da troca gravou alguma coisa')
+    await janela.getByRole('button', { name: 'Trocar agora' }).click()
+    await janela.waitFor({ state: 'detached' })
+    afirmar((await mentor()) === 'medio', 'trocar agora não trocou')
+    afirmar((await reforcos()) === antes + 1, `a janela mostrou 1 reforço novo, e há ${(await reforcos()) - antes}`)
+    await pf(page, 'sessaoExcluir', sessao)
+    afirmar((await reforcos()) === antes, 'o reforço da troca não saiu com a bateria')
+    await page.reload()
+    await esperarApp(page)
   })
 
   await parada('Blocos: a duração é livre, e fora de 30 min a 24h não avança (6.20)', async () => {
@@ -1149,7 +1258,7 @@ try {
   await parada('extras: o assistente abre com as extras marcadas no Ciclo, e o Ciclo cria', async () => {
     const janela = await abrirPlano('ciclo')
     afirmar(await janela.getByRole('region', { name: 'Matérias extras' }).getByRole('checkbox', { name: new RegExp(`^${DIG}`) }).isChecked(), 'no Ciclo, a extra veio desmarcada')
-    for (let i = 0; i < 4; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
     const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
     await tabela.locator('tbody tr').first().waitFor({ timeout: 20_000 })
     afirmar((await tabela.locator('tbody tr').evaluateAll((trs) => trs.reduce((n, tr) => n + [...tr.querySelectorAll('span')].filter((s) => s.textContent.trim() === 'extra').length, 0))) === 1, 'no Ciclo, devia haver 1 linha extra')
@@ -1733,7 +1842,7 @@ try {
     const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
     await page.keyboard.press('f')
     await cheia.waitFor()
-    afirmar((await cheia.getByRole('button').count()) === 2, 'a tela cheia tem um botão, fora o ×')
+    afirmar((await cheia.getByRole('button').count()) === 3, 'em Questões, a tela cheia tem o botão principal, + Bateria e o ×')
     await capturar(page, '7-tela-cheia')
     // com a paleta por cima, as teclas são dela: nem o Espaço pausa, nem o F e o Esc fecham a tela cheia
     await page.keyboard.press('Control+K')
@@ -1759,7 +1868,7 @@ try {
     await noBloco('Animação').click()
     const cenas = regiao().getByRole('group', { name: 'Animação', exact: true })
     const nomes = (await cenas.getByRole('button').allInnerTexts()).map((n) => n.trim())
-    afirmar(nomes.join() === 'COT no estande,Dupla da PF,COT em CQB,PF no aeroporto,NEPOM no Rio Paraná', `animações da PF: ${nomes}`)
+    afirmar(nomes.join() === 'COT no estande,Dupla da PF,COT em CQB,PF no aeroporto,NEPOM no Rio Paraná,PF no Rio Amazonas', `animações da PF: ${nomes}`)
     const pontos = (onde) => onde.locator('canvas').evaluate((c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
       let soma = 0
@@ -1872,6 +1981,56 @@ try {
     await adiantar(0)
     await noBloco('Livre').click()
     await noBloco('Círculo').click()
+  })
+
+  await parada('questões com meta de 30 em 30 min: baterias, ritmo, aviso e um registro só (6.45)', async () => {
+    await irAoCronometro()
+    await regiao().getByText('Questões', { exact: true }).click()
+    await noBloco('Livre').click()
+    const campo = (nome) => regiao().getByRole('spinbutton', { name: nome })
+    const alvo = await campo('Alvo (min)').inputValue()
+    await campo('Alvo (min)').fill('30')
+    await campo('Meta (questões)').fill('30')
+    await campo('Meta (questões)').blur()
+    await noBloco(/^Iniciar/).click()
+    const janela = page.getByRole('dialog', { name: 'Anotar bateria' })
+    const anotar = async (botao, certas) => {
+      await botao.click()
+      await janela.getByRole('spinbutton', { name: 'Certas' }).fill(String(certas))
+      await janela.getByRole('button', { name: 'Salvar bateria' }).click()
+      await janela.waitFor({ state: 'detached' })
+    }
+    await regiao().getByText('A meta pede 1 min por questão.').waitFor()
+    await anotar(noBloco('+ Bateria'), 18)
+    await adiantar(18 * 60_000)
+    await regiao().getByText('18 de 30 questões').waitFor()
+    await regiao().getByText('Faltam 12').waitFor()
+    await regiao().getByText(/^Ritmo: 1 min.* por questão\. A meta pede 1 min\.$/).waitFor()
+    await capturar(page, '10-questoes-meta')
+    // a segunda, na tela cheia
+    await noBloco(/Tela cheia/).click()
+    const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+    await cheia.getByText('18 de 30 questões').waitFor()
+    await anotar(cheia.getByRole('button', { name: '+ Bateria' }), 17)
+    await page.getByText('Meta de 30 questões cumprida. O relógio continua.').first().waitFor()
+    await page.keyboard.press('Escape')
+    await cheia.waitFor({ state: 'detached' })
+    await regiao().getByText('Meta cumprida · +5').waitFor()
+    await adiantar(30 * 60_000)
+    await noBloco(/Concluir bloco/).click()
+    await page.locator('#campo-C').waitFor()
+    afirmar((await page.locator('#campo-C').inputValue()) === '35', 'as duas baterias não chegaram somadas ao registro')
+    await irAoCronometro()
+    let pergunta = ''
+    page.once('dialog', (d) => ((pergunta = d.message()), d.accept()))
+    await noBloco('Zerar').click()
+    await adiantar(0)
+    afirmar(pergunta.includes('As 2 baterias anotadas também saem.'), `Zerar perguntou: "${pergunta}"`)
+    // a última escolha fica no aparelho; vazia, volta a ser sem meta
+    afirmar((await campo('Meta (questões)').inputValue()) === '30', 'a meta escolhida não ficou guardada')
+    await campo('Meta (questões)').fill('')
+    await campo('Alvo (min)').fill(alvo)
+    await campo('Alvo (min)').blur()
   })
 
   await parada('teoria + questões: baterias anotadas, recarregar e lançar uma vez só (6.42)', async () => {
@@ -2884,7 +3043,7 @@ try {
       const caixa = page.getByRole('checkbox', { name: /abrir o registro de bateria/ })
       await caixa.waitFor()
       afirmar(await caixa.isDisabled(), 'a caixa da bateria desliga com placar anotado')
-      await page.getByText('Zere o placar para desligar.').waitFor()
+      await page.getByText('Remova as baterias para desligar.').waitFor()
       await page.keyboard.press('Control+3')
       await cartao('fazendo', M.q2.id).locator('[data-corpo]').click()
       const painel = page.getByRole('dialog', { name: /^Card:/ })

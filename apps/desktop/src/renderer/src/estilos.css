@@ -83,6 +83,15 @@
   --mapeamento: #cdb4f7;
   --lei: #e0b04a;
   --revisao: #ee86c6;
+  /* 6.46: matérias do ciclo em pizza, em ordem fixa; validadas para daltonismo sobre --sf */
+  --materia-1: #338ced;
+  --materia-2: #e76624;
+  --materia-3: #00a888;
+  --materia-4: #d28e05;
+  --materia-5: #e24d8b;
+  --materia-6: #0aac23;
+  --materia-7: #9887ef;
+  --materia-8: #eb6263;
 }
 
 [data-tema='claro'] {
@@ -123,6 +132,15 @@
   --mapeamento: #50259a;
   --lei: #7a5200;
   --revisao: #a02678;
+  /* 6.46: matérias do ciclo em pizza, em ordem fixa; validadas para daltonismo sobre --sf */
+  --materia-1: #257de0;
+  --materia-2: #f47230;
+  --materia-3: #00b894;
+  --materia-4: #f2a600;
+  --materia-5: #ee7fac;
+  --materia-6: #008a17;
+  --materia-7: #6a4ce2;
+  --materia-8: #ec4647;
 }
 
 [data-cor='azul'][data-tema='escuro'] {

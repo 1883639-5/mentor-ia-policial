@@ -1,7 +1,7 @@
 // SPEC 6.43 — o placar anotado no card do cronômetro, quando o bloco termina em bateria.
 import { CAUSAS, mudarPlacar, somarBaterias, type BateriaAnotada, type Causa } from '@pf/core-engine'
 import { useId, useState } from 'react'
-import { apararPlacar, comPlacar, destino, resumoDasBaterias } from '../../cronometro'
+import { apararPlacar, comBaterias, comPlacar, destino, resumoDasBaterias } from '../../cronometro'
 import { useEstado } from '../../estado'
 import { useFormato } from '../../formato-tela'
 import { relogio } from '../../formato'
@@ -17,8 +17,8 @@ const CAMPOS = [
   { campo: 'brancos', rotulo: 'Branco', cor: 'text-mu' }
 ] as const
 
-/** Teoria + questões: o resumo e a janela que já existe no Cronômetro. */
-function Misto() {
+/** Teoria + questões, ou Questões com mais de uma bateria: o resumo e a janela que já existe no Cronômetro. */
+function Lista() {
   const { crono, setCrono, disciplinas } = useEstado()
   const { leitura } = useLeituraDoCrono(crono)
   const [janela, setJanela] = useState(false)
@@ -35,7 +35,7 @@ function Misto() {
           materia={disciplinas.find((d) => d.id === crono.disciplinaId)?.nome ?? ''}
           tempo={relogio(leitura.mostradorSeg)}
           baterias={crono.baterias}
-          onChange={(baterias) => setCrono((c) => ({ ...c, baterias }))}
+          onChange={(baterias) => setCrono((c) => comBaterias(c, baterias))}
           onFechar={() => setJanela(false)}
         />
       )}
@@ -49,7 +49,7 @@ export function PlacarNoCard() {
   const computador = useFormato() === 'computador'
   const id = useId()
   if (destino(crono) !== 'bateria') return null
-  if (crono.misto) return <Misto />
+  if (crono.misto || crono.baterias.length > 1) return <Lista />
 
   const placar = somarBaterias(crono.baterias)
   const total = placar.certas + placar.erradas + placar.brancos

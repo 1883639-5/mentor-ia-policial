@@ -120,7 +120,8 @@ import {
   painelTipos,
   listarReforcosAbertos,
   salvarNotaCorte,
-  escolherNivel,
+  previaDaTroca,
+  trocarMentor,
   conferirConquistas,
   lerDesafios,
   aceitarDesafio,
@@ -196,7 +197,8 @@ export const esquemas = {
       contextoPessoal: z.string().max(1000),
       // 6.36: zero novos por dia deixa só as revisões
       novosPorDia: z.number().int().min(0).max(100),
-      arenaMinDia: z.number().int().min(5).max(120)
+      arenaMinDia: z.number().int().min(5).max(120),
+      arenaReserva: z.boolean()
     })
     .partial()
     .strict(),
@@ -241,6 +243,8 @@ export const esquemas = {
       // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa
       dias: z.number().optional(),
       tempo: tempoDisponivel.optional(),
+      // a faixa (5 a 120) é conferida no banco, com a mensagem para a pessoa
+      arena: z.object({ reserva: z.boolean(), minutos: z.number() }).strict().optional(),
       // a faixa (5 a 50, de 5 em 5) é conferida no banco, com a mensagem para a pessoa
       fatiaExtras: z.number().optional()
     })
@@ -542,10 +546,12 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
   })
   lidar(CANAIS.mentorResumo, () => resumoMentor(b, agora()))
-  lidar(CANAIS.mentorEscolher, async (nivel) => {
-    await escolherNivel(b, z.enum(NIVEIS_MENTOR).parse(nivel), agora())
+  lidar(CANAIS.mentorEscolher, async (nivel, quando) => {
+    await trocarMentor(b, z.enum(NIVEIS_MENTOR).parse(nivel), z.enum(['agora', 'fim']).parse(quando), agora())
+    await motor.mudou()
     return lerConfig(b)
   })
+  lidar(CANAIS.mentorPrevia, (nivel) => previaDaTroca(b, z.enum(NIVEIS_MENTOR).parse(nivel), agora()))
   lidar(CANAIS.conquistasConferir, async () => conferirConquistas(b, await medidas(), agora()))
   lidar(CANAIS.desafiosLer, () => lerDesafios(b, agora()))
   lidar(CANAIS.desafioAceitar, async (id) => {

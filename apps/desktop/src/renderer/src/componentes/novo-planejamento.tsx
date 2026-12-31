@@ -20,15 +20,12 @@ import { AdicionarMaterias } from './extras/adicionar-materias'
 import { avisoDaFatia, marcadasAoAbrir } from './extras/contas'
 import { LinhaDeMateria, QuadroExtras } from './extras/quadro-extras'
 import { Modal } from './modal'
+import { TempoDaArena, erroDaReserva, type ReservaDaArena } from './tempo-da-arena'
 import { TempoDisponivel } from './tempo-disponivel'
 import { Botao, Opcao, Segmentado, campoCompacto, cx, lerInteiro } from './ui'
 
-type Passo = 'Modo' | 'Matérias' | 'Conteúdo' | 'Período' | 'Horários' | 'Blocos' | 'Resumo'
-/** Só o modo Por dia tem hora marcada (6.31): no Ciclo vale a sequência. */
-const PASSOS: Record<ModoPlano, Passo[]> = {
-  ciclo: ['Modo', 'Matérias', 'Conteúdo', 'Período', 'Blocos', 'Resumo'],
-  cronograma: ['Modo', 'Matérias', 'Conteúdo', 'Período', 'Horários', 'Blocos', 'Resumo']
-}
+type Passo = 'Modo' | 'Matérias' | 'Conteúdo' | 'Período' | 'Tempo' | 'Blocos' | 'Resumo'
+const PASSOS: Passo[] = ['Modo', 'Matérias', 'Conteúdo', 'Período', 'Tempo', 'Blocos', 'Resumo']
 
 export { duracaoCurta }
 
@@ -93,7 +90,7 @@ function ExemploDia({ disp, arena, blocoMin, limite, materias, livre }: { disp: 
     <div className="flex flex-col gap-2 rounded border border-bd bg-sf2 px-3.5 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[12.5px] font-semibold text-tx">
-          Como fica a {DIAS_SEMANA[i]!.toLowerCase()} ({duracaoCurta(disp[i]!)} livres, {arena} min de Arena)
+          Como fica a {DIAS_SEMANA[i]!.toLowerCase()} ({duracaoCurta(disp[i]!)} livres{arena ? `, ${arena} min de Arena` : ''})
         </span>
         <span className="num text-xs text-mu">
           {duracaoCurta(total)} em {blocos.length} {blocos.length === 1 ? 'bloco' : 'blocos'} · {nMaterias} {nMaterias === 1 ? 'matéria' : 'matérias'}
@@ -132,6 +129,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   const { atual } = usePerfis()
   const [lido, setLido] = useState<PlanejamentoLido | null>(null)
   const [tempo, setTempo] = useState<Tempo | null>(null)
+  const [arena, setArena] = useState<ReservaDaArena>({ reserva: true, minutos: 15 })
   const [passo, setPasso] = useState(0)
   const [modo, setModo] = useState<ModoPlano>('ciclo')
   const [conteudo, setConteudo] = useState<ConteudoPlano>('mentor')
@@ -155,6 +153,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
       .then(([l, t]) => {
         setLido(l)
         setTempo(t)
+        setArena({ reserva: l.arenaReserva, minutos: l.arenaMinDia })
         setDias(l.padrao.dias)
         setModo(l.ativo?.modo ?? 'ciclo')
         setConteudo(l.ativo?.conteudo ?? l.padrao.conteudo)
@@ -181,18 +180,18 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
     maxMateriasDia: limite,
     dias,
     ...(temExtra ? { fatiaExtras: fatia } : {}),
-    ...(modo === 'cronograma' && tempo ? { tempo: tempoParaEnviar(tempo) } : {}),
+    ...(tempo ? { tempo: tempoParaEnviar(tempo), arena } : {}),
     ...(!p ? {} : modo === 'ciclo' ? { voltaMin: Object.fromEntries(Object.entries(p.valores).map(([d, n]) => [d, n * 30])) } : { blocos: p.valores })
   })
-  const entrada = useMemo(() => entradaCom(partes), [modo, conteudo, lista.join('|'), partes, blocoMin, limite, dias, tempo, fatia, temExtra]) // eslint-disable-line react-hooks/exhaustive-deps
-  const passos = PASSOS[modo]
+  const entrada = useMemo(() => entradaCom(partes), [modo, conteudo, lista.join('|'), partes, blocoMin, limite, dias, tempo, arena, fatia, temExtra]) // eslint-disable-line react-hooks/exhaustive-deps
+  const passos = PASSOS
   const nome = passos[passo]!
 
-  // Trocar modo, matérias ou a fatia das extras invalida os ajustes; no Cronograma, mudar o período, os horários ou os blocos também, porque o total muda.
+  // Trocar modo, matérias, a fatia das extras ou o tempo invalida os ajustes; no Cronograma, mudar o período ou os blocos também, porque o total muda.
   useEffect(() => {
     guardar(null)
     setPrevia(null)
-  }, [modo, lista.join('|'), fatia, modo === 'cronograma' ? `${dias}|${blocoMin}|${limite}|${JSON.stringify(tempo)}` : '']) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [modo, lista.join('|'), fatia, JSON.stringify([tempo, arena]), modo === 'cronograma' ? `${dias}|${blocoMin}|${limite}` : '']) // eslint-disable-line react-hooks/exhaustive-deps
 
   // A prévia é calculada no motor sempre que se chega ao resumo ou o ajuste muda.
   useEffect(() => {
@@ -248,8 +247,10 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
   const marcadasExtras = lido.disciplinas.filter((d) => d.extra && escolhidas.has(d.id)).length
 
   const hoje = hojeISO()
+  const minutosDoDia = tempo.ativo ? tempo.faixas.map((f, i) => (erroDoDia(f) ? tempo.minutos[i]! : somaDasFaixas(f))) : tempo.minutos
+  const arenaMin = arena.reserva ? arena.minutos : 0
   const diasValidos = Number.isInteger(dias) && dias >= 7 && dias <= 30
-  const podeAvancar = (nome !== 'Matérias' || escolhidas.size > 0) && (nome !== 'Período' || diasValidos) && (nome !== 'Horários' || !erroDoTempo(tempo)) && (nome !== 'Blocos' || blocoValido(blocoMin))
+  const podeAvancar = (nome !== 'Matérias' || escolhidas.size > 0) && (nome !== 'Período' || diasValidos) && (nome !== 'Tempo' || (!erroDoTempo(tempo) && !erroDaReserva(arena))) && (nome !== 'Blocos' || blocoValido(blocoMin))
   const criar = () => {
     if (criando) return
     setCriando(true)
@@ -349,11 +350,17 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
             </div>
           )}
 
-          {nome === 'Horários' && (
-            <div className="flex flex-col gap-1">
-              <strong className="text-sm text-tx">Quando você estuda?</strong>
-              <span className="mb-2.5 text-[12.5px] leading-normal text-mu">O cronograma usa esse tempo para distribuir os blocos. Você pode mudar depois em Configurações.</span>
+          {nome === 'Tempo' && (
+            <div className="flex flex-col gap-3.5">
+              <div className="flex flex-col gap-1">
+                <strong className="text-sm text-tx">Quanto tempo você tem?</strong>
+                <span className="text-[12.5px] leading-normal text-mu">
+                  {modo === 'ciclo' ? 'A volta do ciclo é montada com esse tempo.' : 'O cronograma usa esse tempo para distribuir os blocos.'} Só vale quando você concluir o planejamento, e dá para mudar depois em Configurações.
+                </span>
+              </div>
               <TempoDisponivel valor={tempo} onChange={setTempo} />
+              {tempo.ativo && modo === 'ciclo' && <span className="text-[12.5px] text-mu">No Ciclo, só a soma das faixas é usada: os blocos não têm hora marcada.</span>}
+              <TempoDaArena valor={arena} minutos={minutosDoDia} onChange={setArena} />
             </div>
           )}
 
@@ -375,9 +382,9 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
                 />
               </div>
               {!blocoValido(blocoMin) ? null : modo === 'cronograma' && tempo.ativo ? (
-                <ExemploComHoras tempo={tempo} arena={lido.arenaMinDia} blocoMin={blocoMin} limite={limite} materias={escolhidas.size} />
+                <ExemploComHoras tempo={tempo} arena={arenaMin} blocoMin={blocoMin} limite={limite} materias={escolhidas.size} />
               ) : (
-                <ExemploDia disp={modo === 'cronograma' ? tempo.minutos : lido.disponibilidade} arena={lido.arenaMinDia} blocoMin={blocoMin} limite={limite} materias={lido.disciplinas.filter((d) => escolhidas.has(d.id)).map((d) => d.nome)} livre={conteudo === 'livre'} />
+                <ExemploDia disp={minutosDoDia} arena={arenaMin} blocoMin={blocoMin} limite={limite} materias={lido.disciplinas.filter((d) => escolhidas.has(d.id)).map((d) => d.nome)} livre={conteudo === 'livre'} />
               )}
               <span className="text-xs text-mu">Reforços com prazo entram antes e não contam no limite de matérias.</span>
             </div>
@@ -393,7 +400,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
               )}
               {conta && modo === 'ciclo' && (
                 <>
-                  <span className="text-[13px] text-mu">Uma volta ≈ uma semana da sua disponibilidade ({horas(previa!.totalSemanalMin)} sem a Arena; arredondado em meias horas).</span>
+                  <span className="text-[13px] text-mu">Uma volta ≈ uma semana da sua disponibilidade ({horas(previa!.totalSemanalMin)}{arenaMin ? ' sem a Arena' : ''}; arredondado em meias horas).</span>
                   <DivisaoTempo key="ciclo" conta={conta} partes={partes ?? daPrevia!} onMudar={guardar} onRecalcular={() => guardar(null)} nota={sobreAFatia} />
                   {previa!.primeirasSessoes.length > 0 && (
                     <p className="m-0 text-[13px] leading-normal text-mu">
@@ -405,7 +412,7 @@ export function NovoPlanejamento({ onFechar, onCriado }: { onFechar(): void; onC
               {conta && modo === 'cronograma' && (
                 <>
                   <p className="m-0 text-[13px] text-mu">
-                    Blocos de {duracaoCurta(blocoMin)} nos {dias} dias, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade, sem a Arena):
+                    Blocos de {duracaoCurta(blocoMin)} nos {dias} dias, por matéria{limite ? `, com até ${limite} ${limite === 1 ? 'matéria' : 'matérias'} por dia` : ''} (dentro da sua disponibilidade{arenaMin ? ', sem a Arena' : ''}):
                   </p>
                   <DivisaoTempo key="cronograma" conta={conta} partes={partes ?? daPrevia!} onMudar={guardar} onRecalcular={() => guardar(null)} nota={sobreAFatia} />
                   <div role="status" className="flex flex-col gap-1 text-[13px] leading-normal font-medium text-gold-tx empty:hidden">

@@ -946,6 +946,8 @@ try {
   await assistente.getByRole('button', { name: 'Continuar' }).click()
   await assistente.getByText('Quantos dias tem o seu cronograma?').waitFor() // passo Período, também no Ciclo
   await assistente.getByRole('button', { name: 'Continuar' }).click()
+  await assistente.getByText('Quanto tempo você tem?').waitFor() // passo Tempo (6.31)
+  await assistente.getByRole('button', { name: 'Continuar' }).click()
   await assistente.getByText('Quanto tempo tem cada bloco?').waitFor()
   await assistente.getByRole('button', { name: 'Continuar' }).click()
   await assistente.getByRole('table', { name: 'Minutos por matéria' }).waitFor()
@@ -1083,7 +1085,7 @@ try {
   await as2.getByRole('group', { name: 'Duração do cronograma' }).getByRole('button', { name: '20 dias', exact: true }).click()
   await capturar('00-assistente-periodo', false)
   await as2.getByRole('button', { name: 'Continuar' }).click()
-  // passo Horários (6.31), só no modo Por dia: segue com Quantidade por dia
+  // passo Tempo (6.31): segue com Quantidade por dia
   await as2.getByRole('radio', { name: /^Horários fixos/ }).waitFor()
   await as2.getByRole('button', { name: 'Continuar' }).click()
   await as2.getByText('Quanto tempo tem cada bloco?').waitFor()
@@ -1552,9 +1554,11 @@ try {
   await capturar('04-perfil')
   await page.getByRole('button', { name: 'Configurações', exact: true }).click()
   await page.getByRole('radio', { name: /Corujão/ }).click()
-  await page.getByText(/começa em/).waitFor()
+  await page.getByRole('radio', { name: /^Quando o planejamento atual terminar/ }).click()
+  await page.getByRole('button', { name: 'Trocar no fim' }).click()
+  await page.getByText(/começa quando o planejamento atual terminar/).waitFor()
   const depois = (await page.evaluate(() => window.pf.configLer())).valor
-  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para o domingo')
+  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para o fim do planejamento')
   await capturar('05-mentor')
   await page.setViewportSize({ width: 1024, height: 700 })
   for (const tela of [/^Briefing/, /^Conquistas/]) {

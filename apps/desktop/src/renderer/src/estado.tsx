@@ -22,6 +22,8 @@ export type Cronometro = RelogioGuardado & {
   /** 6.42: teoria + questões, com as baterias anotadas durante o estudo */
   misto: boolean
   baterias: BateriaAnotada[]
+  /** 6.45: meta de questões do estudo; null = sem meta */
+  metaQuestoes: number | null
   /** card de reforço que recebe o tempo, quando o tipo é Reforço */
   reforcoId: string | null
   /** minutos que faltavam do card que abriu o cronômetro; null = avulso */

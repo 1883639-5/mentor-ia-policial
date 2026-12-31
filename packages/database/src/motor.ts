@@ -17,7 +17,6 @@ import {
   type SituacaoTopico,
   diaDoReforco,
   disponibilidadeDasDatas,
-  domingoSeguinte,
   estadoReforco,
   fundirReforco,
   juntarReforcos,
@@ -47,7 +46,7 @@ import type { Banco } from './conexao'
 import { cronogramaEm, FICA_AO_REFAZER, horariosLigados, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { encaixarNoDia, horasDosCards, ordemDoDia, registrarChegada, livresDasDatas } from './horarios'
 import { uuidv7 } from './ids'
-import { lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
+import { arenaDoPlano, lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
 import { alerts, metaItems, weeklyMetas, type ITEM_STATUS } from './schema'
 import { resumoArena } from './arena'
 import { planejamentoAtivo } from './plano'
@@ -59,21 +58,19 @@ const horasTexto = (min: number): string => (min < 60 ? `${min} min` : `${Math.f
 
 export async function parametrosDe(b: Banco): Promise<Parametros> {
   const c = await lerConfig(b)
-  return { ...PARAMETROS_PADRAO, regua: c.regua, reguaFalsoDominio: c.reguaFalsoDominio, reguaMe: c.reguaMe, nMinBateria: c.nMinBateria, nMinSimuladoDisciplina: c.nMinSimuladoDisciplina, arenaMinDia: c.arenaMinDia, pesoAlto: c.pesoAlto, mentor: c.nivelMentor }
+  return { ...PARAMETROS_PADRAO, regua: c.regua, reguaFalsoDominio: c.reguaFalsoDominio, reguaMe: c.reguaMe, nMinBateria: c.nMinBateria, nMinSimuladoDisciplina: c.nMinSimuladoDisciplina, arenaMinDia: arenaDoPlano(c), pesoAlto: c.pesoAlto, mentor: c.nivelMentor }
 }
 
 // ---------- nível de mentoria (6.23) ----------
 
-/** A troca escolhida vale a partir do domingo seguinte; escolher o nível atual cancela a troca. */
-export async function escolherNivel(b: Banco, nivel: NivelMentor, agora: string): Promise<void> {
-  const c = await lerConfig(b)
-  const igual = nivel === c.nivelMentor
-  await salvarConfig(b, { nivelMentorProximo: igual ? '' : nivel, nivelMentorDesde: igual ? '' : domingoSeguinte(diaDeEstudo(agora)) })
-}
+/** Em `nivelMentorDesde`: a troca espera o planejamento atual terminar, no prazo ou antes. Uma data é a troca marcada para o domingo, de antes da web 1.24.0. */
+export const TROCA_NO_FIM = 'fim'
 
 export async function promoverNivel(b: Banco, agora: string): Promise<void> {
   const c = await lerConfig(b)
-  if (c.nivelMentorProximo && diaDeEstudo(agora) >= c.nivelMentorDesde) await salvarConfig(b, { nivelMentor: c.nivelMentorProximo, nivelMentorProximo: '', nivelMentorDesde: '' })
+  if (!c.nivelMentorProximo) return
+  const hoje = diaDeEstudo(agora)
+  if (c.nivelMentorDesde === TROCA_NO_FIM ? !(await cronogramaEm(b, hoje)) : hoje >= c.nivelMentorDesde) await salvarConfig(b, { nivelMentor: c.nivelMentorProximo, nivelMentorProximo: '', nivelMentorDesde: '' })
 }
 
 /** Minutos que o mentor ainda pode somar no trecho de 7 dias da data, pelo nível; com Modo Atraso ou sem cronograma, nada. */
@@ -209,16 +206,16 @@ async function procurarDia(b: Banco, e: { de: string; expiresAt: string; duracao
 // ---------- pedidos de cada bateria (6.2 / 6.15) ----------
 
 /** O que uma bateria pediu a um reforço, como se fosse o único pedido. */
-type Pedido = Reforco & { sessao: string | null }
+export type Pedido = Reforco & { sessao: string | null }
 
-type LinhaReforco = { id: string; nivel: NivelReforco; duracaoMin: number; expiresAt: string; origem: string | null; status: string; criadoEm: string; gatilhos: string | null }
+export type LinhaReforco = { id: string; nivel: NivelReforco; duracaoMin: number; expiresAt: string; origem: string | null; status: string; criadoEm: string; gatilhos: string | null }
 
-const COLUNAS_REFORCO = 'id, reinforcement_level as nivel, duration_min as duracaoMin, expires_at as expiresAt, origem_session_id as origem, status, created_at as criadoEm, gatilhos_json as gatilhos'
+export const COLUNAS_REFORCO = 'id, reinforcement_level as nivel, duration_min as duracaoMin, expires_at as expiresAt, origem_session_id as origem, status, created_at as criadoEm, gatilhos_json as gatilhos'
 
 const lerReforco = (b: Banco, id: string): LinhaReforco | undefined =>
   b.raw.prepare(`select ${COLUNAS_REFORCO} from meta_items where id = ? and kind = 'reinforcement'`).get(id) as LinhaReforco | undefined
 
-function pedidosDe(b: Banco, r: LinhaReforco): Pedido[] {
+export function pedidosDe(b: Banco, r: LinhaReforco): Pedido[] {
   if (r.gatilhos !== null) return JSON.parse(r.gatilhos) as Pedido[]
   // anterior à coluna: card que já existia antes da bateria de origem foi fundido, e não dá para separar o que era dela
   const origem = r.origem ? (b.raw.prepare('select created_at as criadoEm from study_sessions where id = ?').get(r.origem) as { criadoEm: string } | undefined) : undefined
