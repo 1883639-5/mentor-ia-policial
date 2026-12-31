@@ -610,6 +610,31 @@ try {
       await medir(page, `cronometro livre ${nome}`)
     })
 
+    await parada(`${nome}: questões com meta: os campos, a barra e as baterias cabem na tela (6.45)`, async () => {
+      await irPara(page, 'Cronômetro')
+      const bloco = page.getByRole('region', { name: 'Bloco em andamento' })
+      await bloco.getByText('Questões', { exact: true }).tap()
+      const meta = bloco.getByRole('spinbutton', { name: 'Meta (questões)' })
+      await meta.fill('30')
+      await meta.blur()
+      await medir(page, `cronometro meta ${nome}`)
+      await bloco.getByRole('button', { name: 'Pomodoro' }).tap()
+      await medir(page, `cronometro meta pomodoro ${nome}`)
+      await bloco.getByRole('button', { name: 'Livre' }).tap()
+      await bloco.getByRole('button', { name: 'Iniciar', exact: true }).tap()
+      await bloco.getByRole('button', { name: '+ Bateria' }).tap()
+      const janela = page.getByRole('dialog', { name: 'Anotar bateria' })
+      await janela.getByRole('spinbutton', { name: 'Certas' }).fill('18')
+      await janela.getByRole('button', { name: 'Salvar bateria' }).tap()
+      await janela.waitFor({ state: 'detached' })
+      await bloco.getByText('18 de 30 questões').waitFor()
+      await medir(page, `cronometro meta correndo ${nome}`)
+      page.once('dialog', (d) => d.accept())
+      await bloco.getByRole('button', { name: 'Zerar', exact: true }).tap()
+      await meta.fill('')
+      await meta.blur()
+    })
+
     await parada(`${nome}: teoria + questões: anota sem parar o relógio, e a janela cabe na tela (6.42)`, async () => {
       const registrados = async () => (await pf(page, 'historicoListar', { de: '2020-01-01', ate: '2100-01-01' })).itens
       const antes = new Set((await registrados()).map((i) => i.id))

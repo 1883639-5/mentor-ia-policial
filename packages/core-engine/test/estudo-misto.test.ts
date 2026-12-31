@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { erroDaBateriaAnotada, erroDoTempoEmQuestoes, apararCausas, mudarPlacar, somarBaterias, sugerirTempoEmQuestoes } from '../src/index'
+import { andamentoDaMeta, erroDaBateriaAnotada, erroDoTempoEmQuestoes, apararCausas, mudarPlacar, somarBaterias, ritmoPorQuestao, sugerirTempoEmQuestoes } from '../src/index'
 
 describe('6.42 estudo misto', () => {
   describe('EX-339 várias baterias viram uma', () => {
@@ -46,5 +46,27 @@ describe('6.43 o placar no card', () => {
     expect(dois.causas).toEqual({ desconhecimento: 2, falta_atencao: 1 })
     expect(apararCausas(dois).causas).toEqual({ desconhecimento: 2 })
     expect(mudarPlacar({ certas: 0, erradas: 0, brancos: 0, causas: {} }, 'certas', -1).certas).toBe(0)
+  })
+})
+
+describe('6.45 meta de questões no cronômetro', () => {
+  const b = (certas: number, erradas: number, brancos = 0) => ({ certas, erradas, brancos, causas: {} })
+  it('EX-374 meta de 30: baterias de 10 e 8 → 18 de 30, faltam 12', () => {
+    expect(andamentoDaMeta([b(9, 1), b(5, 2, 1)], 30)).toEqual({ feitas: 18, meta: 30, faltam: 12, passou: 0, cumprida: false })
+    expect(andamentoDaMeta([], 30)).toMatchObject({ feitas: 0, faltam: 30, cumprida: false })
+  })
+  it('EX-375 passou da meta: cumprida, com o que sobrou', () => {
+    expect(andamentoDaMeta([b(20, 10)], 30)).toMatchObject({ faltam: 0, passou: 0, cumprida: true })
+    expect(andamentoDaMeta([b(20, 10), b(4, 1)], 30)).toMatchObject({ feitas: 35, faltam: 0, passou: 5, cumprida: true })
+  })
+  it('sem meta, nada a mostrar', () => {
+    expect(andamentoDaMeta([b(9, 1)], null)).toBeNull()
+  })
+  it('EX-376 ritmo: 18 questões em 18 min 36 s → 62 s por questão; 30 em 30 min pedem 60 s', () => {
+    expect(ritmoPorQuestao(18 * 60 + 36, 18)).toBe(62)
+    expect(ritmoPorQuestao(30 * 60, 30)).toBe(60)
+    expect(ritmoPorQuestao(600, 0)).toBeNull()
+    expect(ritmoPorQuestao(0, 10)).toBeNull()
+    expect(ritmoPorQuestao(1, 18)).toBeNull() // menos de meio segundo ainda não é ritmo
   })
 })

@@ -16,14 +16,14 @@ const QUADROS_POR_SEGUNDO = 30
 /** Onde cada cena está: ir para a tela cheia e voltar continua do mesmo ponto. */
 const pontos = new Map<string, Ponto>()
 
-export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, baterias, cheia = false }: { cena: CenaDoCatalogo; dia: boolean; cheia?: boolean; leitura: LeituraCronometro; modo: ModoCronometro; materia: string; tipo: string; baterias: BateriaAnotada[] }) {
+export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, baterias, meta, cheia = false }: { meta?: string | undefined; cena: CenaDoCatalogo; dia: boolean; cheia?: boolean; leitura: LeituraCronometro; modo: ModoCronometro; materia: string; tipo: string; baterias: BateriaAnotada[] }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const [desenho, setDesenho] = useState<Cena | null>(null)
   const [falhou, setFalhou] = useState(false)
   // no celular e no tablet em pé, a cena enche a altura da tela
   const encher = useFormato() !== 'computador' && cheia
-  const agora = useRef({ leitura, materia, tipo, baterias })
-  agora.current = { leitura, materia, tipo, baterias }
+  const agora = useRef({ leitura, materia, tipo, baterias, meta })
+  agora.current = { leitura, materia, tipo, baterias, meta }
 
   useEffect(() => {
     let vivo = true
@@ -78,7 +78,7 @@ export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, bate
       const n = Math.floor(seg() * QUADROS_POR_SEGUNDO)
       if (n !== ultimo) {
         ultimo = n
-        const { leitura, materia, tipo, baterias } = agora.current
+        const { leitura, materia, tipo, baterias, meta } = agora.current
         PX.andar(ponto, seg(), descansa())
         const p = parada ? { t: 0, s: 1, k: descansa() ? 1 : 0, em: 0 } : ponto
         const op = { ...desenho.relogio, pausado: leitura.situacao === 'pausado', t: parada ? 0 : p.t + p.s }
@@ -87,7 +87,7 @@ export function CenaDoCronometro({ cena, dia, leitura, modo, materia, tipo, bate
           PX.enquadrar(alvo, buf, PX.janela(desenho, p, alvo.w))
           Object.assign(op, { x: Math.round(alvo.w / 2), y: PX.alturaDoRelogio(alvo) })
         }
-        PX.relogio(alvo, leitura.mostradorSeg, estudoDaCena(leitura.situacao, materia, tipo, baterias), op)
+        PX.relogio(alvo, leitura.mostradorSeg, estudoDaCena(leitura.situacao, materia, tipo, baterias, meta), op)
         gb.putImageData(imagem, 0, 0)
         g.drawImage(base, 0, 0, el.width, el.height)
       }

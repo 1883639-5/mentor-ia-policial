@@ -3,7 +3,7 @@ import { lerPreferencias, minutosDoCampo, PREFERENCIAS_PADRAO } from '../src/ren
 
 describe('preferências do cronômetro neste aparelho (6.30)', () => {
   it('padrões: Livre, Círculo, 60, 60, 25, 5 e som ligado', () => {
-    expect(PREFERENCIAS_PADRAO).toEqual({ modo: 'livre', mostrador: 'circulo', alvoMin: 60, tempoMin: 60, estudoMin: 25, descansoMin: 5, som: true, cenas: {}, cenaTema: 'app' })
+    expect(PREFERENCIAS_PADRAO).toEqual({ modo: 'livre', mostrador: 'circulo', alvoMin: 60, tempoMin: 60, estudoMin: 25, descansoMin: 5, metaQuestoes: null, som: true, cenas: {}, cenaTema: 'app' })
   })
   it('nada salvo ou texto quebrado: tudo no padrão', () => {
     expect(lerPreferencias(null)).toEqual(PREFERENCIAS_PADRAO)
@@ -19,6 +19,12 @@ describe('preferências do cronômetro neste aparelho (6.30)', () => {
   })
   it('o alvo vazio é guardado', () => {
     expect(lerPreferencias('{"alvoMin":null,"som":false}')).toMatchObject({ alvoMin: null, som: false })
+  })
+  it('6.45: a meta de questões começa vazia, é guardada e vai de 1 a 500', () => {
+    expect(lerPreferencias('{"metaQuestoes":30}').metaQuestoes).toBe(30)
+    for (const ruim of ['0', '501', '1.5', '"30"', 'null']) expect(lerPreferencias(`{"metaQuestoes":${ruim}}`).metaQuestoes).toBeNull()
+    expect(minutosDoCampo('', 'metaQuestoes', 30)).toBeNull()
+    expect(minutosDoCampo('900', 'metaQuestoes', null)).toBe(500)
   })
   it('o que se digita é cortado nos limites; vazio só vale no alvo', () => {
     expect(minutosDoCampo('', 'alvoMin', 60)).toBeNull()

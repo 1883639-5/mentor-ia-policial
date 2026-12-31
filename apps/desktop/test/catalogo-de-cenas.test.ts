@@ -10,7 +10,7 @@ const ids = (c: string) => cenasDoConcurso(c).map((x) => x.id)
 
 describe('animações do cronômetro (6.44)', () => {
   it('EX-367: cada concurso só vê as animações da própria força', () => {
-    expect(ids('pf-agente')).toEqual(['cot', 'pf', 'cqb', 'aeroporto', 'nepom'])
+    expect(ids('pf-agente')).toEqual(['cot', 'pf', 'cqb', 'aeroporto', 'nepom', 'amazonas'])
     expect(ids('pmpr-cadete')).toEqual(['pmpr', 'guatupe', 'pontobase', 'apmg', 'adaptacao', 'choque'])
     expect(ids('prf')).toEqual(['prf', 'motos', 'onibus'])
     expect(ids('pcpr-delegado')).toEqual(['pcpr', 'bo', 'tiro'])
@@ -119,5 +119,8 @@ describe('animações do cronômetro (6.44)', () => {
     expect(estudoDaCena('descansando', 'Direito Penal', 'Teoria', [])).toEqual({ materia: 'DIREITO PENAL', baterias: 'DESCANSO' })
     expect(estudoDaCena('esperando', 'Direito Penal', misto, [b(9, 1)]).baterias).toBe('FIM DO DESCANSO · 1 BATERIA · 9 CERTAS · 1 ERRADA')
     expect(estudoDaCena('encerrado', 'Direito Penal', 'Teoria', []).baterias).toBe('TEMPO ENCERRADO')
+    // 6.45: a meta vem antes do placar
+    expect(estudoDaCena('estudando', 'Direito Penal', 'Questões', [], '0 de 30 questões').baterias).toBe('0 DE 30 QUESTÕES')
+    expect(estudoDaCena('estudando', 'Direito Penal', 'Questões', [b(16, 2)], '18 de 30 questões').baterias).toBe('18 DE 30 QUESTÕES · 1 BATERIA · 16 CERTAS · 2 ERRADAS')
   })
 })

@@ -24,7 +24,7 @@ export function TelaCheia({ crono, leitura, mostrador, animacao, materia, tipo, 
   onAcionar(): void
   onConcluir(): void
   onSair(): void
-  /** 6.42: só no estudo misto */
+  /** 6.42 e 6.45: só nos tipos que anotam baterias */
   onBateria?(): void
 }) {
   const { situacao } = leitura

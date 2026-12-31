@@ -1733,7 +1733,7 @@ try {
     const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
     await page.keyboard.press('f')
     await cheia.waitFor()
-    afirmar((await cheia.getByRole('button').count()) === 2, 'a tela cheia tem um botão, fora o ×')
+    afirmar((await cheia.getByRole('button').count()) === 3, 'em Questões, a tela cheia tem o botão principal, + Bateria e o ×')
     await capturar(page, '7-tela-cheia')
     // com a paleta por cima, as teclas são dela: nem o Espaço pausa, nem o F e o Esc fecham a tela cheia
     await page.keyboard.press('Control+K')
@@ -1759,7 +1759,7 @@ try {
     await noBloco('Animação').click()
     const cenas = regiao().getByRole('group', { name: 'Animação', exact: true })
     const nomes = (await cenas.getByRole('button').allInnerTexts()).map((n) => n.trim())
-    afirmar(nomes.join() === 'COT no estande,Dupla da PF,COT em CQB,PF no aeroporto,NEPOM no Rio Paraná', `animações da PF: ${nomes}`)
+    afirmar(nomes.join() === 'COT no estande,Dupla da PF,COT em CQB,PF no aeroporto,NEPOM no Rio Paraná,PF no Rio Amazonas', `animações da PF: ${nomes}`)
     const pontos = (onde) => onde.locator('canvas').evaluate((c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
       let soma = 0
@@ -1872,6 +1872,56 @@ try {
     await adiantar(0)
     await noBloco('Livre').click()
     await noBloco('Círculo').click()
+  })
+
+  await parada('questões com meta de 30 em 30 min: baterias, ritmo, aviso e um registro só (6.45)', async () => {
+    await irAoCronometro()
+    await regiao().getByText('Questões', { exact: true }).click()
+    await noBloco('Livre').click()
+    const campo = (nome) => regiao().getByRole('spinbutton', { name: nome })
+    const alvo = await campo('Alvo (min)').inputValue()
+    await campo('Alvo (min)').fill('30')
+    await campo('Meta (questões)').fill('30')
+    await campo('Meta (questões)').blur()
+    await noBloco(/^Iniciar/).click()
+    const janela = page.getByRole('dialog', { name: 'Anotar bateria' })
+    const anotar = async (botao, certas) => {
+      await botao.click()
+      await janela.getByRole('spinbutton', { name: 'Certas' }).fill(String(certas))
+      await janela.getByRole('button', { name: 'Salvar bateria' }).click()
+      await janela.waitFor({ state: 'detached' })
+    }
+    await regiao().getByText('A meta pede 1 min por questão.').waitFor()
+    await anotar(noBloco('+ Bateria'), 18)
+    await adiantar(18 * 60_000)
+    await regiao().getByText('18 de 30 questões').waitFor()
+    await regiao().getByText('Faltam 12').waitFor()
+    await regiao().getByText(/^Ritmo: 1 min.* por questão\. A meta pede 1 min\.$/).waitFor()
+    await capturar(page, '10-questoes-meta')
+    // a segunda, na tela cheia
+    await noBloco(/Tela cheia/).click()
+    const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+    await cheia.getByText('18 de 30 questões').waitFor()
+    await anotar(cheia.getByRole('button', { name: '+ Bateria' }), 17)
+    await page.getByText('Meta de 30 questões cumprida. O relógio continua.').first().waitFor()
+    await page.keyboard.press('Escape')
+    await cheia.waitFor({ state: 'detached' })
+    await regiao().getByText('Meta cumprida · +5').waitFor()
+    await adiantar(30 * 60_000)
+    await noBloco(/Concluir bloco/).click()
+    await page.locator('#campo-C').waitFor()
+    afirmar((await page.locator('#campo-C').inputValue()) === '35', 'as duas baterias não chegaram somadas ao registro')
+    await irAoCronometro()
+    let pergunta = ''
+    page.once('dialog', (d) => ((pergunta = d.message()), d.accept()))
+    await noBloco('Zerar').click()
+    await adiantar(0)
+    afirmar(pergunta.includes('As 2 baterias anotadas também saem.'), `Zerar perguntou: "${pergunta}"`)
+    // a última escolha fica no aparelho; vazia, volta a ser sem meta
+    afirmar((await campo('Meta (questões)').inputValue()) === '30', 'a meta escolhida não ficou guardada')
+    await campo('Meta (questões)').fill('')
+    await campo('Alvo (min)').fill(alvo)
+    await campo('Alvo (min)').blur()
   })
 
   await parada('teoria + questões: baterias anotadas, recarregar e lançar uma vez só (6.42)', async () => {
@@ -2884,7 +2934,7 @@ try {
       const caixa = page.getByRole('checkbox', { name: /abrir o registro de bateria/ })
       await caixa.waitFor()
       afirmar(await caixa.isDisabled(), 'a caixa da bateria desliga com placar anotado')
-      await page.getByText('Zere o placar para desligar.').waitFor()
+      await page.getByText('Remova as baterias para desligar.').waitFor()
       await page.keyboard.press('Control+3')
       await cartao('fazendo', M.q2.id).locator('[data-corpo]').click()
       const painel = page.getByRole('dialog', { name: /^Card:/ })

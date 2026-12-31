@@ -1,5 +1,5 @@
 // Decisões do cronômetro ligadas ao tipo de estudo (desenho 2026-12-19, seção 6), sem React, para testar.
-import { acionar, apararCausas, cobreOBloco, lerCronometro, NOMES_LINHA, pausarEstudo, somarBaterias, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type BateriaAnotada, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
+import { acionar, andamentoDaMeta, apararCausas, cobreOBloco, lerCronometro, NOMES_LINHA, pausarEstudo, ritmoPorQuestao, somarBaterias, TIPOS_CRONOMETRO, TIPOS_MANUAIS, type BateriaAnotada, type LeituraCronometro, type ModoCronometro, type SituacaoCronometro, type TipoSessao } from '@pf/core-engine'
 import { horas, relogio } from './formato'
 import type { Cronometro, PreBateria } from './estado'
 import type { PreferenciasCronometro } from './preferencias-cronometro'
@@ -20,6 +20,9 @@ type Reforcos = { itemId: string; disciplinaId: string }[]
 export const tipoInicial = (salvo: { tipo?: TipoSessao; abrirBateria: boolean }): TipoSessao => salvo.tipo ?? (salvo.abrirBateria ? 'questoes' : 'teoria')
 
 export const abreBateria = (tipo: TipoSessao): boolean => tipo === 'questoes' || tipo === 'teste'
+
+/** 6.42 e 6.45: os tipos que anotam baterias durante o estudo e aceitam meta de questões. */
+export const anotaBaterias = (c: { tipo: TipoSessao; misto: boolean }): boolean => c.misto || c.tipo === 'questoes'
 
 /** Para onde vai o tempo ao concluir o bloco. */
 export function destino(c: EscolhaDoCrono): 'bateria' | 'reforco' | 'tempo' | 'falta_reforco' {
@@ -67,6 +70,7 @@ export function novoBloco(c: Cronometro, p: PreferenciasCronometro): Cronometro 
     tempoMin: p.tempoMin,
     estudoMin: p.estudoMin,
     descansoMin: p.descansoMin,
+    metaQuestoes: p.metaQuestoes,
     blocoMin: null,
     blocoId: null,
     revisaoId: null,
@@ -226,6 +230,29 @@ export function resumoDasBaterias(l: BateriaAnotada[]): string {
   return [contar(l.length, 'bateria', 'baterias'), contar(s.certas, 'certa', 'certas'), contar(s.erradas, 'errada', 'erradas'), `${s.brancos} em branco`].join(' · ')
 }
 
+const minSeg = (seg: number): string => {
+  const min = Math.floor(seg / 60)
+  const s = seg % 60
+  return !min ? `${s} s` : s ? `${min} min ${String(s).padStart(2, '0')} s` : `${min} min`
+}
+
+/** 6.45: a meta de questões como a tela a mostra; null = sem meta neste estudo. */
+export function linhasDaMeta(c: Cronometro, estudadoSeg: number): { texto: string; resto: string; ritmo: string; feitas: number; meta: number; cumprida: boolean } | null {
+  const m = anotaBaterias(c) ? andamentoDaMeta(c.baterias, c.metaQuestoes) : null
+  if (!m) return null
+  const tempoMin = c.modo === 'livre' ? c.alvoMin : c.modo === 'regressivo' ? c.tempoMin : null
+  const feito = ritmoPorQuestao(estudadoSeg, m.feitas)
+  const pedido = tempoMin ? ritmoPorQuestao(tempoMin * 60, m.meta) : null
+  return {
+    texto: `${m.feitas} de ${contar(m.meta, 'questão', 'questões')}`,
+    resto: !m.cumprida ? `${m.faltam === 1 ? 'Falta' : 'Faltam'} ${m.faltam}` : m.passou ? `Meta cumprida · +${m.passou}` : 'Meta cumprida',
+    ritmo: [...(feito === null ? [] : [`Ritmo: ${minSeg(feito)} por questão.`]), ...(pedido === null ? [] : [`A meta pede ${minSeg(pedido)}${feito === null ? ' por questão' : ''}.`])].join(' '),
+    feitas: m.feitas,
+    meta: m.meta,
+    cumprida: m.cumprida
+  }
+}
+
 /** 6.43: o card que está no relógio. Sem bloco iniciado, nenhum. */
 export const cardDoCrono = (c: Cronometro): string | null => (c.iniciadaEm ? (c.blocoId ?? c.revisaoId ?? (c.tipo === 'reforco' ? c.reforcoId : null)) : null)
 
@@ -245,8 +272,11 @@ export function estudoEmAndamento(c: Cronometro, cardId: string | null, agora: n
 /** O placar anotado no card do Mural; tudo zero apaga. Com motivo marcado, espera o número final. */
 export const comPlacar = (c: Cronometro, b: BateriaAnotada): Cronometro => ({ ...c, baterias: b.certas + b.erradas + b.brancos === 0 && !Object.values(b.causas).some(Boolean) ? [] : [b] })
 
-/** Ao sair do campo: os motivos que passam das erradas saem. */
-export const apararPlacar = (c: Cronometro): Cronometro => (c.misto || !c.baterias.length ? c : comPlacar(c, apararCausas(somarBaterias(c.baterias))))
+/** 6.45: a lista de baterias do estudo. Com alguma anotada, o fim passa pelo registro de bateria. */
+export const comBaterias = (c: Cronometro, baterias: BateriaAnotada[]): Cronometro => ({ ...c, baterias, abrirBateria: c.abrirBateria || baterias.length > 0 })
+
+/** Ao sair do campo: os motivos que passam das erradas saem. Uma lista de baterias não é juntada. */
+export const apararPlacar = (c: Cronometro): Cronometro => (c.misto || c.baterias.length !== 1 ? c : comPlacar(c, apararCausas(somarBaterias(c.baterias))))
 
 /** 6.43: o que, mudando no relógio, deixa velho o pedido de bateria que saiu dele. */
 export const marcaDoRelogio = (c: Cronometro): string =>

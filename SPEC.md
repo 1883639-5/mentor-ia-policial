@@ -1637,7 +1637,7 @@ Desenho: `docs/superpowers/specs/2026-12-29-bizu-tela-cheia-e-mural-design.md` (
 - **No Ciclo:** A fazer são as sessões que faltam na volta, na ordem dela, e Feito as já feitas na volta; o filtro some, e uma volta nova é avisada. O reforço aparece também quando já tem dia no cronograma.
 - **Fora:** estudo avulso, simulado e Arena. Se o cronômetro conta um estudo avulso, ele aparece no alto de Fazendo, sem arrastar. O cartão flutuante do cronômetro não aparece no Mural.
 - **Card:** tipo, matéria, assunto, minutos, selo **Seu** e, no reforço, o prazo; o toque abre o painel do bloco. Botões: **Começar**; com o relógio, **Pausar** ou **Continuar** e **Concluir**; em parte feito, **Continuar**; o menu ⋯ tem **Voltar para A fazer**.
-- **Placar no card:** em bloco que termina em bateria (Questões, Teste e reforço com bateria), **Certas**, **Erradas**, **Branco**, o total e **Por que errei**. Fica no aparelho com o cronômetro e vai preenchido para a tela de bateria, também quando se conclui pelo Cronômetro. Em Teoria + questões (6.42), o resumo das baterias e **+ Bateria**. No computador os três ficam lado a lado; no celular e no tablet, um por linha. Os motivos que passam das erradas só saem no número final (ao sair do campo, no − e + ou ao concluir), nunca a cada tecla. Com placar anotado, a caixa **Ao concluir, abrir o registro de bateria** não desliga.
+- **Placar no card:** em bloco que termina em bateria (Questões, Teste e reforço com bateria), **Certas**, **Erradas**, **Branco**, o total e **Por que errei**. Fica no aparelho com o cronômetro e vai preenchido para a tela de bateria, também quando se conclui pelo Cronômetro. Em Teoria + questões (6.42), e em Questões com mais de uma bateria anotada (6.45), o resumo das baterias e **+ Bateria**. No computador os três ficam lado a lado; no celular e no tablet, um por linha. Os motivos que passam das erradas só saem no número final (ao sair do campo, no − e + ou ao concluir), nunca a cada tecla. Com placar anotado, a caixa **Ao concluir, abrir o registro de bateria** não desliga.
 - **Bateria não salva:** sair da tela sem salvar guarda o pedido enquanto o relógio não mudar. Continuar, zerar, mudar o placar, o tipo ou a matéria, ou gravar o estudo, descarta o pedido. Salvar só zera o relógio de onde o pedido veio.
 - **Revisão marcada com o tipo trocado no Cronômetro:** em **Reforço**, o tempo vai para o reforço e a revisão continua pendente; em **Questões**, **Teste** ou **Teoria + questões**, o estudo é gravado e a revisão conclui.
 - **Matéria do card no relógio:** com o bloco iniciado, o painel não deixa trocar a matéria, e diz por quê; o tempo não passa para outra matéria.
@@ -1681,10 +1681,10 @@ Exemplos:
 ### 6.44 Animações do cronômetro (só na web)
 Cenas em pixel art aprovadas em `docs/design/previas/cenas-pixel/`. No app, `apps/desktop/src/renderer/src/cenas/`: os arquivos `cena-*.js`, `pixel.js` e as miniaturas são gerados por `node scripts/cenas.mjs` (em `apps/web`); não se editam à mão. A lista por força está em `catalogo.ts`.
 
-- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto, NEPOM no Rio Paraná. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR, PMPR no estande, Adaptação dos cadetes, Choque da PMPR. PRF: Bloqueio da PRF, Motos da PRF, PRF fiscaliza ônibus. PC-PR: Delegado da PCPR, PCPR no plantão, PCPR no estande. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
+- **Por força:** o quinto mostrador, **Animação**, só oferece as cenas da força do concurso ativo. PF: COT no estande, Dupla da PF, COT em CQB, PF no aeroporto, NEPOM no Rio Paraná, PF no Rio Amazonas. PM-PR: Patrulha da PMPR, Cadetes no Guatupê, Ponto Base da PMPR, PMPR no estande, Adaptação dos cadetes, Choque da PMPR. PRF: Bloqueio da PRF, Motos da PRF, PRF fiscaliza ônibus. PC-PR: Delegado da PCPR, PCPR no plantão, PCPR no estande. O concurso criado pela pessoa tem a cena neutra: Quarto do concurseiro.
 - **Escolha:** cartões com miniatura abaixo dos mostradores. Fica neste aparelho, uma para cada concurso.
 - **Dia e noite:** Sol e Lua no canto superior direito. Sem escolha, segue o tema do app.
-- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e, embaixo dela, as baterias anotadas (quantas, certas, erradas e em branco) desenhados nela, sobre um fundo que clareia de dia e escurece à noite para dar leitura. Sem bateria, a linha mostra o tipo do estudo. Com o tempo correndo ou na pausa, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
+- **Tela cheia:** a cena ocupa a tela, com o relógio, a matéria e, embaixo dela, as baterias anotadas (quantas, certas, erradas e em branco) desenhados nela, sobre um fundo que clareia de dia e escurece à noite para dar leitura. Com meta de questões (6.45), a linha começa por ela ("18 de 30 questões"). Sem bateria nem meta, mostra o tipo do estudo. Com o tempo correndo ou na pausa, os botões somem depois de 3 s e voltam ao mexer o mouse, tocar ou usar o Tab. No estudo misto e em Questões, **+ Bateria** abre a janela por cima da animação, que continua (6.42).
 - **Pausa e descanso:** na pausa de qualquer modo e no descanso do Pomodoro (até a pessoa voltar), quem está na cena para o que fazia e toma um café. Ao continuar, a cena segue do ponto em que estava. No Guatupê não há café: a tropa fica parada em forma. Na adaptação, os cadetes ficam sentados e só os instrutores tomam café.
 - **Celular e tablet em pé:** em tela cheia, a cena enche a altura, com o relógio acima das pessoas, e a vista passeia devagar de um lado ao outro. No descanso, ela para no café.
 - **Peso:** cada cena só é baixada quando escolhida. Se não baixar, aparece o Digital. Ciclo de 1 minuto ou mais, a 30 quadros por segundo.
@@ -1697,6 +1697,22 @@ Exemplos:
 - **EX-371** Animação em tela cheia, teoria + questões correndo → **+ Bateria** abre a janela sobre a cena; ao salvar, a tela cheia continua aberta e o relógio não parou.
 - **EX-372** Cena há 10 s, pausa de 30 s → café durante a pausa; ao continuar, a cena segue dos 10 s.
 - **EX-373** Celular em pé (390 × 844), tela cheia → a cena ocupa a altura toda; deitado, volta a aparecer inteira.
+
+---
+
+### 6.45 Baterias e meta no tipo Questões (só na web)
+Desenho: `docs/superpowers/specs/2026-12-31-oito-pedidos-design.md` (itens 1 e 2). Prévia aprovada em `docs/design/previas/oito-pedidos/`. Regra pura em `core-engine` (`estudo-misto.ts`).
+
+- **Baterias em Questões:** depois de iniciar, **+ Bateria** anota, mostra, edita e remove como em 6.42, também na tela cheia e sem parar o relógio. Ao concluir, vão somadas para **um registro só**, do tipo Questões. Sem nenhuma anotada, é como antes. Teste não anota.
+- **Meta (questões):** campo ao lado do tempo, em Questões e em Teoria + questões, de 1 a 500; vazio é sem meta. Vale com ou sem tempo, em qualquer modo; no Pomodoro, para o estudo inteiro. A última escolha fica no aparelho e não vai para o Histórico.
+- **Andamento:** contam certas, erradas e em branco das baterias anotadas: "18 de 30 questões", quanto falta, a barra e o ritmo por questão. Com alvo ou tempo, mostra também o ritmo que a meta pede. A tela cheia e a animação mostram a contagem.
+- **Meta cumprida:** avisa uma vez, na bateria que chega nela; o relógio não para, e o que passar aparece como "+N".
+
+Exemplos:
+- **EX-374** Meta de 30, baterias de 10 e 8 → "18 de 30 questões", faltam 12.
+- **EX-375** Meta de 30 e 35 feitas → "Meta cumprida · +5".
+- **EX-376** 18 questões em 18 min 36 s, meta de 30 em 30 min → ritmo de 1 min 02 s; a meta pede 1 min.
+- **EX-377** Questões com 8/2/0, 9/1/0 e 7/2/1 → um registro de Questões com 24/5/1.
 
 ---
 

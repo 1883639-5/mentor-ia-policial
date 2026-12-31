@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { apararPlacar, marcaDoRelogio, materiaDoCardTrocada, travaDeMateria, zeraORelogio, abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria, tempoNoBizu, cardDoCrono, comecarDoCard, comPlacar, estudoEmAndamento, planoDeConclusao, textoDoAndamento } from '../src/renderer/src/cronometro'
+import { anotaBaterias, comBaterias, linhasDaMeta, apararPlacar, marcaDoRelogio, materiaDoCardTrocada, travaDeMateria, zeraORelogio, abreBateria, abrirDoCard, perguntaRemoverBateria, comEscolhas, legendaDoCronometro, ROTULO_DO_BOTAO, teclaDaTelaCheia, sinalDeFim, acionarVisto, pararParaRegistrar, novoBloco, destino, doCard, escolherTipo, espacoLigaRelogio, opcaoDoCrono, resumoDaBateria, resumoDasBaterias, reforcoDaTela, tipoDaTela, tipoInicial, trocarMateria, tempoNoBizu, cardDoCrono, comecarDoCard, comPlacar, estudoEmAndamento, planoDeConclusao, textoDoAndamento } from '../src/renderer/src/cronometro'
 import { acionar, lerCronometro, mudarPlacar, somarBaterias } from '@pf/core-engine'
 import { PREFERENCIAS_PADRAO } from '../src/renderer/src/preferencias-cronometro'
 import { CRONOMETRO_VAZIO, type Cronometro } from '../src/renderer/src/estado'
@@ -400,5 +400,42 @@ describe('6.43: os motivos só são aparados no número final', () => {
   it('concluir leva o placar aparado', () => {
     const um = comPlacar(c, mudarPlacar(somarBaterias(c.baterias), 'erradas', 1))
     expect(planoDeConclusao(um, 10, 'foco', cardDe('q', 45))).toMatchObject({ pre: { placar: { erradas: 1, causas: { desconhecimento: 1 } } } })
+  })
+})
+
+describe('6.45: baterias e meta no tipo Questões', () => {
+  const b = (certas: number, erradas: number, brancos = 0) => ({ certas, erradas, brancos, causas: {} })
+  const questoes: Cronometro = { ...CRONOMETRO_VAZIO, disciplinaId: 'a', iniciadaEm: '2026-12-31T12:00:00.000Z', acumuladoMs: 1_800_000, tipo: 'questoes', abrirBateria: true, misto: false }
+
+  it('EX-377 Questões e Teoria + questões anotam baterias; Teste e os outros, não', () => {
+    expect(anotaBaterias(questoes)).toBe(true)
+    expect(anotaBaterias({ ...questoes, tipo: 'teoria', misto: true })).toBe(true)
+    for (const tipo of ['teste', 'teoria', 'revisao', 'reforco'] as const) expect(anotaBaterias({ ...questoes, tipo })).toBe(false)
+  })
+  it('EX-377 ao concluir, as baterias vão somadas para um registro só de Questões', () => {
+    const c = comBaterias(questoes, [b(8, 2), b(9, 1), b(7, 2, 1)])
+    const plano = planoDeConclusao(c, 30, 'foco', null)
+    expect(plano).toMatchObject({ tipo: 'bateria', pre: { tipo: 'questoes', duracaoMin: 30, placar: { certas: 24, erradas: 5, brancos: 1 } } })
+    expect(plano).not.toHaveProperty('pre.misto')
+  })
+  it('anotar liga o registro de bateria; o placar do card não junta a lista', () => {
+    const c = comBaterias({ ...questoes, abrirBateria: false }, [b(8, 2), b(9, 1)])
+    expect(c.abrirBateria).toBe(true)
+    expect(apararPlacar(c).baterias).toHaveLength(2)
+  })
+  it('a meta escolhida entra no bloco novo e nas escolhas antes de iniciar', () => {
+    const p = { ...PREFERENCIAS_PADRAO, metaQuestoes: 30 }
+    expect(novoBloco(questoes, p).metaQuestoes).toBe(30)
+    expect(comEscolhas(novoBloco(questoes, p), p, { metaQuestoes: null }).metaQuestoes).toBeNull()
+  })
+  it('EX-374 a EX-376 as linhas da meta', () => {
+    const c: Cronometro = { ...questoes, modo: 'livre', alvoMin: 30, metaQuestoes: 30 }
+    expect(linhasDaMeta({ ...c, baterias: [b(16, 2)] }, 18 * 60 + 36)).toMatchObject({ texto: '18 de 30 questões', resto: 'Faltam 12', ritmo: 'Ritmo: 1 min 02 s por questão. A meta pede 1 min.', cumprida: false })
+    expect(linhasDaMeta({ ...c, baterias: [b(30, 5)] }, 1800)).toMatchObject({ texto: '35 de 30 questões', resto: 'Meta cumprida · +5', cumprida: true })
+    expect(linhasDaMeta({ ...c, alvoMin: null, baterias: [b(10, 0)] }, 450)!.ritmo).toBe('Ritmo: 45 s por questão.')
+    expect(linhasDaMeta({ ...c, baterias: [] }, 60)!.ritmo).toBe('A meta pede 1 min por questão.')
+    expect(linhasDaMeta({ ...c, metaQuestoes: 1, baterias: [] }, 60)!.texto).toBe('0 de 1 questão')
+    expect(linhasDaMeta({ ...c, metaQuestoes: null }, 60)).toBeNull()
+    expect(linhasDaMeta({ ...c, tipo: 'teoria' }, 60)).toBeNull()
   })
 })
