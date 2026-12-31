@@ -1554,9 +1554,11 @@ try {
   await capturar('04-perfil')
   await page.getByRole('button', { name: 'Configurações', exact: true }).click()
   await page.getByRole('radio', { name: /Corujão/ }).click()
-  await page.getByText(/começa em/).waitFor()
+  await page.getByRole('radio', { name: /^Quando o planejamento atual terminar/ }).click()
+  await page.getByRole('button', { name: 'Trocar no fim' }).click()
+  await page.getByText(/começa quando o planejamento atual terminar/).waitFor()
   const depois = (await page.evaluate(() => window.pf.configLer())).valor
-  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para o domingo')
+  verificar(depois.nivelMentorProximo === 'dificil' && depois.nivelMentor === 'medio', 'a troca de nível fica marcada para o fim do planejamento')
   await capturar('05-mentor')
   await page.setViewportSize({ width: 1024, height: 700 })
   for (const tela of [/^Briefing/, /^Conquistas/]) {

@@ -307,7 +307,11 @@ O Mentor nunca põe um tópico antes do pré-requisito dele. Se você arrastar a
 - **Coruja-gavião (Médio):** abre reforço sempre que o acerto fica abaixo da régua e soma até 1 hora por semana.
 - **Corujão-orelhudo (Difícil):** exige mais, com prazos curtos, e soma até 2 horas por semana.
 
-A troca é feita em Configurações e vale a partir do domingo seguinte. Em Modo Atraso o mentor não soma nada.
+A troca é feita em Configurações, e você escolhe quando ela vale:
+- **Agora:** o mentor novo assume na hora e reavalia as baterias do planejamento em andamento. Podem surgir reforços, e os que você não começou mudam de tamanho e de prazo. A janela mostra o que vai mudar antes de você confirmar.
+- **Quando o planejamento atual terminar:** o próximo já começa com o mentor novo. Até lá, dá para desfazer.
+
+O que você já estudou, a volta do ciclo e as matérias não mudam. Em Modo Atraso o mentor não soma nada.
 
 ## Conquistas
 São oito insígnias com cinco níveis cada. Cada nível é uma divisa, e as divisas definem a sua graduação, de Novato a Guardião, com um símbolo para cada uma. As insígnias são medalhas: o metal vai do ferro ao ouro. Contam o estudo de todos os concursos.

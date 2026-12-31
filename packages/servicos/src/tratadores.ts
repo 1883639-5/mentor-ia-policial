@@ -120,7 +120,8 @@ import {
   painelTipos,
   listarReforcosAbertos,
   salvarNotaCorte,
-  escolherNivel,
+  previaDaTroca,
+  trocarMentor,
   conferirConquistas,
   lerDesafios,
   aceitarDesafio,
@@ -545,10 +546,12 @@ export function criarTratadores({ b, motor, medidas, concurso, exigePastaDeBacku
     await motor.mudou()
   })
   lidar(CANAIS.mentorResumo, () => resumoMentor(b, agora()))
-  lidar(CANAIS.mentorEscolher, async (nivel) => {
-    await escolherNivel(b, z.enum(NIVEIS_MENTOR).parse(nivel), agora())
+  lidar(CANAIS.mentorEscolher, async (nivel, quando) => {
+    await trocarMentor(b, z.enum(NIVEIS_MENTOR).parse(nivel), z.enum(['agora', 'fim']).parse(quando), agora())
+    await motor.mudou()
     return lerConfig(b)
   })
+  lidar(CANAIS.mentorPrevia, (nivel) => previaDaTroca(b, z.enum(NIVEIS_MENTOR).parse(nivel), agora()))
   lidar(CANAIS.conquistasConferir, async () => conferirConquistas(b, await medidas(), agora()))
   lidar(CANAIS.desafiosLer, () => lerDesafios(b, agora()))
   lidar(CANAIS.desafioAceitar, async (id) => {

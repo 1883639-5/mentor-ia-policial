@@ -264,7 +264,7 @@ Página própria (Ctrl E). Cada erro guarda matéria, tópico do edital (opciona
 **PDF:** botão "Exportar PDF" na página. Escolhe-se uma matéria (separada por assunto, na ordem do edital, com os erros sem assunto no fim) ou um assunto dela; o filtro de motivo não vale para o PDF. Cada erro traz motivo, dia, enunciado, resposta certa e anotação, o mais recente primeiro, e não é cortado entre duas folhas quando cabe numa. Cabeçalho e destino como no PDF do Bizu (4.8), em `<pasta dos PDFs>/<sigla - cargo>/Caderno de erros/<matéria>.pdf` ou `<matéria> - <assunto>.pdf`.
 
 ### 4.14 Mentor Coruja: três níveis
-Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio e a troca vale a partir do domingo seguinte (6.23).
+Prévia aprovada em `docs/design/previas/mentoria`. O Inspetor Coruja tem corpo e expressão (neutro, satisfeito, cobrando, bravo) e aparece sempre que fala: recado do Briefing, resultado da bateria, avaliação do cronograma, desafios e conquistas. A espécie muda com o nível: **Fácil** = suindara, **Médio** = coruja-gavião, **Difícil** = corujão-orelhudo. O nível é da pessoa (vale em todos os concursos), fica em Configurações, começa no Médio, e quem troca diz quando: agora ou quando o planejamento atual terminar (6.23).
 
 ### 4.15 Conquistas, desafios e perfil
 Na web, os colegas veem uma cópia pequena do perfil de quem aparece em Colegas (6.37). Menu **Conquistas**, com as abas Insígnias (graduação, escada, trilhas com 5 níveis) e Desafios (os em andamento, os lendários do ano e os brevês ganhos; subtítulo "Até dois por semana, e os lendários de data marcada"). **Perfil** no topo à direita: nome, avatar (dez bichos ou uma foto, guardada só neste computador; na web, com os registros, na nuvem), números gerais, insígnias e brevês. O símbolo da graduação fica também na barra do topo do computador, ao lado do avatar. Tudo soma os estudos de todos os concursos. Sem ranking nem outros participantes. A conquista nova abre uma janela no centro; se quatro ou mais saírem de uma vez (primeira abertura com histórico), uma janela só resume todas, com o símbolo da graduação.
@@ -856,7 +856,12 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 - **EX-58** Tópico alto sem fonte do dossiê: tema = título do tópico, sem fonte.
 
 ### 6.23 Níveis de mentoria
-`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. A troca grava `nivelMentorProximo` e vale no domingo seguinte.
+`nivelMentor` = `facil` | `medio` (padrão) | `dificil`. **Trocar** (prévia aprovada em `docs/design/previas/oito-pedidos/`) pergunta quando:
+- **Agora:** vale na hora, e as baterias do planejamento em andamento passam pela regra do nível novo. Conta a última bateria de cada assunto, se nenhum reforço nasceu dela nem foi feito depois: se ela pede reforço, ele nasce. O reforço aberto e não começado é reavaliado: fica com as questões, a duração e o prazo do nível novo, contado de hoje, ou sai, se a regra nova não o abriria. Reforço começado, estudo feito, volta do ciclo e matérias não mudam. A avaliação que alcança esses dias é refeita. Antes de confirmar, a janela mostra essas mudanças, calculadas pela mesma regra.
+- **Quando o planejamento atual terminar:** vale no primeiro dia sem ele, no prazo ou encerrado antes, e o próximo já nasce com o nível novo. O cartão mostra a troca marcada, com **Desfazer**.
+- Sem planejamento em andamento, vale na hora, sem perguntar. Troca marcada para um domingo por versão anterior vale na data dela.
+
+A troca marcada fica em `nivelMentorProximo`, e `nivelMentorDesde` guarda `fim` (ou a data, nas antigas).
 
 | | Fácil | Médio | Difícil |
 |---|---|---|---|
@@ -872,6 +877,15 @@ Regra pura em `core-engine` (`resumirConcurso`). Entradas: `perfil.json`, `edita
 4. O nível muda a cobrança e o tom das falas; a avaliação da quinzena (6.19) continua medida só pelos números.
 
 - **EX-59** Régua 60%, N = 20, peso baixo. AL 55%: Fácil não abre; Médio e Difícil abrem Leve. AL 48%: Fácil abre Leve. AL 62%: só o Difícil abre, Leve, mesmo em matéria de peso alto.
+- **EX-385** Fácil para Médio, agora, com uma bateria de 55% sem reforço → abre um Leve, com 96 h contadas da troca.
+- **EX-386** Médio para Difícil, agora: reforço Leve aberto passa a 25 min e 72 h contadas da troca; o já começado não muda.
+- **EX-387** Médio para Fácil, agora: o reforço nascido de 55% sai; o de 40% fica, com as regras do Fácil e sem tempo somado.
+- **EX-388** Bateria de 55% e, depois, outra de 90% no mesmo assunto → nenhum reforço; a de antes do planejamento atual também não conta.
+- **EX-389** A prévia da troca não grava nada, e trocar em seguida faz o que ela mostrou.
+- **EX-390** Troca no fim, planejamento até 20/12: em 20/12 vale o antigo; em 21/12, o novo. Escolher o nível atual desfaz.
+- **EX-391** Encerrar antes, criando outro planejamento → ele já começa com o nível escolhido.
+- **EX-392** Sem planejamento em andamento → vale na hora.
+- **EX-393** Troca marcada para o domingo 20/12 por versão anterior → no sábado vale o antigo; no domingo, o novo.
 - **EX-60** Intenso: Fácil 15 questões, 30 min, 72 h; Médio 20, 30 min, 48 h; Difícil 30, 40 min, 36 h.
 - **EX-61** Reforços de 30, 30 e 20 min (nessa ordem de prazo), um bloco de 60 min por dia. Médio: os dois primeiros somam 60 min à semana e o terceiro usa o tempo da semana. Fácil: os três usam o tempo da semana. Difícil: os três somam (80 min).
 - **EX-62** Capacidade 300 min, 300 min pendentes e mais 60 do mentor: Modo Atraso desligado.

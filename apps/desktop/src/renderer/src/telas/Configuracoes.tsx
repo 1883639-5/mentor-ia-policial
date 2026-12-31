@@ -1,8 +1,8 @@
 // SPEC 4.1 e 11 — pastas, régua, tempo disponível, tema e backup.
-import { MENTORES, NIVEIS_MENTOR, regrasDoReforco } from '@pf/core-engine'
+import { MENTORES, NIVEIS_MENTOR, regrasDoReforco, type NivelMentor } from '@pf/core-engine'
 import { Check, FolderOpen, LogOut } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { EstadoDaNuvem, Tempo } from '../../../shared/canais'
+import type { EstadoDaNuvem, PreviaDaTroca, Tempo } from '../../../shared/canais'
 import { pf } from '../api'
 import { recursos } from '../recursos'
 import { AjustesDaArena } from '../componentes/baralho/ajustes-da-arena'
@@ -15,6 +15,7 @@ import { usePerfis } from '../perfil'
 import { QuadroDaAgenda } from '../componentes/agenda-google'
 import { Mentor } from '../componentes/mentor'
 import { TempoDisponivel } from '../componentes/tempo-disponivel'
+import { TrocaMarcada, TrocarMentor } from '../componentes/trocar-mentor'
 import { Botao, Cartao, Segmentado, Titulo, campoBase, cx, lerInteiro } from '../componentes/ui'
 import { useEstado } from '../estado'
 import { dataBR, horas } from '../formato'
@@ -52,15 +53,24 @@ function Miniatura({ cor, tema }: { cor: 'amarelo' | 'azul'; tema: 'escuro' | 'c
 
 const EXPRESSAO_DO_NIVEL = { facil: 'satisfeito', medio: 'neutro', dificil: 'cobrando' } as const
 
-/** SPEC 4.14 e 6.23: o nível vale a partir do domingo seguinte. */
+/** SPEC 4.14 e 6.23: a troca vale agora ou quando o planejamento atual terminar. */
 function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
   const { config, avisar, recarregar } = useEstado()
+  const [troca, setTroca] = useState<{ para: NivelMentor; previa: PreviaDaTroca } | null>(null)
   if (!config) return null
   const escolhido = config.nivelMentorProximo || config.nivelMentor
-  const escolher = (n: (typeof NIVEIS_MENTOR)[number]) =>
-    void pf('mentorEscolher', n)
-      .then(() => recarregar())
-      .catch((e: Error) => avisar('erro', e.message))
+  const escolher = async (n: NivelMentor) => {
+    if (n === config.nivelMentor && !config.nivelMentorProximo) return
+    try {
+      const previa = n === config.nivelMentor ? null : await pf('mentorPrevia', n)
+      if (previa?.fim) return setTroca({ para: n, previa })
+      // o atual desfaz a troca marcada; sem planejamento em andamento, não há o que esperar
+      await pf('mentorEscolher', n, 'agora')
+      await recarregar()
+    } catch (e) {
+      avisar('erro', (e as Error).message)
+    }
+  }
   const linhas: [string, (n: (typeof NIVEIS_MENTOR)[number]) => string][] = [
     ['Reforço abre', (n) => ({ facil: 'Só quando o acerto fica bem abaixo da régua', medio: 'Sempre que o acerto fica abaixo da régua', dificil: 'Também quando você passa raspando' })[n]],
     ['Questões por reforço', (n) => `${regrasDoReforco(n).leve.questoes} a ${regrasDoReforco(n).intenso.questoes}`],
@@ -72,15 +82,17 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
     <Cartao aria-label="Nível de mentoria" className="flex flex-col gap-4 p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="m-0 font-titulo text-lg">Mentor</h2>
-        <span className="text-sm text-mu">
-          {config.nivelMentorProximo ? `Hoje: ${MENTORES[config.nivelMentor].nome}. ${MENTORES[config.nivelMentorProximo].nome} começa em ${dataBR(config.nivelMentorDesde)}.` : 'A troca vale a partir do domingo seguinte.'}
-        </span>
+        {config.nivelMentorProximo ? (
+          <TrocaMarcada atual={config.nivelMentor} proximo={config.nivelMentorProximo} desde={config.nivelMentorDesde} onDesfazer={() => void escolher(config.nivelMentor)} />
+        ) : (
+          <span className="text-sm text-mu">Hoje: {MENTORES[config.nivelMentor].nome}. Ao escolher outro, você diz quando ele começa.</span>
+        )}
       </div>
       <div role="radiogroup" aria-label="Nível de mentoria" className="grid grid-cols-3 gap-4 celular:gap-2">
         {NIVEIS_MENTOR.map((n) => {
           const on = n === escolhido
           return (
-            <button key={n} type="button" role="radio" aria-checked={on} onClick={() => escolher(n)} className={cx('flex cursor-pointer flex-col overflow-hidden border-2 bg-sf p-0 text-left text-tx', on ? 'border-gold' : 'border-bd hover:border-bd2')}>
+            <button key={n} type="button" role="radio" aria-checked={on} onClick={() => void escolher(n)} className={cx('flex cursor-pointer flex-col overflow-hidden border-2 bg-sf p-0 text-left text-tx', on ? 'border-gold' : 'border-bd hover:border-bd2')}>
               <span className="quadro-corpo h-[220px] justify-center">
                 <span className="w-[140px]">
                   <Mentor nivel={n} expressao={EXPRESSAO_DO_NIVEL[n]} corte="corpo" />
@@ -123,6 +135,7 @@ function EscolhaDoMentor({ semanaMin }: { semanaMin: number }) {
         </tbody>
       </table>
       <p className="m-0 text-[13px] text-mu">As horas do mentor aparecem separadas das suas e não contam como atraso. Em Modo Atraso, ele não soma nada.</p>
+      {troca && <TrocarMentor de={config.nivelMentor} para={troca.para} previa={troca.previa} onFechar={() => setTroca(null)} />}
     </Cartao>
   )
 }

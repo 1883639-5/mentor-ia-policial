@@ -639,6 +639,41 @@ try {
     await esperarApp(page)
   })
 
+  await parada('trocar de mentor: no fim fica marcada e desfaz; agora mostra o que muda e faz o que mostrou (6.23)', async () => {
+    const mentor = async () => (await pf(page, 'configLer')).nivelMentor
+    await pf(page, 'mentorEscolher', 'facil', 'agora')
+    const { disciplinas } = (await pf(page, 'planejamentoLer')).ativo
+    // 55% líquidos: abaixo da régua, e o Fácil deixa passar
+    const { id: sessao } = await pf(page, 'bateriaRegistrar', { disciplinaId: disciplinas.at(-1), certas: 31, erradas: 9, brancos: 0, revisouAntes: false, gabarito: 'ao_final', causas: { desconhecimento: 9 }, duracaoMin: 30, iniciadaEm: new Date(Date.now() - 40 * 60_000).toISOString() })
+    const reforcos = async () => (await pf(page, 'semanaLer')).itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
+    const antes = await reforcos()
+    await page.reload()
+    await esperarApp(page)
+    await page.getByRole('button', { name: 'Configurações', exact: true }).first().click()
+    const cartao = page.getByRole('region', { name: 'Nível de mentoria' })
+    await cartao.getByRole('radio', { name: /Médio/ }).click()
+    const janela = page.getByRole('dialog', { name: 'Trocar o mentor: Fácil para Médio' })
+    await janela.getByRole('radio', { name: /^Quando o planejamento atual terminar/ }).click()
+    await janela.getByRole('button', { name: 'Trocar no fim' }).click()
+    await cartao.getByText(/Médio começa quando o planejamento atual terminar, em /).waitFor()
+    afirmar((await mentor()) === 'facil', 'a troca no fim mudou o mentor na hora')
+    await cartao.getByRole('button', { name: 'Desfazer' }).click()
+    await cartao.getByText('Ao escolher outro, você diz quando ele começa.').waitFor()
+
+    await cartao.getByRole('radio', { name: /Médio/ }).click()
+    await janela.locator('[data-previa-da-troca]').getByText('1 reforço novo').waitFor()
+    await quatroVisuaisDa(page, 'trocar-mentor', '[role=dialog] *')
+    afirmar((await mentor()) === 'facil' && (await reforcos()) === antes, 'a prévia da troca gravou alguma coisa')
+    await janela.getByRole('button', { name: 'Trocar agora' }).click()
+    await janela.waitFor({ state: 'detached' })
+    afirmar((await mentor()) === 'medio', 'trocar agora não trocou')
+    afirmar((await reforcos()) === antes + 1, `a janela mostrou 1 reforço novo, e há ${(await reforcos()) - antes}`)
+    await pf(page, 'sessaoExcluir', sessao)
+    afirmar((await reforcos()) === antes, 'o reforço da troca não saiu com a bateria')
+    await page.reload()
+    await esperarApp(page)
+  })
+
   await parada('Blocos: a duração é livre, e fora de 30 min a 24h não avança (6.20)', async () => {
     await page.keyboard.press('Control+3')
     await page.getByRole('button', { name: 'Novo planejamento' }).click()

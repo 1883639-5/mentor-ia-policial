@@ -83,6 +83,7 @@ import type {
   SessaoVisao,
   AvaliacaoGravada,
   AvaliacaoResumo,
+  PreviaDaTroca,
   ResumoMentor,
   Perfil,
   ConquistasVisao,
@@ -224,6 +225,7 @@ export const CANAIS = {
   avaliacaoPorNaSemana: 'avaliacao:por-na-semana',
   // Mentor, conquistas, desafios e perfil (SPEC 6.23 a 6.25)
   mentorEscolher: 'mentor:escolher',
+  mentorPrevia: 'mentor:previa',
   conquistasConferir: 'conquistas:conferir',
   desafiosLer: 'desafios:ler',
   desafioAceitar: 'desafios:aceitar',
@@ -806,8 +808,10 @@ export type ApiPf = {
   situacaoDefinir(topicoId: string, situacao: SituacaoTopico): Promise<Resposta<null>>
   assuntoRestaurar(topicoId: string): Promise<Resposta<null>>
   mentorResumo(): Promise<Resposta<ResumoMentor>>
-  /** A troca vale a partir do domingo seguinte. */
-  mentorEscolher(nivel: NivelMentor): Promise<Resposta<Config>>
+  /** 6.23: agora, ou quando o planejamento atual terminar; o nível atual desfaz a troca marcada. */
+  mentorEscolher(nivel: NivelMentor, quando: 'agora' | 'fim'): Promise<Resposta<Config>>
+  /** O que muda ao trocar agora; não grava nada. */
+  mentorPrevia(nivel: NivelMentor): Promise<Resposta<PreviaDaTroca>>
   /** Somam todos os concursos; `novas` vem preenchido uma única vez. */
   conquistasConferir(): Promise<Resposta<ConquistasVisao>>
   desafiosLer(): Promise<Resposta<DesafiosVisao>>
@@ -926,6 +930,7 @@ export type {
   Avaliacao,
   AvaliacaoGravada,
   AvaliacaoResumo,
+  PreviaDaTroca,
   ResumoMentor,
   TomAvaliacao,
   Alerta, Briefing2, ItemSemana, ReforcoCriado, Semana, Bloco, Config, Disciplina, EntradaBateria, EntradaSimulado, ResumoBriefing, SessaoListada, SimuladoListado, ResultadoBateria, ResultadoSimulado }

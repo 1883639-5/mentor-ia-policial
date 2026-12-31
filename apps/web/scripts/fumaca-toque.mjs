@@ -373,6 +373,16 @@ try {
       }
     })
 
+    await parada(`${nome}: a janela de trocar o mentor cabe na tela (6.23)`, async () => {
+      await irPara(page, 'Configurações')
+      await page.getByRole('region', { name: 'Nível de mentoria' }).getByRole('radio', { name: /Difícil/ }).tap()
+      const janela = page.getByRole('dialog', { name: 'Trocar o mentor: Médio para Difícil' })
+      await janela.waitFor()
+      await medir(page, `trocar-mentor-${nome}`)
+      await janela.getByRole('button', { name: 'Cancelar' }).tap()
+      await janela.waitFor({ state: 'detached' })
+    })
+
     await parada(`${nome}: a volta do ciclo em pizza cabe na tela, e o toque mostra a sessão (6.46)`, async () => {
       const { modo, conteudo, disciplinas, blocoMin, maxMateriasDia } = (await pf(page, 'planejamentoLer')).ativo
       const plano = { modo, conteudo, disciplinas, blocoMin, maxMateriasDia }

@@ -7,14 +7,12 @@ import {
   aplicarSeed,
   concluirItem,
   conferirConquistas,
-  escolherNivel,
   gerarMetaSemanal,
   lerConfig,
   lerDesafios,
   lerSemana,
   medidasDoBanco,
   migrar,
-  promoverNivel,
   recusarDesafio,
   reforcoDaBateria,
   registrarBateria,
@@ -47,14 +45,6 @@ const bateria = async (disciplinaId: string, certas: number, erradas: number, em
 }
 
 describe('6.23 nível do mentor', () => {
-  it('a troca vale a partir do domingo seguinte', async () => {
-    await escolherNivel(b, 'dificil', AGORA)
-    await promoverNivel(b, mais(24 * 5)) // sábado
-    expect((await lerConfig(b)).nivelMentor).toBe('medio')
-    await promoverNivel(b, mais(24 * 6))
-    expect((await lerConfig(b))).toMatchObject({ nivelMentor: 'dificil', nivelMentorProximo: '' })
-  })
-
   it('reforço novo entra no tempo do mentor e não conta como pendente', async () => {
     await gerarMetaSemanal(b, AGORA)
     const antes = await lerSemana(b, AGORA)
