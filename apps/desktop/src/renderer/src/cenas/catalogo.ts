@@ -19,7 +19,8 @@ const POR_CONCURSO: Record<string, CenaDoCatalogo[]> = {
     { id: 'guatupe', nome: 'Cadetes no Guatupê' },
     { id: 'pontobase', nome: 'Ponto Base da PMPR' },
     { id: 'apmg', nome: 'PMPR no estande' },
-    { id: 'adaptacao', nome: 'Adaptação dos cadetes' }
+    { id: 'adaptacao', nome: 'Adaptação dos cadetes' },
+    { id: 'choque', nome: 'Choque da PMPR' }
   ],
   prf: [
     { id: 'prf', nome: 'Bloqueio da PRF' },

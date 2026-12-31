@@ -11,7 +11,7 @@ const ids = (c: string) => cenasDoConcurso(c).map((x) => x.id)
 describe('animações do cronômetro (6.44)', () => {
   it('EX-367: cada concurso só vê as animações da própria força', () => {
     expect(ids('pf-agente')).toEqual(['cot', 'pf', 'cqb', 'aeroporto', 'nepom'])
-    expect(ids('pmpr-cadete')).toEqual(['pmpr', 'guatupe', 'pontobase', 'apmg', 'adaptacao'])
+    expect(ids('pmpr-cadete')).toEqual(['pmpr', 'guatupe', 'pontobase', 'apmg', 'adaptacao', 'choque'])
     expect(ids('prf')).toEqual(['prf', 'motos', 'onibus'])
     expect(ids('pcpr-delegado')).toEqual(['pcpr', 'bo', 'tiro'])
   })
