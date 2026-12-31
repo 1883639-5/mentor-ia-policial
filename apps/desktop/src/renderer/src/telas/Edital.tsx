@@ -39,7 +39,9 @@ const casa = (t: TopicoEdital, f: Filtro): boolean => f === 'todos' || (f === 'c
 
 function Conclusao() {
   const { versaoMotor, versaoBizu, avisar } = useEstado()
-  const celular = useFormato() === 'celular'
+  const formato = useFormato()
+  // a partir de que fatia da barra cabe o nome, além do número
+  const cabeONome = { celular: 0.3, tablet: 0.2, computador: 0.12 }[formato]
   const [lista, setLista] = useState<DisciplinaEdital[]>([])
   const [abertas, setAbertas] = useState<Set<string>>(new Set())
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -82,7 +84,7 @@ function Conclusao() {
             conta(v) ? (
               <span key={v} className={cx('flex items-center justify-center overflow-hidden text-xs font-semibold whitespace-nowrap', cor)} style={{ width: `${parte(v) * 100}%` }}>
                 {/* numa fatia estreita o número sairia cortado */}
-                {parte(v) >= 0.04 && `${parte(v) > (celular ? 0.3 : 0.12) ? `${nome} ` : ''}${Math.round(parte(v) * 100)}%`}
+                {parte(v) >= 0.04 && `${parte(v) > cabeONome ? `${nome} ` : ''}${Math.round(parte(v) * 100)}%`}
               </span>
             ) : null
           )}
