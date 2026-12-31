@@ -31,7 +31,7 @@ function dataDaVersao(data: string): string {
 
 function Versao({ v }: { v: VersaoListada }) {
   return (
-    <li className="grid grid-cols-[130px_1fr] gap-[18px] border-t border-bd py-3.5">
+    <li className="grid grid-cols-[130px_1fr] gap-[18px] celular:grid-cols-1 celular:gap-2 border-t border-bd py-3.5">
       <div className="flex flex-col gap-0.5">
         <div className="flex items-center gap-2">
           <h2 className="num m-0 text-[15px] font-bold">{v.versao}</h2>
