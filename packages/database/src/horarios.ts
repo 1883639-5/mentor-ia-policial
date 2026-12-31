@@ -5,7 +5,7 @@ import { and, eq, isNull, ne } from 'drizzle-orm'
 import type { Banco } from './conexao'
 import { cronogramaEm, FICA_AO_REFAZER, horariosLigados } from './cronograma'
 import { planejamentoAtivo } from './plano'
-import { gravarConfig, gravarDisponibilidade, lerConfig, lerDisponibilidade, validarMinutos } from './repositorios'
+import { arenaDoPlano, gravarConfig, gravarDisponibilidade, lerConfig, lerDisponibilidade, validarMinutos } from './repositorios'
 import { metaItems } from './schema'
 
 /** `minutos`: a disponibilidade de cada dia, 0 = segunda; com os horários ligados, é a soma das faixas. */
@@ -208,7 +208,7 @@ export async function horasDosCards(b: Banco, de: string, ate: string, agora: st
   if (ensaio?.chegou) chegadas.set(ensaio.chegou, agora)
   const prereqs = lerPrereqs(b)
   for (const data of datasEntre(inicio, ate)) {
-    const dia = separarArena(cfg.horarios.faixas[diaDaSemana(data)] ?? [], cfg.arenaMinDia)
+    const dia = separarArena(cfg.horarios.faixas[diaDaSemana(data)] ?? [], arenaDoPlano(cfg))
     if (dia.arena) arena.set(data, dia.arena)
     for (const [id, h] of horasDoDia(linhas.get(data) ?? [], dia.livres, prereqs, chegadas)) cards.set(id, h)
   }
@@ -217,9 +217,9 @@ export async function horasDosCards(b: Banco, de: string, ate: string, agora: st
 
 /**
  * O tempo livre de cada data para o gerador (6.4): as faixas sem a Arena, sem os cards que refazer não tira e, hoje, só
- * o que resta. `tempo`: as faixas ainda não salvas, na prévia. Undefined com os horários desligados.
+ * o que resta. `tempo` e `arenaMin`: o que ainda não foi salvo, na prévia. Undefined com os horários desligados.
  */
-export async function livresDasDatas(b: Banco, datas: string[], agora: string, tempo?: Horarios): Promise<Record<string, Faixa[]> | undefined> {
+export async function livresDasDatas(b: Banco, datas: string[], agora: string, tempo?: Horarios, arenaMin?: number): Promise<Record<string, Faixa[]> | undefined> {
   const cfg = await lerConfig(b)
   const { ativo, faixas } = tempo ?? cfg.horarios
   if (!ativo) return undefined
@@ -233,7 +233,7 @@ export async function livresDasDatas(b: Banco, datas: string[], agora: string, t
   const prereqs = lerPrereqs(b)
   return Object.fromEntries(
     datas.map((data) => {
-      const { livres } = separarArena(faixas[diaDaSemana(data)] ?? [], cfg.arenaMinDia)
+      const { livres } = separarArena(faixas[diaDaSemana(data)] ?? [], arenaMin ?? arenaDoPlano(cfg))
       const ocupados = [...horasDoDia(linhas.get(data) ?? [], livres, prereqs, chegadas).values()].filter((h) => h !== null)
       return [data, data < hoje ? [] : descontar(livres, ocupados, data === hoje ? proximoPasso(agora) : 0)]
     })

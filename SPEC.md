@@ -720,7 +720,8 @@ Clicar num card da Semana abre o **painel do bloco** (lateral): disciplina, tóp
 - **Matérias**: o usuário marca as que entram. "Começar com N" sugere as N de maior `s(d) = w(d) · fatorNivel(ℓ(d))`, desempate pelo peso e depois pelo id. As demais ficam em espera: saem da meta e do ciclo e mantêm histórico, nível e reforços.
 - **Duração**: de 7 a 30 dias corridos (`diasCronograma`, padrão 7), escolhida no passo **Período** do assistente (atalhos 7, 15, 20 e 30, ou outro valor). O cronograma começa no dia em que é criado (`weekly_metas.week_start`) e termina em `fim`. Ao terminar, na primeira abertura do app, gera-se a avaliação do que fechou (6.19) e depois o próximo, com a mesma duração, a partir de hoje; se a pessoa ficou dias sem abrir, o intervalo fica sem programação. **Mudar a duração** vale a partir do próximo; **Encerrar e começar outro** vale na hora, e o encerrado só é avaliado se durou 7 dias ou mais. O que era a meta semanal em curso na atualização continua até o seu domingo (`legado`).
 - **Criar** um planejamento tira os cards pendentes do Mentor do cronograma e do ciclo anterior; concluídos, registros, reforços e continuações ficam. O assistente mostra quantos saem e quantos ficam antes de criar.
-- **Tempo disponível** (6.31, só na web): **Quantidade por dia** (padrão) ou **Horários fixos**. O assistente pergunta no passo **Horários**, entre Período e Blocos, só no modo Por dia; Configurações mostra a mesma escolha.
+- **Tempo disponível** (6.31, só na web): **Quantidade por dia** (padrão) ou **Horários fixos**. O assistente pergunta no passo **Tempo**, entre Período e Blocos, nos dois modos, já com o tempo atual; só grava ao criar o planejamento. Configurações mostra a mesma escolha, para mudar no meio do caminho.
+- **Tempo para a Arena** (só na web): no passo Tempo e em Configurações, **Não reservar** ou **Reservar por dia**, de 5 a 120 min. Sem reserva, 4h são 4h de matérias, nenhuma hora é marcada para a Arena, e os minutos guardados continuam como a meta diária dela (`arenaReserva` em `settings`, à parte de `arenaMinDia`; o padrão é reservar). Mudar em Configurações vale na conta a partir de amanhã; os blocos já marcados só mudam em **Refazer**, que o aviso oferece. Onde este documento diz "menos a Arena", vale a reserva escolhida.
 - EX-71: um cronograma de 20 dias (de 20/12/2026 a 08/01/2027) vira três trechos, de 7, 7 e 6 dias; o trecho de uma data fora do período não existe.
 - EX-23: com 4 de N matérias, são as 4 de maior s(d), e os blocos do 6.4 se distribuem só entre elas.
 - **Quanto cada matéria ocupa** (passo **Resumo**, nos dois modos, e **Ajustar a volta**): a porcentagem é inteira, pelo maior resto, e soma sempre 100; no empate de resto vale a de maior tempo e, persistindo, a que vem antes. Por isso duas matérias com o mesmo tempo podem aparecer com 1 ponto de diferença. O tempo se edita em **%**, **Sessões** ou **Horas** no Ciclo e em **%** ou **Blocos** no Cronograma; o padrão é %, e a escolha é lembrada no aparelho. O digitado vale ao sair do campo ou com Enter; − e + andam sempre um passo real. Valor que não cai num passo real é arredondado, e a tela diz o que aconteceu. **Recalcular** desfaz os ajustes.
@@ -1713,6 +1714,28 @@ Exemplos:
 - **EX-375** Meta de 30 e 35 feitas → "Meta cumprida · +5".
 - **EX-376** 18 questões em 18 min 36 s, meta de 30 em 30 min → ritmo de 1 min 02 s; a meta pede 1 min.
 - **EX-377** Questões com 8/2/0, 9/1/0 e 7/2/1 → um registro de Questões com 24/5/1.
+
+Tempo da Arena (6.16 e 6.31):
+- **EX-378** 4h por dia: com 15 min de Arena, 26h15 por semana de matérias; sem reserva, 28h, na prévia, no Ciclo e no Por dia.
+- **EX-379** Sem reserva, com 25 min guardados → a meta diária da Arena continua em 25 min.
+- **EX-380** Criar com reserva de 40 min → grava a escolha; o próximo planejamento abre com ela.
+- **EX-381** Tirar a reserva em Configurações → amanhã tem 15 min a mais para o plano, e os blocos marcados não mudam.
+- **EX-382** Horários fixos até 21:00, sem reserva → o último bloco vai até as 21:00 e não há hora da Arena.
+
+---
+
+### 6.46 Ciclo em pizza (só na web)
+Desenho: item 6 de `docs/superpowers/specs/2026-12-31-oito-pedidos-design.md`. Prévia aprovada em `docs/design/previas/oito-pedidos/`. Regra pura em `core-engine` (`pizza.ts`). Só no modo Ciclo; no Por dia não aparece.
+
+- **Cartões ou Pizza:** troca no alto do quadro da volta, lembrada no aparelho.
+- **Fatia:** uma por sessão, na ordem da volta e no sentido do relógio, do tamanho do tempo dela. O anel de fora marca as feitas, com ✓; a próxima tem contorno.
+- **Centro:** quanto da volta já foi feito, em % e em horas. Com o mouse, o toque ou o Tab, mostra a sessão: número, situação, matéria e tempo.
+- **Legenda:** cada matéria com a cor, quantas sessões tem e o feito de previsto.
+- **Cor:** a da matéria, pela ordem do edital, em oito cores fixas (`--materia-1` a `8`, uma lista por tema). Da nona em diante, cinza com a sigla na fatia.
+
+Exemplos:
+- **EX-383** Sessões de 1h, 1h e 2h → fatias de um quarto, um quarto e metade.
+- **EX-384** Ciclo com dez matérias → as oito primeiras do edital têm cor; as outras duas, cinza com a sigla.
 
 ---
 

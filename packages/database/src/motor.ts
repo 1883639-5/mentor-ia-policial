@@ -47,7 +47,7 @@ import type { Banco } from './conexao'
 import { cronogramaEm, FICA_AO_REFAZER, horariosLigados, ordemDepoisDosDoDia, PROTEGIDO, statusReaberto } from './cronograma'
 import { encaixarNoDia, horasDosCards, ordemDoDia, registrarChegada, livresDasDatas } from './horarios'
 import { uuidv7 } from './ids'
-import { lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
+import { arenaDoPlano, lerConfig, lerDisponibilidade, listarDisciplinas, salvarConfig } from './repositorios'
 import { alerts, metaItems, weeklyMetas, type ITEM_STATUS } from './schema'
 import { resumoArena } from './arena'
 import { planejamentoAtivo } from './plano'
@@ -59,7 +59,7 @@ const horasTexto = (min: number): string => (min < 60 ? `${min} min` : `${Math.f
 
 export async function parametrosDe(b: Banco): Promise<Parametros> {
   const c = await lerConfig(b)
-  return { ...PARAMETROS_PADRAO, regua: c.regua, reguaFalsoDominio: c.reguaFalsoDominio, reguaMe: c.reguaMe, nMinBateria: c.nMinBateria, nMinSimuladoDisciplina: c.nMinSimuladoDisciplina, arenaMinDia: c.arenaMinDia, pesoAlto: c.pesoAlto, mentor: c.nivelMentor }
+  return { ...PARAMETROS_PADRAO, regua: c.regua, reguaFalsoDominio: c.reguaFalsoDominio, reguaMe: c.reguaMe, nMinBateria: c.nMinBateria, nMinSimuladoDisciplina: c.nMinSimuladoDisciplina, arenaMinDia: arenaDoPlano(c), pesoAlto: c.pesoAlto, mentor: c.nivelMentor }
 }
 
 // ---------- nível de mentoria (6.23) ----------

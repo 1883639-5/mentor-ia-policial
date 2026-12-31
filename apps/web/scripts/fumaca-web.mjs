@@ -504,6 +504,20 @@ try {
   const aparencia = () => page.evaluate(() => ({ tema: document.documentElement.dataset.tema, cor: document.documentElement.dataset.cor ?? 'amarelo' }))
   const vestir = (a) => page.evaluate((a) => Object.assign(document.documentElement.dataset, a), a)
   const QUATRO = ['escuro', 'claro'].flatMap((tema) => ['amarelo', 'azul'].map((cor) => ({ tema, cor })))
+  /** Contraste e captura de `onde` nos dois temas e nas duas cores. */
+  const quatroVisuaisDa = async (page, nome, onde) => {
+    const antes = await aparencia()
+    const fracos = []
+    for (const a of QUATRO) {
+      await vestir(a)
+      await page.waitForTimeout(350)
+      for (const r of await page.evaluate(contrastesBaixos, { cor: a.cor, onde })) fracos.push(`${a.tema} ${a.cor}: ${r}`)
+      await page.screenshot({ path: join(capturas, `${nome}-${a.tema}-${a.cor}.png`) })
+    }
+    await vestir(antes)
+    await page.waitForTimeout(350)
+    afirmar(fracos.length === 0, `${nome}: contraste abaixo de 4,5: ${fracos.slice(0, 6).join('; ')}`)
+  }
   /** O cartão e, quando houver, o item do menu, nas quatro combinações de tema e cor. */
   async function medirInstalacao() {
     const antes = await aparencia()
@@ -563,6 +577,66 @@ try {
     const reforcos = semana.itens.filter((i) => i.kind === 'reinforcement' && i.status === 'pendente').length
     const soma = (o) => Object.values(o).reduce((a, x) => a + x, 0)
     afirmar(Object.entries(criados).every(([d, n]) => n <= (mostrados[d] ?? 0)) && soma(mostrados) - soma(criados) <= reforcos, `criado ${JSON.stringify(criados)}, mostrado ${JSON.stringify(mostrados)}, reforços ${reforcos}`)
+  })
+
+  await parada('Tempo e Arena no ciclo novo, sem gravar ao cancelar; e a volta em pizza (6.31 e 6.46)', async () => {
+    const antes = { tempo: await pf(page, 'tempoLer'), plano: await pf(page, 'planejamentoLer') }
+    const abrir = async () => {
+      await page.keyboard.press('Control+3')
+      await page.getByRole('button', { name: 'Novo planejamento' }).click()
+      const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
+      await janela.getByRole('radio', { name: /^Ciclo/ }).click()
+      for (let i = 0; i < 4; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+      await janela.getByRole('radio', { name: /^Quantidade por dia/ }).click()
+      for (const campo of await janela.getByRole('spinbutton', { name: / \(min\)$/ }).all()) await campo.fill('240')
+      return janela
+    }
+    let janela = await abrir()
+    const conta = janela.locator('[data-conta-da-arena]')
+    await janela.getByRole('radio', { name: /^Reservar por dia/ }).click()
+    await janela.getByRole('spinbutton', { name: 'Minutos por dia' }).fill('3')
+    await janela.getByText('O tempo da Arena vai de 5 a 120 min.').waitFor()
+    afirmar(await janela.getByRole('button', { name: 'Continuar' }).isDisabled(), 'com 3 min de Arena o Continuar devia travar')
+    await janela.getByRole('spinbutton', { name: 'Minutos por dia' }).fill('15')
+    afirmar((await conta.innerText()).includes('26h15'), `com reserva a conta diz: ${await conta.innerText()}`)
+    await janela.getByRole('radio', { name: /^Não reservar/ }).click()
+    afirmar((await conta.innerText()).includes('28h'), `sem reserva a conta diz: ${await conta.innerText()}`)
+    await quatroVisuaisDa(page, 'planejamento-tempo', '[role=dialog] *')
+    await janela.getByRole('button', { name: 'Fechar' }).click()
+    await janela.waitFor({ state: 'detached' })
+    afirmar(JSON.stringify(await pf(page, 'tempoLer')) === JSON.stringify(antes.tempo), 'fechar o assistente gravou o tempo')
+    afirmar((await pf(page, 'configLer')).arenaReserva === true, 'fechar o assistente gravou a reserva')
+
+    janela = await abrir()
+    await janela.getByRole('radio', { name: /^Não reservar/ }).click()
+    for (let i = 0; i < 2; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    await janela.getByText(/Uma volta ≈ uma semana da sua disponibilidade \(28h/).waitFor()
+    await janela.getByRole('button', { name: 'Criar planejamento' }).click()
+    await janela.waitFor({ state: 'detached', timeout: 30_000 })
+    afirmar((await pf(page, 'configLer')).arenaReserva === false, 'criar o ciclo não gravou a escolha da Arena')
+
+    const volta = page.getByRole('region', { name: 'Volta do ciclo' })
+    await volta.getByRole('button', { name: 'Pizza' }).click()
+    const { ciclo } = await pf(page, 'semanaLer')
+    const fatias = volta.locator('[data-pizza] svg g')
+    afirmar((await fatias.count()) === ciclo.sequencia.length, `${await fatias.count()} fatias para ${ciclo.sequencia.length} sessões`)
+    await volta.getByText('de 28h').first().waitFor()
+    await fatias.nth(1).focus()
+    await volta.getByText('Sessão 2 · a fazer').waitFor()
+    await page.mouse.move(5, 5)
+    await fatias.nth(1).blur()
+    await quatroVisuaisDa(page, 'ciclo-pizza', '[data-pizza] *')
+    await page.reload()
+    await esperarApp(page)
+    await page.keyboard.press('Control+3')
+    await volta.locator('[data-pizza]').waitFor() // a escolha fica no aparelho
+    await volta.getByRole('button', { name: 'Cartões' }).click()
+
+    // volta ao que era: as partes seguintes contam com isso
+    const { modo, conteudo, disciplinas, blocoMin, maxMateriasDia } = antes.plano.ativo
+    await pf(page, 'planejamentoCriar', { modo, conteudo, disciplinas, blocoMin, maxMateriasDia, tempo: antes.tempo, arena: { reserva: true, minutos: antes.plano.arenaMinDia } })
+    await page.reload()
+    await esperarApp(page)
   })
 
   await parada('Blocos: a duração é livre, e fora de 30 min a 24h não avança (6.20)', async () => {
@@ -1149,7 +1223,7 @@ try {
   await parada('extras: o assistente abre com as extras marcadas no Ciclo, e o Ciclo cria', async () => {
     const janela = await abrirPlano('ciclo')
     afirmar(await janela.getByRole('region', { name: 'Matérias extras' }).getByRole('checkbox', { name: new RegExp(`^${DIG}`) }).isChecked(), 'no Ciclo, a extra veio desmarcada')
-    for (let i = 0; i < 4; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
+    for (let i = 0; i < 5; i++) await janela.getByRole('button', { name: 'Continuar' }).click()
     const tabela = janela.getByRole('table', { name: 'Tempo de cada matéria' })
     await tabela.locator('tbody tr').first().waitFor({ timeout: 20_000 })
     afirmar((await tabela.locator('tbody tr').evaluateAll((trs) => trs.reduce((n, tr) => n + [...tr.querySelectorAll('span')].filter((s) => s.textContent.trim() === 'extra').length, 0))) === 1, 'no Ciclo, devia haver 1 linha extra')

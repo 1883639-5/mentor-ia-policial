@@ -44,6 +44,9 @@ export async function lerConfig(b: Banco): Promise<Config> {
   return cfg as Config
 }
 
+/** Os minutos que o plano deixa para a Arena em cada dia; a meta diária da Arena é `arenaMinDia`. */
+export const arenaDoPlano = (c: Pick<Config, 'arenaMinDia' | 'arenaReserva'>): number => (c.arenaReserva ? c.arenaMinDia : 0)
+
 export async function salvarConfig(b: Banco, parcial: Partial<Config>): Promise<Config> {
   await b.transacao(() => gravarConfig(b, parcial))
   return lerConfig(b)

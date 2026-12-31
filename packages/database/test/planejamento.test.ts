@@ -17,6 +17,7 @@ import {
   gerarMetaSemanal,
   lerCalendario,
   lerCiclo,
+  lerConfig,
   lerPlanejamento,
   lerSemanaCompleta,
   migrar,
@@ -25,10 +26,12 @@ import {
   previaPlanejamento,
   registrarBateria,
   registrarBloco,
+  resumoArena,
   salvarDisponibilidade,
   salvarNiveis,
   salvarConfig,
   type Banco,
+  type EntradaPlanejamento,
   type Edital
 } from '../src/index'
 
@@ -769,5 +772,57 @@ describe('SPEC 6.36: minutos da Arena trocados nas Configurações', () => {
 
     expect(await amanha()).toBe(antes - 15)
     expect(deHoje()).toEqual(blocos)
+  })
+})
+
+describe('6.31: reservar ou não o tempo da Arena', () => {
+  const QUATRO = { ativo: false, faixas: [[], [], [], [], [], [], []], minutos: [240, 240, 240, 240, 240, 240, 240] }
+  const entrada = (modo: 'ciclo' | 'cronograma', arena?: { reserva: boolean; minutos: number }): EntradaPlanejamento => ({ modo, conteudo: 'mentor', disciplinas: ATIVAS4, tempo: QUATRO, ...(arena ? { arena } : {}) })
+  const deAmanha = async () => (await lerCalendario(b, '2026-12-15', '2026-12-15', AGORA)).dias[0]!.disponivelMin
+
+  it('EX-378 4h por dia: com 15 min de Arena, 26h15 na semana; sem reserva, as 28h exatas', async () => {
+    for (const modo of ['ciclo', 'cronograma'] as const) {
+      expect((await previaPlanejamento(b, entrada(modo), AGORA)).totalSemanalMin).toBe(7 * 225)
+      const sem = await previaPlanejamento(b, entrada(modo, { reserva: false, minutos: 15 }), AGORA)
+      expect(sem).toMatchObject({ totalSemanalMin: 7 * 240, arenaSemanalMin: 0 })
+      const trinta = await previaPlanejamento(b, entrada(modo, { reserva: true, minutos: 30 }), AGORA)
+      expect(trinta).toMatchObject({ totalSemanalMin: 7 * 210, arenaSemanalMin: 210 })
+    }
+    // a prévia não grava nada
+    expect(await lerConfig(b)).toMatchObject({ arenaReserva: true, arenaMinDia: 15 })
+  })
+
+  it('EX-378 no ciclo, a volta fecha as 28h; no Por dia, o dia tem 4h de matérias', async () => {
+    await criarPlanejamento(b, entrada('ciclo', { reserva: false, minutos: 15 }), AGORA)
+    expect(itens("volta is not null").reduce((a, i) => a + i.duration_min, 0)).toBe(7 * 240)
+    await criarPlanejamento(b, entrada('cronograma', { reserva: false, minutos: 15 }), AGORA)
+    expect(await deAmanha()).toBe(240)
+  })
+
+  it('EX-379 sem reserva, os minutos antigos e a meta diária da Arena ficam', async () => {
+    await salvarConfig(b, { arenaMinDia: 25 })
+    await criarPlanejamento(b, entrada('ciclo', { reserva: false, minutos: 25 }), AGORA)
+    expect(await lerConfig(b)).toMatchObject({ arenaReserva: false, arenaMinDia: 25 })
+    expect((await resumoArena(b, AGORA)).metaMin).toBe(25)
+    expect(await lerPlanejamento(b, AGORA)).toMatchObject({ arenaReserva: false, arenaMinDia: 25 })
+  })
+
+  it('EX-380 criar com reserva de 40 min grava a escolha; sem dizer nada, vale a guardada', async () => {
+    await criarPlanejamento(b, entrada('cronograma', { reserva: true, minutos: 40 }), AGORA)
+    expect(await lerConfig(b)).toMatchObject({ arenaReserva: true, arenaMinDia: 40 })
+    await criarPlanejamento(b, entrada('cronograma'), AGORA)
+    expect(await deAmanha()).toBe(200)
+  })
+
+  it('EX-381 mudar em Configurações vale a partir de amanhã, sem mexer nos blocos', async () => {
+    await cronograma()
+    const [antes, blocos] = [await deAmanha(), itens()]
+    await salvarConfig(b, { arenaReserva: false })
+    expect(await deAmanha()).toBe(antes + 15)
+    expect(itens()).toEqual(blocos)
+  })
+
+  it('minutos da reserva fora de 5 a 120: recusa', async () => {
+    for (const minutos of [4, 121, 7.5]) await expect(previaPlanejamento(b, entrada('ciclo', { reserva: true, minutos }), AGORA)).rejects.toThrow('O tempo da Arena vai de 5 a 120 min.')
   })
 })

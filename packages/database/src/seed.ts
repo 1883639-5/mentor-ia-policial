@@ -53,6 +53,8 @@ export const CONFIG_PADRAO = {
   nMinBateria: 10,
   nMinSimuladoDisciplina: 8,
   arenaMinDia: 15,
+  /** 6.31: sem a reserva, o tempo do dia é todo das matérias; os minutos ficam guardados e são a meta diária da Arena */
+  arenaReserva: true,
   /** 6.36: cards novos por dia na Arena, somando os próprios e os do baralho */
   novosPorDia: 20,
   pesoAlto: 0.2,

@@ -196,7 +196,8 @@ export const esquemas = {
       contextoPessoal: z.string().max(1000),
       // 6.36: zero novos por dia deixa só as revisões
       novosPorDia: z.number().int().min(0).max(100),
-      arenaMinDia: z.number().int().min(5).max(120)
+      arenaMinDia: z.number().int().min(5).max(120),
+      arenaReserva: z.boolean()
     })
     .partial()
     .strict(),
@@ -241,6 +242,8 @@ export const esquemas = {
       // a faixa (7 a 30) é conferida no banco, com a mensagem para a pessoa
       dias: z.number().optional(),
       tempo: tempoDisponivel.optional(),
+      // a faixa (5 a 120) é conferida no banco, com a mensagem para a pessoa
+      arena: z.object({ reserva: z.boolean(), minutos: z.number() }).strict().optional(),
       // a faixa (5 a 50, de 5 em 5) é conferida no banco, com a mensagem para a pessoa
       fatiaExtras: z.number().optional()
     })

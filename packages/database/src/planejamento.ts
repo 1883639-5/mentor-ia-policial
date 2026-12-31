@@ -123,6 +123,8 @@ export type PlanejamentoLido = {
   /** minutos por dia (seg–dom) e a reserva da Arena, para o exemplo do passo Blocos (6.20) */
   disponibilidade: number[]
   arenaMinDia: number
+  /** 6.31: o plano deixa tempo para a Arena */
+  arenaReserva: boolean
   /** % do tempo para as extras: a do planejamento ativo, ou o padrão */
   fatiaExtras: number
 }
@@ -142,6 +144,7 @@ const pesosDoPlano = (ds: MateriaComPeso[], disciplinas: string[], fatia: number
 export async function lerPlanejamento(b: Banco, _agora: string): Promise<PlanejamentoLido> {
   const ativo = await planejamentoAtivo(b)
   const p = await parametrosDe(b)
+  const cfg = await lerConfig(b)
   const ds = await disciplinasComPeso(b)
   const fatiaExtras = ativo?.fatiaExtras ?? FATIA_EXTRAS.padrao
   const pesos = pesosDoPlano(ds, ativo?.disciplinas ?? ds.map((d) => d.id), fatiaExtras, p)
@@ -149,9 +152,10 @@ export async function lerPlanejamento(b: Banco, _agora: string): Promise<Planeja
   const itens = new Map((b.raw.prepare('select id, itens_estimados as n from disciplines').all() as { id: string; n: number }[]).map((x) => [x.id, x.n]))
   return {
     ativo,
-    padrao: { modo: 'cronograma', conteudo: 'mentor', dias: (await lerConfig(b)).diasCronograma },
+    padrao: { modo: 'cronograma', conteudo: 'mentor', dias: cfg.diasCronograma },
     disponibilidade: await lerDisponibilidade(b),
-    arenaMinDia: p.arenaMinDia,
+    arenaMinDia: cfg.arenaMinDia,
+    arenaReserva: cfg.arenaReserva,
     fatiaExtras,
     disciplinas: ds
       .map((d) => ({ id: d.id, nome: d.nome, itens: itens.get(d.id) ?? 0, nivel: d.nivel, w: d.w, s: pesos.get(d.id) ?? prioridadeDisciplina(d, p), ativa: !ativo || ativo.disciplinas.includes(d.id), extra: d.extra, assuntos: assuntos.get(d.id) ?? 0 }))
@@ -174,6 +178,8 @@ export type EntradaPlanejamento = {
   dias?: number
   /** 6.31: o tempo disponível escolhido no assistente; ausente = o que está salvo */
   tempo?: Tempo
+  /** 6.31: deixar ou não tempo para a Arena, e quanto; ausente = a escolha guardada */
+  arena?: { reserva: boolean; minutos: number }
   /** % do tempo para todas as extras juntas (5 a 50, de 5 em 5); ausente = 20 */
   fatiaExtras?: number
 }
@@ -195,6 +201,7 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
   if (e.dias !== undefined) validarDias(e.dias)
   if (e.fatiaExtras !== undefined) validarFatia(e.fatiaExtras)
   if (e.tempo) minutosDoTempo(e.tempo)
+  if (e.arena?.reserva && (!Number.isInteger(e.arena.minutos) || e.arena.minutos < 5 || e.arena.minutos > 120)) throw new Error('O tempo da Arena vai de 5 a 120 min.')
   if (e.blocoMin != null && !blocoValido(e.blocoMin)) throw new Error('O bloco vai de 30 min a 24h, de 5 em 5 minutos.')
   if (e.maxMateriasDia != null && (!Number.isInteger(e.maxMateriasDia) || e.maxMateriasDia < 1 || e.maxMateriasDia > 5)) throw new Error('O limite de matérias por dia vai de 1 a 5 (ou sem limite).')
   for (const [d, m] of Object.entries(e.voltaMin ?? {})) {
@@ -206,9 +213,9 @@ async function validarEntrada(b: Banco, e: EntradaPlanejamento): Promise<void> {
 }
 
 /** Minutos por semana para estudo: Σ (disponibilidade − Arena) dos 7 dias (6.17: V). */
-async function totalSemanalMin(b: Banco, disponibilidade?: number[]): Promise<number> {
-  const p = await parametrosDe(b)
-  return (disponibilidade ?? (await lerDisponibilidade(b))).reduce((a, d) => a + Math.max(0, d - p.arenaMinDia), 0)
+async function totalSemanalMin(b: Banco, disponibilidade?: number[], arenaMin?: number): Promise<number> {
+  const arena = arenaMin ?? (await parametrosDe(b)).arenaMinDia
+  return (disponibilidade ?? (await lerDisponibilidade(b))).reduce((a, d) => a + Math.max(0, d - arena), 0)
 }
 
 /** Um card do ciclo; `sessao` agrupa os cards da mesma sessão (teoria + questões, 6.20). */
@@ -220,7 +227,7 @@ type SessaoNova = { disciplinaId: string; previstoMin: number; activityType: Tip
  */
 async function montarVolta(
   b: Banco,
-  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[]; fatiaExtras: number; voltaPessoa?: SessaoGuardada[] | null },
+  e: { disciplinas: string[]; conteudo: ConteudoPlano; voltaMin: Record<string, number>; blocoMin?: number | null; disponibilidade?: number[]; arenaMin?: number; fatiaExtras: number; voltaPessoa?: SessaoGuardada[] | null },
   feitoPorDisciplina: Record<string, number> = {}
 ): Promise<{ volta: { id: string; s: number; minutos: number }[]; sessoes: SessaoNova[] }> {
   const p = await parametrosDe(b)
@@ -230,7 +237,7 @@ async function montarVolta(
   const ativas = materias.filter((d) => (guardada.length > 0 ? guardada.some((s) => s.disciplinaId === d.id) : e.disciplinas.includes(d.id)))
   const volta = calcularVolta(
     pesosComFatia(ativas, e.fatiaExtras, p),
-    await totalSemanalMin(b, e.disponibilidade),
+    await totalSemanalMin(b, e.disponibilidade, e.arenaMin),
     e.voltaMin
   )
   const restante = volta.map((v) => ({ id: v.id, minutos: Math.max(0, v.minutos - (feitoPorDisciplina[v.id] ?? 0)) })).filter((v) => v.minutos > 0)
@@ -295,7 +302,9 @@ const editalPrimeiro = (x: { id: string; s: number; extra: boolean }, y: { id: s
 
 export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<PreviaPlanejamento> {
   await validarEntrada(b, e)
-  const p = await parametrosDe(b)
+  const salvos = await parametrosDe(b)
+  // a reserva escolhida no assistente vale na conta sem ser gravada
+  const p = e.arena ? { ...salvos, arenaMinDia: e.arena.reserva ? e.arena.minutos : 0 } : salvos
   const ds = (await disciplinasComPeso(b)).filter((d) => e.disciplinas.includes(d.id))
   const nomes = new Map(ds.map((d) => [d.id, d.nome]))
   const extras = new Set(ds.filter((d) => d.extra).map((d) => d.id))
@@ -312,10 +321,10 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   ).n
   const reforcosQueFicam = (b.raw.prepare("select count(*) as n from meta_items where kind = 'reinforcement' and status = 'pendente'").get() as { n: number }).n
   const disponibilidade = e.tempo ? minutosDoTempo(e.tempo) : await lerDisponibilidade(b)
-  const total = await totalSemanalMin(b, disponibilidade)
+  const total = await totalSemanalMin(b, disponibilidade, p.arenaMinDia)
   const base = { modo: e.modo, inicio: hoje, fim, avaliaEncerrado, totalSemanalMin: total, arenaSemanalMin: p.arenaMinDia * 7, cardsQueSaem, reforcosQueFicam }
   if (e.modo === 'ciclo') {
-    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null, disponibilidade, fatiaExtras })
+    const v = await montarVolta(b, { disciplinas: e.disciplinas, conteudo: e.conteudo, voltaMin: e.voltaMin ?? {}, blocoMin: e.blocoMin ?? null, disponibilidade, arenaMin: p.arenaMinDia, fatiaExtras })
     return {
       ...base,
       volta: v.volta.map((x) => ({ id: x.id, nome: nomes.get(x.id) ?? x.id, s: x.s, minutos: x.minutos, sessoes: Math.ceil(x.minutos / (e.blocoMin ?? BLOCO_MIN)), extra: extras.has(x.id) })).sort(editalPrimeiro),
@@ -328,7 +337,7 @@ export async function previaPlanejamento(b: Banco, e: EntradaPlanejamento, agora
   }
   // o mesmo ensaio da criação, sem gravar: reforços ficam de fora, porque o Resumo não os conta
   const cfg = await lerConfig(b)
-  const livres = await livresDasDatas(b, datasEntre(hoje, fim), agora, e.tempo)
+  const livres = await livresDasDatas(b, datasEntre(hoje, fim), agora, e.tempo, p.arenaMinDia)
   const ensaio = {
     inicio: hoje,
     fim,
@@ -430,6 +439,7 @@ export async function encerrarEComecar(b: Banco, dias: number, agora: string): P
 export async function criarPlanejamento(b: Banco, e: EntradaPlanejamento, agora: string): Promise<Planejamento> {
   await validarEntrada(b, e)
   // antes de encerrar o atual e fora da transação dele: `b.transacao` não aninha
+  if (e.arena) await salvarConfig(b, { arenaReserva: e.arena.reserva, ...(e.arena.reserva ? { arenaMinDia: e.arena.minutos } : {}) })
   if (e.tempo) await salvarTempo(b, e.tempo, agora)
   // 6.16: um planejamento novo recomeça: os blocos que a pessoa pôs e não estudou saem com os outros
   b.raw

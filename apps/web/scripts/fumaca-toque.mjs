@@ -347,8 +347,11 @@ try {
         await page.getByRole('button', { name: 'Novo planejamento' }).tap()
         const janela = page.getByRole('dialog', { name: 'Novo planejamento' })
         await janela.getByRole('radio', { name: new RegExp(`^${modo}`) }).tap()
-        // no modo Por dia há também o passo Horários (6.31)
-        for (let i = 0; i < (modo === 'Ciclo' ? 4 : 5); i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
+        for (let i = 0; i < 4; i++) await janela.getByRole('button', { name: 'Continuar' }).tap()
+        // o passo Tempo, com a reserva da Arena (6.31)
+        await janela.getByRole('radio', { name: /^Reservar por dia/ }).tap()
+        await medir(page, `tempo-${modo === 'Ciclo' ? 'ciclo' : 'cronograma'}-${nome}`)
+        await janela.getByRole('button', { name: 'Continuar' }).tap()
         if (modo === 'Por dia') {
           // a duração livre do bloco (6.20)
           await janela.getByRole('spinbutton', { name: 'Horas do bloco' }).fill('4')
@@ -368,6 +371,25 @@ try {
         await janela.getByRole('button', { name: 'Fechar' }).tap()
         await janela.waitFor({ state: 'detached', timeout: 5_000 })
       }
+    })
+
+    await parada(`${nome}: a volta do ciclo em pizza cabe na tela, e o toque mostra a sessão (6.46)`, async () => {
+      const { modo, conteudo, disciplinas, blocoMin, maxMateriasDia } = (await pf(page, 'planejamentoLer')).ativo
+      const plano = { modo, conteudo, disciplinas, blocoMin, maxMateriasDia }
+      await pf(page, 'planejamentoCriar', { ...plano, modo: 'ciclo' })
+      await page.reload()
+      await esperarApp(page)
+      await irPara(page, 'Cronograma')
+      const volta = page.getByRole('region', { name: 'Volta do ciclo' })
+      if (!(await volta.isVisible())) await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana' }).tap()
+      await volta.getByRole('button', { name: 'Pizza' }).tap()
+      await medir(page, `ciclo-pizza-${nome}`)
+      await volta.locator('[data-pizza] svg g').nth(2).tap()
+      await volta.getByText('Sessão 3 · a fazer').waitFor()
+      await volta.getByRole('button', { name: 'Cartões' }).tap()
+      await pf(page, 'planejamentoCriar', plano)
+      await page.reload()
+      await esperarApp(page)
     })
   }
 

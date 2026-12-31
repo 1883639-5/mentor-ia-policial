@@ -1,6 +1,8 @@
 // SPEC 6.36 — cartão Arena das Configurações: cards novos e minutos por dia.
 import { useEffect, useRef } from 'react'
 import { useEstado } from '../../estado'
+import { pf } from '../../api'
+import { EscolhaDaReserva } from '../tempo-da-arena'
 import { campoBase, Cartao, cx } from '../ui'
 
 type Campo = 'minutos' | 'novos'
@@ -16,7 +18,7 @@ const CAMPOS = [
 ] as const
 
 export function AjustesDaArena() {
-  const { config, salvarConfig, avisar } = useEstado()
+  const { config, salvarConfig, avisar, recarregar } = useEstado()
   const campos = useRef<Partial<Record<Campo, HTMLInputElement | null>>>({})
   useEffect(() => {
     if (!pedido) return
@@ -26,10 +28,20 @@ export function AjustesDaArena() {
     alvo?.focus()
   }, [])
   if (!config) return null
+  const reservar = async (arenaReserva: boolean) => {
+    if (arenaReserva === config.arenaReserva) return
+    await salvarConfig({ arenaReserva })
+    // como no tempo disponível: a conta muda na hora, e os blocos já marcados só mudam se a pessoa pedir
+    avisar('ok', arenaReserva ? 'A Arena volta a ter um tempo reservado por dia.' : 'O tempo do dia agora é todo das matérias.', {
+      rotulo: 'Refazer os próximos dias',
+      fazer: () => void pf('metaRegerar').then(() => recarregar()).catch((e: Error) => avisar('erro', e.message))
+    })
+  }
 
   return (
     <Cartao className="flex flex-col gap-4 p-6 celular:p-4">
       <h2 className="m-0 font-titulo text-base font-bold">Arena</h2>
+      <EscolhaDaReserva reserva={config.arenaReserva} onChange={(r) => void reservar(r)} />
       {CAMPOS.map((c) => (
         <div key={c.chave} className="flex flex-col gap-1.5">
           <label htmlFor={`arena-${c.campo}`} className="text-xs text-mu">
@@ -62,7 +74,7 @@ export function AjustesDaArena() {
             }}
           />
           <span id={`arena-${c.campo}-ajuda`} className="text-xs leading-normal text-mu">
-            {c.ajuda}
+            {c.campo === 'minutos' && !config.arenaReserva ? 'A sua meta diária na Arena. Não sai do tempo das matérias.' : c.ajuda}
           </span>
         </div>
       ))}

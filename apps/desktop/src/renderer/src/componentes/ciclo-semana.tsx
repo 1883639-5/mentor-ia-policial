@@ -6,38 +6,67 @@ import { pf } from '../api'
 import type { Conta } from '../divisao-tempo'
 import { useEstado } from '../estado'
 import { horas } from '../formato'
+import { chaveLocal } from '../recursos'
 import { DivisaoTempo } from './divisao-tempo'
 import { Modal } from './modal'
-import { Botao, cx } from './ui'
+import { PizzaDoCiclo } from './pizza-do-ciclo'
+import { Botao, Cartao, Segmentado, cx } from './ui'
+
+/** 6.46: como ver a volta, lembrado neste aparelho. */
+const chaveDaVista = () => chaveLocal('pf.ciclo-visao')
+function lerVista(): 'cartoes' | 'pizza' {
+  try {
+    return localStorage.getItem(chaveDaVista()) === 'pizza' ? 'pizza' : 'cartoes'
+  } catch {
+    return 'cartoes'
+  }
+}
 
 export function FaixaCiclo({ c, onAjustar, onEditar }: { c: CicloVisao; onAjustar(): void; onEditar(): void }) {
+  const [vista, setVista] = useState(lerVista)
+  const verComo = (v: 'cartoes' | 'pizza') => {
+    setVista(v)
+    try {
+      localStorage.setItem(chaveDaVista(), v)
+    } catch {
+      // sem armazenamento, vale até fechar
+    }
+  }
   const feitas = c.sequencia.filter((x) => x.status === 'feita').length
   const sigla = (id: string) => {
     const palavras = (c.resumo.find((r) => r.disciplinaId === id)?.disciplina ?? id).split(/[\s.]+/)
     return palavras[0] === 'Direito' && palavras[1] ? `D.${palavras[1].slice(0, 3)}` : palavras[0]!.slice(0, 4)
   }
   return (
-    <section aria-label="Volta do ciclo" className="flex flex-col gap-3">
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5">
-        {c.resumo.map((r) => {
-          const pct = r.previstoMin ? Math.min(100, Math.round((r.feitoMin / r.previstoMin) * 100)) : 0
-          const prox = r.status === 'proxima'
-          return (
-            <div key={r.disciplinaId} className={cx('flex flex-col gap-1.5 rounded border bg-sf px-3.5 py-2.5', prox ? 'border-gold ring-1 ring-gold' : 'border-bd')}>
-              <strong className="text-[13px]">{r.disciplina}</strong>
-              <div className="h-1.5 overflow-hidden rounded-sm bg-neutro-bg" role="progressbar" aria-label={`${r.disciplina}: ${pct}% da volta`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className={cx('h-1.5', prox ? 'bg-gold' : 'bg-ok')} style={{ width: `${pct}%` }} />
-              </div>
-              <span className="num text-[11px] text-mu">
-                {horas(r.feitoMin)} de {horas(r.previstoMin)}
-              </span>
-              <span className={cx('text-[11px]', prox ? 'font-semibold text-gold-tx' : r.status === 'fechada' ? 'text-ok-tx' : 'text-mu')}>
-                {prox ? `Próxima sessão${r.proximoTopico ? ` · ${r.proximoTopico}` : ''}` : r.status === 'fechada' ? 'Fechada nesta volta' : `Saldo ${horas(Math.max(0, r.previstoMin - r.feitoMin))}`}
-              </span>
-            </div>
-          )
-        })}
+    <Cartao aria-label="Volta do ciclo" className="flex flex-col gap-4 p-5 celular:p-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="m-0 font-titulo text-base font-bold">Volta {c.volta} do ciclo</h2>
+        <Segmentado rotulo="Como ver a volta" opcoes={[{ v: 'cartoes', r: 'Cartões' }, { v: 'pizza', r: 'Pizza' }]} valor={vista} onChange={verComo} />
       </div>
+      {vista === 'pizza' ? (
+        <PizzaDoCiclo c={c} sigla={sigla} />
+      ) : (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5">
+          {c.resumo.map((r) => {
+            const pct = r.previstoMin ? Math.min(100, Math.round((r.feitoMin / r.previstoMin) * 100)) : 0
+            const prox = r.status === 'proxima'
+            return (
+              <div key={r.disciplinaId} className={cx('flex flex-col gap-1.5 rounded border bg-sf px-3.5 py-2.5', prox ? 'border-gold ring-1 ring-gold' : 'border-bd')}>
+                <strong className="text-[13px]">{r.disciplina}</strong>
+                <div className="h-1.5 overflow-hidden rounded-sm bg-neutro-bg" role="progressbar" aria-label={`${r.disciplina}: ${pct}% da volta`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className={cx('h-1.5', prox ? 'bg-gold' : 'bg-ok')} style={{ width: `${pct}%` }} />
+                </div>
+                <span className="num text-[11px] text-mu">
+                  {horas(r.feitoMin)} de {horas(r.previstoMin)}
+                </span>
+                <span className={cx('text-[11px]', prox ? 'font-semibold text-gold-tx' : r.status === 'fechada' ? 'text-ok-tx' : 'text-mu')}>
+                  {prox ? `Próxima sessão${r.proximoTopico ? ` · ${r.proximoTopico}` : ''}` : r.status === 'fechada' ? 'Fechada nesta volta' : `Saldo ${horas(Math.max(0, r.previstoMin - r.feitoMin))}`}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-mu">
         <strong className="num">Sequência da volta {c.volta}</strong>
         <span className="flex flex-wrap items-center gap-1" aria-label="Ordem das sessões">
@@ -61,7 +90,7 @@ export function FaixaCiclo({ c, onAjustar, onEditar }: { c: CicloVisao; onAjusta
           </Botao>
         </span>
       </div>
-    </section>
+    </Cartao>
   )
 }
 
