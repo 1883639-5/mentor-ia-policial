@@ -7,8 +7,9 @@ export function CausasDoErro({ causas, onChange, umaColuna = false }: { causas: 
   const toque = useFormato() !== 'computador'
   const mudar = (c: Causa, n: number) => onChange({ ...causas, [c]: n })
   const botao = 'h-7 w-7 flex-none cursor-pointer rounded border border-bd bg-transparent text-tx hover:bg-hv'
+  // com menos de 230 px, "Desconhecimento" passaria por cima do botão: aí vira uma coluna
   return (
-    <div className={umaColuna ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-2 gap-2 toque:grid-cols-1'}>
+    <div className={umaColuna ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-[repeat(auto-fit,minmax(max(230px,calc(50%-4px)),1fr))] gap-2 toque:grid-cols-1'}>
       {CAUSAS.map((c) =>
         toque ? (
           <div key={c} className="flex items-center justify-between gap-2 rounded-md border border-bd py-1.5 pr-1.5 pl-3">
