@@ -1,5 +1,5 @@
 // SPEC 6.44: quais animações do cronômetro são de cada força. Sem React, para testar.
-import type { SituacaoCronometro } from '@pf/core-engine'
+import { somarBaterias, type BateriaAnotada, type SituacaoCronometro } from '@pf/core-engine'
 import type { PreferenciasCronometro } from '../preferencias-cronometro'
 
 /** `id` é o arquivo da cena: `cena-<id>.js` e as miniaturas. */
@@ -11,20 +11,26 @@ const POR_CONCURSO: Record<string, CenaDoCatalogo[]> = {
     { id: 'cot', nome: 'COT no estande' },
     { id: 'pf', nome: 'Dupla da PF' },
     { id: 'cqb', nome: 'COT em CQB' },
-    { id: 'aeroporto', nome: 'PF no aeroporto' }
+    { id: 'aeroporto', nome: 'PF no aeroporto' },
+    { id: 'nepom', nome: 'NEPOM no Rio Paraná' }
   ],
   'pmpr-cadete': [
     { id: 'pmpr', nome: 'Patrulha da PMPR' },
     { id: 'guatupe', nome: 'Cadetes no Guatupê' },
-    { id: 'pontobase', nome: 'Ponto Base da PMPR' }
+    { id: 'pontobase', nome: 'Ponto Base da PMPR' },
+    { id: 'apmg', nome: 'PMPR no estande' },
+    { id: 'adaptacao', nome: 'Adaptação dos cadetes' },
+    { id: 'choque', nome: 'Choque da PMPR' }
   ],
   prf: [
     { id: 'prf', nome: 'Bloqueio da PRF' },
-    { id: 'motos', nome: 'Motos da PRF' }
+    { id: 'motos', nome: 'Motos da PRF' },
+    { id: 'onibus', nome: 'PRF fiscaliza ônibus' }
   ],
   'pcpr-delegado': [
     { id: 'pcpr', nome: 'Delegado da PCPR' },
-    { id: 'bo', nome: 'PCPR no plantão' }
+    { id: 'bo', nome: 'PCPR no plantão' },
+    { id: 'tiro', nome: 'PCPR no estande' }
   ]
 }
 
@@ -44,18 +50,16 @@ export const noDescanso = (s: SituacaoCronometro): boolean => s === 'pausado' ||
 /** Enquanto a pessoa não toca no Sol ou na Lua, a cena segue o tema do app. */
 export const cenaDeDia = (tema: PreferenciasCronometro['cenaTema'], temaDoApp: 'claro' | 'escuro'): boolean => (tema === 'app' ? temaDoApp === 'claro' : tema === 'dia')
 
-const MAIOR_ROTULO = 60
-/** A linha sob o relógio da cena (duas, na tela em pé), só com o que a fonte de pixels sabe desenhar. */
-export function rotuloDaCena(situacao: SituacaoCronometro, materia: string, tipo: string, emPe = false): string {
-  if (situacao === 'descansando') return 'DESCANSO'
-  if (situacao === 'esperando') return 'FIM DO DESCANSO'
-  if (situacao === 'encerrado') return 'TEMPO ENCERRADO'
+const AVISOS: Partial<Record<SituacaoCronometro, string>> = { descansando: 'Descanso', esperando: 'Fim do descanso', encerrado: 'Tempo encerrado' }
+/** As linhas sob o relógio da cena, só com o que a fonte de pixels sabe desenhar. Sem bateria anotada, a segunda mostra o tipo do estudo. */
+export function estudoDaCena(situacao: SituacaoCronometro, materia: string, tipo: string, baterias: BateriaAnotada[]): { materia: string; baterias: string } {
   const texto = (s: string): string => s.toLocaleUpperCase('pt-BR').replace(/[^\p{L}0-9 ·,+-]/gu, ' ').replace(/\s+/g, ' ').trim()
-  const comeco = texto(materia)
-  if (emPe) return [comeco, texto(tipo).split(' · ')[0]!].map((l) => l.slice(0, 32).trimEnd()).join('\n')
-  // não cabendo tudo, sai primeiro a contagem das baterias ("Teoria + questões · 2 baterias, 20 questões")
-  const inteiro = texto(tipo)
-  const fim = comeco.length + 3 + inteiro.length > MAIOR_ROTULO ? inteiro.split(' · ')[0]! : inteiro
-  const sobra = MAIOR_ROTULO - fim.length - 3
-  return `${comeco.length > sobra ? comeco.slice(0, sobra).trimEnd() : comeco} · ${fim}`
+  const contar = (n: number, um: string, varios: string): string => `${n} ${n === 1 ? um : varios}`
+  const s = somarBaterias(baterias)
+  const placar = baterias.length
+    ? [contar(baterias.length, 'bateria', 'baterias'), contar(s.certas, 'certa', 'certas'), contar(s.erradas, 'errada', 'erradas'), ...(s.brancos ? [`${s.brancos} em branco`] : [])]
+    : []
+  const aviso = AVISOS[situacao]
+  const linha = [...(aviso ? [aviso] : []), ...placar]
+  return { materia: texto(materia), baterias: texto(linha.length ? linha.join(' · ') : tipo) }
 }

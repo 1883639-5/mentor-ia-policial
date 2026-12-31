@@ -640,7 +640,7 @@ try {
       await semDicaDeTecla()
       // 6.44: a animação da força; em tela cheia os botões somem, o primeiro toque só os mostra, e a bateria abre por cima
       await bloco.getByRole('button', { name: 'Animação', exact: true }).tap()
-      await bloco.getByRole('button', { name: 'PF no aeroporto' }).tap()
+      await bloco.getByRole('button', { name: 'NEPOM no Rio Paraná' }).tap()
       await page.waitForTimeout(600)
       await medir(page, `animacao ${nome}`)
       await bloco.getByRole('button', { name: 'Tela cheia' }).tap()

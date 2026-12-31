@@ -670,7 +670,7 @@
   const cena = {
     nome: 'Delegado da PCPR',
     detalhe: 'Polícia Civil do Paraná · delegado analisando um caso',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#a39f8d' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [110, 370, 385], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o mural', em: 21, periodo: PERIODO },
     iniciar() {

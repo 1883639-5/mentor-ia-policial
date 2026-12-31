@@ -11,6 +11,13 @@
   let alvo = buf;
   let img;
 
+  /* exemplos do que aparece sob o relógio */
+  const ESTUDOS = [
+    ['Com baterias', { materia: 'DIREITO PENAL COMUM', baterias: '2 BATERIAS · 16 CERTAS · 4 ERRADAS' }],
+    ['Sem bateria', { materia: 'DIREITO PENAL COMUM', baterias: 'TEORIA + QUESTÕES' }],
+    ['Nomes compridos', { materia: 'DIREITO CONSTITUCIONAL E DIREITOS HUMANOS', baterias: '12 BATERIAS · 184 CERTAS · 41 ERRADAS · 7 EM BRANCO' }],
+  ];
+  let estudo = 0;
   let atual = 0;
   let pausado = false;
   let acumulado = 2537; /* 00:42:17, só de exemplo */
@@ -108,7 +115,7 @@
         op.x = Math.round(alvo.w / 2);
         op.y = alturaDoRelogio(alvo);
       }
-      relogio(alvo, estudado(), alvo === buf ? 'DIREITO PENAL · TEORIA' : 'DIREITO PENAL\nTEORIA', op);
+      relogio(alvo, estudado(), ESTUDOS[estudo][1], op);
       gb.putImageData(img, 0, 0);
       g.drawImage(base, 0, 0, tela.width, tela.height);
     }
@@ -133,6 +140,11 @@
   el('noite').onclick = () => vestir(false);
   el('pausa').onclick = pausar;
   el('evento').onclick = verEvento;
+  el('estudo').onclick = () => {
+    estudo = (estudo + 1) % ESTUDOS.length;
+    el('estudo').textContent = 'Exemplo: ' + ESTUDOS[estudo][0];
+    ultimo = -1;
+  };
   el('cheia').onclick = cheia;
   document.addEventListener('fullscreenchange', () => {
     el('cheia').textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia';

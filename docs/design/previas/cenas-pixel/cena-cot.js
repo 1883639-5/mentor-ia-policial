@@ -758,7 +758,7 @@
   const cena = {
     nome: 'COT no estande',
     detalhe: 'Polícia Federal · treinamento de tiro de precisão',
-    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [110, 350, 134], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a recarga', em: TIROS[4] - 2, periodo: PERIODO },
     iniciar() {

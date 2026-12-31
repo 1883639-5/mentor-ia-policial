@@ -753,7 +753,7 @@ export default (function () {
   const cena = {
     nome: 'PF no aeroporto',
     detalhe: 'Polícia Federal · dupla e cão K-9 na beira da pista',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [140, 340, 214], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o pouso', em: 19.5, periodo: PERIODO },
     iniciar() {

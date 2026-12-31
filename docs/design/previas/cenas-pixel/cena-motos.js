@@ -725,7 +725,7 @@
   const cena = {
     nome: 'Motos da PRF',
     detalhe: 'Polícia Rodoviária Federal · patrulha de moto na rodovia',
-    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 13, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [130, 340, 238], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver o posto', em: (POSTO - 400) / FM / VEL, periodo: CICLO },
     iniciar() {

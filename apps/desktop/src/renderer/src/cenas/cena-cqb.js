@@ -672,7 +672,7 @@ export default (function () {
   const cena = {
     nome: 'COT em CQB',
     detalhe: 'Polícia Federal · COT treina entrada em ambiente confinado',
-    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a', rotulo: '#94907d' },
+    relogio: { x: 240, y: 9, cor: '#d9d6ca', sombra: '#05070a' },
     foco: [110, 370, 378], /* em pé: de onde a onde a vista passeia e onde para no café */
     evento: { nome: 'Ver a entrada', em: 3.4, periodo: PERIODO },
     iniciar() {

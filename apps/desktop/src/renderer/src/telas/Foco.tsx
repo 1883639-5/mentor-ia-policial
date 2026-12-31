@@ -84,7 +84,7 @@ export function Foco() {
   const cena = mostrador === 'animacao' ? cenaEscolhida(concurso, prefCrono.cenas) : undefined
   const dia = cenaDeDia(prefCrono.cenaTema, config?.tema ?? 'escuro')
   const materiaNaCheia = excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')
-  const animada = cena && <CenaDoCronometro cena={cena} cheia={cheia} dia={dia} leitura={leitura} modo={crono.modo} materia={materiaNaCheia} tipo={tipoNaCheia} />
+  const animada = cena && <CenaDoCronometro cena={cena} cheia={cheia} dia={dia} leitura={leitura} modo={crono.modo} materia={materiaNaCheia} tipo={nomeDoTipo} baterias={crono.baterias} />
   const luz = <DiaOuNoite dia={dia} onChange={(cenaTema) => setPrefCrono({ cenaTema })} />
 
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam

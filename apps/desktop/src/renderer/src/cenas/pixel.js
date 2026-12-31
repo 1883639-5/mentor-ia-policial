@@ -349,7 +349,8 @@ export default (function () {
         for (let j = 0; j < l.length; j++) for (let i = 0; i < w; i++) if ((l[j] >> (w - 1 - i)) & 1) this.px(x + i, y + j, c);
         const m = w >> 1;
         if (nf[1] === '\u0301') this.px(x + m + (w > 3 ? 1 : 0), y - 2, c), w > 3 && this.px(x + m, y - 2, c);
-        if (nf[1] === '\u0303') this.px(x + m - 1, y - 2, c), this.px(x + m, y - 3 + (w === 3 ? 1 : 0), c), this.px(x + m + 1, y - 2, c);
+        if (nf[1] === '\u0303' && w > 5) for (const [i, j] of [[0, 2], [1, 3], [2, 3], [3, 2], [4, 3]]) this.px(x + i + (w > 6 ? 1 : 0), y - j, c);
+        else if (nf[1] === '\u0303') this.px(x + m - 1, y - 2, c), this.px(x + m, y - 3 + (w === 3 ? 1 : 0), c), this.px(x + m + 1, y - 2, c);
         if (nf[1] === '\u0302') this.px(x + m - 1, y - 2, c), this.px(x + m, y - 3, c), this.px(x + m + 1, y - 2, c);
         if (nf[1] === '\u0327') this.px(x + m, y + l.length, c), w > 3 && this.px(x + m - 1, y + l.length + 1, c);
         x += w + esp;
@@ -428,58 +429,117 @@ export default (function () {
   F5.g['+'] = { w: 5, l: [0, 4, 4, 31, 4, 4, 0] };
   F5.g[','] = { w: 2, l: [0, 0, 0, 0, 1, 1, 2] };
 
-  /* Algarismos do cronômetro: 15 x 26, traço de 4, cantos chanfrados. */
+  F5.g['.'] = { w: 2, l: [0, 0, 0, 0, 0, 3, 3] };
+
+  /* As letras do cronômetro saem das de 5 x 7, esticadas: F7 (6 x 9) e FM, a da matéria (7 x 11, traço dobrado). */
+  const esticar = (linhas, grossa) => {
+    const g = {};
+    for (const [k, { w, l }] of Object.entries(F5.g)) {
+      const cols = w === 5 ? [0, 1, 2, 2, 3, 4] : [...Array(w).keys()];
+      const n = cols.length;
+      g[k] = {
+        w: grossa ? n + 1 : n,
+        l: linhas.map((y) => {
+          const v = cols.reduce((s, x) => (s << 1) | ((l[y] >> (w - 1 - x)) & 1), 0);
+          return grossa ? (v << 1) | v : v;
+        }),
+      };
+    }
+    return { w: grossa ? 7 : 6, g };
+  };
+  const F7 = esticar([0, 1, 1, 2, 3, 4, 5, 5, 6]);
+  const FM = esticar([0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6], true);
+
+  /* Algarismos do cronômetro: 20 x 34, traço de 5, cantos chanfrados. */
   const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
   function algarismo(t, n, x, y, c) {
     const s = SEG[n];
-    const tem = (k) => s.includes(k);
     if (n === '1') {
-      t.ret(x + 6, y, 4, 26, c);
-      t.ret(x + 3, y + 2, 3, 4, c);
+      t.ret(x + 8, y, 5, 34, c);
+      t.ret(x + 4, y + 2, 4, 5, c);
       return;
     }
-    if (tem('a')) t.ret(x, y, 15, 4, c);
-    if (tem('g')) t.ret(x, y + 11, 15, 4, c);
-    if (tem('d')) t.ret(x, y + 22, 15, 4, c);
-    if (tem('f')) t.ret(x, y, 4, 15, c);
-    if (tem('b')) t.ret(x + 11, y, 4, 15, c);
-    if (tem('e')) t.ret(x, y + 11, 4, 15, c);
-    if (tem('c')) t.ret(x + 11, y + 11, 4, 15, c);
-    const furo = (i, j) => {
-      const k = (y + j) * t.w + x + i;
-      t.d[k] = 0;
-    };
-    if (tem('a')) furo(tem('f') || n === '7' || n === '2' || n === '3' ? 0 : 0, 0), furo(14, 0);
-    if (tem('d')) furo(0, 25), furo(14, 25);
+    const partes = { a: [0, 0, 20, 5], g: [0, 14, 20, 5], d: [0, 29, 20, 5], f: [0, 0, 5, 19], b: [15, 0, 5, 19], e: [0, 14, 5, 20], c: [15, 14, 5, 20] };
+    for (const k of s) t.ret(x + partes[k][0], y + partes[k][1], partes[k][2], partes[k][3], c);
+    const furo = (i, j) => (t.d[(y + j) * t.w + x + i] = 0);
+    if (s.includes('a')) furo(0, 0), furo(19, 0);
+    if (s.includes('d')) furo(0, 33), furo(19, 33);
   }
 
-  /** Cronômetro no céu da cena, com contorno para ler sobre qualquer fundo. */
-  function relogio(t, seg, rotulo, op) {
-    if (tema.dia) op = { ...op, cor: '#1d2630', sombra: '#e6ebec', rotulo: '#35414c' };
-    const h = String(Math.floor(seg / 3600)).padStart(2, '0');
-    const m = String(Math.floor(seg / 60) % 60).padStart(2, '0');
-    const s = String(Math.floor(seg) % 60).padStart(2, '0');
-    const larg = 6 * 15 + 3 * 3 + 2 * 12;
-    let x = Math.round(op.x - larg / 2);
-    const y = op.y;
-    if (op.pausado && Math.floor(op.t * 1.5) % 2) {
+  /** Quebra o texto em até `max` linhas de `larg` pontos; o que sobra vira reticências. */
+  function quebrar(t, texto, larg, max, fonte, sep = ' ') {
+    const linhas = [''];
+    for (const p of texto.split(sep)) {
+      const junto = linhas.at(-1) ? linhas.at(-1) + sep + p : p;
+      if (linhas.at(-1) === '' || t.largura(junto, fonte) <= larg) linhas[linhas.length - 1] = junto;
+      else linhas.push(p);
+    }
+    const corta = (l, fim) => {
+      if (t.largura(l + fim, fonte) <= larg) return l + fim;
+      while (l && t.largura(l + '...', fonte) > larg) l = l.slice(0, -1).trimEnd();
+      return l + '...';
+    };
+    return linhas.slice(0, max).map((l, i) => corta(l, i === max - 1 && linhas.length > max ? '...' : ''));
+  }
+
+  /** Acalma o fundo atrás do cronômetro, com as bordas se desfazendo, para o texto se ler sobre qualquer cena. */
+  function veu(t, cx, meia, fim, tom, forca) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(tom.slice(i, i + 2), 16));
+    const y1 = Math.min(t.h, fim + 18);
+    const x1 = Math.min(t.w, cx + meia + 46);
+    for (let y = 0; y < y1; y++) {
+      const ky = y <= fim ? 1 : 1 - (y - fim) / 18;
+      for (let x = Math.max(0, cx - meia - 46); x < x1; x++) {
+        const kx = Math.min(1, 1 - (Math.abs(x - cx) - meia) / 46);
+        const k = Math.round(kx * ky * 8 + bayer(x, y) - 0.5) / 8 * forca;
+        if (k <= 0) continue;
+        const i = y * t.w + x;
+        const v = t.d[i];
+        const m = (s, a) => Math.round(((v >> s) & 255) * (1 - k) + a * k);
+        t.d[i] = ((255 << 24) | (m(16, b) << 16) | (m(8, g) << 8) | m(0, r)) >>> 0;
+      }
+    }
+  }
+
+  /** Cronômetro no céu da cena: o tempo, a matéria e as baterias, nessa ordem. */
+  function relogio(t, seg, estudo, op) {
+    const cores = tema.dia
+      ? { cor: '#1d2630', sombra: '#e6ebec', baterias: '#6b3f08' }
+      : { cor: op.cor, sombra: op.sombra, baterias: '#e0b45a' };
+    const emPe = t.w < 400;
+    const larg = emPe ? t.w - 14 : 456;
+    const y = emPe ? op.y : 7;
+    let base = y + 43;
+    const blocos = [
+      [estudo.materia, cores.cor, FM, emPe ? 2 : 1, 14, ' '],
+      [op.pausado ? ['PAUSADO', estudo.baterias].filter(Boolean).join(' · ') : estudo.baterias, cores.baterias, F7, emPe ? 2 : 1, 13, ' · '],
+    ];
+    const linhas = [];
+    for (const [texto, cor, fonte, max, passo, sep] of blocos) {
+      if (!texto) continue;
+      for (const l of quebrar(t, texto, larg, max, fonte, sep)) linhas.push({ l, cor, fonte, y: base, w: t.largura(l, fonte) }), (base += passo);
+      base += 3;
+    }
+    veu(t, op.x, Math.max(82, ...linhas.map((l) => l.w / 2 + 14)) | 0, base - 4, tema.dia ? '#dfe6e8' : '#07090d', tema.dia ? 0.78 : 0.66);
+    const dois = (n) => String(Math.floor(n)).padStart(2, '0');
+    let x = Math.round(op.x - 82);
+    if (!(op.pausado && Math.floor(op.t * 1.5) % 2)) {
       /* pisca devagar enquanto está pausado */
-    } else {
-      peca(t, op.sombra, (b) => {
-        for (const [i, par] of [h, m, s].entries()) {
-          algarismo(b, par[0], x, y, op.cor);
-          algarismo(b, par[1], x + 18, y, op.cor);
-          x += 33;
+      peca(t, cores.sombra, (b) => {
+        for (const [i, par] of [dois(seg / 3600), dois((seg / 60) % 60), dois(seg % 60)].entries()) {
+          algarismo(b, par[0], x, y, cores.cor);
+          algarismo(b, par[1], x + 24, y, cores.cor);
+          x += 44;
           if (i < 2) {
-            b.ret(x + 4, y + 6, 4, 4, op.cor);
-            b.ret(x + 4, y + 16, 4, 4, op.cor);
-            x += 12;
+            b.ret(x + 5, y + 8, 5, 5, cores.cor);
+            b.ret(x + 5, y + 21, 5, 5, cores.cor);
+            x += 16;
           }
         }
       });
     }
-    const linhas = (op.pausado ? 'PAUSADO' : rotulo).split('\n');
-    peca(t, op.sombra, (b) => linhas.forEach((r, i) => b.texto(r, op.x - t.largura(r, F5) / 2, y + 33 + i * 11, op.rotulo, F5)));
+    /* sobre o véu, o contorno só empastaria a letra */
+    for (const { l, cor, fonte, y: ly, w } of linhas) t.texto(l, op.x - w / 2, ly, cor, fonte);
   }
 
   /** Ruído suave, para manchas de camuflado e de parede. */
@@ -682,6 +742,190 @@ export default (function () {
     if (o.gole < 0.2) vapor(t, X + 17 * e * lado, Y - 91 * e, o.s);
   }
 
+  /* ---------- gente articulada, para as cenas em que as pessoas andam e pegam coisas ---------- */
+  const tomDe = (r, i, x, y) => (typeof r === 'function' ? r(i, x, y) : r[Math.min(i, r.length - 1)]);
+  const escurece = (r) => (typeof r === 'function' ? (i, x, y) => r(Math.max(0, i - 1), x, y) : r.map((_, i) => r[Math.max(0, i - 1)]));
+  /** Pés de quem anda: `f` de 0 a 1 é a passada; devolve [frente, altura] dos dois pés e a altura do quadril. */
+  const PASSADA = 54;
+  function andando(f) {
+    const pe = (q) => {
+      q = ((q % 1) + 1) % 1;
+      const m = PASSADA / 4;
+      if (q < 0.5) return [m - PASSADA * q, 4.6 + Math.max(0, (q - 0.38) / 0.12) * 3];
+      const s = (q - 0.5) * 2;
+      return [misto(-m, m, s * s * (3 - 2 * s)), 4.6 + 3 * (1 - s) ** 2 + 5 * Math.sin(Math.PI * s)];
+    };
+    const b = Math.cos(f * 2 * Math.PI);
+    return { pes: [pe(f), pe(f + 0.5)], quadril: 54.4 + 0.9 * Math.cos(f * 4 * Math.PI + Math.PI), perto: [2 - 11 * b, 57 + 2 * Math.abs(b)], longe: [2 + 11 * b, 57 + 2 * Math.abs(b)] };
+  }
+  const oficina = new Tela(190, 190);
+  /** Cola a figura pronta, virada para `lado`, só onde `dentro` deixar. */
+  function soltar(t, X, Y, lado, x, y, dentro) {
+    for (let j = Math.max(0, oficina.y0); j <= oficina.y1; j++) for (let i = Math.max(0, oficina.x0); i <= oficina.x1; i++) {
+      const c = oficina.ler(i, j);
+      if (!c) continue;
+      const a = Math.round(X) + (i - x) * lado;
+      const b = Math.round(Y) + j - y;
+      if (!dentro || dentro(a, b)) t.px(a, b, c);
+    }
+  }
+  /** Pessoa de perfil. `r` é a roupa; `o` a pose, em pontos de uma figura de 124: mãos e pés como [à frente, altura]. */
+  function pessoa(t, X, Y, lado, e, r, o) {
+    const x = 90;
+    const y = 180;
+    const J = '#090b0d';
+    const larg = r.fem ? 0.9 : 1;
+    oficina.limpar();
+    if (lado < 0) espelhando = !espelhando;
+    peca(oficina, '#060708', (b) => {
+      const hx = x;
+      const hy = y - (o.quadril ?? 55.4) * e;
+      const inc = (o.inclina || 0) * e;
+      const sx = hx + e + inc;
+      const sy = hy - Math.sqrt(Math.max(100 * e * e, (45 * e) ** 2 - inc * inc)) - (o.resp || 0) * 0.6;
+      const pende = Math.max(0, inc / (45 * e));
+      const perna = ([dx, h], pal, br) => {
+        const ax = x + dx * e;
+        const ay = y - h * e;
+        const [jx, jy] = dobra(hx, hy, ax, ay, 27 * e, 25 * e, -1);
+        const alto = r.cano || 0.18;
+        peca(b, J, (k) => {
+          k.membro(ax - 2 * e, ay + 2.2 * e, 2.7 * e, ax + 7 * e, ay + 2.8 * e, 2.2 * e, br);
+          k.membro(misto(ax, jx, alto), misto(ay, jy, alto), 4 * e, ax, ay, 3.5 * e, br);
+        });
+        peca(b, J, (k) => {
+          k.membro(hx, hy, 7.8 * e, jx, jy, 5.8 * e, pal, 0.5);
+          k.membro(jx, jy, 5.8 * e, misto(ax, jx, alto), misto(ay, jy, alto), 4.6 * e, pal, 0.6);
+          if (r.joelheira) k.bola(jx + 2 * e, jy, 4.2 * e, 5 * e, r.joelheira);
+        });
+      };
+      const maos = [];
+      const braco = (ox, [mu, mv], perto, item) => {
+        const px = sx + ox * e;
+        const py = sy + 2 * e;
+        let mx = x + mu * e;
+        let my = y - mv * e;
+        const d = Math.hypot(mx - px, my - py);
+        const est = (perto && o.estica) || 1; /* braço da arma esticado à frente: o ombro avança junto */
+        const max = (43 + (est - 1) * 50) * e;
+        if (d > max) (mx = px + ((mx - px) * max) / d), (my = py + ((my - py) * max) / d);
+        const [ex, ey] = dobra(px, py, mx, my, 21 * e * est, 23 * e * est, 1);
+        const pele = perto ? r.pele : escurece(r.pele);
+        const pano = perto ? r.camisa : escurece(r.camisa);
+        const ate = r.curta ? 0.62 : 1;
+        if (item) item(b, Math.round(mx), Math.round(my), e);
+        peca(b, J, (k) => {
+          if (r.curta) k.membro(misto(px, ex, 0.5), misto(py, ey, 0.5), 4.2 * e, ex, ey, 3.8 * e, pele);
+          k.membro(ex, ey, (r.curta ? 3.8 : 4.4) * e, misto(ex, mx, 0.86), misto(ey, my, 0.86), 2.8 * e, r.curta ? pele : pano, 0.3);
+          k.bola(mx, my, 3.1 * e, 2.9 * e, r.luva ? (perto ? r.luva : escurece(r.luva)) : pele);
+        });
+        peca(b, J, (k) => {
+          k.membro(px, py, 5.7 * e * larg, misto(px, ex, ate), misto(py, ey, ate), (r.curta ? 5.1 : 4.6) * e, pano, 0.4);
+          if (perto && r.manga) r.manga(k, misto(px, ex, 0.42), misto(py, ey, 0.42), e);
+        });
+        maos.push([mx, my]);
+      };
+      if (o.longe) braco(3, o.longe, false, o.itemLonge);
+      const pes = o.pes || [[-3, 4.6], [6, 4.6]];
+      perna(pes[1], escurece(r.calca), r.bota);
+      perna(pes[0], r.calca, r.bota);
+      const eixo = Math.atan2(inc, hy - sy);
+      const P = (u, v) => [misto(sx, hx, v / 45) + u * e * larg * Math.cos(eixo), sy + v * e * Math.cos(eixo) + u * e * Math.sin(eixo)];
+      peca(b, J, (k) => {
+        k.poli([P(-5, -5), P(4, -4), P(8.5, 6), P(9, 18), P(8, 45), P(-8, 45), P(-7.6, 33), P(-9, 6)], (i, j) => tomDe(r.camisa, i > sx + 5 * e - pende * (j - sy) ? 3 : i < sx - 4 * e - pende * (j - sy) ? 1 : 2, i, j));
+        k.linha(...P(-8, 43), ...P(8, 43), r.cinto || '#17191c', 3);
+      });
+      if (r.colete) peca(b, J, (k) => {
+        k.poli([P(-6, -3), P(4, -2), P(10, 7), P(10.6, 20), P(9.4, 35), P(-9, 35), P(-11, 16), P(-10, 4)], (i, j) => tomDe(r.colete, i > sx + 6 * e - pende * (j - sy) ? 3 : i > sx - 5 * e - pende * (j - sy) ? 2 : 1, i, j));
+        k.poli([P(4, 20), P(11, 20), P(11, 29), P(4, 29)], tomDe(r.colete, 1, 5, 5));
+        k.linha(...P(4, 20), ...P(11, 20), tomDe(r.colete, 4, 5, 5));
+        if (r.peito) r.peito(k, P, e);
+      });
+      if (r.coldre) peca(b, J, (k) => {
+        k.poli([[hx - 5 * e, hy - 2 * e], [hx + 1.4 * e, hy - 2 * e], [hx + 0.6 * e, hy + 11 * e], [hx - 4 * e, hy + 11 * e]], '#17191c');
+        k.ret(hx - 4 * e, hy + 3 * e, 4 * e, 1, '#33383d');
+        if (!o.semArma) k.poli([[hx - 7 * e, hy - 8 * e], [hx - 3 * e, hy - 8.6 * e], [hx - 1 * e, hy - 2 * e], [hx - 4.6 * e, hy - 1.6 * e]], '#33383e');
+      });
+      if (r.tronco) r.tronco(b, P, e);
+      const h = sx + 3 * e + inc * 0.16;
+      const j = sy - 17 * e + Math.max(-0.5, o.cabeca || 0) * 1.6 + pende * 5 * e;
+      const giro = (o.cabeca || 0) * 0.16 + pende * 0.5;
+      const g = (l) => l.map(([u, v]) => [h + (u * Math.cos(giro) - v * Math.sin(giro)) * e, j + (u * Math.sin(giro) + v * Math.cos(giro)) * e]);
+      peca(b, J, (k) => {
+        if (r.rabo) r.rabo(k, g, e);
+        k.membro(h - 1.5 * e, j + 6 * e, (r.fem ? 3.5 : 4) * e, sx - 0.5, sy - 3 * e, (r.fem ? 4 : 4.6) * e, r.pele);
+        k.poli(g([[-6, -5], [5, -5], [5.8, -2], [8, 1.8], [6.2, 2.8], [5.8, 4.6], [5, 7], [2.6, 8.2], [-1.6, 6.6], [-5, 2.6]]), (i) => tomDe(r.pele, i > h + 3 * e ? 3 : i > h - 2 * e ? 2 : 1));
+        k.poli(g([[-6.6, 1], [-7.6, -3], [-5.8, -7.2], [-1, -9.2], [4, -8.6], [6.4, -5.4], [5, -4], [0.6, -4.4], [-1, -1], [-1.4, 1.6], [-4, 4]]), (i, v) => r.cabelo[v < j - 6 * e ? 2 : 1]);
+        const [[ox, oy]] = g([[-1.4, 0.6]]);
+        k.ret(ox - 1, oy - 1, 2, 2, tomDe(r.pele, 1));
+        const [[zx, zy]] = g([[3.6, -1.2]]);
+        k.ret(zx, zy, 2, 1, '#0d0b0a');
+        const [[bx, by]] = g([[4.2, 4.8]]);
+        k.ret(bx, by, 2, o.fala ? 2 : 1, tomDe(r.pele, 0));
+        if (r.barba) k.poli(g([[-1, 3], [2, 5], [5.6, 4.6], [5, 7.2], [2.6, 8.4], [-1.4, 6.8]]), r.cabelo[1]);
+        if (r.cabeca) r.cabeca(k, g, e, o);
+      });
+      if (o.perto) braco(-3, o.perto, true, o.itemPerto);
+      if (o.porCima) o.porCima(b, maos, e);
+    });
+    if (lado < 0) espelhando = !espelhando;
+    soltar(t, X, Y, lado, x, y, o.dentro);
+  }
+  /** Pessoa de frente ou de costas (`o.costas`); mãos como [para fora, altura]; `passo` ergue um pé de cada vez. */
+  function defronte(t, X, Y, e, r, o) {
+    const x = 90;
+    const y = 180;
+    const J = '#090b0d';
+    const l = r.fem ? 0.9 : 1;
+    const A = (u) => x + u * e;
+    const B = (v) => y - v * e;
+    oficina.limpar();
+    peca(oficina, '#060708', (b) => {
+      const p = o.passo === undefined ? 0 : Math.sin(o.passo * 2 * Math.PI);
+      for (const s of [-1, 1]) {
+        const sobe = Math.max(0, p * s) * 7;
+        peca(b, J, (k) => {
+          k.membro(A(6.2 * s), B(6 + sobe), 3.6 * e, A(7 * s), B(3 + sobe), 3.6 * e, r.bota);
+          k.membro(A(4.6 * s), B(54), 7.4 * e, A(5.6 * s), B(30 + sobe * 0.7), 5.7 * e, r.calca, 0.5);
+          k.membro(A(5.6 * s), B(30 + sobe * 0.7), 5.7 * e, A(6.2 * s), B(9 + sobe), 4.5 * e, r.calca, 0.6);
+        });
+      }
+      const braco = (s) => {
+        const [mu, mv] = (o.maos && o.maos[s < 0 ? 0 : 1]) || [16.5, 52 + p * 3 * s];
+        const [px, py, mx, my] = [A(13.4 * s * l), B(97), A(mu * s), B(mv)];
+        const [ex, ey] = dobra(px, py, mx, my, 21 * e, 23 * e, s);
+        peca(b, J, (k) => {
+          k.membro(ex, ey, 4 * e, mx, my, 2.8 * e, r.curta ? r.pele : r.camisa);
+          k.bola(mx, my, 3 * e, 3.2 * e, r.luva || r.pele);
+          k.membro(px, py, 5.6 * e, misto(px, ex, r.curta ? 0.62 : 1), misto(py, ey, r.curta ? 0.62 : 1), 4.6 * e, r.camisa, 0.4);
+        });
+      };
+      if (!o.costas || !o.presas) braco(-1), braco(1);
+      peca(b, J, (k) => k.poli([[-5, 104], [5, 104], [15 * l, 99], [15.6 * l, 90], [11.6 * l, 72], [11 * l, 53], [-11 * l, 53], [-11.6 * l, 72], [-15.6 * l, 90], [-15 * l, 99]].map(([u, v]) => [A(u), B(v)]), (i, j) => tomDe(r.camisa, i > A(8) ? 3 : i < A(-8) ? 1 : 2, i, j)));
+      b.ret(A(-11 * l), B(56), 22 * e * l, 3, r.cinto || '#17191c');
+      if (r.colete) peca(b, J, (k) => {
+        k.poli([[-8, 101], [8, 101], [12, 92], [12.4, 64], [-12.4, 64], [-12, 92]].map(([u, v]) => [A(u * l), B(v)]), (i, j) => tomDe(r.colete, i > A(7) ? 3 : i < A(-7) ? 1 : 2, i, j));
+        if (r.letreiro) k.texto(r.letreiro, x - k.largura(r.letreiro) / 2, B(90), r.corLetreiro || '#c9a33a');
+        if (!o.costas) for (const u of [-10, -3, 4]) k.ret(A(u), B(76), 6 * e, 8 * e, tomDe(r.colete, 1, u, 3)), k.ret(A(u), B(76), 6 * e, 1, tomDe(r.colete, 4, u, 3));
+      });
+      if (o.costas && o.presas) braco(-1), braco(1);
+      const cx = A(0);
+      const cy = B(116);
+      peca(b, J, (k) => {
+        k.membro(cx, cy + 8 * e, 4 * e, cx, B(101), 4.4 * e, r.pele);
+        if (o.costas) k.elipse(cx, cy, 7.2 * e, 8.8 * e, (i, j) => (j > cy + 5 * e ? tomDe(r.pele, 2) : r.cabelo[i > cx + 2 ? 2 : 1]));
+        else {
+          k.elipse(cx, cy, 6.8 * e, 8.8 * e, (i) => tomDe(r.pele, i > cx + 2 * e ? 3 : i < cx - 4 * e ? 1 : 2));
+          k.poli([[-7, 0], [-7.2, -6], [-3, -10], [4, -10], [7.4, -5], [7, 0], [5.4, -4], [-5.4, -4]].map(([u, v]) => [cx + u * e, cy + v * e]), r.cabelo[1]);
+          k.ret(cx - 3 * e - 1, cy - e, 2, 1, '#0d0b0a'), k.ret(cx + 3 * e - 1, cy - e, 2, 1, '#0d0b0a');
+          k.ret(cx - 1, cy + 4.6 * e, 3, 1, tomDe(r.pele, 0));
+        }
+        if (r.cabecaDefronte) r.cabecaDefronte(k, cx, cy, e, o);
+      });
+    });
+    soltar(t, X, Y, 1, x, y, o.dentro);
+  }
+
   /** Desenha um quadro: o primeiro plano clareia de dia, o cronômetro tem cor própria.
       `pausa` leva os segundos de descanso (s) e o quanto ele já tomou a cena (k, de 0 a 1). */
   let outra;
@@ -756,11 +1000,11 @@ export default (function () {
     }
   }
   /** Altura do relógio na tela em pé: no meio do céu, sem encostar nos botões do alto. */
-  const alturaDoRelogio = (alvo) => Math.max(14, Math.round((alvo.h - H - 34) / 2));
+  const alturaDoRelogio = (alvo) => Math.max(14, Math.round((alvo.h - H - 96) / 2));
 
   return {
     ponto, andar, emRetrato, janela, enquadrar, alturaDoRelogio,
     tema, ceuDia, preparar, pintar, mancha,
     noite, W, H, Tela, cor, rgb, bayer, sorteio, ruido, peca, F3, F5, relogio,
-    espelhar, copo, vapor, mesinha, sombraNoChao, emPe, gole, falando, respira, CAFE };
+    espelhar, copo, vapor, mesinha, sombraNoChao, emPe, pessoa, defronte, andando, dobra, misto, suave, gole, falando, respira, CAFE };
 })();

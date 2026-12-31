@@ -1759,7 +1759,7 @@ try {
     await noBloco('Animação').click()
     const cenas = regiao().getByRole('group', { name: 'Animação', exact: true })
     const nomes = (await cenas.getByRole('button').allInnerTexts()).map((n) => n.trim())
-    afirmar(nomes.join() === 'COT no estande,Dupla da PF,COT em CQB,PF no aeroporto', `animações da PF: ${nomes}`)
+    afirmar(nomes.join() === 'COT no estande,Dupla da PF,COT em CQB,PF no aeroporto,NEPOM no Rio Paraná', `animações da PF: ${nomes}`)
     const pontos = (onde) => onde.locator('canvas').evaluate((c) => {
       const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
       let soma = 0
