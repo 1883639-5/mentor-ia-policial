@@ -416,7 +416,8 @@ No Windows, o app avisa às 8h com o Briefing e quando um reforço entra nas úl
 - Ao terminar um bloco de teoria, mapeamento, lei seca ou revisão, registre o tempo e escolha **Terminei o conteúdo** ou **Parei no meio**.
 - Em **Questões** e **Teste**, o fim do cronômetro abre o registro da bateria já preenchido com a matéria e o tempo. A caixa **Ao concluir, abrir o registro de bateria** pode ser marcada ou desmarcada à mão.
 - Na versão web há três modos, escolhidos antes de iniciar: **Livre** (conta para cima, com um alvo que pode ficar vazio), **Regressivo** (desce e para no zero; depois dá para somar **+5 min** ou **+10 min**) e **Pomodoro** (estudo e descanso; o descanso começa sozinho, não conta como estudo, e o relógio espera você tocar em **Voltar ao estudo**). **Concluir bloco** grava um registro só, com o tempo de estudo.
-- O relógio tem cinco mostradores: **Círculo**, **Ponteiros**, **Digital**, **Placas** e **Animação**. Trocar não pausa nem zera, e a escolha fica neste aparelho.
+- O relógio tem seis mostradores: **Círculo**, **Ponteiros**, **Digital**, **Placas**, **Animação** e **Bits**. Trocar não pausa nem zera, e a escolha fica neste aparelho.
+- **Bits** mostra o brasão do seu concurso e o relógio feitos de pontos, com a matéria e as baterias. Em tela cheia, cada ponto da bateria é uma questão: cheio é certa, anel é errada e miúdo é em branco.
 - **Animação** põe o relógio sobre uma cena em pixel art da força do seu concurso; o concurso que você criou tem a do quarto de estudos. Na pausa e no descanso do Pomodoro, a cena também para. Escolha a cena nos cartões abaixo do relógio e a luz no **Sol** ou na **Lua**. Em tela cheia, os botões somem sozinhos: mexa o mouse ou toque na tela para eles voltarem.
 - **Tela cheia** (ou a tecla **F**) deixa só o relógio e um botão. Sai com Esc, com o × ou com o voltar do celular. O Espaço pausa e continua, mas não conclui. No Safari do iPhone, a barra do navegador continua à vista.
 - **Som ao terminar** toca um sinal curto no fim de cada etapa. Com a aba escondida ele pode atrasar até um minuto, e com o celular bloqueado pode não tocar. A conta do tempo não muda.
@@ -705,7 +706,7 @@ Em Configurações › Mentoria você define a data-alvo da primeira passada e u
 - **Benchmark**: a nota projetada (o acerto das últimas 4 semanas em cada bloco da prova, vezes as questões do bloco) contra as notas de corte que você cadastra. Usa só o formato do concurso: líquidos no Certo ou Errado, acertos na múltipla escolha.
 - **Desempenho**: o acerto por matéria e por bloco ao longo do tempo. Cada formato aparece em separado (escolha qual ver no alto do painel); acerto líquido e acerto nunca se somam.
 - **Padrão de Erros**: as 6 causas por matéria.
-- **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59. No Hoje, os **quadradinhos do Panorama** mostram os últimos 28 dias: cheio é a sequência atual, claro é um dia estudado antes dela.
+- **Jornada**: o mapa de calor do ano. Um dia conta como estudado com 30 min ou mais (Arena incluída). A sequência são os dias seguidos; hoje só quebra a sequência depois das 23h59. No Hoje, os **quadradinhos do Panorama** mostram os últimos 28 dias: verde com check é dia estudado (mais forte na sequência atual) e vermelho com X é dia que não chegou a 30 min. Hoje fica sem marca até contar.
 - **Favoritas**: os cards marcados com estrela.
 - **Avaliações**: o histórico das avaliações dos cronogramas.`,
     veja: ['avaliacao', 'causas']
