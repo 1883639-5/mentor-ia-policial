@@ -2226,7 +2226,11 @@ try {
     const { itemId } = (await pf(page, 'semanaLer')).ciclo.sequencia[0]
     const nome = LV.disciplinas.find((d) => d.id === antes[0][0]).nome
     await page.getByRole('group', { name: 'Visão' }).getByRole('button', { name: 'Semana' }).click()
-    await page.locator('.cal-sem .cal-ent').filter({ hasText: nome }).first().click()
+    // no sábado com o dia já cheio, a primeira da fila cai no domingo, que é da semana seguinte
+    const doCiclo = page.locator('.cal-sem .cal-ent').filter({ hasText: nome }).first()
+    await page.locator('.cal-sem .hoje').waitFor()
+    if (!(await doCiclo.count())) await page.getByRole('button', { name: 'Próximo' }).click()
+    await doCiclo.click()
     const p = LV.painel()
     await p.getByText('Primeira das que faltam').waitFor()
     await capturar(page, 'livre-painel-ciclo')
