@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { lerCronometro, somarBaterias, somarMinutos, type BateriaAnotada } from '@pf/core-engine'
 import { cenaDeDia, cenaEscolhida, cenasDoConcurso } from '../cenas/catalogo'
 import { CenaDoCronometro, DiaOuNoite, SeletorCena } from '../componentes/cena-do-cronometro'
+import { BitsDoCronometro } from '../componentes/bits-do-cronometro'
 import { JanelaDaBateria } from '../componentes/baterias-do-estudo'
 import { useConcluirBloco } from '../componentes/concluir-bloco'
 import { pf } from '../api'
@@ -102,7 +103,9 @@ export function Foco() {
   const cena = mostrador === 'animacao' ? cenaEscolhida(concurso, prefCrono.cenas) : undefined
   const dia = cenaDeDia(prefCrono.cenaTema, config?.tema ?? 'escuro')
   const materiaNaCheia = excluida ? 'Matéria excluída' : (disciplina?.nome ?? '')
-  const animada = cena && <CenaDoCronometro cena={cena} cheia={cheia} dia={dia} leitura={leitura} modo={crono.modo} materia={materiaNaCheia} tipo={nomeDoTipo} baterias={crono.baterias} meta={meta?.texto} />
+  const noDesenho = { cheia, dia, leitura, modo: crono.modo, materia: materiaNaCheia, tipo: nomeDoTipo, baterias: crono.baterias, meta: meta?.texto }
+  // 6.44 e 6.47: a animação e os bits trazem a matéria e as baterias no próprio desenho
+  const animada = cena ? <CenaDoCronometro cena={cena} {...noDesenho} /> : mostrador === 'bits' ? <BitsDoCronometro concurso={concurso} {...noDesenho} /> : undefined
   const luz = <DiaOuNoite dia={dia} onChange={(cenaTema) => setPrefCrono({ cenaTema })} />
 
   // Zerar e depois de registrar: o tempo vai embora, as escolhas ficam
@@ -201,7 +204,7 @@ export function Foco() {
           {crono.tipo === 'reforco' && daMateria.length > 0 && <CampoReforco reforcos={daMateria} valor={crono.reforcoId ?? ''} onChange={(id) => setCrono((c) => ({ ...c, reforcoId: id }))} />}
         </div>
 
-        {mostrador !== 'animacao' ? (
+        {mostrador !== 'animacao' && mostrador !== 'bits' ? (
           <MostradorDoCronometro mostrador={mostrador} leitura={leitura} modo={crono.modo} />
         ) : (
           // com a tela cheia aberta, só ela desenha

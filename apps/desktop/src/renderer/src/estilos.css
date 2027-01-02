@@ -75,6 +75,10 @@
   --bizu-vermelho: #ffa3b1;
   --bizu-azul: #a3ccff;
   --bizu-verde: #5ee6b0;
+  /* dia estudado, no Panorama (6.13): o par do vermelho --al */
+  --feito: #2f7d55;
+  --feito-tx: #7fd3a6;
+  --feito-bg: #1f3329;
   /* fundo onde o mascote fica de pé (SPEC 4.14): escuro nos dois temas, como o desenho */
   --ninho: #35312b;
   /* cor por tipo de estudo (etapa B): não muda com o destaque escolhido; sem verde */
@@ -128,6 +132,9 @@
   --bizu-azul: #1e40af;
   --bizu-verde: #065f46;
   --teoria: #1b5cae;
+  --feito: #1f7a4d;
+  --feito-tx: #17633d;
+  --feito-bg: #e3f3ea;
   --questoes: #0a6475;
   --mapeamento: #50259a;
   --lei: #7a5200;
@@ -237,6 +244,9 @@
   --color-al-tx: var(--al-tx);
   --color-al-bg: var(--al-bg);
   --color-revisao: var(--revisao);
+  --color-feito: var(--feito);
+  --color-feito-tx: var(--feito-tx);
+  --color-feito-bg: var(--feito-bg);
   --color-ok: var(--ok);
   --color-ok-tx: var(--ok-tx);
   --color-ok-bg: var(--ok-bg);

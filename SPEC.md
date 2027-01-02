@@ -171,7 +171,7 @@ Botão **Iniciar Missão** abre o cronômetro em modo foco no primeiro bloco.
 ### 4.3 Cronômetro e registro de bateria
 - Cronômetro de foco (inicia a partir de um bloco da meta ou avulso).
 - **Modos (só na web; regras no 6.30):** **Livre** (padrão: conta para cima, com alvo de 5 a 240 min, que pode ficar vazio), **Regressivo** (5 a 240 min, para no zero) e **Pomodoro** (estudo de 5 a 120 e descanso de 1 a 60; padrões 25 e 5). O modo se escolhe antes de iniciar e só muda ao zerar ou concluir. Aberto por um card, o tempo do Livre e do Regressivo é o que falta dele; no Pomodoro a legenda mostra quanto do bloco já foi.
-- **Mostradores:** Círculo (padrão), Ponteiros, Digital, Placas e **Animação** (6.44). São desenhos do mesmo número: trocar não pausa nem zera. Modo, mostrador, tempos e som ficam neste aparelho, iguais para todos os concursos.
+- **Mostradores:** Círculo (padrão), Ponteiros, Digital, Placas, **Animação** (6.44) e **Bits** (6.47). São desenhos do mesmo número: trocar não pausa nem zera. Modo, mostrador, tempos e som ficam neste aparelho, iguais para todos os concursos.
 - **Tela cheia** (botão ou **F**): o relógio, a matéria, o tipo e um botão. Sai com Esc, com o × (some depois de 3 s com o tempo correndo) ou com o voltar do aparelho. O Espaço faz o do botão, menos concluir. O app pede para a tela não apagar enquanto o tempo corre.
 - **Sinal de fim:** som curto (caixa **Som ao terminar**, ligada) e aviso quando acaba o regressivo, o estudo ou o descanso. Aba escondida pode atrasar o som em até um minuto; com o celular bloqueado ele pode não tocar. Quem reabre depois não ouve som atrasado.
 - **Cartão flutuante:** fora da tela do cronômetro, mostra o modo, o mesmo número do mostrador e a barra, no estudo, no descanso e nos fins. O tempo no alto da tela segue a mesma conta.
@@ -669,8 +669,8 @@ O mapa do ano e o desafio semanal contam a semana de domingo a sábado.
 - Dia conta como estudado se a soma das sessões do dia ≥ 30 min (Arena incluída).
 - Sequência (streak) = dias estudados consecutivos até hoje (hoje ainda não estudado não quebra a sequência até 23:59).
 - Heatmap: valor = minutos do dia.
-- **Quadradinhos do Panorama:** um por dia, nos últimos 28, do mais antigo até hoje. Cheio = dia da sequência atual; claro = dia estudado fora dela; vazio = menos de 30 min. Hoje tem contorno.
-- **EX-212** Com os minutos do EX-16: 12 e 13 cheios, 10 claro, 11 e 14 vazios. 29 min não preenche; 30, sim.
+- **Quadradinhos do Panorama:** um por dia, nos últimos 28, do mais antigo até hoje. Verde com check = dia estudado (cheio na sequência atual, claro fora dela); vermelho com X = menos de 30 min. Hoje tem contorno e, enquanto não chega aos 30 min, fica neutro: só vira X no dia seguinte.
+- **EX-212** Com os minutos do EX-16: 12 e 13 em verde cheio, 10 em verde claro, 11 com X e 14 (hoje) neutro. 29 min não conta; 30, sim.
 - **EX-16** Minutos: 10/12 = 45, 11/12 = 0, 12/12 = 35, 13/12 = 60, 14/12 (hoje, 10:00) = 0 → sequência **2** (12 e 13).
 
 ### 6.14 Indexação de materiais
@@ -1750,6 +1750,25 @@ Desenho: item 6 de `docs/superpowers/specs/2026-12-31-oito-pedidos-design.md`. P
 Exemplos:
 - **EX-383** Sessões de 1h, 1h e 2h → fatias de um quarto, um quarto e metade.
 - **EX-384** Ciclo com dez matérias → as oito primeiras do edital têm cor; as outras duas, cinza com a sigla.
+
+---
+
+### 6.47 Cronômetro em bits (só na web)
+Prévia aprovada em `docs/design/previas/relogio-em-bits/` (alternativa 1, Vigília), sobre a arte "Wallpaper Bits" do usuário. No app: `apps/desktop/src/renderer/src/bits/`. Os pontos dos brasões (`brasoes.json`) são gerados por `dados.cjs`, na pasta da prévia; não se editam à mão.
+
+- **Mostrador Bits**, o sexto: o brasão do concurso ativo em matriz de pontos, chuva de 0 e 1 ao fundo e, embaixo, o relógio na mesma matriz (HH:MM:SS), a matéria e o tipo do estudo. O concurso criado pela pessoa usa o emblema do app.
+- **Baterias** (6.42 e 6.45): em tela cheia, no computador e no tablet, as três últimas ficam no canto, com um ponto por questão (cheio = certa, anel = errada, miúdo = em branco) e o placar; no outro canto, o total. A bateria nova entra ponto a ponto e acende o brasão por um instante. Com meta de questões, ela vai ao lado do tipo.
+- **Dia e noite:** o mesmo Sol e a mesma Lua da Animação, com a mesma escolha.
+- **Pausa e descanso:** na pausa, o relógio escurece, a chuva para e aparece "Pausado". No descanso do Pomodoro e nos fins, a linha do tipo diz "Descanso", "Fim do descanso" ou "Tempo encerrado".
+- **Tela cheia:** o desenho ocupa a tela toda, em qualquer proporção, sem faixas; botões, × e bateria por cima são como na Animação (6.44). Em pé, tudo fica empilhado: brasão, relógio, matéria e baterias. Deitado no celular, não há espaço para a lista: fica só o total, sob a matéria.
+- **No cartão** da tela do cronômetro: só brasão, relógio, matéria e tipo.
+- **Peso:** baixado só quando escolhido; se não baixar, aparece o Digital. 30 quadros por segundo. Quem pede menos movimento vê tudo parado, com o relógio andando.
+
+Exemplos:
+- **EX-394** Quatro baterias anotadas → a lista mostra 02, 03 e 04; o total soma as quatro.
+- **EX-395** Bateria de 17 certas, 2 erradas e 1 em branco → 17 pontos cheios, 2 anéis, 1 miúdo e "17 C  2 E  1 B"; sem branco, "17 C  2 E".
+- **EX-396** Meta de 30 com 18 feitas → "Questões · 18 de 30 questões"; na pausa, "Pausado".
+- **EX-397** Concurso criado pela pessoa → emblema do app; PRF → brasão da PRF.
 
 ---
 

@@ -732,6 +732,20 @@ try {
       await cheia.getByRole('button', { name: 'Continuar' }).tap()
       await page.goBack()
       await cheia.waitFor({ state: 'detached' })
+      // 6.47: os bits enchem a tela em pé e deitado, com as baterias acima do painel de botões
+      await bloco.getByRole('button', { name: 'Bits', exact: true }).tap()
+      await page.waitForTimeout(600)
+      await medir(page, `bits ${nome}`)
+      await bloco.getByRole('button', { name: 'Tela cheia' }).tap()
+      await cheia.waitFor()
+      await page.waitForTimeout(700)
+      await foto(page, `bits cheia botoes ${nome}`)
+      const bits = await cheia.locator('canvas').evaluate((c) => [c.clientWidth, c.clientHeight])
+      afirmar(bits[0] === viewport.width && bits[1] === viewport.height, `os bits não enchem a tela: ${bits}`)
+      await page.waitForTimeout(3200)
+      await foto(page, `bits cheia ${nome}`)
+      await page.goBack()
+      await cheia.waitFor({ state: 'detached' })
       await bloco.getByRole('button', { name: 'Círculo' }).tap()
       // dez minutos a mais, para o tempo se dividir
       await page.evaluate(() => {

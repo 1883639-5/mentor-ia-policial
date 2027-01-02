@@ -1,7 +1,7 @@
 // Modo, mostrador, tempos e som do cronômetro neste aparelho (SPEC 4.3), sem React, para testar.
 import type { ModoCronometro } from '@pf/core-engine'
 
-export type Mostrador = 'circulo' | 'ponteiros' | 'digital' | 'placas' | 'animacao'
+export type Mostrador = 'circulo' | 'ponteiros' | 'digital' | 'placas' | 'animacao' | 'bits'
 export type PreferenciasCronometro = {
   modo: ModoCronometro
   mostrador: Mostrador
@@ -14,12 +14,12 @@ export type PreferenciasCronometro = {
   som: boolean
   /** 6.44: a animação escolhida em cada concurso */
   cenas: Record<string, string>
-  /** 6.44: a luz da animação; `app` segue o tema do app */
+  /** 6.44 e 6.47: a luz da animação e dos bits; `app` segue o tema do app */
   cenaTema: 'app' | 'dia' | 'noite'
 }
 
 export const MODOS: ModoCronometro[] = ['livre', 'regressivo', 'pomodoro']
-export const MOSTRADORES: Mostrador[] = ['circulo', 'ponteiros', 'digital', 'placas', 'animacao']
+export const MOSTRADORES: Mostrador[] = ['circulo', 'ponteiros', 'digital', 'placas', 'animacao', 'bits']
 export const PREFERENCIAS_PADRAO: PreferenciasCronometro = { modo: 'livre', mostrador: 'circulo', alvoMin: 60, tempoMin: 60, estudoMin: 25, descansoMin: 5, metaQuestoes: null, som: true, cenas: {}, cenaTema: 'app' }
 
 export type CampoDeNumero = 'alvoMin' | 'tempoMin' | 'estudoMin' | 'descansoMin' | 'metaQuestoes'

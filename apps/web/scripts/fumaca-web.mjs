@@ -708,7 +708,7 @@ try {
     await janela.waitFor({ state: 'detached', timeout: 5_000 })
   })
 
-  await parada('Panorama: um quadradinho por dia, cheio com 30 min ou mais (6.13)', async () => {
+  await parada('Panorama: verde com check no dia de 30 min ou mais, vermelho com X no que falhou (6.13)', async () => {
     const { disciplinas } = await pf(page, 'editalLer')
     const feitas = []
     for (const [dias, duracaoMin] of [[1, 60], [2, 45], [3, 20], [5, 90], [6, 30], [12, 40]])
@@ -724,6 +724,9 @@ try {
     afirmar((await faixa.locator('> span').count()) === 28, 'deviam ser 28 quadradinhos')
     afirmar((await faixa.getAttribute('aria-label')).startsWith(`Estudou em ${contam} dos`), await faixa.getAttribute('aria-label'))
     afirmar(r.diasRecentes[24].situacao === 'nao', '20 min não devia contar')
+    const hojeConta = r.diasRecentes[27].situacao !== 'nao'
+    afirmar((await faixa.locator('.lucide-check').count()) === contam, `checks: ${await faixa.locator('.lucide-check').count()}, dias: ${contam}`)
+    afirmar((await faixa.locator('.lucide-x').count()) === 28 - contam - (hojeConta ? 0 : 1), 'cada dia que falhou devia ter um X, e hoje em aberto não')
     await faixa.scrollIntoViewIfNeeded()
     const antes = await aparencia()
     for (const a of QUATRO) {
@@ -1949,6 +1952,75 @@ try {
     await noBloco('Círculo').click()
   })
 
+  await parada('bits: o brasão, o relógio e as baterias em pontos; escolha lembrada, dia e noite, bateria por cima e pausa (6.47)', async () => {
+    await comecarDoZero('Livre')
+    await noBloco('Bits').click()
+    const soma = (onde) => onde.locator('canvas').evaluate((c) => {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+      let total = 0
+      for (let i = 0; i < d.length; i += 404) total += d[i] + d[i + 1] + d[i + 2]
+      return total
+    })
+    const desenhado = async (onde) => page.waitForFunction((c) => c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 255, await onde.locator('canvas').elementHandle())
+    await desenhado(regiao())
+    await regiao().getByRole('button', { name: 'Noite' }).click()
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: join(capturas, '7-bits-cartao-noite.png') })
+    const noite = await soma(regiao())
+    await regiao().getByRole('button', { name: 'Dia', exact: true }).click()
+    await page.waitForTimeout(500)
+    await page.screenshot({ path: join(capturas, '7-bits-cartao-dia.png') })
+    afirmar((await soma(regiao())) > noite * 1.5, 'o Sol não clareou os bits')
+    await page.reload()
+    await esperarApp(page)
+    await irAoCronometro()
+    afirmar((await noBloco('Bits').getAttribute('aria-pressed')) === 'true', 'o mostrador Bits não foi lembrado')
+
+    await regiao().getByText('Questões', { exact: true }).click()
+    await noBloco(/^Iniciar/).click()
+    await page.keyboard.press('f')
+    const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
+    await cheia.waitFor()
+    await desenhado(cheia)
+    const tela = page.viewportSize()
+    const canvas = await cheia.locator('canvas').evaluate((c) => [c.clientWidth, c.clientHeight])
+    afirmar(canvas[0] === tela.width && canvas[1] === tela.height, `os bits não enchem a tela: ${canvas}`)
+    for (const [certas, erradas, brancos] of [[16, 3, 1], [8, 2, 0], [24, 5, 1], [12, 3, 0]]) {
+      await page.mouse.move(300 + certas, 300)
+      await cheia.getByRole('button', { name: '+ Bateria' }).click()
+      const janela = page.getByRole('dialog', { name: 'Anotar bateria' })
+      await janela.getByRole('spinbutton', { name: 'Certas' }).fill(String(certas))
+      await janela.getByRole('spinbutton', { name: 'Erradas' }).fill(String(erradas))
+      if (brancos) await janela.getByRole('spinbutton', { name: /branco/i }).fill(String(brancos))
+      await janela.getByRole('button', { name: 'Salvar bateria' }).click()
+      await janela.waitFor({ state: 'detached' })
+    }
+    afirmar(await cheia.isVisible(), 'a bateria fechou a tela cheia')
+    await page.screenshot({ path: join(capturas, '7-bits-cheia-botoes.png') })
+    const mais = await cheia.getByRole('button', { name: '+ Bateria' }).elementHandle()
+    const some = (v) => page.waitForFunction(([b, o]) => getComputedStyle(b.parentElement.parentElement).opacity === o, [mais, v])
+    await some('0')
+    await page.screenshot({ path: join(capturas, '7-bits-cheia-dia.png') })
+    await page.mouse.move(310, 320)
+    await cheia.getByRole('button', { name: 'Noite' }).click()
+    await some('0')
+    await page.screenshot({ path: join(capturas, '7-bits-cheia-noite.png') })
+    const correndo = await soma(cheia)
+    await page.waitForTimeout(1200)
+    afirmar((await soma(cheia)) !== correndo, 'os bits não se mexem')
+    await page.mouse.move(330, 330)
+    await cheia.getByRole('button', { name: 'Pausar' }).click()
+    await cheia.getByRole('button', { name: 'Continuar' }).waitFor()
+    await some('0')
+    await page.screenshot({ path: join(capturas, '7-bits-pausa.png') })
+    await page.keyboard.press('Escape')
+    await cheia.waitFor({ state: 'detached' })
+    page.once('dialog', (d) => d.accept())
+    await noBloco('Zerar').click()
+    await regiao().getByText('Teoria', { exact: true }).click()
+    await noBloco('Círculo').click()
+  })
+
   await parada('com o regressivo no zero, o Espaço não conclui o bloco', async () => {
     const antes = await idsDeAgora()
     const cheia = page.getByRole('dialog', { name: 'Cronômetro em tela cheia' })
@@ -2622,6 +2694,11 @@ try {
     await page.waitForFunction((c) => c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 255, await bloco.locator('canvas').elementHandle())
     afirmar((await bloco.getByRole('group', { name: 'Animação', exact: true }).count()) === 0, 'cartões de cena com uma cena só')
     await capturar(page, '15-cronometro-quarto')
+    // EX-397: nos bits, o emblema do app
+    await bloco.getByRole('button', { name: 'Bits', exact: true }).click()
+    await page.waitForFunction((c) => c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 255, await bloco.locator('canvas').elementHandle())
+    await page.waitForTimeout(400)
+    await capturar(page, '15-cronometro-bits')
     await bloco.getByRole('button', { name: 'Círculo' }).click()
     await page.keyboard.press('Control+5')
     await page.getByRole('heading', { name: 'Benchmark' }).first().waitFor()

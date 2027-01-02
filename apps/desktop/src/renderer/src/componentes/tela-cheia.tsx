@@ -17,7 +17,7 @@ export function TelaCheia({ crono, leitura, mostrador, animacao, materia, tipo, 
   crono: Cronometro
   leitura: LeituraCronometro
   mostrador: Mostrador
-  /** 6.44: no mostrador Animação, a cena e o Sol e a Lua; ela já traz a matéria e o tipo */
+  /** 6.44 e 6.47: na Animação e nos Bits, o desenho e o Sol e a Lua; ele já traz a matéria e o tipo */
   animacao?: { cena: ReactNode; luz: ReactNode }
   materia: string
   tipo: string
@@ -137,7 +137,7 @@ export function TelaCheia({ crono, leitura, mostrador, animacao, materia, tipo, 
           <div className="min-h-[22px] px-12 text-center text-sm text-mu">
             <b className="text-tx">{materia}</b> · {tipo}
           </div>
-          {mostrador !== 'animacao' && <MostradorDoCronometro mostrador={mostrador} leitura={leitura} modo={crono.modo} grande />}
+          {mostrador !== 'animacao' && mostrador !== 'bits' && <MostradorDoCronometro mostrador={mostrador} leitura={leitura} modo={crono.modo} grande />}
         </>
       )}
       <div className={cx('flex flex-col items-center', animacao && 'relative border border-bd2 bg-sf px-4 pb-3.5 transition-opacity', animacao && escondido && 'pointer-events-none opacity-0')}>

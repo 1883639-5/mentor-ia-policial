@@ -1,5 +1,13 @@
 [
   {
+    "versao": "1.25.0",
+    "data": "2027-01-02",
+    "itens": [
+      { "tipo": "novidade", "texto": "Mostrador Bits no cronômetro: o brasão do seu concurso, o relógio, a matéria e as baterias em pontos, para deixar em tela cheia enquanto estuda. Com dia e noite." },
+      { "tipo": "melhoria", "texto": "No Panorama, o dia estudado fica verde com um check, e o dia que falhou, vermelho com um X. Hoje só conta como falha amanhã." }
+    ]
+  },
+  {
     "versao": "1.24.0",
     "data": "2026-12-31",
     "itens": [
